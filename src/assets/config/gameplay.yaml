@@ -89,11 +89,12 @@ player:
         hitbox_h: { x: 0.2, y: 0.15, width: 1, height: 0.5 }
         contact_s: 0.11
         lunge_h_s: 6
-    # Up + Attack, on the ground or in mid-air: one stronger blow, reaching
-    # higher, that ends the combo.
+    # Up + Attack, on the ground or in mid-air: a hit of the combo with an
+    # animation of its own, reaching higher, that ends the combo. It hits as
+    # hard as the combo's 2nd hit.
     uppercut:
       strike: uppercut
-      damage: 26
+      damage: 20
       hitbox_h: { x: 0.1, y: 0.2, width: 0.9, height: 1.1 }
       contact_s: 0.13
       lunge_h_s: 3
