@@ -48,8 +48,6 @@ pub(in crate::game) fn send_in_the_next_wave(
     if starts_over {
         session.health = session.max_health;
         session.untouched = true;
-        session.room_ward_used = false;
-        session.deflector_used = false;
     }
     world::spawn_enemies(&mut commands, room, &data, &sheets, Some(next));
     sounds.push(SoundCue::EnemiesAppear);

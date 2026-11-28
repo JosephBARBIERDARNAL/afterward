@@ -1,29 +1,19 @@
-//! What hangs over an enemy while a bonus has a hold on it, redrawn from its
-//! state each frame:
-//! - Marked Prey's reticle, with a bar emptying as the mark runs out;
-//! - with Cold Read or Insight, a "!" over a wind-up, with a bar emptying
-//!   until the blow comes;
-//! - with Opportunist, a sleep over an enemy that has not noticed anyone;
-//! - with Executioner, a line on the health bar where its bonus starts, and
-//!   once the body is below it the bar flashing and a skull beside it (at
-//!   50% on a marked body with Open Wound).
-//!
-//! The reticle is drawn white and tinted; the "!", the sleep and the skull
-//! are the VFX packs' (`effects/vfx/`), played once and held or looped.
+//! What hangs over an enemy while a power has a hold on it, redrawn from its
+//! state each frame, one row each in its power's colour:
+//! - a burn, a bar emptying as it runs out;
+//! - poison, a pip for each stack;
+//! - chill, a bar filling toward the freeze, and once frozen a bar emptying
+//!   as it thaws.
 
 use super::*;
-use crate::game::combat::DeadEnemy;
+use crate::game::combat::{DeadEnemy, Powers};
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum OverheadKind {
-    MarkIcon,
-    MarkBar,
-    WindupIcon,
-    WindupBar,
-    Unaware,
-    ExecuteLine,
-    ExecuteFlash,
-    ExecuteSkull,
+    BurnBar,
+    PoisonPip(u8),
+    ChillBar,
+    FrozenBar,
 }
 
 /// One piece hung over `enemy`. A bar keeps the fullest value it has shown,
@@ -49,12 +39,9 @@ struct Piece {
     left: Option<f32>,
 }
 
-/// How wide a bar is drawn, in world units, and how many world units an
-/// icon's pixel takes.
+/// How wide a bar is drawn, in world units.
 const BAR_WIDTH: f32 = 34.0;
-/// The health bar's width and how far over the body it stands
-/// (`feedback::update_health_bars`).
-const HEALTH_BAR_WIDTH: f32 = 48.0;
+/// How far over the body the health bar stands (`feedback::update_health_bars`).
 const HEALTH_BAR_RISE: f32 = 6.0;
 
 pub(crate) fn update_overheads(
@@ -62,125 +49,71 @@ pub(crate) fn update_overheads(
     data: Res<GameData>,
     session: Res<RunSession>,
     sheets: Res<SpriteSheets>,
-    time: Res<Time>,
     enemies: Query<(Entity, &EnemyBody, &Transform), Without<DeadEnemy>>,
     mut overheads: Query<(Entity, &mut Overhead, &mut Transform, &mut Sprite), Without<EnemyBody>>,
 ) {
-    let marks = session.has_bonus("marked_prey");
-    let reads = session.has_bonus("cold_read") || session.has_bonus("insight");
-    let ambushes = session.has_bonus("opportunist");
-    let executes = session.has_bonus("executioner");
+    let powers = Powers::of(&session, &data);
+    let colors = &data.gameplay.statuses.colors;
     let mut standing = overheads
         .iter()
         .map(|(entity, overhead, ..)| ((overhead.enemy, overhead.kind), entity))
         .collect::<BTreeMap<_, _>>();
-    let pulse = 0.5 + 0.5 * (time.elapsed_secs() * 14.0).sin();
     for (enemy_entity, enemy, transform) in &enemies {
         if enemy.health <= 0.0 {
             continue;
         }
+        let statuses = &enemy.statuses;
         let x = transform.translation.x;
         let health_bar_y = transform.translation.y + enemy.visible_top_offset + HEALTH_BAR_RISE;
         // Over the shield icons when there are any.
-        let mut row_y = health_bar_y + if enemy.armor > 0 { 30.0 } else { 13.0 };
+        let mut row_y = health_bar_y + if enemy.armor > 0 { 26.0 } else { 9.0 };
         let mut pieces = Vec::new();
-        let icon_and_bar =
-            |pieces: &mut Vec<Piece>, kinds, sheet: &'static str, size, color, left, y| {
-                let (icon, bar) = kinds;
-                pieces.push(Piece {
-                    kind: icon,
-                    at: Vec2::new(x - BAR_WIDTH / 2.0 - 4.0, y),
-                    size,
-                    // The packs' icons wear their own colours.
-                    color: if sheet.starts_with("vfx_") {
-                        Color::WHITE
-                    } else {
-                        color
-                    },
-                    sheet: Some(sheet),
-                    left: None,
-                });
-                pieces.push(Piece {
-                    kind: bar,
-                    at: Vec2::new(x + 6.0, y),
-                    size: Vec2::new(BAR_WIDTH, 3.0),
-                    color,
-                    sheet: None,
-                    left: Some(left),
-                });
-            };
-        if marks && enemy.marked_timer > 0.0 {
-            icon_and_bar(
-                &mut pieces,
-                (OverheadKind::MarkIcon, OverheadKind::MarkBar),
-                "tell_mark",
-                Vec2::splat(20.0),
-                Color::from(data.gameplay.effects.tells.insight_color),
-                enemy.marked_timer,
-                row_y,
-            );
-            row_y += 20.0;
-        }
-        if reads && enemy.windup_remaining > 0.0 {
-            icon_and_bar(
-                &mut pieces,
-                (OverheadKind::WindupIcon, OverheadKind::WindupBar),
-                "vfx_alert",
-                Vec2::splat(24.0),
-                Color::from(data.gameplay.effects.telegraph.color),
-                enemy.windup_remaining,
-                row_y,
-            );
-        }
-        if ambushes && !enemy.engaged {
-            // The frame is mostly air under its letters: raised to sit on
-            // the row.
+        let mut bar = |kind, color: HexColor, left: f32, row_y: f32| {
             pieces.push(Piece {
-                kind: OverheadKind::Unaware,
-                at: Vec2::new(x + 8.0, row_y + 12.0),
-                size: Vec2::new(48.0, 64.0) * 0.9,
-                color: Color::WHITE,
-                sheet: Some("vfx_unaware"),
-                left: None,
+                kind,
+                at: Vec2::new(x, row_y),
+                size: Vec2::new(BAR_WIDTH, 3.0),
+                color: Color::from(color),
+                sheet: None,
+                left: Some(left),
             });
+        };
+        if statuses.burning() {
+            bar(OverheadKind::BurnBar, colors.burn, statuses.burn_s, row_y);
+            row_y += 6.0;
         }
-        if executes {
-            let mut line = session.bonus_effect(&data, "executioner", "execute_health_fraction");
-            if enemy.marked_timer > 0.0 && marks && session.has_bonus("open_wound") {
-                line = line.max(session.bonus_effect(
-                    &data,
-                    "open_wound",
-                    "marked_execute_health_fraction",
-                ));
-            }
-            let left_edge = x - HEALTH_BAR_WIDTH / 2.0;
+        if statuses.frozen() {
+            bar(
+                OverheadKind::FrozenBar,
+                colors.frozen,
+                statuses.frozen_s,
+                row_y,
+            );
+            row_y += 6.0;
+        } else if statuses.chill > 0 {
+            // It fills toward the freeze rather than emptying.
+            let fraction = f32::from(statuses.chill) / f32::from(powers.freeze_at);
             pieces.push(Piece {
-                kind: OverheadKind::ExecuteLine,
-                at: Vec2::new(left_edge + HEALTH_BAR_WIDTH * line, health_bar_y),
-                size: Vec2::new(2.0, 8.0),
-                color: Color::WHITE,
+                kind: OverheadKind::ChillBar,
+                at: Vec2::new(x - BAR_WIDTH * (1.0 - fraction) / 2.0, row_y),
+                size: Vec2::new(BAR_WIDTH * fraction.min(1.0), 3.0),
+                color: Color::from(colors.chill),
                 sheet: None,
                 left: None,
             });
-            let health = (enemy.health / enemy.max_health).clamp(0.0, 1.0);
-            if health < line {
-                pieces.push(Piece {
-                    kind: OverheadKind::ExecuteFlash,
-                    at: Vec2::new(left_edge + HEALTH_BAR_WIDTH * health / 2.0, health_bar_y),
-                    size: Vec2::new(HEALTH_BAR_WIDTH * health.max(0.02), 4.0),
-                    color: Color::WHITE.with_alpha(0.75 * pulse),
-                    sheet: None,
-                    left: None,
-                });
-                pieces.push(Piece {
-                    kind: OverheadKind::ExecuteSkull,
-                    at: Vec2::new(x + HEALTH_BAR_WIDTH / 2.0 + 13.0, health_bar_y + 2.0),
-                    size: Vec2::splat(22.0),
-                    color: Color::WHITE,
-                    sheet: Some("vfx_skull"),
-                    left: None,
-                });
-            }
+            row_y += 6.0;
+        }
+        for stack in 0..statuses.poison {
+            let span = 5.0;
+            let first = x - span * (f32::from(statuses.poison) - 1.0) / 2.0;
+            pieces.push(Piece {
+                kind: OverheadKind::PoisonPip(stack),
+                at: Vec2::new(first + span * f32::from(stack), row_y),
+                size: Vec2::splat(3.0),
+                color: Color::from(colors.poison),
+                sheet: None,
+                left: None,
+            });
         }
 
         for piece in pieces {
@@ -211,8 +144,7 @@ pub(crate) fn update_overheads(
                     },
                     RoomEntity,
                 ));
-                // An icon that moves pops in and holds, but the sleep, which
-                // drifts for as long as it lasts.
+                // An icon that moves pops in and holds.
                 if let Some((key, sheet)) = sheet
                     && sheet.frames > 1
                 {
@@ -221,7 +153,7 @@ pub(crate) fn update_overheads(
                         frame: 0,
                         frames: sheet.frames,
                         timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-                        looping: key == "vfx_unaware",
+                        looping: false,
                     });
                 }
                 continue;

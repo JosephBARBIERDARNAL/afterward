@@ -153,8 +153,6 @@ impl GameData {
         }
         let melee = &player.melee;
         if melee.steps.is_empty()
-            || melee.heavy.iter().all(|step| step.requires_bonus.is_some())
-            || melee.steps.iter().any(|step| step.requires_bonus.is_some())
             || melee.combo_window_s <= 0.0
             || [
                 &melee.hit_effect.spark_size_h,
@@ -165,12 +163,16 @@ impl GameData {
             .any(|value| !value.is_finite() || *value <= 0.0)
         {
             return Err(InvalidGameData::from(
-                "the melee chain needs at least one blow, a heavy blow owing nothing to a \
-                 bonus, finishers only among the heavy blows, a positive combo window, \
+                "the melee combo needs at least one hit, a positive combo window, \
                  and positive hit effect sizes",
             ));
         }
-        for step in melee.steps.iter().chain(&melee.heavy) {
+        let techniques = &player.techniques;
+        for step in melee.steps.iter().chain([
+            &melee.uppercut,
+            &techniques.pounce.blow,
+            &techniques.parry.riposte,
+        ]) {
             let hitbox = &step.hitbox_h;
             if step.damage <= 0.0
                 || !step.damage.is_finite()
@@ -186,14 +188,51 @@ impl GameData {
                     step.strike
                 )));
             }
-            if let Some(bonus) = &step.requires_bonus
-                && !self.bonuses.bonuses.iter().any(|offer| &offer.id == bonus)
-            {
-                return Err(InvalidGameData::from(format!(
-                    "melee step {:?} requires the unknown bonus {bonus}",
-                    step.strike
-                )));
-            }
+        }
+        let (grab, pounce, parry) = (&techniques.grab, &techniques.pounce, &techniques.parry);
+        if [
+            grab.range_h,
+            grab.haul_s,
+            grab.damage,
+            grab.cooldown_s,
+            pounce.range_h,
+            pounce.leap_s,
+            pounce.cooldown_s,
+            parry.window_s,
+            parry.stun_s,
+            techniques.dash_strike.damage,
+            melee.uppercut_launch_h_s,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
+        {
+            return Err(InvalidGameData::from(
+                "the uppercut and the techniques need positive ranges, lengths, damage and waits",
+            ));
+        }
+        let statuses = &self.gameplay.statuses;
+        if [
+            statuses.tick_s,
+            statuses.burn.duration_s,
+            statuses.poison.duration_s,
+            statuses.poison.spread_radius_h,
+            statuses.chill.freeze_s,
+            statuses.chill.melt_s,
+            statuses.shock.reach_h,
+            statuses.fire_trail.spacing_h,
+            statuses.cloud.radius_h,
+            statuses.cloud.stack_every_s,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
+            || statuses.poison.max_stacks == 0
+            || statuses.chill.freeze_at == 0
+            || !(0.0..1.0).contains(&statuses.chill.max_slow)
+        {
+            return Err(InvalidGameData::from(
+                "statuses need positive lengths and reaches, room for a stack of poison, a \
+                 freeze some chill away, and a slow below 1",
+            ));
         }
         let slam = &melee.slam;
         if [slam.damage, slam.drop_speed_h_s]
@@ -346,8 +385,10 @@ impl GameData {
             &controls.navigate_down,
             &controls.jump,
             &controls.attack,
-            &controls.heavy_attack,
             &controls.dash,
+            &controls.parry,
+            &controls.grab,
+            &controls.pounce,
             &controls.interact,
             &controls.pause,
             &controls.toggle_fullscreen,

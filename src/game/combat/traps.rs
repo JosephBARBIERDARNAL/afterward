@@ -74,6 +74,7 @@ pub(in crate::game) fn hurt_by_devices(
                     transform: player_transform,
                 },
                 hurt.damage,
+                None,
             );
         }
     }

@@ -4,10 +4,6 @@ use super::*;
 fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
     let mut game = HeadlessGame::new();
     game.start_run();
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .last_stand_used = true;
     game.hit_player(10.0);
     let max_health = game.session().max_health;
     assert!(game.session().health < max_health);
@@ -52,7 +48,6 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
         game.session().owned_bonuses.is_empty(),
         "the bonus taken in room 0 went with the run"
     );
-    assert!(!game.session().last_stand_used, "Last Stand is whole again");
     assert_eq!(
         game.layers(AudioClass::Music),
         0,

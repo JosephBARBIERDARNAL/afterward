@@ -2,10 +2,6 @@ use super::*;
 
 mod blows;
 mod cleanup;
-mod decoy;
-pub(in crate::game) use decoy::Decoy;
-pub(super) use decoy::plant_decoy;
-use decoy::{DecoyQuery, Mark, hurt_the_decoy};
 mod components;
 mod damage;
 mod enemy_ai;
@@ -16,10 +12,12 @@ mod feedback;
 mod flight;
 mod hazards;
 mod hitboxes;
+mod mark;
 mod player_melee;
 mod projectiles;
 mod shield;
-mod stealth;
+mod statuses;
+mod techniques;
 mod traps;
 mod vision;
 mod waves;
@@ -33,14 +31,14 @@ pub(in crate::game) use damage::{Number, spawn_damage_number};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,
-    EnemyShieldIcon, ProceduralMovementState, Stance,
+    EnemyShieldIcon, Haul, ProceduralMovementState, Stance,
 };
 use enemy_jumps::{JumpArc, JumpPlan, JumpRoute};
 pub(super) use falls::update_falls;
 pub(super) use feedback::{HEALTH_BAR, SHIELDED_HEALTH_BAR};
 pub(super) use feedback::{
     drop_health_pickups, scatter_the_numbers, update_damage_numbers, update_dead_enemies,
-    update_healing_over_time, update_health_bars, update_health_pickups, update_hit_effects,
+    update_heal_effects, update_health_bars, update_health_pickups, update_hit_effects,
     update_impact_effects,
 };
 pub(in crate::game) use feedback::{play_effect, play_effect_over};
@@ -49,10 +47,15 @@ use hitboxes::blow_area;
 #[cfg(debug_assertions)]
 pub(super) use hitboxes::blow_area as melee_blow_area;
 pub(super) use hitboxes::player_hurtbox;
+use mark::Mark;
 pub(super) use player_melee::player_melee;
 pub(super) use projectiles::update_projectiles;
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
-pub(super) use stealth::vanish;
+pub(super) use statuses::{
+    Ground, Power, PowerKind, Powers, Statuses, dress_the_statuses, release_the_powers,
+    run_the_statuses,
+};
+pub(super) use techniques::{power_the_dash, use_the_techniques};
 pub(super) use traps::{Hurts, hurt_by_devices};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
 
@@ -68,11 +71,24 @@ struct PlayerDamageTarget<'a> {
     transform: &'a Transform,
 }
 
+/// What became of a hit aimed at the player.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Hurt {
+    /// Nothing could reach them: the middle of a dash, a Pounce's leap, the
+    /// moment after a wound.
+    Missed,
+    /// Their Parry turned it aside: the one who threw it is answered.
+    Parried,
+    Taken,
+}
+
+/// Hurts the player for `damage`, thrown by `attacker` when it is known.
 fn apply_player_damage(
     resources: PlayerDamageResources<'_, '_, '_>,
     target: PlayerDamageTarget<'_>,
     damage: f32,
-) {
+    attacker: Option<Entity>,
+) -> Hurt {
     let PlayerDamageResources {
         commands,
         data,
@@ -80,65 +96,40 @@ fn apply_player_damage(
         sounds,
     } = resources;
     let PlayerDamageTarget { player, transform } = target;
-    if player.dying_s.is_some() || player.invulnerability_timer > 0.0 {
-        return;
+    if player.dying_s.is_some() || player.invulnerability_timer > 0.0 || player.pounce.is_some() {
+        return Hurt::Missed;
     }
     let tuning = &data.gameplay.player;
     // The middle of a dash is the one stretch nothing can reach the player
     // through, which is what a melee fighter has instead of range.
-    // Slippery stretches it, and Riposte pays for a blow dashed through.
-    let dash_untouchable_to_s = tuning.dash.invulnerable_from_s
-        + (tuning.dash.invulnerable_to_s - tuning.dash.invulnerable_from_s)
-            * session.bonus_multiplier(data, "slippery", "dash_invulnerability_multiplier");
     if player.dash_s.is_some_and(|elapsed_s| {
-        (tuning.dash.invulnerable_from_s..=dash_untouchable_to_s).contains(&elapsed_s)
+        (tuning.dash.invulnerable_from_s..=tuning.dash.invulnerable_to_s).contains(&elapsed_s)
     }) {
-        if session.has_bonus("riposte") && player.empowered.is_none() {
-            player.empowered = Some((
-                "riposte",
-                session.bonus_effect(data, "riposte", "empowered_blow_multiplier"),
-            ));
-            commands.write_message(BonusTell::new("riposte", TellAt::Player));
-        }
-        return;
+        return Hurt::Missed;
     }
-    if session.has_bonus("room_ward") && !session.room_ward_used {
-        session.room_ward_used = true;
+    // A raised guard turns the hit aside, and the riposte answers whoever
+    // threw it.
+    if player.parry_s.is_some() {
+        player.parry_s = None;
+        player.parry_cooldown_s = 0.0;
+        player.riposte = attacker;
+        player.invulnerability_timer = tuning.damage_invulnerability_s;
+        sounds.push(SoundCue::Deflect);
         commands.write_message(
-            BonusTell::new("room_ward", TellAt::Player).with(TellEffect::new("shield_break", 1.7)),
+            BonusTell::new("parry", TellAt::Player)
+                .quiet()
+                .with(TellEffect::new("parry", 1.2)),
         );
-        return;
+        return Hurt::Parried;
     }
-    let adrenaline = if session.health / session.max_health
-        < session.bonus_effect(data, "adrenaline", "low_health_fraction")
-    {
-        session.bonus_multiplier(data, "adrenaline", "low_health_damage_taken_multiplier")
-    } else {
-        1.0
-    };
-    let fortress = 1.0
-        - session.keystone(data, "fortress").min(session.bonus_effect(
-            data,
-            "fortress",
-            "max_reduction",
-        ));
-    let reduced_damage = damage
-        * session.bonus_multiplier(data, "thick_skin", "damage_taken_multiplier")
-        * adrenaline
-        * fortress;
-    // What the bonuses took off.
+    let reduced_damage =
+        damage * session.bonus_multiplier(data, "thick_skin", "damage_taken_multiplier");
+    // What Thick Skin took off.
     let soaked = damage - reduced_damage;
     if !session.playtest.infinite_health {
         session.health = (session.health - reduced_damage).max(0.0);
     }
     session.untouched = false;
-    if session.has_bonus("retaliation") && player.empowered.is_none() {
-        player.empowered = Some((
-            "retaliation",
-            session.bonus_effect(data, "retaliation", "empowered_blow_multiplier"),
-        ));
-        commands.write_message(BonusTell::new("retaliation", TellAt::Player));
-    }
     player.invulnerability_timer = tuning.damage_invulnerability_s;
     spawn_damage_number(
         commands,
@@ -150,17 +141,39 @@ fn apply_player_damage(
         },
     );
     sounds.push(SoundCue::Damage(DamageSound::Neutral));
-    // Last Stand spends itself to leave the player on their feet at 1 health:
-    // they go down, lie there, and get up again, untouchable until they have.
-    if session.health == 0.0 && session.has_bonus("last_stand") && !session.last_stand_used {
-        let rise_s = data.player_animations.clips.rise.duration_s();
-        session.last_stand_used = true;
-        commands.write_message(BonusTell::new("last_stand", TellAt::Player));
-        session.health = 1.0;
-        player.invulnerability_timer = rise_s;
-        player.velocity = Vec2::ZERO;
-        player.start_action(PlayerAction::Rise, rise_s);
-        return;
+    // What a wound sets off around the player: Scorched Skin, Lightning
+    // Rod, Toxic Blood and Frost Nova.
+    let middle = transform.translation.truncate();
+    let effect = |id: &str, key: &str| session.bonus_effect(data, id, key);
+    for (id, kind) in [
+        ("scorched_skin", PowerKind::Fire),
+        ("toxic_blood", PowerKind::Poison),
+        ("frost_nova", PowerKind::Frost),
+    ] {
+        if session.has_bonus(id) {
+            commands.write_message(Power::Blast {
+                at: middle,
+                radius_h: effect(id, "blast_radius_h"),
+                damage: 0.0,
+                inflicts: statuses::Infliction {
+                    burn_dps: effect(id, "burn_dps"),
+                    poison_stacks: effect(id, "poison_stacks") as u8,
+                    chill: effect(id, "chill") as u8,
+                    ..default()
+                },
+                kind,
+                spare: None,
+                bonus: Some(id.to_owned()),
+            });
+        }
+    }
+    if session.has_bonus("lightning_rod") {
+        commands.write_message(Power::Bolt {
+            target: attacker,
+            near: middle,
+            damage: effect("lightning_rod", "bolt_damage"),
+            bonus: Some("lightning_rod".to_owned()),
+        });
     }
     if session.health == 0.0 {
         // The death scene plays out before the run ends (`death.rs`).
@@ -174,4 +187,5 @@ fn apply_player_damage(
             data.player_animations.clips.hit.duration_s(),
         );
     }
+    Hurt::Taken
 }

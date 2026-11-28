@@ -32,8 +32,8 @@ impl EnemyBody {
 /// Where a hit area measured in H from a body's feet lands in the world. `x`
 /// points the way `facing` does, `reach` stretches it, and a blow landing on
 /// `both_sides` is mirrored around the feet instead of pointed. Every blow the
-/// player throws — the chain's light and heavy blows, the slam — and the debug
-/// overlay that draws them all come through here.
+/// player throws — the combo, the uppercut, the techniques' blows, the slam —
+/// and the debug overlay that draws them all come through here.
 pub(crate) fn blow_area(
     hitbox: RectH,
     feet: Vec2,
@@ -58,9 +58,9 @@ pub(crate) fn blow_area(
 }
 
 impl MeleeComboStep {
-    /// Where this blow of the player's chain lands, thrown from `feet`.
-    pub(crate) fn hitbox_at(&self, feet: Vec2, facing: f32, reach: f32) -> Rect {
-        blow_area(self.hitbox_h, feet, facing, reach, self.both_sides)
+    /// Where this blow of the player's lands, thrown from `feet`.
+    pub(crate) fn hitbox_at(&self, feet: Vec2, facing: f32) -> Rect {
+        blow_area(self.hitbox_h, feet, facing, 1.0, false)
     }
 }
 

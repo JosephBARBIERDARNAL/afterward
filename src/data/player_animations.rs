@@ -43,12 +43,11 @@ impl PlayerAnimations {
             ("player_strike_1", &clips.strike_1),
             ("player_strike_2", &clips.strike_2),
             ("player_kick", &clips.kick),
-            ("player_power_strike", &clips.power_strike),
-            ("player_fire_kick", &clips.fire_kick),
-            ("player_explosive_strike", &clips.explosive_strike),
-            ("player_heavy_strike", &clips.heavy_strike),
-            ("player_heavy_uppercut", &clips.heavy_uppercut),
-            ("player_heavy_hammer", &clips.heavy_hammer),
+            ("player_uppercut", &clips.uppercut),
+            ("player_grab", &clips.grab),
+            ("player_pounce", &clips.pounce),
+            ("player_riposte", &clips.riposte),
+            ("player_parry", &clips.parry),
             ("player_ground_slam", &clips.ground_slam),
             ("player_dash", &clips.dash),
             ("player_healing", &clips.healing),
@@ -89,12 +88,11 @@ pub struct PlayerAnimationClips {
     pub strike_1: AnimationClip,
     pub strike_2: AnimationClip,
     pub kick: AnimationClip,
-    pub power_strike: AnimationClip,
-    pub fire_kick: AnimationClip,
-    pub explosive_strike: AnimationClip,
-    pub heavy_strike: AnimationClip,
-    pub heavy_uppercut: AnimationClip,
-    pub heavy_hammer: AnimationClip,
+    pub uppercut: AnimationClip,
+    pub grab: AnimationClip,
+    pub pounce: AnimationClip,
+    pub riposte: AnimationClip,
+    pub parry: AnimationClip,
     pub ground_slam: AnimationClip,
     pub dash: AnimationClip,
     pub healing: AnimationClip,
@@ -105,7 +103,8 @@ pub struct PlayerAnimationClips {
     pub aura: AnimationClip,
 }
 
-/// Which blow a step of the melee chain (light or heavy) lands, and so which clip it plays.
+/// Which blow the player lands, and so which clip it plays: a step of the
+/// melee chain, the uppercut, or a technique's blow.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 pub enum MeleeStrike {
     #[serde(rename = "strike_1")]
@@ -114,18 +113,14 @@ pub enum MeleeStrike {
     Strike2,
     #[serde(rename = "kick")]
     Kick,
-    #[serde(rename = "power_strike")]
-    PowerStrike,
-    #[serde(rename = "fire_kick")]
-    FireKick,
-    #[serde(rename = "explosive_strike")]
-    ExplosiveStrike,
-    #[serde(rename = "heavy_strike")]
-    HeavyStrike,
-    #[serde(rename = "heavy_uppercut")]
-    HeavyUppercut,
-    #[serde(rename = "heavy_hammer")]
-    HeavyHammer,
+    #[serde(rename = "uppercut")]
+    Uppercut,
+    #[serde(rename = "grab")]
+    Grab,
+    #[serde(rename = "pounce")]
+    Pounce,
+    #[serde(rename = "riposte")]
+    Riposte,
 }
 
 impl MeleeStrike {
@@ -135,12 +130,10 @@ impl MeleeStrike {
             Self::Strike1 => "player_strike_1",
             Self::Strike2 => "player_strike_2",
             Self::Kick => "player_kick",
-            Self::PowerStrike => "player_power_strike",
-            Self::FireKick => "player_fire_kick",
-            Self::ExplosiveStrike => "player_explosive_strike",
-            Self::HeavyStrike => "player_heavy_strike",
-            Self::HeavyUppercut => "player_heavy_uppercut",
-            Self::HeavyHammer => "player_heavy_hammer",
+            Self::Uppercut => "player_uppercut",
+            Self::Grab => "player_grab",
+            Self::Pounce => "player_pounce",
+            Self::Riposte => "player_riposte",
         }
     }
 
@@ -149,12 +142,10 @@ impl MeleeStrike {
             Self::Strike1 => &clips.strike_1,
             Self::Strike2 => &clips.strike_2,
             Self::Kick => &clips.kick,
-            Self::PowerStrike => &clips.power_strike,
-            Self::FireKick => &clips.fire_kick,
-            Self::ExplosiveStrike => &clips.explosive_strike,
-            Self::HeavyStrike => &clips.heavy_strike,
-            Self::HeavyUppercut => &clips.heavy_uppercut,
-            Self::HeavyHammer => &clips.heavy_hammer,
+            Self::Uppercut => &clips.uppercut,
+            Self::Grab => &clips.grab,
+            Self::Pounce => &clips.pounce,
+            Self::Riposte => &clips.riposte,
         }
     }
 }

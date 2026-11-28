@@ -251,21 +251,24 @@ fn the_build_window_opens_over_the_offers_and_closes_back_to_them() {
     assert_eq!(game.session().owned_bonuses.last(), offers.first());
 }
 
-/// Lion's Share takes the whole choice: picking it takes the two offers
-/// beside it too, and every box of them flares while the screen holds.
+/// A room's item is of one path and offers only that path's bonuses (and
+/// the duos that take it); the box chosen flares while the screen holds.
 #[test]
-fn lions_share_takes_every_offer_and_each_box_flares() {
+fn the_item_offers_its_own_path_and_the_box_chosen_flares() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.defeat_enemies();
     game.take_bonus();
-    let mut offers = game.session().offered_bonuses.clone();
-    offers[1] = BonusPick::new("lions_share", BonusRarity::Legendary);
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .offered_bonuses
-        .clone_from(&offers);
+    let path = game.session().room_path.expect("the item drew its path");
+    let offers = game.session().offered_bonuses.clone();
+    for offer in &offers {
+        let bonus = game.data().bonuses.bonus(&offer.id).expect("in the pool");
+        assert!(
+            RunSession::offered_on(bonus, path),
+            "{} is of the item's path, {path:?}",
+            bonus.id
+        );
+    }
 
     game.tap(KeyCode::Digit2);
     assert_eq!(
@@ -273,7 +276,7 @@ fn lions_share_takes_every_offer_and_each_box_flares() {
         GameScreen::Bonus,
         "the screen holds a moment"
     );
-    assert_eq!(game.session().chosen_offers, [0, 1, 2]);
+    assert_eq!(game.session().chosen_offers, [1]);
     game.run_seconds(game.data().gameplay.room_flow.bonus_chosen_hold_s / 2.0);
     let swollen = {
         let world = game.app.world_mut();
@@ -283,11 +286,7 @@ fn lions_share_takes_every_offer_and_each_box_flares() {
             .filter(|(_, transform)| transform.scale.x > 1.0)
             .count()
     };
-    assert_eq!(swollen, 3, "every box taken swells");
+    assert_eq!(swollen, 1, "the box taken swells");
     game.wait_for_screen(GameScreen::Playing, 2.0);
-    let owned = &game.session().owned_bonuses;
-    assert!(
-        offers.iter().all(|offer| owned.contains(offer)),
-        "every offer is owned: {owned:?}"
-    );
+    assert!(game.session().owned_bonuses.contains(&offers[1]));
 }

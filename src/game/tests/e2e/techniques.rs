@@ -1,0 +1,178 @@
+use super::*;
+
+/// A hall of its own with one enemy far ahead of the player, out of a hit's
+/// reach but in sight.
+const HALL: &str = "
+room_id: 1
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns:
+  - { type_id: heavy_unit, position_h: { x: 9, y: 1 } }
+bonus: { x_h: 20, y_h: 1 }
+exit: { x_h: 22, y_h: 1 }
+";
+
+#[test]
+fn grab_hauls_the_nearest_enemy_in_sight_to_the_player_once_it_is_earned() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
+    game.start_run();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .playtest
+        .infinite_health = true;
+    let distance = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        let player = world
+            .query_filtered::<&Transform, With<PlayerBody>>()
+            .single(world)
+            .expect("one player")
+            .translation
+            .x;
+        let enemy = world
+            .query_filtered::<&Transform, With<EnemyBody>>()
+            .single(world)
+            .expect("one enemy")
+            .translation
+            .x;
+        (enemy - player).abs() / H_WORLD_UNITS
+    };
+
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.5);
+    assert!(distance(&mut game) > 4.0, "no Grab before it is earned");
+
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.5);
+    assert!(
+        distance(&mut game) < 2.0,
+        "the enemy is hauled in front of the player"
+    );
+    assert!(
+        game.enemies()
+            .iter()
+            .all(|(health, max_health)| health < max_health),
+        "and takes the Grab's blow"
+    );
+}
+
+#[test]
+fn pounce_leaps_onto_the_nearest_enemy_in_sight_and_lands_a_blow() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
+    game.start_run();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .playtest
+        .infinite_health = true;
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![BonusPick::new("pounce", BonusRarity::Epic)];
+
+    game.tap(KeyCode::KeyI);
+    game.run_seconds(0.4);
+    let world = game.app.world_mut();
+    let player = world
+        .query_filtered::<&Transform, With<PlayerBody>>()
+        .single(world)
+        .expect("one player")
+        .translation
+        .x;
+    assert!(
+        (player / H_WORLD_UNITS - 9.0).abs() < 1.5,
+        "the player landed on the enemy, at {}",
+        player / H_WORLD_UNITS
+    );
+    assert!(
+        game.enemies()
+            .iter()
+            .all(|(health, max_health)| health < max_health),
+        "and struck it"
+    );
+}
+
+#[test]
+fn a_parry_turns_a_shot_aside_while_the_guard_is_up() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
+    game.start_run();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![BonusPick::new("parry", BonusRarity::Epic)];
+    let health = game.session().health;
+
+    game.tap(KeyCode::KeyK);
+    game.hit_player(20.0);
+    game.run_seconds(0.1);
+    assert_eq!(game.session().health, health, "the parry turned it aside");
+
+    // Once the guard is down, a shot lands.
+    game.run_seconds(1.0);
+    game.hit_player(20.0);
+    game.run_seconds(0.1);
+    assert!(game.session().health < health);
+}
+
+#[test]
+fn the_slam_is_only_thrown_once_it_is_earned() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
+    game.start_run();
+    let slams = |game: &mut HeadlessGame| {
+        game.tap(KeyCode::Space);
+        game.run_seconds(0.2);
+        game.key(KeyCode::KeyS, ButtonState::Pressed);
+        game.tap(KeyCode::KeyJ);
+        let world = game.app.world_mut();
+        let slamming = world
+            .query::<&PlayerBody>()
+            .single(world)
+            .expect("one player")
+            .slamming;
+        game.key(KeyCode::KeyS, ButtonState::Released);
+        game.run_seconds(1.0);
+        slamming
+    };
+    assert!(!slams(&mut game), "no Slam before it is earned");
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![BonusPick::new("slam", BonusRarity::Epic)];
+    assert!(slams(&mut game));
+}

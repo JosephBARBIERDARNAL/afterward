@@ -44,37 +44,30 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps,
         )
     })
-    // Marked Prey's reticle, drawn white in Typst (`art/ui/mark.typ`) for the
-    // game to tint.
-    .chain([(
-        "tell_mark".to_owned(),
-        "ui/mark.png".to_owned(),
-        UVec2::splat(13),
-        1,
-        1.0,
-    )])
-    // What the bonuses show themselves with, cut out of the VFX packs by
-    // `scripts/cut_vfx.py` (`just vfx`): name, frame size, frames, pace.
+    // What the bonuses and the powers show themselves with, cut out of the
+    // VFX packs by `scripts/cut_vfx.py` (`just vfx`): name, frame size,
+    // frames, pace.
     .chain(
         [
             ("arcane_charge", UVec2::splat(48), 18, 15.0),
-            ("shield_break", UVec2::splat(48), 14, 24.0),
-            ("shield_hit", UVec2::splat(44), 12, 24.0),
-            ("slash", UVec2::new(64, 32), 8, 30.0),
-            ("life_orb", UVec2::splat(16), 18, 15.0),
-            ("skull", UVec2::splat(28), 10, 15.0),
-            ("alert", UVec2::splat(28), 10, 20.0),
-            ("unaware", UVec2::new(48, 64), 18, 10.0),
-            ("meteor_impact", UVec2::new(68, 62), 21, 24.0),
-            ("jump_dust", UVec2::new(44, 24), 14, 28.0),
             ("charge_flare", UVec2::splat(56), 7, 18.0),
-            ("shock_sparks", UVec2::new(44, 50), 18, 15.0),
-            ("pierce", UVec2::new(48, 32), 4, 18.0),
-            ("glint", UVec2::splat(16), 12, 18.0),
-            ("heal_burst", UVec2::new(44, 76), 18, 24.0),
-            ("whirlpool", UVec2::new(72, 48), 20, 28.0),
             ("air_burst", UVec2::new(120, 52), 10, 28.0),
             ("shadow_tendrils", UVec2::new(64, 56), 20, 14.0),
+            ("burning", UVec2::new(20, 32), 8, 12.0),
+            ("poisoned", UVec2::new(32, 48), 18, 15.0),
+            ("frozen", UVec2::new(24, 32), 8, 10.0),
+            ("freeze_snap", UVec2::splat(32), 5, 18.0),
+            ("lightning_arc", UVec2::new(90, 36), 18, 40.0),
+            ("lightning_strike", UVec2::new(40, 96), 15, 30.0),
+            ("electric_burst", UVec2::splat(64), 18, 30.0),
+            ("fire_burst", UVec2::splat(56), 9, 20.0),
+            ("toxic_burst", UVec2::new(72, 52), 23, 30.0),
+            ("poison_splash", UVec2::new(62, 42), 18, 30.0),
+            ("ice_shatter", UVec2::splat(56), 7, 16.0),
+            ("ice_wave", UVec2::new(120, 52), 11, 20.0),
+            ("parry", UVec2::splat(48), 5, 16.0),
+            ("stunned", UVec2::new(64, 32), 18, 18.0),
+            ("toxic_cloud", UVec2::new(24, 48), 18, 12.0),
         ]
         .map(|(name, size, frames, fps)| {
             (

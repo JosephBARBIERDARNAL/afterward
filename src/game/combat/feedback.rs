@@ -200,29 +200,12 @@ pub(in crate::game) fn update_impact_effects(
     }
 }
 
-/// Restores the trickle Recovery pays while nothing is engaged, and takes
-/// away the plusses that have finished drifting.
-#[derive(SystemParam)]
-pub(in crate::game) struct HealingResources<'w> {
-    time: Res<'w, Time>,
-    data: Res<'w, GameData>,
-    sheets: Res<'w, SpriteSheets>,
-    session: ResMut<'w, RunSession>,
-}
-
-pub(in crate::game) fn update_healing_over_time(
+/// Takes away the plusses that have finished drifting.
+pub(in crate::game) fn update_heal_effects(
     mut commands: Commands,
-    resources: HealingResources,
-    enemies: Query<&EnemyBody>,
-    players: Query<&Transform, With<PlayerBody>>,
+    time: Res<Time>,
     mut effects: Query<(Entity, &mut HealEffect)>,
 ) {
-    let HealingResources {
-        time,
-        data,
-        sheets,
-        mut session,
-    } = resources;
     for (entity, mut effect) in &mut effects {
         if let Some(timer) = effect.timer.as_mut() {
             timer.tick(time.delta());
@@ -231,60 +214,6 @@ pub(in crate::game) fn update_healing_over_time(
             }
         }
     }
-    if !session.has_bonus("recovery") || session.health >= session.max_health {
-        return;
-    }
-    if enemies
-        .iter()
-        .any(|enemy| enemy.health > 0.0 && enemy.engaged)
-    {
-        session.idle_healing = 0.0;
-        return;
-    }
-    let per_s = session.bonus_effect(&data, "recovery", "idle_regeneration_per_s");
-    session.idle_healing += per_s * time.delta_secs().min(0.05);
-    if session.idle_healing < 1.0 {
-        return;
-    }
-    let restored = session.idle_healing.floor();
-    session.idle_healing -= restored;
-    session.health = (session.health + restored).min(session.max_health);
-    commands.write_message(
-        BonusTell::new("recovery", TellAt::Player)
-            .quiet()
-            .healing(restored),
-    );
-    // One play-through of the plusses over the body for every point back.
-    let (Ok(transform), Some(sheet)) = (players.single(), sheets.0.get(HealEffect::SHEET)) else {
-        return;
-    };
-    let mut sprite = Sprite::from_atlas_image(
-        sheet.image.clone(),
-        TextureAtlas {
-            layout: sheet.layout.clone(),
-            index: 0,
-        },
-    );
-    sprite.custom_size =
-        Some(sheet.frame_size * HealEffect::HEIGHT_H * H_WORLD_UNITS / sheet.frame_size.y);
-    commands.spawn((
-        sprite,
-        Transform::from_translation(transform.translation + Vec3::new(0.0, 12.0, 1.0)),
-        AnimatedSprite {
-            sheet: HealEffect::SHEET.to_string(),
-            frame: 0,
-            frames: sheet.frames,
-            timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-            looping: false,
-        },
-        HealEffect {
-            timer: Some(Timer::from_seconds(
-                sheet.frames as f32 / sheet.fps,
-                TimerMode::Once,
-            )),
-        },
-        RoomEntity,
-    ));
 }
 
 pub(in crate::game) fn update_health_bars(
@@ -364,16 +293,9 @@ pub(in crate::game) fn update_health_pickups(
         {
             continue;
         }
-        let healing = pickup.healing
-            * session.bonus_multiplier(&data, "field_dressing", "health_pickup_multiplier");
+        let healing = pickup.healing;
         session.health = (session.health + healing).min(session.max_health);
         sounds.push(SoundCue::Pickup);
-        if session.has_bonus("field_dressing") {
-            commands.write_message(
-                BonusTell::new("field_dressing", TellAt::Player)
-                    .with(TellEffect::new("heal_burst", 1.3).on_the_floor()),
-            );
-        }
         spawn_damage_number(
             &mut commands,
             &data.gameplay.effects.tells,
@@ -385,11 +307,6 @@ pub(in crate::game) fn update_health_pickups(
             PlayerAction::Healing,
             data.player_animations.clips.healing.duration_s(),
         );
-        if session.has_bonus("sated_fury") {
-            commands.write_message(BonusTell::new("sated_fury", TellAt::Player));
-            player_body.sated_fury_timer =
-                session.bonus_effect(&data, "sated_fury", "healing_pickup_combo_speed_duration_s");
-        }
         commands.entity(entity).despawn();
     }
 }

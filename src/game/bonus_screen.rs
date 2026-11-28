@@ -80,6 +80,18 @@ pub(super) struct OwnedBonuses;
 #[require(Outline, Hovered)]
 pub(super) struct OwnedChip(pub(super) usize);
 
+/// The screen's title, which names the path the room's item offers, in its
+/// colour.
+#[derive(Component)]
+pub(super) struct BonusTitle;
+
+type TitleQuery<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut Text, &'static mut TextColor),
+    (With<BonusTitle>, Without<BonusLabel>, Without<BonusSpan>),
+>;
+
 const DESCRIPTION_FONT_PX: f32 = 17.0;
 
 pub(super) fn spawn_bonus_screen(mut commands: Commands) {
@@ -98,7 +110,7 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                     ..default()
                 })
                 .with_children(|parent| {
-                    parent.spawn(title("CHOOSE A BONUS"));
+                    parent.spawn((title("CHOOSE A BONUS"), BonusTitle));
                     for (index, action) in BonusChoice::KEYS.into_iter().enumerate() {
                         parent
                             .spawn((
@@ -398,6 +410,7 @@ pub(super) fn update_bonus_screen(
     mut labels: Query<(&BonusLabel, &mut Text, &mut TextColor)>,
     mut spans: Query<(&BonusSpan, &mut TextSpan, &mut TextColor), Without<BonusLabel>>,
     mut descriptions: Query<(&OfferDescription, &mut Description)>,
+    mut titles: TitleQuery,
 ) {
     let BonusScreenResources {
         screen,
@@ -415,6 +428,22 @@ pub(super) fn update_bonus_screen(
     }
     if !visible {
         return;
+    }
+    for (mut text, mut color) in &mut titles {
+        let (words, tint) = match session.room_path {
+            Some(path) => {
+                let look = &data.bonuses.paths[path];
+                (
+                    format!("CHOOSE A {} BONUS", look.name.to_uppercase()),
+                    Color::from(look.color),
+                )
+            }
+            None => ("CHOOSE A BONUS".to_owned(), Color::WHITE),
+        };
+        if text.0 != words {
+            text.0 = words;
+        }
+        color.0 = tint;
     }
 
     let rerolling = session.bonus_reroll_animation_remaining_s > 0.0;

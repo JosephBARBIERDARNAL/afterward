@@ -45,15 +45,13 @@ pub(crate) struct EnemyBody {
     /// What is left of the flare a blow that wounded it left on its sprite.
     pub(crate) flash_s: f32,
     pub(crate) knockback_velocity: f32,
-    /// The shove under way is Battering Ram's throw, which may carry it off
-    /// the floor it stands on; any other stops at the lip.
-    pub(crate) launched: bool,
-    /// Where it last saw the player's feet, which it hunts while they are
-    /// hidden (`stealth.rs`).
-    pub(crate) last_seen: Option<Vec2>,
     pub(crate) phase_two: Option<(f32, f32)>,
     pub(crate) phase_two_announced: bool,
-    pub(crate) marked_timer: f32,
+    /// What it carries of the four powers (`statuses.rs`).
+    pub(crate) statuses: Statuses,
+    /// Being hauled in by the player's Grab, while it lasts: nothing else
+    /// moves it meanwhile.
+    pub(crate) hauled: Option<Haul>,
     pub(crate) movement_sound_timer: f32,
     /// What it is held in that is neither an attack nor a flinch, and how
     /// long is left of it.
@@ -119,6 +117,15 @@ impl EnemyBody {
             .copied()
             .unwrap_or(self.next_attack)
     }
+}
+
+/// A body being hauled in by Grab, from where it stood to in front of the
+/// player.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Haul {
+    pub(crate) from: Vec2,
+    pub(crate) to: Vec2,
+    pub(crate) elapsed_s: f32,
 }
 
 #[derive(Clone, Copy)]

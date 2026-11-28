@@ -15,6 +15,7 @@ pub struct GameplayConfig {
     pub camera: CameraFollowConfig,
     pub player: PlayerConfig,
     pub health_pickup: HealthPickupConfig,
+    pub statuses: StatusesConfig,
     pub room_flow: RoomFlowConfig,
     pub prologue: PrologueConfig,
     pub difficulty: DifficultyColors,
@@ -123,8 +124,10 @@ pub struct ControlsConfig {
     pub navigate_down: Vec<String>,
     pub jump: Vec<String>,
     pub attack: Vec<String>,
-    pub heavy_attack: Vec<String>,
     pub dash: Vec<String>,
+    pub parry: Vec<String>,
+    pub grab: Vec<String>,
+    pub pounce: Vec<String>,
     pub interact: Vec<String>,
     pub pause: Vec<String>,
     pub toggle_fullscreen: Vec<String>,
@@ -192,6 +195,7 @@ pub struct PlayerConfig {
     pub crouch_speed_h_s: f32,
     pub melee: MeleeConfig,
     pub dash: DashConfig,
+    pub techniques: TechniquesConfig,
     pub wall: WallConfig,
     pub climb: ClimbConfig,
     pub ledge: LedgeConfig,
@@ -218,10 +222,10 @@ pub struct ClimbConfig {
     pub jump_off_impulse_h_s: f32,
 }
 
-/// The player's only weapon: a melee chain. Each press of Attack lands the
-/// next blow of `steps`, and Heavy Attack ends the chain on a blow of `heavy`;
-/// letting `combo_window_s` lapse after one ends drops the chain back to its
-/// first step.
+/// The player's only weapon, their fists: each press of Attack lands the
+/// next hit of the `steps` combo, and letting `combo_window_s` lapse after
+/// one ends drops the combo back to its first hit. Up + Attack throws the
+/// `uppercut`, which ends it.
 #[derive(Debug, Deserialize)]
 pub struct MeleeConfig {
     pub combo_window_s: f32,
@@ -231,9 +235,9 @@ pub struct MeleeConfig {
     pub knockback_h_s: f32,
     pub impact: ImpactConfig,
     pub steps: Vec<MeleeComboStep>,
-    /// The heavy blows, by how many of `steps` came before: the ones with no
-    /// `requires_bonus` in order, then the rival finishers.
-    pub heavy: Vec<MeleeComboStep>,
+    pub uppercut: MeleeComboStep,
+    /// How fast the uppercut throws a body it wounds up into the air.
+    pub uppercut_launch_h_s: f32,
     pub slam: SlamConfig,
     /// The effect played where a blow lands.
     pub hit_effect: HitEffectConfig,
@@ -256,8 +260,8 @@ pub struct ImpactConfig {
     pub flash_brightness: f32,
 }
 
-/// Attack with Down held in mid-air: the player is driven at the floor, and
-/// the landing hurts everything to both sides of them.
+/// Slam, a technique: Attack with Down held in mid-air drives the player at
+/// the floor, and the landing hurts everything to both sides of them.
 #[derive(Debug, Deserialize)]
 pub struct SlamConfig {
     pub damage: f32,
@@ -282,7 +286,8 @@ pub struct DashConfig {
     pub air_dashes: u8,
 }
 
-/// One blow of the chain.
+/// One blow the player throws: a hit of the combo, the uppercut, or a
+/// technique's.
 #[derive(Debug, Deserialize)]
 pub struct MeleeComboStep {
     /// Which blow it is, and so which clip it plays.
@@ -291,50 +296,117 @@ pub struct MeleeComboStep {
     /// Where the blow lands, from the player's feet: `x` points the way they
     /// face (negative reaches behind), `y` up.
     pub hitbox_h: RectH,
-    /// Whether the blow reaches behind the player as well as in front, which
-    /// mirrors `hitbox_h` around their feet instead of pointing it.
-    #[serde(default)]
-    pub both_sides: bool,
     /// How far into the clip the blow connects.
     pub contact_s: f32,
     /// The speed the blow carries the player forward at until it connects.
     pub lunge_h_s: f32,
-    /// A heavy finisher, thrown only by a run owning this bonus and only in
-    /// place of the other finishers: of the ones a run holds, the last listed
-    /// wins. Only a step of `heavy` may name one.
-    #[serde(default)]
-    pub requires_bonus: Option<String>,
 }
 
-impl MeleeConfig {
-    /// Which of `heavy` Heavy Attack throws after `light_blows` of the chain:
-    /// the plain heavy blows by that count, the last of them being replaced
-    /// by the one finisher the run's bonuses bought, if any. `None` only when
-    /// `heavy` holds no plain blow at all, which validation refuses.
-    pub(crate) fn heavy_after(
-        &self,
-        light_blows: usize,
-        owned: &dyn Fn(&str) -> bool,
-    ) -> Option<usize> {
-        let plain = self
-            .heavy
-            .iter()
-            .enumerate()
-            .filter(|(_, step)| step.requires_bonus.is_none())
-            .map(|(index, _)| index)
-            .collect::<Vec<_>>();
-        let pick = light_blows.min(plain.len().checked_sub(1)?);
-        if pick + 1 == plain.len()
-            && let Some(finisher) = self.heavy.iter().rposition(|step| {
-                step.requires_bonus
-                    .as_ref()
-                    .is_some_and(|bonus| owned(bonus))
-            })
-        {
-            return Some(finisher);
-        }
-        Some(plain[pick])
-    }
+/// The techniques a chapter's boss gives: Slam is in `MeleeConfig`, the
+/// others here.
+#[derive(Debug, Deserialize)]
+pub struct TechniquesConfig {
+    pub grab: GrabConfig,
+    pub pounce: PounceConfig,
+    pub parry: ParryConfig,
+    pub dash_strike: DashStrikeConfig,
+}
+
+/// Grab: the nearest enemy in sight is hauled in front of the player.
+#[derive(Debug, Deserialize)]
+pub struct GrabConfig {
+    pub range_h: f32,
+    pub haul_s: f32,
+    pub damage: f32,
+    pub stun_s: f32,
+    pub cooldown_s: f32,
+}
+
+/// Pounce: the player leaps onto the nearest enemy in sight.
+#[derive(Debug, Deserialize)]
+pub struct PounceConfig {
+    pub range_h: f32,
+    pub leap_s: f32,
+    pub bounce_h_s: f32,
+    pub cooldown_s: f32,
+    pub blow: MeleeComboStep,
+}
+
+/// Parry: a hit landing while the guard is up is turned aside and answered.
+#[derive(Debug, Deserialize)]
+pub struct ParryConfig {
+    pub window_s: f32,
+    pub cooldown_s: f32,
+    pub stun_s: f32,
+    pub riposte: MeleeComboStep,
+}
+
+/// Dash Strike: the dash hits every enemy it passes through.
+#[derive(Debug, Deserialize)]
+pub struct DashStrikeConfig {
+    pub damage: f32,
+}
+
+/// What the four powers leave on an enemy, shared by every source of each.
+#[derive(Debug, Deserialize)]
+pub struct StatusesConfig {
+    /// How often burn and poison deal their damage.
+    pub tick_s: f32,
+    pub burn: BurnConfig,
+    pub poison: PoisonConfig,
+    pub chill: ChillConfig,
+    pub shock: ShockConfig,
+    pub fire_trail: FireTrailConfig,
+    pub cloud: CloudConfig,
+    pub colors: StatusColors,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BurnConfig {
+    pub duration_s: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PoisonConfig {
+    pub stack_dps: f32,
+    pub duration_s: f32,
+    pub max_stacks: u8,
+    pub spread_radius_h: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChillConfig {
+    pub slow_per_stack: f32,
+    pub max_slow: f32,
+    pub freeze_at: u8,
+    pub freeze_s: f32,
+    pub melt_s: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ShockConfig {
+    pub reach_h: f32,
+    pub flinch_s: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct FireTrailConfig {
+    pub spacing_h: f32,
+    pub size_h: SizeH,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CloudConfig {
+    pub radius_h: f32,
+    pub stack_every_s: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StatusColors {
+    pub burn: HexColor,
+    pub poison: HexColor,
+    pub chill: HexColor,
+    pub frozen: HexColor,
 }
 
 /// Clinging to a platform's side and pushing off it.
@@ -428,7 +500,6 @@ pub struct EffectsConfig {
     pub bonus_pick: BonusPickConfig,
     pub hazard: HazardLookConfig,
     pub bolt: BoltLookConfig,
-    pub glass: GlassLookConfig,
     pub telegraph: TelegraphConfig,
     pub tells: TellsConfig,
 }
@@ -444,7 +515,6 @@ pub struct TellsConfig {
     pub afterimage_s: f32,
     pub afterimage_every_s: f32,
     pub afterimage_alpha: f32,
-    pub aura_radius_h: f32,
     pub boosted_number_growth: f32,
     pub boosted_number_max: f32,
     pub boosted_color: HexColor,
@@ -452,11 +522,9 @@ pub struct TellsConfig {
     pub soaked_color: HexColor,
     /// How far a number may stand to either side of its spot, in H.
     pub number_scatter_h: f32,
-    /// What the tells of speed, of a heavier blow and of reading an enemy
-    /// are tinted.
+    /// What the tells of speed and of a heavier blow are tinted.
     pub speed_color: HexColor,
     pub power_color: HexColor,
-    pub insight_color: HexColor,
 }
 
 /// How an enemy's plain shot is drawn (`shaders/bolt.wgsl`): its two
@@ -489,21 +557,6 @@ pub struct HazardLookConfig {
     pub warning_color: HexColor,
     pub burn_color: HexColor,
     pub pixels_per_h: f32,
-}
-
-/// How the hidden player is drawn (`shaders/glass.wgsl`).
-#[derive(Debug, Deserialize)]
-pub struct GlassLookConfig {
-    /// The colour the clear body is filled with, and how much of it shows.
-    pub fill_color: HexColor,
-    pub fill_opacity: f32,
-    /// The colour of the light edging it, and of the glint.
-    pub rim_color: HexColor,
-    /// How far a row of it ripples sideways, in art pixels.
-    pub ripple_px: f32,
-    /// How long before the hiding ends the sprite starts coming back
-    /// through the glass.
-    pub fade_out_s: f32,
 }
 
 /// How the box of a chosen bonus flares while the bonus screen holds.
@@ -579,7 +632,6 @@ pub struct GlowConfig {
     pub door_radius_h: f32,
     /// How bright a health drop's light burns, as a share of `strength`.
     pub health_brightness: f32,
-    pub bonus_color: HexColor,
     pub health_color: HexColor,
     pub door_color: HexColor,
     /// How much brighter the aura of the thing within reach of Interact burns.

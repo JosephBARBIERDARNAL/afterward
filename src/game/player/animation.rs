@@ -81,7 +81,7 @@ impl PlayerSprite<'_> {
                 PlayerAction::Strike { strike, .. } => strike.clip_key(),
                 PlayerAction::Slam => "player_ground_slam",
                 PlayerAction::Dash { .. } => "player_dash",
-                PlayerAction::Rise => "player_rise",
+                PlayerAction::Parry => "player_parry",
                 PlayerAction::Aura => "player_aura",
                 PlayerAction::Healing => "player_healing",
                 PlayerAction::Hit => "player_hit",

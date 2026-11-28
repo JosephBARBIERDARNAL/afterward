@@ -107,22 +107,20 @@ pub(super) fn fly(world: FlightWorld, flyer: Flyer, mark: &Mark) {
             // The player it reached is hit at once, through the same path as
             // any blow: a blast left to burn would never go off if the mine
             // was the room's last enemy, since the room clears as it dies.
-            // The blast still burns for a double it reached instead.
-            if mark.decoy.is_none() {
-                apply_player_damage(
-                    PlayerDamageResources {
-                        commands,
-                        data,
-                        session,
-                        sounds,
-                    },
-                    PlayerDamageTarget {
-                        player,
-                        transform: player_transform,
-                    },
-                    blast.damage,
-                );
-            }
+            apply_player_damage(
+                PlayerDamageResources {
+                    commands,
+                    data,
+                    session,
+                    sounds,
+                },
+                PlayerDamageTarget {
+                    player,
+                    transform: player_transform,
+                },
+                blast.damage,
+                None,
+            );
             Hazard::death_blast(blast, middle).lay(commands);
         }
         if let Some(effect) = &profile.death_effect {

@@ -92,9 +92,12 @@ pub(crate) struct RunSession {
     /// What is left of the hold the bonus screen keeps after a bonus is
     /// chosen, so the box flares before the room comes back.
     pub(crate) bonus_chosen_hold_remaining_s: f32,
-    /// The places of the offers taken on the bonus screen, which flare while
-    /// it holds: the one chosen, or every one under Lion's Share.
+    /// The place of the offer taken on the bonus screen, which flares while
+    /// it holds.
     pub(crate) chosen_offers: Vec<usize>,
+    /// The path the room's bonus item is of, drawn as it is laid: what its
+    /// glow says and what it offers.
+    pub(crate) room_path: Option<BonusPath>,
     /// The last wave of the room's enemies to have arrived: `wave` of a room
     /// spawn, 0 as the room opens.
     pub(crate) wave: u8,
@@ -108,13 +111,6 @@ pub(crate) struct RunSession {
     /// Every enemy is down, so the room's bonus item may be laid out.
     pub(crate) room_cleared: bool,
     pub(crate) door_open: bool,
-    pub(crate) room_ward_used: bool,
-    /// Deflector has turned aside its one shot of this room.
-    pub(crate) deflector_used: bool,
-    /// The part of a health point Recovery has restored but not yet paid out.
-    pub(crate) idle_healing: f32,
-    /// Last Stand is spent once a run, not once a room.
-    pub(crate) last_stand_used: bool,
     pub(crate) world_loaded: bool,
 }
 
@@ -229,27 +225,106 @@ impl RunSession {
         }
     }
 
-    /// Whether a bonus may still be offered: not one already owned, and not
-    /// one that builds on bonuses the run has yet to take.
-    pub(crate) fn may_be_offered(&self, bonus: &BonusConfig) -> bool {
+    /// Whether the run holds a bonus of `path`.
+    pub(crate) fn holds_path(&self, data: &GameData, path: BonusPath) -> bool {
+        self.owned(data).any(|(bonus, _)| bonus.path == path)
+    }
+
+    /// Whether a bonus may still be offered: not one already owned, not one
+    /// that builds on bonuses the run has yet to take, and not a duo before
+    /// the run holds both its powers.
+    pub(crate) fn may_be_offered(&self, data: &GameData, bonus: &BonusConfig) -> bool {
         !self.has_bonus(&bonus.id)
             && bonus.requires.iter().all(|id| self.has_bonus(id))
             && (bonus.requires_any.is_empty()
                 || bonus.requires_any.iter().any(|id| self.has_bonus(id)))
+            && bonus
+                .requires_paths
+                .iter()
+                .all(|path| self.holds_path(data, *path))
     }
 
-    /// Whether the pool can still offer a choice of two. A run is longer
-    /// than the bonuses are many: once it cannot, a cleared room lays no
-    /// bonus and its door simply opens.
-    pub(crate) fn has_offers(&self, data: &GameData) -> bool {
+    /// Whether a bonus is of `path`'s offer: of the path itself, or a duo
+    /// that takes it.
+    pub(crate) fn offered_on(bonus: &BonusConfig, path: BonusPath) -> bool {
+        bonus.path == path || bonus.requires_paths.contains(&path)
+    }
+
+    /// How many bonuses `path` can still offer.
+    pub(crate) fn offers_on(&self, data: &GameData, path: BonusPath) -> usize {
         data.bonuses
             .bonuses
             .iter()
-            .filter(|bonus| self.may_be_offered(bonus))
-            .map(BonusConfig::kind)
-            .collect::<BTreeSet<_>>()
-            .len()
-            >= 2
+            .filter(|bonus| Self::offered_on(bonus, path) && self.may_be_offered(data, bonus))
+            .count()
+    }
+
+    /// Whether the pool can still offer a choice of two on some path. A run
+    /// is longer than the bonuses are many: once it cannot, a cleared room
+    /// lays no bonus and its door simply opens.
+    pub(crate) fn has_offers(&self, data: &GameData) -> bool {
+        [
+            BonusPath::Fire,
+            BonusPath::Shock,
+            BonusPath::Poison,
+            BonusPath::Frost,
+            BonusPath::Body,
+            BonusPath::Technique,
+        ]
+        .into_iter()
+        .any(|path| self.offers_on(data, path) >= 2)
+    }
+
+    /// Whether the room being played is a chapter's last, its boss's, whose
+    /// item offers a technique.
+    pub(crate) fn in_a_boss_room(&self) -> bool {
+        let place = self.room_place();
+        place > 0 && place.is_multiple_of(RoomConfig::CHAPTER_ROOMS)
+    }
+
+    /// Draws the path of the room's bonus item: a technique in a boss's
+    /// room while one is left; else a power, one the run holds weighing
+    /// `paths.owned_weight` times more, or now and then the body. A path
+    /// that cannot offer two bonuses any more is passed over.
+    pub(crate) fn draw_room_path(&self, data: &GameData, random: &mut RandomState) -> BonusPath {
+        let paths = &data.bonuses.paths;
+        let open = |path| self.offers_on(data, path) >= 2;
+        if self.in_a_boss_room() && self.offers_on(data, BonusPath::Technique) >= 1 {
+            return BonusPath::Technique;
+        }
+        if random.roll() < paths.body_chance && open(BonusPath::Body) {
+            return BonusPath::Body;
+        }
+        let powers = BonusPath::POWERS
+            .into_iter()
+            .filter(|path| open(*path))
+            .map(|path| {
+                let weight = if self.holds_path(data, path) {
+                    paths.owned_weight
+                } else {
+                    1
+                };
+                (path, weight)
+            })
+            .collect::<Vec<_>>();
+        let total = powers.iter().map(|(_, weight)| weight).sum::<u32>();
+        if total == 0 {
+            // Every power spent: what is left is the body, or the
+            // techniques.
+            return if open(BonusPath::Body) {
+                BonusPath::Body
+            } else {
+                BonusPath::Technique
+            };
+        }
+        let mut drawn = random.index(total as usize) as u32;
+        for (path, weight) in &powers {
+            if drawn < *weight {
+                return *path;
+            }
+            drawn -= weight;
+        }
+        powers[0].0
     }
 
     /// Takes a bonus at the rarity it was drawn at, and pays out what it
@@ -296,67 +371,39 @@ impl RunSession {
         self.room_cleared && self.has_enemies(data)
     }
 
-    /// How many owned bonuses a keystone counts: every one of them (itself
-    /// included) for one with `per_bonus_owned`, those that build on others
-    /// for one with `per_combo`, and none for any other bonus.
-    fn counted_by(&self, data: &GameData, keystone: &BonusConfig) -> usize {
-        if keystone.has_effect("per_bonus_owned") {
-            return self.owned_bonuses.len();
-        }
-        if !keystone.has_effect("per_combo") {
-            return 0;
-        }
-        self.owned(data)
-            .filter(|(owned, _)| owned.is_combo())
-            .count()
-    }
-
-    /// What an owned keystone adds: its `per_bonus_owned` or its `per_combo`
-    /// for every owned bonus it counts, or 0 without it.
-    pub(crate) fn keystone(&self, data: &GameData, id: &str) -> f32 {
-        data.bonuses
-            .bonus(id)
-            .filter(|_| self.has_bonus(id))
-            .map_or(0.0, |keystone| {
-                (self.bonus_effect(data, id, "per_bonus_owned")
-                    + self.bonus_effect(data, id, "per_combo"))
-                    * self.counted_by(data, keystone) as f32
-            })
-    }
-
     /// What a bonus works with in the build already owned, in words, or
-    /// nothing when it stands alone: the bonuses it builds on, the owned ones
-    /// it lists (or that list it) as `synergies`, or the combos Harmony
-    /// counts. Such a bonus weighs heavier in the draw, and the bonus screen
-    /// says why. A keystone counting every bonus owned works with any build,
-    /// so it is not singled out.
+    /// nothing when it stands alone: the powers a duo joins, the technique an
+    /// upgrade or a power on the techniques builds on, or the owned bonuses
+    /// it lists (or that list it) as `synergies`. Such a bonus weighs heavier
+    /// in the draw, and the bonus screen says why.
     pub(crate) fn synergy(&self, data: &GameData, bonus: &BonusConfig) -> Option<String> {
-        let owned = self.owned(data).map(|(owned, _)| owned);
-        if bonus.is_combo() {
-            let parts = owned
-                .filter(|owned| {
-                    bonus.requires.contains(&owned.id) || bonus.requires_any.contains(&owned.id)
-                })
-                .map(|owned| owned.name.as_str())
+        if !bonus.requires_paths.is_empty() {
+            let parts = bonus
+                .requires_paths
+                .iter()
+                .map(|path| data.bonuses.paths[*path].name.as_str())
                 .collect::<Vec<_>>();
-            return Some(format!("COMBO: {}", parts.join(" + ")));
+            return Some(format!("DUO: {}", parts.join(" + ")));
         }
+        let owned = self.owned(data).map(|(owned, _)| owned);
         let partners = owned
             .filter(|owned| {
-                bonus.synergies.contains(&owned.id) || owned.synergies.contains(&bonus.id)
+                bonus.requires.contains(&owned.id)
+                    || bonus.requires_any.contains(&owned.id)
+                    || bonus.synergies.contains(&owned.id)
+                    || owned.synergies.contains(&bonus.id)
             })
             .map(|owned| owned.name.as_str())
             .collect::<Vec<_>>();
-        if !partners.is_empty() {
-            return Some(format!("SYNERGY: {}", partners.join(", ")));
-        }
-        if !bonus.has_effect("per_combo") {
+        if partners.is_empty() {
             return None;
         }
-        match self.counted_by(data, bonus) {
-            0 => None,
-            count => Some(format!("SYNERGY: {count} combos owned")),
-        }
+        let label = if bonus.requires.is_empty() {
+            "WORKS WITH"
+        } else {
+            "UPGRADES"
+        };
+        Some(format!("{label}: {}", partners.join(", ")))
     }
 
     /// Pays out what a playtest (or `--bonuses`) asked the run to open with,
@@ -397,16 +444,13 @@ impl Default for RunSession {
             bonus_reroll_animation_remaining_s: 0.0,
             bonus_chosen_hold_remaining_s: 0.0,
             chosen_offers: Vec::new(),
+            room_path: None,
             wave: 0,
             wave_wait_s: 0.0,
             untouched: true,
             flawless: false,
             room_cleared: false,
             door_open: false,
-            room_ward_used: false,
-            deflector_used: false,
-            idle_healing: 0.0,
-            last_stand_used: false,
             world_loaded: false,
         }
     }
@@ -418,53 +462,73 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn keystones_count_the_build_and_the_screen_says_what_a_bonus_works_with() {
+    fn duos_wait_for_both_powers_and_the_screen_says_what_a_bonus_works_with() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let bonus = |id: &str| data.bonuses.bonus(id).expect("the bonus is in the pool");
-        let session = RunSession {
+        let mut session = RunSession {
             owned_bonuses: vec![
-                BonusPick::new("heavy_hands", BonusRarity::Common),
-                BonusPick::new("finisher", BonusRarity::Uncommon),
-                BonusPick::new("arsenal", BonusRarity::Legendary),
-                BonusPick::new("marked_prey", BonusRarity::Uncommon),
-                BonusPick::new("aftershock", BonusRarity::Rare),
+                BonusPick::new("fire_fists", BonusRarity::Rare),
+                BonusPick::new("slam", BonusRarity::Epic),
             ],
             ..default()
         };
-        // Arsenal counts the five bonuses owned, itself included, at the
-        // rarity it was taken at.
-        let per_bonus = bonus("arsenal")
-            .effect(BonusRarity::Legendary, "per_bonus_owned")
-            .expect("a legendary Arsenal");
-        assert!((session.keystone(&data, "arsenal") - 5.0 * per_bonus).abs() < 1e-6);
         assert_eq!(
-            session.keystone(&data, "fortress"),
-            0.0,
-            "an unowned keystone adds nothing"
-        );
-        assert_eq!(
-            session.bonus_effect(&data, "aftershock", "dash_shock_damage"),
-            bonus("aftershock")
-                .effect(BonusRarity::Rare, "dash_shock_damage")
-                .expect("a rare Aftershock"),
+            session.bonus_effect(&data, "fire_fists", "burn_dps"),
+            bonus("fire_fists")
+                .effect(BonusRarity::Rare, "burn_dps")
+                .expect("a rare Fire Fists"),
             "an owned bonus works at the rarity it was taken at"
         );
+        assert!(
+            !session.may_be_offered(&data, bonus("volatile_toxins")),
+            "a duo waits until both its powers are held"
+        );
+        assert!(session.may_be_offered(&data, bonus("seismic_slam")));
+        assert!(!session.may_be_offered(&data, bonus("ricochet")));
+        assert_eq!(
+            session.synergy(&data, bonus("seismic_slam")).as_deref(),
+            Some("UPGRADES: Slam")
+        );
+        assert_eq!(
+            session.synergy(&data, bonus("fire_techniques")).as_deref(),
+            Some("WORKS WITH: Slam")
+        );
+        assert_eq!(session.synergy(&data, bonus("kindling")), None);
+        session.take(&data, BonusPick::new("venom_fists", BonusRarity::Common));
+        assert!(session.may_be_offered(&data, bonus("volatile_toxins")));
+        assert_eq!(
+            session.synergy(&data, bonus("volatile_toxins")).as_deref(),
+            Some("DUO: Fire + Poison")
+        );
+        assert!(
+            RunSession::offered_on(bonus("volatile_toxins"), BonusPath::Poison),
+            "a duo is offered on either of its powers"
+        );
+    }
 
+    #[test]
+    fn a_boss_room_offers_a_technique_and_the_others_a_power_or_the_body() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let mut random = RandomState(31);
+        let mut session = RunSession {
+            room_id: 10,
+            ..default()
+        };
         assert_eq!(
-            session.synergy(&data, bonus("hunters_feast")).as_deref(),
-            Some("COMBO: Marked Prey")
+            session.draw_room_path(&data, &mut random),
+            BonusPath::Technique
         );
-        assert_eq!(
-            session.synergy(&data, bonus("riposte")).as_deref(),
-            Some("SYNERGY: Aftershock"),
-            "a bonus names the owned ones it lists"
-        );
-        assert_eq!(
-            session.synergy(&data, bonus("fortress")),
-            None,
-            "a keystone counting every bonus works with any build"
-        );
+        session.room_id = 3;
+        let mut drawn = BTreeSet::new();
+        for _ in 0..200 {
+            drawn.insert(session.draw_room_path(&data, &mut random));
+        }
+        assert!(!drawn.contains(&BonusPath::Technique));
+        for path in BonusPath::POWERS.into_iter().chain([BonusPath::Body]) {
+            assert!(drawn.contains(&path), "{path:?} comes up");
+        }
     }
 
     #[test]

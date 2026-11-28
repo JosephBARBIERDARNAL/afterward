@@ -179,6 +179,7 @@ pub(in crate::game) fn update_hazards(
                     transform: player_transform,
                 },
                 hazard.damage,
+                None,
             );
         }
     }

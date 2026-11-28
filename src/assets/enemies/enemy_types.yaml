@@ -36,11 +36,8 @@ jumping:
   # A walking enemy stops this far short of a ledge's lip (unless it is
   # stepping off after a player below, or walking to a takeoff): a blow from
   # behind should not find it teetering there. A blow's shove stops at the
-  # lip itself; only Battering Ram's throw carries a body over.
+  # lip itself; only the uppercut throws a body off it, upwards.
   ledge_margin_h: 0.6
-  # An enemy hunting a hidden player walks to where it last saw them, and
-  # stands down once this near the spot.
-  search_reach_h: 0.6
 # Hitboxes, in H (B in debug builds draws them all over the game):
 # - hurtbox_h: where bullets hit the enemy, centered on it, from its feet up.
 # - an attack's hitbox_h: where its strike (or a slam's landing) hurts the

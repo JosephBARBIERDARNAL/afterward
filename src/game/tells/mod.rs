@@ -2,22 +2,20 @@
 //! read on the bonus screen. Gameplay code writes a `BonusTell` where a bonus
 //! does its thing; `show_bonus_tells` calls the bonus out by name in the
 //! colour of the rarity it was taken at and plays what goes with it. What holds over time is
-//! drawn from the run's state each frame instead: the marks and wind-ups over
-//! the enemies (`overhead.rs`), the glow and the fading copies of the player
-//! (`aura.rs`, `afterimages.rs`), and the row of what is in force under the
-//! health bar (`tray.rs`). Tuned from `effects.tells` of `config/gameplay.yaml`.
+//! drawn from the run's state each frame instead: the statuses over the
+//! enemies (`overhead.rs`), the fading copies of the player
+//! (`afterimages.rs`), and the row of what is in force under the health bar
+//! (`tray.rs`). Tuned from `effects.tells` of `config/gameplay.yaml`.
 
 use super::*;
-use crate::game::combat::{Number, play_effect, spawn_damage_number};
+use crate::game::combat::play_effect;
 use bevy::text::FontSize;
 
 mod afterimages;
-mod aura;
 mod overhead;
 mod tray;
 
 pub(super) use afterimages::{leave_afterimages, update_fading};
-pub(super) use aura::{show_the_combo_window, wear_the_aura};
 pub(super) use overhead::update_overheads;
 #[cfg(test)]
 pub(super) use overhead::{Overhead, OverheadKind};
@@ -34,11 +32,6 @@ pub(crate) struct BonusTell {
     /// plays its effect.
     pub(crate) callout: bool,
     pub(crate) effect: Option<TellEffect>,
-    /// Health it gave back, written over the player.
-    pub(crate) healed: Option<f32>,
-    /// Where that health was drawn from: an orb flies from there to the
-    /// player.
-    pub(crate) drawn_from: Option<Vec3>,
 }
 
 /// Where a tell is shown.
@@ -61,8 +54,6 @@ pub(crate) struct TellEffect {
     /// Where its middle stands above the spot, in H: the player's spot is
     /// the middle of their body, half an H over their feet.
     pub(crate) rise_h: f32,
-    /// Drawn facing left rather than right.
-    pub(crate) flip: bool,
 }
 
 impl TellEffect {
@@ -72,7 +63,6 @@ impl TellEffect {
             sheet,
             size_h,
             rise_h: 0.0,
-            flip: false,
         }
     }
 
@@ -87,11 +77,6 @@ impl TellEffect {
         self.rise_h = -0.5;
         self
     }
-
-    pub(crate) fn flipped(mut self, flip: bool) -> Self {
-        self.flip = flip;
-        self
-    }
 }
 
 impl BonusTell {
@@ -102,8 +87,6 @@ impl BonusTell {
             at,
             callout: true,
             effect: None,
-            healed: None,
-            drawn_from: None,
         }
     }
 
@@ -116,53 +99,6 @@ impl BonusTell {
     pub(crate) fn with(mut self, effect: TellEffect) -> Self {
         self.effect = Some(effect);
         self
-    }
-
-    pub(crate) fn healing(mut self, healed: f32) -> Self {
-        self.healed = Some(healed);
-        self
-    }
-
-    /// The health it gave back flies to the player from `from`.
-    pub(crate) fn drawn_from(mut self, from: Vec3) -> Self {
-        self.drawn_from = Some(from);
-        self
-    }
-}
-
-/// An orb of health flying from where it was drawn to the player.
-#[derive(Component)]
-pub(super) struct LifeOrb {
-    from: Vec3,
-    timer: Timer,
-}
-
-/// How long an orb takes to reach the player, and how tall it is in H.
-const LIFE_ORB_S: f32 = 0.35;
-const LIFE_ORB_H: f32 = 0.4;
-
-/// Carries each orb to the player, faster as it closes in, and takes it
-/// away as it arrives.
-pub(super) fn fly_life_orbs(
-    mut commands: Commands,
-    time: Res<Time>,
-    players: Query<&Transform, (With<PlayerBody>, Without<LifeOrb>)>,
-    mut orbs: Query<(Entity, &mut Transform, &mut LifeOrb)>,
-) {
-    let Ok(player) = players.single() else {
-        return;
-    };
-    for (entity, mut transform, mut orb) in &mut orbs {
-        orb.timer.tick(time.delta());
-        if orb.timer.is_finished() {
-            commands.entity(entity).despawn();
-            continue;
-        }
-        let progress = orb.timer.fraction();
-        let to = player.translation.with_z(orb.from.z);
-        // A small arc up on the way, so a row of them reads as a stream.
-        let arc = Vec3::Y * (progress * (1.0 - progress)) * 1.2 * H_WORLD_UNITS;
-        transform.translation = orb.from.lerp(to, progress * progress) + arc;
     }
 }
 
@@ -222,38 +158,6 @@ pub(super) fn show_bonus_tells(
             },
             TellAt::Spot(at) => at,
         };
-        if let Some(healed) = tell.healed {
-            spawn_damage_number(&mut commands, config, at, Number::Healed(healed));
-        }
-        if let Some(from) = tell.drawn_from
-            && let Some(sheet) = sheets.0.get("vfx_life_orb")
-        {
-            let from = from.with_z(20.0);
-            let mut orb = Sprite::from_atlas_image(
-                sheet.image.clone(),
-                TextureAtlas {
-                    layout: sheet.layout.clone(),
-                    index: 0,
-                },
-            );
-            orb.custom_size = Some(Vec2::splat(LIFE_ORB_H * H_WORLD_UNITS));
-            commands.spawn((
-                orb,
-                Transform::from_translation(from),
-                AnimatedSprite {
-                    sheet: "vfx_life_orb".into(),
-                    frame: 0,
-                    frames: sheet.frames,
-                    timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-                    looping: true,
-                },
-                LifeOrb {
-                    from,
-                    timer: Timer::from_seconds(LIFE_ORB_S, TimerMode::Once),
-                },
-                RoomEntity,
-            ));
-        }
         if let Some(effect) = tell.effect {
             play_effect(
                 &mut commands,
@@ -261,7 +165,7 @@ pub(super) fn show_bonus_tells(
                 &format!("vfx_{}", effect.sheet),
                 Vec3::new(at.x, at.y + effect.rise_h * H_WORLD_UNITS, 6.5),
                 effect.size_h,
-                effect.flip,
+                false,
             );
         }
         if !tell.callout

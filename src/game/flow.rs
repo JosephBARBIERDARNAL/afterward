@@ -213,24 +213,8 @@ pub(super) fn handle_bonus_input(
     let Some(chosen_pick) = session.offered_bonuses.get(chosen_index).cloned() else {
         return;
     };
-    // Lion's Share takes the whole choice: the other offers come with it.
-    let takes_every_offer = data
-        .bonuses
-        .bonus(&chosen_pick.id)
-        .is_some_and(|bonus| bonus.has_effect("takes_every_offer"));
-    session.chosen_offers = if takes_every_offer {
-        (0..session.offered_bonuses.len()).collect()
-    } else {
-        vec![chosen_index]
-    };
+    session.chosen_offers = vec![chosen_index];
     session.take(&data, chosen_pick);
-    if takes_every_offer {
-        for (index, pick) in session.offered_bonuses.clone().into_iter().enumerate() {
-            if index != chosen_index {
-                session.take(&data, pick);
-            }
-        }
-    }
     strike(chosen);
     sounds.push(SoundCue::BonusSelected);
     // The build is worn for a moment: the player comes back into the room
@@ -256,25 +240,22 @@ pub(super) fn handle_bonus_input(
 }
 
 pub(super) fn reroll_available(session: &RunSession, data: &GameData) -> bool {
-    session.rerolls > 0
-        && eligible_bonuses(data, session, &session.previous_offers)
-            .map(BonusConfig::kind)
-            .collect::<BTreeSet<_>>()
-            .len()
-            >= 2
+    session.rerolls > 0 && eligible_bonuses(data, session, &session.previous_offers).count() >= 2
 }
 
-/// The bonuses the player may still be offered: not already owned, and not
-/// in `excluded`.
+/// The bonuses the player may still be offered on the room's path: not
+/// already owned, and not in `excluded`.
 fn eligible_bonuses<'a>(
     data: &'a GameData,
     session: &'a RunSession,
     excluded: &'a BTreeSet<String>,
 ) -> impl Iterator<Item = &'a BonusConfig> {
+    let path = session.room_path;
     data.bonuses
         .bonuses
         .iter()
-        .filter(|bonus| session.may_be_offered(bonus))
+        .filter(move |bonus| path.is_none_or(|path| RunSession::offered_on(bonus, path)))
+        .filter(|bonus| session.may_be_offered(data, bonus))
         .filter(|bonus| !excluded.contains(&bonus.id))
 }
 
@@ -381,7 +362,7 @@ pub(super) fn update_room_transition(
     session.world_loaded = false;
     session.door_open = false;
     session.room_cleared = false;
-    session.room_ward_used = false;
+    session.room_path = None;
     session.room_id = next_room_id;
     next_screen.set(if opening_room {
         GameScreen::Prologue
@@ -423,8 +404,8 @@ pub(super) fn update_room_transition_fade_out(
     });
 }
 
-/// Draws the bonus screen's offers: three different bonuses, each at one of
-/// its rarities. Every version of every eligible bonus is a ticket weighing
+/// Draws the bonus screen's offers: three different bonuses of the room's
+/// path, each at one of its rarities. Every version of every eligible bonus is a ticket weighing
 /// its rarity's weight, so commons come up often and legendaries rarely; a
 /// room cleared untouched weighs every version above common heavier still,
 /// and a bonus that works with the build owned weighs heavier whatever its
@@ -450,7 +431,10 @@ pub(super) fn draw_bonus_offers(
                     1
                 };
                 let weight = data.bonuses.rarities[*rarity].weight * lean * synergy;
-                ((BonusPick::new(&bonus.id, *rarity), bonus.kind()), weight)
+                (
+                    (BonusPick::new(&bonus.id, *rarity), bonus.id.as_str()),
+                    weight,
+                )
             })
         })
         .collect::<Vec<_>>();
@@ -467,8 +451,7 @@ pub(super) fn draw_bonus_offers(
             })
             .unwrap_or(0);
         let ((pick, kind), _) = tickets.swap_remove(index);
-        // A bonus is offered once, at the one rarity drawn, and never beside
-        // another of its family.
+        // A bonus is offered once, at the one rarity drawn.
         tickets.retain(|((_, other), _)| *other != kind);
         offers.push(pick);
     }
@@ -482,6 +465,42 @@ pub(crate) struct PhaseTimer(pub(crate) Timer);
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn a_room_of_one_path_offers_that_path_and_its_duos() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let session = RunSession {
+            room_path: Some(BonusPath::Fire),
+            owned_bonuses: vec![
+                BonusPick::new("venom_fists", BonusRarity::Common),
+                BonusPick::new("kindling", BonusRarity::Rare),
+            ],
+            ..default()
+        };
+        let mut random = RandomState(7);
+        let mut seen = BTreeSet::new();
+        for _ in 0..300 {
+            for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {
+                let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
+                assert!(
+                    RunSession::offered_on(bonus, BonusPath::Fire),
+                    "{}",
+                    bonus.id
+                );
+                seen.insert(offer.id);
+            }
+        }
+        assert!(seen.contains("fire_fists"));
+        assert!(
+            seen.contains("volatile_toxins"),
+            "a duo whose powers are both held comes up on either"
+        );
+        assert!(
+            !seen.contains("fire_techniques"),
+            "a power on the techniques waits for one"
+        );
+    }
 
     #[test]
     fn the_draw_offers_three_different_bonuses_and_leans_on_the_common_ones() {
@@ -501,16 +520,6 @@ mod tests {
                     .len(),
                 3,
                 "a draw never offers the same bonus twice"
-            );
-            assert_eq!(
-                offers
-                    .iter()
-                    .filter_map(|offer| data.bonuses.bonus(&offer.id))
-                    .map(BonusConfig::kind)
-                    .collect::<BTreeSet<_>>()
-                    .len(),
-                3,
-                "a draw never offers two bonuses of one family"
             );
             for offer in offers {
                 assert!(

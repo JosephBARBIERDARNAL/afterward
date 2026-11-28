@@ -58,13 +58,14 @@ mod impact;
 mod ledges;
 mod main_menu;
 mod menus;
-mod move_bonuses;
 mod opening_room;
 mod pause;
 mod pickups;
+mod powers;
 mod prologue;
 mod room_pan;
 mod run;
+mod techniques;
 mod tells;
 mod waves;
 

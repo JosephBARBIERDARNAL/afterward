@@ -39,19 +39,20 @@ player:
   damage_invulnerability_s: 0.55
   # Holding Down on the ground crouches; the crouch walk is slower.
   crouch_speed_h_s: 3
-  # The player's only weapon: a melee chain. Each press of Attack lands the
-  # next blow of `steps`, and Heavy Attack ends the chain on a blow of
-  # `heavy`; once a blow ends there is `combo_window_s` to ask for the next,
-  # and letting that lapse drops the chain back to its first step.
+  # The player's only weapon: their fists. Each press of Attack lands the
+  # next hit of `steps`, a combo of three; once a hit ends there is
+  # `combo_window_s` to ask for the next, and letting that lapse drops the
+  # combo back to its first hit. Up + Attack throws `uppercut` instead, which
+  # ends the combo.
   # `hitbox_h` is measured from the player's feet, `x` pointing the way they
   # face, like an enemy attack's (B in debug builds draws them all).
-  # `lunge_h_s` is the speed a blow carries the player forward at until it
-  # connects, and never slower than they were already running: a blow thrown
-  # on the move keeps its momentum. The lunge stops short once the blow can
+  # `lunge_h_s` is the speed a hit carries the player forward at until it
+  # connects, and never slower than they were already running: a hit thrown
+  # on the move keeps its momentum. The lunge stops short once the hit can
   # reach a body, so it closes the distance without running through anyone.
   melee:
     combo_window_s: 0.55
-    # An Attack (or Heavy Attack) pressed this long before the next blow can be thrown (the one
+    # An Attack pressed this long before the next hit can be thrown (the one
     # in hand still playing, a dash still under way) is remembered and thrown
     # the moment it can, so mashing never drops a press.
     buffer_s: 0.2
@@ -61,8 +62,8 @@ player:
     knockback_h_s: 1.55
     # What a landed blow does to the moment. The whole game holds still for
     # `freeze_s` (`kill_freeze_s` when the blow kills), the camera is thrown
-    # `shake_h` off its mark (`heavy_shake_h` for the chain's last blow, a
-    # heavy blow, the slam and any kill) and settles over `shake_s`, and the
+    # `shake_h` off its mark (`heavy_shake_h` for the combo's 3rd hit, the
+    # uppercut, a technique's blow and any kill) and settles over `shake_s`, and the
     # body that was hit flares `flash_brightness` times brighter for `flash_s`.
     impact:
       freeze_s: 0.05
@@ -88,61 +89,26 @@ player:
         hitbox_h: { x: 0.2, y: 0.15, width: 1, height: 0.5 }
         contact_s: 0.11
         lunge_h_s: 6
-    # Heavy Attack: a slow blow that goes through a shield (it costs the
-    # layer and wounds the body behind it too). Which one is thrown depends on
-    # how many blows of `steps` came before it in the chain: the first step
-    # here alone, the second after one, the third after two. A step naming a
-    # bonus is a finisher only a run owning it throws, in place of the last
-    # of the others (the one after two blows); a run holding several throws
-    # the last of them listed here, so this order is the order they outrank
-    # each other in. Thrown in the air, it is the same blow.
-    heavy:
-      - strike: heavy_strike
-        damage: 35
-        hitbox_h: { x: 0.15, y: 0.15, width: 1.1, height: 0.6 }
-        contact_s: 0.3
-        lunge_h_s: 5
-      - strike: heavy_uppercut
-        damage: 42
-        hitbox_h: { x: 0.15, y: 0.2, width: 1, height: 0.8 }
-        contact_s: 0.22
-        lunge_h_s: 5
-      - strike: heavy_hammer
-        damage: 48
-        hitbox_h: { x: 0.15, y: 0, width: 1.15, height: 0.75 }
-        contact_s: 0.26
-        lunge_h_s: 6
-      - strike: power_strike
-        damage: 55
-        hitbox_h: { x: 0.15, y: 0.2, width: 1.2, height: 0.55 }
-        contact_s: 0.22
-        lunge_h_s: 5
-        requires_bonus: power_strike
-      - strike: fire_kick
-        damage: 62
-        hitbox_h: { x: 0.15, y: 0.2, width: 1.2, height: 0.55 }
-        contact_s: 0.19
-        lunge_h_s: 5
-        requires_bonus: fire_kick
-      # The one blow that lands on every side at once, so it is worth less
-      # against a single body and far more in the middle of a crowd.
-      - strike: explosive_strike
-        damage: 45
-        hitbox_h: { x: 0, y: 0, width: 1.2, height: 1 }
-        both_sides: true
-        contact_s: 0.18
-        lunge_h_s: 0
-        requires_bonus: explosive_strike
-    # Attack with Down held in mid-air drives the player straight at the
-    # floor; the landing breaks it, hurting everything to both sides. It is
-    # the one answer to a crowd met from above.
+    # Up + Attack, on the ground or in mid-air: one blow that ends the
+    # combo and throws the body it wounds up at `launch_h_s` (not one with
+    # armor up, nor a boss).
+    uppercut:
+      strike: uppercut
+      damage: 26
+      hitbox_h: { x: 0.1, y: 0.2, width: 0.9, height: 1.1 }
+      contact_s: 0.13
+      lunge_h_s: 3
+    uppercut_launch_h_s: 11
+    # Slam (a technique): Attack with Down held in mid-air drives the player
+    # straight at the floor; the landing breaks it, hurting everything to both
+    # sides. It is the one answer to a crowd met from above.
     slam:
       damage: 34
       hitbox_h: { x: 0, y: 0, width: 1.6, height: 0.6 }
       drop_speed_h_s: 22
     # The effect played where a blow lands, and how tall each is drawn: sparks
     # thrown the way the blow went for an ordinary one, a burst for a heavy
-    # one (the chain's last blow, every heavy blow, the slam), and a ring
+    # one (the combo's 3rd hit, the uppercut, a technique's blow), and a ring
     # opening out of a flash for one that kills. Their sheets and frame rates
     # are in `src/game/assets/effect_sheets.rs`.
     hit_effect: { spark_size_h: 0.9, burst_size_h: 1.1, kill_size_h: 1.3 }
@@ -160,6 +126,50 @@ player:
     invulnerable_to_s: 0.26
     cooldown_s: 0.35
     air_dashes: 1
+  # The techniques a chapter's boss gives, each on its own key (Slam is
+  # Attack with Down held in mid-air, see `melee.slam`). Their upgrades are
+  # bonuses of `config/bonuses.yaml`, whose effects say what they add.
+  techniques:
+    # Grab: the nearest enemy in sight within `range_h` (not a boss, nor one
+    # with armor up) is hauled in front of the player over `haul_s`, takes
+    # `damage` and stands stunned for `stun_s`.
+    grab:
+      range_h: 8
+      haul_s: 0.16
+      damage: 10
+      stun_s: 0.9
+      cooldown_s: 1.4
+    # Pounce: the player leaps at the nearest enemy in sight within
+    # `range_h` over `leap_s`, untouchable on the way, and lands `blow` on
+    # it, bouncing up off it at `bounce_h_s`.
+    pounce:
+      range_h: 9
+      leap_s: 0.2
+      bounce_h_s: 9
+      cooldown_s: 1.2
+      blow:
+        strike: pounce
+        damage: 30
+        hitbox_h: { x: -0.2, y: 0, width: 1.4, height: 1 }
+        contact_s: 0
+        lunge_h_s: 0
+    # Parry: the guard is up for `window_s`; a hit landing then is turned
+    # aside, and the enemy that threw it is stunned for `stun_s` and answered
+    # with `riposte`. Missed, the next waits `cooldown_s`.
+    parry:
+      window_s: 0.28
+      cooldown_s: 0.5
+      stun_s: 1.2
+      riposte:
+        strike: riposte
+        damage: 28
+        hitbox_h: { x: 0.1, y: 0.1, width: 1.3, height: 0.8 }
+        contact_s: 0.1
+        lunge_h_s: 6
+    # Dash Strike: every enemy the player's dash passes through takes
+    # `damage`, once a dash.
+    dash_strike:
+      damage: 16
   # Clinging to a platform's side and pushing off it, Mario style: a player
   # pressed into a wall in mid-air slides down it instead of falling, and Jump
   # throws them up and away. The lock keeps movement input off them for a
@@ -198,6 +208,58 @@ health_pickup:
   sprite: pickups/health.png
   sprite_size_px: { width: 24, height: 24 }
   size_h: 0.4
+
+# What the four powers leave on an enemy (`combat/statuses.rs`). The bonuses
+# of `config/bonuses.yaml` say how much of each a hit puts on; these are what
+# every source of a status shares. Burn and poison deal their damage every
+# `tick_s`, never to armor: while a layer is up they wait.
+statuses:
+  tick_s: 0.5
+  # A burn lasts `duration_s` from the last time it was lit; a hotter one
+  # replaces it, a cooler one only lights it again.
+  burn:
+    duration_s: 3
+  # Each stack of poison deals `stack_dps` a second (Venom Fists raises it),
+  # for `duration_s` from the last stack added, up to `max_stacks`. A
+  # poisoned enemy that dies passes its stacks on to the nearest enemy within
+  # `spread_radius_h`.
+  poison:
+    stack_dps: 2
+    duration_s: 4
+    max_stacks: 5
+    spread_radius_h: 4
+  # Each stack of chill slows an enemy by `slow_per_stack` (Frost Fists
+  # raises it), up to `max_slow`: everything it does, walking and winding up
+  # alike, runs that much slower. At `freeze_at` stacks one with no armor up
+  # freezes for `freeze_s`, and its chill is spent. A stack melts away every
+  # `melt_s`.
+  chill:
+    slow_per_stack: 0.08
+    max_slow: 0.6
+    freeze_at: 5
+    freeze_s: 1.6
+    melt_s: 1.5
+  # An arc leaps from body to body: each time to the nearest enemy it has not
+  # hit yet within `reach_h`. A body it hits flinches for `flinch_s`.
+  shock:
+    reach_h: 4.5
+    flinch_s: 0.15
+  # The fire Blazing Dash leaves on the floor: a patch every `spacing_h`
+  # along the dash, each `size_h` across.
+  fire_trail:
+    spacing_h: 0.9
+    size_h: { width: 1.1, height: 0.7 }
+  # A cloud of poison (Toxic Dash, Plague Cloud): every enemy within
+  # `radius_h` of its middle takes a stack every `stack_every_s`.
+  cloud:
+    radius_h: 1.6
+    stack_every_s: 1
+  # The tint a status lays over a body, strongest at its deepest.
+  colors:
+    burn: "#FF9A5C"
+    poison: "#8BE05A"
+    chill: "#8FE3FF"
+    frozen: "#D8F6FF"
 
 room_flow:
   clear_animation_s: 0.5
@@ -264,7 +326,8 @@ room_flow:
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
   # offers three bonuses, each at the rarity it was drawn at. It is the same
-  # obelisk every time, lit in `effects.glow.bonus_color`: `sheet` is one row of `frames` frames played in a loop at `fps`, the
+  # obelisk every time, lit in the colour of its path (`paths:` of
+  # `config/bonuses.yaml`): `sheet` is one row of `frames` frames played in a loop at `fps`, the
   # hover and the shadow under it being part of the drawing, and a frame is
   # drawn `height_h` tall with its foot on the spot.
   bonus_pickup:
@@ -345,8 +408,8 @@ effects:
     health_brightness: 0.45
     # How much brighter the aura of the thing within reach of Interact burns.
     reach_boost: 1.6
-    # The bonus item, a health drop and the unlocked door each light in their own.
-    bonus_color: "#FFD27A"
+    # A health drop and the unlocked door each light in their own colour; the
+    # bonus item in its path's.
     health_color: "#4CF07A"
     door_color: "#7FD4FF"
   # Fire (`shaders/fire.wgsl`): the patch a mage sets alight, a rust
@@ -390,9 +453,6 @@ effects:
     afterimage_s: 0.24
     afterimage_every_s: 0.05
     afterimage_alpha: 0.5
-    # The glow the player wears while a state a bonus gave them holds (the
-    # next blow empowered, Chain Reaction burning, Adrenaline in), in H.
-    aura_radius_h: 1.5
     # A damage number grows by this much of its size for every 100% a bonus
     # added to the blow, up to `boosted_number_max` times its size.
     boosted_number_growth: 0.9
@@ -406,12 +466,10 @@ effects:
     # the spot it is for, at random, so numbers landing together do not pile
     # up in one column.
     number_scatter_h: 0.35
-    # What the tells are tinted: speed (a fast run, an untouchable dash), a
-    # heavier blow (Chain Reaction, a body thrown, Meteor's slam), and reading
-    # an enemy (Marked Prey's mark, Deep Breath's window).
+    # What the tells are tinted: speed (a fast run, an untouchable dash) and
+    # power (a Pounce's leap).
     speed_color: "#58AD68"
     power_color: "#D74444"
-    insight_color: "#E6D772"
   # The city the main menu, the difficulty, the screen a run ends on and the
   # prologue stand over: `profile`'s sky and layers, drawn through the same
   # breathing lights as a room's, panning slowly by as if seen from a moving
@@ -423,16 +481,6 @@ effects:
     # How far a dark veil over the whole skyline draws it down, so the menus
     # stand out against it.
     dim: 0.3
-  # The player hidden from the enemies, drawn as liquid glass: a clear body
-  # of `fill_color` at `fill_opacity`, edged and glinting in `rim_color`, its
-  # rows rippling `ripple_px` art pixels sideways. The sprite comes back
-  # through the glass over the last `fade_out_s` of the hiding.
-  glass:
-    fill_color: "#9FD8FF"
-    fill_opacity: 0.18
-    rim_color: "#E8F8FF"
-    ripple_px: 1
-    fade_out_s: 0.35
   # The box of a chosen bonus flares while the screen holds: a ring in its
   # rarity's colour spreads `ring_px` out from its edge and fades, and the box
   # swells to `pulse_scale` and back. The boxes not chosen dim.
@@ -650,14 +698,14 @@ audio:
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
     # The fallen body fading away (`moments.death.vanish_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
-    # The chain's blows as they land on an enemy, in the chain's own order:
-    # its first step plays the first, and so on. A blow past the end of the
-    # list (a heavy blow, the slam) plays the last.
+    # The combo's hits as they land on an enemy, in the combo's own order:
+    # its first hit plays the first, and so on. Any other blow (the
+    # uppercut, a technique's) plays the last.
     punch_hits:
       - { asset: audio/sfx/punch-1.wav, gain: 0.4 }
       - { asset: audio/sfx/punch-2.wav, gain: 0.4 }
       - { asset: audio/sfx/punch-3.wav, gain: 0.45 }
-    # A blow of the chain, light or heavy, that reached nobody.
+    # A hit of the combo, or the uppercut, that reached nobody.
     punch_missed: { asset: audio/sfx/punch-missed.wav, gain: 0.35 }
     # The player touching down, from a jump, a fall or a slam.
     land: { asset: audio/sfx/land.wav, gain: 0.2 }
@@ -673,9 +721,13 @@ controls:
   navigate_up: [ArrowUp]
   navigate_down: [ArrowDown]
   jump: [Space]
+  # Up + Attack is the uppercut, Down + Attack in mid-air the slam.
   attack: [KeyJ]
-  heavy_attack: [KeyK]
   dash: [KeyL]
+  # The techniques a chapter's boss gives, each on its own key.
+  parry: [KeyK]
+  grab: [KeyU]
+  pounce: [KeyI]
   interact: [KeyE, Enter]
   pause: [Escape]
   toggle_fullscreen: [KeyF]
@@ -704,8 +756,10 @@ controls:
       navigate_down: [DPadDown, LeftStickDown]
       jump: [South]
       attack: [West]
-      heavy_attack: [North]
-      dash: [East, RightTrigger2]
+      dash: [North, RightTrigger2]
+      parry: [East]
+      grab: [LeftTrigger]
+      pounce: [LeftTrigger2]
       interact: [RightTrigger]
       pause: [Start]
       reroll_bonus: [LeftTrigger]

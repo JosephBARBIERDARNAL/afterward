@@ -46,7 +46,6 @@ pub(super) fn spawn_room(
     spawn_player(&mut commands, room, &data, sheets);
     session.wave = 0;
     session.untouched = true;
-    session.deflector_used = false;
     session.flawless = false;
     session.wave_wait_s = 0.0;
     if session.has_enemies(&data) {
@@ -497,11 +496,10 @@ pub(super) fn spawn_enemy(
                 hurt_timer: 0.0,
                 flash_s: 0.0,
                 knockback_velocity: 0.0,
-                launched: false,
-                last_seen: None,
                 phase_two,
                 phase_two_announced: false,
-                marked_timer: 0.0,
+                statuses: combat::Statuses::default(),
+                hauled: None,
                 movement_sound_timer: 0.0,
                 stance: arrival
                     .arriving

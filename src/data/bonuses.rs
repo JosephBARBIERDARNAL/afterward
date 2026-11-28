@@ -13,6 +13,7 @@ use super::HexColor;
 #[derive(Debug, Deserialize)]
 pub struct BonusesConfig {
     pub rarities: BonusRarities,
+    pub paths: BonusPaths,
     pub synergy: BonusSynergyConfig,
     pub glossary: Vec<GlossaryTerm>,
     pub bonuses: Vec<BonusConfig>,
@@ -123,6 +124,74 @@ impl BonusesConfig {
     }
 }
 
+/// The paths a bonus belongs to: the four powers, the player's own body,
+/// and the techniques a chapter's boss gives.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BonusPath {
+    Fire,
+    Shock,
+    Poison,
+    Frost,
+    Body,
+    Technique,
+}
+
+impl BonusPath {
+    /// The four powers, which a room's item is drawn among.
+    pub(crate) const POWERS: [Self; 4] = [Self::Fire, Self::Shock, Self::Poison, Self::Frost];
+}
+
+/// What each path is called and the colour it is shown in, and how a
+/// room's item picks its path.
+#[derive(Debug, Deserialize)]
+pub struct BonusPaths {
+    pub fire: BonusPathConfig,
+    pub shock: BonusPathConfig,
+    pub poison: BonusPathConfig,
+    pub frost: BonusPathConfig,
+    pub body: BonusPathConfig,
+    pub technique: BonusPathConfig,
+    /// How many times more often a power the run already holds is drawn.
+    pub owned_weight: u32,
+    /// How often a room's item is of the body rather than a power.
+    pub body_chance: f32,
+}
+
+impl Index<BonusPath> for BonusPaths {
+    type Output = BonusPathConfig;
+
+    fn index(&self, path: BonusPath) -> &Self::Output {
+        match path {
+            BonusPath::Fire => &self.fire,
+            BonusPath::Shock => &self.shock,
+            BonusPath::Poison => &self.poison,
+            BonusPath::Frost => &self.frost,
+            BonusPath::Body => &self.body,
+            BonusPath::Technique => &self.technique,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BonusPathConfig {
+    pub name: String,
+    pub color: HexColor,
+}
+
+/// The move whose blows carry a power bonus's effects.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BonusTrigger {
+    /// Every hit of the Attack combo.
+    Attack,
+    /// The combo's last hit.
+    ThirdHit,
+    Uppercut,
+    /// The blows of Slam, Grab, Pounce, Parry's riposte and Dash Strike.
+    Technique,
+}
+
 /// How an offered bonus that works with the build is told apart: the colour
 /// of the line naming what it works with, and how many times heavier it
 /// weighs in the draw.
@@ -204,6 +273,11 @@ impl Display for BonusRarity {
 pub struct BonusConfig {
     pub id: String,
     pub name: String,
+    pub path: BonusPath,
+    /// The move whose blows carry its power, for a bonus that puts one on a
+    /// move.
+    #[serde(default)]
+    pub trigger: Option<BonusTrigger>,
     /// What the bonus does, its numbers written in from the version taken
     /// (see `BonusText`).
     pub description: BonusText,
@@ -221,28 +295,18 @@ pub struct BonusConfig {
     /// offered, on top of `requires`: what any of them does with another.
     #[serde(default)]
     pub requires_any: Vec<String>,
+    /// The paths the run must hold a bonus of each of before this one is
+    /// offered: a duo, what two powers do together.
+    #[serde(default)]
+    pub requires_paths: Vec<BonusPath>,
     /// The bonuses this one works with, without needing them: owning one of
     /// them (or being offered one of them while owning this) weighs it
     /// heavier in the draw, and the bonus screen names the ones owned.
     #[serde(default)]
     pub synergies: Vec<String>,
-    /// What the bonus raises when another raises the same: two bonuses of
-    /// one family are never offered side by side.
-    #[serde(default)]
-    pub family: Option<String>,
 }
 
 impl BonusConfig {
-    /// Whether the bonus builds on others the run must own: a combo.
-    pub(crate) fn is_combo(&self) -> bool {
-        !self.requires.is_empty() || !self.requires_any.is_empty()
-    }
-
-    /// What a choice holds once at most: the bonus's family, else the bonus.
-    pub(crate) fn kind(&self) -> &str {
-        self.family.as_deref().unwrap_or(&self.id)
-    }
-
     /// An effect of the version at `rarity`: its own, else the shared one.
     pub(crate) fn effect(&self, rarity: BonusRarity, key: &str) -> Option<f32> {
         self.rarities
@@ -250,11 +314,6 @@ impl BonusConfig {
             .and_then(|own| own.get(key))
             .or_else(|| self.effects.get(key))
             .map(|effect| effect.0)
-    }
-
-    /// Whether any version of the bonus has the effect.
-    pub(crate) fn has_effect(&self, key: &str) -> bool {
-        self.effects.contains_key(key) || self.rarities.values().any(|own| own.contains_key(key))
     }
 
     /// The description of the version at `rarity`, its numbers written in.
@@ -401,16 +460,16 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        assert_eq!(titles("finisher"), ["Chain", "Blow"]);
+        assert_eq!(titles("venom_fists"), ["Attack", "Poison"]);
         assert_eq!(
-            titles("riptide"),
-            ["Aftershock", "Undertow", "Dash"],
-            "the bonuses a combo names come first, where they stand"
+            titles("double_grab"),
+            ["Grab"],
+            "a technique is explained by its own bonus"
         );
-        assert_eq!(titles("undertow"), ["Slam"]);
-        assert!(
-            titles("heavy_hands").contains(&"Blow".to_owned()),
-            "a synonym explains the same term"
+        assert_eq!(
+            titles("rising_flame"),
+            ["Uppercut", "Burn"],
+            "a word of a term explains it, where it stands"
         );
     }
 
@@ -421,21 +480,21 @@ mod tests {
         let heavy_hands = data.bonuses.bonus("heavy_hands").expect("in the pool");
         assert_eq!(
             heavy_hands.describe(BonusRarity::Common),
-            "Increase strike damage by 20%."
+            "Your hits deal 15% more damage."
         );
         assert_eq!(
             heavy_hands.describe(BonusRarity::Legendary),
-            "Increase strike damage by 40%."
+            "Your hits deal 32% more damage."
         );
         let thick_skin = data.bonuses.bonus("thick_skin").expect("in the pool");
         assert_eq!(
             thick_skin.describe(BonusRarity::Common),
-            "Reduce damage taken by 10%."
+            "Take 10% less damage."
         );
-        let executioner = data.bonuses.bonus("executioner").expect("in the pool");
+        let combustion = data.bonuses.bonus("combustion").expect("in the pool");
         assert_eq!(
-            executioner.effect(BonusRarity::Epic, "execute_health_fraction"),
-            Some(0.3),
+            combustion.effect(BonusRarity::Epic, "blast_radius_h"),
+            Some(2.5),
             "a shared effect holds for every version"
         );
     }
@@ -444,23 +503,23 @@ mod tests {
     fn a_description_marks_every_other_bonus_it_names() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
-        let text = "Marked Prey and Executioner together: Executioner strikes.";
+        let text = "Fire Fists and Kindling together: Kindling burns.";
         let named = data
             .bonuses
-            .mentions(text, "open_wound")
+            .mentions(text, "stoke")
             .into_iter()
             .map(|(at, bonus)| (&text[at], bonus.id.as_str()))
             .collect::<Vec<_>>();
         assert_eq!(
             named,
             [
-                ("Marked Prey", "marked_prey"),
-                ("Executioner", "executioner"),
-                ("Executioner", "executioner"),
+                ("Fire Fists", "fire_fists"),
+                ("Kindling", "kindling"),
+                ("Kindling", "kindling"),
             ]
         );
         assert!(
-            data.bonuses.mentions(text, "marked_prey").len() == 2,
+            data.bonuses.mentions(text, "fire_fists").len() == 2,
             "a bonus is not marked in its own description"
         );
     }

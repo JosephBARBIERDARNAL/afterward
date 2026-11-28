@@ -1,6 +1,6 @@
 //! The game's 2D material shaders, drawn on `Mesh2d` quads: the background
 //! layers' breathing city lights, the aura a `Glowing` thing wears, fire,
-//! shots, and the hidden player's glass. The full-screen pass that muffles the
+//! and shots. The full-screen pass that muffles the
 //! view behind a menu lives in `pause_blur.rs`.
 
 use super::*;
@@ -13,13 +13,11 @@ use bevy::{
 mod bolt;
 mod city_lights;
 mod fire;
-mod glass;
 mod glow;
 
 pub(super) use bolt::Bolt;
 pub(super) use city_lights::CityLightsMaterial;
 pub(super) use fire::Flame;
-pub(super) use glass::dress_the_hidden_player;
 #[cfg(test)]
 pub(super) use glow::GlowAttached;
 pub(super) use glow::{Glowing, attach_glows, light_the_unlocked_door};
@@ -33,7 +31,6 @@ impl Plugin for ShaderPlugin {
             Material2dPlugin::<glow::GlowMaterial>::default(),
             Material2dPlugin::<fire::FireMaterial>::default(),
             Material2dPlugin::<bolt::BoltMaterial>::default(),
-            Material2dPlugin::<glass::GlassMaterial>::default(),
         ))
         .add_systems(Startup, initialize_shaded_quads)
         .add_systems(
@@ -64,7 +61,6 @@ pub(super) struct ShaderAssets<'w> {
     glows: ResMut<'w, Assets<glow::GlowMaterial>>,
     fires: ResMut<'w, Assets<fire::FireMaterial>>,
     bolts: ResMut<'w, Assets<bolt::BoltMaterial>>,
-    glasses: ResMut<'w, Assets<glass::GlassMaterial>>,
 }
 
 #[cfg(test)]
@@ -80,7 +76,6 @@ mod tests {
             glow::SHADER_PATH,
             fire::SHADER_PATH,
             bolt::SHADER_PATH,
-            glass::SHADER_PATH,
         ] {
             assert!(
                 asset_root.join(path).is_file(),

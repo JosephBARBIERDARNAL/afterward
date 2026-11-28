@@ -4,7 +4,7 @@ mod animation;
 mod body;
 
 use animation::{AnimationState, PlayerSprite};
-pub(super) use body::{LedgeClimb, PlayerAction, PlayerBody, Strike, Thrown};
+pub(super) use body::{LedgeClimb, PlayerAction, PlayerBody, PounceLeap, Strike, Thrown};
 
 #[derive(SystemParam)]
 pub(super) struct PlayerUpdateResources<'w, 's> {
@@ -90,11 +90,7 @@ pub(super) fn update_player(
     // keeps living, without input, behind the room-clear flash and the bonus
     // screen: an airborne player lands, then idles.
     let alive = player.dying_s.is_none();
-    // Getting up off the floor takes as long as it takes: Last Stand gives
-    // the player their life back, not the frames.
-    let rising = matches!(player.action, Some(PlayerAction::Rise));
-    let controllable =
-        alive && !rising && !player.held_still && *screen.get() == GameScreen::Playing;
+    let controllable = alive && !player.held_still && *screen.get() == GameScreen::Playing;
     let held = |action| controllable && controls.pressed(action, &keys);
     let tapped = |action| controllable && controls.just_pressed(action, &keys);
 
@@ -103,8 +99,7 @@ pub(super) fn update_player(
     player.crouching = player.grounded && player.dash_s.is_none() && held(GameAction::MoveDown);
 
     let movement_multiplier =
-        session.bonus_multiplier(&data, "fleet_feet", "movement_speed_multiplier")
-            * (1.0 + session.keystone(&data, "tailwind"));
+        session.bonus_multiplier(&data, "fleet_feet", "movement_speed_multiplier");
     let jog_speed = data.player_animations.jog_speed_fraction
         * tuning.max_speed_h_s
         * movement_multiplier
@@ -149,6 +144,33 @@ pub(super) fn update_player(
             player.jumps_used = 0;
             player.air_dashes_used = 0;
             sounds.push(SoundCue::Landing);
+        }
+        sprite_view.update(
+            &mut player,
+            &data.player_animations,
+            &animation_state(false),
+        );
+        sprite_view.sprite.flip_x = player.facing < 0.0;
+        return;
+    }
+
+    // A Pounce's leap: the body is thrown in an arc from where it set off
+    // onto the enemy it leapt at, untouchable, and nothing else moves it
+    // meanwhile. `combat::techniques` lands the blow once it arrives.
+    if let Some(mut leap) = player.pounce {
+        leap.elapsed_s += dt;
+        let progress = (leap.elapsed_s / tuning.techniques.pounce.leap_s).min(1.0);
+        let eased = progress * (2.0 - progress);
+        let lift = 4.0 * progress * (1.0 - progress) * 0.8 * H_WORLD_UNITS;
+        let feet = leap.from.lerp(leap.to, eased) + Vec2::new(0.0, lift);
+        transform.translation.x = feet.x;
+        transform.translation.y = feet.y + H_WORLD_UNITS / 2.0;
+        player.velocity = Vec2::ZERO;
+        player.grounded = false;
+        player.wall_cling = None;
+        player.pounce = (progress < 1.0 && alive).then_some(leap);
+        if player.pounce.is_none() && alive {
+            player.pounce_landed = Some(leap);
         }
         sprite_view.update(
             &mut player,
@@ -264,9 +286,11 @@ pub(super) fn update_player(
         player.facing = way;
         player.dash_direction = way;
         player.dash_s = Some(0.0);
-        // Decoy leaves a double of the player here, if they stand:
-        // `combat::plant_decoy` takes the spot once the dash has set off.
-        player.dash_origin = player.grounded.then_some(transform.translation);
+        // Toxic Dash leaves its cloud here: `combat::techniques` takes the
+        // spot once the dash has set off.
+        player.dash_origin = Some(transform.translation);
+        player.dashed_through.clear();
+        player.trail_run = 0.0;
         player.wall_cling = None;
         player.wall_control_lock_s = 0.0;
         player.crouching = false;
@@ -332,14 +356,6 @@ pub(super) fn update_player(
             player.velocity.y = wall_tuning.jump_impulse_h_s * H_WORLD_UNITS;
             player.velocity.x = -wall * wall_tuning.jump_push_h_s * H_WORLD_UNITS;
             player.facing = -wall;
-            // Vault: pushing off a wall run empowers the next blow.
-            if player.wall_running && session.has_bonus("vault") && player.empowered.is_none() {
-                player.empowered = Some((
-                    "vault",
-                    session.bonus_effect(&data, "vault", "empowered_blow_multiplier"),
-                ));
-                tells.write(BonusTell::new("vault", TellAt::Player));
-            }
             player.wall_running = false;
             player.wall_cling = None;
             player.wall_control_lock_s = wall_tuning.control_lock_s;
@@ -356,41 +372,19 @@ pub(super) fn update_player(
             };
             let jumps_allowed = tuning.jumps_per_takeoff + extra_jump;
             if player.grounded || player.jumps_used < jumps_allowed {
-                let jump_factor = if player.jumps_used == 0 {
-                    session
-                        .bonus_multiplier(&data, "high_jump", "jump_height_multiplier")
-                        .sqrt()
-                } else if session.has_bonus("kick_off") {
-                    session.bonus_effect(&data, "kick_off", "extra_jump_impulse_factor")
+                let jump_factor = if player.jumps_used < tuning.jumps_per_takeoff {
+                    1.0
                 } else {
                     session.bonus_effect(&data, "double_jump", "extra_jump_impulse_factor")
                 };
-                // A jump a bonus lifts or gives shows the air it pushed off,
-                // where it pushed off rather than where the player has risen
-                // to by the time it is shown.
-                let lifted_by = if player.jumps_used >= tuning.jumps_per_takeoff {
-                    Some(if session.has_bonus("kick_off") {
-                        ("kick_off", TellEffect::new("air_burst", 0.95).at_the_feet())
-                    } else {
-                        (
-                            "double_jump",
-                            TellEffect::new("air_burst", 0.7).at_the_feet(),
-                        )
-                    })
-                } else {
-                    session.has_bonus("high_jump").then(|| {
-                        let mut dust = TellEffect::new("jump_dust", 0.75).on_the_floor();
-                        // The dust's frame leaves its bottom quarter empty:
-                        // sunk by that much, the cloud sits on the floor.
-                        dust.rise_h -= dust.size_h / 4.0;
-                        ("high_jump", dust)
-                    })
-                };
-                if let Some((bonus, effect)) = lifted_by {
+                // A jump Double Jump gives shows the air it pushed off, where
+                // it pushed off rather than where the player has risen to by
+                // the time it is shown.
+                if player.jumps_used >= tuning.jumps_per_takeoff {
                     tells.write(
-                        BonusTell::new(bonus, TellAt::Spot(transform.translation))
+                        BonusTell::new("double_jump", TellAt::Spot(transform.translation))
                             .quiet()
-                            .with(effect),
+                            .with(TellEffect::new("air_burst", 0.7).at_the_feet()),
                     );
                 }
                 player.jump_buffer_s = 0.0;

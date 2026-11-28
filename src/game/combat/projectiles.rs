@@ -21,7 +21,6 @@ pub(in crate::game) fn update_projectiles(
     resources: ProjectileResources,
     mut player_query: ProjectilePlayerQuery,
     mut projectiles: Query<(Entity, &mut Transform, &mut CombatProjectile)>,
-    mut decoys: DecoyQuery,
     platforms: Query<&PlatformSurface>,
 ) {
     let ProjectileResources {
@@ -48,41 +47,10 @@ pub(in crate::game) fn update_projectiles(
         let end = projectile_transform.translation.truncate();
         let mut hit = projectile.life_s <= 0.0;
         let shot = Rect::from_center_half_size(end, projectile.half_size);
-        // A double left by Decoy is shot at as the player is, and stands in
-        // the way of a shot aimed past it.
-        let struck_double = decoys
-            .iter()
-            .find(|(_, decoy_transform, _)| {
-                !shot
-                    .intersect(player_hurtbox(decoy_transform.translation, &data))
-                    .is_empty()
-            })
-            .map(|(entity, _, _)| entity);
-        if let Some(entity) = struck_double {
-            hurt_the_decoy(
-                &mut commands,
-                &data.gameplay.effects.tells,
-                &mut sounds,
-                &mut decoys,
-                entity,
-                projectile.damage,
-            );
-            hit = true;
-        } else if !shot
+        if !shot
             .intersect(player_hurtbox(player_transform.translation, &data))
             .is_empty()
         {
-            // Deflector turns aside the first shot of each room.
-            if session.has_bonus("deflector") && !session.deflector_used {
-                session.deflector_used = true;
-                sounds.push(SoundCue::Deflect);
-                commands.write_message(
-                    BonusTell::new("deflector", TellAt::Player)
-                        .with(TellEffect::new("shield_hit", 1.5)),
-                );
-                commands.entity(projectile_entity).despawn();
-                continue;
-            }
             apply_player_damage(
                 PlayerDamageResources {
                     commands: &mut commands,
@@ -95,6 +63,7 @@ pub(in crate::game) fn update_projectiles(
                     transform: player_transform,
                 },
                 projectile.damage,
+                None,
             );
             hit = true;
         }

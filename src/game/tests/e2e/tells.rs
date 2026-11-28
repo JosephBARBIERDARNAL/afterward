@@ -1,8 +1,8 @@
 use super::*;
 use crate::game::tells::{Overhead, OverheadKind};
 
-/// A hall of its own, with a row of idle enemies ahead of the player, near
-/// enough that the shock a dash ends in reaches the first of them.
+/// A hall of its own, with a row of enemies ahead of the player, the first
+/// near enough for a Grab.
 const HALL: &str = "
 room_id: 1
 chapter_id: 1
@@ -21,7 +21,7 @@ exit: { x_h: 22, y_h: 1 }
 ";
 
 #[test]
-fn a_bonus_at_work_is_seen_over_the_enemies_it_concerns_and_in_the_tray() {
+fn a_status_is_seen_over_the_enemy_carrying_it_and_a_technique_waiting_in_the_tray() {
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -34,13 +34,12 @@ fn a_bonus_at_work_is_seen_over_the_enemies_it_concerns_and_in_the_tray() {
     game.app
         .world_mut()
         .resource_mut::<RunSession>()
-        .owned_bonuses = vec![
-        BonusPick::new("aftershock", BonusRarity::Rare),
-        BonusPick::new("marked_prey", BonusRarity::Uncommon),
-        BonusPick::new("opportunist", BonusRarity::Common),
-        BonusPick::new("room_ward", BonusRarity::Epic),
-    ];
-    game.run_seconds(0.1);
+        .playtest
+        .infinite_health = true;
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
     let overheads = |game: &mut HeadlessGame, kind: OverheadKind| {
         game.app
             .world_mut()
@@ -49,25 +48,28 @@ fn a_bonus_at_work_is_seen_over_the_enemies_it_concerns_and_in_the_tray() {
             .filter(|overhead| overhead.kind == kind)
             .count()
     };
-    // The ones facing the player see them at once; the far ones do not.
-    assert!(
-        overheads(&mut game, OverheadKind::Unaware) >= 1,
-        "Opportunist hangs a question mark over an enemy that has not noticed anyone"
-    );
-    assert_eq!(overheads(&mut game, OverheadKind::MarkIcon), 0);
-
-    // A dash ends in Aftershock's shock, which marks what it reaches.
-    game.tap(KeyCode::KeyL);
-    game.run_seconds(1.0);
-    assert!(
-        overheads(&mut game, OverheadKind::MarkIcon) >= 1,
-        "a marked enemy wears the reticle"
+    assert_eq!(overheads(&mut game, OverheadKind::BurnBar), 0);
+    let world = game.app.world_mut();
+    for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+        enemy.statuses.burn_dps = 1.0;
+        enemy.statuses.burn_s = 3.0;
+        enemy.statuses.poison = 2;
+        enemy.statuses.poison_s = 3.0;
+    }
+    game.run_seconds(0.1);
+    assert_eq!(
+        overheads(&mut game, OverheadKind::BurnBar),
+        4,
+        "every burning enemy wears the bar of its burn"
     );
     assert_eq!(
-        overheads(&mut game, OverheadKind::MarkBar),
-        overheads(&mut game, OverheadKind::MarkIcon),
-        "with the bar of what is left of its mark"
+        overheads(&mut game, OverheadKind::PoisonPip(1)),
+        4,
+        "and a pip for each stack of poison"
     );
+
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.1);
     let tray = game
         .app
         .world_mut()
@@ -76,7 +78,7 @@ fn a_bonus_at_work_is_seen_over_the_enemies_it_concerns_and_in_the_tray() {
         .map(|text| text.0.clone())
         .collect::<Vec<_>>();
     assert!(
-        tray.iter().any(|text| text == "ROOM WARD"),
-        "the tray says Room Ward is still ready: {tray:?}"
+        tray.iter().any(|text| text == "GRAB"),
+        "the tray says Grab is waiting to be used again: {tray:?}"
     );
 }

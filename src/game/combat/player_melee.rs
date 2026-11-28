@@ -1,5 +1,6 @@
 use super::{
-    blows::{Blow, LandingResources, Launch, MeleeEnemiesQuery, Pull, land_the_blow},
+    blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
+    statuses::Infliction,
     *,
 };
 use crate::game::player::Thrown;
@@ -16,21 +17,19 @@ pub(in crate::game) struct MeleeResources<'w> {
     sounds: ResMut<'w, SoundQueue>,
 }
 
-/// The player's only weapon, and its three ways of arriving.
+/// The player's fists.
 ///
-/// Attack throws the next blow of the chain in `player.melee` of
-/// `config/gameplay.yaml`; the blow connects partway through its clip, and
-/// once it ends there is `combo_window_s` to ask for the next before the chain
-/// drops back to its first step.
+/// Attack throws the next hit of the combo in `player.melee` of
+/// `config/gameplay.yaml`; the hit connects partway through its clip, and
+/// once it ends there is `combo_window_s` to ask for the next before the
+/// combo drops back to its first hit.
 ///
-/// Heavy Attack throws a blow of `heavy` instead and ends the chain: which
-/// one depends on how many blows of the chain came before it, and a run's
-/// bonuses may buy a finisher in place of the last. It goes through a shield
-/// rather than being soaked by it.
+/// Up + Attack throws the uppercut instead, which ends the combo and throws
+/// the body it wounds into the air.
 ///
-/// Tapping Attack in mid-air with Down held drives the player at the floor.
-/// `player/mod.rs` owns that drop and reports the landing, and the floor
-/// breaks to both sides of them.
+/// With Slam earned, Attack in mid-air with Down held drives the player at
+/// the floor. `player/mod.rs` owns that drop and reports the landing, and
+/// the floor breaks to both sides of them.
 pub(in crate::game) fn player_melee(
     mut commands: Commands,
     resources: MeleeResources,
@@ -52,78 +51,50 @@ pub(in crate::game) fn player_melee(
     };
     let dt = time.delta_secs().min(0.05);
     let melee = &data.gameplay.player.melee;
-    player.chain_reaction_timer = (player.chain_reaction_timer - dt).max(0.0);
-    player.sated_fury_timer = (player.sated_fury_timer - dt).max(0.0);
-    player.rhythm_timer = (player.rhythm_timer - dt).max(0.0);
-    if player.rhythm_timer == 0.0 {
-        player.rhythm_stacks = 0;
-    }
     // Both hands are on the ladder.
     if player.climbing.is_some() {
         player.attack_buffer_s = 0.0;
-        player.heavy_buffer_s = 0.0;
         return;
     }
     // An Attack pressed while it cannot be thrown is remembered for a moment
-    // and thrown the instant it can, so a press made while the blow in hand
-    // is still playing asks for the next rather than being lost. The latest
-    // press is the one remembered.
+    // and thrown the instant it can, so a press made while the hit in hand
+    // is still playing asks for the next rather than being lost.
     if controls.just_pressed(GameAction::Attack, &keys) {
         player.attack_buffer_s = melee.buffer_s;
-        player.heavy_buffer_s = 0.0;
     } else {
         player.attack_buffer_s = (player.attack_buffer_s - dt).max(0.0);
     }
-    if controls.just_pressed(GameAction::HeavyAttack, &keys) {
-        player.heavy_buffer_s = melee.buffer_s;
-        player.attack_buffer_s = 0.0;
-    } else {
-        player.heavy_buffer_s = (player.heavy_buffer_s - dt).max(0.0);
-    }
     if player.dying_s.is_some() || player.held_still {
         player.attack_buffer_s = 0.0;
-        player.heavy_buffer_s = 0.0;
         player.strike = None;
         player.slamming = false;
         player.slam_landed = false;
         return;
     }
-    // Both hands are on the edge: a press made now waits in the buffer.
-    if player.ledge_climb.is_some() {
+    // Both hands are on the edge, or the player is in the middle of a
+    // technique: a press made now waits in the buffer.
+    if player.ledge_climb.is_some() || player.pounce.is_some() {
         return;
     }
     let feet = Vec2::new(
         transform.translation.x,
         transform.translation.y - 0.5 * H_WORLD_UNITS,
     );
-    let reach = session.bonus_multiplier(&data, "long_reach", "strike_reach_multiplier");
     let facing = player.facing;
     let chain = &melee.steps;
-    // What Undertow gives the slam, and Riptide the dash's shock with it.
-    let pull = Pull {
-        radius_h: session.bonus_effect(&data, "undertow", "slam_pull_radius_h"),
-        speed_h_s: session.bonus_effect(&data, "undertow", "slam_pull_h_s"),
-    };
-    // A dash has just ended: with Aftershock, the floor it ends on shocks
-    // everything standing to either side.
-    if player.dash_ended && session.has_bonus("aftershock") {
-        let reach = session.bonus_effect(&data, "aftershock", "dash_shock_reach_h") * H_WORLD_UNITS;
-        // The shock is seen whether or not it reaches anybody.
-        play_effect(
-            &mut commands,
-            &sheets,
-            "effect_kill_ring",
-            Vec3::new(feet.x, feet.y + 0.4 * H_WORLD_UNITS, 6.0),
-            2.0 * reach / H_WORLD_UNITS,
-            false,
-        );
-        let drags = session.has_bonus("riptide");
-        let damage = session.bonus_effect(&data, "aftershock", "dash_shock_damage");
-        // Riptide shows how far its drag reaches.
-        if drags {
+    // The slam has reached the floor: it breaks to both sides of the player,
+    // wider with Seismic Slam.
+    if player.slam_landed {
+        player.slam_landed = false;
+        let seismic = session.has_bonus("seismic_slam");
+        let width = session.bonus_multiplier(&data, "seismic_slam", "slam_width_multiplier");
+        let flinch_s = 0.32_f32.max(session.bonus_effect(&data, "seismic_slam", "stun_s"));
+        let inflicts = Infliction::of_trigger(&session, &data, BonusTrigger::Technique);
+        if seismic {
             commands.write_message(
-                BonusTell::new("riptide", TellAt::Player)
-                    .with(TellEffect::new("whirlpool", 2.4).at_the_feet()),
+                BonusTell::new("seismic_slam", TellAt::Player)
+                    .quiet()
+                    .with(TellEffect::new("ice_wave", 1.0).on_the_floor()),
             );
         }
         land_the_blow(
@@ -137,98 +108,26 @@ pub(in crate::game) fn player_melee(
             },
             &mut player,
             Blow {
-                area: Rect::new(
-                    feet.x - reach,
-                    feet.y,
-                    feet.x + reach,
-                    feet.y + H_WORLD_UNITS,
-                ),
+                area: blow_area(melee.slam.hitbox_h, feet, facing, width, true),
                 from_x: feet.x,
-                heavy: true,
-                damage,
-                pierces_shields: false,
-                flinch_s: 0.32,
-                finisher: false,
-                punch: usize::MAX,
-                whiffs: false,
-                pull: drags.then_some(pull),
-                launch: None,
-                bonus: Some("aftershock".to_owned()),
+                source: BlowSource::Slam,
+                damage: melee.slam.damage,
+                flinch_s,
+                target: None,
+                inflicts,
+                bonus: None,
                 boost: 1.0,
             },
             &mut enemies,
         );
     }
-    // The slam has reached the floor: it breaks to both sides of the player.
-    if player.slam_landed {
-        player.slam_landed = false;
-        let drags = session.has_bonus("undertow");
-        let breaks_shields = session.has_bonus("breaker");
-        // Meteor: the slam lands harder, and as an airborne blow.
-        let meteor = if session.has_bonus("meteor") {
-            session.bonus_effect(&data, "meteor", "slam_damage_multiplier")
-                * session.bonus_multiplier(
-                    &data,
-                    "aerial_assault",
-                    "airborne_strike_damage_multiplier",
-                )
-        } else {
-            1.0
-        };
-        // Undertow shows how far its drag reaches, and Meteor lands in a
-        // burst as heavy as it hits.
-        if drags {
-            commands.write_message(
-                BonusTell::new("undertow", TellAt::Player)
-                    .with(TellEffect::new("whirlpool", 2.4).at_the_feet()),
-            );
-        }
-        if meteor > 1.0 {
-            commands.write_message(
-                BonusTell::new("meteor", TellAt::Player)
-                    .quiet()
-                    .with(TellEffect::new("meteor_impact", 1.9).on_the_floor()),
-            );
-        }
-        land_the_blow(
-            LandingResources {
-                commands: &mut commands,
-                data: &data,
-                session: &mut session,
-                random: &mut random,
-                sheets: &sheets,
-                sounds: &mut sounds,
-            },
-            &mut player,
-            Blow {
-                area: blow_area(melee.slam.hitbox_h, feet, facing, reach, true),
-                from_x: feet.x,
-                heavy: true,
-                damage: melee.slam.damage * meteor,
-                pierces_shields: breaks_shields,
-                flinch_s: 0.32,
-                finisher: false,
-                punch: usize::MAX,
-                whiffs: false,
-                pull: drags.then_some(pull),
-                launch: None,
-                bonus: if breaks_shields {
-                    Some("breaker".to_owned())
-                } else {
-                    (meteor > 1.0).then(|| "meteor".to_owned())
-                },
-                boost: meteor,
-            },
-            &mut enemies,
-        );
-    }
 
-    // A blow is in the air: it connects at its contact time, then plays itself
-    // out, and the window to chain the next one opens as its clip ends.
+    // A hit is in the air: it connects at its contact time, then plays
+    // itself out, and the window to ask for the next one opens as its clip
+    // ends.
     if player.strike.is_some() && !matches!(player.action, Some(PlayerAction::Strike { .. })) {
         player.strike = None;
-        player.combo_window_s = melee.combo_window_s
-            * session.bonus_multiplier(&data, "deep_breath", "combo_window_multiplier");
+        player.combo_window_s = melee.combo_window_s;
     }
     if let Some(mut strike) = player.strike {
         let pending = strike.contact_in_s > 0.0;
@@ -239,9 +138,9 @@ pub(in crate::game) fn player_melee(
         }
         let step = match strike.thrown {
             Thrown::Step(index) => &chain[index.min(chain.len() - 1)],
-            Thrown::Heavy(index) => &melee.heavy[index],
+            Thrown::Uppercut => &melee.uppercut,
         };
-        let area = step.hitbox_at(feet, player.facing, reach);
+        let area = step.hitbox_at(feet, player.facing);
         if strike.contact_in_s > 0.0 {
             // Still on its way in: it carries the player forward, never
             // slower than they were already running, until it can reach a
@@ -257,73 +156,29 @@ pub(in crate::game) fn player_melee(
             };
             return;
         }
-        let blow = match strike.thrown {
-            Thrown::Step(index) => Blow {
-                area,
-                from_x: feet.x,
-                // The chain has already stepped on, so one that wrapped
-                // back to its first step means this blow was its last.
-                heavy: player.combo_step == 0,
-                damage: step.damage,
-                pierces_shields: false,
-                flinch_s: 0.24,
-                finisher: player.combo_step == 0,
-                punch: index,
-                whiffs: true,
-                pull: None,
-                launch: None,
-                bonus: None,
-                boost: 1.0,
-            },
-            Thrown::Heavy(_) => {
-                let overcharge =
-                    session.bonus_multiplier(&data, "overcharge", "heavy_damage_multiplier");
-                Blow {
-                    area,
-                    from_x: feet.x,
-                    heavy: true,
-                    damage: step.damage * overcharge,
-                    pierces_shields: true,
-                    flinch_s: 0.5,
-                    // Thrown after a blow of the chain, it is what ends it.
-                    finisher: strike.ends_a_chain,
-                    punch: usize::MAX,
-                    whiffs: true,
-                    pull: None,
-                    launch: session.has_bonus("battering_ram").then(|| Launch {
-                        damage: session.bonus_effect(&data, "battering_ram", "launch_damage"),
-                        reach_h: session.bonus_effect(&data, "battering_ram", "launch_reach_h"),
-                        knockback_multiplier: session.bonus_effect(
-                            &data,
-                            "battering_ram",
-                            "launch_knockback_multiplier",
-                        ),
-                    }),
-                    // A finisher a bonus adds is called by its name.
-                    bonus: step
-                        .requires_bonus
-                        .clone()
-                        .or_else(|| (overcharge > 1.0).then(|| "overcharge".to_owned())),
-                    boost: overcharge,
+        let (source, inflicts, flinch_s) = match strike.thrown {
+            Thrown::Step(index) => {
+                let last = index + 1 == chain.len();
+                let mut inflicts = Infliction::of_trigger(&session, &data, BonusTrigger::Attack);
+                if last {
+                    inflicts = inflicts.and(Infliction::of_trigger(
+                        &session,
+                        &data,
+                        BonusTrigger::ThirdHit,
+                    ));
                 }
+                (
+                    BlowSource::Attack { step: index, last },
+                    inflicts,
+                    if last { 0.32 } else { 0.24 },
+                )
             }
+            Thrown::Uppercut => (
+                BlowSource::Uppercut,
+                Infliction::of_trigger(&session, &data, BonusTrigger::Uppercut),
+                0.4,
+            ),
         };
-        // Long Reach draws the arc of the blow as far as it reaches.
-        if session.has_bonus("long_reach")
-            && let Some(arc) = play_effect(
-                &mut commands,
-                &sheets,
-                "vfx_slash",
-                area.center().extend(5.5),
-                area.height().max(area.width() / 2.0) / H_WORLD_UNITS,
-                player.facing < 0.0,
-            )
-        {
-            commands
-                .entity(arc)
-                .entry::<Sprite>()
-                .and_modify(move |mut sprite| sprite.custom_size = Some(area.size()));
-        }
         land_the_blow(
             LandingResources {
                 commands: &mut commands,
@@ -334,7 +189,17 @@ pub(in crate::game) fn player_melee(
                 sounds: &mut sounds,
             },
             &mut player,
-            blow,
+            Blow {
+                area,
+                from_x: feet.x,
+                source,
+                damage: step.damage,
+                flinch_s,
+                target: None,
+                inflicts,
+                bonus: None,
+                boost: 1.0,
+            },
             &mut enemies,
         );
         return;
@@ -350,16 +215,15 @@ pub(in crate::game) fn player_melee(
         return;
     }
     let free_to_strike = player.wall_cling.is_none() && player.dash_s.is_none();
-    let attack_tapped = player.attack_buffer_s > 0.0 && free_to_strike;
-    let heavy_tapped = player.heavy_buffer_s > 0.0 && free_to_strike;
-    if attack_tapped {
-        player.attack_buffer_s = 0.0;
+    if !(player.attack_buffer_s > 0.0 && free_to_strike) {
+        return;
     }
-    if heavy_tapped {
-        player.heavy_buffer_s = 0.0;
-    }
+    player.attack_buffer_s = 0.0;
 
-    if attack_tapped && !player.grounded && controls.pressed(GameAction::MoveDown, &keys) {
+    if !player.grounded
+        && session.has_bonus("slam")
+        && controls.pressed(GameAction::MoveDown, &keys)
+    {
         player.slamming = true;
         player.velocity = Vec2::new(0.0, -melee.slam.drop_speed_h_s * H_WORLD_UNITS);
         player.start_action(
@@ -369,56 +233,20 @@ pub(in crate::game) fn player_melee(
         sounds.push(SoundCue::MeleeSwing);
         return;
     }
-    if !(attack_tapped || heavy_tapped) {
-        return;
-    }
 
-    // Rhythm, and the fury of a fresh pickup, speed the whole chain up,
-    // heavy blows included.
-    let rhythm = 1.0
-        + f32::from(player.rhythm_stacks)
-            * session.bonus_effect(&data, "rhythm_training", "combo_speed_step");
-    let sated_fury = if player.sated_fury_timer > 0.0 {
-        session.bonus_effect(&data, "sated_fury", "healing_pickup_combo_speed_multiplier")
-    } else {
-        1.0
-    };
-    // Bloodrush rides Chain Reaction, and Tailwind grows with the agility
-    // bonuses owned.
-    let bloodrush = if player.chain_reaction_timer > 0.0 {
-        session.bonus_multiplier(&data, "bloodrush", "combo_speed_multiplier")
-    } else {
-        1.0
-    };
-    let mut speed = session.bonus_multiplier(&data, "quick_hands", "combo_speed_multiplier")
-        * rhythm
-        * sated_fury
-        * bloodrush
-        * (1.0 + session.keystone(&data, "tailwind"));
-    let light_blows = player.combo_step;
-    let (thrown, step) = if heavy_tapped
-        && let Some(index) = melee.heavy_after(light_blows, &|bonus| session.has_bonus(bonus))
-    {
-        // Overcharge throws every heavy blow sooner, and flares as it does.
-        speed *= session.bonus_multiplier(&data, "overcharge", "heavy_speed_multiplier");
-        if session.has_bonus("overcharge") {
-            commands.write_message(
-                BonusTell::new("overcharge", TellAt::Player)
-                    .quiet()
-                    .with(TellEffect::new("charge_flare", 1.3)),
-            );
-        }
+    let speed = session.bonus_multiplier(&data, "quick_hands", "attack_speed_multiplier");
+    let (thrown, step) = if controls.pressed(GameAction::MoveUp, &keys) {
+        // The uppercut ends the combo.
         player.combo_step = 0;
-        (Thrown::Heavy(index), &melee.heavy[index])
+        (Thrown::Uppercut, &melee.uppercut)
     } else {
-        let index = light_blows.min(chain.len() - 1);
+        let index = player.combo_step.min(chain.len() - 1);
         player.combo_step = (index + 1) % chain.len();
         (Thrown::Step(index), &chain[index])
     };
     player.strike = Some(Strike {
         thrown,
         contact_in_s: step.contact_s / speed,
-        ends_a_chain: light_blows > 0,
     });
     player.combo_window_s = 0.0;
     player.start_action(

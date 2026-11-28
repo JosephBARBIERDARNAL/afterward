@@ -60,18 +60,19 @@ clips:
   hit: { sheet: player/sheets/hit.png, frames: 6, fps: 28 }
   death: { sheet: player/sheets/death.png, frames: 10, fps: 18 }
   # The melee chain, in the order the steps of `player.melee` of
-  # `config/gameplay.yaml` call for them, then its heavy blows: alone, after
-  # one blow and after two. The last three are the heavy finishers a bonus
-  # buys in place of the hammer.
+  # `config/gameplay.yaml` call for them, then the moves thrown beside it:
+  # the uppercut (Up + Attack), and the blows of the techniques a run earns
+  # (Grab's haul, Pounce's landing, the riposte a parry answers with). Grab's
+  # is a stand-in until it is drawn.
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
   kick: { sheet: player/sheets/kick.png, frames: 10, fps: 36 }
-  power_strike: { sheet: player/sheets/power_strike.png, frames: 22, fps: 52 }
-  fire_kick: { sheet: player/sheets/fire_kick.png, frames: 22, fps: 52 }
-  explosive_strike: { sheet: player/sheets/explosive_strike.png, frames: 18, fps: 44 }
-  heavy_strike: { sheet: player/sheets/heavy_strike.png, frames: 12, fps: 20 }
-  heavy_uppercut: { sheet: player/sheets/heavy_uppercut.png, frames: 12, fps: 28 }
-  heavy_hammer: { sheet: player/sheets/heavy_hammer.png, frames: 12, fps: 24 }
+  uppercut: { sheet: player/sheets/uppercut.png, frames: 12, fps: 36 }
+  grab: { sheet: player/sheets/grab.png, frames: 22, fps: 66 }
+  pounce: { sheet: player/sheets/pounce.png, frames: 12, fps: 36 }
+  riposte: { sheet: player/sheets/riposte.png, frames: 12, fps: 32 }
+  # Parry: the guard raised for the window a hit is turned aside in.
+  parry: { sheet: player/sheets/guard.png, frames: 4, fps: 16 }
   # Attack with Down held in mid-air: the drop, then the floor it breaks.
   ground_slam: { sheet: player/sheets/ground_slam.png, frames: 24, fps: 48 }
   # The dash, on the ground or in mid-air: the roll, played through at

@@ -39,45 +39,40 @@ def pvfx(effect):
 # Name: (pack, sheet, frame width, frame height, columns of the sheet, the
 # frames kept as a range of indexes).
 CLIPS = {
-    # The next blow empowered (Riposte, Retaliation): a rune ring round the
-    # body, looping.
+    # The bonus item gathering itself as it is taken: a rune ring.
     "arcane_charge": (AW, aw("05_Charges/Arcane_Charge"), 48, 48, 18, range(18)),
-    # Room Ward spent: the bubble cracks and shatters.
-    "shield_break": (AW, aw("06_Heal_Shield_Buffs/Shield_Break"), 48, 48, 18, range(14)),
-    # Deflector: the bubble ripples where the shot struck it.
-    "shield_hit": (AW, aw("06_Heal_Shield_Buffs/Shield_Hit"), 44, 44, 18, range(12)),
-    # Long Reach: the arc of a blow, as long as it reaches.
-    "slash": (AW, aw("03_Slashes/Slash_Horizontal"), 64, 32, 18, range(8)),
-    # Lifesteal, Bloodlust, Hunter's Feast: the health flying to the player.
-    "life_orb": (AW, aw("09_Pickups_Sparkles/XP_Orb"), 16, 16, 18, range(18)),
-    # Executioner: the skull over a body below its line, popping in and held.
-    "skull": (AW, aw("10_UI_Symbols/Icon_Skull"), 28, 28, 10, range(10)),
-    # Cold Read, Insight: the "!" over a wind-up being read.
-    "alert": (AW, aw("10_UI_Symbols/Icon_Exclamation"), 28, 28, 10, range(10)),
-    # Opportunist: the sleep over an enemy that has not noticed anyone.
-    "unaware": (AW, aw("08_Status/Sleep_Zzz"), 48, 64, 18, range(18)),
-    # Meteor: the ground torn up where the slam lands.
-    "meteor_impact": (AW, aw("01_Explosions/Explosion_Debris"), 68, 62, 21, range(21)),
-    # High Jump: the dust a lifted jump kicks up.
-    "jump_dust": (AW, aw("07_Smoke_Dust/Dust_Jump"), 44, 24, 17, range(14)),
-    # Overcharge: the flare of the charged blow ready.
+    # The bonus item giving way as it is taken: a flare.
     "charge_flare": (AW, aw("02_Impacts/Hit_Critical"), 56, 56, 7, range(7)),
-    # Chain Reaction: sparks crawling over the body while it burns.
-    "shock_sparks": (AW, aw("08_Status/Shock_Sparks"), 44, 50, 18, range(18)),
-    # Shield Breaker, Breaker: a blow punching through the layer it broke.
-    "pierce": (AW, aw("02_Impacts/Hit_Directional"), 48, 32, 4, range(4)),
-    # Scavenger: the glint over a drop only its odds let fall.
-    "glint": (AW, aw("09_Pickups_Sparkles/Coin_Sparkle"), 16, 16, 12, range(12)),
-    # Field Dressing: the wisps rising off a pickup that healed more.
-    "heal_burst": (AW, aw("06_Heal_Shield_Buffs/Heal_Burst"), 44, 76, 18, range(18)),
-    # Undertow, Riptide: the water turning in on the player, as far as the
-    # drag reaches.
-    "whirlpool": (PVFX, pvfx("water/whirlpool"), 72, 48, 8, range(20)),
-    # Double Jump, Kick Off, Updraft: the air pushed off under the feet.
+    # A mid-air dash, Double Jump, Parry Wave: the air pushed off.
     "air_burst": (PVFX, pvfx("impacts/shockwave-ring"), 120, 52, 8, range(10)),
     # Chapter 2's enemies summoned (`moments.enemy_entrance.summoning`): a
     # shadow pool spreading, its tendrils rising, clenching and sinking back.
     "shadow_tendrils": (PVFX, pvfx("shadow/shadow-tendrils"), 64, 56, 8, range(20)),
+    # The four powers (`combat/statuses.rs`). What a body wears while it
+    # carries a status, looping: flames, bubbles, the frost glittering on it.
+    "burning": (AW, aw("08_Status/Fire_BurnStatus"), 20, 32, 8, range(8)),
+    "poisoned": (AW, aw("08_Status/Poison_Bubbles"), 32, 48, 18, range(18)),
+    "frozen": (AW, aw("08_Status/Ice_FrozenSparkle"), 24, 32, 8, range(8)),
+    # The ice closing on a body the moment it freezes.
+    "freeze_snap": (AW, aw("08_Status/Ice_FreezeSnap"), 32, 32, 5, range(5)),
+    # Shock: the arc stretched from one body to the next, and the bolt
+    # called down on one.
+    "lightning_arc": (AW, aw("04_Spells/Lightning_Arc"), 90, 36, 18, range(18)),
+    "lightning_strike": (AW, aw("04_Spells/Lightning_Strike"), 40, 96, 15, range(15)),
+    "electric_burst": (AW, aw("01_Explosions/Explosion_Electric"), 64, 64, 18, range(18)),
+    # Fire going off: a burning body bursting, a pillar of flame.
+    "fire_burst": (AW, aw("02_Impacts/Fire_Impact"), 56, 56, 9, range(9)),
+    # Poison: a cloud bursting, and the splash of it passing on.
+    "toxic_burst": (AW, aw("01_Explosions/Explosion_Toxic"), 72, 52, 23, range(23)),
+    "poison_splash": (AW, aw("04_Spells/Poison_Splash"), 62, 42, 18, range(18)),
+    # Frost: a frozen body breaking apart, and the spikes a nova raises.
+    "ice_shatter": (AW, aw("02_Impacts/Ice_Impact"), 56, 56, 7, range(7)),
+    "ice_wave": (AW, aw("04_Spells/Ice_SpikeWave"), 120, 52, 11, range(11)),
+    # The techniques: a parry ringing, and a body left stunned.
+    "parry": (AW, aw("02_Impacts/Hit_Parry"), 48, 48, 5, range(5)),
+    "stunned": (AW, aw("08_Status/Stun_Stars"), 64, 32, 18, range(18)),
+    # A poison cloud hanging where it was left.
+    "toxic_cloud": (AW, aw("07_Smoke_Dust/Smoke_Rising"), 24, 48, 18, range(18)),
 }
 
 

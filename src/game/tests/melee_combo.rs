@@ -3,12 +3,11 @@ use std::{path::Path, time::Duration};
 
 use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateStrategy};
 
-/// The chain: Attack throws its blows in order, one blow hurts everything it
-/// reaches, letting the window lapse drops it back to the first step, and
-/// Heavy Attack ends it on the heavy blow its length asks for (or the
-/// finisher a bonus bought).
+/// The combo: Attack throws its hits in order, one hit hurts everything it
+/// reaches, letting the window lapse drops it back to the first hit, and Up +
+/// Attack throws the uppercut, which ends it.
 #[test]
-fn the_chain_steps_through_its_blows_catches_two_bodies_and_drops_back_when_the_window_lapses() {
+fn the_combo_steps_through_its_hits_catches_two_bodies_and_drops_back_when_the_window_lapses() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     // A floor of its own under the spawn, and two bodies of polymer (no
@@ -198,58 +197,34 @@ exit: { x_h: 45, y_h: 1 }
         "a press made in the middle of a blow asks for the next one"
     );
 
-    // Heavy Attack alone is the slow heavy blow, and it ends the chain: the
-    // next Attack starts it over.
-    let lapse = |app: &mut App| {
-        for _ in 0..(combo_window_s / 0.05).ceil() as usize + 2 {
-            frame(app, None);
-        }
-    };
-    let heavy = KeyCode::KeyK;
-    lapse(&mut app);
-    assert_eq!(blow(&mut app, heavy, 11), "player_heavy_strike");
+    // Up + Attack is the uppercut, and it ends the combo: the next Attack
+    // starts it over.
+    for _ in 0..(combo_window_s / 0.05).ceil() as usize + 2 {
+        frame(&mut app, None);
+    }
+    assert_eq!(blow(&mut app, KeyCode::KeyJ, 6), "player_strike_1");
+    {
+        let mut input = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        input.release_all();
+        input.clear();
+        input.press(KeyCode::KeyW);
+        input.press(KeyCode::KeyJ);
+    }
+    app.update();
+    frame(&mut app, None);
+    assert_eq!(
+        app.world()
+            .get::<AnimatedSprite>(player)
+            .expect("the player keeps its animation")
+            .sheet,
+        "player_uppercut"
+    );
+    for _ in 0..10 {
+        frame(&mut app, None);
+    }
     assert_eq!(
         blow(&mut app, KeyCode::KeyJ, 6),
         "player_strike_1",
-        "a heavy blow ends the chain"
-    );
-    // After one blow of the chain it is the uppercut, after two the hammer.
-    assert_eq!(blow(&mut app, heavy, 10), "player_heavy_uppercut");
-    assert_eq!(blow(&mut app, KeyCode::KeyJ, 6), "player_strike_1");
-    assert_eq!(blow(&mut app, KeyCode::KeyJ, 7), "player_strike_2");
-    assert_eq!(blow(&mut app, heavy, 10), "player_heavy_hammer");
-
-    // Fire Kick takes the hammer's place at the end of two blows.
-    lapse(&mut app);
-    app.world_mut()
-        .resource_mut::<RunSession>()
-        .owned_bonuses
-        .push(BonusPick::new("fire_kick", BonusRarity::Epic));
-    assert_eq!(blow(&mut app, KeyCode::KeyJ, 6), "player_strike_1");
-    assert_eq!(blow(&mut app, KeyCode::KeyJ, 7), "player_strike_2");
-    assert_eq!(
-        blow(&mut app, heavy, 9),
-        "player_fire_kick",
-        "with Fire Kick owned two blows end on it"
-    );
-    assert_eq!(
-        blow(&mut app, heavy, 11),
-        "player_heavy_strike",
-        "alone, the heavy blow is still the plain one"
-    );
-
-    // The finishers are rivals, not a queue: a run holding two of them throws
-    // the one listed last.
-    lapse(&mut app);
-    app.world_mut()
-        .resource_mut::<RunSession>()
-        .owned_bonuses
-        .push(BonusPick::new("explosive_strike", BonusRarity::Epic));
-    assert_eq!(blow(&mut app, KeyCode::KeyJ, 6), "player_strike_1");
-    assert_eq!(blow(&mut app, KeyCode::KeyJ, 7), "player_strike_2");
-    assert_eq!(
-        blow(&mut app, heavy, 8),
-        "player_explosive_strike",
-        "the last finisher listed outranks the others a run holds"
+        "the uppercut ends the combo"
     );
 }

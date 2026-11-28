@@ -14,6 +14,9 @@ pub(in crate::game) enum Number {
     Taken { damage: f32, soaked: f32 },
     /// Health given back.
     Healed(f32),
+    /// The damage a power dealt (a burn's or poison's tick, an arc, a
+    /// blast), smaller and in the power's colour.
+    Power { damage: f32, color: Color },
 }
 
 pub(in crate::game) fn spawn_damage_number(
@@ -31,6 +34,7 @@ pub(in crate::game) fn spawn_damage_number(
             Some(FontRole::BoldItalic),
         ),
         Number::Dealt { damage, .. } => (format!("{damage:.0}"), Color::WHITE, 16.0, None),
+        Number::Power { damage, color } => (format!("{damage:.0}"), color, 13.0, None),
         Number::Taken { damage, .. } => (
             format!("{damage:.0}"),
             Color::srgb(1.0, 0.15, 0.18),

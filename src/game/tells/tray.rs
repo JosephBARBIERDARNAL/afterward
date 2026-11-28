@@ -1,8 +1,7 @@
 //! The row of what the run's bonuses hold in force, under the health bar:
 //! one line per bonus at work, named in its rarity's colour, with what it
-//! is worth now and, for one that runs out, a bar emptying. A keystone shows
-//! what the build has made it worth, a once-a-room bonus that it is still
-//! ready, a timed one how long it has left.
+//! is worth now and, for one that runs out, a bar emptying: a technique
+//! waiting to be used again, Storm's next bolt.
 
 use super::*;
 use bevy::text::FontSize;
@@ -109,148 +108,45 @@ pub(crate) struct Line {
     pub(crate) left: Option<f32>,
 }
 
-fn percent_of(value: f32) -> String {
-    format!("{:+.0}%", value * 100.0)
-}
-
-/// The lines the run's state calls for, in a fixed order. `wounded_at_rest`:
-/// the player is hurt and no enemy is engaged, which is when Recovery heals.
-pub(crate) fn lines(
-    session: &RunSession,
-    data: &GameData,
-    player: &PlayerBody,
-    wounded_at_rest: bool,
-) -> Vec<Line> {
+/// The lines the run's state calls for, in a fixed order.
+pub(crate) fn lines(session: &RunSession, data: &GameData, player: &PlayerBody) -> Vec<Line> {
+    let techniques = &data.gameplay.player.techniques;
     let mut lines = Vec::new();
-    let mut add = |bonus: &'static str, value: String, left: Option<f32>| {
-        if session.has_bonus(bonus) {
-            lines.push(Line { bonus, value, left });
-        }
-    };
-    if let Some((bonus, multiplier)) = player.empowered {
-        add(bonus, format!("next blow x{multiplier:.1}"), None);
-    }
-    let fraction = |left: f32, full: f32| (full > 0.0).then(|| (left / full).clamp(0.0, 1.0));
-    // The height Wall Runner has left before the player next stands.
-    if !player.grounded && player.wall_run_left > 0.0 {
-        let full = session.bonus_effect(data, "wall_runner", "wall_run_h");
-        let left = player.wall_run_left / H_WORLD_UNITS;
-        add(
-            "wall_runner",
-            format!("{left:.1} H up a wall"),
-            fraction(left, full),
-        );
-    }
-    // The dash coming back sooner, while Second Wind shortens the wait.
-    if player.dash_cooldown_s > 0.0 {
-        let full = data.gameplay.player.dash.cooldown_s
-            * session.bonus_effect(data, "second_wind", "dash_cooldown_multiplier");
-        add(
-            "second_wind",
-            format!("dash in {:.2}s", player.dash_cooldown_s),
-            fraction(player.dash_cooldown_s, full),
-        );
-    }
-    if player.chain_reaction_timer > 0.0 {
-        let full = session.bonus_effect(data, "chain_reaction", "kill_damage_duration_s");
-        add(
-            "chain_reaction",
-            percent_of(session.bonus_effect(data, "chain_reaction", "kill_damage_bonus")),
-            fraction(player.chain_reaction_timer, full),
-        );
-        add(
-            "bloodrush",
-            format!(
-                "chain x{:.1}",
-                session.bonus_effect(data, "bloodrush", "combo_speed_multiplier")
-            ),
-            fraction(player.chain_reaction_timer, full),
-        );
-    }
-    if player.sated_fury_timer > 0.0 {
-        add(
-            "sated_fury",
-            format!(
-                "chain x{:.2}",
-                session.bonus_effect(data, "sated_fury", "healing_pickup_combo_speed_multiplier")
-            ),
-            fraction(
-                player.sated_fury_timer,
-                session.bonus_effect(data, "sated_fury", "healing_pickup_combo_speed_duration_s"),
-            ),
-        );
-    }
-    if player.rhythm_stacks > 0 {
-        add(
-            "rhythm_training",
-            percent_of(
-                f32::from(player.rhythm_stacks)
-                    * session.bonus_effect(data, "rhythm_training", "combo_speed_step"),
-            ),
-            fraction(
-                player.rhythm_timer,
-                session.bonus_effect(data, "rhythm_training", "hit_window_s"),
-            ),
-        );
-    }
-    if session.health / session.max_health
-        < session.bonus_effect(data, "adrenaline", "low_health_fraction")
-    {
-        add(
-            "adrenaline",
-            percent_of(
-                session.bonus_effect(data, "adrenaline", "low_health_damage_taken_multiplier")
-                    - 1.0,
-            ),
-            None,
-        );
-    }
-    if wounded_at_rest {
-        add(
-            "recovery",
-            format!(
-                "+{:.0}/s",
-                session.bonus_effect(data, "recovery", "idle_regeneration_per_s")
-            ),
-            None,
-        );
-    }
-    if !session.room_ward_used {
-        add("room_ward", "ready".to_owned(), None);
-    }
-    if !session.deflector_used {
-        add("deflector", "ready".to_owned(), None);
-    }
-    if !session.last_stand_used {
-        add("last_stand", "ready".to_owned(), None);
-    }
-    if session.has_bonus("lifesteal") {
-        let cap = if session.has_bonus("bloodlust") {
-            session.bonus_effect(data, "bloodlust", "room_healing_cap")
-        } else {
-            session.bonus_effect(data, "lifesteal", "room_healing_cap")
-        };
-        let left = (cap - player.lifesteal_healing).max(0.0);
-        add(
-            "lifesteal",
-            format!("{left:.0}/{cap:.0} left"),
-            fraction(left, cap),
-        );
-    }
-    for keystone in ["arsenal", "harmony", "tailwind", "insight"] {
-        add(keystone, percent_of(session.keystone(data, keystone)), None);
-    }
-    add(
-        "fortress",
-        percent_of(
-            -session.keystone(data, "fortress").min(session.bonus_effect(
-                data,
-                "fortress",
-                "max_reduction",
-            )),
+    // A technique waiting to be used again.
+    for (bonus, left_s, full_s) in [
+        (
+            "grab",
+            player.grab_cooldown_s,
+            techniques.grab.cooldown_s
+                * session.bonus_multiplier(data, "double_grab", "grab_cooldown_multiplier"),
         ),
-        None,
-    );
+        (
+            "pounce",
+            player.pounce_cooldown_s,
+            techniques.pounce.cooldown_s,
+        ),
+        (
+            "parry",
+            player.parry_cooldown_s,
+            techniques.parry.cooldown_s,
+        ),
+    ] {
+        if session.has_bonus(bonus) && left_s > 0.0 {
+            lines.push(Line {
+                bonus,
+                value: format!("{left_s:.1}s"),
+                left: Some(left_s / full_s.max(f32::EPSILON)),
+            });
+        }
+    }
+    if session.has_bonus("storm") {
+        let every_s = session.bonus_effect(data, "storm", "storm_interval_s");
+        lines.push(Line {
+            bonus: "storm",
+            value: format!("{:.1}s", player.storm_s.max(0.0)),
+            left: Some(player.storm_s.max(0.0) / every_s.max(f32::EPSILON)),
+        });
+    }
     lines
 }
 
@@ -260,7 +156,6 @@ pub(crate) struct TrayResources<'w, 's> {
     data: Res<'w, GameData>,
     session: Res<'w, RunSession>,
     players: Query<'w, 's, &'static PlayerBody>,
-    enemies: Query<'w, 's, &'static EnemyBody>,
 }
 
 pub(crate) fn update_the_tray(
@@ -276,20 +171,9 @@ pub(crate) fn update_the_tray(
         data,
         session,
         players,
-        enemies,
     } = resources;
     let lines = match players.single() {
-        Ok(player) if screen.get().shows_the_hud() => {
-            let at_rest = !enemies
-                .iter()
-                .any(|enemy| enemy.health > 0.0 && enemy.engaged);
-            lines(
-                &session,
-                &data,
-                player,
-                at_rest && session.health < session.max_health,
-            )
-        }
+        Ok(player) if screen.get().shows_the_hud() => lines(&session, &data, player),
         _ => Vec::new(),
     };
     // A bonus is named in the colour of the rarity it was taken at.

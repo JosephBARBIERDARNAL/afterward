@@ -1,15 +1,15 @@
 use super::*;
 
 /// What a fight leaves behind and goes with it once it is won: shots still
-/// flying, damage numbers, corpses, impacts, the double nothing is left to
-/// strike at, and what the dead laid burning on the floor.
+/// flying, damage numbers, corpses, impacts, what the dead laid burning on
+/// the floor, and the fire and poison the player's powers left there.
 type LeftByTheFight = Or<(
     With<CombatProjectile>,
     With<DamageNumber>,
     With<DeadEnemy>,
     With<ImpactEffect>,
-    With<Decoy>,
     With<Hazard>,
+    With<Ground>,
 )>;
 
 pub(in crate::game) fn clear_room_combat_effects(
@@ -20,21 +20,14 @@ pub(in crate::game) fn clear_room_combat_effects(
     for entity in &left {
         commands.entity(entity).despawn();
     }
-    // What a bonus had stirred up in the player stands down with the fight,
-    // as the devices power down and the music settles, so the walk to the
-    // bonus is a true calm: no empowered blow carried into the next room, no
-    // Chain Reaction or Sated Fury running out, no Rhythm stacks or chain to
-    // keep going. Adrenaline goes on its own, with the health the clear
-    // gives back.
+    // The fight stands down, so the walk to the bonus is a true calm: no
+    // combo to keep going, no guard up, no Storm waiting to strike.
     for mut player in &mut players {
-        player.empowered = None;
-        player.invisible_s = 0.0;
-        player.chain_reaction_timer = 0.0;
-        player.sated_fury_timer = 0.0;
-        player.rhythm_stacks = 0;
-        player.rhythm_timer = 0.0;
         player.combo_step = 0;
         player.combo_window_s = 0.0;
+        player.parry_s = None;
+        player.riposte = None;
+        player.storm_s = 0.0;
     }
 }
 
@@ -44,7 +37,7 @@ mod tests {
     use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin};
 
     #[test]
-    fn room_clear_removes_what_the_fight_left_and_stands_the_bonuses_down() {
+    fn room_clear_removes_what_the_fight_left_and_stands_the_player_down() {
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, StatesPlugin))
             .init_state::<GameScreen>()
@@ -88,11 +81,7 @@ mod tests {
         let player = app
             .world_mut()
             .spawn(PlayerBody {
-                empowered: Some(("riposte", 1.5)),
-                chain_reaction_timer: 2.0,
-                sated_fury_timer: 2.0,
-                rhythm_stacks: 3,
-                rhythm_timer: 1.0,
+                parry_s: Some(0.1),
                 combo_step: 2,
                 combo_window_s: 0.3,
                 ..default()
@@ -111,10 +100,7 @@ mod tests {
             .world()
             .get::<PlayerBody>(player)
             .expect("the player stays");
-        assert!(player.empowered.is_none(), "the empowered blow is spent");
-        assert_eq!(player.chain_reaction_timer, 0.0);
-        assert_eq!(player.sated_fury_timer, 0.0);
-        assert_eq!(player.rhythm_stacks, 0);
+        assert!(player.parry_s.is_none(), "the guard is lowered");
         assert_eq!(player.combo_step, 0);
     }
 }

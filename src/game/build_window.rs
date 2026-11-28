@@ -443,28 +443,20 @@ pub(super) struct BuildWindowResources<'w, 's> {
     focus: Res<'w, BuildFocus>,
     controls: Res<'w, ControlBindings>,
     players: Query<'w, 's, &'static PlayerBody>,
-    enemies: Query<'w, 's, &'static EnemyBody>,
     names: Query<'w, 's, (&'static ChipName, &'static mut TextColor), Without<DetailSpan>>,
 }
 
 /// What the bonus is doing, in words, and whether it is at work right now:
-/// what the tray under the health bar says of it, or that a once-a-room or
-/// once-a-run bonus has been spent.
-fn state_of(bonus: &BonusConfig, at_work: &[Line], session: &RunSession) -> (String, bool) {
-    if let Some(line) = at_work.iter().find(|line| line.bonus == bonus.id) {
-        let left = line
-            .left
-            .map(|left| format!(", {:.0}% left", left * 100.0))
-            .unwrap_or_default();
-        return (format!("IN FORCE: {}{left}", line.value), true);
-    }
-    let spent = match bonus.id.as_str() {
-        "room_ward" => session.room_ward_used.then_some("SPENT FOR THIS ROOM"),
-        "deflector" => session.deflector_used.then_some("SPENT FOR THIS ROOM"),
-        "last_stand" => session.last_stand_used.then_some("SPENT FOR THIS RUN"),
-        _ => None,
+/// what the tray under the health bar says of it.
+fn state_of(bonus: &BonusConfig, at_work: &[Line]) -> (String, bool) {
+    let Some(line) = at_work.iter().find(|line| line.bonus == bonus.id) else {
+        return (String::new(), false);
     };
-    (spent.map(str::to_owned).unwrap_or_default(), false)
+    let left = line
+        .left
+        .map(|left| format!(", {:.0}% left", left * 100.0))
+        .unwrap_or_default();
+    (format!("IN FORCE: {}{left}", line.value), true)
 }
 
 pub(super) fn update_build_window(
@@ -488,7 +480,6 @@ pub(super) fn update_build_window(
         focus,
         controls,
         players,
-        enemies,
         mut names,
     } = resources;
     let visible = *screen.get() == GameScreen::Build;
@@ -502,20 +493,9 @@ pub(super) fn update_build_window(
     if !visible {
         return;
     }
-    let at_work = players.single().map_or_else(
-        |_| Vec::new(),
-        |player| {
-            let at_rest = !enemies
-                .iter()
-                .any(|enemy| enemy.health > 0.0 && enemy.engaged);
-            lines(
-                &session,
-                &data,
-                player,
-                at_rest && session.health < session.max_health,
-            )
-        },
-    );
+    let at_work = players
+        .single()
+        .map_or_else(|_| Vec::new(), |player| lines(&session, &data, player));
     let rarity_color = |rarity: BonusRarity| Color::from(data.bonuses.rarities[rarity].color);
 
     for (chip, mut border, mut background, mut outline) in &mut chips {
@@ -528,7 +508,7 @@ pub(super) fn update_build_window(
         };
         let lit = chip.0 == focus.index;
         // In the test room, a bonus owned is one at work.
-        let working = state_of(bonus, &at_work, &session).1
+        let working = state_of(bonus, &at_work).1
             || (session.in_the_test_room() && session.has_bonus(&bonus.id));
         // A bonus at work is edged in its rarity's colour, the rest are
         // muted; either comes up to full strength under the focus.
@@ -579,7 +559,7 @@ pub(super) fn update_build_window(
                          BACKSPACE TO TURN ALL OFF"
                     )
                 } else {
-                    state_of(bonus, &at_work, &session).0
+                    state_of(bonus, &at_work).0
                 },
                 Color::from(data.bonuses.synergy.color),
             ),

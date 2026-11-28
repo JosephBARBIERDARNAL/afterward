@@ -60,12 +60,15 @@ pub(super) enum GameAction {
     NavigateUp,
     NavigateDown,
     Jump,
+    /// The combo; with Up held, the uppercut, and in mid-air with Down
+    /// held, the slam once it is earned.
     Attack,
-    /// The slow blow that goes through a shield, and ends the chain on a
-    /// heavier finisher.
-    HeavyAttack,
     /// A short invulnerable dash, on the ground and in mid-air.
     Dash,
+    /// The techniques a chapter's boss gives, once earned.
+    Parry,
+    Grab,
+    Pounce,
     Interact,
     Pause,
     ToggleFullscreen,
@@ -82,7 +85,7 @@ pub(super) enum GameAction {
 }
 
 impl GameAction {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 22] = [
         Self::MoveLeft,
         Self::MoveRight,
         Self::MoveUp,
@@ -91,8 +94,10 @@ impl GameAction {
         Self::NavigateDown,
         Self::Jump,
         Self::Attack,
-        Self::HeavyAttack,
         Self::Dash,
+        Self::Parry,
+        Self::Grab,
+        Self::Pounce,
         Self::Interact,
         Self::Pause,
         Self::ToggleFullscreen,
@@ -115,8 +120,10 @@ impl GameAction {
             Self::NavigateDown => "MENU DOWN",
             Self::Jump => "JUMP",
             Self::Attack => "ATTACK",
-            Self::HeavyAttack => "HEAVY ATTACK",
             Self::Dash => "DASH",
+            Self::Parry => "PARRY",
+            Self::Grab => "GRAB",
+            Self::Pounce => "POUNCE",
             Self::Interact => "INTERACT / CONFIRM",
             Self::Pause => "PAUSE",
             Self::ToggleFullscreen => "FULLSCREEN",
@@ -144,8 +151,10 @@ impl FromStr for GameAction {
             "navigate_down" => Ok(Self::NavigateDown),
             "jump" => Ok(Self::Jump),
             "attack" => Ok(Self::Attack),
-            "heavy_attack" => Ok(Self::HeavyAttack),
             "dash" => Ok(Self::Dash),
+            "parry" => Ok(Self::Parry),
+            "grab" => Ok(Self::Grab),
+            "pounce" => Ok(Self::Pounce),
             "interact" => Ok(Self::Interact),
             "pause" => Ok(Self::Pause),
             "toggle_fullscreen" => Ok(Self::ToggleFullscreen),
@@ -172,8 +181,10 @@ impl Display for GameAction {
             Self::NavigateDown => "navigate_down",
             Self::Jump => "jump",
             Self::Attack => "attack",
-            Self::HeavyAttack => "heavy_attack",
             Self::Dash => "dash",
+            Self::Parry => "parry",
+            Self::Grab => "grab",
+            Self::Pounce => "pounce",
             Self::Interact => "interact",
             Self::Pause => "pause",
             Self::ToggleFullscreen => "toggle_fullscreen",
@@ -227,8 +238,10 @@ impl From<&ControlsConfig> for DefaultBindings {
             ),
             (GameAction::Jump, parse_keys(&controls.jump)),
             (GameAction::Attack, parse_keys(&controls.attack)),
-            (GameAction::HeavyAttack, parse_keys(&controls.heavy_attack)),
             (GameAction::Dash, parse_keys(&controls.dash)),
+            (GameAction::Parry, parse_keys(&controls.parry)),
+            (GameAction::Grab, parse_keys(&controls.grab)),
+            (GameAction::Pounce, parse_keys(&controls.pounce)),
             (GameAction::Interact, parse_keys(&controls.interact)),
             (GameAction::Pause, parse_keys(&controls.pause)),
             (

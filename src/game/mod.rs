@@ -7,8 +7,9 @@ use bevy::{
 };
 
 use crate::data::{
-    BonusConfig, BonusRarity, DifficultyColors, EnemyAttackConfig, EnemyDetectionConfig,
-    EnemyMaterial, EnemyTypeId, FootstepSound, GameData, HexColor, PLAYER_COLLISION_WIDTH_H,
+    BonusConfig, BonusPath, BonusRarity, BonusTrigger, DifficultyColors, EnemyAttackConfig,
+    EnemyDetectionConfig, EnemyMaterial, EnemyTypeId, FootstepSound, GameData, HexColor,
+    PLAYER_COLLISION_WIDTH_H,
 };
 
 mod assets;
@@ -184,6 +185,7 @@ impl Plugin for GamePlugin {
         .init_resource::<build_window::BuildFocus>()
         .add_message::<menus::MenuPressed>()
         .add_message::<BonusTell>()
+        .add_message::<combat::Power>()
         .init_resource::<ControlBindings>()
         .init_resource::<SoundQueue>()
         .init_resource::<audio::SoundBank>()
@@ -339,7 +341,6 @@ impl Plugin for GamePlugin {
                 camera::update_background_parallax,
                 interface::update_hud,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
-                shaders::dress_the_hidden_player.after(player::update_player),
                 shaders::attach_glows,
                 interact::show_the_interact_prompt,
                 (skyline::show_the_skyline, skyline::slide_the_skyline),
@@ -349,7 +350,7 @@ impl Plugin for GamePlugin {
             Update,
             (camera::follow_camera, player::update_player)
                 .chain()
-                .before(combat::plant_decoy)
+                .before(combat::use_the_techniques)
                 .run_if(
                     in_state(GameScreen::Playing)
                         .or_else(in_state(GameScreen::RoomClear))
@@ -359,15 +360,16 @@ impl Plugin for GamePlugin {
         .add_systems(
             Update,
             (
-                // Before the melee and the AI: it takes the spot the dash
-                // `update_player` just set off from, and the AI then marks
-                // the double it left standing there.
-                // Before the double is planted: Phantom leaves one where the
-                // player vanished.
-                combat::vanish,
-                combat::plant_decoy,
+                // After `update_player`: the techniques start from where it
+                // left the player, and land what its leaps and dashes reached.
+                combat::use_the_techniques,
+                combat::power_the_dash,
                 combat::player_melee,
+                // What the blows set off goes off the frame after, and the
+                // statuses tick before the enemies act at the pace they set.
+                (combat::release_the_powers, combat::run_the_statuses).chain(),
                 (combat::update_enemy_ai, death::leave_the_fallen).chain(),
+                combat::dress_the_statuses,
                 combat::update_enemy_platform_physics,
                 combat::update_falls,
                 (
@@ -388,7 +390,7 @@ impl Plugin for GamePlugin {
                     combat::update_enemy_shields,
                     combat::drop_health_pickups,
                     combat::update_health_pickups,
-                    combat::update_healing_over_time,
+                    combat::update_heal_effects,
                 )
                     .chain(),
                 death::stage_the_death,
@@ -478,11 +480,8 @@ impl Plugin for GamePlugin {
             (
                 tells::show_bonus_tells,
                 tells::update_callouts,
-                tells::fly_life_orbs,
                 tells::leave_afterimages,
                 tells::update_fading,
-                tells::wear_the_aura,
-                tells::show_the_combo_window,
                 tells::update_overheads,
             )
                 .chain()

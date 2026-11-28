@@ -58,27 +58,27 @@ pub(super) fn draw_hitbox_overlay(
             transform.translation.y - H_WORLD_UNITS / 2.0,
         );
         let chain = &melee.steps;
-        let pointed =
-            |hitbox, both_sides| melee_blow_area(hitbox, feet, player.facing, 1.0, both_sides);
+        let pointed = |hitbox| melee_blow_area(hitbox, feet, player.facing, 1.0, false);
         let (area, color) = match player.strike.map(|strike| strike.thrown) {
             Some(Thrown::Step(index)) => (
-                chain
-                    .get(index)
-                    .map(|step| pointed(step.hitbox_h, step.both_sides)),
+                chain.get(index).map(|step| pointed(step.hitbox_h)),
                 STRIKE_COLOR,
             ),
-            Some(Thrown::Heavy(index)) => (
-                melee
-                    .heavy
-                    .get(index)
-                    .map(|step| pointed(step.hitbox_h, step.both_sides)),
+            Some(Thrown::Uppercut) => (Some(pointed(melee.uppercut.hitbox_h)), STRIKE_COLOR),
+            None if player.slamming => (
+                Some(melee_blow_area(
+                    melee.slam.hitbox_h,
+                    feet,
+                    player.facing,
+                    1.0,
+                    true,
+                )),
                 STRIKE_COLOR,
             ),
-            None if player.slamming => (Some(pointed(melee.slam.hitbox_h, true)), STRIKE_COLOR),
             None => (
                 chain
                     .get(player.combo_step)
-                    .map(|step| pointed(step.hitbox_h, step.both_sides)),
+                    .map(|step| pointed(step.hitbox_h)),
                 NEXT_STRIKE_COLOR,
             ),
         };

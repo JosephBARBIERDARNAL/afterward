@@ -1,4 +1,4 @@
-//! The player body: movement, the melee chain, and bonus-timer state.
+//! The player body: movement, the combo, and the techniques' state.
 
 use super::*;
 use crate::data::MeleeStrike;
@@ -15,24 +15,19 @@ pub(crate) struct PlayerBody {
     pub(crate) jump_buffer_s: f32,
     /// What is left of an Attack pressed before it could be thrown.
     pub(crate) attack_buffer_s: f32,
-    /// What is left of a Heavy Attack pressed before it could be thrown.
-    pub(crate) heavy_buffer_s: f32,
     /// The blow being thrown, if any.
     pub(crate) strike: Option<Strike>,
-    /// Which step of the melee chain the next press of Attack throws, and so
-    /// how many of its blows came before: what Heavy Attack ends it on.
+    /// Which hit of the combo the next press of Attack throws.
     pub(crate) combo_step: usize,
-    /// What is left of the window to ask for the chain's next blow; at zero
-    /// the chain drops back to its first step.
+    /// What is left of the window to ask for the combo's next hit; at zero
+    /// the combo drops back to its first hit.
     pub(crate) combo_window_s: f32,
-    /// Health Lifesteal has restored in this room.
-    pub(crate) lifesteal_healing: f32,
     /// Driving at the floor after Attack with Down held in mid-air.
     pub(crate) slamming: bool,
     /// The slam reached the floor this frame and has yet to break it.
     pub(crate) slam_landed: bool,
-    /// A dash came to its end this frame: `combat::player_melee` takes it,
-    /// for the shock Aftershock leaves there.
+    /// A dash came to its end this frame: `combat::techniques` takes it, for
+    /// the arc Spark Dash leaves there.
     pub(crate) dash_ended: bool,
     /// How far into the dash the player is, while one is under way.
     pub(crate) dash_s: Option<f32>,
@@ -42,9 +37,15 @@ pub(crate) struct PlayerBody {
     pub(crate) dash_cooldown_s: f32,
     /// Dashes taken in mid-air since the player last stood, clung or climbed.
     pub(crate) air_dashes_used: u8,
-    /// Where a dash just began, until `combat::plant_decoy` has taken it:
-    /// the spot Decoy's double is left standing on.
+    /// Where a dash just began, until `combat::techniques` has taken it: the
+    /// spot Toxic Dash leaves its cloud on.
     pub(crate) dash_origin: Option<Vec3>,
+    /// The enemies the dash under way has passed through, each struck (Dash
+    /// Strike) and chilled (Frost Dash) once.
+    pub(crate) dashed_through: Vec<Entity>,
+    /// How far the dash under way has run since it last left fire on the
+    /// floor (Blazing Dash), in world units.
+    pub(crate) trail_run: f32,
     pub(crate) crouching: bool,
     /// Clinging to a platform's side in mid-air, and which way that wall lies
     /// (-1 for a wall on the player's left).
@@ -71,19 +72,21 @@ pub(crate) struct PlayerBody {
     /// Held by a staged moment (taking the bonus item): no control answers.
     pub(crate) held_still: bool,
     pub(crate) invulnerability_timer: f32,
-    pub(crate) rhythm_timer: f32,
-    pub(crate) rhythm_stacks: u8,
-    pub(crate) chain_reaction_timer: f32,
-    pub(crate) sated_fury_timer: f32,
-    /// What is left of the player's hiding from the enemies
-    /// (`combat/stealth.rs`): none of them can see the player meanwhile.
-    pub(crate) invisible_s: f32,
-    /// How long each bonus that hides the player still waits before it can
-    /// again.
-    pub(crate) vanish_cooldowns: BTreeMap<&'static str, f32>,
-    /// The bonus that has made the next blow to connect heavier (Riposte or
-    /// Retaliation), and what that blow is multiplied by.
-    pub(crate) empowered: Option<(&'static str, f32)>,
+    /// The leap of a Pounce under way.
+    pub(crate) pounce: Option<PounceLeap>,
+    /// A Pounce reached the enemy it leapt at this frame:
+    /// `combat::techniques` lands its blow.
+    pub(crate) pounce_landed: Option<PounceLeap>,
+    /// How far into the guard of a Parry the player is, while it is up.
+    pub(crate) parry_s: Option<f32>,
+    /// The enemy a parry turned aside, until the riposte has answered it.
+    pub(crate) riposte: Option<Entity>,
+    /// What is left of each technique's wait before it can be used again.
+    pub(crate) grab_cooldown_s: f32,
+    pub(crate) pounce_cooldown_s: f32,
+    pub(crate) parry_cooldown_s: f32,
+    /// Until Storm next calls lightning down.
+    pub(crate) storm_s: f32,
     /// One-shot animation playing over the movement clips.
     pub(crate) action: Option<PlayerAction>,
     /// Seconds left on `action`; it only grows when an action (re)starts.
@@ -103,11 +106,9 @@ impl Default for PlayerBody {
             jump_held: false,
             jump_buffer_s: 0.0,
             attack_buffer_s: 0.0,
-            heavy_buffer_s: 0.0,
             strike: None,
             combo_step: 0,
             combo_window_s: 0.0,
-            lifesteal_healing: 0.0,
             slamming: false,
             slam_landed: false,
             dash_ended: false,
@@ -116,6 +117,8 @@ impl Default for PlayerBody {
             dash_cooldown_s: 0.0,
             air_dashes_used: 0,
             dash_origin: None,
+            dashed_through: Vec::new(),
+            trail_run: 0.0,
             crouching: false,
             wall_cling: None,
             wall_running: false,
@@ -128,13 +131,14 @@ impl Default for PlayerBody {
             dying_s: None,
             held_still: false,
             invulnerability_timer: 0.0,
-            rhythm_timer: 0.0,
-            rhythm_stacks: 0,
-            chain_reaction_timer: 0.0,
-            sated_fury_timer: 0.0,
-            invisible_s: 0.0,
-            vanish_cooldowns: BTreeMap::new(),
-            empowered: None,
+            pounce: None,
+            pounce_landed: None,
+            parry_s: None,
+            riposte: None,
+            grab_cooldown_s: 0.0,
+            pounce_cooldown_s: 0.0,
+            parry_cooldown_s: 0.0,
+            storm_s: 0.0,
             action: None,
             action_animation_timer: 0.0,
             action_started: false,
@@ -158,17 +162,26 @@ pub(crate) struct Strike {
     pub(crate) thrown: Thrown,
     /// Seconds until it connects; once past zero it already has.
     pub(crate) contact_in_s: f32,
-    /// Thrown after a blow of the chain rather than opening one.
-    pub(crate) ends_a_chain: bool,
 }
 
-/// Which blow is in the air: a step of the chain (`melee.steps`), or a heavy
-/// one (`melee.heavy`). The slam is not here, because it lands when it
-/// reaches the floor rather than at a time of its own (`slamming`).
+/// Which blow is in the air: a hit of the combo (`melee.steps`), or the
+/// uppercut. The slam is not here, because it lands when it reaches the
+/// floor rather than at a time of its own (`slamming`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Thrown {
     Step(usize),
-    Heavy(usize),
+    Uppercut,
+}
+
+/// A Pounce's leap: from where the player's feet set off to where they land
+/// on the enemy leapt at, and how many more bodies Ricochet carries it on to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct PounceLeap {
+    pub(crate) from: Vec2,
+    pub(crate) to: Vec2,
+    pub(crate) target: Entity,
+    pub(crate) elapsed_s: f32,
+    pub(crate) bounces_left: u8,
 }
 
 /// A climb over a platform's edge: the body is carried from where it caught
@@ -185,8 +198,8 @@ pub(crate) struct LedgeClimb {
 /// A one-shot player animation played over the movement clips.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PlayerAction {
-    /// A blow of the melee chain, light or heavy, played at `speed` times its
-    /// clip's rate.
+    /// A blow of the player's, played at `speed` times its clip's rate: a hit
+    /// of the combo, the uppercut, or a technique's.
     Strike {
         strike: MeleeStrike,
         speed: f32,
@@ -197,8 +210,8 @@ pub(crate) enum PlayerAction {
     Dash {
         speed: f32,
     },
-    /// Getting up off the floor again, which only Last Stand asks for.
-    Rise,
+    /// The guard of a Parry raised.
+    Parry,
     /// The glow worn for a moment when a bonus is taken.
     Aura,
     /// Healing: a health drop off the floor, or a bonus paying out on a

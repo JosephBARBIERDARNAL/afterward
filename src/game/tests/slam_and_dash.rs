@@ -73,6 +73,8 @@ exit: { x_h: 22, y_h: 1 }
         )))
         .insert_resource(RunSession {
             room_id: 1,
+            // The slam is a technique, earned from a chapter's boss.
+            owned_bonuses: vec![BonusPick::new("slam", BonusRarity::Epic)],
             ..default()
         })
         .insert_resource(RandomState(0x736c_616d_726f_6c6c))
