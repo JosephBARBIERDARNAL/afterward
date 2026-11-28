@@ -94,8 +94,6 @@ pub struct RecordedEffects {
     pub bonus_taken: AudioAsset,
     /// The fallen body fading away.
     pub death_vanish: AudioAsset,
-    /// Time slowing down around the player.
-    pub slow_time: AudioAsset,
     /// The chain's blows landing on an enemy, in the chain's order. A blow
     /// past the end of the list plays the last.
     pub punch_hits: Vec<AudioAsset>,
@@ -333,6 +331,8 @@ pub struct GrabConfig {
     pub damage: f32,
     pub stun_s: f32,
     pub cooldown_s: f32,
+    /// How soon a grab thrown at no one can be thrown again.
+    pub whiff_cooldown_s: f32,
 }
 
 /// Pounce: the player leaps onto the nearest enemy in sight.
@@ -342,6 +342,10 @@ pub struct PounceConfig {
     pub leap_s: f32,
     pub bounce_h_s: f32,
     pub cooldown_s: f32,
+    /// How far a leap at no one carries the player, and how soon it can be
+    /// used again.
+    pub whiff_h: f32,
+    pub whiff_cooldown_s: f32,
     pub blow: MeleeComboStep,
 }
 

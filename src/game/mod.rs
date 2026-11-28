@@ -207,7 +207,6 @@ impl Plugin for GamePlugin {
                 interface::spawn_interface,
                 interact::spawn_interact_prompt,
                 tells::spawn_the_tray,
-                slow_time::spawn_slow_time_tint,
                 bonus_screen::spawn_bonus_screen,
                 glossary::spawn_glossary,
                 build_window::spawn_build_window,
@@ -436,13 +435,10 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            (
-                slow_time::slow_down_time
-                    .after(combat::player_melee)
-                    .before(combat::update_enemy_ai)
-                    .run_if(in_state(GameScreen::Playing)),
-                slow_time::tint_the_slowing,
-            ),
+            (slow_time::slow_down_time
+                .after(combat::player_melee)
+                .before(combat::update_enemy_ai)
+                .run_if(in_state(GameScreen::Playing)),),
         )
         .add_systems(
             Update,

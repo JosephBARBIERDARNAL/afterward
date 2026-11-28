@@ -26,9 +26,8 @@ pub struct SlowTimeConfig {
     pub ease_out_s: f32,
     /// How much nearer the camera stands.
     pub zoom: f32,
-    /// The colour the screen is washed in, and how strongly.
-    pub wash_color: HexColor,
-    pub wash_alpha: f32,
+    /// How far the window's borders blur at the slowest, in pixels.
+    pub edge_blur_px: f32,
     /// How fast the music plays, and how much it echoes (0 to 1).
     pub music_speed: f32,
     pub echo: f32,

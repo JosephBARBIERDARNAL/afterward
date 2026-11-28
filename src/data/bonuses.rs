@@ -230,7 +230,6 @@ pub enum BonusTrigger {
     Attack,
     /// The combo's last hit.
     ThirdHit,
-    Uppercut,
     /// The blows of Slam, Grab, Pounce, Parry's riposte and Dash Strike.
     Technique,
 }
@@ -510,8 +509,8 @@ mod tests {
             "a technique is explained by its own bonus"
         );
         assert_eq!(
-            titles("rising_flame"),
-            ["Uppercut", "Burn"],
+            titles("combustion"),
+            ["Burn"],
             "a word of a term explains it, where it stands"
         );
     }

@@ -1,8 +1,9 @@
 //! Slow time: for a moment everything but the player crawls — the enemies,
 //! their shots, the traps — while they keep their own speed. A bonus starts
 //! it by writing `SlowDown`; the enemies, the shots and the traps read
-//! `SlowTime::pace` into their clocks, the camera closes in, the screen is
-//! washed blue and the music drags and echoes (`audio/mixing.rs`). Tuned from
+//! `SlowTime::pace` into their clocks, the camera closes in, the window's
+//! borders blur (`interface::update_menu_modal`) and the music drags and
+//! echoes (`audio/mixing.rs`). Tuned from
 //! `moments.slow_time` of `config/gameplay.yaml`.
 
 use super::*;
@@ -40,27 +41,6 @@ impl SlowTime {
     }
 }
 
-/// The blue the screen is washed in while time is slow, under the HUD.
-#[derive(Component)]
-pub(super) struct SlowTimeTint;
-
-pub(super) fn spawn_slow_time_tint(mut commands: Commands) {
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(0),
-            right: px(0),
-            top: px(0),
-            bottom: px(0),
-            ..default()
-        },
-        BackgroundColor(Color::NONE),
-        GlobalZIndex(-1),
-        Pickable::IGNORE,
-        SlowTimeTint,
-    ));
-}
-
 /// Starts a slowing asked for (unless one is still cooling down), runs it on
 /// the player's clock, and holds the camera closer while it lasts.
 pub(super) fn slow_down_time(
@@ -69,7 +49,6 @@ pub(super) fn slow_down_time(
     mut slow: ResMut<SlowTime>,
     mut asked: MessageReader<SlowDown>,
     mut focus: ResMut<CameraFocus>,
-    mut sounds: ResMut<SoundQueue>,
     players: Query<&Transform, With<PlayerBody>>,
 ) {
     let config = &data.gameplay.moments.slow_time;
@@ -96,7 +75,6 @@ pub(super) fn slow_down_time(
                 length_s: seconds,
                 cooldown_s: 0.0,
             };
-            sounds.push(SoundCue::SlowTime);
         }
     }
     let depth = slow.depth(config);
@@ -117,19 +95,6 @@ pub(super) fn end_the_slowing(mut slow: ResMut<SlowTime>) {
     *slow = SlowTime::default();
 }
 
-/// Washes the screen as deep as the slowing goes.
-pub(super) fn tint_the_slowing(
-    data: Res<GameData>,
-    slow: Res<SlowTime>,
-    mut tints: Query<&mut BackgroundColor, With<SlowTimeTint>>,
-) {
-    let config = &data.gameplay.moments.slow_time;
-    let alpha = slow.depth(config) * config.wash_alpha;
-    for mut tint in &mut tints {
-        tint.0 = Color::from(config.wash_color).with_alpha(alpha);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,8 +106,7 @@ mod tests {
             ease_in_s: 0.1,
             ease_out_s: 0.2,
             zoom: 1.15,
-            wash_color: "#5C7CFF".parse().expect("a colour"),
-            wash_alpha: 0.1,
+            edge_blur_px: 7.0,
             music_speed: 0.8,
             echo: 0.7,
             cooldown_s: 1.0,

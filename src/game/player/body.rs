@@ -179,7 +179,8 @@ pub(crate) enum Thrown {
 pub(crate) struct PounceLeap {
     pub(crate) from: Vec2,
     pub(crate) to: Vec2,
-    pub(crate) target: Entity,
+    /// The enemy it leaps at; none for a leap with no one in sight.
+    pub(crate) target: Option<Entity>,
     pub(crate) elapsed_s: f32,
     pub(crate) bounces_left: u8,
 }

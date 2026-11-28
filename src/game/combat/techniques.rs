@@ -159,9 +159,9 @@ pub(in crate::game) fn use_the_techniques(
     // A Pounce reached its enemy: the blow lands on it, the player bounces
     // up off it, and Ricochet carries the leap on to the next.
     if let Some(leap) = player.pounce_landed.take() {
-        let landed_on = enemies
-            .get(leap.target)
-            .ok()
+        let landed_on = leap
+            .target
+            .and_then(|target| enemies.get(target).ok())
             .filter(|(_, enemy, ..)| enemy.health > 0.0)
             .map(|(_, enemy, enemy_transform, ..)| enemy.hurtbox(enemy_transform));
         if let Some(body) = landed_on {
@@ -174,16 +174,19 @@ pub(in crate::game) fn use_the_techniques(
                     source: BlowSource::Pounce,
                     damage: techniques.pounce.blow.damage,
                     flinch_s: 0.4,
-                    target: Some(leap.target),
+                    target: leap.target,
                     inflicts: technique_inflicts,
                     boost: 1.0,
                 },
                 &mut enemies,
             );
         }
-        player.velocity.y = techniques.pounce.bounce_h_s * H_WORLD_UNITS;
-        player.jump_held = false;
-        let next = (leap.bounces_left > 0)
+        // A leap at no one lands nothing and bounces off nothing.
+        if leap.target.is_some() {
+            player.velocity.y = techniques.pounce.bounce_h_s * H_WORLD_UNITS;
+            player.jump_held = false;
+        }
+        let next = (leap.bounces_left > 0 && leap.target.is_some())
             .then(|| {
                 in_sight(
                     &enemies,
@@ -193,7 +196,7 @@ pub(in crate::game) fn use_the_techniques(
                     |_| true,
                 )
                 .into_iter()
-                .find(|(entity, _)| *entity != leap.target)
+                .find(|(entity, _)| Some(*entity) != leap.target)
             })
             .flatten();
         if let Some((target, body)) = next {
@@ -204,7 +207,7 @@ pub(in crate::game) fn use_the_techniques(
             });
             leap_at(
                 &mut player,
-                (feet, target, body),
+                (feet, Some(target), on_top_of(body)),
                 leap.bounces_left - 1,
                 &data,
             );
@@ -342,7 +345,17 @@ pub(in crate::game) fn use_the_techniques(
                 * session.bonus_multiplier(&data, "double_grab", "grab_cooldown_multiplier");
             sounds.push(SoundCue::MeleeSwing);
         } else {
-            sounds.push(SoundCue::UiInvalid);
+            // No one in reach: the grab is thrown at the air all the same.
+            player.strike = None;
+            player.start_action(
+                PlayerAction::Strike {
+                    strike: crate::data::MeleeStrike::Grab,
+                    speed: 1.0,
+                },
+                clips.grab.duration_s(),
+            );
+            player.grab_cooldown_s = techniques.grab.whiff_cooldown_s;
+            sounds.push(SoundCue::MeleeMiss);
         }
     }
     if pressed(GameAction::Pounce) && session.has_bonus("pounce") && player.pounce_cooldown_s == 0.0
@@ -358,24 +371,36 @@ pub(in crate::game) fn use_the_techniques(
         .next();
         if let Some((entity, body)) = target {
             let bounces = session.bonus_effect(&data, "ricochet", "bounces") as u8;
-            leap_at(&mut player, (feet, entity, body), bounces, &data);
+            leap_at(
+                &mut player,
+                (feet, Some(entity), on_top_of(body)),
+                bounces,
+                &data,
+            );
             player.pounce_cooldown_s = techniques.pounce.cooldown_s;
-            sounds.push(SoundCue::Jump);
         } else {
-            sounds.push(SoundCue::UiInvalid);
+            // No one in sight: the leap is made all the same, ahead, and
+            // stops short of a wall.
+            let room_width = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
+            let wanted = (feet.x + player.facing * techniques.pounce.whiff_h * H_WORLD_UNITS)
+                .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
+            let to = Vec2::new(platforms.blocked_x(feet.x, wanted, feet.y), feet.y);
+            leap_at(&mut player, (feet, None, to), 0, &data);
+            player.pounce_cooldown_s = techniques.pounce.whiff_cooldown_s;
         }
+        sounds.push(SoundCue::Jump);
     }
 }
 
-/// Sets the player leaping from `from` onto `body`.
+/// Sets the player leaping from `from` to `to`, at `target` when there is
+/// one.
 fn leap_at(
     player: &mut PlayerBody,
-    (from, target, body): (Vec2, Entity, Rect),
+    (from, target, to): (Vec2, Option<Entity>, Vec2),
     bounces_left: u8,
     data: &GameData,
 ) {
     let pounce = &data.gameplay.player.techniques.pounce;
-    let to = on_top_of(body);
     player.facing = if to.x < from.x { -1.0 } else { 1.0 };
     player.pounce = Some(PounceLeap {
         from,

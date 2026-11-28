@@ -50,6 +50,9 @@ impl Plugin for PauseBlurPlugin {
 #[extract_app(RenderApp)]
 pub(super) struct PauseBlur {
     pub(super) radius_pixels: f32,
+    /// 0 blurs the whole screen evenly (behind a menu); 1 leaves the middle
+    /// sharp and blurs only towards the window's borders (slow time).
+    pub(super) edges_only: f32,
 }
 
 #[derive(Component)]

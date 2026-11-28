@@ -171,9 +171,14 @@ pub(in crate::game) fn player_melee(
                     if last { 0.32 } else { 0.24 },
                 )
             }
+            // The uppercut is an Attack thrown upwards: only its animation
+            // and its reach are its own.
             Thrown::Uppercut => (
-                BlowSource::Uppercut,
-                Infliction::of_trigger(&session, &data, BonusTrigger::Uppercut),
+                BlowSource::Attack {
+                    step: 1,
+                    last: false,
+                },
+                Infliction::of_trigger(&session, &data, BonusTrigger::Attack),
                 0.4,
             ),
         };

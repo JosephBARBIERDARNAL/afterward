@@ -176,3 +176,68 @@ fn the_slam_is_only_thrown_once_it_is_earned() {
         .owned_bonuses = vec![BonusPick::new("slam", BonusRarity::Epic)];
     assert!(slams(&mut game));
 }
+
+/// The hall with no one in it.
+const EMPTY_HALL: &str = "
+room_id: 1
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+exit: { x_h: 22, y_h: 1 }
+";
+
+#[test]
+fn grab_and_pounce_are_thrown_even_with_no_one_to_reach() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") =
+        yaml_serde::from_str(EMPTY_HALL).expect("the hall should parse");
+    game.start_run();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![
+        BonusPick::new("grab", BonusRarity::Epic),
+        BonusPick::new("pounce", BonusRarity::Epic),
+    ];
+    let player = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<(&PlayerBody, &Transform)>()
+            .single(world)
+            .map(|(player, transform)| (player.action, transform.translation.x))
+            .expect("one player")
+    };
+
+    game.tap(KeyCode::KeyU);
+    assert!(
+        matches!(
+            player(&mut game).0,
+            Some(PlayerAction::Strike {
+                strike: crate::data::MeleeStrike::Grab,
+                ..
+            })
+        ),
+        "the grab is thrown at the air"
+    );
+    game.run_seconds(1.0);
+
+    let (_, from) = player(&mut game);
+    game.tap(KeyCode::KeyI);
+    game.run_seconds(0.5);
+    let (_, to) = player(&mut game);
+    assert!(
+        (to - from).abs() > 1.5 * H_WORLD_UNITS,
+        "the pounce leaps ahead all the same: {from} to {to}"
+    );
+}

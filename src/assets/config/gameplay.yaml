@@ -149,14 +149,21 @@ player:
       damage: 6
       stun_s: 0.7
       cooldown_s: 2.5
+      # With no one in reach the grab is still thrown, at the air, and can
+      # be thrown again after `whiff_cooldown_s`.
+      whiff_cooldown_s: 0.5
     # Pounce: the player leaps at the nearest enemy in sight within
     # `range_h` over `leap_s`, untouchable on the way, and lands `blow` on
-    # it, bouncing up off it at `bounce_h_s`.
+    # it, bouncing up off it at `bounce_h_s`. With no one in sight it leaps
+    # `whiff_h` ahead anyway (stopping at a wall), lands nothing, and can be
+    # used again after `whiff_cooldown_s`.
     pounce:
       range_h: 8
       leap_s: 0.2
       bounce_h_s: 9
       cooldown_s: 2
+      whiff_h: 2.5
+      whiff_cooldown_s: 0.6
       blow:
         strike: pounce
         damage: 20
@@ -578,17 +585,16 @@ moments:
   # Slow time (Deadeye, Adrenaline, Slipstream): for the bonus's time,
   # everything but the player runs at `pace` of its speed — the enemies,
   # their shots, the traps — easing in over `ease_in_s` and back over
-  # `ease_out_s`. The camera closes in, `zoom` times nearer; the screen is
-  # washed in `wash_color` up to `wash_alpha`; the music drags to
-  # `music_speed` and echoes (`echo`, 0 to 1), and `sound` is heard as it
-  # starts. Once it is over, it cannot start again for `cooldown_s`.
+  # `ease_out_s`. The camera closes in, `zoom` times nearer; the window's
+  # borders blur, up to `edge_blur_px`, the middle staying sharp; the music
+  # drags to `music_speed` and echoes (`echo`, 0 to 1). Once it is over, it
+  # cannot start again for `cooldown_s`.
   slow_time:
     pace: 0.3
     ease_in_s: 0.12
     ease_out_s: 0.35
-    zoom: 1.15
-    wash_color: "#5C7CFF"
-    wash_alpha: 0.12
+    zoom: 1.35
+    edge_blur_px: 7
     music_speed: 0.82
     echo: 0.75
     cooldown_s: 2.5
@@ -735,8 +741,6 @@ audio:
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
     # The fallen body fading away (`moments.death.vanish_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
-    # Time slowing down around the player (`moments.slow_time`).
-    slow_time: { asset: audio/sfx/death-whoosh.wav, gain: 0.3 }
     # The combo's hits as they land on an enemy, in the combo's own order:
     # its first hit plays the first, and so on. Any other blow (the
     # uppercut, a technique's) plays the last.

@@ -66,8 +66,6 @@ pub(super) enum SoundCue {
     BonusTaken,
     /// The fallen body fading away.
     DeathVanish,
-    /// Time slowing down around the player.
-    SlowTime,
     RunEnded,
     RunRestarted,
     Victory,
@@ -187,7 +185,6 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BonusRerolled, &recorded.bonus_reroll),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
         (SoundCue::DeathVanish, &recorded.death_vanish),
-        (SoundCue::SlowTime, &recorded.slow_time),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
         (SoundCue::Landing, &recorded.land),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),

@@ -34,7 +34,6 @@ pub(crate) enum BlowSource {
         step: usize,
         last: bool,
     },
-    Uppercut,
     Slam,
     Grab,
     Pounce,
@@ -498,10 +497,7 @@ pub(crate) fn land_the_blow(
         }
     }
     if !connected {
-        if matches!(
-            blow.source,
-            BlowSource::Attack { .. } | BlowSource::Uppercut | BlowSource::Riposte
-        ) {
+        if matches!(blow.source, BlowSource::Attack { .. } | BlowSource::Riposte) {
             sounds.push(SoundCue::MeleeMiss);
         }
         return;

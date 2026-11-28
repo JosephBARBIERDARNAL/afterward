@@ -50,9 +50,6 @@ glossary:
   - term: 3rd hit
     words: [3rd hit]
     definition: The last hit of the Attack combo, the kick.
-  - term: Uppercut
-    words: [uppercut, uppercuts]
-    definition: Up + Attack. One stronger blow, reaching higher, that ends the combo.
   - term: Dash
     words: [dash, dashes, dashing]
     definition: A short burst on the ground or in mid-air. Nothing can touch you through most of it.
@@ -94,7 +91,6 @@ glossary:
 # names under `controls` of `config/gameplay.yaml`, one icon each.
 commands:
   - { words: [Attack], actions: [attack] }
-  - { words: [Uppercut, Uppercuts], actions: [move_up, attack] }
   - { words: [Slam], actions: [move_down, attack] }
   - { words: [Dash Strike], actions: [dash] }
   - { words: [Dash, dash, dashes, dashing, Dashing], actions: [dash] }
@@ -109,9 +105,9 @@ commands:
 # rather than left to thin the draw.
 #
 # `path` is the path it belongs to (see `paths`). `trigger` is the move
-# whose blows carry its power: `attack` (every hit of the combo), `third_hit`
-# (the combo's last), `uppercut` or `technique` (the blows of Slam, Grab,
-# Pounce, Parry's riposte and Dash Strike). Such a bonus's power is told by
+# whose blows carry its power: `attack` (every hit of the combo, the
+# uppercut among them), `third_hit` (the combo's last) or `technique` (the
+# blows of Slam, Grab, Pounce, Parry's riposte and Dash Strike). Such a bonus's power is told by
 # its effects, which every power bonus reads the same way:
 # - `burn_dps`: sets the enemy burning for that much a second;
 # - `poison_stacks`: adds that many stacks of poison;
@@ -144,18 +140,6 @@ bonuses:
       rare: { burn_dps: 3 }
       epic: { burn_dps: 3.5 }
       legendary: { burn_dps: 4.5 }
-  - id: rising_flame
-    name: Rising Flame
-    path: fire
-    trigger: uppercut
-    description: Uppercut erupts in flames, burning the enemy hit and every enemy around it for {burn_dps} damage a second.
-    effects: { blast_radius_h: 1.5 }
-    rarities:
-      common: { burn_dps: 3 }
-      uncommon: { burn_dps: 3.5 }
-      rare: { burn_dps: 4 }
-      epic: { burn_dps: 5 }
-      legendary: { burn_dps: 6 }
   - id: blazing_dash
     name: Blazing Dash
     path: fire
@@ -236,17 +220,6 @@ bonuses:
       rare: { arc_damage: 7 }
       epic: { arc_damage: 8 }
       legendary: { arc_damage: 10 }
-  - id: thunder_uppercut
-    name: Thunder Uppercut
-    path: shock
-    trigger: uppercut
-    description: Uppercut calls lightning down on the enemy, dealing {bolt_damage} damage.
-    rarities:
-      common: { bolt_damage: 9 }
-      uncommon: { bolt_damage: 10 }
-      rare: { bolt_damage: 12 }
-      epic: { bolt_damage: 14 }
-      legendary: { bolt_damage: 17 }
   - id: spark_dash
     name: Spark Dash
     path: shock
@@ -326,17 +299,6 @@ bonuses:
       rare: { poison_stacks: 1, stack_dps: 1.4 }
       epic: { poison_stacks: 1, stack_dps: 1.6 }
       legendary: { poison_stacks: 1, stack_dps: 2 }
-  - id: venom_uppercut
-    name: Venom Uppercut
-    path: poison
-    trigger: uppercut
-    description: Uppercut poisons the enemy with {poison_stacks} stacks at once.
-    rarities:
-      common: { poison_stacks: 2 }
-      uncommon: { poison_stacks: 2 }
-      rare: { poison_stacks: 2 }
-      epic: { poison_stacks: 3 }
-      legendary: { poison_stacks: 3 }
   - id: toxic_dash
     name: Toxic Dash
     path: poison
@@ -423,17 +385,6 @@ bonuses:
       rare: { chill: 1, slow_per_stack: 0.06 }
       epic: { chill: 1, slow_per_stack: 0.065 }
       legendary: { chill: 1, slow_per_stack: 0.07 }
-  - id: frost_uppercut
-    name: Frost Uppercut
-    path: frost
-    trigger: uppercut
-    description: Uppercut chills the enemy with {chill} stacks at once.
-    rarities:
-      common: { chill: 2 }
-      uncommon: { chill: 2 }
-      rare: { chill: 2 }
-      epic: { chill: 3 }
-      legendary: { chill: 3 }
   - id: frost_dash
     name: Frost Dash
     path: frost
@@ -578,7 +529,7 @@ bonuses:
   - id: quick_hands
     name: Quick Hands
     path: body
-    description: Attack and Uppercut are thrown {attack_speed_multiplier:+%} faster.
+    description: Attack is thrown {attack_speed_multiplier:+%} faster.
     rarities:
       common: { attack_speed_multiplier: 1.06 }
       uncommon: { attack_speed_multiplier: 1.08 }
