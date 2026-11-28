@@ -117,7 +117,7 @@ pub(super) struct EditorActionResources<'w, 's> {
     start_room: ResMut<'w, StartRoom>,
     random: ResMut<'w, RandomState>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
-    camera: Query<'w, 's, (&'static mut Transform, &'static mut Projection), With<Camera2d>>,
+    camera: Query<'w, 's, (&'static mut Transform, &'static mut Projection), With<RoomCamera>>,
 }
 
 pub(super) fn run_actions(resources: EditorActionResources) {

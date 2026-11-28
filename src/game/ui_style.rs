@@ -26,7 +26,7 @@ pub(super) const TITLE_FONT_PX: f32 = 32.0;
 /// (headless) keeps the scale it was laid out at.
 pub(super) fn fit_the_interface(
     data: Res<GameData>,
-    cameras: Query<&Camera, With<Camera2d>>,
+    cameras: Query<&Camera, With<RoomCamera>>,
     mut scale: ResMut<UiScale>,
 ) {
     let Some(height_px) = cameras

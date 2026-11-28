@@ -94,8 +94,15 @@ fn aim_the_camera(
     start_room: Res<StartRoom>,
     mut shot: ResMut<RoomShot>,
     mut images: ResMut<Assets<Image>>,
-    mut camera: Query<(Entity, &mut Projection), With<Camera2d>>,
+    mut camera: Query<(Entity, &mut Projection), With<RoomCamera>>,
+    unlit: Query<Entity, With<lighting::UnlitCamera>>,
 ) {
+    // The interface is left out of the picture: no camera draws it.
+    for entity in &unlit {
+        commands
+            .entity(entity)
+            .remove::<bevy::ui::IsDefaultUiCamera>();
+    }
     let size_h = &data.rooms[&start_room.0].size;
     let size_h = Vec2::new(size_h.width_h, size_h.height_h);
     let px_per_h = (LONG_SIDE_PX / size_h.max_element()).min(H_WORLD_UNITS);
@@ -172,8 +179,8 @@ fn frame_the_room(
     mut commands: Commands,
     data: Res<GameData>,
     session: Res<RunSession>,
-    mut camera: Query<&mut Transform, With<Camera2d>>,
-    mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<Camera2d>>,
+    mut camera: Query<&mut Transform, With<RoomCamera>>,
+    mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<RoomCamera>>,
     entry_doors: Query<Entity, With<EntryDoor>>,
 ) {
     let room = &data.rooms[&session.room_id];

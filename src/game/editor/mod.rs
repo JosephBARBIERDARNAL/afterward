@@ -782,7 +782,7 @@ fn enter_editor(
     session: Res<RunSession>,
     data: Res<GameData>,
     asset_server: Res<AssetServer>,
-    mut camera: Query<&mut Transform, With<Camera2d>>,
+    mut camera: Query<&mut Transform, With<RoomCamera>>,
 ) {
     editor.open_room(session.room_id);
     editor.just_opened = true;
@@ -798,7 +798,7 @@ fn enter_editor(
 fn exit_editor(
     mut commands: Commands,
     panels: Query<Entity, With<EditorUi>>,
-    mut projection: Query<&mut Projection, With<Camera2d>>,
+    mut projection: Query<&mut Projection, With<RoomCamera>>,
 ) {
     for entity in &panels {
         commands.entity(entity).despawn();

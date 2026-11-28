@@ -36,7 +36,7 @@ fn the_skyline_shows_only_while_the_main_menu_is_up() {
     );
     let world = game.app.world_mut();
     let camera = world
-        .query_filtered::<&Transform, With<Camera2d>>()
+        .query_filtered::<&Transform, With<RoomCamera>>()
         .single(world)
         .expect("the camera is there")
         .translation

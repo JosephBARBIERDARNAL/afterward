@@ -2,6 +2,14 @@
 //! own pace, while the rest of the layer is drawn as the sprite drew it.
 
 use super::*;
+use bevy::{
+    mesh::MeshVertexBufferLayoutRef,
+    render::render_resource::{
+        BlendComponent, BlendFactor, BlendOperation, BlendState, RenderPipelineDescriptor,
+        SpecializedMeshPipelineError,
+    },
+    sprite_render::{Material2dKey, Material2dPipeline},
+};
 
 pub(super) const SHADER_PATH: &str = "shaders/city_lights.wgsl";
 
@@ -24,6 +32,9 @@ struct CityLightsSettings {
     /// How bright a light's surroundings may be, and the layer's phase, so
     /// the layers never breathe in step.
     surround: Vec4,
+    /// The haze laid over the layer, and how thick it is: the further the
+    /// layer, the thicker (`lighting`'s mood).
+    haze: Vec4,
 }
 
 impl CityLightsMaterial {
@@ -34,6 +45,7 @@ impl CityLightsMaterial {
         tint: Color,
         depth: usize,
         config: &crate::data::CityLightsConfig,
+        haze: Color,
     ) -> Self {
         Self {
             settings: CityLightsSettings {
@@ -45,6 +57,7 @@ impl CityLightsMaterial {
                     config.period_s,
                 ),
                 surround: Vec4::new(config.surround_ceiling, depth as f32 * 0.37, 0.0, 0.0),
+                haze: LinearRgba::from(haze).to_vec4(),
             },
             layer,
         }
@@ -63,5 +76,34 @@ impl Material2d for CityLightsMaterial {
 
     fn alpha_mode(&self) -> AlphaMode2d {
         AlphaMode2d::Blend
+    }
+
+    /// Blends its colour as any layer would, but leaves the picture's alpha
+    /// as it found it: the room camera clears to an alpha of 0 and anything
+    /// else drawn raises it, so the lighting pass tells the backdrop from
+    /// the room by it.
+    fn specialize(
+        _pipeline: &Material2dPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        _key: Material2dKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        if let Some(fragment) = descriptor.fragment.as_mut() {
+            for target in fragment.targets.iter_mut().flatten() {
+                target.blend = Some(BlendState {
+                    color: BlendComponent {
+                        src_factor: BlendFactor::SrcAlpha,
+                        dst_factor: BlendFactor::OneMinusSrcAlpha,
+                        operation: BlendOperation::Add,
+                    },
+                    alpha: BlendComponent {
+                        src_factor: BlendFactor::Zero,
+                        dst_factor: BlendFactor::One,
+                        operation: BlendOperation::Add,
+                    },
+                });
+            }
+        }
+        Ok(())
     }
 }

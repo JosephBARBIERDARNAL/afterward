@@ -116,6 +116,13 @@ pub(super) struct Opening {
     spot: Vec3,
 }
 
+impl Opening {
+    /// How far the taking has gone, from 0 at Interact to 1 as it gives way.
+    pub(super) fn progress(&self, data: &GameData) -> f32 {
+        (self.elapsed_s / data.gameplay.moments.bonus_opening.duration_s).clamp(0.0, 1.0)
+    }
+}
+
 /// An item lying there, not yet taken.
 type WaitingItem = (With<BonusPickup>, Without<Opening>);
 

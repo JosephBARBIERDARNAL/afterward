@@ -50,7 +50,7 @@ type DepartingEntities<'w, 's> = Query<
         Option<&'static mut Transform>,
         Option<&'static mut BackgroundParallax>,
     ),
-    (With<RoomEntity>, Without<Camera2d>),
+    (With<RoomEntity>, Without<RoomCamera>),
 >;
 
 /// Stands the room being left to the left of the one about to be spawned, with
@@ -61,7 +61,7 @@ pub(super) fn send_off_the_departing_room(
     resources: DepartureResources,
     players: Query<Entity, With<PlayerBody>>,
     mut entities: DepartingEntities,
-    mut camera: Query<&mut Transform, With<Camera2d>>,
+    mut camera: Query<&mut Transform, With<RoomCamera>>,
 ) {
     let DepartureResources { data, mut pan } = resources;
     let gap_h = data.gameplay.room_flow.room_gap_h;
@@ -108,7 +108,7 @@ pub(super) fn start_room_pan(
     mut pan: ResMut<RoomPan>,
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
-    mut camera: Query<&mut Transform, With<Camera2d>>,
+    mut camera: Query<&mut Transform, With<RoomCamera>>,
 ) {
     let Ok(mut camera) = camera.single_mut() else {
         return;
@@ -136,7 +136,7 @@ pub(super) fn update_room_pan(
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
     departing: Query<Entity, With<DepartingRoom>>,
-    mut camera: Query<&mut Transform, With<Camera2d>>,
+    mut camera: Query<&mut Transform, With<RoomCamera>>,
 ) {
     timer.0.tick(time.delta());
     let progress = timer.0.fraction().clamp(0.0, 1.0);

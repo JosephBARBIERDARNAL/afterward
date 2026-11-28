@@ -80,6 +80,7 @@ pub(in crate::game) fn spawn_damage_number(
                 1.0
             },
         },
+        Unlit,
         RoomEntity,
     ));
     if let Some(role) = role {
@@ -104,6 +105,7 @@ pub(in crate::game) fn spawn_damage_number(
                 color,
                 slam: 1.0,
             },
+            Unlit,
             RoomEntity,
         ));
     }

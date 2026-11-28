@@ -26,7 +26,7 @@ pub(super) struct RoomArt<'w> {
 pub(super) fn spawn_room(
     mut commands: Commands,
     build: RoomBuild,
-    mut camera: Query<(&mut Transform, &mut RoomCamera), With<Camera2d>>,
+    mut camera: Query<(&mut Transform, &mut RoomCamera), With<RoomCamera>>,
     mut art: RoomArt,
 ) {
     let RoomBuild {
@@ -109,8 +109,17 @@ pub(super) fn draw_room(
                     view_size.y,
                 );
                 let base_x = room.size.width_h * H_WORLD_UNITS / 2.0;
+                // Drawn as a layer is, so the light tells it from the room.
+                let sky = shaders.city_lights.add(CityLightsMaterial::new(
+                    Handle::default(),
+                    Color::from(*color).with_alpha(alpha),
+                    index,
+                    &data.gameplay.effects.city_lights,
+                    Color::NONE,
+                ));
                 commands.spawn((
-                    Sprite::from_color(Color::from(*color).with_alpha(alpha), Vec2::ONE),
+                    Mesh2d(shaders.quad.0.clone()),
+                    MeshMaterial2d(sky),
                     Transform::from_xyz(base_x, 0.0, -80.0 + index as f32)
                         .with_scale(tile.extend(1.0)),
                     BackgroundParallax {
@@ -139,6 +148,17 @@ pub(super) fn draw_room(
         })
         .collect::<Vec<_>>();
     scenery.sort_by(|first, second| first.2.total_cmp(&second.2));
+    // The haze of the room's mood thickens over the layers furthest off: the
+    // skies, standing still, take it all, the nearest layer the least.
+    let mood = data.gameplay.lighting.mood(room.chapter_id);
+    let nearest = scenery
+        .last()
+        .map_or(1.0, |layer| layer.2)
+        .max(f32::EPSILON);
+    let haze_at = |parallax: f32| {
+        let thickness = mood.haze_far + (mood.haze_near - mood.haze_far) * (parallax / nearest);
+        Color::from(mood.haze).with_alpha(thickness.clamp(0.0, 1.0))
+    };
     // Every sky stands at its place in the list, the layers after them all.
     let layers = skies.into_iter().chain(scenery.into_iter().enumerate().map(
         |(index, (profile, asset, parallax, alpha))| {
@@ -169,6 +189,7 @@ pub(super) fn draw_room(
             Color::WHITE.with_alpha(alpha),
             depth,
             &data.gameplay.effects.city_lights,
+            haze_at(parallax),
         ));
         for tile_index in first_tile..=last_tile {
             let base_x = (tile_index as f32 + 0.5) * tile.x;
@@ -538,6 +559,7 @@ pub(super) fn spawn_enemy(
         Sprite::from_color(Color::BLACK, Vec2::new(52.0, 6.0)),
         Transform::from_translation(bar_position - Vec3::Z * 0.1),
         EnemyHealthBarBackground { enemy },
+        Unlit,
         RoomEntity,
     ));
     commands.spawn((
@@ -554,6 +576,7 @@ pub(super) fn spawn_enemy(
             enemy,
             max_health: health,
         },
+        Unlit,
         RoomEntity,
     ));
     let own_shield = format!("{}_shield", spawn.type_id);
@@ -582,6 +605,7 @@ pub(super) fn spawn_enemy(
                 bar_position + Vec3::new(icon.offset_x, combat::SHIELD_OFFSET_Y, 0.0),
             ),
             icon,
+            Unlit,
             RoomEntity,
         ));
     }

@@ -55,7 +55,7 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
     game.wait_for_screen(GameScreen::Dead, death_s + 0.5);
     let world = game.app.world_mut();
     let projection = world
-        .query_filtered::<&Projection, With<Camera2d>>()
+        .query_filtered::<&Projection, With<RoomCamera>>()
         .single(world)
         .expect("one camera");
     assert!(

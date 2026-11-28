@@ -33,7 +33,7 @@ pub(super) fn refresh_panels(
     editor: Res<RoomEditor>,
     data: Res<GameData>,
     session: Res<RunSession>,
-    projection: Query<&Projection, With<Camera2d>>,
+    projection: Query<&Projection, With<RoomCamera>>,
     mut parts: Parts,
 ) {
     let Some(room) = data.rooms.get(&editor.room_id) else {

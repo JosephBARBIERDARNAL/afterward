@@ -37,6 +37,7 @@ mod hitbox_overlay;
 mod impact;
 mod interact;
 mod interface;
+mod lighting;
 mod menus;
 mod motes;
 mod pause_blur;
@@ -79,6 +80,7 @@ use controls::{ControlBindings, GameAction};
 use flow::PhaseTimer;
 use fonts::FontRole;
 use interact::{InReach, Interactable};
+use lighting::Unlit;
 use menus::{MenuAction, MenuFocus, PendingLeave, VolumeChannel};
 use player::{PlayerAction, PlayerBody, Strike};
 use prologue::Prologue;
@@ -161,6 +163,7 @@ impl Plugin for GamePlugin {
         }
         app.add_plugins((
             pause_blur::PauseBlurPlugin,
+            lighting::LightingPlugin,
             shaders::ShaderPlugin,
             devices::DevicesPlugin,
         ))
@@ -357,7 +360,11 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            (camera::follow_camera, player::update_player)
+            (
+                camera::follow_camera,
+                player::update_player,
+                player::feel_the_weight,
+            )
                 .chain()
                 .before(combat::use_the_techniques)
                 .run_if(

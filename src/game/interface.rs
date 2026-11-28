@@ -199,7 +199,7 @@ pub(super) fn update_menu_modal(
     screen: Res<State<GameScreen>>,
     settings_return: Res<SettingsReturn>,
     mut backdrop: Query<(&mut BackgroundColor, &mut Visibility), With<MenuBackdrop>>,
-    mut camera_blur: Query<&mut pause_blur::PauseBlur, With<Camera2d>>,
+    mut camera_blur: Query<&mut pause_blur::PauseBlur, With<lighting::UnlitCamera>>,
     (data, slow): (Res<GameData>, Res<SlowTime>),
 ) {
     let is_modal = matches!(
@@ -245,7 +245,7 @@ pub(super) fn update_menu_modal(
 
 pub(super) fn update_letterbox(
     windows: Query<&Window, With<PrimaryWindow>>,
-    mut cameras: Query<&mut Camera, With<Camera2d>>,
+    mut cameras: Query<&mut Camera, With<RoomCamera>>,
     data: Res<GameData>,
 ) {
     let Ok(window) = windows.single() else {

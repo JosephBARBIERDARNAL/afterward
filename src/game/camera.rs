@@ -4,6 +4,9 @@ use bevy::camera::ScalingMode;
 pub(super) fn spawn_camera(mut commands: Commands, data: Res<GameData>) {
     let view_height = data.gameplay.viewport.height_h * H_WORLD_UNITS;
     let first_room = &data.rooms[&1];
+    // The room camera draws the world, which `lighting` lights; the camera
+    // riding it draws what stands over the light, and the interface.
+    let (lit, unlit) = lighting::camera_bundles(&data);
     commands.spawn((
         Camera2d,
         Projection::Orthographic(OrthographicProjection {
@@ -12,11 +15,8 @@ pub(super) fn spawn_camera(mut commands: Commands, data: Res<GameData>) {
             },
             ..OrthographicProjection::default_2d()
         }),
-        Camera {
-            clear_color: ClearColorConfig::Custom(Color::BLACK),
-            ..default()
-        },
-        pause_blur::PauseBlur::default(),
+        lit,
+        children![unlit],
         impact::Shake::default(),
         RoomCamera {
             size_h: Vec2::new(first_room.size.width_h, first_room.size.height_h),
@@ -75,7 +75,7 @@ impl CameraFocus {
 /// nearer and onto what it is about (`CameraFocus`).
 pub(super) fn follow_camera(
     time: Res<Time>,
-    player: Query<&Transform, (With<PlayerBody>, Without<Camera2d>)>,
+    player: Query<&Transform, (With<PlayerBody>, Without<RoomCamera>)>,
     mut camera: Query<
         (
             &mut Transform,
@@ -83,7 +83,7 @@ pub(super) fn follow_camera(
             &RoomCamera,
             Option<&impact::Shake>,
         ),
-        With<Camera2d>,
+        With<RoomCamera>,
     >,
     mut focus: ResMut<CameraFocus>,
     data: Res<GameData>,
@@ -122,7 +122,7 @@ pub(super) fn follow_camera(
 /// door being crossed.
 pub(super) fn let_go_of_the_camera(
     mut focus: ResMut<CameraFocus>,
-    mut projections: Query<&mut Projection, With<Camera2d>>,
+    mut projections: Query<&mut Projection, With<RoomCamera>>,
 ) {
     *focus = CameraFocus::default();
     for mut projection in &mut projections {
@@ -135,8 +135,8 @@ pub(super) fn let_go_of_the_camera(
 /// Background layers scroll horizontally at their parallax rate and stay
 /// centered on the camera vertically, behind the room's drawn platforms.
 pub(super) fn update_background_parallax(
-    camera: Query<&Transform, With<Camera2d>>,
-    mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<Camera2d>>,
+    camera: Query<&Transform, With<RoomCamera>>,
+    mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<RoomCamera>>,
 ) {
     let Ok(camera) = camera.single() else {
         return;

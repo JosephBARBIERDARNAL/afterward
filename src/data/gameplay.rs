@@ -20,6 +20,7 @@ pub struct GameplayConfig {
     pub prologue: PrologueConfig,
     pub difficulty: DifficultyColors,
     pub effects: EffectsConfig,
+    pub lighting: super::LightingConfig,
     pub moments: super::MomentsConfig,
     pub enemy_markers: EnemyMarkersConfig,
     pub fonts: FontsConfig,
@@ -33,6 +34,20 @@ impl GameplayConfig {
         self.viewport.height_h * f32::from(self.viewport.aspect_ratio.width)
             / f32::from(self.viewport.aspect_ratio.height)
     }
+}
+
+/// How the body gives under the player's weight, and the dust it kicks up
+/// (`player/feel.rs`); the YAML says what each value does.
+#[derive(Debug, Deserialize)]
+pub struct PlayerFeelConfig {
+    pub land_squash: f32,
+    pub land_full_h_s: f32,
+    pub jump_stretch: f32,
+    pub spring_per_s: f32,
+    pub dust_from_h_s: f32,
+    pub land_dust_h: f32,
+    pub jump_dust_h: f32,
+    pub dash_dust_h: f32,
 }
 
 /// The colour each difficulty's box is edged in on the screen that asks for
@@ -177,6 +192,7 @@ pub struct AspectRatio {
 #[derive(Debug, Deserialize)]
 pub struct PlayerConfig {
     pub max_health: f32,
+    pub feel: PlayerFeelConfig,
     pub hurtbox_h: SizeH,
     pub max_speed_h_s: f32,
     pub air_max_speed_h_s: f32,

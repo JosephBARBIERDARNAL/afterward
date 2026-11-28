@@ -37,7 +37,7 @@ pub(super) struct EditorPointerResources<'w, 's> {
             &'static mut Transform,
             &'static mut Projection,
         ),
-        With<Camera2d>,
+        With<RoomCamera>,
     >,
 }
 

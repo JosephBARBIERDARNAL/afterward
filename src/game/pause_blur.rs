@@ -192,7 +192,8 @@ fn init_pipeline(
         fragment: Some(FragmentState {
             shader: asset_server.load(SHADER_PATH),
             targets: vec![Some(ColorTargetState {
-                format: TextureFormat::Rgba8UnormSrgb,
+                // Both cameras draw in HDR (`lighting`).
+                format: TextureFormat::Rgba16Float,
                 blend: None,
                 write_mask: ColorWrites::ALL,
             })],

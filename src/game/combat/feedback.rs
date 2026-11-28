@@ -74,7 +74,12 @@ pub(in crate::game) fn play_effect(
         },
         RoomEntity,
     ));
-    Some(played.id())
+    let played = played.id();
+    // One played in front of the bodies stands over the light with them.
+    if at.z >= lighting::UNLIT_FROM_Z {
+        commands.entity(played).insert(Unlit);
+    }
+    Some(played)
 }
 
 /// Plays the effect sheet `key` once as [`play_effect`] does, but spread over

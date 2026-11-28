@@ -160,7 +160,7 @@ impl HeadlessGame {
     fn camera_center(&mut self) -> Vec2 {
         let world = self.app.world_mut();
         world
-            .query_filtered::<&Transform, With<Camera2d>>()
+            .query_filtered::<&Transform, With<RoomCamera>>()
             .single(world)
             .expect("the game draws through one camera")
             .translation

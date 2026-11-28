@@ -142,6 +142,7 @@ pub(crate) fn update_overheads(
                         kind: piece.kind,
                         full: piece.left.unwrap_or(0.0),
                     },
+                    Unlit,
                     RoomEntity,
                 ));
                 // An icon that moves pops in and holds.

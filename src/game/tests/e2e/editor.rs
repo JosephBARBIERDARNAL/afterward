@@ -132,7 +132,7 @@ fn the_editor_redraws_an_edited_room_with_its_background_in_place() {
     game.app.update();
     let world = game.app.world_mut();
     let camera_y = world
-        .query_filtered::<&Transform, With<Camera2d>>()
+        .query_filtered::<&Transform, With<RoomCamera>>()
         .single(world)
         .expect("one camera")
         .translation

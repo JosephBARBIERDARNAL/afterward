@@ -2,9 +2,11 @@ use super::*;
 
 mod animation;
 mod body;
+mod feel;
 
 use animation::{AnimationState, PlayerSprite};
 pub(super) use body::{LedgeClimb, PlayerAction, PlayerBody, PounceLeap, Strike, Thrown};
+pub(super) use feel::feel_the_weight;
 
 #[derive(SystemParam)]
 pub(super) struct PlayerUpdateResources<'w, 's> {

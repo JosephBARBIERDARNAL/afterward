@@ -38,6 +38,8 @@ struct CityLights {
     // x: how bright a pixel's surroundings may be for it to still be a light
     // y: this layer's phase, so the layers never breathe in step
     surround: vec4<f32>,
+    // rgb: the haze laid over the layer, a: how thick it is.
+    haze: vec4<f32>,
 }
 
 @group(2) @binding(0)
@@ -90,5 +92,10 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let swing = material.light.z * hash(cell, 17.0);
     let breath = 1.0 + swing * sin(TAU * (globals.time / material.light.w + phase));
 
-    return vec4<f32>(color.rgb * mix(1.0, breath, lit), color.a) * material.tint;
+    // A lit window burns past white, so the room's light leaves it its own
+    // colour and the bloom catches it; the haze thickens over the layers
+    // furthest off, and spares the windows burning through it.
+    let shone = color.rgb * mix(1.0, breath * 1.5, lit);
+    let hazed = mix(shone, material.haze.rgb, material.haze.a * (1.0 - lit));
+    return vec4<f32>(hazed, color.a) * material.tint;
 }

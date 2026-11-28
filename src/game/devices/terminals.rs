@@ -152,6 +152,7 @@ fn spawn_bubble(commands: &mut Commands, point: Vec2, text: &str) -> Entity {
         .spawn((
             Transform::from_translation(point.extend(BUBBLE_Z)),
             Visibility::default(),
+            Unlit,
             RoomEntity,
         ))
         .with_children(|bubble| {

@@ -29,7 +29,7 @@ fn taking_the_item_closes_the_camera_on_it_and_the_screen_opens_as_it_gives_way(
     assert_eq!(game.app.world().resource::<CameraFocus>().zoom, 1.0);
     let world = game.app.world_mut();
     let projection = world
-        .query_filtered::<&Projection, With<Camera2d>>()
+        .query_filtered::<&Projection, With<RoomCamera>>()
         .single(world)
         .expect("one camera");
     assert!(matches!(projection, Projection::Orthographic(view) if view.scale == 1.0));

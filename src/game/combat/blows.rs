@@ -569,6 +569,17 @@ pub(crate) fn land_the_blow(
         size_h,
         player.facing < 0.0,
     );
+    // And the room is lit by it for a moment: a kill, and a critical hit
+    // above all, light up more of it.
+    let lights = &data.gameplay.lighting.lights;
+    let flash = if crit_landed {
+        &lights.critical
+    } else if killed {
+        &lights.kill
+    } else {
+        &lights.hit
+    };
+    lighting::flare(commands, blow.area.center(), flash, None);
     // A critical hit lands with the heaviest punch.
     let punches = data.gameplay.audio.recorded_effects.punch_hits.len();
     let punch = if crit_landed {

@@ -32,8 +32,8 @@ pub(super) struct MarkerResources<'w> {
 pub(super) fn update_enemy_markers(
     mut commands: Commands,
     resources: MarkerResources,
-    camera: Query<(&Camera, &Transform), With<Camera2d>>,
-    enemies: Query<(Entity, &EnemyBody, &Transform, &Sprite), Without<Camera2d>>,
+    camera: Query<(&Camera, &Transform), With<RoomCamera>>,
+    enemies: Query<(Entity, &EnemyBody, &Transform, &Sprite), Without<RoomCamera>>,
     mut markers: Query<(Entity, &EnemyMarker, &mut Node)>,
     mut pointers: Query<(&mut Node, &mut UiTransform), Without<EnemyMarker>>,
     mut heads: Query<&mut ImageNode>,

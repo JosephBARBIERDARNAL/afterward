@@ -83,7 +83,11 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             (
                 controls::initialize_control_bindings,
                 |mut commands: Commands| {
-                    commands.spawn((Camera2d, Transform::default()));
+                    commands.spawn((
+                        Camera2d,
+                        RoomCamera { size_h: Vec2::ONE },
+                        Transform::default(),
+                    ));
                 },
             ),
         )

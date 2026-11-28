@@ -41,6 +41,7 @@ impl Mote {
                 Vec2::splat(MOTE_SIZE_H * H_WORLD_UNITS),
             ),
             Transform::from_translation(from.extend(MOTE_Z)),
+            Unlit,
             Mote {
                 from,
                 to,

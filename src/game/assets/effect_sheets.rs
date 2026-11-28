@@ -68,6 +68,9 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("parry", UVec2::splat(48), 5, 16.0),
             ("stunned", UVec2::new(64, 32), 18, 18.0),
             ("toxic_cloud", UVec2::new(24, 48), 18, 12.0),
+            ("dust_land", UVec2::new(48, 20), 18, 30.0),
+            ("dust_jump", UVec2::new(44, 24), 17, 30.0),
+            ("dust_dash", UVec2::new(52, 20), 18, 30.0),
         ]
         .map(|(name, size, frames, fps)| {
             (

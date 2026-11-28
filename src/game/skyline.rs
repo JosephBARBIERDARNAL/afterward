@@ -83,6 +83,7 @@ pub(super) fn spawn_the_skyline(
             Color::WHITE,
             depth,
             &data.gameplay.effects.city_lights,
+            Color::NONE,
         ));
         for slot in -1..slots {
             tiles.push((
@@ -130,7 +131,7 @@ pub(in crate::game) fn show_the_skyline(
     settings_return: Res<SettingsReturn>,
     prologue: Res<Prologue>,
     mut materials: ResMut<Assets<CityLightsMaterial>>,
-    camera: Query<&Transform, (With<Camera2d>, Without<Skyline>)>,
+    camera: Query<&Transform, (With<RoomCamera>, Without<Skyline>)>,
     mut roots: Query<(&mut Transform, &mut Visibility, &mut Skyline)>,
     mut dims: Query<&mut Sprite, With<SkylineDim>>,
 ) {

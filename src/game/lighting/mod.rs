@@ -1,0 +1,493 @@
+//! How a room is lit (`lighting:` of `config/gameplay.yaml`).
+//!
+//! The room camera draws the world and `shaders/lighting.wgsl` lights it as a
+//! full-screen pass: everything is drawn in its chapter's mood, darker, and
+//! every `Light` in view adds back what it reaches, cut by the platforms'
+//! shadows. Bright, saturated pixels keep their own light. The backdrop is
+//! told apart from the room by its alpha: its layers leave the cleared
+//! alpha of 0 untouched (`CityLightsMaterial`), where anything else drawn
+//! raises it to 1, so the pass lights the two apart.
+//!
+//! What must never be darkened (damage numbers, health bars, effects) is
+//! `Unlit`: a second camera, riding the first, draws it over the lit picture,
+//! then blooms whatever burns brighter than white and blurs the view behind a
+//! menu. The interface is drawn by that camera too.
+
+use super::*;
+use bevy::{
+    app::{HierarchyPropagatePlugin, Propagate},
+    camera::{RenderTarget, visibility::RenderLayers},
+    core_pipeline::{
+        Core2d, Core2dSystems,
+        fullscreen_material::{FullscreenMaterial, FullscreenMaterialPlugin},
+        tonemapping::tonemapping,
+    },
+    ecs::schedule::ScheduleConfigs,
+    ecs::system::BoxedSystem,
+    gizmos::config::{DefaultGizmoConfigGroup, GizmoConfigStore},
+    render::{RenderApp, extract_component::ExtractComponent, render_resource::ShaderType},
+    shader::ShaderRef,
+};
+
+mod ambience;
+mod lights;
+
+pub(super) use lights::{Light, flare};
+
+pub(super) const SHADER_PATH: &str = "shaders/lighting.wgsl";
+/// An effect played this far forward or further stands over the bodies, and
+/// is drawn over the light with them.
+pub(super) const UNLIT_FROM_Z: f32 = 5.0;
+/// The render layer `Unlit` things are drawn on.
+const UNLIT_LAYER: usize = 1;
+/// How many lights, platforms and bodies the pass takes at once: the
+/// strongest, the nearest and the ones in view.
+const MAX_LIGHTS: usize = 40;
+const MAX_OCCLUDERS: usize = 64;
+const MAX_CASTERS: usize = 24;
+
+pub(super) struct LightingPlugin;
+
+impl Plugin for LightingPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_plugins((
+            FullscreenMaterialPlugin::<LightingPass>::default(),
+            HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate),
+        ))
+        .init_resource::<LightLevel>()
+        .init_resource::<ambience::SearchlightBeam>()
+        .add_systems(Startup, draw_gizmos_unlit)
+        .add_systems(
+            Update,
+            (
+                lights::light_the_world,
+                lights::light_the_devices,
+                lights::fade_the_flares,
+                dim_for_the_moment,
+                ambience::fill_the_room,
+                ambience::drift_the_particles,
+                ambience::move_the_sky,
+                ambience::hang_the_beacons,
+            ),
+        )
+        .add_systems(
+            PostUpdate,
+            (
+                ride_the_room_camera,
+                gather_the_light.after(TransformSystems::Propagate),
+            ),
+        );
+    }
+}
+
+/// Drawn over the lit picture rather than lit, with everything hanging from
+/// it: damage numbers, health bars, effects.
+#[derive(Component, Default)]
+#[require(Propagate<RenderLayers> = Propagate(RenderLayers::layer(UNLIT_LAYER)))]
+pub(super) struct Unlit;
+
+/// The camera drawing `Unlit` things and the interface over the lit picture.
+#[derive(Component)]
+pub(super) struct UnlitCamera;
+
+/// The cameras, spawned together: the room camera, lit by `LightingPass`,
+/// and the one drawing over it.
+pub(super) fn camera_bundles(data: &GameData) -> (impl Bundle, impl Bundle) {
+    let bloom = &data.gameplay.lighting.bloom;
+    (
+        (
+            bevy::camera::Hdr,
+            LightingPass::default(),
+            // The backdrop is told from the room by the alpha it leaves.
+            Camera {
+                clear_color: ClearColorConfig::Custom(Color::BLACK.with_alpha(0.0)),
+                ..default()
+            },
+        ),
+        (
+            Camera2d,
+            Camera {
+                order: 1,
+                clear_color: ClearColorConfig::None,
+                ..default()
+            },
+            bevy::camera::Hdr,
+            RenderLayers::layer(UNLIT_LAYER),
+            bevy::post_process::bloom::Bloom {
+                intensity: bloom.intensity,
+                prefilter: bevy::post_process::bloom::BloomPrefilter {
+                    threshold: bloom.threshold,
+                    threshold_softness: bloom.softness,
+                },
+                composite_mode: bevy::post_process::bloom::BloomCompositeMode::Additive,
+                ..bevy::post_process::bloom::Bloom::NATURAL
+            },
+            pause_blur::PauseBlur::default(),
+            bevy::ui::IsDefaultUiCamera,
+            UnlitCamera,
+            Transform::default(),
+        ),
+    )
+}
+
+/// The debug overlays are drawn over the light, never in it.
+fn draw_gizmos_unlit(mut store: ResMut<GizmoConfigStore>) {
+    store
+        .config_mut::<DefaultGizmoConfigGroup>()
+        .0
+        .render_layers = RenderLayers::layer(UNLIT_LAYER);
+}
+
+/// What of the room camera the unlit camera copies, and its own of it.
+type RoomView = (
+    Ref<'static, Projection>,
+    Ref<'static, Camera>,
+    Option<Ref<'static, RenderTarget>>,
+);
+type UnlitView = (Entity, &'static mut Projection, &'static mut Camera);
+
+/// The unlit camera hangs from the room camera, so it follows it; this gives
+/// it the same view of the world and the same place in the window.
+fn ride_the_room_camera(
+    room_camera: Query<RoomView, With<RoomCamera>>,
+    mut unlit: Query<UnlitView, (With<UnlitCamera>, Without<RoomCamera>)>,
+    mut commands: Commands,
+) {
+    let Ok((projection, camera, target)) = room_camera.single() else {
+        return;
+    };
+    for (entity, mut own_projection, mut own_camera) in &mut unlit {
+        if projection.is_changed() {
+            *own_projection = (*projection).clone();
+        }
+        if camera.is_changed() {
+            own_camera.viewport.clone_from(&camera.viewport);
+        }
+        if let Some(target) = target.as_ref().filter(|target| target.is_changed()) {
+            commands.entity(entity).insert((**target).clone());
+        }
+    }
+}
+
+/// What the lighting pass is handed each frame: the view, the mood, and the
+/// lights, platforms and bodies in it. Each light is three rows of
+/// `lights`: where it is, how far it reaches and how bright (`x, y, radius,
+/// intensity`); its colour and whether platforms cut it; and the far end of
+/// a light drawn along a line, the width of a beam and the share of it the
+/// backdrop takes (below 0: the mood's).
+#[derive(Component, Clone, Copy, ExtractComponent, ShaderType)]
+#[extract_app(RenderApp)]
+pub(super) struct LightingPass {
+    /// The world rectangle in view: its bottom-left corner and size.
+    view: Vec4,
+    /// How much of the light is laid on (0 draws the picture as it is), the
+    /// world units of one art pixel, the bands a falloff is cut into, and
+    /// the time in seconds.
+    settings: Vec4,
+    ambient: Vec4,
+    /// The backdrop's colour and the share of the lights it takes.
+    backdrop: Vec4,
+    emissive: Vec4,
+    /// The shade each platform casts on the backdrop: its offset, its reach
+    /// and its strength.
+    shade: Vec4,
+    /// A body's shadow on the floor: half its width, how deep it reaches
+    /// into the floor, its strength, and how high it fades out.
+    contact: Vec4,
+    /// Saturation, contrast, how strong the tint is, and the vignette.
+    grade: Vec4,
+    tint: Vec4,
+    /// How many lights, platforms and bodies are in use.
+    counts: UVec4,
+    lights: [Vec4; MAX_LIGHTS * 3],
+    /// Each platform's left, bottom, right and top.
+    occluders: [Vec4; MAX_OCCLUDERS],
+    /// Each body: the middle of its feet, the floor it stands over, and how
+    /// dark its shadow is.
+    casters: [Vec4; MAX_CASTERS],
+}
+
+impl Default for LightingPass {
+    fn default() -> Self {
+        Self {
+            view: Vec4::ZERO,
+            settings: Vec4::ZERO,
+            ambient: Vec4::ONE,
+            backdrop: Vec4::ONE,
+            emissive: Vec4::ZERO,
+            shade: Vec4::ZERO,
+            contact: Vec4::ZERO,
+            grade: Vec4::new(1.0, 1.0, 0.0, 0.0),
+            tint: Vec4::ZERO,
+            counts: UVec4::ZERO,
+            lights: [Vec4::ZERO; MAX_LIGHTS * 3],
+            occluders: [Vec4::ZERO; MAX_OCCLUDERS],
+            casters: [Vec4::ZERO; MAX_CASTERS],
+        }
+    }
+}
+
+impl FullscreenMaterial for LightingPass {
+    fn fragment_shader() -> ShaderRef {
+        SHADER_PATH.into()
+    }
+
+    fn schedule() -> impl bevy::ecs::schedule::ScheduleLabel + Clone {
+        Core2d
+    }
+
+    fn schedule_configs(system: ScheduleConfigs<BoxedSystem>) -> ScheduleConfigs<BoxedSystem> {
+        system
+            .in_set(Core2dSystems::PostProcess)
+            .before(tonemapping)
+    }
+}
+
+/// How much of the room's light is laid on, from 0 to 1, and how dark the
+/// whole of it stands: what a moment asks of the light this frame. The
+/// death scene and the prologue let it go; anything may dim it.
+#[derive(Resource)]
+pub(super) struct LightLevel {
+    pub(super) dim: f32,
+}
+
+impl Default for LightLevel {
+    fn default() -> Self {
+        Self { dim: 1.0 }
+    }
+}
+
+/// The room's lights die with the player: as the death scene closes in,
+/// everything but the body sinks into the dark, before the screen goes black.
+fn dim_for_the_moment(
+    data: Res<GameData>,
+    mut level: ResMut<LightLevel>,
+    player: Query<&PlayerBody>,
+) {
+    let death = &data.gameplay.moments.death;
+    let dying = player
+        .iter()
+        .find_map(|player| player.dying_s)
+        .map_or(0.0, |dying_s| {
+            (dying_s / death.vanish_at_s.max(f32::EPSILON)).clamp(0.0, 1.0)
+        });
+    let dim = 1.0 - data.gameplay.lighting.death_dim * dying;
+    if level.dim != dim {
+        level.dim = dim;
+    }
+}
+
+/// What of the run decides how its room is lit.
+#[derive(SystemParam)]
+struct Stage<'w> {
+    data: Res<'w, GameData>,
+    session: Res<'w, RunSession>,
+    screen: Res<'w, State<GameScreen>>,
+    settings_return: Res<'w, SettingsReturn>,
+    prologue: Res<'w, Prologue>,
+    time: Res<'w, Time<Real>>,
+    level: Res<'w, LightLevel>,
+}
+
+/// What stands in the room: its lights, its platforms and its bodies.
+#[derive(SystemParam)]
+struct Lit<'w, 's> {
+    lights: Query<
+        'w,
+        's,
+        (
+            &'static Light,
+            &'static GlobalTransform,
+            Option<&'static InheritedVisibility>,
+        ),
+    >,
+    surfaces: Query<'w, 's, &'static PlatformSurface>,
+    player: Query<'w, 's, &'static Transform, With<PlayerBody>>,
+    enemies: Query<'w, 's, (&'static Transform, &'static EnemyBody, &'static Sprite)>,
+}
+
+/// Fills the lighting pass from the room as it stands this frame.
+fn gather_the_light(
+    stage: Stage,
+    lit: Lit,
+    mut camera: Query<(&GlobalTransform, &Projection, &mut LightingPass), With<RoomCamera>>,
+) {
+    let Stage {
+        data,
+        session,
+        screen,
+        settings_return,
+        prologue,
+        time,
+        level,
+    } = stage;
+    let Lit {
+        lights,
+        surfaces,
+        player,
+        enemies,
+    } = lit;
+    let Ok((camera_transform, projection, mut pass)) = camera.single_mut() else {
+        return;
+    };
+    let Projection::Orthographic(orthographic) = projection else {
+        return;
+    };
+    let config = &data.gameplay.lighting;
+    let center = camera_transform.translation().truncate();
+    let view = Rect::from_center_size(
+        center + orthographic.area.center(),
+        orthographic.area.size(),
+    );
+    #[cfg(debug_assertions)]
+    let editing = *screen.get() == GameScreen::Editor;
+    #[cfg(not(debug_assertions))]
+    let editing = false;
+    let shows_a_room =
+        session.world_loaded && !settings_return.over_the_skyline(*screen.get()) && !editing;
+    let strength = if shows_a_room {
+        1.0 - prologue.veil.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let chapter = data
+        .rooms
+        .get(&session.room_id)
+        .map_or(1, |room| room.chapter_id);
+    let mood = config.mood(chapter);
+    let dim = level.dim;
+    let h = H_WORLD_UNITS;
+
+    pass.view = Vec4::new(view.min.x, view.min.y, view.width(), view.height());
+    pass.settings = Vec4::new(
+        strength,
+        h / config.pixels_per_h,
+        config.bands,
+        time.elapsed_secs(),
+    );
+    pass.ambient =
+        (LinearRgba::from(Color::from(mood.ambient)).to_vec3() * mood.ambient_level * dim)
+            .extend(0.0);
+    pass.backdrop =
+        (LinearRgba::from(Color::from(mood.backdrop)).to_vec3() * mood.backdrop_level * dim)
+            .extend(mood.backdrop_light);
+    let emissive = &config.emissive;
+    pass.emissive = Vec4::new(
+        emissive.brightness,
+        emissive.saturation,
+        emissive.softness,
+        emissive.gain,
+    );
+    let shade = &config.backdrop_shade;
+    pass.shade = Vec4::new(
+        shade.offset_h[0] * h,
+        shade.offset_h[1] * h,
+        shade.reach_h * h,
+        shade.strength,
+    );
+    let contact = &config.contact_shadow;
+    pass.contact = Vec4::new(
+        contact.half_width_h * h,
+        contact.depth_h * h,
+        contact.strength,
+        contact.fade_height_h * h,
+    );
+    pass.grade = Vec4::new(
+        mood.saturation,
+        mood.contrast,
+        mood.tint_strength,
+        mood.vignette,
+    );
+    pass.tint = LinearRgba::from(Color::from(mood.tint)).to_vec4();
+
+    // The lights in reach of the view, the brightest first.
+    let mut in_view = lights
+        .iter()
+        .filter(|(_, _, visibility)| visibility.is_none_or(|visible| visible.get()))
+        .filter_map(|(light, transform, _)| {
+            let at = transform.translation().truncate() + light.offset_h * h;
+            let reach = light.radius_h * h + light.reach_h.length() * h + light.beam_width_h * h;
+            let near = view.inflate(reach);
+            (light.intensity > 0.0 && near.contains(at)).then_some((light, at))
+        })
+        .collect::<Vec<_>>();
+    in_view.sort_by(|(first, _), (second, _)| second.intensity.total_cmp(&first.intensity));
+    in_view.truncate(MAX_LIGHTS);
+    for (index, (light, at)) in in_view.iter().enumerate() {
+        let color = light.color.to_vec3();
+        pass.lights[index * 3] = Vec4::new(at.x, at.y, light.radius_h * h, light.intensity);
+        pass.lights[index * 3 + 1] = color.extend(if light.shadows { 1.0 } else { 0.0 });
+        pass.lights[index * 3 + 2] = Vec4::new(
+            light.reach_h.x * h,
+            light.reach_h.y * h,
+            light.beam_width_h * h,
+            light.backdrop_share.unwrap_or(-1.0),
+        );
+    }
+
+    // The platforms standing square near the view cut the light and shade
+    // the backdrop.
+    let near = view.inflate(6.0 * h);
+    let mut occluders = 0;
+    for surface in &surfaces {
+        if occluders == MAX_OCCLUDERS {
+            break;
+        }
+        let bounds = Rect::new(surface.left, surface.bottom, surface.right, surface.top);
+        if surface.tilt.is_some() || near.intersect(bounds).is_empty() {
+            continue;
+        }
+        pass.occluders[occluders] =
+            Vec4::new(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y);
+        occluders += 1;
+    }
+
+    // Every body darkens the floor under it, less the higher it stands.
+    let bodies = player
+        .iter()
+        .map(|transform| {
+            (
+                transform.translation.truncate() - Vec2::Y * h / 2.0,
+                contact.half_width_h * h,
+            )
+        })
+        .chain(enemies.iter().map(|(transform, enemy, sprite)| {
+            let width = (enemy.hurtbox_size.x * 0.6).clamp(0.3 * h, 1.6 * h);
+            // A body still coming in, or fading where it fell, casts as
+            // much shadow as it shows.
+            (
+                Vec2::new(
+                    transform.translation.x,
+                    transform.translation.y - enemy.feet_offset,
+                ),
+                width * sprite.color.alpha(),
+            )
+        }));
+    let mut casters = 0;
+    for (feet, half_width) in bodies {
+        if casters == MAX_CASTERS || half_width <= 0.05 * h || !near.contains(feet) {
+            continue;
+        }
+        let floor = surfaces
+            .iter()
+            .filter(|surface| {
+                surface.tilt.is_none()
+                    && surface.left <= feet.x
+                    && feet.x <= surface.right
+                    && surface.top <= feet.y + 2.0
+            })
+            .map(|surface| surface.top)
+            .fold(f32::NEG_INFINITY, f32::max);
+        if !floor.is_finite() {
+            continue;
+        }
+        let height = feet.y - floor;
+        let darkness = (1.0 - height / (contact.fade_height_h * h)).clamp(0.0, 1.0);
+        if darkness <= 0.0 {
+            continue;
+        }
+        pass.casters[casters] = Vec4::new(feet.x, floor, half_width, darkness);
+        casters += 1;
+    }
+    pass.counts = UVec4::new(in_view.len() as u32, occluders as u32, casters as u32, 0);
+}

@@ -163,7 +163,7 @@ fn along_route(length: f32, speed: f32, elapsed_s: f32) -> f32 {
 
 impl Device {
     /// The look its room entry names, as `devices.yaml` keys its sheets.
-    fn look(config: &DeviceConfig) -> &'static str {
+    pub(crate) fn look(config: &DeviceConfig) -> &'static str {
         match &config.kind {
             DeviceKind::Laser(laser) => laser.color.name(),
             DeviceKind::FireTrap(fire) => fire.color.name(),

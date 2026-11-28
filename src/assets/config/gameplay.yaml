@@ -15,6 +15,20 @@ camera:
 
 player:
   max_health: 100
+  # The body gives under its own weight (`player/feel.rs`): landing squashes
+  # it by up to `land_squash` (all of it at `land_full_h_s` of fall speed),
+  # a jump stretches it by `jump_stretch`, and it springs back at
+  # `spring_per_s`. A landing faster than `dust_from_h_s`, a jump off the
+  # floor and a dash along it kick up dust, drawn this many H tall.
+  feel:
+    land_squash: 0.2
+    land_full_h_s: 20
+    jump_stretch: 0.14
+    spring_per_s: 16
+    dust_from_h_s: 7
+    land_dust_h: 0.55
+    jump_dust_h: 0.6
+    dash_dust_h: 0.5
   # Where enemy strikes and projectiles hit the player: centered on the body,
   # from the feet up. B in debug builds draws every hitbox.
   hurtbox_h: { width: 0.5, height: 1 }
@@ -532,6 +546,209 @@ effects:
     fade_s: 0.25
     strike_px: 128
     strike_first_frame: 1
+
+# How a room is lit (`src/game/lighting/`, drawn by `shaders/lighting.wgsl`).
+# A room stands in its chapter's mood: everything is drawn darker, at
+# `ambient` times `ambient_level`, and lights add back what they reach. The
+# backdrop is lit apart from the room: at `backdrop` times `backdrop_level`,
+# taking `backdrop_light` of what a light gives the room, with no shadows.
+# Bright, saturated pixels (the trim, an eye, a lamp) give their own light
+# and keep their colour in the dark. What stands over the fight (damage
+# numbers, health bars, effects) is drawn after, and never darkened.
+lighting:
+  # The light is worked out on the art's pixel grid, and a light's falloff is
+  # cut into `bands` steps, so it falls in whole pixels and flat rings as
+  # pixel art would draw it.
+  pixels_per_h: 16
+  bands: 6
+  # A pixel at least `brightness` bright and `saturation` saturated (each
+  # judged over `softness`) keeps its colour whatever the light, and burns
+  # `gain` times brighter where a light falls on it, which is what blooms.
+  emissive:
+    brightness: 0.34
+    saturation: 0.5
+    softness: 0.2
+    gain: 1.15
+  # Each platform darkens the backdrop behind it, `offset_h` down and to the
+  # right of it, fading over `reach_h`: the room stands off the city.
+  backdrop_shade:
+    offset_h: [0.3, -0.45]
+    reach_h: 1.4
+    strength: 0.45
+  # A body darkens the floor under it: a shadow `half_width_h` either side
+  # of its feet, `depth_h` deep into the platform's top, fading out as the
+  # body rises to `fade_height_h` above it.
+  contact_shadow:
+    half_width_h: 0.42
+    depth_h: 0.32
+    strength: 0.6
+    fade_height_h: 3.5
+  # What burns brighter than white (fire, a shot, a critical hit, a lamp in a
+  # light) glows past its edge: `intensity` of it, from `threshold` up.
+  bloom:
+    intensity: 0.22
+    threshold: 1.0
+    softness: 0.5
+  # As the death scene closes in on the body, this much of the room's
+  # light dies with it.
+  death_dim: 0.6
+  # The lights the game gives off: colour, reach in H, brightness at the
+  # heart (1 is the art's own colours), whether platforms cast its shadows,
+  # and for a light that flares and dies, how long it lasts.
+  lights:
+    # The player carries a faint light of their own, so they always read.
+    player: { color: "#FFF0D8", radius_h: 4.0, intensity: 0.3 }
+    door: { color: "#7FD4FF", radius_h: 3.4, intensity: 0.7, shadows: true }
+    bonus: { color: "#FFD27A", radius_h: 4.5, intensity: 0.95, shadows: true }
+    health: { color: "#4CF07A", radius_h: 1.8, intensity: 0.55 }
+    hazard: { color: "#FF7A30", radius_h: 3.6, intensity: 1.1, shadows: true }
+    bolt: { color: "#FF6A2A", radius_h: 2.2, intensity: 0.8 }
+    muzzle: { color: "#FFB070", radius_h: 2.6, intensity: 1.1, duration_s: 0.12 }
+    hit: { color: "#FFE9C0", radius_h: 2.6, intensity: 0.7, duration_s: 0.1 }
+    critical: { color: "#FF5A40", radius_h: 7.0, intensity: 1.5, duration_s: 0.3 }
+    kill: { color: "#FFD9A0", radius_h: 4.5, intensity: 1.0, duration_s: 0.22 }
+    # Swells as an enemy winds up, peaking as it strikes.
+    telegraph: { color: "#FF9A4A", radius_h: 2.2, intensity: 0.7 }
+    # Lights a body coming into the room, and the portal of a door.
+    entrance: { color: "#7FE8FF", radius_h: 3.0, intensity: 0.9 }
+    portal: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
+    # An arc, a blast, a bolt from the sky: the power's own colour.
+    power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
+    bonus_opening_boost: 2.2
+  # The devices that give light, by kind and look.
+  devices:
+    laser:
+      red: { color: "#FF3A48", radius_h: 1.8, intensity: 0.9 }
+      blue: { color: "#4AA8FF", radius_h: 1.8, intensity: 0.9 }
+    fire_trap:
+      orange: { color: "#FF8030", radius_h: 3.2, intensity: 1.0, shadows: true }
+      blue: { color: "#50A0FF", radius_h: 3.2, intensity: 1.0, shadows: true }
+    turret:
+      default: { color: "#FF5040", radius_h: 2.0, intensity: 0.8 }
+    terminal:
+      default: { color: "#4FE6E0", radius_h: 2.0, intensity: 0.45 }
+    light_strip:
+      vertical: { color: "#9FB8FF", radius_h: 2.0, intensity: 0.45 }
+      horizontal: { color: "#9FB8FF", radius_h: 2.0, intensity: 0.45 }
+    door:
+      default: { color: "#FF4058", radius_h: 1.4, intensity: 0.45 }
+  # The props that give light, by name, from the middle of their frame.
+  props:
+    sci_fi_ceiling_lamp: { color: "#7FF0E8", radius_h: 4.5, intensity: 0.9, shadows: true }
+    sci_fi_wall_light_capsule: { color: "#4FE6E0", radius_h: 2.6, intensity: 0.7 }
+    sci_fi_wall_light_small: { color: "#4FE6E0", radius_h: 2.0, intensity: 0.6 }
+    sci_fi_wall_light_dashes: { color: "#4FE6E0", radius_h: 2.2, intensity: 0.6 }
+    sci_fi_terminal: { color: "#4FE6E0", radius_h: 2.0, intensity: 0.45 }
+  # The mood every room stands in, unless its chapter has its own.
+  # `haze` is laid over the backdrop's layers, `haze_far` over the furthest
+  # and `haze_near` over the nearest; `saturation`, `contrast`, `tint` (by
+  # `tint_strength`) and `vignette` grade the whole picture.
+  default_mood:
+    ambient: "#C2CAE6"
+    ambient_level: 0.72
+    backdrop: "#C6CDEA"
+    backdrop_level: 0.8
+    backdrop_light: 0.25
+    haze: "#2C3A70"
+    haze_far: 0.42
+    haze_near: 0.12
+    saturation: 0.92
+    contrast: 1.08
+    tint: "#4A5070"
+    tint_strength: 0.04
+    vignette: 0.3
+    # Moonlight falling slantwise from above, `per_view` to a stretch of 24 H,
+    # each `width_h` wide (at random between the two), leaning `angle_deg`
+    # from the vertical. Platforms cut them.
+    shafts:
+      per_view: 1.6
+      color: "#B8C8FF"
+      intensity: 0.32
+      width_h: [1.2, 2.6]
+      angle_deg: 18
+      length_h: 16
+    # Specks in the air: `count` in view, `alpha` and `size_px` (art pixels)
+    # at random between the two, drifting at `velocity_h_s`, wandering by
+    # `wander_h_s`, at a depth (parallax) between the two of `depth`; a speck
+    # that `glows` is a light of its own, the others only show in one.
+    particles:
+      - { count: 60, color: "#C8D4FF", alpha: [0.15, 0.5], size_px: [1, 1], velocity_h_s: [0.08, -0.05], wander_h_s: 0.12, depth: [0.85, 1.15], twinkle_s: 3.0 }
+    # Dark shapes passing in front of the room, `parallax` times as fast as
+    # it, one every `spacing_h` (at random between the two), drawn from
+    # `pieces` (`art/foreground/`, standing on the bottom of the view, or
+    # hanging from its top), tinted `color`, at `opacity`, and fading to
+    # `near_player` of that where they would hide the player.
+    foreground:
+      parallax: 1.35
+      spacing_h: [7, 15]
+      color: "#D0D8FF"
+      opacity: 0.85
+      near_player: 0.3
+      pieces:
+        - { art: cables, hangs: true }
+        - { art: hanging_lamp, hangs: true }
+        - { art: wires, hangs: true }
+    # The sky behind the city: searchlights sweeping it, `beacons` blinking
+    # on the tips of each skyline layer's tallest spires, and lights crossing
+    # it far off.
+    sky:
+      searchlights: 2
+      searchlight_color: "#C8D8FF"
+      searchlight_alpha: 0.16
+      searchlight_sweep_s: 14
+      beacons: 2
+      beacon_color: "#FF3040"
+      beacon_period_s: 2.4
+      flyers: 2
+      flyer_color: "#FFE6A0"
+      flyer_speed_h_s: 1.2
+  chapter_moods:
+    # The horror pack's dusk: warm, hazier, ash and embers in the air.
+    2:
+      ambient: "#D8B0C4"
+      ambient_level: 0.66
+      backdrop: "#C8A2B8"
+      backdrop_level: 0.72
+      backdrop_light: 0.25
+      haze: "#5A2E4C"
+      haze_far: 0.5
+      haze_near: 0.18
+      saturation: 1.0
+      contrast: 1.08
+      tint: "#4A1838"
+      tint_strength: 0.06
+      vignette: 0.36
+      shafts:
+        per_view: 1.2
+        color: "#FFC0A8"
+        intensity: 0.3
+        width_h: [1.2, 2.4]
+        angle_deg: -22
+        length_h: 16
+      particles:
+        - { count: 55, color: "#B8A8B0", alpha: [0.25, 0.6], size_px: [1, 1], velocity_h_s: [0.05, -0.18], wander_h_s: 0.1, depth: [0.85, 1.15], twinkle_s: 3.0 }
+        - { count: 14, color: "#FF8A3A", alpha: [0.6, 1.0], size_px: [1, 1], velocity_h_s: [0.06, 0.22], wander_h_s: 0.2, depth: [0.9, 1.1], glows: true, twinkle_s: 1.2 }
+      foreground:
+        parallax: 1.35
+        spacing_h: [8, 16]
+        color: "#FFD0E0"
+        opacity: 0.85
+        near_player: 0.3
+        pieces:
+        - { art: cables, hangs: true }
+        - { art: hanging_lamp, hangs: true }
+        - { art: wires, hangs: true }
+      sky:
+        searchlights: 1
+        searchlight_color: "#FFD0C0"
+        searchlight_alpha: 0.12
+        searchlight_sweep_s: 18
+        beacons: 2
+        beacon_color: "#FF3040"
+        beacon_period_s: 2.8
+        flyers: 1
+        flyer_color: "#FFD0A0"
+        flyer_speed_h_s: 1.0
 
 # The moments the game stages rather than plays.
 moments:

@@ -59,8 +59,8 @@ pub(super) struct EnemyEntrance {
     /// Seeds its flicker, so no two glitch alike.
     seed: u32,
     /// How far it has come, 0 to 1, as last posed.
-    appear: f32,
-    begun: bool,
+    pub(super) appear: f32,
+    pub(super) begun: bool,
 }
 
 impl EnemyEntrance {

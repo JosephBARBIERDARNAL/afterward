@@ -491,6 +491,12 @@ pub(in crate::game) fn update_enemy_ai(
                         data.gameplay.effects.bolt.flash_size_h,
                         direction < 0.0,
                     );
+                    lighting::flare(
+                        &mut commands,
+                        muzzle.truncate(),
+                        &data.gameplay.lighting.lights.muzzle,
+                        None,
+                    );
                     let mut projectile = commands.spawn((
                         Transform::from_translation(muzzle).with_scale(Vec3::splat(shot_scale)),
                         CombatProjectile {

@@ -287,7 +287,7 @@ pub(super) fn draw(
             placed.position_h.y_h + size_h.y / 2.0,
         );
         let placement = &placed.placement;
-        commands.spawn((
+        let mut spawned = commands.spawn((
             Sprite {
                 custom_size: Some(size_h * H_WORLD_UNITS),
                 flip_x: placement.mirrored,
@@ -318,6 +318,12 @@ pub(super) fn draw(
             .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians())),
             RoomEntity,
         ));
+        // A lamp lights the room round it, as faint as it is drawn.
+        if let Some(preset) = data.gameplay.lighting.props.get(&placed.prop) {
+            let mut light = lighting::Light::from(preset);
+            light.intensity *= placement.opacity;
+            spawned.insert(light);
+        }
     }
 }
 

@@ -299,6 +299,12 @@ pub(in crate::game) fn release_the_powers(
                     1.8,
                     false,
                 );
+                lighting::flare(
+                    &mut commands,
+                    body.center(),
+                    &data.gameplay.lighting.lights.power,
+                    Some(PowerKind::Shock.color(&data)),
+                );
                 let frozen = enemies
                     .get(entity)
                     .is_ok_and(|(_, enemy, ..)| enemy.statuses.frozen());
@@ -328,6 +334,12 @@ pub(in crate::game) fn release_the_powers(
                     at.extend(7.0),
                     radius_h.min(1.2),
                     false,
+                );
+                lighting::flare(
+                    &mut commands,
+                    at,
+                    &data.gameplay.lighting.lights.power,
+                    Some(kind.color(&data)),
                 );
                 for (entity, middle, body) in bodies.iter().copied() {
                     if Some(entity) == spare || middle.distance(at) > radius_h * H_WORLD_UNITS {
@@ -370,6 +382,12 @@ pub(in crate::game) fn release_the_powers(
                     middle.extend(7.0),
                     0.9,
                     false,
+                );
+                lighting::flare(
+                    &mut commands,
+                    middle,
+                    &data.gameplay.lighting.lights.power,
+                    Some(kind.color(&data)),
                 );
                 strike(
                     landing!(),

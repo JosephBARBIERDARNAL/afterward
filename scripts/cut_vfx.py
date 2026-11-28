@@ -73,6 +73,11 @@ CLIPS = {
     "stunned": (AW, aw("08_Status/Stun_Stars"), 64, 32, 18, range(18)),
     # A poison cloud hanging where it was left.
     "toxic_cloud": (AW, aw("07_Smoke_Dust/Smoke_Rising"), 24, 48, 18, range(18)),
+    # Dust kicked up by the player: landing, jumping off the floor, and the
+    # dash's first push.
+    "dust_land": (AW, aw("07_Smoke_Dust/Dust_Land"), 48, 20, 18, range(18)),
+    "dust_jump": (AW, aw("07_Smoke_Dust/Dust_Jump"), 44, 24, 17, range(17)),
+    "dust_dash": (AW, aw("07_Smoke_Dust/Dust_Dash"), 52, 20, 18, range(18)),
 }
 
 
