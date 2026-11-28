@@ -65,9 +65,10 @@ player:
   # `hitbox_h` is measured from the player's feet, `x` pointing the way they
   # face, like an enemy attack's (B in debug builds draws them all).
   # `lunge_h_s` is the speed a hit carries the player forward at until it
-  # connects, and never slower than they were already running: a hit thrown
-  # on the move keeps its momentum. The lunge stops short once the hit can
-  # reach a body, so it closes the distance without running through anyone.
+  # connects, whatever they were doing: a hit thrown on the run brakes to
+  # it, so a hit only nudges the player on. The lunge stops short once the
+  # hit can reach a body, so it closes the distance without running through
+  # anyone.
   melee:
     combo_window_s: 0.55
     # An Attack pressed this long before the next hit can be thrown (the one
@@ -96,17 +97,17 @@ player:
         damage: 18
         hitbox_h: { x: 0.15, y: 0.2, width: 0.8, height: 0.5 }
         contact_s: 0.12
-        lunge_h_s: 4
+        lunge_h_s: 1.2
       - strike: strike_2
         damage: 20
         hitbox_h: { x: 0.15, y: 0.2, width: 0.85, height: 0.55 }
         contact_s: 0.14
-        lunge_h_s: 4
+        lunge_h_s: 1.2
       - strike: kick
         damage: 30
         hitbox_h: { x: 0.2, y: 0.15, width: 1, height: 0.5 }
         contact_s: 0.11
-        lunge_h_s: 6
+        lunge_h_s: 1.8
     # Up + Attack, on the ground or in mid-air: a hit of the combo with an
     # animation of its own, reaching higher, that ends the combo. It hits as
     # hard as the combo's 2nd hit.
@@ -115,7 +116,7 @@ player:
       damage: 20
       hitbox_h: { x: 0.1, y: 0.2, width: 0.9, height: 1.1 }
       contact_s: 0.13
-      lunge_h_s: 3
+      lunge_h_s: 1.2
     # Slam (a technique): Attack with Down held in mid-air drives the player
     # straight at the floor; the landing breaks it, hurting everything to both
     # sides. It is the one answer to a crowd met from above.
@@ -981,9 +982,10 @@ audio:
     # The fallen body fading away (`moments.death.vanish_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
     # Time slowing, and running on again: one whoosh, played backwards for
-    # the second.
-    slow_time_in: { asset: audio/sfx/slow-time-in.wav, gain: 0.5 }
-    slow_time_out: { asset: audio/sfx/slow-time-out.wav, gain: 0.5 }
+    # the second. Loud, as it must cut through the music before the hush
+    # it brings has set in.
+    slow_time_in: { asset: audio/sfx/slow-time-in.wav, gain: 1.0 }
+    slow_time_out: { asset: audio/sfx/slow-time-out.wav, gain: 0.9 }
     # The combo's hits as they land on an enemy, in the combo's own order:
     # its first hit plays the first, and so on. Any other blow (the
     # uppercut, a technique's) plays the last.
@@ -995,6 +997,9 @@ audio:
     punch_missed: { asset: audio/sfx/punch-missed.wav, gain: 0.35 }
     # The player touching down, from a jump, a fall or a slam.
     land: { asset: audio/sfx/land.wav, gain: 0.2 }
+    # A dash setting off along the floor (one in mid-air pushes off the air,
+    # and is seen rather than heard).
+    dash: { asset: audio/sfx/dash.wav, gain: 0.35 }
     # One step of the player running on the ground, every
     # `footstep_interval_s`: kept low, since it repeats as long as they run.
     footstep: { asset: audio/sfx/footstep.wav, gain: 0.25 }

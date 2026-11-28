@@ -124,3 +124,30 @@ fn clearing_a_room_gives_the_player_all_their_health_back() {
     game.wait_for_screen(GameScreen::RoomClear, 1.0);
     assert_eq!(game.session().health, game.session().max_health);
 }
+
+#[test]
+fn a_hit_thrown_on_the_run_only_nudges_the_player_on() {
+    let mut game = HeadlessGame::new();
+    game.begin_run();
+    let x = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<&Transform, With<PlayerBody>>()
+            .single(world)
+            .expect("one player")
+            .translation
+            .x
+    };
+    // Running right at full speed, then a hit with nothing to reach.
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.run_seconds(0.5);
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    let from = x(&mut game);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.6);
+    let moved_h = (x(&mut game) - from) / H_WORLD_UNITS;
+    assert!(
+        moved_h < 0.4,
+        "the hit braked the run and carried the player only a little: {moved_h} H"
+    );
+}

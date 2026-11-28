@@ -15,9 +15,9 @@ mod overhead;
 mod tray;
 
 pub(super) use afterimages::{leave_afterimages, update_fading};
-pub(super) use overhead::update_overheads;
 #[cfg(test)]
-pub(super) use overhead::{Overhead, OverheadKind};
+pub(super) use overhead::Overhead;
+pub(super) use overhead::update_overheads;
 pub(super) use tray::{Line, lines, spawn_the_tray, update_the_tray};
 
 /// A bonus has just done its thing: its effect is played where it did.

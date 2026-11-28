@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::tells::{Overhead, OverheadKind};
+use crate::game::tells::Overhead;
 
 /// A hall of its own, with a row of enemies ahead of the player, the first
 /// near enough for a Grab.
@@ -21,7 +21,7 @@ exit: { x_h: 22, y_h: 1 }
 ";
 
 #[test]
-fn a_status_is_seen_over_the_enemy_carrying_it_and_a_technique_waiting_in_the_tray() {
+fn poison_is_counted_over_the_enemy_carrying_it_and_a_technique_waits_in_the_tray() {
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -40,15 +40,15 @@ fn a_status_is_seen_over_the_enemy_carrying_it_and_a_technique_waiting_in_the_tr
         .world_mut()
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
-    let overheads = |game: &mut HeadlessGame, kind: OverheadKind| {
+    let pips = |game: &mut HeadlessGame, stack: u8| {
         game.app
             .world_mut()
             .query::<&Overhead>()
             .iter(game.app.world())
-            .filter(|overhead| overhead.kind == kind)
+            .filter(|overhead| overhead.stack == stack)
             .count()
     };
-    assert_eq!(overheads(&mut game, OverheadKind::BurnBar), 0);
+    assert_eq!(pips(&mut game, 0), 0);
     let world = game.app.world_mut();
     for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
         enemy.statuses.burn_dps = 1.0;
@@ -58,15 +58,15 @@ fn a_status_is_seen_over_the_enemy_carrying_it_and_a_technique_waiting_in_the_tr
     }
     game.run_seconds(0.1);
     assert_eq!(
-        overheads(&mut game, OverheadKind::BurnBar),
-        4,
-        "every burning enemy wears the bar of its burn"
+        game.app
+            .world_mut()
+            .query::<&Overhead>()
+            .iter(game.app.world())
+            .count(),
+        8,
+        "every poisoned enemy wears a pip for each stack, and nothing for its burn"
     );
-    assert_eq!(
-        overheads(&mut game, OverheadKind::PoisonPip(1)),
-        4,
-        "and a pip for each stack of poison"
-    );
+    assert_eq!(pips(&mut game, 1), 4);
 
     game.tap(KeyCode::KeyU);
     game.run_seconds(0.1);

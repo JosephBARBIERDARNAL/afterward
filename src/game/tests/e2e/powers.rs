@@ -264,6 +264,11 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
     );
     let zoom = game.app.world().resource::<CameraFocus>().zoom;
     assert!(zoom > 1.0, "and closes the camera in: {zoom}");
+    assert_eq!(
+        game.layers(AudioClass::MomentEffect),
+        1,
+        "a whoosh marks it"
+    );
     let clock = game
         .app
         .world()

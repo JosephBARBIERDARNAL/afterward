@@ -82,7 +82,7 @@ glossary:
     definition: A hit that deals twice its damage. Any of your hits has a small chance of being one.
   - term: Slow time
     words: [slows time, time slows]
-    definition: Everything around you slows to a crawl for a moment, while you keep your own speed.
+    definition: Everything slows to a crawl for a moment, you included, and the world goes quiet.
 
 # The moves a text names, each followed on screen by the keys (or the pad's
 # buttons, while the pad is in use) that do it, where it is first named:
@@ -604,8 +604,8 @@ bonuses:
     description: Every hit on a frozen enemy is critical.
     rarities: { legendary: {} }
 
-  # Slow time: the world around the player crawls for a moment while they
-  # keep their speed (`moments.slow_time` of `config/gameplay.yaml`).
+  # Slow time: the whole game crawls for a moment, the player with it
+  # (`moments.slow_time` of `config/gameplay.yaml`).
   - id: deadeye
     name: Deadeye
     path: body

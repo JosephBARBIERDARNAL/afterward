@@ -122,6 +122,8 @@ pub struct RecordedEffects {
     pub punch_missed: AudioAsset,
     /// The player touching down.
     pub land: AudioAsset,
+    /// A dash setting off along the floor.
+    pub dash: AudioAsset,
     /// One step of the player running on the ground, on any surface.
     pub footstep: AudioAsset,
 }

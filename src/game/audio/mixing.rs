@@ -343,6 +343,7 @@ mod tests {
                 punch_hits: Vec::new(),
                 punch_missed: sound(),
                 land: sound(),
+                dash: sound(),
                 footstep: sound(),
             },
         }

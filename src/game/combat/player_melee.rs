@@ -140,17 +140,16 @@ pub(in crate::game) fn player_melee(
         };
         let area = step.hitbox_at(feet, player.facing);
         if strike.contact_in_s > 0.0 {
-            // Still on its way in: it carries the player forward, never
-            // slower than they were already running, until it can reach a
-            // body — a lunge closes the distance, it does not run through.
+            // Still on its way in: it carries the player forward at its own
+            // gentle pace, braking a run, until it can reach a body — a
+            // lunge nudges in, it does not run through.
             let in_reach = enemies.iter().any(|(_, enemy, enemy_transform, ..)| {
                 enemy.health > 0.0 && !enemy.hurtbox(enemy_transform).intersect(area).is_empty()
             });
             player.velocity.x = if in_reach {
                 0.0
             } else {
-                player.facing
-                    * (step.lunge_h_s * H_WORLD_UNITS).max(player.velocity.x * player.facing)
+                player.facing * step.lunge_h_s * H_WORLD_UNITS
             };
             return;
         }

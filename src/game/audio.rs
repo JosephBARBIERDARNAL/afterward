@@ -34,6 +34,8 @@ pub(super) enum SoundCue {
     UiInvalid,
     Jump,
     Landing,
+    /// A dash setting off along the floor.
+    Dash,
     Footstep(FootstepSound),
     /// A blow of the melee chain being thrown.
     MeleeSwing,
@@ -199,6 +201,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::SlowTimeOut, &recorded.slow_time_out),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
         (SoundCue::Landing, &recorded.land),
+        (SoundCue::Dash, &recorded.dash),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
     ]
