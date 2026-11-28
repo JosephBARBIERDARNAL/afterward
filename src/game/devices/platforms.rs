@@ -61,13 +61,8 @@ const BLADE_BLURS_FROM: f32 = 0.5;
 /// what it hurts with it, and loops its frames. A platform keeps one pace; a
 /// blade eases into each end of its route, its teeth turning there, and is a
 /// blurred disc while it runs fast through the middle.
-pub(super) fn move_platforms(
-    time: Res<Time>,
-    data: Res<GameData>,
-    slow: Res<SlowTime>,
-    mut movers: Movers,
-) {
-    let dt = time.delta_secs().min(0.05) * slow.pace(&data.gameplay.moments.slow_time);
+pub(super) fn move_platforms(time: Res<Time>, mut movers: Movers) {
+    let dt = time.delta_secs().min(0.05);
     for (mut device, mover, mut transform, surface, hurts) in &mut movers {
         let (travel, speed) = match &device.config.kind {
             DeviceKind::HoverPlatform(platform) => (

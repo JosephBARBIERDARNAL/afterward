@@ -84,7 +84,7 @@ pub(in crate::game) fn play_effect(
 
 /// Plays the effect sheet `key` once as [`play_effect`] does, but spread over
 /// `over_s` rather than at its sheet's own pace, and taken away the moment
-/// its last frame has played.
+/// its last frame has played; mirrored when `flip_x`.
 pub(in crate::game) fn play_effect_over(
     commands: &mut Commands,
     sheets: &SpriteSheets,
@@ -92,9 +92,10 @@ pub(in crate::game) fn play_effect_over(
     at: Vec3,
     size_h: f32,
     over_s: f32,
+    flip_x: bool,
 ) -> Option<Entity> {
     let frames = sheets.0.get(key)?.frames;
-    let played = play_effect(commands, sheets, key, at, size_h, false)?;
+    let played = play_effect(commands, sheets, key, at, size_h, flip_x)?;
     let over_s = over_s.max(f32::EPSILON);
     commands.entity(played).insert((
         AnimatedSprite {

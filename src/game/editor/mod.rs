@@ -68,6 +68,7 @@ impl Plugin for EditorPlugin {
                         actions::run_actions,
                         pointer::handle_pointer,
                         draw::refresh_room_view,
+                        light_the_edited_room,
                         // Places the redrawn background layers on the camera
                         // before the frame renders, so an edit doesn't flash
                         // them at y = 0.
@@ -807,6 +808,13 @@ fn exit_editor(
         && let Projection::Orthographic(orthographic) = &mut *projection
     {
         orthographic.scale = 1.0;
+    }
+}
+
+/// The room being edited is lit as it is played (`lighting`).
+fn light_the_edited_room(editor: Res<RoomEditor>, mut shown: ResMut<lighting::ShownRoom>) {
+    if shown.0 != Some(editor.room_id) {
+        shown.0 = Some(editor.room_id);
     }
 }
 

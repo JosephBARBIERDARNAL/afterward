@@ -48,6 +48,8 @@ pub struct PlayerFeelConfig {
     pub land_dust_h: f32,
     pub jump_dust_h: f32,
     pub dash_dust_h: f32,
+    pub dash_dust_every_h: f32,
+    pub dash_dust_s: f32,
 }
 
 /// The colour each difficulty's box is edged in on the screen that asks for
@@ -109,6 +111,10 @@ pub struct RecordedEffects {
     pub bonus_taken: AudioAsset,
     /// The fallen body fading away.
     pub death_vanish: AudioAsset,
+    /// Time slowing (`moments.slow_time`), and the same backwards as it runs
+    /// on again.
+    pub slow_time_in: AudioAsset,
+    pub slow_time_out: AudioAsset,
     /// The chain's blows landing on an enemy, in the chain's order. A blow
     /// past the end of the list plays the last.
     pub punch_hits: Vec<AudioAsset>,
@@ -464,8 +470,6 @@ pub struct WallConfig {
 #[derive(Debug, Deserialize)]
 pub struct HitEffectConfig {
     pub spark_size_h: f32,
-    pub burst_size_h: f32,
-    pub kill_size_h: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -484,6 +488,20 @@ pub struct HealthPickupConfig {
     pub size_h: f32,
 }
 
+/// What a finished room adds to the player's max health, and how it shows.
+#[derive(Debug, Deserialize)]
+pub struct VigorConfig {
+    pub max_health: f32,
+    pub sweep_s: f32,
+    pub color: HexColor,
+    pub label: String,
+    pub label_px: f32,
+    pub label_rise_h: f32,
+    pub label_s: f32,
+    pub frame_flash_s: f32,
+}
+
+/// The room flow's timings and tuning; the YAML says what each value does.
 #[derive(Debug, Deserialize)]
 pub struct RoomFlowConfig {
     pub clear_animation_s: f32,
@@ -496,6 +514,7 @@ pub struct RoomFlowConfig {
     pub room_intro: RoomIntroConfig,
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
+    pub vigor: VigorConfig,
     pub exit_side: String,
     /// How fast the camera slides from one room into the next, in H a second.
     pub room_pan_speed_h_s: f32,

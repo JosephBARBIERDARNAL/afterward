@@ -66,6 +66,9 @@ pub(super) enum SoundCue {
     BonusTaken,
     /// The fallen body fading away.
     DeathVanish,
+    /// Time slowing, and running on again: heard over the hush they bring.
+    SlowTimeIn,
+    SlowTimeOut,
     RunEnded,
     RunRestarted,
     Victory,
@@ -121,6 +124,11 @@ impl SoundCue {
         )
     }
 
+    /// Marks a moment over the hush it brings, never hushed itself.
+    fn is_moment(self) -> bool {
+        matches!(self, Self::SlowTimeIn | Self::SlowTimeOut)
+    }
+
     fn is_terminal(self) -> bool {
         matches!(self, Self::RunEnded | Self::RunRestarted | Self::Victory)
     }
@@ -156,6 +164,8 @@ pub(super) enum AudioClass {
     GameplayEffect,
     InterfaceEffect,
     TerminalEffect,
+    /// What marks a moment (time slowing), heard over the hush it brings.
+    MomentEffect,
 }
 
 #[derive(Component)]
@@ -185,6 +195,8 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BonusRerolled, &recorded.bonus_reroll),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
         (SoundCue::DeathVanish, &recorded.death_vanish),
+        (SoundCue::SlowTimeIn, &recorded.slow_time_in),
+        (SoundCue::SlowTimeOut, &recorded.slow_time_out),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
         (SoundCue::Landing, &recorded.land),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
@@ -502,6 +514,8 @@ pub(super) fn play_sound_queue(
             AudioClass::InterfaceEffect
         } else if cue.is_terminal() {
             AudioClass::TerminalEffect
+        } else if cue.is_moment() {
+            AudioClass::MomentEffect
         } else {
             AudioClass::GameplayEffect
         };

@@ -35,6 +35,10 @@ const FLYER_PARALLAX: f32 = 0.15;
 /// A searchlight's beam, in H, and how far it sweeps either way.
 const SEARCHLIGHT_SIZE_H: Vec2 = Vec2::new(2.4, 16.0);
 const SEARCHLIGHT_SWING_DEG: f32 = 28.0;
+/// The plane's image, in its pixels, and where its fin's tip stands from its
+/// middle (`art/sky/plane.typ`).
+const PLANE_PX: Vec2 = Vec2::new(20.0, 7.0);
+const PLANE_FIN_PX: Vec2 = Vec2::new(-7.5, 3.0);
 /// How long a beacon stays lit in each blink, as a share of its period.
 const BEACON_ON: f32 = 0.18;
 /// A spire is a column of the skyline standing this many pixels clear of
@@ -49,7 +53,7 @@ pub(super) struct Ambience(u16);
 /// A speck drifting in the air: where it is (moving with the room), how it
 /// moves, how deep it stands, and how it twinkles.
 #[derive(Component)]
-pub(super) struct Speck {
+pub(in crate::game) struct Speck {
     home: Vec2,
     velocity: Vec2,
     wander: f32,
@@ -58,6 +62,65 @@ pub(super) struct Speck {
     twinkle_s: f32,
     phase: f32,
     color: LinearRgba,
+    /// How it is turned, and how fast it turns: a fibre tumbles as it drifts.
+    turn: f32,
+    spin: f32,
+}
+
+/// The shapes a speck is drawn in, soft-edged so none reads as a square: a
+/// round mote, a fibre, and the wide blur of one drifting close past the eye.
+#[derive(Resource)]
+pub(super) struct SpeckShapes {
+    mote: Handle<Image>,
+    fibre: Handle<Image>,
+    blur: Handle<Image>,
+}
+
+impl FromWorld for SpeckShapes {
+    fn from_world(world: &mut World) -> Self {
+        let mut images = world.resource_mut::<Assets<Image>>();
+        // A soft image of `width` by `height`, its alpha given by `shape` at
+        // each point, from -1 to 1 across and up.
+        let mut soft = |width: u32, height: u32, shape: &dyn Fn(Vec2) -> f32| {
+            let mut data = Vec::with_capacity((width * height * 4) as usize);
+            for y in 0..height {
+                for x in 0..width {
+                    let at = Vec2::new(
+                        (x as f32 + 0.5) / width as f32 * 2.0 - 1.0,
+                        (y as f32 + 0.5) / height as f32 * 2.0 - 1.0,
+                    );
+                    let alpha = shape(at).clamp(0.0, 1.0);
+                    data.extend_from_slice(&[255, 255, 255, (alpha * 255.0) as u8]);
+                }
+            }
+            let mut image = Image::new(
+                Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
+                TextureDimension::D2,
+                data,
+                TextureFormat::Rgba8UnormSrgb,
+                RenderAssetUsages::RENDER_WORLD,
+            );
+            image.sampler = ImageSampler::linear();
+            images.add(image)
+        };
+        let mote = soft(16, 16, &|at| (-(at.length_squared()) * 5.0).exp());
+        // Thin and a little bent, fading at both ends.
+        let fibre = soft(32, 8, &|at| {
+            let bent = at.y - 0.35 * (1.0 - at.x * at.x);
+            (1.0 - at.x.abs().powf(3.0)) * (-(bent * bent) * 14.0).exp()
+        });
+        // A disc, out of focus: even across, brightest at its rim.
+        let blur = soft(32, 32, &|at| {
+            let reach = at.length();
+            let edge = 1.0 - ((reach - 0.82) / 0.18).clamp(0.0, 1.0);
+            edge * (0.55 + 0.45 * reach * reach)
+        });
+        Self { mote, fibre, blur }
+    }
 }
 
 /// A dark shape passing in front of the room.
@@ -85,7 +148,6 @@ pub(super) struct Flyer {
     height: f32,
     speed: f32,
     span: f32,
-    phase: f32,
 }
 
 /// A beacon blinking on a spire of the skyline.
@@ -159,28 +221,31 @@ impl FromWorld for SearchlightBeam {
 pub(super) fn fill_the_room(
     mut commands: Commands,
     data: Res<GameData>,
-    session: Res<RunSession>,
+    shown: Res<ShownRoom>,
     asset_server: Res<AssetServer>,
-    beam: Res<SearchlightBeam>,
+    (beam, shapes): (Res<SearchlightBeam>, Res<SpeckShapes>),
     mut shaders: ShaderAssets,
     laid: Query<&Ambience>,
 ) {
-    if !session.world_loaded || laid.iter().any(|laid| laid.0 == session.room_id) {
+    let Some(room_id) = shown.0 else {
+        return;
+    };
+    if laid.iter().any(|laid| laid.0 == room_id) {
         return;
     }
-    let Some(room) = data.rooms.get(&session.room_id) else {
+    let Some(room) = data.rooms.get(&room_id) else {
         return;
     };
     let mood = data.gameplay.lighting.mood(room.chapter_id);
-    let mut scatter = Scatter::of_room(session.room_id);
+    let mut scatter = Scatter::of_room(room_id);
     let size_h = Vec2::new(room.size.width_h, room.size.height_h);
     let view_h = Vec2::new(
         data.gameplay.viewport_width_h(),
         data.gameplay.viewport.height_h,
     );
-    commands.spawn((Ambience(session.room_id), RoomEntity));
+    commands.spawn((Ambience(room_id), RoomEntity));
     lay_the_shafts(&mut commands, mood, size_h, &mut scatter);
-    lay_the_specks(&mut commands, mood, view_h, &mut scatter);
+    lay_the_specks(&mut commands, mood, view_h, &shapes, &mut scatter);
     lay_the_foreground(
         &mut commands,
         mood,
@@ -194,7 +259,7 @@ pub(super) fn fill_the_room(
         &mut commands,
         mood,
         (size_h, depth),
-        &beam,
+        (&beam, &asset_server),
         &mut shaders,
         &data,
         &mut scatter,
@@ -253,17 +318,45 @@ fn lay_the_shafts(commands: &mut Commands, mood: &MoodConfig, size_h: Vec2, scat
     }
 }
 
-fn lay_the_specks(commands: &mut Commands, mood: &MoodConfig, view_h: Vec2, scatter: &mut Scatter) {
+fn lay_the_specks(
+    commands: &mut Commands,
+    mood: &MoodConfig,
+    view_h: Vec2,
+    shapes: &SpeckShapes,
+    scatter: &mut Scatter,
+) {
     let spread = view_h * H_WORLD_UNITS * SPECK_MARGIN;
     for particles in &mood.particles {
         for _ in 0..particles.count {
             let depth = scatter.between(particles.depth);
-            let size = scatter.between(particles.size_px).round().max(1.0) * H_WORLD_UNITS / 16.0;
+            let size =
+                scatter.between(particles.size_px).max(0.5) * H_WORLD_UNITS / 16.0 * depth.max(0.5);
             let base = LinearRgba::from(Color::from(particles.color));
             // An ember burns past white, so it glows and blooms.
             let color = if particles.glows { base * 2.2 } else { base };
+            // One drifting close past the eye is a wide faint blur; the rest
+            // are motes, and a few fibres tumbling as they go. The soft
+            // edge takes most of an image, so each is drawn larger than the
+            // speck it shows.
+            let (image, drawn, faint, spin) = if depth > 1.25 {
+                (&shapes.blur, Vec2::splat(size * 3.5), 0.1, 0.0)
+            } else if !particles.glows && scatter.0.roll() < 0.12 {
+                (
+                    &shapes.fibre,
+                    Vec2::new(size * 3.5, size * 1.2),
+                    0.8,
+                    scatter.between([-1.2, 1.2]),
+                )
+            } else {
+                (&shapes.mote, Vec2::splat(size * 2.6), 1.0, 0.0)
+            };
             commands.spawn((
-                Sprite::from_color(Color::NONE, Vec2::splat(size * depth.max(0.5))),
+                Sprite {
+                    image: image.clone(),
+                    color: Color::NONE,
+                    custom_size: Some(drawn),
+                    ..default()
+                },
                 Transform::from_xyz(
                     0.0,
                     0.0,
@@ -285,10 +378,12 @@ fn lay_the_specks(commands: &mut Commands, mood: &MoodConfig, view_h: Vec2, scat
                         * scatter.between([0.6, 1.4]),
                     wander: particles.wander_h_s * H_WORLD_UNITS,
                     depth,
-                    alpha: scatter.between(particles.alpha),
+                    alpha: scatter.between(particles.alpha) * faint,
                     twinkle_s: particles.twinkle_s.max(0.1) * scatter.between([0.7, 1.3]),
                     phase: scatter.between([0.0, std::f32::consts::TAU]),
                     color,
+                    turn: scatter.between([0.0, std::f32::consts::TAU]),
+                    spin,
                 },
                 RoomEntity,
             ));
@@ -352,7 +447,7 @@ fn lay_the_sky(
     commands: &mut Commands,
     mood: &MoodConfig,
     (size_h, depth): (Vec2, f32),
-    beam: &SearchlightBeam,
+    (beam, asset_server): (&SearchlightBeam, &AssetServer),
     shaders: &mut ShaderAssets,
     data: &GameData,
     scatter: &mut Scatter,
@@ -383,27 +478,42 @@ fn lay_the_sky(
             ));
         }
     }
-    let flyer_color = LinearRgba::from(Color::from(sky.flyer_color)) * 2.5;
+    // A plane is drawn two of its pixels to a world unit, far smaller than
+    // the room's art: it is far off. The red light on its fin blinks.
+    let tail_light = LinearRgba::from(Color::from(sky.beacon_color)) * 3.0;
     for _ in 0..sky.flyers {
         let span = (size_h.x + 30.0) * H_WORLD_UNITS;
-        commands.spawn((
-            Sprite::from_color(
-                Color::from(flyer_color),
-                Vec2::new(2.0, 1.0) * H_WORLD_UNITS / 16.0,
-            ),
-            Transform::from_xyz(0.0, 0.0, depth + 0.1),
-            Flyer {
-                home_x: scatter.between([0.0, span]),
-                height: scatter.between([0.62, 0.85]),
-                speed: sky.flyer_speed_h_s
-                    * H_WORLD_UNITS
-                    * scatter.between([0.6, 1.3])
-                    * if scatter.0.roll() < 0.5 { -1.0 } else { 1.0 },
-                span,
-                phase: scatter.between([0.0, 10.0]),
-            },
-            RoomEntity,
-        ));
+        let heading = if scatter.0.roll() < 0.5 { -1.0 } else { 1.0 };
+        commands
+            .spawn((
+                Sprite {
+                    image: ui_style::load_pixel_art(asset_server, "sky/plane.png"),
+                    custom_size: Some(PLANE_PX / 2.0),
+                    flip_x: heading < 0.0,
+                    ..default()
+                },
+                Transform::from_xyz(0.0, 0.0, depth + 0.1),
+                Flyer {
+                    home_x: scatter.between([0.0, span]),
+                    height: scatter.between([0.62, 0.85]),
+                    speed: sky.flyer_speed_h_s
+                        * H_WORLD_UNITS
+                        * scatter.between([0.6, 1.3])
+                        * heading,
+                    span,
+                },
+                RoomEntity,
+            ))
+            .with_child((
+                Sprite::from_color(Color::from(tail_light), Vec2::ONE),
+                Transform::from_translation(
+                    (PLANE_FIN_PX * Vec2::new(heading, 1.0) / 2.0).extend(0.01),
+                ),
+                Beacon {
+                    period_s: sky.beacon_period_s * 0.6,
+                    phase: scatter.between([0.0, 3.0]),
+                },
+            ));
     }
 }
 
@@ -444,13 +554,18 @@ pub(super) fn drift_the_particles(
         let offset = (drawn - middle + box_size / 2.0).rem_euclid(box_size) - box_size / 2.0;
         transform.translation.x = middle.x + offset.x;
         transform.translation.y = middle.y + offset.y;
+        transform.rotation = Quat::from_rotation_z(speck.turn + speck.spin * now);
         let twinkle = 0.6 + 0.4 * (now / speck.twinkle_s + speck.phase).sin();
         sprite.color = Color::from(speck.color.with_alpha(speck.alpha * twinkle));
     }
 }
 
-/// A piece moved with the camera: what it is, where it stands, how it looks.
-type Moved<T> = (&'static T, &'static mut Transform, &'static mut Sprite);
+/// A shape of the foreground: what it is, where it stands, how it looks.
+type MovedSilhouette = (
+    &'static Silhouette,
+    &'static mut Transform,
+    &'static mut Sprite,
+);
 /// Neither a shape of the foreground nor a light crossing the sky.
 type NotPassing = (Without<Flyer>, Without<Silhouette>);
 /// The player, apart from everything the sky moves.
@@ -464,9 +579,9 @@ type PlayerAlone = (
 /// What the sky's moving pieces need.
 #[derive(SystemParam)]
 pub(super) struct SkyPieces<'w, 's> {
-    silhouettes: Query<'w, 's, Moved<Silhouette>, (Without<Searchlight>, Without<Flyer>)>,
+    silhouettes: Query<'w, 's, MovedSilhouette, (Without<Searchlight>, Without<Flyer>)>,
     searchlights: Query<'w, 's, (&'static Searchlight, &'static mut Transform), Without<Flyer>>,
-    flyers: Query<'w, 's, Moved<Flyer>, Without<Silhouette>>,
+    flyers: Query<'w, 's, (&'static Flyer, &'static mut Transform), Without<Silhouette>>,
     beacons: Query<'w, 's, (&'static Beacon, &'static mut Sprite), NotPassing>,
 }
 
@@ -522,13 +637,11 @@ pub(super) fn move_the_sky(
         transform.translation.y = center.y;
         transform.rotation = rotation;
     }
-    for (flyer, mut transform, mut sprite) in &mut pieces.flyers {
+    for (flyer, mut transform) in &mut pieces.flyers {
         let along =
             (flyer.home_x + now * flyer.speed).rem_euclid(flyer.span) - 15.0 * H_WORLD_UNITS;
         transform.translation.x = along + middle.x * (1.0 - FLYER_PARALLAX);
         transform.translation.y = middle.y - view.y / 2.0 + view.y * flyer.height;
-        let blink = (now * 1.3 + flyer.phase).fract() < 0.12;
-        sprite.color.set_alpha(if blink { 1.0 } else { 0.55 });
     }
     for (beacon, mut sprite) in &mut pieces.beacons {
         let lit = ((now + beacon.phase) / beacon.period_s).fract() < BEACON_ON;
@@ -541,7 +654,7 @@ pub(super) fn move_the_sky(
 pub(super) fn hang_the_beacons(
     mut commands: Commands,
     data: Res<GameData>,
-    session: Res<RunSession>,
+    shown: Res<ShownRoom>,
     images: Res<Assets<Image>>,
     materials: Res<Assets<CityLightsMaterial>>,
     layers: Query<
@@ -554,7 +667,7 @@ pub(super) fn hang_the_beacons(
     >,
     all_layers: Query<&BackgroundParallax>,
 ) {
-    let Some(room) = data.rooms.get(&session.room_id) else {
+    let Some(room) = shown.0.and_then(|room_id| data.rooms.get(&room_id)) else {
         return;
     };
     let sky = &data.gameplay.lighting.mood(room.chapter_id).sky;

@@ -19,8 +19,14 @@ pub struct MomentsConfig {
 /// Slow time: everything but the player crawls for a moment.
 #[derive(Debug, Deserialize)]
 pub struct SlowTimeConfig {
-    /// The share of its speed everything but the player runs at.
+    /// The share of its speed the game runs at, the player with it.
     pub pace: f32,
+    /// The share of the music's and the effects' volume taken away at the
+    /// slowest, so the whoosh that marks it stands out.
+    pub hush: f32,
+    /// How long before time runs on again the whoosh back is started, so it
+    /// peaks as it does.
+    pub return_sound_lead_s: f32,
     /// How long it takes to slow down, and to come back.
     pub ease_in_s: f32,
     pub ease_out_s: f32,

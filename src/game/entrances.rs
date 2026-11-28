@@ -273,6 +273,7 @@ pub(super) fn dress_the_entrances(
                         .extend(transform.translation.z - 0.2),
                     summoning.tendrils_size_h,
                     length_s * summoning.tendrils_length,
+                    false,
                 );
                 // Smoke peels off the body as it forms, all the way up it.
                 let height = enemy.feet_offset + enemy.visible_top_offset;

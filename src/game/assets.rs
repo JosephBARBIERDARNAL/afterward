@@ -129,24 +129,10 @@ fn bonus_pickup_sheet(pickup: &BonusPickupConfig) -> SpriteSheetSpec {
 
 pub(super) fn animate_sprites(
     time: Res<Time>,
-    data: Res<GameData>,
-    slow: Res<SlowTime>,
-    mut query: Query<(
-        &mut Sprite,
-        &mut AnimatedSprite,
-        Has<EnemyBody>,
-        Has<combat::CombatProjectile>,
-    )>,
+    mut query: Query<(&mut Sprite, &mut AnimatedSprite)>,
 ) {
-    // The enemies and their shots move to the world's clock, which slow time
-    // drags; everything else to the player's.
-    let slowed = time
-        .delta()
-        .mul_f32(slow.pace(&data.gameplay.moments.slow_time));
-    for (mut sprite, mut animation, enemy, shot) in &mut query {
-        animation
-            .timer
-            .tick(if enemy || shot { slowed } else { time.delta() });
+    for (mut sprite, mut animation) in &mut query {
+        animation.timer.tick(time.delta());
         if !animation.timer.just_finished() {
             continue;
         }

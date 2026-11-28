@@ -108,6 +108,8 @@ pub(crate) struct RunSession {
     /// Every enemy is down, so the room's bonus item may be laid out.
     pub(crate) room_cleared: bool,
     pub(crate) door_open: bool,
+    /// The room's door has made the player hardier (`vigor.rs`).
+    pub(crate) hardier: bool,
     pub(crate) world_loaded: bool,
 }
 
@@ -393,6 +395,7 @@ impl Default for RunSession {
             flawless: false,
             room_cleared: false,
             door_open: false,
+            hardier: false,
             world_loaded: false,
         }
     }

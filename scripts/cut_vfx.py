@@ -15,6 +15,7 @@ or recut. Needs ImageMagick.
 """
 
 import subprocess
+import sys
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/assets"
@@ -81,6 +82,16 @@ CLIPS = {
 }
 
 
+# Clips whose frames are cut to a band of their rows (the first row kept,
+# and how many), where the pack leaves empty rows round what is drawn: the
+# dust ends on its frame's bottom row, so the game stands it on the floor.
+ROWS = {
+    "dust_land": (2, 12),
+    "dust_jump": (2, 16),
+    "dust_dash": (3, 14),
+}
+
+
 # Clips recoloured after they are cut, by ImageMagick's `-modulate`
 # (brightness, saturation, hue, 100 each leaving it as it is; a hue of 200 is
 # half a turn round the colour wheel). Poison is purple in this game, where
@@ -92,15 +103,19 @@ RECOLOUR = {
 }
 
 
-def main():
+def main(names):
+    """Cuts every clip, or only the ones named on the command line."""
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (pack, sheet, width, height, columns, frames) in CLIPS.items():
+        if names and name not in names:
+            continue
         source = PACKS / pack / sheet
+        top, kept = ROWS.get(name, (0, height))
         crops = []
         for index in frames:
             x = (index % columns) * width
-            y = (index // columns) * height
-            crops += ["(", str(source), "-crop", f"{width}x{height}+{x}+{y}", "+repage", ")"]
+            y = (index // columns) * height + top
+            crops += ["(", str(source), "-crop", f"{width}x{kept}+{x}+{y}", "+repage", ")"]
         target = OUT / f"{name}.png"
         recolour = ["-modulate", RECOLOUR[name]] if name in RECOLOUR else []
         subprocess.run(
@@ -120,4 +135,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

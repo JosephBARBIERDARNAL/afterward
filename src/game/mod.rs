@@ -58,6 +58,7 @@ mod sprites;
 mod tells;
 mod touch;
 mod ui_style;
+mod vigor;
 mod visual_walkthrough;
 mod wash;
 mod world;
@@ -180,6 +181,7 @@ impl Plugin for GamePlugin {
         .init_resource::<RoomPan>()
         .init_resource::<CameraFocus>()
         .init_resource::<SlowTime>()
+        .init_resource::<vigor::FrameFlare>()
         .add_message::<SlowDown>()
         .init_resource::<Prologue>()
         .init_resource::<StartRoom>()
@@ -440,12 +442,16 @@ impl Plugin for GamePlugin {
             Update,
             impact::feel_the_impacts.before(camera::follow_camera),
         )
+        .add_systems(Update, (vigor::grow_hardier, vigor::show_the_vigor).chain())
         .add_systems(
             Update,
-            (slow_time::slow_down_time
-                .after(combat::player_melee)
-                .before(combat::update_enemy_ai)
-                .run_if(in_state(GameScreen::Playing)),),
+            (
+                slow_time::slow_down_time
+                    .after(combat::player_melee)
+                    .before(combat::update_enemy_ai)
+                    .run_if(in_state(GameScreen::Playing)),
+                slow_time::pace_the_clock.after(slow_time::slow_down_time),
+            ),
         )
         .add_systems(
             Update,

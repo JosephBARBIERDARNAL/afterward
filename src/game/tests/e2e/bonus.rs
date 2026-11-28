@@ -368,3 +368,38 @@ fn a_boss_offers_its_techniques_in_a_row_with_nothing_to_reroll() {
         "the focus stops at the last technique"
     );
 }
+
+#[test]
+fn a_room_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    let starting = game.data().gameplay.player.max_health;
+    let more = game.data().gameplay.room_flow.vigor.max_health;
+    assert_eq!(
+        game.session().max_health,
+        starting + more,
+        "room 0 was finished on the way in"
+    );
+    game.defeat_enemies();
+    game.take_bonus();
+    assert_eq!(
+        game.session().max_health,
+        starting + more,
+        "nothing more until the bonus is chosen"
+    );
+    game.tap(KeyCode::Digit1);
+    game.wait_for_screen(GameScreen::Playing, 2.0);
+    game.run_seconds(0.1);
+    assert_eq!(game.session().max_health, starting + 2.0 * more);
+    assert_eq!(
+        game.session().health,
+        game.session().max_health,
+        "and the point is filled"
+    );
+    game.run_seconds(1.0);
+    assert_eq!(
+        game.session().max_health,
+        starting + 2.0 * more,
+        "once a room"
+    );
+}

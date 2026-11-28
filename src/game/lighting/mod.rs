@@ -32,6 +32,8 @@ use bevy::{
 mod ambience;
 mod lights;
 
+#[cfg(test)]
+pub(super) use ambience::Speck;
 pub(super) use lights::{Light, flare};
 
 pub(super) const SHADER_PATH: &str = "shaders/lighting.wgsl";
@@ -55,11 +57,14 @@ impl Plugin for LightingPlugin {
             HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate),
         ))
         .init_resource::<LightLevel>()
+        .init_resource::<ShownRoom>()
         .init_resource::<ambience::SearchlightBeam>()
+        .init_resource::<ambience::SpeckShapes>()
         .add_systems(Startup, draw_gizmos_unlit)
         .add_systems(
             Update,
             (
+                find_the_shown_room.before(ambience::fill_the_room),
                 lights::light_the_world,
                 lights::light_the_devices,
                 lights::fade_the_flares,
@@ -277,11 +282,32 @@ fn dim_for_the_moment(
     }
 }
 
+/// The room on show, which the light is laid over: the one being played, or
+/// the one the editor edits (`editor`, which writes it itself).
+#[derive(Resource, Default)]
+pub(super) struct ShownRoom(pub(super) Option<u16>);
+
+/// Takes the room on show from the run, but in the editor.
+fn find_the_shown_room(
+    session: Res<RunSession>,
+    screen: Res<State<GameScreen>>,
+    mut shown: ResMut<ShownRoom>,
+) {
+    #[cfg(debug_assertions)]
+    if *screen.get() == GameScreen::Editor {
+        return;
+    }
+    let room = session.world_loaded.then_some(session.room_id);
+    if shown.0 != room {
+        shown.0 = room;
+    }
+}
+
 /// What of the run decides how its room is lit.
 #[derive(SystemParam)]
 struct Stage<'w> {
     data: Res<'w, GameData>,
-    session: Res<'w, RunSession>,
+    shown: Res<'w, ShownRoom>,
     screen: Res<'w, State<GameScreen>>,
     settings_return: Res<'w, SettingsReturn>,
     prologue: Res<'w, Prologue>,
@@ -314,7 +340,7 @@ fn gather_the_light(
 ) {
     let Stage {
         data,
-        session,
+        shown,
         screen,
         settings_return,
         prologue,
@@ -339,20 +365,15 @@ fn gather_the_light(
         center + orthographic.area.center(),
         orthographic.area.size(),
     );
-    #[cfg(debug_assertions)]
-    let editing = *screen.get() == GameScreen::Editor;
-    #[cfg(not(debug_assertions))]
-    let editing = false;
-    let shows_a_room =
-        session.world_loaded && !settings_return.over_the_skyline(*screen.get()) && !editing;
+    let shows_a_room = shown.0.is_some() && !settings_return.over_the_skyline(*screen.get());
     let strength = if shows_a_room {
         1.0 - prologue.veil.clamp(0.0, 1.0)
     } else {
         0.0
     };
-    let chapter = data
-        .rooms
-        .get(&session.room_id)
+    let chapter = shown
+        .0
+        .and_then(|room_id| data.rooms.get(&room_id))
         .map_or(1, |room| room.chapter_id);
     let mood = config.mood(chapter);
     let dim = level.dim;

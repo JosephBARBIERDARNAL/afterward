@@ -17,6 +17,26 @@ fn command_presses(game: &mut HeadlessGame, code: KeyCode, letter: &str, presses
 }
 
 #[test]
+fn the_edited_room_is_lit_and_laid_out_as_it_is_played() {
+    let mut game = HeadlessGame::with_copied_data();
+    game.tap(KeyCode::KeyD);
+    assert_eq!(game.screen(), GameScreen::Editor);
+    game.run_seconds(0.2);
+    let shown = game.app.world().resource::<lighting::ShownRoom>().0;
+    assert_eq!(
+        shown,
+        Some(game.session().room_id),
+        "the edited room is lit"
+    );
+    let world = game.app.world_mut();
+    let specks = world
+        .query_filtered::<(), With<lighting::Speck>>()
+        .iter(world)
+        .count();
+    assert!(specks > 0, "and its mood laid out: dust in the air");
+}
+
+#[test]
 fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     let mut game = HeadlessGame::with_copied_data();
     game.tap(KeyCode::KeyD);
@@ -277,6 +297,9 @@ fn a_playtest_is_played_the_way_its_settings_ask() {
         game.session().owned_bonuses.len(),
         game.data().bonuses.bonuses.len()
     );
+    // With every bonus owned, the empty room's door opens at once and makes
+    // the player hardier: health is read once that has settled.
+    game.run_seconds(0.2);
     let health = game.session().health;
     game.hit_player(health * 2.0);
     game.run_seconds(1.0);

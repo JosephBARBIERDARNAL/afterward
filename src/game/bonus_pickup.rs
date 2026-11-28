@@ -170,6 +170,7 @@ pub(super) fn update_bonus_pickup(
             transform.translation + Vec3::Z,
             opening.charge_size_h,
             opening.duration_s,
+            false,
         );
         sounds.push(SoundCue::BonusTaken);
         return;

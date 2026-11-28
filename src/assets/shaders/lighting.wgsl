@@ -197,7 +197,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     for (var index = 0u; index < platforms; index += 1u) {
         let box = lighting.occluders[index] + vec4<f32>(lighting.shade.xy, lighting.shade.xy);
         let near = 1.0 - clamp(distance_to_box(at, box) / lighting.shade.z, 0.0, 1.0);
-        shade = max(shade, banded(near * near));
+        shade = max(shade, smoothstep(0.0, 1.0, near) * near);
     }
     backdrop_light *= 1.0 - shade * lighting.shade.w;
 

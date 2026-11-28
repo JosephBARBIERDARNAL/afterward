@@ -377,6 +377,7 @@ pub(super) fn update_room_transition(
     let opening_room = session.room_id == 0;
     session.world_loaded = false;
     session.door_open = false;
+    session.hardier = false;
     session.room_cleared = false;
     session.room_id = next_room_id;
     next_screen.set(if opening_room {

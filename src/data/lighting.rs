@@ -190,6 +190,5 @@ pub struct SkyConfig {
     pub beacon_color: HexColor,
     pub beacon_period_s: f32,
     pub flyers: usize,
-    pub flyer_color: HexColor,
     pub flyer_speed_h_s: f32,
 }

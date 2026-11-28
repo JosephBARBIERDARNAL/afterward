@@ -264,6 +264,22 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
     );
     let zoom = game.app.world().resource::<CameraFocus>().zoom;
     assert!(zoom > 1.0, "and closes the camera in: {zoom}");
+    let clock = game
+        .app
+        .world()
+        .resource::<Time<Virtual>>()
+        .relative_speed();
+    assert!(
+        (clock - pace).abs() < 0.01,
+        "the game's clock runs that slow, the player's with it: {clock}"
+    );
     game.run_seconds(4.0);
     assert_eq!(slow(&mut game), 1.0, "then time runs on again");
+    assert_eq!(
+        game.app
+            .world()
+            .resource::<Time<Virtual>>()
+            .relative_speed(),
+        1.0
+    );
 }

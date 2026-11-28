@@ -18,8 +18,12 @@ pub(in crate::game) struct Weight {
     /// the feet stay where they stand.
     anchor: Vec2,
     grounded: bool,
-    dashing: bool,
     fall_speed: f32,
+    /// Where the feet stood last frame: a jump's dust is left on the floor
+    /// it pushed off, not where the body has risen to.
+    feet: Vec2,
+    /// Where a dash along the floor left its last puff of dust.
+    dusted_x: Option<f32>,
 }
 
 /// The player's body, as drawn, with what it weighed last frame.
@@ -47,18 +51,27 @@ pub(in crate::game) fn feel_the_weight(
             scale: Vec2::ONE,
             anchor: anchor.0,
             grounded: body.grounded,
-            dashing: body.dash_s.is_some(),
             fall_speed: 0.0,
+            feet: transform.translation.truncate() - Vec2::Y * H_WORLD_UNITS / 2.0,
+            dusted_x: None,
         });
         return;
     };
     let feel = &data.gameplay.player.feel;
     let feet = transform.translation.truncate() - Vec2::Y * H_WORLD_UNITS / 2.0;
     let alive = body.dying_s.is_none();
-    let dust = |commands: &mut Commands, key: &str, size_h: f32, flip: bool| {
-        // The clip's bottom row on the floor.
-        let middle = feet + Vec2::Y * size_h * H_WORLD_UNITS / 2.0;
-        combat::play_effect(commands, &sheets, key, middle.extend(4.5), size_h, flip);
+    // The clip's bottom row on the floor `at` stands on.
+    let on_the_floor =
+        |at: Vec2, size_h: f32| (at + Vec2::Y * size_h * H_WORLD_UNITS / 2.0).extend(4.5);
+    let dust = |commands: &mut Commands, at: Vec2, key: &str, size_h: f32| {
+        combat::play_effect(
+            commands,
+            &sheets,
+            key,
+            on_the_floor(at, size_h),
+            size_h,
+            false,
+        );
     };
 
     if alive && body.grounded && !weight.grounded {
@@ -67,24 +80,42 @@ pub(in crate::game) fn feel_the_weight(
         let squash = feel.land_squash * hardness;
         weight.scale = Vec2::new(1.0 + squash * 0.8, 1.0 - squash);
         if weight.fall_speed > feel.dust_from_h_s * H_WORLD_UNITS {
-            dust(&mut commands, "vfx_dust_land", feel.land_dust_h, false);
+            dust(&mut commands, feet, "vfx_dust_land", feel.land_dust_h);
         }
     } else if alive && weight.grounded && !body.grounded && body.velocity.y > 0.0 {
         weight.scale = Vec2::new(1.0 - feel.jump_stretch * 0.7, 1.0 + feel.jump_stretch);
-        dust(&mut commands, "vfx_dust_jump", feel.jump_dust_h, false);
-    }
-    if alive && body.dash_s.is_some() && !weight.dashing && body.grounded {
-        // Kicked up behind the dash, the way it pushed off.
         dust(
             &mut commands,
-            "vfx_dust_dash",
-            feel.dash_dust_h,
-            body.dash_direction < 0.0,
+            weight.feet,
+            "vfx_dust_jump",
+            feel.jump_dust_h,
         );
     }
+    // A dash along the floor leaves dust all the way it went: a puff every
+    // so far, each quicker than the clip's own pace, so the trail clears
+    // soon behind it.
+    if alive && body.dash_s.is_some() && body.grounded {
+        let due = weight
+            .dusted_x
+            .is_none_or(|dusted| (feet.x - dusted).abs() >= feel.dash_dust_every_h * H_WORLD_UNITS);
+        if due {
+            weight.dusted_x = Some(feet.x);
+            combat::play_effect_over(
+                &mut commands,
+                &sheets,
+                "vfx_dust_dash",
+                on_the_floor(feet, feel.dash_dust_h),
+                feel.dash_dust_h,
+                feel.dash_dust_s,
+                body.dash_direction < 0.0,
+            );
+        }
+    } else {
+        weight.dusted_x = None;
+    }
     weight.grounded = body.grounded;
-    weight.dashing = body.dash_s.is_some();
     weight.fall_speed = (-body.velocity.y).max(0.0);
+    weight.feet = feet;
 
     // Springs back to its own shape.
     let settle = 1.0 - (-feel.spring_per_s * time.delta_secs()).exp();

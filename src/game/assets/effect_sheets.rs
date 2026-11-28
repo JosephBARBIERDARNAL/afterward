@@ -24,7 +24,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             9,
             18.0,
         ),
-        ("effect_hit_burst", "effects/hit_burst.png", 32, 5, 26.0),
         ("effect_kill_ring", "effects/kill_ring.png", 32, 6, 24.0),
         (
             "effect_light_charge",
@@ -68,9 +67,9 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("parry", UVec2::splat(48), 5, 16.0),
             ("stunned", UVec2::new(64, 32), 18, 18.0),
             ("toxic_cloud", UVec2::new(24, 48), 18, 12.0),
-            ("dust_land", UVec2::new(48, 20), 18, 30.0),
-            ("dust_jump", UVec2::new(44, 24), 17, 30.0),
-            ("dust_dash", UVec2::new(52, 20), 18, 30.0),
+            ("dust_land", UVec2::new(48, 12), 18, 30.0),
+            ("dust_jump", UVec2::new(44, 16), 17, 30.0),
+            ("dust_dash", UVec2::new(52, 14), 18, 30.0),
         ]
         .map(|(name, size, frames, fps)| {
             (

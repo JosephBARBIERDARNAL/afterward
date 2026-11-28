@@ -44,19 +44,22 @@ impl AudioMix {
                 | GameScreen::Settings
                 | GameScreen::Controls
         ) && !settings_return.over_the_skyline(screen);
+        // Slowed time hushes everything heard but what marks it.
+        let hush = 1.0 - slow_time.hush * slowed;
         Self {
-            music: match screen {
-                _ if over_a_paused_run => audio.paused_music_volume_multiplier,
-                GameScreen::RoomClear | GameScreen::Bonus | GameScreen::BossIntro => {
-                    audio.room_clear_music_volume_multiplier
-                }
-                GameScreen::Playing if room_cleared => audio.room_clear_music_volume_multiplier,
-                _ => 1.0,
-            },
+            music: hush
+                * match screen {
+                    _ if over_a_paused_run => audio.paused_music_volume_multiplier,
+                    GameScreen::RoomClear | GameScreen::Bonus | GameScreen::BossIntro => {
+                        audio.room_clear_music_volume_multiplier
+                    }
+                    GameScreen::Playing if room_cleared => audio.room_clear_music_volume_multiplier,
+                    _ => 1.0,
+                },
             gameplay_effects: if gameplay_effects_muted(screen) {
                 0.0
             } else {
-                1.0
+                hush
             },
             muffle: match screen {
                 _ if over_a_paused_run => audio.paused_music_muffle,
@@ -110,7 +113,9 @@ impl AudioMix {
             // the pause screen lowers the city with the music over it.
             AudioClass::IntroMusic | AudioClass::Music | AudioClass::Ambience => self.music,
             AudioClass::GameplayEffect => self.gameplay_effects,
-            AudioClass::InterfaceEffect | AudioClass::TerminalEffect => 1.0,
+            AudioClass::InterfaceEffect | AudioClass::TerminalEffect | AudioClass::MomentEffect => {
+                1.0
+            }
         }
     }
 }
@@ -239,7 +244,8 @@ pub fn update_audio_volume(
             }
             AudioClass::GameplayEffect
             | AudioClass::InterfaceEffect
-            | AudioClass::TerminalEffect => settings.sfx_volume_percent,
+            | AudioClass::TerminalEffect
+            | AudioClass::MomentEffect => settings.sfx_volume_percent,
         };
         sink.set_volume(Volume::Linear(
             channel_volume as f32 / 100.0 * audio.gain * next_mix.of(audio.class) * level,
@@ -329,6 +335,8 @@ mod tests {
                 bonus_reroll: sound(),
                 bonus_taken: sound(),
                 death_vanish: sound(),
+                slow_time_in: sound(),
+                slow_time_out: sound(),
                 damage_neutral: sound(),
                 damage_metal: sound(),
                 damage_metal_armor: sound(),
@@ -345,6 +353,8 @@ mod tests {
     fn slowing() -> SlowTimeConfig {
         SlowTimeConfig {
             pace: 0.3,
+            hush: 0.7,
+            return_sound_lead_s: 0.6,
             ease_in_s: 0.12,
             ease_out_s: 0.35,
             zoom: 1.35,
@@ -376,6 +386,10 @@ mod tests {
         );
         assert!(slowed.music_speed < playing.music_speed, "the music drags");
         assert!(slowed.echo > playing.echo, "and echoes");
+        assert!(
+            slowed.music < playing.music && slowed.gameplay_effects < playing.gameplay_effects,
+            "and everything heard is hushed"
+        );
         let paused = AudioMix::target(
             GameScreen::Paused,
             over_a_run,

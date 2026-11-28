@@ -31,7 +31,6 @@ pub(in crate::game) struct EnemyAiResources<'w> {
     sheets: Res<'w, SpriteSheets>,
     session: ResMut<'w, RunSession>,
     sounds: ResMut<'w, SoundQueue>,
-    slow: Res<'w, SlowTime>,
 }
 
 pub(in crate::game) fn update_enemy_ai(
@@ -47,15 +46,11 @@ pub(in crate::game) fn update_enemy_ai(
         sheets,
         mut session,
         mut sounds,
-        slow,
     } = resources;
     let Ok((player_transform, mut player)) = player_query.single_mut() else {
         return;
     };
-    let player_dt = time.delta_secs().min(0.05);
-    // Everything an enemy does runs on the world's clock, which slow time
-    // drags; the player's own runs on.
-    let dt = player_dt * slow.pace(&data.gameplay.moments.slow_time);
+    let dt = time.delta_secs().min(0.05);
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
     let jumping = &data.enemies.jumping;
     let surfaces = Platforms(platforms.iter().collect());
@@ -71,7 +66,7 @@ pub(in crate::game) fn update_enemy_ai(
         ),
         grounded: player.grounded,
     };
-    player.invulnerability_timer = (player.invulnerability_timer - player_dt).max(0.0);
+    player.invulnerability_timer = (player.invulnerability_timer - dt).max(0.0);
     let powers = Powers::of(&session, &data);
 
     for (entity, mut enemy, mut transform, mut sprite, mut animation) in &mut enemies {
@@ -808,11 +803,10 @@ pub(in crate::game) fn update_enemy_platform_physics(
     time: Res<Time>,
     data: Res<GameData>,
     session: Res<RunSession>,
-    slow: Res<SlowTime>,
     mut enemies: Query<(&mut EnemyBody, &mut Transform), Without<PlayerBody>>,
     platforms: Query<&PlatformSurface>,
 ) {
-    let dt = time.delta_secs().min(0.05) * slow.pace(&data.gameplay.moments.slow_time);
+    let dt = time.delta_secs().min(0.05);
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
     let room_width = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
     let surfaces = Platforms(platforms.iter().collect());

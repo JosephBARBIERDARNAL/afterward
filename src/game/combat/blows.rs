@@ -551,22 +551,13 @@ pub(crate) fn land_the_blow(
             commands.write_message(SlowDown(session.bonus_effect(data, "deadeye", "slow_s")));
         }
     }
-    // What is seen where it landed: sparks thrown the way the blow went, a
-    // burst for a heavy one, a ring opening out of a flash for a kill.
-    let effect = &melee.hit_effect;
-    let (key, size_h) = if killed {
-        ("effect_kill_ring", effect.kill_size_h)
-    } else if blow.source.heavy() {
-        ("effect_hit_burst", effect.burst_size_h)
-    } else {
-        ("effect_hit_spark", effect.spark_size_h)
-    };
+    // What is seen where it landed: sparks thrown the way the blow went.
     play_effect(
         commands,
         sheets,
-        key,
+        "effect_hit_spark",
         blow.area.center().extend(6.0),
-        size_h,
+        melee.hit_effect.spark_size_h,
         player.facing < 0.0,
     );
     // And the room is lit by it for a moment: a kill, and a critical hit

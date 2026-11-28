@@ -1,9 +1,10 @@
-//! Slow time: for a moment everything but the player crawls — the enemies,
-//! their shots, the traps — while they keep their own speed. A bonus starts
-//! it by writing `SlowDown`; the enemies, the shots and the traps read
-//! `SlowTime::pace` into their clocks, the camera closes in, the window's
-//! borders blur (`interface::update_menu_modal`) and the music drags and
-//! echoes (`audio/mixing.rs`). Tuned from
+//! Slow time: for a moment the whole game crawls — the player, the enemies,
+//! their shots, the traps. A bonus starts it by writing `SlowDown`; the
+//! game's clock (`Time<Virtual>`) runs at `SlowTime::pace`, so everything
+//! reading `Time` slows together; the camera closes in, the window's borders
+//! blur (`interface::update_menu_modal`), the music drags and echoes and
+//! everything heard is hushed (`audio/mixing.rs`), under a whoosh as it
+//! starts and the same whoosh backwards as it ends. Tuned from
 //! `moments.slow_time` of `config/gameplay.yaml`.
 
 use super::*;
@@ -13,14 +14,16 @@ use crate::data::SlowTimeConfig;
 #[derive(Message, Clone, Copy, Debug)]
 pub(crate) struct SlowDown(pub(crate) f32);
 
-/// How far through a slowing the run is. Its clock is the player's, which
-/// never slows.
+/// How far through a slowing the run is. Its clock is the real one, which
+/// never slows, counted only while the run is played.
 #[derive(Resource, Default)]
 pub(crate) struct SlowTime {
     elapsed_s: f32,
     length_s: f32,
     /// How long until another can start, once this one is over.
     cooldown_s: f32,
+    /// The whoosh back has been started.
+    returning: bool,
 }
 
 impl SlowTime {
@@ -35,20 +38,22 @@ impl SlowTime {
         rising.min(falling).clamp(0.0, 1.0)
     }
 
-    /// The share of its speed everything but the player runs at.
+    /// The share of its speed the game runs at.
     pub(crate) fn pace(&self, config: &SlowTimeConfig) -> f32 {
         1.0 - self.depth(config) * (1.0 - config.pace)
     }
 }
 
 /// Starts a slowing asked for (unless one is still cooling down), runs it on
-/// the player's clock, and holds the camera closer while it lasts.
+/// the real clock, marks its start and its end with a whoosh, and holds the
+/// camera closer while it lasts.
 pub(super) fn slow_down_time(
-    time: Res<Time>,
+    time: Res<Time<Real>>,
     data: Res<GameData>,
     mut slow: ResMut<SlowTime>,
     mut asked: MessageReader<SlowDown>,
     mut focus: ResMut<CameraFocus>,
+    mut sounds: ResMut<SoundQueue>,
     players: Query<&Transform, With<PlayerBody>>,
 ) {
     let config = &data.gameplay.moments.slow_time;
@@ -74,8 +79,17 @@ pub(super) fn slow_down_time(
                 elapsed_s: 0.0,
                 length_s: seconds,
                 cooldown_s: 0.0,
+                returning: false,
             };
+            sounds.push(SoundCue::SlowTimeIn);
         }
+    }
+    if slow.elapsed_s < slow.length_s
+        && !slow.returning
+        && slow.length_s - slow.elapsed_s <= config.return_sound_lead_s
+    {
+        slow.returning = true;
+        sounds.push(SoundCue::SlowTimeOut);
     }
     let depth = slow.depth(config);
     if depth > 0.0
@@ -91,8 +105,33 @@ pub(super) fn slow_down_time(
 }
 
 /// Ends a slowing at once: the fight is won, the room left, the run over.
-pub(super) fn end_the_slowing(mut slow: ResMut<SlowTime>) {
-    *slow = SlowTime::default();
+/// One cut short is still heard coming back.
+pub(super) fn end_the_slowing(mut slow: ResMut<SlowTime>, mut sounds: ResMut<SoundQueue>) {
+    if slow.elapsed_s < slow.length_s && !slow.returning {
+        sounds.push(SoundCue::SlowTimeOut);
+    }
+    *slow = SlowTime {
+        cooldown_s: slow.cooldown_s,
+        ..default()
+    };
+}
+
+/// Runs the game's clock at the slowing's pace while the run is played, and
+/// at its own speed on every other screen, so no menu is ever slowed.
+pub(super) fn pace_the_clock(
+    data: Res<GameData>,
+    slow: Res<SlowTime>,
+    screen: Res<State<GameScreen>>,
+    mut clock: ResMut<Time<Virtual>>,
+) {
+    let pace = if *screen.get() == GameScreen::Playing {
+        slow.pace(&data.gameplay.moments.slow_time)
+    } else {
+        1.0
+    };
+    if clock.relative_speed() != pace {
+        clock.set_relative_speed(pace);
+    }
 }
 
 #[cfg(test)]
@@ -103,6 +142,8 @@ mod tests {
     fn a_slowing_eases_in_holds_and_eases_out() {
         let config = SlowTimeConfig {
             pace: 0.3,
+            hush: 0.7,
+            return_sound_lead_s: 0.6,
             ease_in_s: 0.1,
             ease_out_s: 0.2,
             zoom: 1.15,
@@ -114,7 +155,7 @@ mod tests {
         let at = |elapsed_s: f32| SlowTime {
             elapsed_s,
             length_s: 1.0,
-            cooldown_s: 0.0,
+            ..default()
         };
         assert_eq!(SlowTime::default().pace(&config), 1.0, "no slowing");
         assert!((at(0.05).depth(&config) - 0.5).abs() < 1e-4, "easing in");
