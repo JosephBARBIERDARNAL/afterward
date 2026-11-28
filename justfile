@@ -97,3 +97,9 @@ art:
         typst compile --root art --format png --ppi 72 "$src" "${out%.typ}.png"
         echo "$src -> ${out%.typ}.png"
     done
+
+# Write the asset browser's page (src/assets/index.md) and serve it at
+# http://localhost:8000: every asset, animated, with where it is used.
+assets:
+    uv run --with pyyaml python3 scripts/asset_browser.py
+    uvx zensical serve

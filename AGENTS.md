@@ -98,6 +98,10 @@ Without `just`, pass the flag directly: `cargo run -- --room 7`.
 - `just walkthrough menus` — the main menu, the difficulty, and the pause menu with its settings and controls.
 - `just walkthrough 3` or `just walkthrough 3-5` — those rooms: combat, clear, bonus item, bonus screen, door, and the crossing out. It starts in the first room and stops on the first frame of the room behind the last, so what a screen wrongly leaves standing is in the set: read the shots after the one that was changed, not only that one.
 
+### Browsing the assets
+
+`just assets` (`scripts/asset_browser.py`) writes `src/assets/index.md` and serves it with [Zensical](https://zensical.org) (`zensical.toml`, built into `target/asset-site`): every sheet animated from its own PNG at the frames and pace the game loads it with (`sheet_specs` in `src/game/assets.rs`, written out by an ignored test), every prop, device, material, background, sound and font, each with the rooms that place it or the code and config that name it. Rerun it after adding or changing an asset; the page is committed.
+
 ### End-to-end tests
 
 `src/game/tests/e2e.rs` runs the real `GamePlugin` inside Bevy's default plugins, headless (no window, no GPU, no audio device), at a fixed 60 FPS with a fixed random seed. Scenarios in `src/game/tests/e2e/` play it through keyboard events (`tap`, `key`, `typed_key` for other layouts) and check the screen and run state. Run them with `just e2e`; CI runs them on Linux, macOS, and Windows as their own step.

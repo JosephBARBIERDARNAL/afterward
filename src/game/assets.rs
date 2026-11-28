@@ -16,34 +16,8 @@ pub(super) fn load_sprites(
     asset_server: Res<AssetServer>,
     mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
-    let specs = player_sheets::sprites(&data.player_animations)
-        .into_iter()
-        .chain(enemy_sheets::sprites())
-        .chain(boss_sheets::sprites())
-        .chain(monster_sheets::sprites())
-        .chain(effect_sheets::sprites())
-        .chain([
-            exit_door_sheet(&data.gameplay.room_flow.exit_door),
-            health_pickup_sheet(&data.gameplay.health_pickup),
-            bonus_pickup_sheet(&data.gameplay.room_flow.bonus_pickup),
-        ])
-        // Every prop, still or animated, so a room draws them all one way.
-        .chain(data.props.props.iter().map(|(id, prop)| {
-            let animation = prop.animation;
-            SpriteSheetSpec {
-                key: id.sheet(),
-                path: prop.sprite.clone(),
-                frame_width: prop.size_px[0],
-                frame_height: prop.size_px[1],
-                frames: animation.map_or(1, |animation| animation.frames),
-                fps: animation.map_or(1.0, |animation| animation.fps),
-                first_cell: UVec2::ZERO,
-            }
-        }))
-        .collect::<Vec<_>>();
-
     let mut sheets = BTreeMap::new();
-    for spec in specs {
+    for spec in sheet_specs(&data) {
         // Sheets under `ui/`, `pickups/`, `effects/`, `props/` and `doors/`
         // are pixel art drawn near 1:1, and every enemy but the robots of
         // `enemies/type1*/` is pixel art drawn larger than its sheets, so they
@@ -79,6 +53,36 @@ pub(super) fn load_sprites(
         );
     }
     commands.insert_resource(SpriteSheets(sheets));
+}
+
+/// Every sprite sheet the game loads: what `load_sprites` lays out, and what
+/// `scripts/asset_browser.py` animates on the asset browser.
+fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
+    player_sheets::sprites(&data.player_animations)
+        .into_iter()
+        .chain(enemy_sheets::sprites())
+        .chain(boss_sheets::sprites())
+        .chain(monster_sheets::sprites())
+        .chain(effect_sheets::sprites())
+        .chain([
+            exit_door_sheet(&data.gameplay.room_flow.exit_door),
+            health_pickup_sheet(&data.gameplay.health_pickup),
+            bonus_pickup_sheet(&data.gameplay.room_flow.bonus_pickup),
+        ])
+        // Every prop, still or animated, so a room draws them all one way.
+        .chain(data.props.props.iter().map(|(id, prop)| {
+            let animation = prop.animation;
+            SpriteSheetSpec {
+                key: id.sheet(),
+                path: prop.sprite.clone(),
+                frame_width: prop.size_px[0],
+                frame_height: prop.size_px[1],
+                frames: animation.map_or(1, |animation| animation.frames),
+                fps: animation.map_or(1.0, |animation| animation.fps),
+                first_cell: UVec2::ZERO,
+            }
+        }))
+        .collect()
 }
 
 /// The exit door's frames, shown by state (locked, unlocked, opening) rather
@@ -260,5 +264,33 @@ mod tests {
                 path.display()
             );
         }
+    }
+
+    /// Not a check: writes every sheet the game loads, one per line, to the
+    /// file `ASSET_BROWSER_SHEETS` names, for `scripts/asset_browser.py`.
+    #[test]
+    #[ignore]
+    fn write_sheet_specs_for_the_asset_browser() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("game data should load");
+        let lines = sheet_specs(&data)
+            .into_iter()
+            .map(|sheet| {
+                format!(
+                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                    sheet.key,
+                    sheet.path,
+                    sheet.frame_width,
+                    sheet.frame_height,
+                    sheet.frames,
+                    sheet.fps,
+                    sheet.first_cell.x,
+                    sheet.first_cell.y,
+                )
+            })
+            .collect::<String>();
+        let out =
+            std::env::var("ASSET_BROWSER_SHEETS").expect("ASSET_BROWSER_SHEETS should be set");
+        fs::write(out, lines).expect("the sheet list should be written");
     }
 }

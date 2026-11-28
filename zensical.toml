@@ -1,4 +1,4 @@
-# Asset browser: `uvx zensical serve` and open http://localhost:8000.
+# Asset browser: `just assets` writes its page and serves it at http://localhost:8000.
 # Its one page is src/assets/index.md; the site is built into target/.
 [project]
 site_name = "Afterward assets"
