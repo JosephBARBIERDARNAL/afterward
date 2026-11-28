@@ -81,10 +81,15 @@ pub(in crate::game) fn navigate_menus(
         return;
     }
 
+    // Only a button of the screen on show counts: another screen's may stand
+    // laid out but hidden (the prologue's way in is one), with an index this
+    // menu also has.
+    let on_screen = |button: &MenuButton| actions.get(button.index) == Some(&button.action);
     let aimed_at = |entity, at| {
         buttons
             .get(entity)
             .ok()
+            .filter(|(_, button)| on_screen(button))
             .map(|(entity, button)| (entity, *button, at))
     };
     let pointed_at = pointer_overs
@@ -99,7 +104,7 @@ pub(in crate::game) fn navigate_menus(
     let button_at = |index: usize| {
         buttons
             .iter()
-            .find(|(_, button)| button.index == index)
+            .find(|(_, button)| button.index == index && on_screen(button))
             .map(|(entity, _)| entity)
     };
 

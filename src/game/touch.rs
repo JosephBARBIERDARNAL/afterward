@@ -60,9 +60,11 @@ impl UiPointer<'_, '_> {
 struct TouchLayer;
 
 /// The four brackets locked on a button, framing it, and how long they have
-/// been there.
+/// been there. They follow the button each frame, so one still settling into
+/// its layout, or moving, keeps them on its corners.
 #[derive(Component)]
 pub(super) struct Brackets {
+    pub(super) button: Entity,
     elapsed_s: f32,
 }
 
@@ -167,7 +169,10 @@ fn open_touches(mut commands: Commands, mut touches: MessageReader<Touch>, touch
                             ..default()
                         },
                         Pickable::IGNORE,
-                        Brackets { elapsed_s: 0.0 },
+                        Brackets {
+                            button,
+                            elapsed_s: 0.0,
+                        },
                         ChildOf(layer),
                     ))
                     .with_children(|frame| {
@@ -246,15 +251,28 @@ fn snap_the_brackets(
     mut commands: Commands,
     time: Res<Time>,
     data: Res<GameData>,
-    mut frames: Query<(Entity, &mut Brackets, &Children)>,
-    mut corners: Query<(&mut Node, &mut BorderColor, &Corner)>,
+    mut frames: Query<(Entity, &mut Brackets, &mut Node, &Children), Without<Corner>>,
+    mut corners: Query<(&mut Node, &mut BorderColor, &Corner), Without<Brackets>>,
+    buttons: Query<(&ComputedNode, &UiGlobalTransform)>,
 ) {
     let config = &data.gameplay.effects.touch;
-    for (entity, mut brackets, children) in &mut frames {
+    for (entity, mut brackets, mut frame, children) in &mut frames {
         brackets.elapsed_s += time.delta_secs();
-        if brackets.elapsed_s >= config.lock_s {
+        // The button gone with its screen takes its brackets along.
+        let button = buttons.get(brackets.button).ok();
+        if brackets.elapsed_s >= config.lock_s || button.is_none() {
             commands.entity(entity).despawn();
             continue;
+        }
+        if let Some((node, transform)) = button {
+            let (middle, size) = (
+                transform.translation * node.inverse_scale_factor,
+                node.size * node.inverse_scale_factor,
+            );
+            frame.left = px(middle.x - size.x / 2.0);
+            frame.top = px(middle.y - size.y / 2.0);
+            frame.width = px(size.x);
+            frame.height = px(size.y);
         }
         // Eased out: fast off the mark, settling onto the corner.
         let snapped = (brackets.elapsed_s / config.snap_s.max(f32::EPSILON)).min(1.0);
