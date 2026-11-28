@@ -314,13 +314,6 @@ devices:
     position_h: { x: 15.5, y: 10.5 }
     text: FLOOD LOG. THE BRIDGE WENT FIRST.
     colorway: dusk
-  - label: what is left of the middle
-    kind: folding_platform
-    position_h: { x: 25.25, y: 5 }
-    color: steel
-    stand_s: 0.6
-    return_s: 2.5
-    colorway: dusk
 enemy_spawns:
   - type_id: catto
     position_h: { x: 12.5, y: 8 }

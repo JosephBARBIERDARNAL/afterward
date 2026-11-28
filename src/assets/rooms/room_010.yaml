@@ -61,7 +61,7 @@ props:
     solid: false
     opacity: 0.8
   - prop: sci_fi_small_crate
-    position_h: { x: 21.5, y: 3.5 }
+    position_h: { x: 1.5, y: 3.5 }
     solid: false
     mirrored: true
     opacity: 0.8
@@ -73,8 +73,9 @@ props:
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
   - kind: terminal
-    position_h: { x: 1.75, y: 3.5 }
+    position_h: { x: 22.25, y: 3.5 }
     text: BLUEPRINT 10. SEALED.
+    mirrored: true
   - kind: laser
     position_h: { x: 3, y: 1 }
     color: red

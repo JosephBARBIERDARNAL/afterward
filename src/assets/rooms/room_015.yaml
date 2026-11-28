@@ -145,13 +145,6 @@ devices:
     travel_y_h: 0
     speed_h_s: 3
     colorway: dusk
-  - label: west perch
-    kind: folding_platform
-    position_h: { x: 5.5, y: 3 }
-    color: steel
-    stand_s: 0.6
-    return_s: 2.5
-    colorway: dusk
   - label: up to the way in
     kind: ladder
     position_h: { x: 8.25, y: 1 }
