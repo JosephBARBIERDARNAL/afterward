@@ -204,7 +204,7 @@ presses it from anywhere on that screen.
 - The whole interface is scaled to the window (`ui_style::fit_the_interface`
   sets `UiScale` from the letterboxed view's height, along `window.ui_scale`:
   in proportion below the 720 px it is laid out for, less than in proportion
-  above it). Sizes stay written in the pixels of that 720 px layout; a pointer
+  above it, times an overall `size`, 0.7 for now). Sizes stay written in the pixels of that 720 px layout; a pointer
   or a view measured in window pixels is divided by `UiScale` before it is
   compared with them (`UiPointer`, the enemy markers).
 

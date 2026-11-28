@@ -113,13 +113,14 @@ impl GameData {
         }
         let ui_scale = &self.gameplay.window.ui_scale;
         if !(ui_scale.reference_height_px > 0.0
+            && ui_scale.size > 0.0
             && ui_scale.shrink_exponent >= 0.0
             && ui_scale.grow_exponent >= 0.0
             && ui_scale.min > 0.0
             && ui_scale.min <= ui_scale.max)
         {
             return Err(InvalidGameData::from(
-                "window.ui_scale needs a positive reference height and minimum, nonnegative \
+                "window.ui_scale needs a positive reference height, size and minimum, nonnegative \
                  exponents, and a minimum no larger than its maximum",
             ));
         }

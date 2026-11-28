@@ -586,9 +586,11 @@ window:
   # that, raised to `shrink_exponent` below it (1: in proportion, so what fits
   # at the reference fits a smaller window too) and to `grow_exponent` above
   # it (below 1, so a large screen enlarges them less than it is larger),
-  # kept between `min` and `max`.
+  # then multiplied by `size` (how large they stand overall: 1 is the size
+  # they are laid out at), and kept between `min` and `max`.
   ui_scale:
     reference_height_px: 720
+    size: 0.7
     shrink_exponent: 1.0
     grow_exponent: 0.6
     min: 0.45

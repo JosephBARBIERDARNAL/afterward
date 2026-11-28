@@ -709,6 +709,8 @@ pub struct WindowConfig {
 pub struct UiScaleConfig {
     /// The logical height of the view the interface is laid out for.
     pub reference_height_px: f32,
+    /// How large it stands overall, at any height: 1 is as it is laid out.
+    pub size: f32,
     /// How strongly it follows the view's height below the reference and
     /// above it: 1 in proportion, 0 not at all.
     pub shrink_exponent: f32,
@@ -726,7 +728,7 @@ impl UiScaleConfig {
         } else {
             self.grow_exponent
         };
-        ratio.powf(exponent).clamp(self.min, self.max)
+        (self.size * ratio.powf(exponent)).clamp(self.min, self.max)
     }
 }
 
@@ -776,6 +778,7 @@ mod ui_scale_tests {
     fn the_interface_follows_the_window_less_than_in_proportion_and_within_bounds() {
         let scale = UiScaleConfig {
             reference_height_px: 720.0,
+            size: 1.0,
             shrink_exponent: 1.0,
             grow_exponent: 0.6,
             min: 0.45,
@@ -794,5 +797,10 @@ mod ui_scale_tests {
         );
         assert_eq!(scale.for_height(100.0), 0.45, "never below its minimum");
         assert_eq!(scale.for_height(10_000.0), 1.8, "nor above its maximum");
+        let smaller = UiScaleConfig { size: 0.7, ..scale };
+        assert!(
+            (smaller.for_height(720.0) - 0.7).abs() < 1e-6,
+            "smaller overall"
+        );
     }
 }
