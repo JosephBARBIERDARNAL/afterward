@@ -201,6 +201,12 @@ presses it from anywhere on that screen.
 - A pointer reports itself in window pixels while the UI is laid out inside the
   letterboxed viewport. `touch::UiPointer` is what puts the two in the same
   coordinates; anything comparing a pointer to a UI node goes through it.
+- The whole interface is scaled to the window (`ui_style::fit_the_interface`
+  sets `UiScale` from the letterboxed view's height, along `window.ui_scale`:
+  in proportion below the 720 px it is laid out for, less than in proportion
+  above it). Sizes stay written in the pixels of that 720 px layout; a pointer
+  or a view measured in window pixels is divided by `UiScale` before it is
+  compared with them (`UiPointer`, the enemy markers).
 
 ### Fonts
 

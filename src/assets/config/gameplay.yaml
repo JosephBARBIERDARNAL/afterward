@@ -535,7 +535,7 @@ moments:
     summoning:
       shadow: "#0D0414"
       flare: "#FF5CE6"
-      tendrils_size_h: 2.6
+      tendrils_size_h: 1.7
       tendrils_length: 2.0
       smoke: 18
       smoke_color: "#4A1C6B"
@@ -580,6 +580,19 @@ window:
   # maximized (a window filling the screen), borderless_fullscreen, or windowed.
   start_mode: maximized
   resizable_windowed: true
+  # How large the HUD, the menus and every other piece of interface stand
+  # against the window. They are laid out for a view `reference_height_px`
+  # logical pixels tall; a view of another height scales them by its ratio to
+  # that, raised to `shrink_exponent` below it (1: in proportion, so what fits
+  # at the reference fits a smaller window too) and to `grow_exponent` above
+  # it (below 1, so a large screen enlarges them less than it is larger),
+  # kept between `min` and `max`.
+  ui_scale:
+    reference_height_px: 720
+    shrink_exponent: 1.0
+    grow_exponent: 0.6
+    min: 0.45
+    max: 1.8
   music_volume_percent: 100
   sfx_volume_percent: 100
 

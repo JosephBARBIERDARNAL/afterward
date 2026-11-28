@@ -699,8 +699,35 @@ pub struct EnemyMarkersConfig {
 pub struct WindowConfig {
     pub start_mode: WindowStartMode,
     pub resizable_windowed: bool,
+    pub ui_scale: UiScaleConfig,
     pub music_volume_percent: u8,
     pub sfx_volume_percent: u8,
+}
+
+/// How large the interface stands against the window (`ui_style::fit_the_interface`).
+#[derive(Debug, Deserialize)]
+pub struct UiScaleConfig {
+    /// The logical height of the view the interface is laid out for.
+    pub reference_height_px: f32,
+    /// How strongly it follows the view's height below the reference and
+    /// above it: 1 in proportion, 0 not at all.
+    pub shrink_exponent: f32,
+    pub grow_exponent: f32,
+    pub min: f32,
+    pub max: f32,
+}
+
+impl UiScaleConfig {
+    /// The scale for a view `height_px` logical pixels tall.
+    pub fn for_height(&self, height_px: f32) -> f32 {
+        let ratio = (height_px / self.reference_height_px.max(1.0)).max(f32::EPSILON);
+        let exponent = if ratio < 1.0 {
+            self.shrink_exponent
+        } else {
+            self.grow_exponent
+        };
+        ratio.powf(exponent).clamp(self.min, self.max)
+    }
 }
 
 /// How the game window opens.
@@ -738,5 +765,34 @@ impl FontsConfig {
             &self.display,
             &self.display_italic,
         ]
+    }
+}
+
+#[cfg(test)]
+mod ui_scale_tests {
+    use super::UiScaleConfig;
+
+    #[test]
+    fn the_interface_follows_the_window_less_than_in_proportion_and_within_bounds() {
+        let scale = UiScaleConfig {
+            reference_height_px: 720.0,
+            shrink_exponent: 1.0,
+            grow_exponent: 0.6,
+            min: 0.45,
+            max: 1.8,
+        };
+        assert!((scale.for_height(720.0) - 1.0).abs() < 1e-6);
+        let half = scale.for_height(360.0);
+        assert!(
+            (half - 0.5).abs() < 1e-6,
+            "a smaller view, in proportion: {half}"
+        );
+        let larger = scale.for_height(1080.0);
+        assert!(
+            larger > 1.0 && larger < 1.5,
+            "a taller view grows it less: {larger}"
+        );
+        assert_eq!(scale.for_height(100.0), 0.45, "never below its minimum");
+        assert_eq!(scale.for_height(10_000.0), 1.8, "nor above its maximum");
     }
 }

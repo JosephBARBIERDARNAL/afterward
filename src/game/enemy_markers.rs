@@ -20,20 +20,31 @@ pub(super) struct EnemyMarker {
 /// Spawns a marker for each enemy of the wave that has left the view, moves
 /// it along the edge as the enemy or the camera moves, and takes it away once
 /// the enemy is back in view, down, or the markers are turned off.
+#[derive(SystemParam)]
+pub(super) struct MarkerResources<'w> {
+    screen: Res<'w, State<GameScreen>>,
+    settings: Res<'w, PlayerSettings>,
+    data: Res<'w, GameData>,
+    sheets: Res<'w, SpriteSheets>,
+    ui_scale: Res<'w, UiScale>,
+}
+
 pub(super) fn update_enemy_markers(
     mut commands: Commands,
-    (screen, settings, data, sheets): (
-        Res<State<GameScreen>>,
-        Res<PlayerSettings>,
-        Res<GameData>,
-        Res<SpriteSheets>,
-    ),
+    resources: MarkerResources,
     camera: Query<(&Camera, &Transform), With<Camera2d>>,
     enemies: Query<(Entity, &EnemyBody, &Transform, &Sprite), Without<Camera2d>>,
     mut markers: Query<(Entity, &EnemyMarker, &mut Node)>,
     mut pointers: Query<(&mut Node, &mut UiTransform), Without<EnemyMarker>>,
     mut heads: Query<&mut ImageNode>,
 ) {
+    let MarkerResources {
+        screen,
+        settings,
+        data,
+        sheets,
+        ui_scale,
+    } = resources;
     let config = &data.gameplay.enemy_markers;
     let radius = config.diameter_px / 2.0;
     // Where each enemy out of view is marked, in the viewport's UI pixels,
@@ -50,7 +61,11 @@ pub(super) fn update_enemy_markers(
             data.gameplay.viewport_width_h(),
             data.gameplay.viewport.height_h,
         ) * H_WORLD_UNITS;
-        let view = camera.logical_viewport_size().unwrap_or(world_view);
+        // The interface's own pixels, which `UiScale` makes fewer than the
+        // window's.
+        let view = camera
+            .logical_viewport_size()
+            .map_or(world_view, |view| view / ui_scale.0.max(f32::EPSILON));
         let pixels_per_unit = view / world_view;
         let middle = view / 2.0;
         // The ring's middle keeps this far inside each edge.

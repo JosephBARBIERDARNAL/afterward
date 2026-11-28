@@ -489,7 +489,14 @@ impl Plugin for GamePlugin {
                 .after(flow::room_clear_check)
                 .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::RoomClear))),
         )
-        .add_systems(Update, (tells::update_the_tray, wash::wash_the_screen))
+        .add_systems(
+            Update,
+            (
+                tells::update_the_tray,
+                wash::wash_the_screen,
+                ui_style::fit_the_interface,
+            ),
+        )
         .add_systems(
             Update,
             audio::mourn_the_fallen.run_if(in_state(GameScreen::Playing)),

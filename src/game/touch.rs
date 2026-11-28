@@ -40,18 +40,21 @@ pub(super) enum Spot {
 #[derive(SystemParam)]
 pub(in crate::game) struct UiPointer<'w, 's> {
     cameras: Query<'w, 's, &'static Camera, With<Camera2d>>,
+    ui_scale: Res<'w, UiScale>,
 }
 
 impl UiPointer<'_, '_> {
     pub(in crate::game) fn at(&self, reported: Vec2) -> Vec2 {
+        // The interface's pixels are the window's divided by `UiScale`.
+        let ui_scale = self.ui_scale.0.max(f32::EPSILON);
         let Ok(camera) = self.cameras.single() else {
-            return reported;
+            return reported / ui_scale;
         };
         let Some(viewport) = camera.viewport.as_ref() else {
-            return reported;
+            return reported / ui_scale;
         };
         let scale = camera.target_scaling_factor().unwrap_or(1.0);
-        reported - viewport.physical_position.as_vec2() / scale.max(f32::EPSILON)
+        (reported - viewport.physical_position.as_vec2() / scale.max(f32::EPSILON)) / ui_scale
     }
 }
 

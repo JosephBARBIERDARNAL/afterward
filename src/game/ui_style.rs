@@ -20,6 +20,28 @@ pub(super) const DIMMED_EDGE_ALPHA: f32 = 0.45;
 pub(super) const DESCRIPTION_COLOR: Color = Color::srgb(0.84, 0.86, 0.92);
 pub(super) const TITLE_FONT_PX: f32 = 32.0;
 
+/// Scales the whole interface (`UiScale`) to the height of the letterboxed
+/// view, along `window.ui_scale`, so the HUD and the menus neither crowd a
+/// small window nor shrink to nothing on a large one. A game with no view
+/// (headless) keeps the scale it was laid out at.
+pub(super) fn fit_the_interface(
+    data: Res<GameData>,
+    cameras: Query<&Camera, With<Camera2d>>,
+    mut scale: ResMut<UiScale>,
+) {
+    let Some(height_px) = cameras
+        .iter()
+        .find_map(|camera| camera.logical_viewport_size())
+        .map(|size| size.y)
+    else {
+        return;
+    };
+    let fitted = data.gameplay.window.ui_scale.for_height(height_px);
+    if (scale.0 - fitted).abs() > 1e-3 {
+        scale.0 = fitted;
+    }
+}
+
 /// The ring drawn a little outside the edge of the button or box the focus
 /// stands on, in its edge's colour, so the focus reads at a glance; every
 /// other button wears it in `Color::NONE`.
