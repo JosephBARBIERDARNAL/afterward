@@ -89,16 +89,14 @@ player:
         hitbox_h: { x: 0.2, y: 0.15, width: 1, height: 0.5 }
         contact_s: 0.11
         lunge_h_s: 6
-    # Up + Attack, on the ground or in mid-air: one blow that ends the
-    # combo and throws the body it wounds up at `launch_h_s` (not one with
-    # armor up, nor a boss).
+    # Up + Attack, on the ground or in mid-air: one stronger blow, reaching
+    # higher, that ends the combo.
     uppercut:
       strike: uppercut
       damage: 26
       hitbox_h: { x: 0.1, y: 0.2, width: 0.9, height: 1.1 }
       contact_s: 0.13
       lunge_h_s: 3
-    uppercut_launch_h_s: 11
     # Slam (a technique): Attack with Down held in mid-air drives the player
     # straight at the floor; the landing breaks it, hurting everything to both
     # sides. It is the one answer to a crowd met from above.
@@ -134,22 +132,22 @@ player:
     # with armor up) is hauled in front of the player over `haul_s`, takes
     # `damage` and stands stunned for `stun_s`.
     grab:
-      range_h: 8
+      range_h: 7
       haul_s: 0.16
-      damage: 10
-      stun_s: 0.9
-      cooldown_s: 1.4
+      damage: 6
+      stun_s: 0.7
+      cooldown_s: 2.5
     # Pounce: the player leaps at the nearest enemy in sight within
     # `range_h` over `leap_s`, untouchable on the way, and lands `blow` on
     # it, bouncing up off it at `bounce_h_s`.
     pounce:
-      range_h: 9
+      range_h: 8
       leap_s: 0.2
       bounce_h_s: 9
-      cooldown_s: 1.2
+      cooldown_s: 2
       blow:
         strike: pounce
-        damage: 30
+        damage: 20
         hitbox_h: { x: -0.2, y: 0, width: 1.4, height: 1 }
         contact_s: 0
         lunge_h_s: 0
@@ -162,14 +160,14 @@ player:
       stun_s: 1.2
       riposte:
         strike: riposte
-        damage: 28
+        damage: 20
         hitbox_h: { x: 0.1, y: 0.1, width: 1.3, height: 0.8 }
         contact_s: 0.1
         lunge_h_s: 6
     # Dash Strike: every enemy the player's dash passes through takes
     # `damage`, once a dash.
     dash_strike:
-      damage: 16
+      damage: 8
   # Clinging to a platform's side and pushing off it, Mario style: a player
   # pressed into a wall in mid-air slides down it instead of falling, and Jump
   # throws them up and away. The lock keeps movement input off them for a
@@ -224,7 +222,7 @@ statuses:
   # poisoned enemy that dies passes its stacks on to the nearest enemy within
   # `spread_radius_h`.
   poison:
-    stack_dps: 2
+    stack_dps: 1
     duration_s: 4
     max_stacks: 5
     spread_radius_h: 4
@@ -234,16 +232,16 @@ statuses:
   # freezes for `freeze_s`, and its chill is spent. A stack melts away every
   # `melt_s`.
   chill:
-    slow_per_stack: 0.08
-    max_slow: 0.6
-    freeze_at: 5
-    freeze_s: 1.6
+    slow_per_stack: 0.05
+    max_slow: 0.5
+    freeze_at: 6
+    freeze_s: 1.2
     melt_s: 1.5
   # An arc leaps from body to body: each time to the nearest enemy it has not
   # hit yet within `reach_h`. A body it hits flinches for `flinch_s`.
   shock:
-    reach_h: 4.5
-    flinch_s: 0.15
+    reach_h: 3.5
+    flinch_s: 0.12
   # The fire Blazing Dash leaves on the floor: a patch every `spacing_h`
   # along the dash, each `size_h` across.
   fire_trail:
@@ -297,13 +295,12 @@ room_flow:
   # A room is entered whole, so health carries no stake from one room to the
   # next; this is the stake instead. Clearing a room without losing any health
   # weighs every rarity above common `rarer_weight_multiplier` times heavier
-  # in the draw of its bonuses, and its item glows `glow_multiplier`
-  # times further under `label`. A hit soaked by Room Ward or dashed through
-  # costs nothing and so does not count.
+  # in the draw of its bonuses, and its item glows `glow_multiplier` times
+  # further. A hit dashed through or parried costs nothing and so does not
+  # count.
   untouched:
-    rarer_weight_multiplier: 4
+    rarer_weight_multiplier: 2
     glow_multiplier: 1.6
-    label: UNTOUCHED
   exit_side: right
   # Rooms are not cut apart: the camera slides out of the room being left into
   # the next one, which stands `room_gap_h` further right across a dark gap.
@@ -326,8 +323,7 @@ room_flow:
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
   # offers three bonuses, each at the rarity it was drawn at. It is the same
-  # obelisk every time, lit in the colour of its path (`paths:` of
-  # `config/bonuses.yaml`): `sheet` is one row of `frames` frames played in a loop at `fps`, the
+  # obelisk every time, lit in `effects.glow.bonus_color`: `sheet` is one row of `frames` frames played in a loop at `fps`, the
   # hover and the shadow under it being part of the drawing, and a frame is
   # drawn `height_h` tall with its foot on the spot.
   bonus_pickup:
@@ -408,8 +404,8 @@ effects:
     health_brightness: 0.45
     # How much brighter the aura of the thing within reach of Interact burns.
     reach_boost: 1.6
-    # A health drop and the unlocked door each light in their own colour; the
-    # bonus item in its path's.
+    # The bonus item, a health drop and the unlocked door each light in their own.
+    bonus_color: "#FFD27A"
     health_color: "#4CF07A"
     door_color: "#7FD4FF"
   # Fire (`shaders/fire.wgsl`): the patch a mage sets alight, a rust
@@ -612,7 +608,7 @@ enemy_markers:
 # - italic: asides (the controls screen's hints);
 # - bold_italic: what a bonus adds to a moment (the synergy line, the damage
 #   number of a blow a bonus made heavier, a bonus's call-out in the room);
-# - display: titles, bonus names, the prologue and the UNTOUCHED label;
+# - display: titles, bonus names and the prologue;
 # - display_italic: what the city says (a terminal's words).
 # Every one must be monospace, since the prologue and a terminal hold each
 # character's place before it is typed.

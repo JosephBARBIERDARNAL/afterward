@@ -251,23 +251,18 @@ fn the_build_window_opens_over_the_offers_and_closes_back_to_them() {
     assert_eq!(game.session().owned_bonuses.last(), offers.first());
 }
 
-/// A room's item is of one path and offers only that path's bonuses (and
-/// the duos that take it); the box chosen flares while the screen holds.
+/// A room's item never offers a technique, which only a chapter's boss
+/// gives; the box chosen flares while the screen holds.
 #[test]
-fn the_item_offers_its_own_path_and_the_box_chosen_flares() {
+fn the_item_offers_no_technique_and_the_box_chosen_flares() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.defeat_enemies();
     game.take_bonus();
-    let path = game.session().room_path.expect("the item drew its path");
     let offers = game.session().offered_bonuses.clone();
     for offer in &offers {
         let bonus = game.data().bonuses.bonus(&offer.id).expect("in the pool");
-        assert!(
-            RunSession::offered_on(bonus, path),
-            "{} is of the item's path, {path:?}",
-            bonus.id
-        );
+        assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
     }
 
     game.tap(KeyCode::Digit2);

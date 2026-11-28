@@ -152,10 +152,9 @@ pub struct BonusPaths {
     pub frost: BonusPathConfig,
     pub body: BonusPathConfig,
     pub technique: BonusPathConfig,
-    /// How many times more often a power the run already holds is drawn.
+    /// How many times heavier a bonus of a power the run already holds
+    /// weighs in the draw.
     pub owned_weight: u32,
-    /// How often a room's item is of the body rather than a power.
-    pub body_chance: f32,
 }
 
 impl Index<BonusPath> for BonusPaths {
@@ -480,21 +479,21 @@ mod tests {
         let heavy_hands = data.bonuses.bonus("heavy_hands").expect("in the pool");
         assert_eq!(
             heavy_hands.describe(BonusRarity::Common),
-            "Your hits deal 15% more damage."
+            "Your hits deal 6% more damage."
         );
         assert_eq!(
             heavy_hands.describe(BonusRarity::Legendary),
-            "Your hits deal 32% more damage."
+            "Your hits deal 15% more damage."
         );
         let thick_skin = data.bonuses.bonus("thick_skin").expect("in the pool");
         assert_eq!(
             thick_skin.describe(BonusRarity::Common),
-            "Take 10% less damage."
+            "Take 5% less damage."
         );
         let combustion = data.bonuses.bonus("combustion").expect("in the pool");
         assert_eq!(
             combustion.effect(BonusRarity::Epic, "blast_radius_h"),
-            Some(2.5),
+            Some(2.0),
             "a shared effect holds for every version"
         );
     }

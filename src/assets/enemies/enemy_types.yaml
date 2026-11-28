@@ -36,7 +36,7 @@ jumping:
   # A walking enemy stops this far short of a ledge's lip (unless it is
   # stepping off after a player below, or walking to a takeoff): a blow from
   # behind should not find it teetering there. A blow's shove stops at the
-  # lip itself; only the uppercut throws a body off it, upwards.
+  # lip itself.
   ledge_margin_h: 0.6
 # Hitboxes, in H (B in debug builds draws them all over the game):
 # - hurtbox_h: where bullets hit the enemy, centered on it, from its feet up.

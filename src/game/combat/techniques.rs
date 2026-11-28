@@ -7,7 +7,8 @@
 
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    statuses::{Ground, Infliction, Power, Powers},
+    powers::{Ground, Power},
+    statuses::{Infliction, Powers},
     *,
 };
 use crate::game::player::PounceLeap;
@@ -151,7 +152,7 @@ pub(in crate::game) fn use_the_techniques(
             &sheets,
             "vfx_stunned",
             Vec3::new(body.center().x, body.max.y + 0.2 * H_WORLD_UNITS, 8.0),
-            0.5,
+            0.4,
             techniques.grab.stun_s,
         );
     }
@@ -253,7 +254,7 @@ pub(in crate::game) fn use_the_techniques(
             let reach = session.bonus_effect(&data, "parry_wave", "wave_radius_h") * H_WORLD_UNITS;
             commands.write_message(
                 BonusTell::new("parry_wave", TellAt::Player)
-                    .with(TellEffect::new("air_burst", 2.0 * reach / H_WORLD_UNITS).at_the_feet()),
+                    .with(TellEffect::new("air_burst", 1.2).at_the_feet()),
             );
             for (_, mut enemy, enemy_transform, ..) in enemies.iter_mut() {
                 let body = enemy.hurtbox(&enemy_transform);
@@ -513,7 +514,7 @@ pub(in crate::game) fn power_the_dash(
             &sheets,
             "vfx_electric_burst",
             transform.translation.with_z(6.5),
-            1.2,
+            0.8,
             false,
         );
     }

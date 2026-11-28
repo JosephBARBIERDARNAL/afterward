@@ -243,18 +243,17 @@ pub(super) fn reroll_available(session: &RunSession, data: &GameData) -> bool {
     session.rerolls > 0 && eligible_bonuses(data, session, &session.previous_offers).count() >= 2
 }
 
-/// The bonuses the player may still be offered on the room's path: not
-/// already owned, and not in `excluded`.
+/// The bonuses the player may still be offered in the room: not already
+/// owned, of the room's offer, and not in `excluded`.
 fn eligible_bonuses<'a>(
     data: &'a GameData,
     session: &'a RunSession,
     excluded: &'a BTreeSet<String>,
 ) -> impl Iterator<Item = &'a BonusConfig> {
-    let path = session.room_path;
     data.bonuses
         .bonuses
         .iter()
-        .filter(move |bonus| path.is_none_or(|path| RunSession::offered_on(bonus, path)))
+        .filter(|bonus| session.offered_here(data, bonus))
         .filter(|bonus| session.may_be_offered(data, bonus))
         .filter(|bonus| !excluded.contains(&bonus.id))
 }
@@ -362,7 +361,6 @@ pub(super) fn update_room_transition(
     session.world_loaded = false;
     session.door_open = false;
     session.room_cleared = false;
-    session.room_path = None;
     session.room_id = next_room_id;
     next_screen.set(if opening_room {
         GameScreen::Prologue
@@ -404,8 +402,9 @@ pub(super) fn update_room_transition_fade_out(
     });
 }
 
-/// Draws the bonus screen's offers: three different bonuses of the room's
-/// path, each at one of its rarities. Every version of every eligible bonus is a ticket weighing
+/// Draws the bonus screen's offers: three different bonuses, every path
+/// mixed (but techniques, which only a boss's room offers), each at one of
+/// its rarities. Every version of every eligible bonus is a ticket weighing
 /// its rarity's weight, so commons come up often and legendaries rarely; a
 /// room cleared untouched weighs every version above common heavier still,
 /// and a bonus that works with the build owned weighs heavier whatever its
@@ -419,8 +418,16 @@ pub(super) fn draw_bonus_offers(
     let untouched = data.gameplay.room_flow.untouched.rarer_weight_multiplier;
     let mut tickets = eligible_bonuses(data, session, excluded)
         .flat_map(|bonus| {
+            // What works with the build weighs heavier, and so does a power
+            // the run already holds, so a build can take shape.
             let synergy = if session.synergy(data, bonus).is_some() {
                 data.bonuses.synergy.weight_multiplier
+            } else {
+                1
+            } * if BonusPath::POWERS.contains(&bonus.path)
+                && session.holds_path(data, bonus.path)
+            {
+                data.bonuses.paths.owned_weight
             } else {
                 1
             };
@@ -467,11 +474,11 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn a_room_of_one_path_offers_that_path_and_its_duos() {
+    fn a_room_mixes_every_path_and_only_a_boss_room_offers_techniques() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
-        let session = RunSession {
-            room_path: Some(BonusPath::Fire),
+        let mut session = RunSession {
+            room_id: 3,
             owned_bonuses: vec![
                 BonusPick::new("venom_fists", BonusRarity::Common),
                 BonusPick::new("kindling", BonusRarity::Rare),
@@ -479,27 +486,36 @@ mod tests {
             ..default()
         };
         let mut random = RandomState(7);
+        let mut paths = BTreeSet::new();
         let mut seen = BTreeSet::new();
         for _ in 0..300 {
             for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {
                 let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
-                assert!(
-                    RunSession::offered_on(bonus, BonusPath::Fire),
-                    "{}",
-                    bonus.id
-                );
+                assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
+                paths.insert(bonus.path);
                 seen.insert(offer.id);
             }
         }
-        assert!(seen.contains("fire_fists"));
+        for path in BonusPath::POWERS.into_iter().chain([BonusPath::Body]) {
+            assert!(paths.contains(&path), "{path:?} comes up");
+        }
         assert!(
             seen.contains("volatile_toxins"),
-            "a duo whose powers are both held comes up on either"
+            "a duo whose powers are both held comes up"
         );
         assert!(
             !seen.contains("fire_techniques"),
             "a power on the techniques waits for one"
         );
+        session.room_id = 10;
+        for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {
+            let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
+            assert_eq!(
+                bonus.path,
+                BonusPath::Technique,
+                "a boss's room offers techniques"
+            );
+        }
     }
 
     #[test]

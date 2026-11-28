@@ -159,7 +159,7 @@ fn spark_dash_wounds_the_enemies_near_where_a_dash_ends() {
 }
 
 #[test]
-fn an_uppercut_throws_the_enemy_it_wounds_into_the_air() {
+fn an_uppercut_wounds_the_enemy_and_leaves_it_on_the_floor() {
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -178,14 +178,15 @@ fn an_uppercut_throws_the_enemy_it_wounds_into_the_air() {
     game.key(KeyCode::KeyW, ButtonState::Pressed);
     game.tap(KeyCode::KeyJ);
     game.key(KeyCode::KeyW, ButtonState::Released);
-    let mut thrown = false;
+    let (mut wounded, mut thrown) = (false, false);
     for _ in 0..30 {
         game.app.update();
         let world = game.app.world_mut();
-        thrown |= world
-            .query::<&EnemyBody>()
-            .iter(world)
-            .any(|enemy| !enemy.grounded && enemy.health < enemy.max_health);
+        for enemy in world.query::<&EnemyBody>().iter(world) {
+            wounded |= enemy.health < enemy.max_health;
+            thrown |= !enemy.grounded;
+        }
     }
-    assert!(thrown, "the enemy uppercut leaves the floor");
+    assert!(wounded, "the uppercut lands");
+    assert!(!thrown, "and throws no one off the floor");
 }

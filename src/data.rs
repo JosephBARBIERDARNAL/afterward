@@ -201,7 +201,6 @@ impl GameData {
             parry.window_s,
             parry.stun_s,
             techniques.dash_strike.damage,
-            melee.uppercut_launch_h_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)

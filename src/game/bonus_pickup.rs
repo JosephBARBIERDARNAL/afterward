@@ -22,7 +22,6 @@ pub(super) fn spawn_bonus_pickup(
     mut commands: Commands,
     resources: BonusPickupResources,
     sheets: Res<SpriteSheets>,
-    mut random: ResMut<RandomState>,
     pickups: Query<Entity, With<BonusPickup>>,
     mut doors: Query<&mut Sprite, With<ExitDoor>>,
 ) {
@@ -45,11 +44,7 @@ pub(super) fn spawn_bonus_pickup(
         sounds.push(SoundCue::DoorAppear);
         return;
     }
-    // The item is of one path, which its glow and its name say.
-    let path = session.draw_room_path(&data, &mut random);
-    session.room_path = Some(path);
-    let path_look = &data.bonuses.paths[path];
-    let color = Color::from(path_look.color);
+    let color = Color::from(data.gameplay.effects.glow.bonus_color);
     let untouched = &data.gameplay.room_flow.untouched;
     let room = &data.rooms[&session.room_id];
     let item = &data.gameplay.room_flow.bonus_pickup;
@@ -68,7 +63,7 @@ pub(super) fn spawn_bonus_pickup(
         height * sheet.frame_size.x / sheet.frame_size.y,
         height,
     ));
-    let mut pickup = commands.spawn((
+    commands.spawn((
         sprite,
         AnimatedSprite {
             sheet: BonusPickup::SHEET.into(),
@@ -98,23 +93,6 @@ pub(super) fn spawn_bonus_pickup(
             brightness: 1.0,
         },
         RoomEntity,
-    ));
-    // The item names its path, and the item of a room cleared untouched
-    // says what that earned.
-    let label = if session.flawless {
-        format!("{}\n{}", path_look.name, untouched.label)
-    } else {
-        path_look.name.clone()
-    };
-    pickup.with_child((
-        Text2d::new(label),
-        TextFont {
-            font_size: bevy::text::FontSize::Px(14.0),
-            ..default()
-        },
-        TextColor(color),
-        FontRole::Display,
-        Transform::from_xyz(0.0, (item.height_h / 2.0 + 0.9) * H_WORLD_UNITS, 0.5),
     ));
     sounds.push(SoundCue::BonusAppear);
 }

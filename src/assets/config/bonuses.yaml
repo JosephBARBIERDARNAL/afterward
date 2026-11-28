@@ -4,20 +4,18 @@
 # draw at that rarity's weight, against every version of every other bonus
 # still on offer, so commons come up often and legendaries rarely.
 rarities:
-  common: { color: "#E4E4EE", weight: 40 }
-  uncommon: { color: "#58AD68", weight: 25 }
-  rare: { color: "#4F8FD6", weight: 12 }
-  epic: { color: "#9A5FD0", weight: 5 }
-  legendary: { color: "#E8843F", weight: 2 }
+  common: { color: "#E4E4EE", weight: 80 }
+  uncommon: { color: "#58AD68", weight: 50 }
+  rare: { color: "#4F8FD6", weight: 22 }
+  epic: { color: "#9A5FD0", weight: 7 }
+  legendary: { color: "#E8843F", weight: 1 }
 
-# Every bonus belongs to one path. A room's bonus item is of one path, drawn
-# as the item is laid (its glow is the path's colour), and offers three
-# bonuses of it: those of the path, and the duos that take it. The four
-# powers come up alike, a power the run already holds `owned_weight` times
-# more often; `body` comes up `body_chance` of the time instead. The last
-# room of a chapter, the boss's, lays a `technique` item while any technique
-# is left to take. A path that cannot offer two bonuses any more is passed
-# over for another.
+# Every bonus belongs to one path: the four powers, the body, or the
+# techniques. A room's item offers three bonuses with every path mixed, but
+# the techniques, which only the item of a chapter's last room (its boss's)
+# offers while one is left. A bonus of a power the run already holds weighs
+# `owned_weight` times heavier in the draw, so a build can take shape. The
+# names and colours are what duos and a power's damage numbers are shown in.
 paths:
   fire: { name: Fire, color: "#FF7A3D" }
   shock: { name: Shock, color: "#FFE45C" }
@@ -26,7 +24,6 @@ paths:
   body: { name: Body, color: "#E4E4EE" }
   technique: { name: Technique, color: "#F2C14E" }
   owned_weight: 2
-  body_chance: 0.15
 
 # A bonus that works with the build already owned weighs `weight_multiplier`
 # times heavier in the draw, and the bonus screen names what it works with in
@@ -53,7 +50,7 @@ glossary:
     definition: The last hit of the Attack combo, the kick.
   - term: Uppercut
     words: [uppercut, uppercuts]
-    definition: Up + Attack. One blow that throws the enemy into the air and ends the combo.
+    definition: Up + Attack. One stronger blow, reaching higher, that ends the combo.
   - term: Dash
     words: [dash, dashes, dashing]
     definition: A short burst on the ground or in mid-air. Nothing can touch you through most of it.
@@ -116,34 +113,34 @@ bonuses:
     trigger: attack
     description: Attack sets enemies on fire, burning them for {burn_dps} damage a second.
     rarities:
-      common: { burn_dps: 4 }
-      uncommon: { burn_dps: 5 }
-      rare: { burn_dps: 6 }
-      epic: { burn_dps: 7 }
-      legendary: { burn_dps: 9 }
+      common: { burn_dps: 2 }
+      uncommon: { burn_dps: 2.5 }
+      rare: { burn_dps: 3 }
+      epic: { burn_dps: 3.5 }
+      legendary: { burn_dps: 4.5 }
   - id: rising_flame
     name: Rising Flame
     path: fire
     trigger: uppercut
     description: Uppercut erupts in flames, burning every enemy within {blast_radius_h} H of the one hit for {burn_dps} damage a second.
-    effects: { blast_radius_h: 2 }
+    effects: { blast_radius_h: 1.5 }
     rarities:
-      common: { burn_dps: 7 }
-      uncommon: { burn_dps: 8 }
-      rare: { burn_dps: 10 }
-      epic: { burn_dps: 12 }
-      legendary: { burn_dps: 15 }
+      common: { burn_dps: 3 }
+      uncommon: { burn_dps: 3.5 }
+      rare: { burn_dps: 4 }
+      epic: { burn_dps: 5 }
+      legendary: { burn_dps: 6 }
   - id: blazing_dash
     name: Blazing Dash
     path: fire
     description: Dash leaves a trail of fire on the floor for {trail_s} seconds. Enemies standing in it burn for {burn_dps} damage a second.
-    effects: { trail_s: 2.5 }
+    effects: { trail_s: 2 }
     rarities:
-      common: { burn_dps: 5 }
-      uncommon: { burn_dps: 6 }
-      rare: { burn_dps: 7 }
-      epic: { burn_dps: 8 }
-      legendary: { burn_dps: 10 }
+      common: { burn_dps: 2 }
+      uncommon: { burn_dps: 2.5 }
+      rare: { burn_dps: 3 }
+      epic: { burn_dps: 3.5 }
+      legendary: { burn_dps: 4 }
   - id: fire_techniques
     name: Fire Techniques
     path: fire
@@ -151,54 +148,54 @@ bonuses:
     requires_any: [slam, grab, pounce, parry, dash_strike]
     description: The blows of your techniques set enemies on fire, burning them for {burn_dps} damage a second.
     rarities:
-      uncommon: { burn_dps: 8 }
-      rare: { burn_dps: 10 }
-      epic: { burn_dps: 12 }
-      legendary: { burn_dps: 15 }
+      uncommon: { burn_dps: 3 }
+      rare: { burn_dps: 4 }
+      epic: { burn_dps: 5 }
+      legendary: { burn_dps: 6 }
   - id: kindling
     name: Kindling
     path: fire
     description: Your hits deal {burning_damage_multiplier:+%} more damage to burning enemies.
     rarities:
-      uncommon: { burning_damage_multiplier: 1.25 }
-      rare: { burning_damage_multiplier: 1.3 }
-      epic: { burning_damage_multiplier: 1.35 }
-      legendary: { burning_damage_multiplier: 1.45 }
+      uncommon: { burning_damage_multiplier: 1.1 }
+      rare: { burning_damage_multiplier: 1.12 }
+      epic: { burning_damage_multiplier: 1.15 }
+      legendary: { burning_damage_multiplier: 1.2 }
   - id: stoke
     name: Stoke
     path: fire
     description: Every hit on a burning enemy makes its burn {stoke_dps} damage a second hotter, up to {stoke_max_dps} more.
     rarities:
-      uncommon: { stoke_dps: 1, stoke_max_dps: 6 }
-      rare: { stoke_dps: 1.5, stoke_max_dps: 8 }
-      epic: { stoke_dps: 2, stoke_max_dps: 10 }
-      legendary: { stoke_dps: 2.5, stoke_max_dps: 14 }
+      uncommon: { stoke_dps: 0.5, stoke_max_dps: 3 }
+      rare: { stoke_dps: 0.6, stoke_max_dps: 4 }
+      epic: { stoke_dps: 0.8, stoke_max_dps: 5 }
+      legendary: { stoke_dps: 1, stoke_max_dps: 6 }
   - id: combustion
     name: Combustion
     path: fire
     description: A burning enemy you kill explodes, dealing {blast_damage} damage to every enemy within {blast_radius_h} H and setting them on fire.
-    effects: { blast_radius_h: 2.5, burn_dps: 5 }
+    effects: { blast_radius_h: 2, burn_dps: 2 }
     rarities:
-      uncommon: { blast_damage: 15 }
-      rare: { blast_damage: 20 }
-      epic: { blast_damage: 25 }
-      legendary: { blast_damage: 32 }
+      uncommon: { blast_damage: 6 }
+      rare: { blast_damage: 8 }
+      epic: { blast_damage: 10 }
+      legendary: { blast_damage: 13 }
   - id: scorched_skin
     name: Scorched Skin
     path: fire
     description: When an enemy hurts you, flames burst from you, burning every enemy within {blast_radius_h} H for {burn_dps} damage a second.
-    effects: { blast_radius_h: 3 }
+    effects: { blast_radius_h: 2.5 }
     rarities:
-      uncommon: { burn_dps: 6 }
-      rare: { burn_dps: 8 }
-      epic: { burn_dps: 10 }
-      legendary: { burn_dps: 13 }
+      uncommon: { burn_dps: 2 }
+      rare: { burn_dps: 3 }
+      epic: { burn_dps: 4 }
+      legendary: { burn_dps: 5 }
   - id: inferno
     name: Inferno
     path: fire
     description: Burn never goes out, and grows {inferno_dps_per_s} damage a second hotter every second it lasts.
     rarities:
-      legendary: { inferno_dps_per_s: 1 }
+      legendary: { inferno_dps_per_s: 0.4 }
 
   # Shock: instant damage that leaps from body to body.
   - id: static_fists
@@ -206,90 +203,90 @@ bonuses:
     path: shock
     trigger: third_hit
     description: The 3rd hit of Attack sends an arc of {arc_damage} damage jumping to {arc_jumps} more enemies.
-    effects: { arc_jumps: 2 }
+    effects: { arc_jumps: 1 }
     rarities:
-      common: { arc_damage: 12 }
-      uncommon: { arc_damage: 14 }
-      rare: { arc_damage: 17 }
-      epic: { arc_damage: 20 }
-      legendary: { arc_damage: 25 }
+      common: { arc_damage: 5 }
+      uncommon: { arc_damage: 6 }
+      rare: { arc_damage: 7 }
+      epic: { arc_damage: 8 }
+      legendary: { arc_damage: 10 }
   - id: thunder_uppercut
     name: Thunder Uppercut
     path: shock
     trigger: uppercut
     description: Uppercut calls lightning down on the enemy, dealing {bolt_damage} damage.
     rarities:
-      common: { bolt_damage: 22 }
-      uncommon: { bolt_damage: 26 }
-      rare: { bolt_damage: 30 }
-      epic: { bolt_damage: 35 }
-      legendary: { bolt_damage: 44 }
+      common: { bolt_damage: 9 }
+      uncommon: { bolt_damage: 10 }
+      rare: { bolt_damage: 12 }
+      epic: { bolt_damage: 14 }
+      legendary: { bolt_damage: 17 }
   - id: spark_dash
     name: Spark Dash
     path: shock
     description: Where a dash ends, an arc of {arc_damage} damage leaps to the nearest enemy and jumps to {arc_jumps} more.
-    effects: { arc_jumps: 2 }
+    effects: { arc_jumps: 1 }
     rarities:
-      common: { arc_damage: 10 }
-      uncommon: { arc_damage: 12 }
-      rare: { arc_damage: 14 }
-      epic: { arc_damage: 17 }
-      legendary: { arc_damage: 21 }
+      common: { arc_damage: 4 }
+      uncommon: { arc_damage: 5 }
+      rare: { arc_damage: 6 }
+      epic: { arc_damage: 7 }
+      legendary: { arc_damage: 8 }
   - id: shock_techniques
     name: Shock Techniques
     path: shock
     trigger: technique
     requires_any: [slam, grab, pounce, parry, dash_strike]
     description: The blows of your techniques send an arc of {arc_damage} damage jumping to {arc_jumps} more enemies.
-    effects: { arc_jumps: 3 }
+    effects: { arc_jumps: 2 }
     rarities:
-      uncommon: { arc_damage: 14 }
-      rare: { arc_damage: 17 }
-      epic: { arc_damage: 20 }
-      legendary: { arc_damage: 25 }
+      uncommon: { arc_damage: 6 }
+      rare: { arc_damage: 7 }
+      epic: { arc_damage: 8 }
+      legendary: { arc_damage: 10 }
   - id: conductor
     name: Conductor
     path: shock
     description: Every arc jumps to {extra_jumps} more enemies, and reaches {arc_reach_multiplier:+%} further.
     rarities:
-      uncommon: { extra_jumps: 1, arc_reach_multiplier: 1.2 }
-      rare: { extra_jumps: 1, arc_reach_multiplier: 1.35 }
-      epic: { extra_jumps: 2, arc_reach_multiplier: 1.35 }
-      legendary: { extra_jumps: 3, arc_reach_multiplier: 1.5 }
+      uncommon: { extra_jumps: 1, arc_reach_multiplier: 1.1 }
+      rare: { extra_jumps: 1, arc_reach_multiplier: 1.15 }
+      epic: { extra_jumps: 1, arc_reach_multiplier: 1.2 }
+      legendary: { extra_jumps: 2, arc_reach_multiplier: 1.3 }
   - id: overload
     name: Overload
     path: shock
     description: An enemy an arc or lightning hits is stunned for {stun_s} seconds, unless its armor is up.
     rarities:
-      uncommon: { stun_s: 0.5 }
-      rare: { stun_s: 0.7 }
-      epic: { stun_s: 0.9 }
-      legendary: { stun_s: 1.2 }
+      uncommon: { stun_s: 0.2 }
+      rare: { stun_s: 0.3 }
+      epic: { stun_s: 0.4 }
+      legendary: { stun_s: 0.5 }
   - id: static_release
     name: Static Release
     path: shock
     description: An enemy you kill lets go an arc of {arc_damage} damage, jumping to {arc_jumps} enemies.
-    effects: { arc_jumps: 2 }
+    effects: { arc_jumps: 1 }
     rarities:
-      uncommon: { arc_damage: 12 }
-      rare: { arc_damage: 15 }
-      epic: { arc_damage: 18 }
-      legendary: { arc_damage: 23 }
+      uncommon: { arc_damage: 5 }
+      rare: { arc_damage: 6 }
+      epic: { arc_damage: 7 }
+      legendary: { arc_damage: 9 }
   - id: lightning_rod
     name: Lightning Rod
     path: shock
     description: When an enemy hurts you, lightning strikes it for {bolt_damage} damage.
     rarities:
-      uncommon: { bolt_damage: 25 }
-      rare: { bolt_damage: 32 }
-      epic: { bolt_damage: 40 }
-      legendary: { bolt_damage: 50 }
+      uncommon: { bolt_damage: 10 }
+      rare: { bolt_damage: 12 }
+      epic: { bolt_damage: 15 }
+      legendary: { bolt_damage: 20 }
   - id: storm
     name: Storm
     path: shock
-    description: Every {storm_interval_s} seconds of a fight, lightning strikes the nearest enemy for {bolt_damage} damage.
+    description: Every {storm_interval_s} seconds of a fight, lightning strikes the nearest enemy in sight within {storm_reach_h} H for {bolt_damage} damage.
     rarities:
-      legendary: { storm_interval_s: 2, bolt_damage: 24 }
+      legendary: { storm_interval_s: 6, storm_reach_h: 6, bolt_damage: 10 }
 
   # Poison: stacks that tick slowly, and pass from body to body.
   - id: venom_fists
@@ -298,32 +295,32 @@ bonuses:
     trigger: attack
     description: Attack poisons enemies, {poison_stacks} stack a hit. Each stack deals {stack_dps} damage a second.
     rarities:
-      common: { poison_stacks: 1, stack_dps: 2 }
-      uncommon: { poison_stacks: 1, stack_dps: 2.5 }
-      rare: { poison_stacks: 1, stack_dps: 3 }
-      epic: { poison_stacks: 1, stack_dps: 3.5 }
-      legendary: { poison_stacks: 1, stack_dps: 4.5 }
+      common: { poison_stacks: 1, stack_dps: 1 }
+      uncommon: { poison_stacks: 1, stack_dps: 1.2 }
+      rare: { poison_stacks: 1, stack_dps: 1.4 }
+      epic: { poison_stacks: 1, stack_dps: 1.6 }
+      legendary: { poison_stacks: 1, stack_dps: 2 }
   - id: venom_uppercut
     name: Venom Uppercut
     path: poison
     trigger: uppercut
     description: Uppercut poisons the enemy with {poison_stacks} stacks at once.
     rarities:
-      common: { poison_stacks: 3 }
-      uncommon: { poison_stacks: 3 }
-      rare: { poison_stacks: 4 }
-      epic: { poison_stacks: 4 }
-      legendary: { poison_stacks: 5 }
+      common: { poison_stacks: 2 }
+      uncommon: { poison_stacks: 2 }
+      rare: { poison_stacks: 2 }
+      epic: { poison_stacks: 3 }
+      legendary: { poison_stacks: 3 }
   - id: toxic_dash
     name: Toxic Dash
     path: poison
     description: Dash leaves a cloud of poison where it starts, for {cloud_s} seconds. Every enemy in it takes a stack every second.
     rarities:
-      common: { cloud_s: 2.5 }
-      uncommon: { cloud_s: 3 }
-      rare: { cloud_s: 3.5 }
-      epic: { cloud_s: 4 }
-      legendary: { cloud_s: 5 }
+      common: { cloud_s: 1.5 }
+      uncommon: { cloud_s: 2 }
+      rare: { cloud_s: 2 }
+      epic: { cloud_s: 2.5 }
+      legendary: { cloud_s: 3 }
   - id: venom_techniques
     name: Venom Techniques
     path: poison
@@ -331,62 +328,62 @@ bonuses:
     requires_any: [slam, grab, pounce, parry, dash_strike]
     description: The blows of your techniques poison enemies with {poison_stacks} stacks.
     rarities:
-      uncommon: { poison_stacks: 2 }
-      rare: { poison_stacks: 3 }
-      epic: { poison_stacks: 3 }
-      legendary: { poison_stacks: 4 }
+      uncommon: { poison_stacks: 1 }
+      rare: { poison_stacks: 2 }
+      epic: { poison_stacks: 2 }
+      legendary: { poison_stacks: 3 }
   - id: virulence
     name: Virulence
     path: poison
     description: Poison holds {extra_stacks} more stacks, and lasts {poison_duration_multiplier:+%} longer.
     rarities:
-      uncommon: { extra_stacks: 2, poison_duration_multiplier: 1.25 }
-      rare: { extra_stacks: 3, poison_duration_multiplier: 1.35 }
-      epic: { extra_stacks: 4, poison_duration_multiplier: 1.45 }
-      legendary: { extra_stacks: 5, poison_duration_multiplier: 1.6 }
+      uncommon: { extra_stacks: 1, poison_duration_multiplier: 1.1 }
+      rare: { extra_stacks: 1, poison_duration_multiplier: 1.15 }
+      epic: { extra_stacks: 2, poison_duration_multiplier: 1.2 }
+      legendary: { extra_stacks: 3, poison_duration_multiplier: 1.3 }
   - id: contagion
     name: Contagion
     path: poison
     description: A poisoned enemy that dies passes its stacks on to {spread_count} enemies instead of one, reaching {spread_reach_multiplier:+%} further.
     rarities:
-      uncommon: { spread_count: 2, spread_reach_multiplier: 1.25 }
-      rare: { spread_count: 3, spread_reach_multiplier: 1.35 }
-      epic: { spread_count: 3, spread_reach_multiplier: 1.6 }
-      legendary: { spread_count: 4, spread_reach_multiplier: 2 }
+      uncommon: { spread_count: 2, spread_reach_multiplier: 1.1 }
+      rare: { spread_count: 2, spread_reach_multiplier: 1.2 }
+      epic: { spread_count: 2, spread_reach_multiplier: 1.3 }
+      legendary: { spread_count: 3, spread_reach_multiplier: 1.5 }
   - id: necrosis
     name: Necrosis
     path: poison
     description: Your hits deal {damage_per_stack:%} more damage for every stack of poison on the enemy.
     rarities:
-      uncommon: { damage_per_stack: 0.05 }
-      rare: { damage_per_stack: 0.06 }
-      epic: { damage_per_stack: 0.07 }
-      legendary: { damage_per_stack: 0.09 }
+      uncommon: { damage_per_stack: 0.02 }
+      rare: { damage_per_stack: 0.025 }
+      epic: { damage_per_stack: 0.03 }
+      legendary: { damage_per_stack: 0.04 }
   - id: plague_cloud
     name: Plague Cloud
     path: poison
     description: An enemy you kill leaves a cloud of poison for {cloud_s} seconds. Every enemy in it takes a stack every second.
     rarities:
-      uncommon: { cloud_s: 3 }
-      rare: { cloud_s: 4 }
-      epic: { cloud_s: 5 }
-      legendary: { cloud_s: 6 }
+      uncommon: { cloud_s: 1.5 }
+      rare: { cloud_s: 2 }
+      epic: { cloud_s: 2.5 }
+      legendary: { cloud_s: 3 }
   - id: toxic_blood
     name: Toxic Blood
     path: poison
     description: When an enemy hurts you, every enemy within {blast_radius_h} H is poisoned with {poison_stacks} stacks.
-    effects: { blast_radius_h: 3 }
+    effects: { blast_radius_h: 2.5 }
     rarities:
-      uncommon: { poison_stacks: 2 }
-      rare: { poison_stacks: 3 }
-      epic: { poison_stacks: 4 }
-      legendary: { poison_stacks: 5 }
+      uncommon: { poison_stacks: 1 }
+      rare: { poison_stacks: 2 }
+      epic: { poison_stacks: 2 }
+      legendary: { poison_stacks: 3 }
   - id: pandemic
     name: Pandemic
     path: poison
-    description: Poison spreads by itself. Every second, a poisoned enemy passes a stack to the nearest enemy within {spread_radius_h} H.
+    description: Poison spreads by itself. Every two seconds, a poisoned enemy passes a stack to the nearest enemy within {spread_radius_h} H.
     rarities:
-      legendary: { spread_radius_h: 4 }
+      legendary: { spread_radius_h: 3 }
 
   # Frost: chill that slows, and freezes once it is deep enough.
   - id: frost_fists
@@ -395,32 +392,32 @@ bonuses:
     trigger: attack
     description: Attack chills enemies, {chill} stack a hit. Each stack slows them {slow_per_stack:%}.
     rarities:
-      common: { chill: 1, slow_per_stack: 0.08 }
-      uncommon: { chill: 1, slow_per_stack: 0.09 }
-      rare: { chill: 1, slow_per_stack: 0.1 }
-      epic: { chill: 1, slow_per_stack: 0.11 }
-      legendary: { chill: 2, slow_per_stack: 0.12 }
+      common: { chill: 1, slow_per_stack: 0.05 }
+      uncommon: { chill: 1, slow_per_stack: 0.055 }
+      rare: { chill: 1, slow_per_stack: 0.06 }
+      epic: { chill: 1, slow_per_stack: 0.065 }
+      legendary: { chill: 1, slow_per_stack: 0.07 }
   - id: frost_uppercut
     name: Frost Uppercut
     path: frost
     trigger: uppercut
     description: Uppercut chills the enemy with {chill} stacks at once.
     rarities:
-      common: { chill: 3 }
-      uncommon: { chill: 3 }
-      rare: { chill: 4 }
-      epic: { chill: 4 }
-      legendary: { chill: 5 }
+      common: { chill: 2 }
+      uncommon: { chill: 2 }
+      rare: { chill: 2 }
+      epic: { chill: 3 }
+      legendary: { chill: 3 }
   - id: frost_dash
     name: Frost Dash
     path: frost
     description: Every enemy you dash through is chilled with {chill} stacks.
     rarities:
-      common: { chill: 2 }
-      uncommon: { chill: 2 }
-      rare: { chill: 3 }
-      epic: { chill: 3 }
-      legendary: { chill: 4 }
+      common: { chill: 1 }
+      uncommon: { chill: 1 }
+      rare: { chill: 2 }
+      epic: { chill: 2 }
+      legendary: { chill: 2 }
   - id: frost_techniques
     name: Frost Techniques
     path: frost
@@ -428,54 +425,54 @@ bonuses:
     requires_any: [slam, grab, pounce, parry, dash_strike]
     description: The blows of your techniques chill enemies with {chill} stacks.
     rarities:
-      uncommon: { chill: 2 }
-      rare: { chill: 3 }
-      epic: { chill: 3 }
-      legendary: { chill: 4 }
+      uncommon: { chill: 1 }
+      rare: { chill: 2 }
+      epic: { chill: 2 }
+      legendary: { chill: 3 }
   - id: brittle
     name: Brittle
     path: frost
     description: Your hits deal {frozen_damage_multiplier:+%} more damage to frozen enemies.
     rarities:
-      uncommon: { frozen_damage_multiplier: 1.5 }
-      rare: { frozen_damage_multiplier: 1.65 }
-      epic: { frozen_damage_multiplier: 1.8 }
-      legendary: { frozen_damage_multiplier: 2.1 }
+      uncommon: { frozen_damage_multiplier: 1.2 }
+      rare: { frozen_damage_multiplier: 1.25 }
+      epic: { frozen_damage_multiplier: 1.3 }
+      legendary: { frozen_damage_multiplier: 1.4 }
   - id: deep_cold
     name: Deep Cold
     path: frost
     description: An enemy freezes with {fewer_stacks} fewer stacks of chill, and stays frozen {freeze_duration_multiplier:+%} longer.
     rarities:
-      uncommon: { fewer_stacks: 1, freeze_duration_multiplier: 1.25 }
-      rare: { fewer_stacks: 1, freeze_duration_multiplier: 1.4 }
-      epic: { fewer_stacks: 2, freeze_duration_multiplier: 1.4 }
-      legendary: { fewer_stacks: 2, freeze_duration_multiplier: 1.7 }
+      uncommon: { fewer_stacks: 1, freeze_duration_multiplier: 1.1 }
+      rare: { fewer_stacks: 1, freeze_duration_multiplier: 1.2 }
+      epic: { fewer_stacks: 1, freeze_duration_multiplier: 1.25 }
+      legendary: { fewer_stacks: 2, freeze_duration_multiplier: 1.35 }
   - id: shatter
     name: Shatter
     path: frost
     description: A frozen enemy you kill shatters, dealing {blast_damage} damage to every enemy within {blast_radius_h} H and chilling them with {chill} stacks.
-    effects: { blast_radius_h: 2.5, chill: 2 }
+    effects: { blast_radius_h: 2, chill: 1 }
     rarities:
-      uncommon: { blast_damage: 16 }
-      rare: { blast_damage: 21 }
-      epic: { blast_damage: 26 }
-      legendary: { blast_damage: 34 }
+      uncommon: { blast_damage: 6 }
+      rare: { blast_damage: 8 }
+      epic: { blast_damage: 10 }
+      legendary: { blast_damage: 13 }
   - id: frost_nova
     name: Frost Nova
     path: frost
     description: When an enemy hurts you, ice bursts from you, chilling every enemy within {blast_radius_h} H with {chill} stacks.
-    effects: { blast_radius_h: 3 }
+    effects: { blast_radius_h: 2.5 }
     rarities:
-      uncommon: { chill: 3 }
-      rare: { chill: 4 }
-      epic: { chill: 5 }
-      legendary: { chill: 6 }
+      uncommon: { chill: 1 }
+      rare: { chill: 2 }
+      epic: { chill: 2 }
+      legendary: { chill: 3 }
   - id: absolute_zero
     name: Absolute Zero
     path: frost
-    description: A frozen enemy chills every enemy within {aura_radius_h} H of it with a stack every second, so the cold spreads.
+    description: A frozen enemy chills every enemy within {aura_radius_h} H of it with a stack every two seconds, so the cold spreads.
     rarities:
-      legendary: { aura_radius_h: 3 }
+      legendary: { aura_radius_h: 2 }
 
   # Duos: what two powers do together.
   - id: volatile_toxins
@@ -483,42 +480,42 @@ bonuses:
     path: fire
     requires_paths: [fire, poison]
     description: "Duo: setting a poisoned enemy on fire makes it explode, dealing {damage_per_stack} damage per stack of poison to every enemy within {blast_radius_h} H."
-    effects: { damage_per_stack: 6, blast_radius_h: 2.5 }
+    effects: { damage_per_stack: 2, blast_radius_h: 1.5 }
     rarities: { epic: {} }
   - id: plasma
     name: Plasma
     path: shock
     requires_paths: [fire, shock]
     description: "Duo: arcs and lightning set the enemies they hit on fire, burning them for {burn_dps} damage a second."
-    effects: { burn_dps: 6 }
+    effects: { burn_dps: 2 }
     rarities: { epic: {} }
   - id: superconductor
     name: Superconductor
     path: frost
     requires_paths: [shock, frost]
     description: "Duo: arcs and lightning deal {frozen_shock_multiplier:+%} more damage to frozen enemies, and jump on from them to {extra_jumps} more."
-    effects: { frozen_shock_multiplier: 2, extra_jumps: 2 }
+    effects: { frozen_shock_multiplier: 1.5, extra_jumps: 1 }
     rarities: { epic: {} }
   - id: thermal_shock
     name: Thermal Shock
     path: frost
     requires_paths: [fire, frost]
     description: "Duo: setting a frozen enemy on fire, or freezing a burning one, deals {thermal_damage} damage at once."
-    effects: { thermal_damage: 40 }
+    effects: { thermal_damage: 15 }
     rarities: { epic: {} }
   - id: toxic_current
     name: Toxic Current
     path: poison
     requires_paths: [shock, poison]
     description: "Duo: arcs and lightning poison the enemies they hit with {poison_stacks} stacks."
-    effects: { poison_stacks: 2 }
+    effects: { poison_stacks: 1 }
     rarities: { epic: {} }
   - id: cold_venom
     name: Cold Venom
     path: poison
     requires_paths: [poison, frost]
     description: "Duo: poison deals {chilled_poison_multiplier:+%} more damage to chilled enemies, and each of its ticks chills them."
-    effects: { chilled_poison_multiplier: 1.5 }
+    effects: { chilled_poison_multiplier: 1.25 }
     rarities: { epic: {} }
 
   # Body: the player's own build, in no power's path.
@@ -527,61 +524,61 @@ bonuses:
     path: body
     description: Raise your maximum health by {max_health_increase}.
     rarities:
-      common: { max_health_increase: 20 }
-      uncommon: { max_health_increase: 25 }
-      rare: { max_health_increase: 30 }
-      epic: { max_health_increase: 35 }
-      legendary: { max_health_increase: 45 }
+      common: { max_health_increase: 10 }
+      uncommon: { max_health_increase: 12 }
+      rare: { max_health_increase: 15 }
+      epic: { max_health_increase: 18 }
+      legendary: { max_health_increase: 22 }
   - id: thick_skin
     name: Thick Skin
     path: body
     description: Take {damage_taken_multiplier:-%} less damage.
     rarities:
-      common: { damage_taken_multiplier: 0.9 }
-      uncommon: { damage_taken_multiplier: 0.88 }
-      rare: { damage_taken_multiplier: 0.86 }
-      epic: { damage_taken_multiplier: 0.84 }
-      legendary: { damage_taken_multiplier: 0.8 }
+      common: { damage_taken_multiplier: 0.95 }
+      uncommon: { damage_taken_multiplier: 0.94 }
+      rare: { damage_taken_multiplier: 0.93 }
+      epic: { damage_taken_multiplier: 0.92 }
+      legendary: { damage_taken_multiplier: 0.9 }
   - id: heavy_hands
     name: Heavy Hands
     path: body
     description: Your hits deal {hit_damage_multiplier:+%} more damage.
     rarities:
-      common: { hit_damage_multiplier: 1.15 }
-      uncommon: { hit_damage_multiplier: 1.18 }
-      rare: { hit_damage_multiplier: 1.21 }
-      epic: { hit_damage_multiplier: 1.25 }
-      legendary: { hit_damage_multiplier: 1.32 }
+      common: { hit_damage_multiplier: 1.06 }
+      uncommon: { hit_damage_multiplier: 1.08 }
+      rare: { hit_damage_multiplier: 1.1 }
+      epic: { hit_damage_multiplier: 1.12 }
+      legendary: { hit_damage_multiplier: 1.15 }
   - id: quick_hands
     name: Quick Hands
     path: body
     description: Attack and Uppercut are thrown {attack_speed_multiplier:+%} faster.
     rarities:
-      common: { attack_speed_multiplier: 1.15 }
-      uncommon: { attack_speed_multiplier: 1.18 }
-      rare: { attack_speed_multiplier: 1.21 }
-      epic: { attack_speed_multiplier: 1.24 }
-      legendary: { attack_speed_multiplier: 1.3 }
+      common: { attack_speed_multiplier: 1.06 }
+      uncommon: { attack_speed_multiplier: 1.08 }
+      rare: { attack_speed_multiplier: 1.1 }
+      epic: { attack_speed_multiplier: 1.12 }
+      legendary: { attack_speed_multiplier: 1.15 }
   - id: fleet_feet
     name: Fleet Feet
     path: body
     description: Move {movement_speed_multiplier:+%} faster.
     rarities:
-      common: { movement_speed_multiplier: 1.1 }
-      uncommon: { movement_speed_multiplier: 1.12 }
-      rare: { movement_speed_multiplier: 1.14 }
-      epic: { movement_speed_multiplier: 1.16 }
-      legendary: { movement_speed_multiplier: 1.2 }
+      common: { movement_speed_multiplier: 1.05 }
+      uncommon: { movement_speed_multiplier: 1.06 }
+      rare: { movement_speed_multiplier: 1.07 }
+      epic: { movement_speed_multiplier: 1.08 }
+      legendary: { movement_speed_multiplier: 1.1 }
   - id: second_wind
     name: Second Wind
     path: body
     description: Dash again {dash_cooldown_multiplier:-%} sooner.
     rarities:
-      common: { dash_cooldown_multiplier: 0.8 }
-      uncommon: { dash_cooldown_multiplier: 0.75 }
-      rare: { dash_cooldown_multiplier: 0.7 }
-      epic: { dash_cooldown_multiplier: 0.65 }
-      legendary: { dash_cooldown_multiplier: 0.55 }
+      common: { dash_cooldown_multiplier: 0.9 }
+      uncommon: { dash_cooldown_multiplier: 0.88 }
+      rare: { dash_cooldown_multiplier: 0.85 }
+      epic: { dash_cooldown_multiplier: 0.82 }
+      legendary: { dash_cooldown_multiplier: 0.75 }
   - id: double_jump
     name: Double Jump
     path: body
@@ -632,33 +629,33 @@ bonuses:
     path: technique
     requires: [slam]
     description: "Upgrade: Slam breaks the floor {slam_width_multiplier:+%} further to both sides, and stuns what it hits."
-    effects: { slam_width_multiplier: 2.5, stun_s: 0.8 }
+    effects: { slam_width_multiplier: 1.75, stun_s: 0.5 }
     rarities: { legendary: {} }
   - id: double_grab
     name: Double Grab
     path: technique
     requires: [grab]
     description: "Upgrade: Grab hauls in the {grabbed} nearest enemies at once, and is ready again {grab_cooldown_multiplier:-%} sooner."
-    effects: { grabbed: 2, grab_cooldown_multiplier: 0.6 }
+    effects: { grabbed: 2, grab_cooldown_multiplier: 0.8 }
     rarities: { legendary: {} }
   - id: ricochet
     name: Ricochet
     path: technique
     requires: [pounce]
     description: "Upgrade: Pounce bounces on from the enemy it lands on to the next nearest one, {bounces} more times."
-    effects: { bounces: 2 }
+    effects: { bounces: 1 }
     rarities: { legendary: {} }
   - id: parry_wave
     name: Parry Wave
     path: technique
     requires: [parry]
     description: "Upgrade: a parry stuns every enemy within {wave_radius_h} H, and its riposte deals {riposte_damage_multiplier:+%} more damage."
-    effects: { wave_radius_h: 4, riposte_damage_multiplier: 2 }
+    effects: { wave_radius_h: 3, riposte_damage_multiplier: 1.5 }
     rarities: { legendary: {} }
   - id: relentless
     name: Relentless
     path: technique
     requires: [dash_strike]
     description: "Upgrade: Dash Strike deals {dash_strike_damage_multiplier:+%} more damage, and a kill with it gives your dash back at once."
-    effects: { dash_strike_damage_multiplier: 1.75 }
+    effects: { dash_strike_damage_multiplier: 1.3 }
     rarities: { legendary: {} }

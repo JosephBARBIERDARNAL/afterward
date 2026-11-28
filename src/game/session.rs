@@ -95,9 +95,6 @@ pub(crate) struct RunSession {
     /// The place of the offer taken on the bonus screen, which flares while
     /// it holds.
     pub(crate) chosen_offers: Vec<usize>,
-    /// The path the room's bonus item is of, drawn as it is laid: what its
-    /// glow says and what it offers.
-    pub(crate) room_path: Option<BonusPath>,
     /// The last wave of the room's enemies to have arrived: `wave` of a room
     /// spawn, 0 as the room opens.
     pub(crate) wave: u8,
@@ -244,37 +241,6 @@ impl RunSession {
                 .all(|path| self.holds_path(data, *path))
     }
 
-    /// Whether a bonus is of `path`'s offer: of the path itself, or a duo
-    /// that takes it.
-    pub(crate) fn offered_on(bonus: &BonusConfig, path: BonusPath) -> bool {
-        bonus.path == path || bonus.requires_paths.contains(&path)
-    }
-
-    /// How many bonuses `path` can still offer.
-    pub(crate) fn offers_on(&self, data: &GameData, path: BonusPath) -> usize {
-        data.bonuses
-            .bonuses
-            .iter()
-            .filter(|bonus| Self::offered_on(bonus, path) && self.may_be_offered(data, bonus))
-            .count()
-    }
-
-    /// Whether the pool can still offer a choice of two on some path. A run
-    /// is longer than the bonuses are many: once it cannot, a cleared room
-    /// lays no bonus and its door simply opens.
-    pub(crate) fn has_offers(&self, data: &GameData) -> bool {
-        [
-            BonusPath::Fire,
-            BonusPath::Shock,
-            BonusPath::Poison,
-            BonusPath::Frost,
-            BonusPath::Body,
-            BonusPath::Technique,
-        ]
-        .into_iter()
-        .any(|path| self.offers_on(data, path) >= 2)
-    }
-
     /// Whether the room being played is a chapter's last, its boss's, whose
     /// item offers a technique.
     pub(crate) fn in_a_boss_room(&self) -> bool {
@@ -282,49 +248,37 @@ impl RunSession {
         place > 0 && place.is_multiple_of(RoomConfig::CHAPTER_ROOMS)
     }
 
-    /// Draws the path of the room's bonus item: a technique in a boss's
-    /// room while one is left; else a power, one the run holds weighing
-    /// `paths.owned_weight` times more, or now and then the body. A path
-    /// that cannot offer two bonuses any more is passed over.
-    pub(crate) fn draw_room_path(&self, data: &GameData, random: &mut RandomState) -> BonusPath {
-        let paths = &data.bonuses.paths;
-        let open = |path| self.offers_on(data, path) >= 2;
-        if self.in_a_boss_room() && self.offers_on(data, BonusPath::Technique) >= 1 {
-            return BonusPath::Technique;
-        }
-        if random.roll() < paths.body_chance && open(BonusPath::Body) {
-            return BonusPath::Body;
-        }
-        let powers = BonusPath::POWERS
-            .into_iter()
-            .filter(|path| open(*path))
-            .map(|path| {
-                let weight = if self.holds_path(data, path) {
-                    paths.owned_weight
-                } else {
-                    1
-                };
-                (path, weight)
-            })
-            .collect::<Vec<_>>();
-        let total = powers.iter().map(|(_, weight)| weight).sum::<u32>();
-        if total == 0 {
-            // Every power spent: what is left is the body, or the
-            // techniques.
-            return if open(BonusPath::Body) {
-                BonusPath::Body
-            } else {
-                BonusPath::Technique
-            };
-        }
-        let mut drawn = random.index(total as usize) as u32;
-        for (path, weight) in &powers {
-            if drawn < *weight {
-                return *path;
-            }
-            drawn -= weight;
-        }
-        powers[0].0
+    /// Whether the room's item offers techniques rather than powers: a
+    /// boss's room, while a technique (or the upgrade of one) is left.
+    pub(crate) fn offers_techniques(&self, data: &GameData) -> bool {
+        self.in_a_boss_room()
+            && data
+                .bonuses
+                .bonuses
+                .iter()
+                .any(|bonus| bonus.path == BonusPath::Technique && self.may_be_offered(data, bonus))
+    }
+
+    /// Whether a bonus is of the room's offer: a technique in a boss's room,
+    /// else any bonus but a technique, every path mixed.
+    pub(crate) fn offered_here(&self, data: &GameData, bonus: &BonusConfig) -> bool {
+        (bonus.path == BonusPath::Technique) == self.offers_techniques(data)
+    }
+
+    /// Whether the pool can still offer a choice: a technique in a boss's
+    /// room, else two bonuses. A run is longer than the bonuses are many:
+    /// once it cannot, a cleared room lays no bonus and its door simply
+    /// opens.
+    pub(crate) fn has_offers(&self, data: &GameData) -> bool {
+        self.offers_techniques(data)
+            || data
+                .bonuses
+                .bonuses
+                .iter()
+                .filter(|bonus| bonus.path != BonusPath::Technique)
+                .filter(|bonus| self.may_be_offered(data, bonus))
+                .count()
+                >= 2
     }
 
     /// Takes a bonus at the rarity it was drawn at, and pays out what it
@@ -444,7 +398,6 @@ impl Default for RunSession {
             bonus_reroll_animation_remaining_s: 0.0,
             bonus_chosen_hold_remaining_s: 0.0,
             chosen_offers: Vec::new(),
-            room_path: None,
             wave: 0,
             wave_wait_s: 0.0,
             untouched: true,
@@ -501,34 +454,6 @@ mod tests {
             session.synergy(&data, bonus("volatile_toxins")).as_deref(),
             Some("DUO: Fire + Poison")
         );
-        assert!(
-            RunSession::offered_on(bonus("volatile_toxins"), BonusPath::Poison),
-            "a duo is offered on either of its powers"
-        );
-    }
-
-    #[test]
-    fn a_boss_room_offers_a_technique_and_the_others_a_power_or_the_body() {
-        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
-            .expect("the game data should be valid");
-        let mut random = RandomState(31);
-        let mut session = RunSession {
-            room_id: 10,
-            ..default()
-        };
-        assert_eq!(
-            session.draw_room_path(&data, &mut random),
-            BonusPath::Technique
-        );
-        session.room_id = 3;
-        let mut drawn = BTreeSet::new();
-        for _ in 0..200 {
-            drawn.insert(session.draw_room_path(&data, &mut random));
-        }
-        assert!(!drawn.contains(&BonusPath::Technique));
-        for path in BonusPath::POWERS.into_iter().chain([BonusPath::Body]) {
-            assert!(drawn.contains(&path), "{path:?} comes up");
-        }
     }
 
     #[test]

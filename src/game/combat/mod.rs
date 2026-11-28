@@ -14,8 +14,10 @@ mod hazards;
 mod hitboxes;
 mod mark;
 mod player_melee;
+mod powers;
 mod projectiles;
 mod shield;
+mod status_ticks;
 mod statuses;
 mod techniques;
 mod traps;
@@ -49,12 +51,11 @@ pub(super) use hitboxes::blow_area as melee_blow_area;
 pub(super) use hitboxes::player_hurtbox;
 use mark::Mark;
 pub(super) use player_melee::player_melee;
+pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::update_projectiles;
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
-pub(super) use statuses::{
-    Ground, Power, PowerKind, Powers, Statuses, dress_the_statuses, release_the_powers,
-    run_the_statuses,
-};
+pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
+pub(super) use statuses::{PowerKind, Powers, Statuses};
 pub(super) use techniques::{power_the_dash, use_the_techniques};
 pub(super) use traps::{Hurts, hurt_by_devices};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
@@ -118,7 +119,7 @@ fn apply_player_damage(
         commands.write_message(
             BonusTell::new("parry", TellAt::Player)
                 .quiet()
-                .with(TellEffect::new("parry", 1.2)),
+                .with(TellEffect::new("parry", 0.9)),
         );
         return Hurt::Parried;
     }
@@ -171,6 +172,7 @@ fn apply_player_damage(
         commands.write_message(Power::Bolt {
             target: attacker,
             near: middle,
+            reach_h: data.gameplay.statuses.shock.reach_h,
             damage: effect("lightning_rod", "bolt_damage"),
             bonus: Some("lightning_rod".to_owned()),
         });

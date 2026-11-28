@@ -236,8 +236,6 @@ pub struct MeleeConfig {
     pub impact: ImpactConfig,
     pub steps: Vec<MeleeComboStep>,
     pub uppercut: MeleeComboStep,
-    /// How fast the uppercut throws a body it wounds up into the air.
-    pub uppercut_launch_h_s: f32,
     pub slam: SlamConfig,
     /// The effect played where a blow lands.
     pub hit_effect: HitEffectConfig,
@@ -632,6 +630,7 @@ pub struct GlowConfig {
     pub door_radius_h: f32,
     /// How bright a health drop's light burns, as a share of `strength`.
     pub health_brightness: f32,
+    pub bonus_color: HexColor,
     pub health_color: HexColor,
     pub door_color: HexColor,
     /// How much brighter the aura of the thing within reach of Interact burns.
@@ -715,8 +714,6 @@ pub struct UntouchedConfig {
     pub rarer_weight_multiplier: u32,
     /// How much further that room's bonus item glows.
     pub glow_multiplier: f32,
-    /// The word standing over the item.
-    pub label: String,
 }
 
 /// How a room's later waves of enemies arrive.

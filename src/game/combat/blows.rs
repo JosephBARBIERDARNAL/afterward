@@ -4,7 +4,8 @@
 //! however it was thrown.
 
 use super::{
-    statuses::{Infliction, Power, PowerKind, Powers, Reaction, Statuses},
+    powers::Power,
+    statuses::{Infliction, PowerKind, Powers, Reaction, Statuses},
     *,
 };
 use crate::data::{EnemySpawnConfig, Facing, SpawnPosition};
@@ -213,7 +214,7 @@ pub(crate) fn land_the_blow(
                             sheets,
                             "vfx_freeze_snap",
                             middle.extend(7.0),
-                            1.2,
+                            0.8,
                             false,
                         );
                         enemy.windup_remaining = 0.0;
@@ -255,6 +256,7 @@ pub(crate) fn land_the_blow(
             commands.write_message(Power::Bolt {
                 target: Some(entity),
                 near: middle,
+                reach_h: data.gameplay.statuses.shock.reach_h,
                 damage: blow.inflicts.bolt_damage,
                 bonus: None,
             });
@@ -320,12 +322,6 @@ pub(crate) fn land_the_blow(
                     (enemy_transform.translation.x - blow.from_x).signum()
                 };
                 enemy.knockback_velocity = away * melee.knockback_h_s;
-            }
-            // The uppercut throws the body it wounds into the air.
-            if blow.source == BlowSource::Uppercut && enemy.flight.is_none() {
-                enemy.vertical_velocity = melee.uppercut_launch_h_s * H_WORLD_UNITS;
-                enemy.grounded = false;
-                enemy.jump = None;
             }
             enemy.windup_remaining = 0.0;
             enemy.combo_hit_pending = None;

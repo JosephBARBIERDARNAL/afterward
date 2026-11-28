@@ -24,8 +24,8 @@ pub(in crate::game) struct MeleeResources<'w> {
 /// once it ends there is `combo_window_s` to ask for the next before the
 /// combo drops back to its first hit.
 ///
-/// Up + Attack throws the uppercut instead, which ends the combo and throws
-/// the body it wounds into the air.
+/// Up + Attack throws the uppercut instead, a stronger blow that ends the
+/// combo.
 ///
 /// With Slam earned, Attack in mid-air with Down held drives the player at
 /// the floor. `player/mod.rs` owns that drop and reports the landing, and
@@ -94,7 +94,7 @@ pub(in crate::game) fn player_melee(
             commands.write_message(
                 BonusTell::new("seismic_slam", TellAt::Player)
                     .quiet()
-                    .with(TellEffect::new("ice_wave", 1.0).on_the_floor()),
+                    .with(TellEffect::new("ice_wave", 0.7).on_the_floor()),
             );
         }
         land_the_blow(
