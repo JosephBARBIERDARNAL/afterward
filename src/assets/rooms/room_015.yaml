@@ -114,9 +114,6 @@ props:
   - prop: sci_fi_pipe_vertical
     position_h: { x: 31.5, y: 10 }
     colorway: dusk
-  - prop: sci_fi_ceiling_lamp
-    position_h: { x: 4, y: 6.5 }
-    colorway: dusk
   - prop: sci_fi_barrel
     position_h: { x: 1.5, y: 1 }
     solid: false
