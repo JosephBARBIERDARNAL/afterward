@@ -29,7 +29,7 @@ pub(in crate::game) fn spawn_damage_number(
 ) {
     let (text, color, font_px, role) = match number {
         Number::Critical(damage) => (
-            format!("{damage:.0}!"),
+            format!("{damage:.0}"),
             Color::from(tells.critical_color),
             tells.critical_px,
             Some(FontRole::Display),

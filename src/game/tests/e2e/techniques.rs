@@ -100,11 +100,16 @@ fn pounce_leaps_onto_the_nearest_enemy_in_sight_and_lands_a_blow() {
         .single(world)
         .expect("one player")
         .translation
-        .x;
+        / H_WORLD_UNITS;
     assert!(
-        (player / H_WORLD_UNITS - 9.0).abs() < 1.5,
-        "the player landed on the enemy, at {}",
-        player / H_WORLD_UNITS
+        (7.5..9.0).contains(&player.x),
+        "the player landed beside the enemy, on the near side, at {}",
+        player.x
+    );
+    assert!(
+        player.y < 2.0,
+        "on the floor rather than on top of it, at {}",
+        player.y
     );
     assert!(
         game.enemies()

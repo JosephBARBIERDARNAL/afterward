@@ -680,7 +680,7 @@ bonuses:
     name: Ricochet
     path: technique
     requires: [pounce]
-    description: "Upgrade: Pounce bounces on from the enemy it lands on to the next nearest one, {bounces} more times."
+    description: "Upgrade: Pounce leaps on from the enemy it lands beside to the next nearest one, {bounces} more times."
     effects: { bounces: 1 }
     rarities: { legendary: {} }
   - id: parry_wave

@@ -154,14 +154,13 @@ player:
       # be thrown again after `whiff_cooldown_s`.
       whiff_cooldown_s: 0.5
     # Pounce: the player leaps at the nearest enemy in sight within
-    # `range_h` over `leap_s`, untouchable on the way, and lands `blow` on
-    # it, bouncing up off it at `bounce_h_s`. With no one in sight it leaps
+    # `range_h` over `leap_s`, untouchable on the way, lands on the floor
+    # beside it and lands `blow` on it. With no one in sight it leaps
     # `whiff_h` ahead anyway (stopping at a wall), lands nothing, and can be
     # used again after `whiff_cooldown_s`.
     pounce:
       range_h: 8
       leap_s: 0.2
-      bounce_h_s: 9
       cooldown_s: 2
       whiff_h: 2.5
       whiff_cooldown_s: 0.6
@@ -801,9 +800,9 @@ controls:
       jump: [South]
       attack: [West]
       dash: [North, RightTrigger2]
-      parry: [East]
+      parry: [LeftTrigger2]
       grab: [LeftTrigger]
-      pounce: [LeftTrigger2]
+      pounce: [East]
       interact: [RightTrigger]
       pause: [Start]
       reroll_bonus: [LeftTrigger]

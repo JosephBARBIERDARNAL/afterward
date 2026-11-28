@@ -227,12 +227,13 @@ fn a_critical_hit_deals_twice_its_damage_and_deadeye_slows_time() {
         (dealt - expected).abs() < 0.01,
         "a critical hit deals {expected}, dealt {dealt}"
     );
+    let critical_color = Color::from(game.data().gameplay.effects.tells.critical_color);
     let world = game.app.world_mut();
     let critical = world
-        .query::<&Text2d>()
+        .query::<&DamageNumber>()
         .iter(world)
-        .any(|text| text.0.ends_with('!'));
-    assert!(critical, "its number is marked as critical");
+        .any(|number| number.color == critical_color);
+    assert!(critical, "its number is written in the critical colour");
     let slow = game.app.world().resource::<SlowTime>();
     let pace = slow.pace(&game.data().gameplay.moments.slow_time);
     assert!(pace < 1.0, "Deadeye slowed time: {pace}");

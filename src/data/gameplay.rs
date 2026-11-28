@@ -340,7 +340,6 @@ pub struct GrabConfig {
 pub struct PounceConfig {
     pub range_h: f32,
     pub leap_s: f32,
-    pub bounce_h_s: f32,
     pub cooldown_s: f32,
     /// How far a leap at no one carries the player, and how soon it can be
     /// used again.

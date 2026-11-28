@@ -51,9 +51,14 @@ fn in_sight(
     found
 }
 
-/// Where the player's feet land on top of `body`.
-fn on_top_of(body: Rect) -> Vec2 {
-    Vec2::new(body.center().x, body.max.y)
+/// Where the player's feet land on the floor beside `body`, on the side of
+/// it the leap comes from `from`.
+fn beside(body: Rect, from: Vec2) -> Vec2 {
+    let side = if from.x < body.center().x { -1.0 } else { 1.0 };
+    Vec2::new(
+        body.center().x + side * (body.width() / 2.0 + HALF_BODY_WIDTH),
+        body.min.y,
+    )
 }
 
 /// Reads the techniques' keys and carries out what they started: a Grab's
@@ -156,8 +161,8 @@ pub(in crate::game) fn use_the_techniques(
         );
     }
 
-    // A Pounce reached its enemy: the blow lands on it, the player bounces
-    // up off it, and Ricochet carries the leap on to the next.
+    // A Pounce reached its enemy: the player lands on the floor beside it,
+    // the blow lands on it, and Ricochet carries the leap on to the next.
     if let Some(leap) = player.pounce_landed.take() {
         let landed_on = leap
             .target
@@ -181,11 +186,6 @@ pub(in crate::game) fn use_the_techniques(
                 &mut enemies,
             );
         }
-        // A leap at no one lands nothing and bounces off nothing.
-        if leap.target.is_some() {
-            player.velocity.y = techniques.pounce.bounce_h_s * H_WORLD_UNITS;
-            player.jump_held = false;
-        }
         let next = (leap.bounces_left > 0 && leap.target.is_some())
             .then(|| {
                 in_sight(
@@ -200,14 +200,14 @@ pub(in crate::game) fn use_the_techniques(
             })
             .flatten();
         if let Some((target, body)) = next {
-            // Ricochet: the air pushed off as the leap bounces on.
+            // Ricochet: the floor pushed off as the leap carries on.
             commands.write_message(BonusTell {
                 at: TellAt::Player,
                 effect: TellEffect::new("air_burst", 0.8).at_the_feet(),
             });
             leap_at(
                 &mut player,
-                (feet, Some(target), on_top_of(body)),
+                (feet, Some(target), beside(body, feet)),
                 leap.bounces_left - 1,
                 &data,
             );
@@ -373,7 +373,7 @@ pub(in crate::game) fn use_the_techniques(
             let bounces = session.bonus_effect(&data, "ricochet", "bounces") as u8;
             leap_at(
                 &mut player,
-                (feet, Some(entity), on_top_of(body)),
+                (feet, Some(entity), beside(body, feet)),
                 bounces,
                 &data,
             );

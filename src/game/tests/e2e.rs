@@ -13,7 +13,7 @@ use crate::game::{
     bonus_pickup::BonusPickup,
     bonus_screen::OwnedChip,
     build_window::{BuildChip, BuildFocus},
-    combat::CombatProjectile,
+    combat::{CombatProjectile, DamageNumber},
     glossary::Glossary,
     interact::{InteractPrompt, InteractVerb},
     menus::{MenuAction, MenuButton},
