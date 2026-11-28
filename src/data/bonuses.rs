@@ -16,7 +16,19 @@ pub struct BonusesConfig {
     pub paths: BonusPaths,
     pub synergy: BonusSynergyConfig,
     pub glossary: Vec<GlossaryTerm>,
+    pub commands: Vec<CommandWord>,
     pub bonuses: Vec<BonusConfig>,
+}
+
+/// A move a text names (Attack, Uppercut, Dash...), which the screen follows
+/// with the keys or buttons that do it.
+#[derive(Debug, Deserialize)]
+pub struct CommandWord {
+    /// What is looked for in a text: whole words, as they are written.
+    pub words: Vec<String>,
+    /// The actions pressed for it, by their names under `controls` of
+    /// `config/gameplay.yaml`: one icon each, in this order.
+    pub actions: Vec<String>,
 }
 
 /// A word bonus descriptions lean on, and what it means in the game.
@@ -43,15 +55,21 @@ struct WholeWord<'a>(&'a str);
 
 impl WholeWord<'_> {
     fn all_in(&self, text: &str) -> Vec<Range<usize>> {
-        let lowered = text.to_ascii_lowercase();
-        let word = self.0.to_ascii_lowercase();
+        Self::found(&text.to_ascii_lowercase(), &self.0.to_ascii_lowercase())
+    }
+
+    /// Where it stands written exactly as it is: a move named with a
+    /// capital (Attack) and not the word in passing (an enemy's attack).
+    fn exactly_in(&self, text: &str) -> Vec<Range<usize>> {
+        Self::found(text, self.0)
+    }
+
+    fn found(text: &str, word: &str) -> Vec<Range<usize>> {
         let alone = |character: Option<char>| character.is_none_or(|c| !c.is_alphanumeric());
-        lowered
-            .match_indices(&word)
+        text.match_indices(word)
             .map(|(at, _)| at..at + word.len())
             .filter(|at| {
-                alone(lowered[..at.start].chars().next_back())
-                    && alone(lowered[at.end..].chars().next())
+                alone(text[..at.start].chars().next_back()) && alone(text[at.end..].chars().next())
             })
             .collect()
     }
@@ -81,6 +99,33 @@ impl BonusesConfig {
             })
             .collect::<Vec<_>>();
         // The longer name wins where two start together.
+        found.sort_by_key(|(at, _)| (at.start, usize::MAX - at.end));
+        let mut end = 0;
+        found.retain(|(at, _)| {
+            let clear = at.start >= end;
+            if clear {
+                end = at.end;
+            }
+            clear
+        });
+        found
+    }
+
+    /// The moves `text` names, each where it is first named and never
+    /// overlapping (the longer wins: Dash Strike over Dash), in order.
+    pub(crate) fn commands_in(&self, text: &str) -> Vec<(Range<usize>, &CommandWord)> {
+        let mut found = self
+            .commands
+            .iter()
+            .filter_map(|command| {
+                command
+                    .words
+                    .iter()
+                    .filter_map(|word| WholeWord(word).exactly_in(text).into_iter().next())
+                    .min_by_key(|at| (at.start, usize::MAX - at.end))
+                    .map(|at| (at, command))
+            })
+            .collect::<Vec<_>>();
         found.sort_by_key(|(at, _)| (at.start, usize::MAX - at.end));
         let mut end = 0;
         found.retain(|(at, _)| {
@@ -174,7 +219,6 @@ impl Index<BonusPath> for BonusPaths {
 
 #[derive(Debug, Deserialize)]
 pub struct BonusPathConfig {
-    pub name: String,
     pub color: HexColor,
 }
 

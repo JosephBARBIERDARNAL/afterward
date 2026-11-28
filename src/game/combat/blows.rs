@@ -101,8 +101,6 @@ pub(crate) struct Blow {
     pub(crate) target: Option<Entity>,
     /// What it puts on every body it reaches.
     pub(crate) inflicts: Infliction,
-    /// The bonus that threw it, called out when it connects.
-    pub(crate) bonus: Option<String>,
     /// How many times heavier the bonuses that threw it already made
     /// `damage`, so its damage number is drawn as boosted as it is.
     pub(crate) boost: f32,
@@ -145,6 +143,15 @@ pub(crate) fn land_the_blow(
     // Where the blow landed, for the idle enemies standing near enough to hear it.
     let mut struck = Vec::new();
     let heavy_hands = session.bonus_multiplier(data, "heavy_hands", "hit_damage_multiplier");
+    // Any of the player's own blows may land as a critical hit: Precision
+    // makes it likelier, Brutality heavier, and Opportunist certain on a
+    // frozen body.
+    let critical = &melee.critical;
+    let crit_chance = critical.chance + session.bonus_effect(data, "precision", "crit_chance");
+    let crit_multiplier = critical.damage_multiplier
+        * session.bonus_multiplier(data, "brutality", "crit_damage_multiplier");
+    let opportunist = session.has_bonus("opportunist");
+    let mut crit_landed = false;
 
     for (entity, mut enemy, enemy_transform, mut sprite, mut animation) in enemies.iter_mut() {
         if enemy.health <= 0.0
@@ -225,7 +232,6 @@ pub(crate) fn land_the_blow(
                             target: entity,
                             damage: powers.thermal_damage,
                             kind: PowerKind::Frost,
-                            bonus: Some("thermal_shock".to_owned()),
                         });
                     }
                     Reaction::Volatile(stacks) => {
@@ -236,7 +242,6 @@ pub(crate) fn land_the_blow(
                             inflicts: Infliction::default(),
                             kind: PowerKind::Poison,
                             spare: None,
-                            bonus: Some("volatile_toxins".to_owned()),
                         });
                     }
                 }
@@ -249,7 +254,6 @@ pub(crate) fn land_the_blow(
                 damage,
                 jumps,
                 hit: Vec::new(),
-                bonus: None,
             });
         }
         if blow.inflicts.bolt_damage > 0.0 {
@@ -258,7 +262,6 @@ pub(crate) fn land_the_blow(
                 near: middle,
                 reach_h: data.gameplay.statuses.shock.reach_h,
                 damage: blow.inflicts.bolt_damage,
-                bonus: None,
             });
         }
         if blow.inflicts.blast_radius_h > 0.0 {
@@ -272,7 +275,6 @@ pub(crate) fn land_the_blow(
                 },
                 kind: PowerKind::Fire,
                 spare: Some(entity),
-                bonus: None,
             });
         }
         // Armor that is up when the blow lands costs it a layer and soaks the
@@ -292,7 +294,10 @@ pub(crate) fn land_the_blow(
             BlowSource::Power(_) => 1.0,
             _ => heavy_hands * powers.hit_multiplier(&enemy.statuses),
         };
-        let damage = blow.damage * boost;
+        let crit = blow.source.felt()
+            && ((opportunist && enemy.statuses.frozen()) || random.roll() < crit_chance);
+        crit_landed |= crit;
+        let damage = blow.damage * boost * if crit { crit_multiplier } else { 1.0 };
         enemy.health = (enemy.health - damage).max(0.0);
         spawn_damage_number(
             commands,
@@ -303,6 +308,7 @@ pub(crate) fn land_the_blow(
                     damage,
                     color: kind.color(data),
                 },
+                None if crit => Number::Critical(damage),
                 None => Number::Dealt {
                     damage,
                     boost: boost * blow.boost,
@@ -484,7 +490,10 @@ pub(crate) fn land_the_blow(
             if blow.source == BlowSource::DashStrike && session.has_bonus("relentless") {
                 player.dash_cooldown_s = 0.0;
                 player.air_dashes_used = 0;
-                commands.write_message(BonusTell::new("relentless", TellAt::Player));
+                commands.write_message(BonusTell {
+                    at: TellAt::Player,
+                    effect: TellEffect::new("electric_burst", 0.9),
+                });
             }
         }
     }
@@ -496,12 +505,6 @@ pub(crate) fn land_the_blow(
             sounds.push(SoundCue::MeleeMiss);
         }
         return;
-    }
-    if let Some(bonus) = &blow.bonus {
-        commands.write_message(BonusTell::new(
-            bonus.clone(),
-            TellAt::Spot(blow.area.center().extend(0.0)),
-        ));
     }
     // A blow is heard: every idle enemy near one it landed on turns on the
     // player, whether or not it could have seen them.
@@ -523,18 +526,35 @@ pub(crate) fn land_the_blow(
     }
     // The moment holds and the camera is thrown: longer for a kill, harder
     // for a heavy blow or a kill. A blow soaked by armor is felt too.
+    // A critical hit holds it longer and throws it harder still.
     commands.spawn(impact::Impact {
         freeze_s: if killed {
             melee.impact.kill_freeze_s
         } else {
             melee.impact.freeze_s
-        },
+        }
+        .max(if crit_landed { critical.freeze_s } else { 0.0 }),
         shake_h: if killed || blow.source.heavy() {
             melee.impact.heavy_shake_h
         } else {
             melee.impact.shake_h
-        },
+        }
+        .max(if crit_landed { critical.shake_h } else { 0.0 }),
     });
+    if crit_landed {
+        play_effect(
+            commands,
+            sheets,
+            "vfx_charge_flare",
+            blow.area.center().extend(6.1),
+            critical.flare_size_h,
+            player.facing < 0.0,
+        );
+        // Deadeye: a critical hit slows time.
+        if session.has_bonus("deadeye") {
+            commands.write_message(SlowDown(session.bonus_effect(data, "deadeye", "slow_s")));
+        }
+    }
     // What is seen where it landed: sparks thrown the way the blow went, a
     // burst for a heavy one, a ring opening out of a flash for a kill.
     let effect = &melee.hit_effect;
@@ -553,10 +573,14 @@ pub(crate) fn land_the_blow(
         size_h,
         player.facing < 0.0,
     );
+    // A critical hit lands with the heaviest punch.
     let punches = data.gameplay.audio.recorded_effects.punch_hits.len();
-    sounds.push(SoundCue::MeleeHit(
-        blow.source.punch().min(punches.saturating_sub(1)),
-    ));
+    let punch = if crit_landed {
+        usize::MAX
+    } else {
+        blow.source.punch()
+    };
+    sounds.push(SoundCue::MeleeHit(punch.min(punches.saturating_sub(1))));
 }
 
 /// What goes off as a body dies, by what it carried and what the run holds:
@@ -591,7 +615,6 @@ fn release_the_dying(
             },
             kind: PowerKind::Fire,
             spare: Some(entity),
-            bonus: Some("combustion".to_owned()),
         });
     }
     if statuses.frozen() && session.has_bonus("shatter") {
@@ -605,7 +628,6 @@ fn release_the_dying(
             },
             kind: PowerKind::Frost,
             spare: Some(entity),
-            bonus: Some("shatter".to_owned()),
         });
     }
     if session.has_bonus("static_release") {
@@ -614,7 +636,6 @@ fn release_the_dying(
             damage: effect("static_release", "arc_damage"),
             jumps: effect("static_release", "arc_jumps") as u8,
             hit: vec![entity],
-            bonus: Some("static_release".to_owned()),
         });
     }
     if session.has_bonus("plague_cloud") {

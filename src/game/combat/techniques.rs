@@ -142,7 +142,6 @@ pub(in crate::game) fn use_the_techniques(
                 flinch_s: techniques.grab.stun_s,
                 target: Some(entity),
                 inflicts: technique_inflicts,
-                bonus: None,
                 boost: 1.0,
             },
             &mut enemies,
@@ -177,7 +176,6 @@ pub(in crate::game) fn use_the_techniques(
                     flinch_s: 0.4,
                     target: Some(leap.target),
                     inflicts: technique_inflicts,
-                    bonus: None,
                     boost: 1.0,
                 },
                 &mut enemies,
@@ -199,7 +197,11 @@ pub(in crate::game) fn use_the_techniques(
             })
             .flatten();
         if let Some((target, body)) = next {
-            commands.write_message(BonusTell::new("ricochet", TellAt::Player));
+            // Ricochet: the air pushed off as the leap bounces on.
+            commands.write_message(BonusTell {
+                at: TellAt::Player,
+                effect: TellEffect::new("air_burst", 0.8).at_the_feet(),
+            });
             leap_at(
                 &mut player,
                 (feet, target, body),
@@ -243,7 +245,6 @@ pub(in crate::game) fn use_the_techniques(
                     flinch_s: techniques.parry.stun_s,
                     target: Some(target),
                     inflicts: technique_inflicts,
-                    bonus: None,
                     boost: 1.0,
                 },
                 &mut enemies,
@@ -252,10 +253,10 @@ pub(in crate::game) fn use_the_techniques(
         // Parry Wave: the parry stuns everything around the player.
         if session.has_bonus("parry_wave") {
             let reach = session.bonus_effect(&data, "parry_wave", "wave_radius_h") * H_WORLD_UNITS;
-            commands.write_message(
-                BonusTell::new("parry_wave", TellAt::Player)
-                    .with(TellEffect::new("air_burst", 1.2).at_the_feet()),
-            );
+            commands.write_message(BonusTell {
+                at: TellAt::Player,
+                effect: TellEffect::new("air_burst", 1.2).at_the_feet(),
+            });
             for (_, mut enemy, enemy_transform, ..) in enemies.iter_mut() {
                 let body = enemy.hurtbox(&enemy_transform);
                 if enemy.health <= 0.0
@@ -427,7 +428,7 @@ pub(in crate::game) fn power_the_dash(
             &mut commands,
             &data,
             &sheets,
-            at,
+            (at, data.gameplay.statuses.cloud.dash_radius_h),
             effect(&session, "toxic_dash", "cloud_s"),
         );
     }
@@ -487,7 +488,6 @@ pub(in crate::game) fn power_the_dash(
                         flinch_s: 0.24,
                         target: Some(entity),
                         inflicts,
-                        bonus: None,
                         boost: 1.0,
                     },
                     &mut enemies,
@@ -507,7 +507,6 @@ pub(in crate::game) fn power_the_dash(
             damage: effect(&session, "spark_dash", "arc_damage"),
             jumps: effect(&session, "spark_dash", "arc_jumps") as u8,
             hit: Vec::new(),
-            bonus: None,
         });
         play_effect(
             &mut commands,

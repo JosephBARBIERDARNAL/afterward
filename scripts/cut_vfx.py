@@ -76,6 +76,17 @@ CLIPS = {
 }
 
 
+# Clips recoloured after they are cut, by ImageMagick's `-modulate`
+# (brightness, saturation, hue, 100 each leaving it as it is; a hue of 200 is
+# half a turn round the colour wheel). Poison is purple in this game, where
+# the packs draw it green.
+RECOLOUR = {
+    "poisoned": "100,115,206",
+    "poison_splash": "100,115,206",
+    "toxic_burst": "100,115,206",
+}
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (pack, sheet, width, height, columns, frames) in CLIPS.items():
@@ -86,8 +97,18 @@ def main():
             y = (index // columns) * height
             crops += ["(", str(source), "-crop", f"{width}x{height}+{x}+{y}", "+repage", ")"]
         target = OUT / f"{name}.png"
+        recolour = ["-modulate", RECOLOUR[name]] if name in RECOLOUR else []
         subprocess.run(
-            ["magick", *crops, "-background", "none", "+append", "+repage", str(target)],
+            [
+                "magick",
+                *crops,
+                "-background",
+                "none",
+                "+append",
+                "+repage",
+                *recolour,
+                str(target),
+            ],
             check=True,
         )
         print(f"{pack}/{sheet} -> {target.relative_to(ASSETS)} ({len(frames)} frames)")

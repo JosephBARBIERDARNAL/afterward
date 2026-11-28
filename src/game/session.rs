@@ -259,6 +259,15 @@ impl RunSession {
                 .any(|bonus| bonus.path == BonusPath::Technique && self.may_be_offered(data, bonus))
     }
 
+    /// Whether the offers on the bonus screen are techniques: a boss's
+    /// gift, laid out apart from the bonuses and never drawn again.
+    pub(crate) fn choosing_techniques(&self, data: &GameData) -> bool {
+        self.offered_bonuses
+            .first()
+            .and_then(|offer| data.bonuses.bonus(&offer.id))
+            .is_some_and(|bonus| bonus.path == BonusPath::Technique)
+    }
+
     /// Whether a bonus is of the room's offer: a technique in a boss's room,
     /// else any bonus but a technique, every path mixed.
     pub(crate) fn offered_here(&self, data: &GameData, bonus: &BonusConfig) -> bool {
@@ -325,39 +334,19 @@ impl RunSession {
         self.room_cleared && self.has_enemies(data)
     }
 
-    /// What a bonus works with in the build already owned, in words, or
-    /// nothing when it stands alone: the powers a duo joins, the technique an
-    /// upgrade or a power on the techniques builds on, or the owned bonuses
-    /// it lists (or that list it) as `synergies`. Such a bonus weighs heavier
-    /// in the draw, and the bonus screen says why.
-    pub(crate) fn synergy(&self, data: &GameData, bonus: &BonusConfig) -> Option<String> {
-        if !bonus.requires_paths.is_empty() {
-            let parts = bonus
-                .requires_paths
-                .iter()
-                .map(|path| data.bonuses.paths[*path].name.as_str())
-                .collect::<Vec<_>>();
-            return Some(format!("DUO: {}", parts.join(" + ")));
-        }
-        let owned = self.owned(data).map(|(owned, _)| owned);
-        let partners = owned
-            .filter(|owned| {
+    /// Whether a bonus works with the build already owned: a duo whose
+    /// powers are held, an upgrade or a power on the techniques with what it
+    /// builds on, or one of the owned bonuses it lists (or that list it) as
+    /// `synergies`. Such a bonus weighs heavier in the draw; the bonus screen
+    /// leaves the player to find out why.
+    pub(crate) fn works_with_the_build(&self, data: &GameData, bonus: &BonusConfig) -> bool {
+        !bonus.requires_paths.is_empty()
+            || self.owned(data).any(|(owned, _)| {
                 bonus.requires.contains(&owned.id)
                     || bonus.requires_any.contains(&owned.id)
                     || bonus.synergies.contains(&owned.id)
                     || owned.synergies.contains(&bonus.id)
             })
-            .map(|owned| owned.name.as_str())
-            .collect::<Vec<_>>();
-        if partners.is_empty() {
-            return None;
-        }
-        let label = if bonus.requires.is_empty() {
-            "WORKS WITH"
-        } else {
-            "UPGRADES"
-        };
-        Some(format!("{label}: {}", partners.join(", ")))
     }
 
     /// Pays out what a playtest (or `--bonuses`) asked the run to open with,
@@ -439,21 +428,12 @@ mod tests {
         );
         assert!(session.may_be_offered(&data, bonus("seismic_slam")));
         assert!(!session.may_be_offered(&data, bonus("ricochet")));
-        assert_eq!(
-            session.synergy(&data, bonus("seismic_slam")).as_deref(),
-            Some("UPGRADES: Slam")
-        );
-        assert_eq!(
-            session.synergy(&data, bonus("fire_techniques")).as_deref(),
-            Some("WORKS WITH: Slam")
-        );
-        assert_eq!(session.synergy(&data, bonus("kindling")), None);
+        assert!(session.works_with_the_build(&data, bonus("seismic_slam")));
+        assert!(session.works_with_the_build(&data, bonus("fire_techniques")));
+        assert!(!session.works_with_the_build(&data, bonus("kindling")));
         session.take(&data, BonusPick::new("venom_fists", BonusRarity::Common));
         assert!(session.may_be_offered(&data, bonus("volatile_toxins")));
-        assert_eq!(
-            session.synergy(&data, bonus("volatile_toxins")).as_deref(),
-            Some("DUO: Fire + Poison")
-        );
+        assert!(session.works_with_the_build(&data, bonus("volatile_toxins")));
     }
 
     #[test]

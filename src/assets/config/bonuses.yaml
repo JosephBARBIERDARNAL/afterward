@@ -15,19 +15,21 @@ rarities:
 # the techniques, which only the item of a chapter's last room (its boss's)
 # offers while one is left. A bonus of a power the run already holds weighs
 # `owned_weight` times heavier in the draw, so a build can take shape. The
-# names and colours are what duos and a power's damage numbers are shown in.
+# colours are what a power's damage numbers and a boss's choice of techniques
+# are drawn in.
 paths:
-  fire: { name: Fire, color: "#FF7A3D" }
-  shock: { name: Shock, color: "#FFE45C" }
-  poison: { name: Poison, color: "#8BE05A" }
-  frost: { name: Frost, color: "#8FE3FF" }
-  body: { name: Body, color: "#E4E4EE" }
-  technique: { name: Technique, color: "#F2C14E" }
+  fire: { color: "#FF7A3D" }
+  shock: { color: "#FFE45C" }
+  poison: { color: "#B46CFF" }
+  frost: { color: "#8FE3FF" }
+  body: { color: "#E4E4EE" }
+  technique: { color: "#F2C14E" }
   owned_weight: 2
 
 # A bonus that works with the build already owned weighs `weight_multiplier`
-# times heavier in the draw, and the bonus screen names what it works with in
-# `color` under its description. What counts:
+# times heavier in the draw; the bonus screen leaves the player to find out
+# why. `color` is what the build window writes a bonus's state in. What
+# counts:
 # - `requires`: the bonuses it builds on (a technique's upgrade);
 # - `requires_any`: the bonuses one of which it needs (a power on the
 #   techniques);
@@ -78,6 +80,30 @@ glossary:
   - term: Duo
     words: [duo]
     definition: What two powers do together, offered once you hold a bonus of each.
+  - term: Critical
+    words: [critical, crit, crits]
+    definition: A hit that deals twice its damage. Any of your hits has a small chance of being one.
+  - term: Slow time
+    words: [slows time, time slows]
+    definition: Everything around you slows to a crawl for a moment, while you keep your own speed.
+
+# The moves a text names, each followed on screen by the keys (or the pad's
+# buttons, while the pad is in use) that do it, where it is first named:
+# `words` are looked for as whole words written exactly so (Attack, and not
+# an enemy's attack), and `actions` are the controls pressed for it, by their
+# names under `controls` of `config/gameplay.yaml`, one icon each.
+commands:
+  - { words: [Attack], actions: [attack] }
+  - { words: [Uppercut, Uppercuts], actions: [move_up, attack] }
+  - { words: [Slam], actions: [move_down, attack] }
+  - { words: [Dash Strike], actions: [dash] }
+  - { words: [Dash, dash, dashes, dashing, Dashing], actions: [dash] }
+  - { words: [Jump, jump], actions: [jump] }
+  - { words: [Grab], actions: [grab] }
+  - { words: [Pounce], actions: [pounce] }
+  - { words: [Parry], actions: [parry] }
+  - { words: [Up], actions: [move_up] }
+  - { words: [Down], actions: [move_down] }
 
 # Every bonus here is read by the game: one that nothing reads is taken out
 # rather than left to thin the draw.
@@ -122,7 +148,7 @@ bonuses:
     name: Rising Flame
     path: fire
     trigger: uppercut
-    description: Uppercut erupts in flames, burning every enemy within {blast_radius_h} H of the one hit for {burn_dps} damage a second.
+    description: Uppercut erupts in flames, burning the enemy hit and every enemy around it for {burn_dps} damage a second.
     effects: { blast_radius_h: 1.5 }
     rarities:
       common: { burn_dps: 3 }
@@ -134,7 +160,7 @@ bonuses:
     name: Blazing Dash
     path: fire
     description: Dash leaves a trail of fire on the floor for {trail_s} seconds. Enemies standing in it burn for {burn_dps} damage a second.
-    effects: { trail_s: 2 }
+    effects: { trail_s: 1.2 }
     rarities:
       common: { burn_dps: 2 }
       uncommon: { burn_dps: 2.5 }
@@ -173,7 +199,7 @@ bonuses:
   - id: combustion
     name: Combustion
     path: fire
-    description: A burning enemy you kill explodes, dealing {blast_damage} damage to every enemy within {blast_radius_h} H and setting them on fire.
+    description: A burning enemy you kill explodes, dealing {blast_damage} damage to every enemy nearby and setting them on fire.
     effects: { blast_radius_h: 2, burn_dps: 2 }
     rarities:
       uncommon: { blast_damage: 6 }
@@ -183,7 +209,7 @@ bonuses:
   - id: scorched_skin
     name: Scorched Skin
     path: fire
-    description: When an enemy hurts you, flames burst from you, burning every enemy within {blast_radius_h} H for {burn_dps} damage a second.
+    description: When an enemy hurts you, flames burst from you, burning every enemy around you for {burn_dps} damage a second.
     effects: { blast_radius_h: 2.5 }
     rarities:
       uncommon: { burn_dps: 2 }
@@ -284,7 +310,7 @@ bonuses:
   - id: storm
     name: Storm
     path: shock
-    description: Every {storm_interval_s} seconds of a fight, lightning strikes the nearest enemy in sight within {storm_reach_h} H for {bolt_damage} damage.
+    description: Every {storm_interval_s} seconds of a fight, lightning strikes the nearest enemy in sight for {bolt_damage} damage.
     rarities:
       legendary: { storm_interval_s: 6, storm_reach_h: 6, bolt_damage: 10 }
 
@@ -316,11 +342,11 @@ bonuses:
     path: poison
     description: Dash leaves a cloud of poison where it starts, for {cloud_s} seconds. Every enemy in it takes a stack every second.
     rarities:
-      common: { cloud_s: 1.5 }
-      uncommon: { cloud_s: 2 }
-      rare: { cloud_s: 2 }
-      epic: { cloud_s: 2.5 }
-      legendary: { cloud_s: 3 }
+      common: { cloud_s: 1 }
+      uncommon: { cloud_s: 1.2 }
+      rare: { cloud_s: 1.4 }
+      epic: { cloud_s: 1.6 }
+      legendary: { cloud_s: 1.9 }
   - id: venom_techniques
     name: Venom Techniques
     path: poison
@@ -371,7 +397,7 @@ bonuses:
   - id: toxic_blood
     name: Toxic Blood
     path: poison
-    description: When an enemy hurts you, every enemy within {blast_radius_h} H is poisoned with {poison_stacks} stacks.
+    description: When an enemy hurts you, every enemy around you is poisoned with {poison_stacks} stacks.
     effects: { blast_radius_h: 2.5 }
     rarities:
       uncommon: { poison_stacks: 1 }
@@ -381,7 +407,7 @@ bonuses:
   - id: pandemic
     name: Pandemic
     path: poison
-    description: Poison spreads by itself. Every two seconds, a poisoned enemy passes a stack to the nearest enemy within {spread_radius_h} H.
+    description: Poison spreads by itself. Every two seconds, a poisoned enemy passes a stack to the nearest enemy close by.
     rarities:
       legendary: { spread_radius_h: 3 }
 
@@ -450,7 +476,7 @@ bonuses:
   - id: shatter
     name: Shatter
     path: frost
-    description: A frozen enemy you kill shatters, dealing {blast_damage} damage to every enemy within {blast_radius_h} H and chilling them with {chill} stacks.
+    description: A frozen enemy you kill shatters, dealing {blast_damage} damage to every enemy nearby and chilling them with {chill} stacks.
     effects: { blast_radius_h: 2, chill: 1 }
     rarities:
       uncommon: { blast_damage: 6 }
@@ -460,7 +486,7 @@ bonuses:
   - id: frost_nova
     name: Frost Nova
     path: frost
-    description: When an enemy hurts you, ice bursts from you, chilling every enemy within {blast_radius_h} H with {chill} stacks.
+    description: When an enemy hurts you, ice bursts from you, chilling every enemy around you with {chill} stacks.
     effects: { blast_radius_h: 2.5 }
     rarities:
       uncommon: { chill: 1 }
@@ -470,7 +496,7 @@ bonuses:
   - id: absolute_zero
     name: Absolute Zero
     path: frost
-    description: A frozen enemy chills every enemy within {aura_radius_h} H of it with a stack every two seconds, so the cold spreads.
+    description: A frozen enemy chills every enemy close to it with a stack every two seconds, so the cold spreads.
     rarities:
       legendary: { aura_radius_h: 2 }
 
@@ -479,7 +505,7 @@ bonuses:
     name: Volatile Toxins
     path: fire
     requires_paths: [fire, poison]
-    description: "Duo: setting a poisoned enemy on fire makes it explode, dealing {damage_per_stack} damage per stack of poison to every enemy within {blast_radius_h} H."
+    description: "Duo: setting a poisoned enemy on fire makes it explode, dealing {damage_per_stack} damage per stack of poison to every enemy nearby."
     effects: { damage_per_stack: 2, blast_radius_h: 1.5 }
     rarities: { epic: {} }
   - id: plasma
@@ -591,38 +617,99 @@ bonuses:
   - id: wall_runner
     name: Wall Runner
     path: body
-    description: Run up a wall you jump against, up to {wall_run_h} H before you next stand.
+    description: Run up a wall you jump against, before you next stand.
     rarities:
       rare: { wall_run_h: 2.5 }
       epic: { wall_run_h: 3.5 }
       legendary: { wall_run_h: 5 }
+
+  # Critical hits: any of the player's own hits may land as one (`player.
+  # melee.critical` of `config/gameplay.yaml`).
+  - id: precision
+    name: Precision
+    path: body
+    synergies: [brutality, deadeye]
+    description: Your hits have {crit_chance:%} more chance of being critical.
+    rarities:
+      common: { crit_chance: 0.03 }
+      uncommon: { crit_chance: 0.04 }
+      rare: { crit_chance: 0.05 }
+      epic: { crit_chance: 0.065 }
+      legendary: { crit_chance: 0.08 }
+  - id: brutality
+    name: Brutality
+    path: body
+    synergies: [deadeye, opportunist]
+    description: Critical hits deal {crit_damage_multiplier:+%} more damage.
+    rarities:
+      uncommon: { crit_damage_multiplier: 1.25 }
+      rare: { crit_damage_multiplier: 1.35 }
+      epic: { crit_damage_multiplier: 1.5 }
+      legendary: { crit_damage_multiplier: 1.75 }
+  - id: opportunist
+    name: Opportunist
+    path: body
+    synergies: [deep_cold, frost_fists, brittle]
+    description: Every hit on a frozen enemy is critical.
+    rarities: { legendary: {} }
+
+  # Slow time: the world around the player crawls for a moment while they
+  # keep their speed (`moments.slow_time` of `config/gameplay.yaml`).
+  - id: deadeye
+    name: Deadeye
+    path: body
+    synergies: [precision, opportunist]
+    description: A critical hit slows time for {slow_s} seconds.
+    rarities:
+      rare: { slow_s: 1 }
+      epic: { slow_s: 1.3 }
+      legendary: { slow_s: 1.6 }
+  - id: adrenaline
+    name: Adrenaline
+    path: body
+    description: When an enemy hurts you, time slows for {slow_s} seconds.
+    rarities:
+      uncommon: { slow_s: 1.5 }
+      rare: { slow_s: 2 }
+      epic: { slow_s: 2.5 }
+      legendary: { slow_s: 3 }
+  - id: slipstream
+    name: Slipstream
+    path: body
+    synergies: [second_wind]
+    description: Dashing through an enemy's blow or shot slows time for {slow_s} seconds.
+    rarities:
+      uncommon: { slow_s: 1.2 }
+      rare: { slow_s: 1.5 }
+      epic: { slow_s: 2 }
+      legendary: { slow_s: 2.5 }
 
   # Techniques, offered by a chapter's boss, and the upgrade of each, offered
   # by a later boss once the technique is held.
   - id: slam
     name: Slam
     path: technique
-    description: "New technique: Attack with Down held in mid-air drives you into the floor, which breaks to both sides of you."
+    description: Attack with Down held in mid-air drives you into the floor, which breaks to both sides of you.
     rarities: { epic: {} }
   - id: grab
     name: Grab
     path: technique
-    description: "New technique: Grab hauls the nearest enemy in sight to you and leaves it stunned."
+    description: Grab hauls the nearest enemy in sight to you and leaves it stunned.
     rarities: { epic: {} }
   - id: pounce
     name: Pounce
     path: technique
-    description: "New technique: Pounce leaps onto the nearest enemy in sight and lands a blow on it."
+    description: Pounce leaps onto the nearest enemy in sight and lands a blow on it.
     rarities: { epic: {} }
   - id: parry
     name: Parry
     path: technique
-    description: "New technique: Parry raises your guard for a moment. A hit landing then is turned aside, and you answer the enemy with a riposte that stuns it."
+    description: Parry raises your guard for a moment. A hit landing then is turned aside, and you answer the enemy with a riposte that stuns it.
     rarities: { epic: {} }
   - id: dash_strike
     name: Dash Strike
     path: technique
-    description: "New technique: every enemy you dash through is hit."
+    description: Every enemy you dash through is hit.
     rarities: { epic: {} }
   - id: seismic_slam
     name: Seismic Slam
@@ -649,7 +736,7 @@ bonuses:
     name: Parry Wave
     path: technique
     requires: [parry]
-    description: "Upgrade: a parry stuns every enemy within {wave_radius_h} H, and its riposte deals {riposte_damage_multiplier:+%} more damage."
+    description: "Upgrade: a parry stuns every enemy around you, and its riposte deals {riposte_damage_multiplier:+%} more damage."
     effects: { wave_radius_h: 3, riposte_damage_multiplier: 1.5 }
     rarities: { legendary: {} }
   - id: relentless

@@ -19,7 +19,6 @@ pub(crate) enum Power {
         damage: f32,
         jumps: u8,
         hit: Vec<Entity>,
-        bonus: Option<String>,
     },
     /// Lightning called down on `target`, or on the enemy nearest `near`
     /// in sight within `reach_h`.
@@ -28,7 +27,6 @@ pub(crate) enum Power {
         near: Vec2,
         reach_h: f32,
         damage: f32,
-        bonus: Option<String>,
     },
     /// A burst at `at`, reaching every enemy within `radius_h` but `spare`.
     Blast {
@@ -38,14 +36,12 @@ pub(crate) enum Power {
         inflicts: Infliction,
         kind: PowerKind,
         spare: Option<Entity>,
-        bonus: Option<String>,
     },
     /// Damage dealt to one body at once, by what went off on it.
     Burst {
         target: Entity,
         damage: f32,
         kind: PowerKind,
-        bonus: Option<String>,
     },
     /// A cloud of poison standing on `feet` (Plague Cloud).
     Cloud { feet: Vec2, left_s: f32 },
@@ -101,15 +97,15 @@ impl Ground {
         ));
     }
 
-    /// A cloud of poison standing on `feet`.
+    /// A cloud of poison standing on `feet`, `radius_h` across each way.
     pub(crate) fn cloud(
         commands: &mut Commands,
         data: &GameData,
         sheets: &SpriteSheets,
-        feet: Vec2,
+        (feet, radius_h): (Vec2, f32),
         left_s: f32,
     ) {
-        let radius = data.gameplay.statuses.cloud.radius_h * H_WORLD_UNITS;
+        let radius = radius_h * H_WORLD_UNITS;
         let area = Rect::from_center_size(
             feet + Vec2::new(0.0, radius * 0.6),
             Vec2::new(2.0 * radius, 1.2 * radius),
@@ -175,7 +171,7 @@ pub(super) fn strike(
     player: &mut PlayerBody,
     (target, body): (Entity, Rect),
     damage: f32,
-    (source, inflicts, bonus): (BlowSource, Infliction, Option<String>),
+    (source, inflicts): (BlowSource, Infliction),
     enemies: &mut MeleeEnemiesQuery,
 ) {
     let flinch_s = Powers::of(resources.session, resources.data).arc_flinch_s;
@@ -190,7 +186,6 @@ pub(super) fn strike(
             flinch_s,
             target: Some(target),
             inflicts,
-            bonus,
             boost: 1.0,
         },
         enemies,
@@ -256,12 +251,10 @@ pub(in crate::game) fn release_the_powers(
                 damage,
                 jumps,
                 mut hit,
-                bonus,
             } => {
                 let reach = book.arc_reach * H_WORLD_UNITS;
                 let mut at = from;
                 let mut left = jumps.saturating_add(book.extra_jumps);
-                let mut first = true;
                 while let Some((entity, middle, body)) = nearest(at, reach, &hit) {
                     draw_the_arc(&mut commands, &sheets, at, middle);
                     let frozen = enemies
@@ -274,14 +267,9 @@ pub(in crate::game) fn release_the_powers(
                         &mut player,
                         (entity, body),
                         damage * multiplier,
-                        (
-                            BlowSource::Power(PowerKind::Shock),
-                            book.shock_inflicts(),
-                            bonus.clone().filter(|_| first),
-                        ),
+                        (BlowSource::Power(PowerKind::Shock), book.shock_inflicts()),
                         &mut enemies,
                     );
-                    first = false;
                     hit.push(entity);
                     at = middle;
                     if left == 0 {
@@ -295,7 +283,6 @@ pub(in crate::game) fn release_the_powers(
                 near,
                 reach_h,
                 damage,
-                bonus,
             } => {
                 let struck = target
                     .and_then(|entity| bodies.iter().find(|(other, ..)| *other == entity))
@@ -321,11 +308,7 @@ pub(in crate::game) fn release_the_powers(
                     &mut player,
                     (entity, body),
                     damage * multiplier,
-                    (
-                        BlowSource::Power(PowerKind::Shock),
-                        book.shock_inflicts(),
-                        bonus,
-                    ),
+                    (BlowSource::Power(PowerKind::Shock), book.shock_inflicts()),
                     &mut enemies,
                 );
             }
@@ -336,7 +319,6 @@ pub(in crate::game) fn release_the_powers(
                 inflicts,
                 kind,
                 spare,
-                bonus,
             } => {
                 // Small, whatever it reaches: it can go off often.
                 play_effect(
@@ -347,9 +329,6 @@ pub(in crate::game) fn release_the_powers(
                     radius_h.min(1.2),
                     false,
                 );
-                if let Some(bonus) = bonus {
-                    commands.write_message(BonusTell::new(bonus, TellAt::Spot(at.extend(0.0))));
-                }
                 for (entity, middle, body) in bodies.iter().copied() {
                     if Some(entity) == spare || middle.distance(at) > radius_h * H_WORLD_UNITS {
                         continue;
@@ -360,7 +339,7 @@ pub(in crate::game) fn release_the_powers(
                             &mut player,
                             (entity, body),
                             damage,
-                            (BlowSource::Power(kind), inflicts, None),
+                            (BlowSource::Power(kind), inflicts),
                             &mut enemies,
                         );
                     } else if let Ok((_, mut enemy, ..)) = enemies.get_mut(entity) {
@@ -376,7 +355,6 @@ pub(in crate::game) fn release_the_powers(
                 target,
                 damage,
                 kind,
-                bonus,
             } => {
                 let Some((entity, middle, body)) = bodies
                     .iter()
@@ -398,16 +376,18 @@ pub(in crate::game) fn release_the_powers(
                     &mut player,
                     (entity, body),
                     damage,
-                    (BlowSource::Power(kind), Infliction::default(), bonus),
+                    (BlowSource::Power(kind), Infliction::default()),
                     &mut enemies,
                 );
             }
             Power::Cloud { feet, left_s } => {
-                Ground::cloud(&mut commands, &data, &sheets, feet, left_s);
-                commands.write_message(BonusTell::new(
-                    "plague_cloud",
-                    TellAt::Spot(feet.extend(0.0)),
-                ));
+                Ground::cloud(
+                    &mut commands,
+                    &data,
+                    &sheets,
+                    (feet, data.gameplay.statuses.cloud.radius_h),
+                    left_s,
+                );
             }
             Power::Spread {
                 from,

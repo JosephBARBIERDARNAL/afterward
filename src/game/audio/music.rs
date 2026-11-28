@@ -1,5 +1,6 @@
 //! Music streams whose highs can be muffled while the game is paused, so the
-//! music sounds like it keeps playing in another room. A stream loops (the
+//! music sounds like it keeps playing in another room, and which can echo
+//! while time is slowed. A stream loops (the
 //! opening music, the city) unless it was loaded to play once (a chapter
 //! track, followed by another when it ends).
 //!
@@ -32,11 +33,19 @@ pub(crate) struct MusicStream {
     /// The bits of the current muffle amount, shared with every decoder of this
     /// stream: 0 leaves the sound untouched, 1 cuts the highs hardest.
     muffle: Arc<AtomicU32>,
+    /// The bits of how much it echoes, shared the same way: 0 not at all, 1
+    /// as much as it can.
+    echo: Arc<AtomicU32>,
 }
 
 impl MusicStream {
     pub(crate) fn set_muffle(&self, amount: f32) {
         self.muffle
+            .store(amount.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
+    }
+
+    pub(crate) fn set_echo(&self, amount: f32) {
+        self.echo
             .store(amount.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
     }
 }
@@ -47,6 +56,7 @@ impl From<AudioSource> for MusicStream {
             source,
             loops: true,
             muffle: Arc::new(AtomicU32::new(0.0_f32.to_bits())),
+            echo: Arc::new(AtomicU32::new(0.0_f32.to_bits())),
         }
     }
 }
@@ -60,8 +70,11 @@ impl Decodable for MusicStream {
             source: self.source.clone(),
             loops: self.loops,
             muffle: Arc::clone(&self.muffle),
+            echo: Arc::clone(&self.echo),
             filtered: [0.0; MAX_CHANNELS],
             channel: 0,
+            delay: Vec::new(),
+            delay_at: 0,
         }
     }
 }
@@ -115,19 +128,31 @@ impl AssetLoader for MusicStreamLoader {
 /// strongest setting still leaves a little of the sound.
 const STRONGEST_MUFFLE: f32 = 0.985;
 
+/// How long after a sound its echo comes back, in seconds.
+const ECHO_DELAY_S: f32 = 0.27;
+/// How much of an echo comes back again, at the strongest echo: below 1, so
+/// it dies away.
+const ECHO_FEEDBACK: f32 = 0.55;
+
 /// Room for the channels of any file we are likely to be handed; a stream with
 /// more channels than this plays unfiltered rather than not at all.
 const MAX_CHANNELS: usize = 8;
 
 /// A music file played end to end (over and over if it loops) through a
-/// one-pole low-pass filter per channel.
+/// one-pole low-pass filter per channel, then an echo: a delay line feeding
+/// back into itself, mixed in as strongly as the echo is turned up.
 pub(crate) struct MuffledLoop {
     decoder: <AudioSource as Decodable>::Decoder,
     source: AudioSource,
     loops: bool,
     muffle: Arc<AtomicU32>,
+    echo: Arc<AtomicU32>,
     filtered: [Sample; MAX_CHANNELS],
     channel: usize,
+    /// The samples of the last `ECHO_DELAY_S`, every channel interleaved as
+    /// they come, made the first time a sample passes through.
+    delay: Vec<Sample>,
+    delay_at: usize,
 }
 
 impl Iterator for MuffledLoop {
@@ -151,7 +176,17 @@ impl Iterator for MuffledLoop {
         let muffle = f32::from_bits(self.muffle.load(Ordering::Relaxed)).clamp(0.0, 1.0);
         let smoothing = 1.0 - muffle * STRONGEST_MUFFLE;
         *previous += (sample - *previous) * smoothing;
-        Some(*previous)
+        let filtered = *previous;
+        if self.delay.is_empty() {
+            let channels = usize::from(self.decoder.channels().get());
+            let frames = (self.decoder.sample_rate().get() as f32 * ECHO_DELAY_S) as usize;
+            self.delay = vec![0.0; (frames * channels).max(1)];
+        }
+        let echo = f32::from_bits(self.echo.load(Ordering::Relaxed)).clamp(0.0, 1.0);
+        let returned = self.delay[self.delay_at];
+        self.delay[self.delay_at] = filtered + returned * ECHO_FEEDBACK * echo;
+        self.delay_at = (self.delay_at + 1) % self.delay.len();
+        Some(filtered + returned * echo)
     }
 }
 

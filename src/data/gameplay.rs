@@ -94,6 +94,8 @@ pub struct RecordedEffects {
     pub bonus_taken: AudioAsset,
     /// The fallen body fading away.
     pub death_vanish: AudioAsset,
+    /// Time slowing down around the player.
+    pub slow_time: AudioAsset,
     /// The chain's blows landing on an enemy, in the chain's order. A blow
     /// past the end of the list plays the last.
     pub punch_hits: Vec<AudioAsset>,
@@ -239,6 +241,19 @@ pub struct MeleeConfig {
     pub slam: SlamConfig,
     /// The effect played where a blow lands.
     pub hit_effect: HitEffectConfig,
+    pub critical: CriticalConfig,
+}
+
+/// A critical hit: how often one of the player's blows lands as one, how
+/// much harder, and how it is felt and written.
+#[derive(Debug, Deserialize)]
+pub struct CriticalConfig {
+    pub chance: f32,
+    pub damage_multiplier: f32,
+    pub freeze_s: f32,
+    pub shake_h: f32,
+    /// How tall the flare bursting where it landed is drawn, in H.
+    pub flare_size_h: f32,
 }
 
 /// What a landed blow does to the moment: the freeze, the shake and the flare
@@ -396,6 +411,8 @@ pub struct FireTrailConfig {
 #[derive(Debug, Deserialize)]
 pub struct CloudConfig {
     pub radius_h: f32,
+    /// The smaller cloud a dash leaves.
+    pub dash_radius_h: f32,
     pub stack_every_s: f32,
 }
 
@@ -506,10 +523,6 @@ pub struct EffectsConfig {
 /// each value does.
 #[derive(Debug, Deserialize)]
 pub struct TellsConfig {
-    pub callout_px: f32,
-    pub callout_s: f32,
-    pub callout_rise_h_s: f32,
-    pub callout_repeat_s: f32,
     pub afterimage_s: f32,
     pub afterimage_every_s: f32,
     pub afterimage_alpha: f32,
@@ -518,6 +531,11 @@ pub struct TellsConfig {
     pub boosted_color: HexColor,
     pub healed_color: HexColor,
     pub soaked_color: HexColor,
+    /// A critical hit's number: its colour, how tall it is written in
+    /// pixels, and how many times that it lands from.
+    pub critical_color: HexColor,
+    pub critical_px: f32,
+    pub critical_slam: f32,
     /// How far a number may stand to either side of its spot, in H.
     pub number_scatter_h: f32,
     /// What the tells of speed and of a heavier blow are tinted.
@@ -564,6 +582,14 @@ pub struct BonusPickConfig {
     pub ring_px: f32,
     /// How much the chosen box swells at the height of its flare.
     pub pulse_scale: f32,
+    /// How long a legendary offer's halo takes to breathe in and out, and
+    /// the sparks round it to run a lap.
+    pub glow_period_s: f32,
+    pub spark_lap_s: f32,
+    /// What a boss's choice of techniques is drawn over, and how tall each
+    /// card stands at least, in pixels.
+    pub technique_background: HexColor,
+    pub technique_card_px: f32,
 }
 
 /// What touching a button shows: corner brackets snapping onto one hovered or

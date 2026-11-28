@@ -17,6 +17,8 @@ pub(in crate::game) enum Number {
     /// The damage a power dealt (a burn's or poison's tick, an arc, a
     /// blast), smaller and in the power's colour.
     Power { damage: f32, color: Color },
+    /// A critical hit's damage: large, in its own colour, slammed down.
+    Critical(f32),
 }
 
 pub(in crate::game) fn spawn_damage_number(
@@ -26,6 +28,12 @@ pub(in crate::game) fn spawn_damage_number(
     number: Number,
 ) {
     let (text, color, font_px, role) = match number {
+        Number::Critical(damage) => (
+            format!("{damage:.0}!"),
+            Color::from(tells.critical_color),
+            tells.critical_px,
+            Some(FontRole::Display),
+        ),
         Number::Dealt { damage, boost } if boost > 1.001 => (
             format!("{damage:.0}"),
             Color::from(tells.boosted_color),
@@ -57,8 +65,20 @@ pub(in crate::game) fn spawn_damage_number(
         TextColor(color),
         Transform::from_translation(position + Vec3::new(0.0, 34.0, 20.0)),
         DamageNumber {
-            timer: Timer::from_seconds(0.65, TimerMode::Once),
+            timer: Timer::from_seconds(
+                if matches!(number, Number::Critical(_)) {
+                    0.8
+                } else {
+                    0.65
+                },
+                TimerMode::Once,
+            ),
             color,
+            slam: if matches!(number, Number::Critical(_)) {
+                tells.critical_slam
+            } else {
+                1.0
+            },
         },
         RoomEntity,
     ));
@@ -82,6 +102,7 @@ pub(in crate::game) fn spawn_damage_number(
             DamageNumber {
                 timer: Timer::from_seconds(0.8, TimerMode::Once),
                 color,
+                slam: 1.0,
             },
             RoomEntity,
         ));

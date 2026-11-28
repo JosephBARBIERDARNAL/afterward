@@ -285,3 +285,86 @@ fn the_item_offers_no_technique_and_the_box_chosen_flares() {
     game.wait_for_screen(GameScreen::Playing, 2.0);
     assert!(game.session().owned_bonuses.contains(&offers[1]));
 }
+
+#[test]
+fn a_legendary_on_offer_breathes_in_a_halo() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.defeat_enemies();
+    game.take_bonus();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .offered_bonuses = vec![
+        BonusPick::new("heavy_hands", BonusRarity::Common),
+        BonusPick::new("vitality", BonusRarity::Legendary),
+        BonusPick::new("thick_skin", BonusRarity::Rare),
+    ];
+    let haloed = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<(&crate::game::bonus_screen::OfferHalo, &BorderColor)>()
+            .iter(world)
+            .filter(|(_, border)| !border.top.is_fully_transparent())
+            .count()
+    };
+    game.run_seconds(0.3);
+    assert_eq!(haloed(&mut game), 1, "only the legendary is haloed");
+    let world = game.app.world_mut();
+    let alphas = world
+        .query::<(&crate::game::bonus_screen::OfferHalo, &BorderColor)>()
+        .iter(world)
+        .map(|(_, border)| border.top.alpha())
+        .fold(0.0, f32::max);
+    game.run_seconds(0.5);
+    let world = game.app.world_mut();
+    let later = world
+        .query::<(&crate::game::bonus_screen::OfferHalo, &BorderColor)>()
+        .iter(world)
+        .map(|(_, border)| border.top.alpha())
+        .fold(0.0, f32::max);
+    assert!(
+        (alphas - later).abs() > 0.05,
+        "its halo breathes: {alphas} then {later}"
+    );
+}
+
+#[test]
+fn a_boss_offers_its_techniques_in_a_row_with_nothing_to_reroll() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.defeat_enemies();
+    game.take_bonus();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .offered_bonuses = vec![
+        BonusPick::new("grab", BonusRarity::Epic),
+        BonusPick::new("parry", BonusRarity::Epic),
+    ];
+    game.run_seconds(0.2);
+    let world = game.app.world_mut();
+    let shown = world
+        .query::<(&BonusChoice, &Node)>()
+        .iter(world)
+        .filter(|(_, node)| node.display != Display::None)
+        .map(|(choice, _)| *choice)
+        .collect::<Vec<_>>();
+    assert_eq!(shown.len(), 2, "two techniques, no third box and no reroll");
+    assert!(shown.contains(&BonusChoice::Offer(0)) && shown.contains(&BonusChoice::Offer(1)));
+    let rerolls = game.session().rerolls;
+    game.tap(KeyCode::KeyR);
+    assert_eq!(
+        game.session().rerolls,
+        rerolls,
+        "a choice of techniques is not rerolled"
+    );
+    game.tap(KeyCode::ArrowRight);
+    assert_eq!(game.session().selected_choice, BonusChoice::Offer(1));
+    game.tap(KeyCode::ArrowRight);
+    assert_eq!(
+        game.session().selected_choice,
+        BonusChoice::Offer(1),
+        "the focus stops at the last technique"
+    );
+}

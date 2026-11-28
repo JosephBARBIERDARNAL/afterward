@@ -62,10 +62,39 @@ pub(super) struct BonusSpan {
 enum BonusSpanKind {
     Rarity,
     Name,
-    Synergy,
 }
 
-/// The description of the offer in that place.
+/// The column the offers stand in: a row of them when they are techniques.
+#[derive(Component)]
+pub(super) struct OfferColumn;
+
+/// The words of an offer's box, beside its key or, for a technique, under
+/// it.
+#[derive(Component)]
+pub(super) struct OfferWords;
+
+/// The halo an offer stands in, by its place: it breathes round a
+/// legendary.
+#[derive(Component)]
+pub(super) struct OfferHalo(usize);
+
+/// How far an offer's halo stands out from its box, in pixels.
+const HALO_PX: f32 = 5.0;
+
+/// One of the sparks running round a legendary offer's halo, by its place
+/// among them.
+#[derive(Component)]
+pub(super) struct LegendarySpark(usize);
+
+/// How many sparks run round a legendary offer, and how big each is, in
+/// pixels.
+const LEGENDARY_SPARKS: usize = 5;
+const SPARK_PX: f32 = 8.0;
+
+/// The rarity and name over an offer's description.
+#[derive(Component)]
+pub(super) struct OfferHeading;
+
 #[derive(Component)]
 pub(super) struct OfferDescription(usize);
 
@@ -98,81 +127,129 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                     ..default()
                 })
                 .with_children(|parent| {
-                    for (index, action) in BonusChoice::KEYS.into_iter().enumerate() {
-                        parent
-                            .spawn((
+                    let mut offers = parent.spawn((
+                        Node {
+                            flex_direction: FlexDirection::Column,
+                            align_items: AlignItems::Stretch,
+                            row_gap: px(12),
+                            column_gap: px(18),
+                            ..default()
+                        },
+                        OfferColumn,
+                    ));
+                    offers.with_children(|parent| {
+                        for (index, action) in BonusChoice::KEYS.into_iter().enumerate() {
+                            // Each offer stands inside a halo, clear but for
+                            // a legendary, whose halo breathes round it.
+                            let mut halo = parent.spawn((
                                 Node {
-                                    flex_direction: FlexDirection::Row,
-                                    align_items: AlignItems::Center,
-                                    column_gap: px(20),
-                                    padding: UiRect::axes(px(18), px(12)),
+                                    flex_direction: FlexDirection::Column,
+                                    align_items: AlignItems::Stretch,
+                                    padding: UiRect::all(px(HALO_PX)),
                                     border: UiRect::all(px(2)),
-                                    border_radius: BorderRadius::all(px(8)),
+                                    border_radius: BorderRadius::all(px(12)),
                                     ..default()
                                 },
-                                BackgroundColor(CARD_BACKGROUND),
-                                BorderColor::all(MUTED),
-                                BonusChoice::Offer(index),
-                            ))
-                            .with_children(|parent| {
-                                parent.spawn(key_badge(56.0)).with_child((
-                                    Text::default(),
-                                    TextFont {
-                                        font_size: FontSize::Px(30.0),
-                                        ..default()
-                                    },
-                                    TextColor(Color::WHITE),
-                                    BonusLabel::Key(action),
-                                    Pickable::IGNORE,
-                                ));
+                                BackgroundColor(Color::NONE),
+                                BorderColor::all(Color::NONE),
+                                Pickable::IGNORE,
+                                OfferHalo(index),
+                            ));
+                            halo.with_children(|parent| {
+                                for spark in 0..LEGENDARY_SPARKS {
+                                    parent.spawn((
+                                        Node {
+                                            position_type: PositionType::Absolute,
+                                            width: px(SPARK_PX),
+                                            height: px(SPARK_PX),
+                                            ..default()
+                                        },
+                                        UiTransform::default(),
+                                        BackgroundColor(Color::NONE),
+                                        Visibility::Hidden,
+                                        Pickable::IGNORE,
+                                        LegendarySpark(spark),
+                                    ));
+                                }
                                 parent
                                     .spawn((
                                         Node {
                                             flex_grow: 1.0,
-                                            min_width: px(0),
-                                            flex_direction: FlexDirection::Column,
-                                            row_gap: px(4),
+                                            flex_direction: FlexDirection::Row,
+                                            align_items: AlignItems::Center,
+                                            column_gap: px(20),
+                                            padding: UiRect::axes(px(18), px(12)),
+                                            border: UiRect::all(px(2)),
+                                            border_radius: BorderRadius::all(px(8)),
                                             ..default()
                                         },
-                                        Pickable::IGNORE,
+                                        BackgroundColor(CARD_BACKGROUND),
+                                        BorderColor::all(MUTED),
+                                        BonusChoice::Offer(index),
                                     ))
                                     .with_children(|parent| {
-                                        // The name stands out in the display
-                                        // face, the words under it are read in
-                                        // the regular one (another bonus they
-                                        // name in bold), and what the bonus
-                                        // works with in bold italic.
-                                        parent.spawn(offer_text(18.0)).with_children(|parent| {
-                                            for (kind, font_size, role) in [
-                                                (BonusSpanKind::Rarity, 15.0, FontRole::Regular),
-                                                (BonusSpanKind::Name, 28.0, FontRole::Display),
-                                            ] {
-                                                parent.spawn(offer_span(
-                                                    BonusSpan { index, kind },
-                                                    font_size,
-                                                    role,
-                                                ));
-                                            }
-                                        });
-                                        parent.spawn((
-                                            offer_text(DESCRIPTION_FONT_PX),
-                                            Description {
-                                                font_px: DESCRIPTION_FONT_PX,
+                                        parent.spawn(key_badge(56.0)).with_child((
+                                            Text::default(),
+                                            TextFont {
+                                                font_size: FontSize::Px(30.0),
                                                 ..default()
                                             },
-                                            OfferDescription(index),
+                                            TextColor(Color::WHITE),
+                                            BonusLabel::Key(action),
+                                            Pickable::IGNORE,
                                         ));
-                                        parent.spawn(offer_text(15.0)).with_child(offer_span(
-                                            BonusSpan {
-                                                index,
-                                                kind: BonusSpanKind::Synergy,
-                                            },
-                                            15.0,
-                                            FontRole::BoldItalic,
-                                        ));
+                                        parent
+                                            .spawn((
+                                                Node {
+                                                    flex_grow: 1.0,
+                                                    min_width: px(0),
+                                                    flex_direction: FlexDirection::Column,
+                                                    row_gap: px(4),
+                                                    ..default()
+                                                },
+                                                Pickable::IGNORE,
+                                                OfferWords,
+                                            ))
+                                            .with_children(|parent| {
+                                                // The name stands out in the display
+                                                // face, and the words under it are
+                                                // read in the regular one (another
+                                                // bonus they name in bold).
+                                                parent
+                                                    .spawn((offer_text(18.0), OfferHeading))
+                                                    .with_children(|parent| {
+                                                        for (kind, font_size, role) in [
+                                                            (
+                                                                BonusSpanKind::Rarity,
+                                                                15.0,
+                                                                FontRole::Regular,
+                                                            ),
+                                                            (
+                                                                BonusSpanKind::Name,
+                                                                28.0,
+                                                                FontRole::Display,
+                                                            ),
+                                                        ] {
+                                                            parent.spawn(offer_span(
+                                                                BonusSpan { index, kind },
+                                                                font_size,
+                                                                role,
+                                                            ));
+                                                        }
+                                                    });
+                                                parent.spawn((
+                                                    Pickable::IGNORE,
+                                                    Description {
+                                                        font_px: DESCRIPTION_FONT_PX,
+                                                        ..default()
+                                                    },
+                                                    OfferDescription(index),
+                                                ));
+                                            });
                                     });
                             });
-                    }
+                        }
+                    });
                     parent
                         .spawn((
                             Node {
@@ -213,9 +290,9 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                 Pickable::IGNORE,
                             ));
                         });
-                    // The build is only named here: its key (or a click on
-                    // one of them) opens the build window over the offers,
-                    // where each is described in full.
+                    // The build is only shown here, its key beside it: the
+                    // key (or a click on one of them) opens the build window
+                    // over the offers, where each is described in full.
                     parent
                         .spawn(Node {
                             flex_direction: FlexDirection::Row,
@@ -236,32 +313,18 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                 Pickable::IGNORE,
                             ));
                             row.spawn((
-                                Text::new("YOUR BONUSES"),
-                                TextFont {
-                                    font_size: FontSize::Px(14.0),
+                                Node {
+                                    flex_grow: 1.0,
+                                    flex_direction: FlexDirection::Row,
+                                    flex_wrap: FlexWrap::Wrap,
+                                    align_items: AlignItems::Center,
+                                    column_gap: px(6),
+                                    row_gap: px(6),
                                     ..default()
                                 },
-                                TextColor(Color::WHITE),
-                            ))
-                            .with_child((
-                                TextSpan::new("   SEE WHAT EACH ONE DOES"),
-                                TextFont {
-                                    font_size: FontSize::Px(14.0),
-                                    ..default()
-                                },
-                                TextColor(MUTED),
+                                OwnedBonuses,
                             ));
                         });
-                    parent.spawn((
-                        Node {
-                            flex_direction: FlexDirection::Row,
-                            flex_wrap: FlexWrap::Wrap,
-                            column_gap: px(6),
-                            row_gap: px(6),
-                            ..default()
-                        },
-                        OwnedBonuses,
-                    ));
                 });
         });
 }
@@ -305,16 +368,6 @@ pub(super) fn list_owned_bonuses(
     };
     commands.entity(list).despawn_children();
     commands.entity(list).with_children(|list| {
-        if session.owned_bonuses.is_empty() {
-            list.spawn((
-                Text::new("None yet."),
-                TextFont {
-                    font_size: FontSize::Px(14.0),
-                    ..default()
-                },
-                TextColor(MUTED),
-            ));
-        }
         for (index, (bonus, rarity)) in session.owned(&data).enumerate() {
             list.spawn((
                 Node {
@@ -384,19 +437,92 @@ pub(super) struct BonusScreenResources<'w> {
     controls: Res<'w, ControlBindings>,
 }
 
+/// What the screen redraws of each box.
+type OfferBox = (
+    &'static BonusChoice,
+    &'static mut Node,
+    &'static mut BorderColor,
+    &'static mut BackgroundColor,
+    &'static mut Outline,
+    &'static mut UiTransform,
+);
+
+/// The column of offers, apart from the boxes and halos in it.
+type ColumnOnly = (With<OfferColumn>, Without<BonusChoice>, Without<OfferHalo>);
+
+/// The words of a box, apart from the box and the column it stands in.
+type WordsOnly = (
+    With<OfferWords>,
+    Without<BonusChoice>,
+    Without<OfferColumn>,
+    Without<OfferHalo>,
+);
+
+/// The descriptions, apart from everything else the screen lays out.
+type DescriptionsOnly = (
+    Without<BonusChoice>,
+    Without<OfferColumn>,
+    Without<OfferWords>,
+    Without<OfferHalo>,
+    Without<LegendarySpark>,
+);
+
+/// What the screen redraws of each halo.
+type Halo = (
+    &'static OfferHalo,
+    &'static mut Node,
+    &'static mut BorderColor,
+    &'static mut BackgroundColor,
+    &'static ComputedNode,
+);
+
+/// What the screen redraws of each spark round a legendary's halo.
+type Spark = (
+    &'static LegendarySpark,
+    &'static ChildOf,
+    &'static mut Node,
+    &'static mut UiTransform,
+    &'static mut BackgroundColor,
+    &'static mut Visibility,
+);
+
+/// The sparks, apart from everything else the screen lays out.
+type SparksOnly = (
+    Without<BonusChoice>,
+    Without<OfferColumn>,
+    Without<OfferWords>,
+    Without<OfferHalo>,
+);
+
+/// The halos, apart from everything else the screen lays out.
+type HalosOnly = (
+    Without<BonusChoice>,
+    Without<OfferColumn>,
+    Without<OfferWords>,
+    Without<LegendarySpark>,
+);
+
+/// The parts of the screen laid out differently for a choice of techniques:
+/// the column of offers, each offer's halo, and each box's words and
+/// heading.
+#[derive(SystemParam)]
+pub(super) struct BonusScreenLayout<'w, 's> {
+    columns: Query<'w, 's, &'static mut Node, ColumnOnly>,
+    halos: Query<'w, 's, Halo, HalosOnly>,
+    sparks: Query<'w, 's, Spark, SparksOnly>,
+    words: Query<'w, 's, &'static mut Node, WordsOnly>,
+    headings: Query<'w, 's, &'static mut TextLayout, With<OfferHeading>>,
+    time: Res<'w, Time<Real>>,
+}
+
 pub(super) fn update_bonus_screen(
     resources: BonusScreenResources,
-    mut roots: Query<&mut Visibility, With<BonusScreenRoot>>,
-    mut boxes: Query<(
-        &BonusChoice,
-        &mut BorderColor,
-        &mut BackgroundColor,
-        &mut Outline,
-        &mut UiTransform,
-    )>,
+    mut layout: BonusScreenLayout,
+    mut roots: Query<&mut Visibility, (With<BonusScreenRoot>, Without<LegendarySpark>)>,
+    mut boxes: Query<OfferBox>,
     mut labels: Query<(&BonusLabel, &mut Text, &mut TextColor)>,
     mut spans: Query<(&BonusSpan, &mut TextSpan, &mut TextColor), Without<BonusLabel>>,
-    mut descriptions: Query<(&OfferDescription, &mut Description)>,
+    mut descriptions: Query<(&OfferDescription, &mut Description, &mut Node), DescriptionsOnly>,
 ) {
     let BonusScreenResources {
         screen,
@@ -418,6 +544,10 @@ pub(super) fn update_bonus_screen(
 
     let rerolling = session.bonus_reroll_animation_remaining_s > 0.0;
     let can_reroll = !rerolling && flow::reroll_available(&session, &data);
+    // A boss's gift is laid out apart: a row of cards in the techniques'
+    // colour, nothing to reroll.
+    let techniques = session.choosing_techniques(&data);
+    let technique_color = Color::from(data.bonuses.paths.technique.color);
     let offer = |index: usize| {
         session
             .offered_bonuses
@@ -425,21 +555,86 @@ pub(super) fn update_bonus_screen(
             .filter(|_| !rerolling)
             .and_then(|offer| Some((data.bonuses.bonus(&offer.id)?, offer.rarity)))
     };
-    // A bonus is painted by the rarity it was drawn at, and by nothing else.
+    // A bonus is painted by the rarity it was drawn at, and by nothing else;
+    // a technique by its path.
     let rarity_color = |index: usize| {
         offer(index).map_or(MUTED, |(_, rarity)| {
-            Color::from(data.bonuses.rarities[rarity].color)
+            if techniques {
+                technique_color
+            } else {
+                Color::from(data.bonuses.rarities[rarity].color)
+            }
         })
     };
+    let legendary = |index: usize| {
+        !techniques && offer(index).is_some_and(|(_, rarity)| rarity == BonusRarity::Legendary)
+    };
+
+    for mut column in &mut layout.columns {
+        column.flex_direction = if techniques {
+            FlexDirection::Row
+        } else {
+            FlexDirection::Column
+        };
+    }
+    for mut words in &mut layout.words {
+        words.align_items = if techniques {
+            AlignItems::Center
+        } else {
+            AlignItems::Stretch
+        };
+    }
+    for mut heading in &mut layout.headings {
+        heading.justify = if techniques {
+            Justify::Center
+        } else {
+            Justify::Left
+        };
+    }
 
     // A choice made flares while the screen holds: how far through the hold.
     let hold_s = data.gameplay.room_flow.bonus_chosen_hold_s;
     let picked = (session.bonus_chosen_hold_remaining_s > 0.0 && hold_s > 0.0)
         .then(|| 1.0 - session.bonus_chosen_hold_remaining_s / hold_s);
     let flare = &data.gameplay.effects.bonus_pick;
-    for (choice, mut border, mut background, mut outline, mut transform) in &mut boxes {
+    let now = layout.time.elapsed_secs();
+    // How far through its breath a legendary's ring is, 0 to 1 and back, and
+    // the quicker shimmer running over its edge and its rarity.
+    let breath = 0.5 - 0.5 * (now * std::f32::consts::TAU / flare.glow_period_s.max(0.1)).cos();
+    let shimmer = 0.5 + 0.5 * (now * std::f32::consts::TAU * 2.6).sin();
+    let technique_background = Color::from(flare.technique_background);
+    for (choice, mut node, mut border, mut background, mut outline, mut transform) in &mut boxes {
         let enabled = matches!(choice, BonusChoice::Offer(_)) || can_reroll;
         let lit = enabled && session.selected_choice == *choice;
+        // Nothing left to offer in that place, or nothing to reroll in a
+        // choice of techniques: the box stands down.
+        node.display = match choice {
+            BonusChoice::Offer(index) if !rerolling && *index >= session.offered_bonuses.len() => {
+                Display::None
+            }
+            BonusChoice::Reroll if techniques => Display::None,
+            _ => Display::Flex,
+        };
+        if let BonusChoice::Offer(_) = choice {
+            node.flex_direction = if techniques {
+                FlexDirection::Column
+            } else {
+                FlexDirection::Row
+            };
+            node.min_height = if techniques {
+                px(flare.technique_card_px)
+            } else {
+                Val::Auto
+            };
+            node.row_gap = px(16);
+            node.padding = if techniques {
+                UiRect::axes(px(20), px(24))
+            } else {
+                UiRect::axes(px(18), px(12))
+            };
+            node.border = UiRect::all(px(if techniques { 3 } else { 2 }));
+            node.border_radius = BorderRadius::all(px(if techniques { 2 } else { 8 }));
+        }
         // A box keeps its rarity's colour either way, and only comes up to
         // full strength, ringed, under the focus.
         let color = match choice {
@@ -453,12 +648,20 @@ pub(super) fn update_bonus_screen(
             color.with_alpha(color.alpha() * DIMMED_EDGE_ALPHA)
         });
         *outline = focus_ring(if lit { color } else { Color::NONE });
-        background.0 = if lit {
-            CARD_HIGHLIGHT_BACKGROUND
-        } else {
-            CARD_BACKGROUND
+        background.0 = match (techniques && matches!(choice, BonusChoice::Offer(_)), lit) {
+            (true, true) => technique_background.mix(&technique_color, 0.12),
+            (true, false) => technique_background,
+            (false, true) => CARD_HIGHLIGHT_BACKGROUND,
+            (false, false) => CARD_BACKGROUND,
         };
         transform.scale = Vec2::ONE;
+        // A legendary is a big deal: its edge shimmers white, it swells a
+        // touch and warms, while its halo breathes round it.
+        if matches!(choice, BonusChoice::Offer(index) if legendary(*index)) {
+            *border = BorderColor::all(color.mix(&Color::WHITE, 0.45 * shimmer));
+            background.0 = background.0.mix(&color, 0.06 + 0.08 * breath);
+            transform.scale = Vec2::splat(1.0 + 0.012 * breath);
+        }
         let Some(progress) = picked else {
             continue;
         };
@@ -482,6 +685,73 @@ pub(super) fn update_bonus_screen(
             *outline = focus_ring(Color::NONE);
             background.0 = CARD_BACKGROUND;
         }
+    }
+    for (halo, mut node, mut border, mut background, _) in &mut layout.halos {
+        // A boss's techniques share the row out between them, halo and all;
+        // a halo with nothing to offer stands down with its box.
+        node.flex_basis = if techniques { px(0) } else { Val::Auto };
+        node.flex_grow = if techniques { 1.0 } else { 0.0 };
+        node.display = if !rerolling && halo.0 >= session.offered_bonuses.len() {
+            Display::None
+        } else {
+            Display::Flex
+        };
+        let color = rarity_color(halo.0);
+        let lit = session.selected_choice == BonusChoice::Offer(halo.0);
+        let (edge, fill) = match picked {
+            None if legendary(halo.0) => (
+                color.with_alpha(0.25 + 0.65 * breath),
+                color.with_alpha(0.06 + 0.16 * breath),
+            ),
+            // A technique, the boss's gift, stands haloed in gold either
+            // way, brighter under the focus.
+            None if techniques => (
+                color.with_alpha(if lit { 0.8 } else { 0.3 }),
+                color.with_alpha(if lit { 0.1 } else { 0.04 }),
+            ),
+            _ => (Color::NONE, Color::NONE),
+        };
+        border.set_all(edge);
+        background.0 = fill;
+    }
+    // The sparks run round a legendary's halo, evenly spaced, turning and
+    // twinkling as they go.
+    let lap = (now / flare.spark_lap_s.max(0.1)).fract();
+    for (spark, child_of, mut node, mut transform, mut background, mut visibility) in
+        &mut layout.sparks
+    {
+        let Ok((halo, _, _, _, computed)) = layout.halos.get(child_of.parent()) else {
+            continue;
+        };
+        let shown = legendary(halo.0) && picked.is_none();
+        visibility.set_if_neq(if shown {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+        if !shown {
+            continue;
+        }
+        let size = computed.size * computed.inverse_scale_factor;
+        let perimeter = 2.0 * (size.x + size.y);
+        let along = (lap + spark.0 as f32 / LEGENDARY_SPARKS as f32).fract() * perimeter;
+        // Clockwise from the top left corner, along the halo's edge.
+        let at = if along < size.x {
+            Vec2::new(along, 0.0)
+        } else if along < size.x + size.y {
+            Vec2::new(size.x, along - size.x)
+        } else if along < 2.0 * size.x + size.y {
+            Vec2::new(2.0 * size.x + size.y - along, size.y)
+        } else {
+            Vec2::new(0.0, perimeter - along)
+        };
+        node.left = px(at.x - SPARK_PX / 2.0);
+        node.top = px(at.y - SPARK_PX / 2.0);
+        transform.rotation = Rot2::radians(now * 5.0 + spark.0 as f32);
+        let twinkle = 0.6 + 0.4 * (now * 9.0 + spark.0 as f32 * 1.7).sin();
+        background.0 = rarity_color(halo.0)
+            .mix(&Color::WHITE, 0.5 * twinkle)
+            .with_alpha(twinkle);
     }
     for (label, mut text, mut color) in &mut labels {
         let (content, label_color) = match label {
@@ -510,27 +780,33 @@ pub(super) fn update_bonus_screen(
         let (content, span_color) = match (offer(span.index), span.kind) {
             (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), MUTED),
             (None, _) => (String::new(), Color::WHITE),
+            // A technique is no bonus drawn at a rarity: only its name.
+            (Some(_), BonusSpanKind::Rarity) if techniques => (String::new(), Color::WHITE),
+            // A legendary's rarity shimmers with its edge.
             (Some((_, rarity)), BonusSpanKind::Rarity) => (
                 format!("{}\n", rarity.to_string().to_uppercase()),
-                rarity_color(span.index),
+                if legendary(span.index) {
+                    rarity_color(span.index).mix(&Color::WHITE, 0.6 * shimmer)
+                } else {
+                    rarity_color(span.index)
+                },
             ),
+            (Some((bonus, _)), BonusSpanKind::Name) if techniques => {
+                (bonus.name.to_uppercase(), technique_color)
+            }
             (Some((bonus, _)), BonusSpanKind::Name) => (bonus.name.clone(), Color::WHITE),
-            // What the bonus works with in the build already owned, so the
-            // right pick stands out from the other two.
-            (Some((bonus, _)), BonusSpanKind::Synergy) => (
-                session
-                    .synergy(&data, bonus)
-                    .map(|synergy| format!("+ {synergy}"))
-                    .unwrap_or_default(),
-                Color::from(data.bonuses.synergy.color),
-            ),
         };
         text.0 = content;
         color.0 = span_color;
     }
-    for (place, mut description) in &mut descriptions {
+    for (place, mut description, mut node) in &mut descriptions {
+        node.justify_content = if techniques {
+            JustifyContent::Center
+        } else {
+            JustifyContent::Start
+        };
         let (text, except) = offer(place.0).map_or_else(Default::default, |(bonus, rarity)| {
-            (bonus.describe(rarity), bonus.id.clone())
+            (bonus.describe(rarity), Some(bonus.id.clone()))
         });
         description.set_if_neq(Description {
             text,

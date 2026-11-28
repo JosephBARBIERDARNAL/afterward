@@ -57,6 +57,8 @@ exit: { x_h: 45, y_h: 1 }
         })
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
@@ -185,6 +187,8 @@ exit: { x_h: 45, y_h: 1 }
         })
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
@@ -308,6 +312,8 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x7075_6e63_6821_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()

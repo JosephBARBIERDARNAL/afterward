@@ -110,6 +110,18 @@ player:
     # opening out of a flash for one that kills. Their sheets and frame rates
     # are in `src/game/assets/effect_sheets.rs`.
     hit_effect: { spark_size_h: 0.9, burst_size_h: 1.1, kill_size_h: 1.3 }
+    # Any of the player's own blows (not a power's) lands as a critical hit
+    # `chance` of the time (Precision adds to it), dealing `damage_multiplier`
+    # times its damage (Brutality more). It is felt harder: the game holds
+    # still `freeze_s`, the camera is thrown `shake_h`, and a flare
+    # (`vfx_charge_flare`) `flare_size_h` tall bursts where it landed. Its
+    # number is `effects.tells.critical_*`.
+    critical:
+      chance: 0.02
+      damage_multiplier: 2
+      freeze_s: 0.09
+      shake_h: 0.11
+      flare_size_h: 1.5
   # Dash: a short burst the way the player steers (or faces), on the ground
   # or in mid-air, where it holds them level for its length. It plays the
   # roll clip, fitted to `duration_s`. Nothing can hurt them between
@@ -243,19 +255,21 @@ statuses:
     reach_h: 3.5
     flinch_s: 0.12
   # The fire Blazing Dash leaves on the floor: a patch every `spacing_h`
-  # along the dash, each `size_h` across.
+  # along the dash, each `size_h` across. Kept small: a dash is used often.
   fire_trail:
-    spacing_h: 0.9
-    size_h: { width: 1.1, height: 0.7 }
-  # A cloud of poison (Toxic Dash, Plague Cloud): every enemy within
-  # `radius_h` of its middle takes a stack every `stack_every_s`.
+    spacing_h: 0.7
+    size_h: { width: 0.7, height: 0.45 }
+  # A cloud of poison (Plague Cloud, and Toxic Dash's smaller one): every
+  # enemy within `radius_h` (`dash_radius_h`) of its middle takes a stack
+  # every `stack_every_s`.
   cloud:
     radius_h: 1.6
+    dash_radius_h: 1
     stack_every_s: 1
   # The tint a status lays over a body, strongest at its deepest.
   colors:
     burn: "#FF9A5C"
-    poison: "#8BE05A"
+    poison: "#B97CFF"
     chill: "#8FE3FF"
     frozen: "#D8F6FF"
 
@@ -437,13 +451,6 @@ effects:
     brightness: 1.7
   # How a bonus shows that it is at work (`src/game/tells/`).
   tells:
-    # The bonus's name flashed in the room as it fires, in the colour of the
-    # rarity it was taken at: its size in px, how long it lasts, how fast it rises in H a
-    # second, and how often one bonus may be called out at most.
-    callout_px: 15
-    callout_s: 0.9
-    callout_rise_h_s: 1.4
-    callout_repeat_s: 1.2
     # The fading copies a body leaves behind while a bonus speeds or throws
     # it: how long each lasts, how often one is left, how opaque it starts.
     afterimage_s: 0.24
@@ -458,6 +465,12 @@ effects:
     boosted_color: "#FFC94A"
     healed_color: "#6BE38A"
     soaked_color: "#7FB6FF"
+    # A critical hit's number: written `critical_px` tall in
+    # `critical_color`, slammed down from `critical_slam` times its size,
+    # with a mark after it.
+    critical_color: "#FF3B30"
+    critical_px: 30
+    critical_slam: 2.2
     # How far, in H, a damage or healing number may stand to either side of
     # the spot it is for, at random, so numbers landing together do not pile
     # up in one column.
@@ -483,6 +496,17 @@ effects:
   bonus_pick:
     ring_px: 22
     pulse_scale: 1.05
+    # A legendary on offer is a big deal: a halo of its colour breathes round
+    # its box, a breath every `glow_period_s`, sparks run round the halo, a
+    # lap every `spark_lap_s`, and the box swells a touch while its edge and
+    # its rarity shimmer white.
+    glow_period_s: 1.1
+    spark_lap_s: 2.8
+    # A boss's choice of techniques is laid out in a row of cards drawn in
+    # the technique path's colour over `technique_background`, each at least
+    # `technique_card_px` tall and haloed in gold.
+    technique_background: "#1C1408"
+    technique_card_px: 260
   # What touching a button shows: hovering it or reaching it with an arrow
   # snaps four corner brackets onto it from `snap_px` outside its corners to
   # `gap_px` outside them over `snap_s`, and they fade out over the last
@@ -551,6 +575,23 @@ moments:
     mote_color: "#E6EEFF"
     black_s: 0.7
     lift_s: 0.6
+  # Slow time (Deadeye, Adrenaline, Slipstream): for the bonus's time,
+  # everything but the player runs at `pace` of its speed — the enemies,
+  # their shots, the traps — easing in over `ease_in_s` and back over
+  # `ease_out_s`. The camera closes in, `zoom` times nearer; the screen is
+  # washed in `wash_color` up to `wash_alpha`; the music drags to
+  # `music_speed` and echoes (`echo`, 0 to 1), and `sound` is heard as it
+  # starts. Once it is over, it cannot start again for `cooldown_s`.
+  slow_time:
+    pace: 0.3
+    ease_in_s: 0.12
+    ease_out_s: 0.35
+    zoom: 1.15
+    wash_color: "#5C7CFF"
+    wash_alpha: 0.12
+    music_speed: 0.82
+    echo: 0.75
+    cooldown_s: 2.5
   # How an enemy comes into a room (as the room opens, or with a later wave,
   # over `room_flow.room_intro.enemy_appear_s` or `room_flow.waves.arrive_s`),
   # by chapter: every chapter's enemies arrive in a way of their own, which a
@@ -694,6 +735,8 @@ audio:
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
     # The fallen body fading away (`moments.death.vanish_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
+    # Time slowing down around the player (`moments.slow_time`).
+    slow_time: { asset: audio/sfx/death-whoosh.wav, gain: 0.3 }
     # The combo's hits as they land on an enemy, in the combo's own order:
     # its first hit plays the first, and so on. Any other blow (the
     # uppercut, a technique's) plays the last.

@@ -52,6 +52,7 @@ mod session;
 mod settings;
 mod shaders;
 mod skyline;
+mod slow_time;
 mod sprites;
 mod tells;
 mod touch;
@@ -86,6 +87,7 @@ use room_pan::RoomPan;
 use session::{BonusPick, Difficulty, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{Bolt, CityLightsMaterial, Flame, Glowing, ShaderAssets};
+use slow_time::{SlowDown, SlowTime};
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
 use tells::{BonusTell, TellAt, TellEffect};
 use world::{EntryDoor, ExitDoor, RoomEntity};
@@ -174,6 +176,8 @@ impl Plugin for GamePlugin {
         })
         .init_resource::<RoomPan>()
         .init_resource::<CameraFocus>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .init_resource::<Prologue>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
@@ -203,6 +207,7 @@ impl Plugin for GamePlugin {
                 interface::spawn_interface,
                 interact::spawn_interact_prompt,
                 tells::spawn_the_tray,
+                slow_time::spawn_slow_time_tint,
                 bonus_screen::spawn_bonus_screen,
                 glossary::spawn_glossary,
                 build_window::spawn_build_window,
@@ -226,13 +231,17 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             OnEnter(GameScreen::RoomClear),
-            combat::clear_room_combat_effects,
+            (
+                combat::clear_room_combat_effects,
+                slow_time::end_the_slowing,
+            ),
         )
         .add_systems(
             OnEnter(GameScreen::RoomIntro),
             (
                 world::spawn_room,
                 room_intro::start_room_intro,
+                slow_time::end_the_slowing,
                 audio::start_chapter_music,
                 audio::start_run_ambience,
             ),
@@ -311,6 +320,7 @@ impl Plugin for GamePlugin {
                 audio::stop_run_audio,
                 audio::start_intro_music,
                 camera::let_go_of_the_camera,
+                slow_time::end_the_slowing,
                 death::lift_the_black,
             ),
         )
@@ -426,6 +436,16 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
+            (
+                slow_time::slow_down_time
+                    .after(combat::player_melee)
+                    .before(combat::update_enemy_ai)
+                    .run_if(in_state(GameScreen::Playing)),
+                slow_time::tint_the_slowing,
+            ),
+        )
+        .add_systems(
+            Update,
             flow::update_room_clear.run_if(in_state(GameScreen::RoomClear)),
         )
         .add_systems(
@@ -479,7 +499,6 @@ impl Plugin for GamePlugin {
             Update,
             (
                 tells::show_bonus_tells,
-                tells::update_callouts,
                 tells::leave_afterimages,
                 tells::update_fading,
                 tells::update_overheads,

@@ -1,5 +1,5 @@
 use super::*;
-use crate::data::AudioConfig;
+use crate::data::{AudioConfig, SlowTimeConfig};
 
 /// How loud each managed layer should be, as a fraction of its volume setting,
 /// plus how muffled the music is. Every field moves towards its target over a
@@ -14,17 +14,27 @@ pub(crate) struct AudioMix {
     /// How fast the music plays: 1 is its recorded speed, and below that it
     /// drags, dropping in pitch as well as in tempo.
     music_speed: f32,
+    /// How much the music echoes: 0 not at all, 1 as much as it can.
+    echo: f32,
 }
 
 impl AudioMix {
     /// `room_cleared`: the room being played has been cleared, and the music
     /// stays lowered from then until the player walks out of its door.
+    /// `slowed`: how deep time is slowed, 0 to 1, with how it sounds then.
     fn target(
         screen: GameScreen,
         settings_return: SettingsReturn,
         room_cleared: bool,
         audio: &AudioConfig,
+        (slowed, slow_time): (f32, &SlowTimeConfig),
     ) -> Self {
+        // Slow time is only heard while it is played.
+        let slowed = if screen == GameScreen::Playing {
+            slowed
+        } else {
+            0.0
+        };
         // The settings and controls screens sound like a pause only when they
         // stand over one: opened from the main menu, they leave its music be.
         let over_a_paused_run = matches!(
@@ -61,8 +71,10 @@ impl AudioMix {
                 GameScreen::RoomClear | GameScreen::Bonus | GameScreen::BossIntro => {
                     audio.room_clear_music_speed
                 }
-                _ => 1.0,
+                // Time dragging drags the music with it.
+                _ => 1.0 - (1.0 - slow_time.music_speed) * slowed,
             },
+            echo: slow_time.echo * slowed,
         }
     }
 
@@ -76,6 +88,7 @@ impl AudioMix {
             ),
             muffle: move_towards(self.muffle, target.muffle, max_delta),
             music_speed: move_towards(self.music_speed, target.music_speed, max_delta),
+            echo: move_towards(self.echo, target.echo, max_delta),
         }
     }
 
@@ -85,6 +98,7 @@ impl AudioMix {
             (self.gameplay_effects, other.gameplay_effects),
             (self.muffle, other.muffle),
             (self.music_speed, other.music_speed),
+            (self.echo, other.echo),
         ]
         .into_iter()
         .any(|(mine, theirs)| (mine - theirs).abs() > 0.0001)
@@ -110,6 +124,7 @@ pub(crate) struct MixInputs<'w> {
     settings: Res<'w, PlayerSettings>,
     settings_return: Res<'w, SettingsReturn>,
     session: Res<'w, RunSession>,
+    slow: Res<'w, SlowTime>,
     music_streams: Res<'w, Assets<MusicStream>>,
 }
 
@@ -179,11 +194,13 @@ pub fn update_audio_volume(
     mut active_audio: Query<MixedAudio>,
 ) {
     let settings = &inputs.settings;
+    let slow_time = &inputs.data.gameplay.moments.slow_time;
     let target = AudioMix::target(
         *inputs.screen.get(),
         *inputs.settings_return,
         inputs.session.room_cleared,
         &inputs.data.gameplay.audio,
+        (inputs.slow.depth(slow_time), slow_time),
     );
     let previous_mix = *audio_mix;
     let next_mix = previous_mix
@@ -209,6 +226,7 @@ pub fn update_audio_volume(
     }
     for (_, stream) in inputs.music_streams.iter() {
         stream.set_muffle(next_mix.muffle);
+        stream.set_echo(next_mix.echo);
     }
     for (_, audio, fade, sink) in &mut active_audio {
         let level = fade.map_or(1.0, |fade| fade.level);
@@ -311,6 +329,7 @@ mod tests {
                 bonus_reroll: sound(),
                 bonus_taken: sound(),
                 death_vanish: sound(),
+                slow_time: sound(),
                 damage_neutral: sound(),
                 damage_metal: sound(),
                 damage_metal_armor: sound(),
@@ -322,20 +341,73 @@ mod tests {
         }
     }
 
+    /// How slow time sounds: the shipped tuning, so a test fails if the two
+    /// drift apart.
+    fn slowing() -> SlowTimeConfig {
+        SlowTimeConfig {
+            pace: 0.3,
+            ease_in_s: 0.12,
+            ease_out_s: 0.35,
+            zoom: 1.15,
+            wash_color: "#5C7CFF".parse().expect("a colour"),
+            wash_alpha: 0.12,
+            music_speed: 0.82,
+            echo: 0.75,
+            cooldown_s: 2.5,
+        }
+    }
+
+    #[test]
+    fn slow_time_drags_the_music_and_makes_it_echo_while_it_is_played() {
+        let audio = tuning();
+        let over_a_run = SettingsReturn(GameScreen::Paused);
+        let slowing = slowing();
+        let playing = AudioMix::target(
+            GameScreen::Playing,
+            over_a_run,
+            false,
+            &audio,
+            (0.0, &slowing),
+        );
+        let slowed = AudioMix::target(
+            GameScreen::Playing,
+            over_a_run,
+            false,
+            &audio,
+            (1.0, &slowing),
+        );
+        assert!(slowed.music_speed < playing.music_speed, "the music drags");
+        assert!(slowed.echo > playing.echo, "and echoes");
+        let paused = AudioMix::target(
+            GameScreen::Paused,
+            over_a_run,
+            false,
+            &audio,
+            (1.0, &slowing),
+        );
+        assert_eq!(paused.echo, 0.0, "a pause is not slow time");
+    }
+
     /// The settings and controls screens stand over a paused run, so they
     /// sound like one: the music stays as lowered and as muffled as it was.
     #[test]
     fn pausing_muffles_and_lowers_the_music_without_stopping_it() {
         let audio = tuning();
         let over_a_run = SettingsReturn(GameScreen::Paused);
-        let playing = AudioMix::target(GameScreen::Playing, over_a_run, false, &audio);
+        let playing = AudioMix::target(
+            GameScreen::Playing,
+            over_a_run,
+            false,
+            &audio,
+            (0.0, &slowing()),
+        );
 
         for screen in [
             GameScreen::Paused,
             GameScreen::Settings,
             GameScreen::Controls,
         ] {
-            let paused = AudioMix::target(screen, over_a_run, false, &audio);
+            let paused = AudioMix::target(screen, over_a_run, false, &audio, (0.0, &slowing()));
 
             assert!(paused.music < playing.music, "{screen:?} lowers the music");
             assert!(paused.music > 0.0, "{screen:?} keeps the music playing");
@@ -356,10 +428,17 @@ mod tests {
     fn settings_opened_from_the_main_menu_leave_the_music_alone() {
         let audio = tuning();
         let from_the_menu = SettingsReturn(GameScreen::MainMenu);
-        let menu = AudioMix::target(GameScreen::MainMenu, from_the_menu, false, &audio);
+        let menu = AudioMix::target(
+            GameScreen::MainMenu,
+            from_the_menu,
+            false,
+            &audio,
+            (0.0, &slowing()),
+        );
 
         for screen in [GameScreen::Settings, GameScreen::Controls] {
-            let settings = AudioMix::target(screen, from_the_menu, false, &audio);
+            let settings =
+                AudioMix::target(screen, from_the_menu, false, &audio, (0.0, &slowing()));
 
             assert_eq!(settings.music, menu.music, "{screen:?} keeps it as loud");
             assert_eq!(settings.muffle, menu.muffle, "{screen:?} keeps it clear");
@@ -372,14 +451,20 @@ mod tests {
     fn crossing_between_rooms_muffles_what_is_playing() {
         let audio = tuning();
         let over_a_run = SettingsReturn(GameScreen::Paused);
-        let playing = AudioMix::target(GameScreen::Playing, over_a_run, false, &audio);
+        let playing = AudioMix::target(
+            GameScreen::Playing,
+            over_a_run,
+            false,
+            &audio,
+            (0.0, &slowing()),
+        );
 
         for screen in [
             GameScreen::Transitioning,
             GameScreen::RoomLoading,
             GameScreen::Panning,
         ] {
-            let crossing = AudioMix::target(screen, over_a_run, false, &audio);
+            let crossing = AudioMix::target(screen, over_a_run, false, &audio, (0.0, &slowing()));
 
             assert!(
                 crossing.muffle > playing.muffle,
@@ -387,7 +472,14 @@ mod tests {
             );
             assert!(
                 crossing.muffle
-                    < AudioMix::target(GameScreen::Paused, over_a_run, false, &audio).muffle,
+                    < AudioMix::target(
+                        GameScreen::Paused,
+                        over_a_run,
+                        false,
+                        &audio,
+                        (0.0, &slowing())
+                    )
+                    .muffle,
                 "{screen:?} less than a pause does"
             );
             assert_eq!(crossing.music, playing.music, "{screen:?} keeps it as loud");
@@ -398,14 +490,20 @@ mod tests {
     fn clearing_a_room_lowers_the_music_and_drags_it_down() {
         let audio = tuning();
         let over_a_run = SettingsReturn(GameScreen::Paused);
-        let playing = AudioMix::target(GameScreen::Playing, over_a_run, false, &audio);
+        let playing = AudioMix::target(
+            GameScreen::Playing,
+            over_a_run,
+            false,
+            &audio,
+            (0.0, &slowing()),
+        );
 
         for screen in [
             GameScreen::RoomClear,
             GameScreen::Bonus,
             GameScreen::BossIntro,
         ] {
-            let cleared = AudioMix::target(screen, over_a_run, false, &audio);
+            let cleared = AudioMix::target(screen, over_a_run, false, &audio, (0.0, &slowing()));
 
             assert!(cleared.music < playing.music, "{screen:?} lowers the music");
             assert!(cleared.music > 0.0, "{screen:?} keeps the music playing");
@@ -429,8 +527,20 @@ mod tests {
     fn a_cleared_room_keeps_the_music_lowered_until_its_door_is_used() {
         let audio = tuning();
         let over_a_run = SettingsReturn(GameScreen::Paused);
-        let fighting = AudioMix::target(GameScreen::Playing, over_a_run, false, &audio);
-        let cleared = AudioMix::target(GameScreen::Playing, over_a_run, true, &audio);
+        let fighting = AudioMix::target(
+            GameScreen::Playing,
+            over_a_run,
+            false,
+            &audio,
+            (0.0, &slowing()),
+        );
+        let cleared = AudioMix::target(
+            GameScreen::Playing,
+            over_a_run,
+            true,
+            &audio,
+            (0.0, &slowing()),
+        );
         assert!(
             cleared.music < fighting.music,
             "the walk to the door is quieter"

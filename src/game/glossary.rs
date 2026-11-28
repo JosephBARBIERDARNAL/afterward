@@ -5,10 +5,7 @@
 //! they say.
 
 use super::*;
-use crate::{
-    data::Explanation,
-    game::{bonus_text::Description, ui_style::DESCRIPTION_COLOR},
-};
+use crate::{data::Explanation, game::bonus_text::Description};
 use bevy::text::FontSize;
 
 /// How many boxes can stand at once; a description leaning on more words
@@ -130,29 +127,18 @@ pub(super) fn update_glossary(
                         FontRole::Display,
                         Pickable::IGNORE,
                     ));
-                    let mut words = card.spawn((
-                        TextFont {
-                            font_size: FontSize::Px(14.0),
-                            ..default()
-                        },
-                        TextLayout::justify(Justify::Left),
-                        Pickable::IGNORE,
-                    ));
                     // A bonus's description names other bonuses in bold; a
                     // term's definition is plain words, whatever it shares
-                    // with a bonus's name.
-                    match except {
-                        Some(except) => words.insert(Description {
+                    // with a bonus's name. Both show the keys of the moves
+                    // they name.
+                    card.spawn((
+                        Description {
                             text: definition,
                             except,
                             font_px: 14.0,
-                        }),
-                        None => words.insert((
-                            Text::new(definition),
-                            TextColor(DESCRIPTION_COLOR),
-                            FontRole::Regular,
-                        )),
-                    };
+                        },
+                        Pickable::IGNORE,
+                    ));
                 });
         }
     });

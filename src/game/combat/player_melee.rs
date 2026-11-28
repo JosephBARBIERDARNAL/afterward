@@ -91,11 +91,10 @@ pub(in crate::game) fn player_melee(
         let flinch_s = 0.32_f32.max(session.bonus_effect(&data, "seismic_slam", "stun_s"));
         let inflicts = Infliction::of_trigger(&session, &data, BonusTrigger::Technique);
         if seismic {
-            commands.write_message(
-                BonusTell::new("seismic_slam", TellAt::Player)
-                    .quiet()
-                    .with(TellEffect::new("ice_wave", 0.7).on_the_floor()),
-            );
+            commands.write_message(BonusTell {
+                at: TellAt::Player,
+                effect: TellEffect::new("ice_wave", 0.7).on_the_floor(),
+            });
         }
         land_the_blow(
             LandingResources {
@@ -115,7 +114,6 @@ pub(in crate::game) fn player_melee(
                 flinch_s,
                 target: None,
                 inflicts,
-                bonus: None,
                 boost: 1.0,
             },
             &mut enemies,
@@ -197,7 +195,6 @@ pub(in crate::game) fn player_melee(
                 flinch_s,
                 target: None,
                 inflicts,
-                bonus: None,
                 boost: 1.0,
             },
             &mut enemies,

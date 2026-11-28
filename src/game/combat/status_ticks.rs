@@ -201,7 +201,7 @@ pub(in crate::game) fn run_the_statuses(
             &mut player,
             (entity, body),
             damage,
-            (BlowSource::Tick(kind), Infliction::default(), None),
+            (BlowSource::Tick(kind), Infliction::default()),
             &mut enemies,
         );
     }
@@ -215,7 +215,6 @@ pub(in crate::game) fn run_the_statuses(
                 near: player_transform.translation.truncate(),
                 reach_h: session.bonus_effect(&data, "storm", "storm_reach_h"),
                 damage: session.bonus_effect(&data, "storm", "bolt_damage"),
-                bonus: Some("storm".to_owned()),
             });
         }
     }

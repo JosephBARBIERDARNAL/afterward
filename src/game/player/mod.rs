@@ -381,11 +381,10 @@ pub(super) fn update_player(
                 // it pushed off rather than where the player has risen to by
                 // the time it is shown.
                 if player.jumps_used >= tuning.jumps_per_takeoff {
-                    tells.write(
-                        BonusTell::new("double_jump", TellAt::Spot(transform.translation))
-                            .quiet()
-                            .with(TellEffect::new("air_burst", 0.7).at_the_feet()),
-                    );
+                    tells.write(BonusTell {
+                        at: TellAt::Spot(transform.translation),
+                        effect: TellEffect::new("air_burst", 0.7).at_the_feet(),
+                    });
                 }
                 player.jump_buffer_s = 0.0;
                 player.velocity.y = tuning.jump_impulse_h_s * jump_factor * H_WORLD_UNITS;

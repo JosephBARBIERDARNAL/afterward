@@ -60,6 +60,7 @@ mod tests {
             .spawn(DamageNumber {
                 timer: Timer::from_seconds(0.65, TimerMode::Once),
                 color: Color::WHITE,
+                slam: 1.0,
             })
             .id();
         let corpse = app

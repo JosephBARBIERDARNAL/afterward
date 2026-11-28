@@ -51,6 +51,8 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
         .init_resource::<SoundQueue>()
         .init_resource::<CameraFocus>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()

@@ -171,7 +171,7 @@ pub(super) fn spawn_build_window(mut commands: Commands) {
                             heading.spawn(span(DetailSpan::Name, 26.0, FontRole::Display));
                         });
                         detail.spawn((
-                            text(DESCRIPTION_FONT_PX),
+                            Pickable::IGNORE,
                             Description {
                                 font_px: DESCRIPTION_FONT_PX,
                                 ..default()
@@ -570,7 +570,7 @@ pub(super) fn update_build_window(
         color.0 = tint;
     }
     let (text, except) = focused.map_or_else(Default::default, |(bonus, rarity)| {
-        (bonus.describe(rarity), bonus.id.clone())
+        (bonus.describe(rarity), Some(bonus.id.clone()))
     });
     for mut description in &mut descriptions {
         description.set_if_neq(Description {

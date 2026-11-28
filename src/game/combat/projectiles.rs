@@ -14,6 +14,7 @@ pub(in crate::game) struct ProjectileResources<'w> {
     session: ResMut<'w, RunSession>,
     sheets: Res<'w, SpriteSheets>,
     sounds: ResMut<'w, SoundQueue>,
+    slow: Res<'w, SlowTime>,
 }
 
 pub(in crate::game) fn update_projectiles(
@@ -29,8 +30,9 @@ pub(in crate::game) fn update_projectiles(
         mut session,
         sheets,
         mut sounds,
+        slow,
     } = resources;
-    let dt = time.delta_secs().min(0.05);
+    let dt = time.delta_secs().min(0.05) * slow.pace(&data.gameplay.moments.slow_time);
     let Ok((player_transform, mut player)) = player_query.single_mut() else {
         return;
     };

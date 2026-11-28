@@ -57,6 +57,8 @@ fn a_gentle_slope_is_walked_and_a_steep_one_is_a_wall() {
         })
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()
@@ -243,6 +245,8 @@ exit: { x_h: 45, y_h: 1 }
         })
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {

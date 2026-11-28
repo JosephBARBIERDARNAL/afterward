@@ -47,6 +47,8 @@ fn a_player_who_falls_below_the_room_dies_at_once() {
         })
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()
@@ -141,6 +143,8 @@ exit: { x_h: 45, y_h: 1 }
         })
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
@@ -227,6 +231,8 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(PhaseTimer(Timer::from_seconds(0.0, TimerMode::Once)))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {

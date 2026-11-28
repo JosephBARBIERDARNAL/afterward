@@ -18,9 +18,10 @@ pub(super) fn run_cycles(
     time: Res<Time>,
     data: Res<GameData>,
     session: Res<RunSession>,
+    slow: Res<SlowTime>,
     mut devices: Query<(&mut Device, &mut combat::Hurts)>,
 ) {
-    let dt = time.delta_secs().min(0.05);
+    let dt = time.delta_secs().min(0.05) * slow.pace(&data.gameplay.moments.slow_time);
     let powered_down = session.fight_won(&data);
     for (mut device, mut hurts) in &mut devices {
         if powered_down {
@@ -77,6 +78,7 @@ pub(super) fn run_turrets(
     data: Res<GameData>,
     asset_server: Res<AssetServer>,
     session: Res<RunSession>,
+    slow: Res<SlowTime>,
     mut turrets: Query<(&mut Device, &mut TurretState, &Transform)>,
 ) {
     // A won room's turrets are powered down, at rest.
@@ -88,7 +90,7 @@ pub(super) fn run_turrets(
         }
         return;
     }
-    let dt = time.delta_secs().min(0.05);
+    let dt = time.delta_secs().min(0.05) * slow.pace(&data.gameplay.moments.slow_time);
     for (mut device, mut state, transform) in &mut turrets {
         let DeviceKind::Turret(turret) = device.config.kind.clone() else {
             continue;

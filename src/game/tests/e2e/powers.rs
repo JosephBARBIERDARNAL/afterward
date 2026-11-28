@@ -190,3 +190,79 @@ fn an_uppercut_wounds_the_enemy_and_leaves_it_on_the_floor() {
     assert!(wounded, "the uppercut lands");
     assert!(!thrown, "and throws no one off the floor");
 }
+
+#[test]
+fn a_critical_hit_deals_twice_its_damage_and_deadeye_slows_time() {
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        *data.rooms.get_mut(&1).expect("room 1 should exist") =
+            yaml_serde::from_str(HALL).expect("the hall should parse");
+        // Every hit lands as a critical one.
+        data.gameplay.player.melee.critical.chance = 1.0;
+    }
+    game.start_run();
+    {
+        let mut session = game.app.world_mut().resource_mut::<RunSession>();
+        session.owned_bonuses = vec![BonusPick::new("deadeye", BonusRarity::Legendary)];
+        session.playtest.infinite_health = true;
+    }
+    let health_of_the_nearest = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<(&EnemyBody, &Transform)>()
+            .iter(world)
+            .min_by(|a, b| a.1.translation.x.total_cmp(&b.1.translation.x))
+            .map(|(enemy, _)| enemy.health)
+            .expect("an enemy stands ahead")
+    };
+    let before = health_of_the_nearest(&mut game);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.3);
+    let data = game.data();
+    let first = &data.gameplay.player.melee.steps[0];
+    let expected = first.damage * data.gameplay.player.melee.critical.damage_multiplier;
+    let dealt = before - health_of_the_nearest(&mut game);
+    assert!(
+        (dealt - expected).abs() < 0.01,
+        "a critical hit deals {expected}, dealt {dealt}"
+    );
+    let world = game.app.world_mut();
+    let critical = world
+        .query::<&Text2d>()
+        .iter(world)
+        .any(|text| text.0.ends_with('!'));
+    assert!(critical, "its number is marked as critical");
+    let slow = game.app.world().resource::<SlowTime>();
+    let pace = slow.pace(&game.data().gameplay.moments.slow_time);
+    assert!(pace < 1.0, "Deadeye slowed time: {pace}");
+}
+
+#[test]
+fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    {
+        let mut session = game.app.world_mut().resource_mut::<RunSession>();
+        session.owned_bonuses = vec![BonusPick::new("adrenaline", BonusRarity::Legendary)];
+        session.playtest.infinite_health = true;
+    }
+    let slow = |game: &mut HeadlessGame| {
+        game.app
+            .world()
+            .resource::<SlowTime>()
+            .pace(&game.data().gameplay.moments.slow_time)
+    };
+    assert_eq!(slow(&mut game), 1.0, "nothing slows time before a wound");
+    game.hit_player(5.0);
+    game.run_seconds(0.4);
+    let pace = slow(&mut game);
+    assert!(
+        (pace - game.data().gameplay.moments.slow_time.pace).abs() < 0.01,
+        "a wound slows the world to its slowest: {pace}"
+    );
+    let zoom = game.app.world().resource::<CameraFocus>().zoom;
+    assert!(zoom > 1.0, "and closes the camera in: {zoom}");
+    game.run_seconds(4.0);
+    assert_eq!(slow(&mut game), 1.0, "then time runs on again");
+}

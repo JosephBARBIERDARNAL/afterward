@@ -31,10 +31,14 @@ pub(crate) struct HitEffect {
     pub(crate) timer: Timer,
 }
 
+/// A number rising off a body and fading.
 #[derive(Component)]
 pub(crate) struct DamageNumber {
     pub(crate) timer: Timer,
     pub(crate) color: Color,
+    /// How many times its size it lands from, slammed down in its first
+    /// moment: 1 for a number that just appears.
+    pub(crate) slam: f32,
 }
 
 #[derive(Component)]

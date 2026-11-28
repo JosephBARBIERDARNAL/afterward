@@ -106,6 +106,10 @@ fn apply_player_damage(
     if player.dash_s.is_some_and(|elapsed_s| {
         (tuning.dash.invulnerable_from_s..=tuning.dash.invulnerable_to_s).contains(&elapsed_s)
     }) {
+        // Slipstream: dashing through a hit slows time.
+        if session.has_bonus("slipstream") {
+            commands.write_message(SlowDown(session.bonus_effect(data, "slipstream", "slow_s")));
+        }
         return Hurt::Missed;
     }
     // A raised guard turns the hit aside, and the riposte answers whoever
@@ -116,11 +120,10 @@ fn apply_player_damage(
         player.riposte = attacker;
         player.invulnerability_timer = tuning.damage_invulnerability_s;
         sounds.push(SoundCue::Deflect);
-        commands.write_message(
-            BonusTell::new("parry", TellAt::Player)
-                .quiet()
-                .with(TellEffect::new("parry", 0.9)),
-        );
+        commands.write_message(BonusTell {
+            at: TellAt::Player,
+            effect: TellEffect::new("parry", 0.9),
+        });
         return Hurt::Parried;
     }
     let reduced_damage =
@@ -164,9 +167,12 @@ fn apply_player_damage(
                 },
                 kind,
                 spare: None,
-                bonus: Some(id.to_owned()),
             });
         }
+    }
+    // Adrenaline: a wound slows time.
+    if session.has_bonus("adrenaline") {
+        commands.write_message(SlowDown(session.bonus_effect(data, "adrenaline", "slow_s")));
     }
     if session.has_bonus("lightning_rod") {
         commands.write_message(Power::Bolt {
@@ -174,7 +180,6 @@ fn apply_player_damage(
             near: middle,
             reach_h: data.gameplay.statuses.shock.reach_h,
             damage: effect("lightning_rod", "bolt_damage"),
-            bonus: Some("lightning_rod".to_owned()),
         });
     }
     if session.health == 0.0 {

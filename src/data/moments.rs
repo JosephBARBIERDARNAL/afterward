@@ -12,7 +12,28 @@ use super::HexColor;
 pub struct MomentsConfig {
     pub bonus_opening: BonusOpeningConfig,
     pub death: DeathSceneConfig,
+    pub slow_time: SlowTimeConfig,
     pub enemy_entrance: EnemyEntranceConfig,
+}
+
+/// Slow time: everything but the player crawls for a moment.
+#[derive(Debug, Deserialize)]
+pub struct SlowTimeConfig {
+    /// The share of its speed everything but the player runs at.
+    pub pace: f32,
+    /// How long it takes to slow down, and to come back.
+    pub ease_in_s: f32,
+    pub ease_out_s: f32,
+    /// How much nearer the camera stands.
+    pub zoom: f32,
+    /// The colour the screen is washed in, and how strongly.
+    pub wash_color: HexColor,
+    pub wash_alpha: f32,
+    /// How fast the music plays, and how much it echoes (0 to 1).
+    pub music_speed: f32,
+    pub echo: f32,
+    /// How long after one is over before another can start.
+    pub cooldown_s: f32,
 }
 
 /// Taking the bonus item: the camera closes on it while it draws the air in,

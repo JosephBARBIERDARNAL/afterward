@@ -140,15 +140,28 @@ pub(super) fn handle_bonus_input(
     }
 
     let can_reroll = reroll_available(&session, &data);
+    let techniques = session.choosing_techniques(&data);
     let previous_choice = session.selected_choice;
     if let Some((_, choice, _)) =
         hovered.filter(|(_, choice, _)| *choice != BonusChoice::Reroll || can_reroll)
     {
         session.selected_choice = choice;
-    } else if controls.just_pressed(GameAction::NavigateUp, &keys) {
+    } else if controls.just_pressed(GameAction::NavigateUp, &keys)
+        // A choice of techniques stands in a row.
+        || (techniques && controls.just_pressed(GameAction::MoveLeft, &keys))
+    {
         session.selected_choice = previous_choice.previous();
-    } else if controls.just_pressed(GameAction::NavigateDown, &keys) {
+    } else if controls.just_pressed(GameAction::NavigateDown, &keys)
+        || (techniques && controls.just_pressed(GameAction::MoveRight, &keys))
+    {
         session.selected_choice = previous_choice.next(can_reroll);
+    }
+    // Fewer than three left to offer: the focus stops at the last.
+    if let BonusChoice::Offer(index) = session.selected_choice
+        && index >= session.offered_bonuses.len()
+    {
+        session.selected_choice =
+            BonusChoice::Offer(session.offered_bonuses.len().saturating_sub(1));
     }
     if session.selected_choice != previous_choice {
         sounds.push(SoundCue::UiMove);
@@ -239,8 +252,12 @@ pub(super) fn handle_bonus_input(
     }
 }
 
+/// Whether the offers may be drawn again: never a choice of techniques,
+/// which is the boss's to give.
 pub(super) fn reroll_available(session: &RunSession, data: &GameData) -> bool {
-    session.rerolls > 0 && eligible_bonuses(data, session, &session.previous_offers).count() >= 2
+    !session.choosing_techniques(data)
+        && session.rerolls > 0
+        && eligible_bonuses(data, session, &session.previous_offers).count() >= 2
 }
 
 /// The bonuses the player may still be offered in the room: not already
@@ -420,7 +437,7 @@ pub(super) fn draw_bonus_offers(
         .flat_map(|bonus| {
             // What works with the build weighs heavier, and so does a power
             // the run already holds, so a build can take shape.
-            let synergy = if session.synergy(data, bonus).is_some() {
+            let synergy = if session.works_with_the_build(data, bonus) {
                 data.bonuses.synergy.weight_multiplier
             } else {
                 1

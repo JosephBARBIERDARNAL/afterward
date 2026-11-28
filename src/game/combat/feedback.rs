@@ -125,6 +125,9 @@ pub(in crate::game) fn scatter_the_numbers(
     }
 }
 
+/// The share of a slammed number's life it takes to land.
+const SLAM_SHARE: f32 = 0.16;
+
 pub(in crate::game) fn update_damage_numbers(
     mut commands: Commands,
     time: Res<Time>,
@@ -132,9 +135,18 @@ pub(in crate::game) fn update_damage_numbers(
 ) {
     for (entity, mut transform, mut color, mut number) in &mut numbers {
         number.timer.tick(time.delta());
-        transform.translation.y += 30.0 * time.delta_secs();
-        let opacity = 1.0 - number.timer.fraction();
-        color.0 = number.color.with_alpha(opacity);
+        let progress = number.timer.fraction();
+        // A slammed number lands from its size in its first moment, white
+        // hot, and holds there a beat before it rises and fades.
+        let landing = (1.0 - progress / SLAM_SHARE).max(0.0);
+        transform.scale = Vec3::splat(1.0 + (number.slam - 1.0) * landing * landing);
+        let rise = if number.slam > 1.0 { 18.0 } else { 30.0 };
+        transform.translation.y += rise * time.delta_secs();
+        let opacity = 1.0 - progress;
+        color.0 = number
+            .color
+            .mix(&Color::WHITE, if number.slam > 1.0 { landing } else { 0.0 })
+            .with_alpha(opacity);
         if number.timer.is_finished() {
             commands.entity(entity).despawn();
         }

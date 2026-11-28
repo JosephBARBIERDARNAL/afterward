@@ -113,6 +113,7 @@ pub(in crate::game) struct HazardResources<'w> {
     data: Res<'w, GameData>,
     session: ResMut<'w, RunSession>,
     sounds: ResMut<'w, SoundQueue>,
+    slow: Res<'w, SlowTime>,
 }
 
 pub(in crate::game) fn update_hazards(
@@ -126,13 +127,15 @@ pub(in crate::game) fn update_hazards(
         data,
         mut session,
         mut sounds,
+        slow,
     } = resources;
     let Ok((player_transform, mut player)) = players.single_mut() else {
         return;
     };
+    let dt = time.delta_secs().min(0.05) * slow.pace(&data.gameplay.moments.slow_time);
     let player_box = player_hurtbox(player_transform.translation, &data);
     for (entity, mut hazard, flame, drawn) in &mut hazards {
-        hazard.elapsed_s += time.delta_secs().min(0.05);
+        hazard.elapsed_s += dt;
         if hazard.elapsed_s >= hazard.arm_s + hazard.burn_s {
             commands.entity(entity).despawn();
             continue;

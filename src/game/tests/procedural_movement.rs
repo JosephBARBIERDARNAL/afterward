@@ -51,6 +51,8 @@ exit: { x_h: 45, y_h: 1 }
         })
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
         .add_systems(
             Startup,
             |mut commands: Commands,
