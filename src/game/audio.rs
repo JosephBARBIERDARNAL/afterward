@@ -64,6 +64,8 @@ pub(super) enum SoundCue {
     BonusRerolled,
     /// The bonus item taken, drawing the air in as it opens.
     BonusTaken,
+    /// The fallen body fading away.
+    DeathVanish,
     RunEnded,
     RunRestarted,
     Victory,
@@ -182,6 +184,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BonusSelected, &recorded.bonus_chosen),
         (SoundCue::BonusRerolled, &recorded.bonus_reroll),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
+        (SoundCue::DeathVanish, &recorded.death_vanish),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
         (SoundCue::Landing, &recorded.land),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
@@ -424,6 +427,53 @@ pub(super) fn play_the_next_track(
             play_layer(&mut commands, track, AudioClass::Music, &settings, None)
                 .insert(ChapterTrack(index));
         }
+    }
+}
+
+/// Hands the music over the moment the player falls: the run's track sinks
+/// away over `audio.death_music_fade_s` while the opening music rises over
+/// `audio.death_intro_rise_s`, so the screen the run ends on finds it
+/// already playing.
+pub(super) fn mourn_the_fallen(
+    mut commands: Commands,
+    bank: Res<SoundBank>,
+    data: Res<GameData>,
+    settings: Res<PlayerSettings>,
+    players: Query<&PlayerBody>,
+    mut active_audio: Query<(Entity, &ManagedAudio, Option<&mut AudioFade>)>,
+) {
+    if !players.iter().any(|player| player.dying_s.is_some()) {
+        return;
+    }
+    let audio = &data.gameplay.audio;
+    let mut opening_music = false;
+    for (entity, managed, fade) in &mut active_audio {
+        match (managed.class, fade) {
+            (AudioClass::Music, None) => {
+                commands
+                    .entity(entity)
+                    .insert(AudioFade::out_over(audio.death_music_fade_s));
+            }
+            // Fell just after the opening room: the opening music, still on
+            // its way out, comes back up instead.
+            (AudioClass::IntroMusic, Some(mut fade)) => {
+                fade.rise_again(audio.death_intro_rise_s);
+                opening_music = true;
+            }
+            (AudioClass::IntroMusic, None) => opening_music = true,
+            _ => {}
+        }
+    }
+    if let Some(intro) = bank.intro_music.as_ref()
+        && !opening_music
+    {
+        play_layer(
+            &mut commands,
+            intro,
+            AudioClass::IntroMusic,
+            &settings,
+            Some(AudioFade::in_over(audio.death_intro_rise_s)),
+        );
     }
 }
 

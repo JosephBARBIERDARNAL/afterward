@@ -2,8 +2,8 @@
 //! later wave (`combat::raise_the_arriving`). Each chapter's enemies arrive
 //! in a way of their own, read from `moments.enemy_entrance` of
 //! `config/gameplay.yaml` by the room's `chapter_id`: the robots of Chapter 1
-//! glitch on like a screen, the dark things of Chapter 2 are summoned out of
-//! a sigil, and the rest rise out of the floor.
+//! glitch on like a screen, the dark things of Chapter 2 rise out of a pool
+//! of shadow among its tendrils, and the rest rise out of the floor.
 //!
 //! An entrance is a pose, worked out afresh each frame from how far it has
 //! come (`EnemyEntrance::pose`), and what it lays down around the body the
@@ -22,6 +22,14 @@ const RISE_OVERSHOOT: f32 = 1.70158;
 /// How tall a glitching enemy's line of light is, as a share of its body,
 /// before it opens.
 const GLITCH_LINE: f32 = 0.04;
+/// How far into the shadow tendrils' clip they clench, and how far below its
+/// middle the pool they rise from lies, as shares of the clip and of its
+/// height.
+const TENDRILS_CLENCH: f32 = 0.25;
+const TENDRILS_POOL_BELOW_MIDDLE: f32 = 19.0 / 56.0;
+/// How long a summoned body's flare lasts either side of its peak, as a share
+/// of the entrance.
+const FLARE_SPAN: f32 = 0.12;
 /// How thick the scan running up a glitching enemy is, and how much wider
 /// than a body.
 const SCAN_THICKNESS_H: f32 = 0.06;
@@ -154,9 +162,15 @@ impl EnemyEntrance {
                         * (appear * std::f32::consts::TAU * 1.5).sin()
                         * (1.0 - appear),
                 );
+                // A silhouette until the tendrils clench, when it flares
+                // awake, then lightening into its own colours.
+                let flare_at = (TENDRILS_CLENCH * summoning.tendrils_length).min(0.9);
+                let woken = ((appear - flare_at) / (1.0 - flare_at)).clamp(0.0, 1.0);
+                let flare = (1.0 - ((appear - flare_at) / FLARE_SPAN).abs()).max(0.0);
                 sprite.color = Color::from(summoning.shadow)
-                    .mix(&Color::WHITE, appear * appear)
-                    .with_alpha((appear * 1.6).min(1.0));
+                    .mix(&Color::WHITE, woken * woken)
+                    .mix(&Color::from(summoning.flare), 0.85 * flare)
+                    .with_alpha((appear * 3.0).min(1.0));
             }
         }
     }
@@ -199,8 +213,8 @@ pub(super) struct EntranceResources<'w> {
 }
 
 /// Lays down what an entrance brings with it the moment it begins — the
-/// split copies and the scan of a glitch, the sigil and the rising motes of a
-/// summoning — and moves the glitch's pieces with the body until it is whole.
+/// split copies and the scan of a glitch, the shadow pool, its tendrils and
+/// the smoke of a summoning — and moves the glitch's pieces with the body until it is whole.
 pub(super) fn dress_the_entrances(
     mut commands: Commands,
     resources: EntranceResources,
@@ -248,41 +262,33 @@ pub(super) fn dress_the_entrances(
             EntranceStyle::Summoning => {
                 let summoning = &config.summoning;
                 let length_s = entrance.length_s * (1.0 - entrance.appear);
-                // The sigil plays out over the summoning rather than at its
-                // sheet's own pace.
-                let sigil = "vfx_arcane_charge";
-                if let (Some(effect), Some(sheet)) = (
-                    combat::play_effect(
-                        &mut commands,
-                        &sheets,
-                        sigil,
-                        (feet + Vec2::Y * summoning.sigil_size_h * 0.3 * H_WORLD_UNITS)
-                            .extend(transform.translation.z - 0.2),
-                        summoning.sigil_size_h,
-                        false,
-                    ),
-                    sheets.0.get(sigil),
-                ) {
-                    commands.entity(effect).insert(AnimatedSprite {
-                        sheet: sigil.into(),
-                        frame: 0,
-                        frames: sheet.frames,
-                        timer: Timer::from_seconds(
-                            (length_s / sheet.frames as f32).max(f32::EPSILON),
-                            TimerMode::Repeating,
-                        ),
-                        looping: false,
-                    });
-                }
-                let middle = Vec2::new(entrance.spot_x, enemy.home_y);
-                let color = Color::from(summoning.mote_color);
-                for _ in 0..summoning.motes {
+                // The pool opens under the feet and its tendrils curl up round
+                // the body, behind it.
+                let size = summoning.tendrils_size_h * H_WORLD_UNITS;
+                combat::play_effect_over(
+                    &mut commands,
+                    &sheets,
+                    "vfx_shadow_tendrils",
+                    (feet + Vec2::Y * size * TENDRILS_POOL_BELOW_MIDDLE)
+                        .extend(transform.translation.z - 0.2),
+                    summoning.tendrils_size_h,
+                    length_s * summoning.tendrils_length,
+                );
+                // Smoke peels off the body as it forms, all the way up it.
+                let height = enemy.feet_offset + enemy.visible_top_offset;
+                let color = Color::from(summoning.smoke_color);
+                for _ in 0..summoning.smoke {
                     let from = feet
-                        + Vec2::new((random.roll() - 0.5) * 2.4, random.roll() * 0.3)
+                        + Vec2::new(
+                            (random.roll() - 0.5) * 0.8 * H_WORLD_UNITS,
+                            random.roll() * height,
+                        );
+                    let to = from
+                        + Vec2::new((random.roll() - 0.5) * 0.8, 1.0 + random.roll())
                             * H_WORLD_UNITS;
-                    let swirl = (random.roll() - 0.5) * 2.0;
-                    let life_s = length_s * (0.5 + 0.5 * random.roll());
-                    motes::Mote::send(&mut commands, (from, middle), swirl, true, life_s, color);
+                    let swirl = (random.roll() - 0.5) * 1.2;
+                    let timing = (random.roll() * length_s * 0.8, 0.6 + 0.6 * random.roll());
+                    motes::Mote::send(&mut commands, (from, to), swirl, false, timing, color);
                 }
             }
         }

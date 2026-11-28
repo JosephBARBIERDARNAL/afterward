@@ -21,6 +21,7 @@ pub(super) struct DeathResources<'w> {
     data: Res<'w, GameData>,
     random: ResMut<'w, RandomState>,
     focus: ResMut<'w, CameraFocus>,
+    sounds: ResMut<'w, SoundQueue>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
 }
 
@@ -37,6 +38,7 @@ pub(super) fn stage_the_death(
         data,
         mut random,
         mut focus,
+        mut sounds,
         mut next_screen,
     } = resources;
     let Ok((mut player, transform, mut sprite)) = players.single_mut() else {
@@ -63,6 +65,9 @@ pub(super) fn stage_the_death(
     // The body fades where it lies, and the sparks leave it as it goes.
     let vanished = |at: f32| ((at - scene.vanish_at_s) / scene.vanish_s).clamp(0.0, 1.0);
     sprite.color = Color::WHITE.with_alpha(1.0 - vanished(now));
+    if before < scene.vanish_at_s && now >= scene.vanish_at_s {
+        sounds.push(SoundCue::DeathVanish);
+    }
     let sent = |at: f32| (f32::from(scene.motes) * vanished(at)).floor() as u16;
     let color = Color::from(scene.mote_color);
     for _ in sent(before)..sent(now) {
@@ -72,7 +77,14 @@ pub(super) fn stage_the_death(
             + Vec2::new((random.roll() - 0.5) * 1.2, 2.0 + 2.5 * random.roll()) * H_WORLD_UNITS;
         let swirl = (random.roll() - 0.5) * 1.4;
         let life_s = 0.9 + 0.9 * random.roll();
-        motes::Mote::send(&mut commands, (from, to), swirl, false, life_s, color);
+        motes::Mote::send(
+            &mut commands,
+            (from, to),
+            swirl,
+            false,
+            (0.0, life_s),
+            color,
+        );
     }
 
     let gone_at_s = scene.vanish_at_s + scene.vanish_s;

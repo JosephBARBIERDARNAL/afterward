@@ -75,6 +75,9 @@ CLIPS = {
     "whirlpool": (PVFX, pvfx("water/whirlpool"), 72, 48, 8, range(20)),
     # Double Jump, Kick Off, Updraft: the air pushed off under the feet.
     "air_burst": (PVFX, pvfx("impacts/shockwave-ring"), 120, 52, 8, range(10)),
+    # Chapter 2's enemies summoned (`moments.enemy_entrance.summoning`): a
+    # shadow pool spreading, its tendrils rising, clenching and sinking back.
+    "shadow_tendrils": (PVFX, pvfx("shadow/shadow-tendrils"), 64, 56, 8, range(20)),
 }
 
 

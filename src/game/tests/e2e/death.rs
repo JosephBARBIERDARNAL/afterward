@@ -36,6 +36,17 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
             .all(|(engaged, alpha)| !engaged && *alpha == 0.0),
         "every enemy gave up and faded out: {standing:?}"
     );
+    // The run's music has already sunk away under the opening music.
+    assert_eq!(
+        game.layers(AudioClass::Music),
+        0,
+        "the run's music sank away"
+    );
+    assert_eq!(
+        game.layers(AudioClass::IntroMusic),
+        1,
+        "the opening music rose"
+    );
     let close = game.app.world().resource::<CameraFocus>().zoom;
     assert!(
         (close - zoom).abs() < 1e-3,

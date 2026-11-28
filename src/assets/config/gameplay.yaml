@@ -402,6 +402,10 @@ effects:
     boosted_color: "#FFC94A"
     healed_color: "#6BE38A"
     soaked_color: "#7FB6FF"
+    # How far, in H, a damage or healing number may stand to either side of
+    # the spot it is for, at random, so numbers landing together do not pile
+    # up in one column.
+    number_scatter_h: 0.35
     # What the tells are tinted: speed (a fast run, an untouchable dash), a
     # heavier blow (Chain Reaction, a body thrown, Meteor's slam), and reading
     # an enemy (Marked Prey's mark, Deep Breath's window).
@@ -512,9 +516,12 @@ moments:
   # entrance), jumping up to `jitter_h` sideways and flickering
   # `steps_per_s` times a second, split into `cyan` and `magenta` copies
   # `split_h` off it, with a scan running up it; `summoning`, for the dark
-  # things of Chapter 2, is called up out of a sigil (`vfx_arcane_charge`,
-  # `sigil_size_h` tall) from `shadow`, wavering `sway_deg` as it forms, with
-  # `motes` motes of `mote_color` rising into it.
+  # things of Chapter 2, rises out of a pool of shadow as a silhouette of
+  # `shadow`, wavering `sway_deg`, while tendrils (`vfx_shadow_tendrils`,
+  # `tendrils_size_h` tall, played over `tendrils_length` times the entrance)
+  # curl up round it; it flares `flare` as they clench, then lightens into
+  # its own colours as they sink back, `smoke` motes of `smoke_color` peeling
+  # off it.
   enemy_entrance:
     by_chapter: { 1: glitch, 2: summoning }
     default: rise
@@ -526,10 +533,12 @@ moments:
       steps_per_s: 24
       open_fraction: 0.3
     summoning:
-      shadow: "#1A0629"
-      sigil_size_h: 2.2
-      motes: 14
-      mote_color: "#B57BFF"
+      shadow: "#0D0414"
+      flare: "#FF5CE6"
+      tendrils_size_h: 2.6
+      tendrils_length: 2.0
+      smoke: 18
+      smoke_color: "#4A1C6B"
       sway_deg: 6
 
 # While a wave is being fought, every one of its enemies out of view is
@@ -601,6 +610,11 @@ audio:
   # crosses into room 1, where a chapter track takes over.
   intro_music: { asset: audio/music/intro.mp3, gain: 0.3 }
   intro_music_fade_out_s: 2.5
+  # The moment the player falls, the run's music sinks away over
+  # `death_music_fade_s` while the opening music rises over
+  # `death_intro_rise_s`, already playing under the screen the run ends on.
+  death_music_fade_s: 1.2
+  death_intro_rise_s: 2.0
   # The city heard under everything, from the room a run opens in to its end:
   # a loop kept well below the rest, faded in over `ambience_fade_in_s`. Raise
   # its gain to hear more of the street, lower it to leave only a hum.
@@ -619,6 +633,8 @@ audio:
     # The bonus item taken: the air drawn in, peaking as it gives way
     # (`moments.bonus_opening.duration_s` in).
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
+    # The fallen body fading away (`moments.death.vanish_at_s`).
+    death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
     # The chain's blows as they land on an enemy, in the chain's own order:
     # its first step plays the first, and so on. A blow past the end of the
     # list (a heavy blow, the slam) plays the last.

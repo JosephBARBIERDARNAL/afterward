@@ -168,31 +168,15 @@ pub(super) fn update_bonus_pickup(
             player.held_still = true;
             player.velocity.x = 0.0;
         }
-        // The gathering is spread over the opening rather than played at its
-        // sheet's own pace, so it closes as the item gives way.
-        let charge = "vfx_arcane_charge";
-        if let (Some(effect), Some(sheet)) = (
-            combat::play_effect(
-                &mut commands,
-                &sheets,
-                charge,
-                transform.translation + Vec3::Z,
-                opening.charge_size_h,
-                false,
-            ),
-            sheets.0.get(charge),
-        ) {
-            commands.entity(effect).insert(AnimatedSprite {
-                sheet: charge.into(),
-                frame: 0,
-                frames: sheet.frames,
-                timer: Timer::from_seconds(
-                    opening.duration_s / sheet.frames as f32,
-                    TimerMode::Repeating,
-                ),
-                looping: false,
-            });
-        }
+        // The gathering closes as the item gives way.
+        combat::play_effect_over(
+            &mut commands,
+            &sheets,
+            "vfx_arcane_charge",
+            transform.translation + Vec3::Z,
+            opening.charge_size_h,
+            opening.duration_s,
+        );
         sounds.push(SoundCue::BonusTaken);
         return;
     }
@@ -315,7 +299,14 @@ pub(super) fn open_the_bonus(
                 spot.truncate() + Vec2::from_angle(random.roll() * std::f32::consts::TAU) * reach;
             let swirl = (1.2 + 1.6 * random.roll()) * if random.roll() < 0.5 { -1.0 } else { 1.0 };
             let target = transform.translation.truncate();
-            motes::Mote::send(&mut commands, (from, target), swirl, true, life_s, color);
+            motes::Mote::send(
+                &mut commands,
+                (from, target),
+                swirl,
+                true,
+                (0.0, life_s),
+                color,
+            );
         }
     }
 }

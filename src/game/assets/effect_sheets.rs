@@ -74,6 +74,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("heal_burst", UVec2::new(44, 76), 18, 24.0),
             ("whirlpool", UVec2::new(72, 48), 20, 28.0),
             ("air_burst", UVec2::new(120, 52), 10, 28.0),
+            ("shadow_tendrils", UVec2::new(64, 56), 20, 14.0),
         ]
         .map(|(name, size, frames, fps)| {
             (

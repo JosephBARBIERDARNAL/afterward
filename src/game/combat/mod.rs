@@ -37,12 +37,13 @@ pub(super) use enemy_body::{
 };
 use enemy_jumps::{JumpArc, JumpPlan, JumpRoute};
 pub(super) use falls::update_falls;
-pub(in crate::game) use feedback::play_effect;
 pub(super) use feedback::{HEALTH_BAR, SHIELDED_HEALTH_BAR};
 pub(super) use feedback::{
-    drop_health_pickups, update_damage_numbers, update_dead_enemies, update_healing_over_time,
-    update_health_bars, update_health_pickups, update_hit_effects, update_impact_effects,
+    drop_health_pickups, scatter_the_numbers, update_damage_numbers, update_dead_enemies,
+    update_healing_over_time, update_health_bars, update_health_pickups, update_hit_effects,
+    update_impact_effects,
 };
+pub(in crate::game) use feedback::{play_effect, play_effect_over};
 pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};
 use hitboxes::blow_area;
 #[cfg(debug_assertions)]

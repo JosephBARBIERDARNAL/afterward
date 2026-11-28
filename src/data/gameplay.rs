@@ -63,6 +63,10 @@ pub struct AudioConfig {
     pub intro_music: AudioAsset,
     /// How long the opening music takes to fade away once it is over.
     pub intro_music_fade_out_s: f32,
+    /// How fast the run's music sinks away once the player falls, and how fast
+    /// the opening music rises in its place.
+    pub death_music_fade_s: f32,
+    pub death_intro_rise_s: f32,
     /// The city heard under everything for the length of a run.
     pub ambience: AudioAsset,
     /// How long the city takes to rise to its gain when a run opens.
@@ -87,6 +91,8 @@ pub struct RecordedEffects {
     pub bonus_reroll: AudioAsset,
     /// Taking the bonus item: the air drawn in as it opens.
     pub bonus_taken: AudioAsset,
+    /// The fallen body fading away.
+    pub death_vanish: AudioAsset,
     /// The chain's blows landing on an enemy, in the chain's order. A blow
     /// past the end of the list plays the last.
     pub punch_hits: Vec<AudioAsset>,
@@ -444,6 +450,8 @@ pub struct TellsConfig {
     pub boosted_color: HexColor,
     pub healed_color: HexColor,
     pub soaked_color: HexColor,
+    /// How far a number may stand to either side of its spot, in H.
+    pub number_scatter_h: f32,
     /// What the tells of speed, of a heavier blow and of reading an enemy
     /// are tinted.
     pub speed_color: HexColor,

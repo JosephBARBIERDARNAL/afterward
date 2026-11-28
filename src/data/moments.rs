@@ -104,8 +104,8 @@ pub enum EntranceStyle {
     /// Switched on like a screen: a line of light opening into the body,
     /// jittering and flickering, its colours split, a scan running up it.
     Glitch,
-    /// Called up out of a sigil: drawn from the dark, wavering like smoke,
-    /// with motes of the spell rising into it.
+    /// Risen out of a pool of shadow among its tendrils: a silhouette that
+    /// flares awake as they clench, smoke peeling off it.
     Summoning,
 }
 
@@ -126,12 +126,17 @@ pub struct GlitchEntranceConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct SummoningEntranceConfig {
-    /// The dark the body is drawn out of.
+    /// The dark the body rises out of, and the colour it flares as it wakes.
     pub shadow: HexColor,
-    /// The sigil laid under it, and the motes rising into it.
-    pub sigil_size_h: f32,
-    pub motes: u16,
-    pub mote_color: HexColor,
+    pub flare: HexColor,
+    /// The shadow pool and its tendrils under it (`vfx_shadow_tendrils`): how
+    /// tall, and over how many times the entrance's length the clip plays, so
+    /// the tendrils clench as the body wakes and sink back once it stands.
+    pub tendrils_size_h: f32,
+    pub tendrils_length: f32,
+    /// The motes of smoke peeling off the body as it forms.
+    pub smoke: u16,
+    pub smoke_color: HexColor,
     /// How far it wavers from side to side as it forms, in degrees.
     pub sway_deg: f32,
 }

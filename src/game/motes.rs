@@ -25,13 +25,14 @@ pub(crate) struct Mote {
 
 impl Mote {
     /// Sends a mote of `color` from `from` to `to` (world units) over
-    /// `life_s`, turning `swirl` radians about `to` on the way.
+    /// `life_s`, once `delay_s` have passed, turning `swirl` radians about `to`
+    /// on the way.
     pub(crate) fn send(
         commands: &mut Commands,
         (from, to): (Vec2, Vec2),
         swirl: f32,
         gathering: bool,
-        life_s: f32,
+        (delay_s, life_s): (f32, f32),
         color: Color,
     ) {
         commands.spawn((
@@ -46,7 +47,9 @@ impl Mote {
                 swirl,
                 gathering,
                 life_s: life_s.max(f32::EPSILON),
-                elapsed_s: 0.0,
+                // Counted up from below zero, it waits out its delay unseen
+                // where it sets off from.
+                elapsed_s: -delay_s.max(0.0),
             },
             RoomEntity,
         ));
@@ -61,7 +64,7 @@ pub(super) fn drift_the_motes(
 ) {
     for (entity, mut mote, mut transform, mut sprite) in &mut motes {
         mote.elapsed_s += time.delta_secs();
-        let t = (mote.elapsed_s / mote.life_s).min(1.0);
+        let t = (mote.elapsed_s / mote.life_s).clamp(0.0, 1.0);
         if t >= 1.0 {
             commands.entity(entity).despawn();
             continue;

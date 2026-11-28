@@ -146,6 +146,13 @@ impl AudioFade {
         }
     }
 
+    /// Turns a layer on its way out back up to full over `seconds`, from
+    /// where it has got to.
+    pub(super) fn rise_again(&mut self, seconds: f32) {
+        self.target = 1.0;
+        self.per_second = 1.0 / seconds;
+    }
+
     fn moving(&self) -> bool {
         (self.level - self.target).abs() > FADE_SETTLED
     }
@@ -294,6 +301,8 @@ mod tests {
             music_tracks: Vec::new(),
             intro_music: sound(),
             intro_music_fade_out_s: 2.5,
+            death_music_fade_s: 1.2,
+            death_intro_rise_s: 2.0,
             ambience: sound(),
             ambience_fade_in_s: 2.0,
             recorded_effects: RecordedEffects {
@@ -301,6 +310,7 @@ mod tests {
                 bonus_chosen: sound(),
                 bonus_reroll: sound(),
                 bonus_taken: sound(),
+                death_vanish: sound(),
                 damage_neutral: sound(),
                 damage_metal: sound(),
                 damage_metal_armor: sound(),

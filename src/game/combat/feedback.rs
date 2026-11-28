@@ -77,6 +77,54 @@ pub(in crate::game) fn play_effect(
     Some(played.id())
 }
 
+/// Plays the effect sheet `key` once as [`play_effect`] does, but spread over
+/// `over_s` rather than at its sheet's own pace, and taken away the moment
+/// its last frame has played.
+pub(in crate::game) fn play_effect_over(
+    commands: &mut Commands,
+    sheets: &SpriteSheets,
+    key: &str,
+    at: Vec3,
+    size_h: f32,
+    over_s: f32,
+) -> Option<Entity> {
+    let frames = sheets.0.get(key)?.frames;
+    let played = play_effect(commands, sheets, key, at, size_h, false)?;
+    let over_s = over_s.max(f32::EPSILON);
+    commands.entity(played).insert((
+        AnimatedSprite {
+            sheet: key.to_string(),
+            frame: 0,
+            frames,
+            timer: Timer::from_seconds(over_s / frames as f32, TimerMode::Repeating),
+            looping: false,
+        },
+        HitEffect {
+            timer: Timer::from_seconds(over_s, TimerMode::Once),
+        },
+    ));
+    Some(played)
+}
+
+/// Stands every number that appeared this frame a little to one side of its
+/// spot, by `effects.tells.number_scatter_h` at most, so a run of hits does
+/// not stack its numbers in one column. Those of one frame move together: the
+/// damage a bonus soaked keeps riding beside the damage it soaked.
+pub(in crate::game) fn scatter_the_numbers(
+    data: Res<GameData>,
+    mut random: ResMut<RandomState>,
+    mut numbers: Query<&mut Transform, Added<DamageNumber>>,
+) {
+    if numbers.is_empty() {
+        return;
+    }
+    let offset =
+        (random.roll() - 0.5) * 2.0 * data.gameplay.effects.tells.number_scatter_h * H_WORLD_UNITS;
+    for mut transform in &mut numbers {
+        transform.translation.x += offset;
+    }
+}
+
 pub(in crate::game) fn update_damage_numbers(
     mut commands: Commands,
     time: Res<Time>,

@@ -380,6 +380,7 @@ impl Plugin for GamePlugin {
                 // A tuple holds twenty systems at most: what a fight
                 // leaves on screen is one of them.
                 (
+                    combat::scatter_the_numbers,
                     combat::update_damage_numbers,
                     combat::update_dead_enemies,
                     combat::update_impact_effects,
@@ -489,6 +490,10 @@ impl Plugin for GamePlugin {
                 .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::RoomClear))),
         )
         .add_systems(Update, (tells::update_the_tray, wash::wash_the_screen))
+        .add_systems(
+            Update,
+            audio::mourn_the_fallen.run_if(in_state(GameScreen::Playing)),
+        )
         .add_systems(
             Update,
             (
