@@ -20,6 +20,7 @@ use crate::game::{
     shaders::GlowAttached,
     skyline::Skyline,
     touch::{Brackets, Strike},
+    wash::Wash,
 };
 use bevy::{
     audio::{AudioPlugin, AudioSource},

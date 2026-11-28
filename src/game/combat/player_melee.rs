@@ -80,7 +80,7 @@ pub(in crate::game) fn player_melee(
     } else {
         player.heavy_buffer_s = (player.heavy_buffer_s - dt).max(0.0);
     }
-    if player.dying_s.is_some() {
+    if player.dying_s.is_some() || player.held_still {
         player.attack_buffer_s = 0.0;
         player.heavy_buffer_s = 0.0;
         player.strike = None;

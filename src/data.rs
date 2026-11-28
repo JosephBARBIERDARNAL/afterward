@@ -5,6 +5,7 @@ mod colorways;
 mod devices;
 mod enemies;
 mod gameplay;
+mod moments;
 mod player_animations;
 mod props;
 mod room_yaml;
@@ -18,6 +19,7 @@ pub use colorways::*;
 pub use devices::*;
 pub use enemies::*;
 pub use gameplay::*;
+pub use moments::*;
 pub use player_animations::*;
 pub use props::*;
 pub use rooms::*;
@@ -106,10 +108,34 @@ impl GameData {
         ]
         .iter()
         .any(|speed| !speed.is_finite() || *speed <= 0.0)
-            || !(player.death_hold_s.is_finite() && player.death_hold_s >= 0.0)
+        {
+            return Err(InvalidGameData::from("player speeds must be positive"));
+        }
+        let moments = &self.gameplay.moments;
+        let (opening, death) = (&moments.bonus_opening, &moments.death);
+        if [
+            opening.duration_s,
+            opening.zoom,
+            opening.flash_s,
+            death.zoom,
+            death.zoom_s,
+            death.vanish_s,
+            death.black_s,
+            death.lift_s,
+            death.enemies_fade_s,
+            moments.enemy_entrance.glitch.steps_per_s,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
+            || !(0.0..=1.0).contains(&opening.pull)
+            || !(0.0..opening.duration_s).contains(&opening.collapse_s)
+            || !(0.0..1.0).contains(&moments.enemy_entrance.glitch.open_fraction)
+            || death.vanish_at_s < 0.0
         {
             return Err(InvalidGameData::from(
-                "player speeds must be positive and the death hold nonnegative",
+                "moments: the bonus opening and the death scene need positive lengths and zooms, \
+                 a pull from 0 to 1 and a collapse shorter than the opening, and the glitch \
+                 entrance an opening share below 1",
             ));
         }
         let melee = &player.melee;
@@ -876,6 +902,7 @@ impl GameData {
             &recorded.damage_metal_armor,
             &recorded.bonus_chosen,
             &recorded.bonus_reroll,
+            &recorded.bonus_taken,
             &recorded.punch_missed,
             &recorded.land,
             &recorded.footstep,

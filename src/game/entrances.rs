@@ -1,0 +1,330 @@
+//! How an enemy comes into a room, as the room opens (`room_intro`) or with a
+//! later wave (`combat::raise_the_arriving`). Each chapter's enemies arrive
+//! in a way of their own, read from `moments.enemy_entrance` of
+//! `config/gameplay.yaml` by the room's `chapter_id`: the robots of Chapter 1
+//! glitch on like a screen, the dark things of Chapter 2 are summoned out of
+//! a sigil, and the rest rise out of the floor.
+//!
+//! An entrance is a pose, worked out afresh each frame from how far it has
+//! come (`EnemyEntrance::pose`), and what it lays down around the body the
+//! moment it begins (`dress_the_entrances`).
+
+use super::*;
+use crate::data::{EnemyEntranceConfig, EntranceStyle};
+
+/// Shadow tint a rising enemy comes up from before settling on its own
+/// colours.
+const RISE_TINT: Vec3 = Vec3::new(0.42, 0.18, 0.72);
+/// Horizontal stretch of a rising enemy at the start of its entrance.
+const RISE_STRETCH_X: f32 = 0.5;
+/// Overshoot of the enemy's rise ("back out" easing; 1.70158 is the classic ~10%).
+const RISE_OVERSHOOT: f32 = 1.70158;
+/// How tall a glitching enemy's line of light is, as a share of its body,
+/// before it opens.
+const GLITCH_LINE: f32 = 0.04;
+/// How thick the scan running up a glitching enemy is, and how much wider
+/// than a body.
+const SCAN_THICKNESS_H: f32 = 0.06;
+const SCAN_WIDTH_H: f32 = 1.5;
+
+/// How an enemy is to come in, settled when it is spawned.
+#[derive(Clone, Copy)]
+pub(super) struct Arrival {
+    /// With a later wave, already knowing where the player is, rather than as
+    /// the room opens.
+    pub(super) arriving: bool,
+    /// How far into the room's appearance sequence it starts.
+    pub(super) delay_s: f32,
+    pub(super) style: EntranceStyle,
+}
+
+/// An enemy's entrance: the scale it settles at, where it stands, how far it
+/// has come, and whether what it lays down around itself is laid.
+#[derive(Component)]
+pub(super) struct EnemyEntrance {
+    pub(super) base_scale: Vec3,
+    pub(super) delay_s: f32,
+    style: EntranceStyle,
+    /// How long it lasts, which its flicker is paced by.
+    length_s: f32,
+    spot_x: f32,
+    /// Seeds its flicker, so no two glitch alike.
+    seed: u32,
+    /// How far it has come, 0 to 1, as last posed.
+    appear: f32,
+    begun: bool,
+}
+
+impl EnemyEntrance {
+    pub(super) fn new(base_scale: Vec3, spot_x: f32, arrival: Arrival, length_s: f32) -> Self {
+        Self {
+            base_scale,
+            delay_s: arrival.delay_s,
+            style: arrival.style,
+            length_s,
+            spot_x,
+            seed: (spot_x.to_bits() ^ arrival.delay_s.to_bits().rotate_left(13))
+                .wrapping_mul(0x9E37_79B9),
+            appear: 0.0,
+            begun: false,
+        }
+    }
+
+    /// Poses an enemy `appear` of the way, from 0 to 1, through its entrance,
+    /// its feet kept on the spawn baseline throughout.
+    pub(super) fn pose(
+        &mut self,
+        appear: f32,
+        enemy: &EnemyBody,
+        transform: &mut Transform,
+        sprite: &mut Sprite,
+        config: &EnemyEntranceConfig,
+    ) {
+        self.appear = appear;
+        let base = self.base_scale;
+        // The feet stay on the baseline however tall the body stands.
+        let stand = |transform: &mut Transform, height: f32| {
+            transform.translation.y = enemy.home_y - enemy.feet_offset * (1.0 - height);
+        };
+        match self.style {
+            EntranceStyle::Rise => {
+                let rise = Self::overshoot(appear);
+                transform.scale = Vec3::new(
+                    base.x * (1.0 + RISE_STRETCH_X * (1.0 - appear)),
+                    base.y * rise,
+                    base.z,
+                );
+                stand(transform, rise);
+                let tint = RISE_TINT.lerp(Vec3::ONE, appear);
+                sprite.color = Color::srgba(tint.x, tint.y, tint.z, appear);
+            }
+            EntranceStyle::Glitch => {
+                let glitch = &config.glitch;
+                if appear >= 1.0 {
+                    transform.scale = base;
+                    transform.translation.x = self.spot_x;
+                    stand(transform, 1.0);
+                    sprite.color = Color::WHITE;
+                    return;
+                }
+                // A line of light opening into the body, like a screen
+                // switched on.
+                let open = (appear / glitch.open_fraction).min(1.0);
+                let opened = 1.0 - (1.0 - open).powi(3);
+                let height = GLITCH_LINE + (1.0 - GLITCH_LINE) * opened;
+                transform.scale = Vec3::new(
+                    base.x * (1.0 + 0.6 * (1.0 - opened)),
+                    base.y * height,
+                    base.z,
+                );
+                stand(transform, height);
+                // It jumps sideways and drops out on some steps, less and
+                // less as it settles, in one colour of the split or the other.
+                let step = (appear * self.length_s * glitch.steps_per_s) as u32;
+                let (jump, drop) = self.noise(step);
+                let unrest = (1.0 - appear).powi(2);
+                let jitter = if drop < 0.5 * unrest + 0.15 {
+                    (jump - 0.5) * 2.0 * glitch.jitter_h * H_WORLD_UNITS * unrest
+                } else {
+                    0.0
+                };
+                transform.translation.x = self.spot_x + jitter.round();
+                let split = if step.is_multiple_of(2) {
+                    glitch.cyan
+                } else {
+                    glitch.magenta
+                };
+                let alpha = if drop < 0.3 * unrest { 0.15 } else { 1.0 };
+                sprite.color = Color::from(split)
+                    .mix(&Color::WHITE, appear.powf(1.5).max(1.0 - open))
+                    .with_alpha(alpha * (appear * 6.0).min(1.0));
+            }
+            EntranceStyle::Summoning => {
+                let summoning = &config.summoning;
+                let rise = Self::overshoot(appear);
+                transform.scale = Vec3::new(
+                    base.x * (1.0 + 0.25 * (1.0 - appear)),
+                    base.y * rise,
+                    base.z,
+                );
+                stand(transform, rise);
+                // It wavers like smoke as it gathers, and is still once whole.
+                transform.rotation = Quat::from_rotation_z(
+                    summoning.sway_deg.to_radians()
+                        * (appear * std::f32::consts::TAU * 1.5).sin()
+                        * (1.0 - appear),
+                );
+                sprite.color = Color::from(summoning.shadow)
+                    .mix(&Color::WHITE, appear * appear)
+                    .with_alpha((appear * 1.6).min(1.0));
+            }
+        }
+    }
+
+    /// From 0 to just past 1 and back to 1: the rise of a body coming up.
+    fn overshoot(appear: f32) -> f32 {
+        let remaining = appear - 1.0;
+        1.0 + (RISE_OVERSHOOT + 1.0) * remaining.powi(3) + RISE_OVERSHOOT * remaining.powi(2)
+    }
+
+    /// Two numbers from 0 to 1 for a step of the flicker, the same every time
+    /// it is asked for.
+    fn noise(&self, step: u32) -> (f32, f32) {
+        let mut hash = self.seed ^ step.wrapping_mul(0x85EB_CA6B);
+        hash ^= hash >> 15;
+        hash = hash.wrapping_mul(0x2C1B_3C6D);
+        hash ^= hash >> 12;
+        (
+            (hash & 0xFFFF) as f32 / 65_535.0,
+            (hash >> 16) as f32 / 65_535.0,
+        )
+    }
+}
+
+/// What a glitching entrance hangs about the body while it lasts: a copy of
+/// it split off to one side in one of the two colours, or the scan running up
+/// it.
+#[derive(Component)]
+pub(super) struct GlitchPiece {
+    enemy: Entity,
+    /// -1 or 1 for a split copy, the side it stands off to; 0 for the scan.
+    side: f32,
+}
+
+#[derive(SystemParam)]
+pub(super) struct EntranceResources<'w> {
+    data: Res<'w, GameData>,
+    sheets: Res<'w, SpriteSheets>,
+    random: ResMut<'w, RandomState>,
+}
+
+/// Lays down what an entrance brings with it the moment it begins — the
+/// split copies and the scan of a glitch, the sigil and the rising motes of a
+/// summoning — and moves the glitch's pieces with the body until it is whole.
+pub(super) fn dress_the_entrances(
+    mut commands: Commands,
+    resources: EntranceResources,
+    mut enemies: Query<(Entity, &EnemyBody, &mut EnemyEntrance, &Transform, &Sprite)>,
+    mut pieces: Query<(Entity, &GlitchPiece, &mut Transform, &mut Sprite), Without<EnemyEntrance>>,
+) {
+    let EntranceResources {
+        data,
+        sheets,
+        mut random,
+    } = resources;
+    let config = &data.gameplay.moments.enemy_entrance;
+    for (entity, enemy, mut entrance, transform, sprite) in &mut enemies {
+        if entrance.begun || entrance.appear <= 0.0 || entrance.appear >= 1.0 {
+            continue;
+        }
+        entrance.begun = true;
+        let feet = Vec2::new(entrance.spot_x, enemy.home_y - enemy.feet_offset);
+        match entrance.style {
+            EntranceStyle::Rise => {}
+            EntranceStyle::Glitch => {
+                for side in [-1.0, 1.0] {
+                    commands.entity(entity).with_child((
+                        sprite.clone(),
+                        Transform::from_xyz(0.0, 0.0, -0.05),
+                        GlitchPiece {
+                            enemy: entity,
+                            side,
+                        },
+                    ));
+                }
+                commands.spawn((
+                    Sprite::from_color(
+                        Color::from(config.glitch.cyan),
+                        Vec2::new(SCAN_WIDTH_H, SCAN_THICKNESS_H) * H_WORLD_UNITS,
+                    ),
+                    Transform::from_translation(feet.extend(transform.translation.z + 0.1)),
+                    GlitchPiece {
+                        enemy: entity,
+                        side: 0.0,
+                    },
+                    RoomEntity,
+                ));
+            }
+            EntranceStyle::Summoning => {
+                let summoning = &config.summoning;
+                let length_s = entrance.length_s * (1.0 - entrance.appear);
+                // The sigil plays out over the summoning rather than at its
+                // sheet's own pace.
+                let sigil = "vfx_arcane_charge";
+                if let (Some(effect), Some(sheet)) = (
+                    combat::play_effect(
+                        &mut commands,
+                        &sheets,
+                        sigil,
+                        (feet + Vec2::Y * summoning.sigil_size_h * 0.3 * H_WORLD_UNITS)
+                            .extend(transform.translation.z - 0.2),
+                        summoning.sigil_size_h,
+                        false,
+                    ),
+                    sheets.0.get(sigil),
+                ) {
+                    commands.entity(effect).insert(AnimatedSprite {
+                        sheet: sigil.into(),
+                        frame: 0,
+                        frames: sheet.frames,
+                        timer: Timer::from_seconds(
+                            (length_s / sheet.frames as f32).max(f32::EPSILON),
+                            TimerMode::Repeating,
+                        ),
+                        looping: false,
+                    });
+                }
+                let middle = Vec2::new(entrance.spot_x, enemy.home_y);
+                let color = Color::from(summoning.mote_color);
+                for _ in 0..summoning.motes {
+                    let from = feet
+                        + Vec2::new((random.roll() - 0.5) * 2.4, random.roll() * 0.3)
+                            * H_WORLD_UNITS;
+                    let swirl = (random.roll() - 0.5) * 2.0;
+                    let life_s = length_s * (0.5 + 0.5 * random.roll());
+                    motes::Mote::send(&mut commands, (from, middle), swirl, true, life_s, color);
+                }
+            }
+        }
+    }
+
+    // A glitch's pieces follow the body, fading as it settles, and go once it
+    // is whole.
+    for (piece_entity, piece, mut piece_transform, mut piece_sprite) in &mut pieces {
+        let Ok((_, enemy, entrance, transform, sprite)) = enemies.get(piece.enemy) else {
+            commands.entity(piece_entity).despawn();
+            continue;
+        };
+        if entrance.appear >= 1.0 {
+            commands.entity(piece_entity).despawn();
+            continue;
+        }
+        let glitch = &config.glitch;
+        let unrest = 1.0 - entrance.appear;
+        if piece.side == 0.0 {
+            // The scan runs from the feet to the head over most of the
+            // entrance.
+            let scan = (entrance.appear / 0.8).min(1.0);
+            let feet_y = enemy.home_y - enemy.feet_offset;
+            let top_y = enemy.home_y + enemy.visible_top_offset;
+            piece_transform.translation.x = entrance.spot_x;
+            piece_transform.translation.y = feet_y + (top_y - feet_y) * scan;
+            piece_sprite.color = Color::from(glitch.cyan).with_alpha(0.9 * (1.0 - scan));
+            continue;
+        }
+        // A copy of the body as it is drawn this frame, split off to one side
+        // in local units, which the body's own scale stretches.
+        piece_sprite.image = sprite.image.clone();
+        piece_sprite.texture_atlas = sprite.texture_atlas.clone();
+        piece_sprite.flip_x = sprite.flip_x;
+        let color = if piece.side < 0.0 {
+            glitch.cyan
+        } else {
+            glitch.magenta
+        };
+        piece_sprite.color =
+            Color::from(color).with_alpha(0.6 * unrest * sprite.color.alpha().max(0.4));
+        piece_transform.translation.x = piece.side * glitch.split_h * H_WORLD_UNITS * unrest
+            / transform.scale.x.max(f32::EPSILON);
+    }
+}

@@ -1,6 +1,7 @@
 //! The later waves of a room's enemies. `wave` on a room spawn says which one
 //! it arrives with: wave 0 stands there as the room opens, and each wave
-//! after it rises out of the floor once everyone before it is down. In the
+//! after it comes in (in its chapter's way, `entrances.rs`) once everyone
+//! before it is down. In the
 //! test room the first wave comes back after the last.
 
 use super::*;
@@ -58,18 +59,25 @@ pub(in crate::game) fn send_in_the_next_wave(
 pub(in crate::game) fn raise_the_arriving(
     mut commands: Commands,
     time: Res<Time>,
+    data: Res<GameData>,
     mut arriving: Query<(
         Entity,
         &EnemyBody,
-        &room_intro::EnemyEntrance,
+        &mut entrances::EnemyEntrance,
         &mut Arriving,
         &mut Transform,
         &mut Sprite,
     )>,
 ) {
-    for (entity, enemy, entrance, mut arrival, mut transform, mut sprite) in &mut arriving {
+    for (entity, enemy, mut entrance, mut arrival, mut transform, mut sprite) in &mut arriving {
         arrival.0.tick(time.delta());
-        entrance.pose(arrival.0.fraction(), enemy, &mut transform, &mut sprite);
+        entrance.pose(
+            arrival.0.fraction(),
+            enemy,
+            &mut transform,
+            &mut sprite,
+            &data.gameplay.moments.enemy_entrance,
+        );
         if arrival.0.is_finished() {
             commands.entity(entity).remove::<Arriving>();
         }

@@ -1,0 +1,81 @@
+//! Motes: specks of light drifting from one spot to another along a curve,
+//! which staged moments are dressed with — the air the bonus item draws in,
+//! the sparks rising off a body that comes apart, the spell rising into a
+//! summoned enemy. Each fades in, travels, and fades out as it arrives.
+
+use super::*;
+
+/// How big a mote is, in H: about one art pixel of a body.
+const MOTE_SIZE_H: f32 = 0.08;
+/// Above the bodies, under the HUD.
+const MOTE_Z: f32 = 6.0;
+
+#[derive(Component)]
+pub(crate) struct Mote {
+    from: Vec2,
+    to: Vec2,
+    /// How far it turns about where it is going on the way, in radians: a
+    /// spiral when large, a curve when small.
+    swirl: f32,
+    /// Sucked in — slow, then faster — rather than flung off and slowing.
+    gathering: bool,
+    life_s: f32,
+    elapsed_s: f32,
+}
+
+impl Mote {
+    /// Sends a mote of `color` from `from` to `to` (world units) over
+    /// `life_s`, turning `swirl` radians about `to` on the way.
+    pub(crate) fn send(
+        commands: &mut Commands,
+        (from, to): (Vec2, Vec2),
+        swirl: f32,
+        gathering: bool,
+        life_s: f32,
+        color: Color,
+    ) {
+        commands.spawn((
+            Sprite::from_color(
+                color.with_alpha(0.0),
+                Vec2::splat(MOTE_SIZE_H * H_WORLD_UNITS),
+            ),
+            Transform::from_translation(from.extend(MOTE_Z)),
+            Mote {
+                from,
+                to,
+                swirl,
+                gathering,
+                life_s: life_s.max(f32::EPSILON),
+                elapsed_s: 0.0,
+            },
+            RoomEntity,
+        ));
+    }
+}
+
+/// Moves every mote along its way, and takes it away once it has arrived.
+pub(super) fn drift_the_motes(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut motes: Query<(Entity, &mut Mote, &mut Transform, &mut Sprite)>,
+) {
+    for (entity, mut mote, mut transform, mut sprite) in &mut motes {
+        mote.elapsed_s += time.delta_secs();
+        let t = (mote.elapsed_s / mote.life_s).min(1.0);
+        if t >= 1.0 {
+            commands.entity(entity).despawn();
+            continue;
+        }
+        let along = if mote.gathering {
+            t * t
+        } else {
+            1.0 - (1.0 - t) * (1.0 - t)
+        };
+        let offset =
+            Vec2::from_angle(mote.swirl * along).rotate((mote.from - mote.to) * (1.0 - along));
+        transform.translation = (mote.to + offset).extend(MOTE_Z);
+        sprite.color = sprite
+            .color
+            .with_alpha((t / 0.15).min((1.0 - t) / 0.35).clamp(0.0, 1.0));
+    }
+}

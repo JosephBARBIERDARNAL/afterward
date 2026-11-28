@@ -95,8 +95,11 @@ pub(in crate::game) fn put_out_a_won_room(
     data: Res<GameData>,
     session: Res<RunSession>,
     leftovers: Query<Entity, Leftovers>,
+    players: Query<&PlayerBody>,
 ) {
-    if !session.fight_won(&data) {
+    // A fallen player ends the fight as surely as a won room.
+    let fallen = players.iter().any(|player| player.dying_s.is_some());
+    if !session.fight_won(&data) && !fallen {
         return;
     }
     for entity in &leftovers {

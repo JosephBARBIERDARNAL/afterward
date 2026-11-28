@@ -93,7 +93,8 @@ pub(super) fn update_player(
     // Getting up off the floor takes as long as it takes: Last Stand gives
     // the player their life back, not the frames.
     let rising = matches!(player.action, Some(PlayerAction::Rise));
-    let controllable = alive && !rising && *screen.get() == GameScreen::Playing;
+    let controllable =
+        alive && !rising && !player.held_still && *screen.get() == GameScreen::Playing;
     let held = |action| controllable && controls.pressed(action, &keys);
     let tapped = |action| controllable && controls.just_pressed(action, &keys);
 

@@ -341,6 +341,11 @@ pub(super) fn spawn_enemies(
     // player is.
     let appear_spread_s = data.gameplay.room_flow.room_intro.enemy_appear_spread_s;
     let arriving = wave.is_some_and(|wave| wave > 0);
+    let style = data
+        .gameplay
+        .moments
+        .enemy_entrance
+        .style_of(room.chapter_id);
     let spawns = room
         .enemy_spawns
         .iter()
@@ -353,23 +358,25 @@ pub(super) fn spawn_enemies(
             spawn,
             data,
             sheets,
-            arriving,
-            index as f32 / last_index * appear_spread_s,
+            entrances::Arrival {
+                arriving,
+                delay_s: index as f32 / last_index * appear_spread_s,
+                style,
+            },
             None,
         );
     }
 }
 
 /// One enemy of a room, with its health bar and its armor's icons. An
-/// `arriving` one rises out of the floor already knowing where the player
+/// arriving one comes in (`entrances.rs`) already knowing where the player
 /// is; one `born_of_a_split` is a piece of another that fell.
 pub(super) fn spawn_enemy(
     commands: &mut Commands,
     spawn: &EnemySpawnConfig,
     data: &GameData,
     sheets: &SpriteSheets,
-    arriving: bool,
-    delay_s: f32,
+    arrival: entrances::Arrival,
     born_of_a_split: Option<&EnemySplitConfig>,
 ) -> Entity {
     let profile = &data.enemies.types[&spawn.type_id];
@@ -481,7 +488,7 @@ pub(super) fn spawn_enemy(
                 preferred_distance_h: profile.preferred_distance_h,
                 attacks,
                 facing,
-                engaged: arriving,
+                engaged: arrival.arriving,
                 attack_cooldown: 0.0,
                 windup_remaining: 0.0,
                 combo_hit_pending: None,
@@ -496,20 +503,27 @@ pub(super) fn spawn_enemy(
                 phase_two_announced: false,
                 marked_timer: 0.0,
                 movement_sound_timer: 0.0,
-                stance: arriving
+                stance: arrival
+                    .arriving
                     .then_some((combat::Stance::Clip, data.gameplay.room_flow.waves.arrive_s)),
                 countering: false,
                 wounds: 0,
                 splits: born_of_a_split.is_none(),
             },
-            room_intro::EnemyEntrance {
-                base_scale: Vec3::splat(scale),
-                delay_s,
-            },
+            entrances::EnemyEntrance::new(
+                Vec3::splat(scale),
+                spawn.position_h.x_h * H_WORLD_UNITS,
+                arrival,
+                if arrival.arriving {
+                    data.gameplay.room_flow.waves.arrive_s
+                } else {
+                    data.gameplay.room_flow.room_intro.enemy_appear_s
+                },
+            ),
             RoomEntity,
         ))
         .id();
-    if arriving {
+    if arrival.arriving {
         commands
             .entity(enemy)
             .insert(combat::Arriving(Timer::from_seconds(

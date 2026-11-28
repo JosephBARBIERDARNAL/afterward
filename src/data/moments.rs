@@ -1,0 +1,137 @@
+//! The moments the game stages rather than plays: taking the bonus item, the
+//! player's death, and an enemy coming into a room. `moments:` of
+//! `config/gameplay.yaml`.
+
+use std::collections::BTreeMap;
+
+use serde::Deserialize;
+
+use super::HexColor;
+
+#[derive(Debug, Deserialize)]
+pub struct MomentsConfig {
+    pub bonus_opening: BonusOpeningConfig,
+    pub death: DeathSceneConfig,
+    pub enemy_entrance: EnemyEntranceConfig,
+}
+
+/// Taking the bonus item: the camera closes on it while it draws the air in,
+/// swells and gives way, and the bonus screen opens on the burst it leaves.
+#[derive(Debug, Deserialize)]
+pub struct BonusOpeningConfig {
+    /// From Interact to the bonus screen: the peak of `bonus_taken`.
+    pub duration_s: f32,
+    /// How much nearer the camera stands at the end, and how far its middle
+    /// is drawn from the player to the item (0 to 1).
+    pub zoom: f32,
+    pub pull: f32,
+    /// How far the item lifts, and how much it swells before it gives way.
+    pub rise_h: f32,
+    pub swell: f32,
+    /// The last stretch, in which it collapses into itself.
+    pub collapse_s: f32,
+    /// How far it shudders, at the most.
+    pub shudder_h: f32,
+    /// How bright its aura burns at the end, as a share of its usual.
+    pub brightness: f32,
+    /// The motes it draws in, from as far as `mote_reach_h`.
+    pub motes_per_s: f32,
+    pub mote_reach_h: f32,
+    pub mote_color: HexColor,
+    /// The gathering played over it, and the burst it leaves.
+    pub charge_size_h: f32,
+    pub burst_size_h: f32,
+    /// The white the screen flashes as it gives way, fading over `flash_s`.
+    pub flash_alpha: f32,
+    pub flash_s: f32,
+    pub shake_h: f32,
+}
+
+/// The player's death, staged before the run ends.
+#[derive(Debug, Deserialize)]
+pub struct DeathSceneConfig {
+    /// The enemies give up the fight and walk off the body at this share of
+    /// their pace, fading out over `enemies_fade_s` from `enemies_fade_from_s`.
+    pub enemies_leave_pace: f32,
+    pub enemies_fade_from_s: f32,
+    pub enemies_fade_s: f32,
+    /// The camera closes on the body, `zoom` times nearer, over `zoom_s`.
+    pub zoom: f32,
+    pub zoom_s: f32,
+    /// When the body starts fading where it lies, gone `vanish_s` later,
+    /// with `motes` sparks rising off it in `mote_color`.
+    pub vanish_at_s: f32,
+    pub vanish_s: f32,
+    pub motes: u16,
+    pub mote_color: HexColor,
+    /// How long the screen takes to go black once the body is gone, and how
+    /// long the black then takes to lift off the screen the run ends on.
+    pub black_s: f32,
+    pub lift_s: f32,
+}
+
+impl DeathSceneConfig {
+    /// When the screen is black and the run ends, from the fatal blow.
+    pub fn ends_at_s(&self) -> f32 {
+        self.vanish_at_s + self.vanish_s + self.black_s
+    }
+}
+
+/// How an enemy comes into a room, by chapter: each chapter's enemies arrive
+/// in a way that belongs to them. Chapters not listed take `default`.
+#[derive(Debug, Deserialize)]
+pub struct EnemyEntranceConfig {
+    pub by_chapter: BTreeMap<u8, EntranceStyle>,
+    pub default: EntranceStyle,
+    pub glitch: GlitchEntranceConfig,
+    pub summoning: SummoningEntranceConfig,
+}
+
+impl EnemyEntranceConfig {
+    pub fn style_of(&self, chapter_id: u8) -> EntranceStyle {
+        self.by_chapter
+            .get(&chapter_id)
+            .copied()
+            .unwrap_or(self.default)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntranceStyle {
+    /// Rising out of the floor from a shadow, overshooting a little.
+    Rise,
+    /// Switched on like a screen: a line of light opening into the body,
+    /// jittering and flickering, its colours split, a scan running up it.
+    Glitch,
+    /// Called up out of a sigil: drawn from the dark, wavering like smoke,
+    /// with motes of the spell rising into it.
+    Summoning,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GlitchEntranceConfig {
+    /// The two colours the image splits into and flickers between.
+    pub cyan: HexColor,
+    pub magenta: HexColor,
+    /// How far the image jumps sideways, and how far its split copies stand
+    /// off it, at the start.
+    pub jitter_h: f32,
+    pub split_h: f32,
+    /// How many times a second the jitter and the flicker change.
+    pub steps_per_s: f32,
+    /// The share of the entrance spent opening from a line into the body.
+    pub open_fraction: f32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SummoningEntranceConfig {
+    /// The dark the body is drawn out of.
+    pub shadow: HexColor,
+    /// The sigil laid under it, and the motes rising into it.
+    pub sigil_size_h: f32,
+    pub motes: u16,
+    pub mote_color: HexColor,
+    /// How far it wavers from side to side as it forms, in degrees.
+    pub sway_deg: f32,
+}

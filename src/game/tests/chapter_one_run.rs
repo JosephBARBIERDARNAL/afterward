@@ -60,6 +60,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .init_state::<GameScreen>()
         .init_resource::<RunSession>()
         .init_resource::<RoomPan>()
+        .init_resource::<CameraFocus>()
         .init_resource::<InReach>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
@@ -246,10 +247,11 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 combat::update_enemy_platform_physics,
                 combat::update_projectiles,
                 combat::update_health_pickups,
-                combat::update_player_death,
+                death::stage_the_death,
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
                 bonus_pickup::update_bonus_pickup,
+                bonus_pickup::open_the_bonus,
                 flow::handle_door_touch,
                 flow::room_clear_check,
             )

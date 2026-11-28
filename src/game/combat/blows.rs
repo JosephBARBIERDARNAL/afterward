@@ -376,8 +376,15 @@ pub(super) fn land_the_blow(
                         },
                         data,
                         sheets,
-                        true,
-                        0.0,
+                        entrances::Arrival {
+                            arriving: true,
+                            delay_s: 0.0,
+                            style: data
+                                .gameplay
+                                .moments
+                                .enemy_entrance
+                                .style_of(data.rooms[&session.room_id].chapter_id),
+                        },
                         Some(split),
                     );
                 }

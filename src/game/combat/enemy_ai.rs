@@ -80,7 +80,9 @@ pub(in crate::game) fn update_enemy_ai(
                 sprite.color = Color::WHITE;
             }
         }
-        if enemy.health <= 0.0 {
+        // The player fallen, the fight is over: `death::leave_the_fallen`
+        // walks the living off instead.
+        if enemy.health <= 0.0 || player.dying_s.is_some() {
             continue;
         }
         enemy.marked_timer = (enemy.marked_timer - dt).max(0.0);

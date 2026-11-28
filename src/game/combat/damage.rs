@@ -84,7 +84,7 @@ pub(in crate::game) fn spawn_damage_number(
     }
 }
 
-pub(super) fn set_enemy_animation(
+pub(in crate::game) fn set_enemy_animation(
     sprite: &mut Sprite,
     animation: &mut AnimatedSprite,
     sheets: &SpriteSheets,

@@ -15,8 +15,8 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
         .expect("room 1 should be authored")
         .player_spawn = crate::data::SpawnPosition { x_h: 2.5, y_h: 1.0 };
     let crouch_speed_h_s = data.gameplay.player.crouch_speed_h_s;
-    let death_s =
-        data.player_animations.clips.death.duration_s() + data.gameplay.player.death_hold_s;
+    let death = &data.gameplay.moments.death;
+    let (vanish_at_s, death_s) = (death.vanish_at_s, death.ends_at_s());
     let sheets = data
         .player_animations
         .keyed()
@@ -49,6 +49,7 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
         })
         .insert_resource(RandomState(0x7374_616e_6365_7321))
         .init_resource::<SoundQueue>()
+        .init_resource::<CameraFocus>()
         .add_message::<BonusTell>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
@@ -76,7 +77,7 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
                 player::update_player,
                 combat::player_melee,
                 combat::update_projectiles,
-                combat::update_player_death,
+                death::stage_the_death,
                 assets::animate_sprites,
             )
                 .chain(),
@@ -144,7 +145,8 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
     assert!((body.velocity.x - crouch_speed_h_s * H_WORLD_UNITS).abs() < 0.5);
     assert_eq!(sheet(&app), "player_crouch_walk");
 
-    // A lethal hit plays the death animation; the run ends once it has held.
+    // A lethal hit plays the death animation, then the body fades where it
+    // lies, and the run ends once the screen has gone black.
     hold(&mut app, &[], 1);
     app.world_mut().resource_mut::<RunSession>().health = 5.0;
     shoot_at_player(&mut app, 10.0);
@@ -153,9 +155,20 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
     assert_eq!(
         *app.world().resource::<State<GameScreen>>().get(),
         GameScreen::Playing,
-        "the run only ends after the death animation"
+        "the run only ends after the death scene"
     );
-    for _ in 0..(death_s / 0.05).ceil() as usize + 2 {
+    for _ in 0..(vanish_at_s / 0.05).ceil() as usize + 1 {
+        app.update();
+    }
+    assert_eq!(sheet(&app), "player_death", "the body stays where it fell");
+    let fading = app
+        .world()
+        .get::<Sprite>(player)
+        .expect("the player keeps its sprite")
+        .color
+        .alpha();
+    assert!(fading < 1.0, "and fades away there: {fading}");
+    for _ in 0..((death_s - vanish_at_s) / 0.05).ceil() as usize + 2 {
         app.update();
     }
     assert_eq!(

@@ -19,6 +19,7 @@ pub struct GameplayConfig {
     pub prologue: PrologueConfig,
     pub difficulty: DifficultyColors,
     pub effects: EffectsConfig,
+    pub moments: super::MomentsConfig,
     pub enemy_markers: EnemyMarkersConfig,
     pub fonts: FontsConfig,
     pub window: WindowConfig,
@@ -84,6 +85,8 @@ pub struct RecordedEffects {
     pub bonus_chosen: AudioAsset,
     /// Spending a reroll on the bonus screen.
     pub bonus_reroll: AudioAsset,
+    /// Taking the bonus item: the air drawn in as it opens.
+    pub bonus_taken: AudioAsset,
     /// The chain's blows landing on an enemy, in the chain's order. A blow
     /// past the end of the list plays the last.
     pub punch_hits: Vec<AudioAsset>,
@@ -151,6 +154,9 @@ pub struct ViewportConfig {
 #[derive(Debug, Deserialize)]
 pub struct CameraFollowConfig {
     pub vertical_dead_zone_h: f32,
+    /// How fast the camera lets go of what it closed on (`CameraFocus`): the
+    /// zoom and the pull both ease back by this much a second.
+    pub focus_release_per_s: f32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -178,8 +184,6 @@ pub struct PlayerConfig {
     pub jump_buffer_s: f32,
     pub damage_invulnerability_s: f32,
     pub crouch_speed_h_s: f32,
-    /// Seconds the last death frame holds before the run ends.
-    pub death_hold_s: f32,
     pub melee: MeleeConfig,
     pub dash: DashConfig,
     pub wall: WallConfig,

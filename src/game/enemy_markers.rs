@@ -56,7 +56,9 @@ pub(super) fn update_enemy_markers(
         // The ring's middle keeps this far inside each edge.
         let reach = (middle - Vec2::splat(config.edge_margin_px + radius)).max(Vec2::ZERO);
         for (entity, enemy, transform, sprite) in &enemies {
-            if enemy.health <= 0.0 {
+            // One faded out of the room (walking off a fallen player) is
+            // pointed at no more.
+            if enemy.health <= 0.0 || sprite.color.alpha() <= 0.05 {
                 continue;
             }
             let offset = (transform.translation - camera_transform.translation).truncate();

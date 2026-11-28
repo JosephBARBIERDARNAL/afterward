@@ -22,10 +22,12 @@ mod collision;
 mod colorways;
 mod combat;
 mod controls;
+mod death;
 mod devices;
 #[cfg(debug_assertions)]
 mod editor;
 mod enemy_markers;
+mod entrances;
 mod flow;
 mod fonts;
 mod glossary;
@@ -35,6 +37,7 @@ mod impact;
 mod interact;
 mod interface;
 mod menus;
+mod motes;
 mod pause_blur;
 mod player;
 mod prologue;
@@ -53,6 +56,7 @@ mod tells;
 mod touch;
 mod ui_style;
 mod visual_walkthrough;
+mod wash;
 mod world;
 
 pub use room_shot::RoomShotPlugin;
@@ -62,7 +66,7 @@ pub use visual_walkthrough::{VisualWalkthroughPlugin, WalkthroughScope};
 mod tests;
 
 use audio::{DamageSound, SoundCue, SoundQueue};
-use camera::{BackgroundParallax, RoomCamera};
+use camera::{BackgroundParallax, CameraFocus, RoomCamera};
 use collision::{HALF_BODY_WIDTH, PlatformSurface, Platforms};
 use colorways::ColorwayImages;
 use combat::{
@@ -168,6 +172,7 @@ impl Plugin for GamePlugin {
             ..default()
         })
         .init_resource::<RoomPan>()
+        .init_resource::<CameraFocus>()
         .init_resource::<Prologue>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
@@ -249,6 +254,7 @@ impl Plugin for GamePlugin {
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
+                camera::let_go_of_the_camera,
             ),
         )
         // A restart confirmed on the pause menu opens a new run the way the
@@ -263,11 +269,12 @@ impl Plugin for GamePlugin {
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
+                camera::let_go_of_the_camera,
             ),
         )
         .add_systems(
             OnEnter(GameScreen::Transitioning),
-            audio::fade_out_intro_music,
+            (audio::fade_out_intro_music, camera::let_go_of_the_camera),
         )
         .add_systems(OnEnter(GameScreen::Prologue), prologue::start_prologue)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
@@ -301,6 +308,8 @@ impl Plugin for GamePlugin {
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
+                camera::let_go_of_the_camera,
+                death::lift_the_black,
             ),
         )
         .add_systems(
@@ -358,7 +367,7 @@ impl Plugin for GamePlugin {
                 combat::vanish,
                 combat::plant_decoy,
                 combat::player_melee,
-                combat::update_enemy_ai,
+                (combat::update_enemy_ai, death::leave_the_fallen).chain(),
                 combat::update_enemy_platform_physics,
                 combat::update_falls,
                 (
@@ -381,12 +390,21 @@ impl Plugin for GamePlugin {
                     combat::update_healing_over_time,
                 )
                     .chain(),
-                combat::update_player_death,
-                (combat::send_in_the_next_wave, combat::raise_the_arriving).chain(),
+                death::stage_the_death,
+                (
+                    combat::send_in_the_next_wave,
+                    combat::raise_the_arriving,
+                    entrances::dress_the_entrances,
+                )
+                    .chain(),
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
                 (
-                    bonus_pickup::update_bonus_pickup,
+                    (
+                        bonus_pickup::update_bonus_pickup,
+                        bonus_pickup::open_the_bonus,
+                    )
+                        .chain(),
                     devices::press_buttons,
                     devices::read_terminals,
                 ),
@@ -416,12 +434,18 @@ impl Plugin for GamePlugin {
             Update,
             (
                 room_intro::update_room_intro.run_if(in_state(GameScreen::RoomIntro)),
-                (room_intro::pose_room_intro, room_intro::open_the_entry_door).run_if(
-                    in_state(GameScreen::RoomLoading)
-                        .or_else(in_state(GameScreen::Panning))
-                        .or_else(in_state(GameScreen::TransitioningOut))
-                        .or_else(in_state(GameScreen::RoomIntro)),
-                ),
+                (
+                    room_intro::pose_room_intro,
+                    entrances::dress_the_entrances,
+                    room_intro::open_the_entry_door,
+                )
+                    .chain()
+                    .run_if(
+                        in_state(GameScreen::RoomLoading)
+                            .or_else(in_state(GameScreen::Panning))
+                            .or_else(in_state(GameScreen::TransitioningOut))
+                            .or_else(in_state(GameScreen::RoomIntro)),
+                    ),
             )
                 .chain(),
         )
@@ -464,17 +488,22 @@ impl Plugin for GamePlugin {
                 .after(flow::room_clear_check)
                 .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::RoomClear))),
         )
-        .add_systems(Update, tells::update_the_tray)
+        .add_systems(Update, (tells::update_the_tray, wash::wash_the_screen))
         .add_systems(
             Update,
-            (assets::animate_sprites, combat::update_hit_effects).run_if(
-                in_state(GameScreen::Playing)
-                    .or_else(in_state(GameScreen::RoomIntro))
-                    .or_else(in_state(GameScreen::Transitioning))
-                    .or_else(in_state(GameScreen::Panning))
-                    .or_else(in_state(GameScreen::RoomClear))
-                    .or_else(in_state(GameScreen::Bonus)),
-            ),
+            (
+                assets::animate_sprites,
+                combat::update_hit_effects,
+                motes::drift_the_motes,
+            )
+                .run_if(
+                    in_state(GameScreen::Playing)
+                        .or_else(in_state(GameScreen::RoomIntro))
+                        .or_else(in_state(GameScreen::Transitioning))
+                        .or_else(in_state(GameScreen::Panning))
+                        .or_else(in_state(GameScreen::RoomClear))
+                        .or_else(in_state(GameScreen::Bonus)),
+                ),
         )
         .add_systems(
             PostUpdate,

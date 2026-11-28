@@ -65,8 +65,11 @@ pub(crate) struct PlayerBody {
     pub(crate) idle_s: f32,
     /// The next fidget uses the right hand.
     pub(crate) fidget_right: bool,
-    /// Seconds since the player died, while the death animation plays.
+    /// Seconds since the player died, while the death scene plays
+    /// (`death.rs`).
     pub(crate) dying_s: Option<f32>,
+    /// Held by a staged moment (taking the bonus item): no control answers.
+    pub(crate) held_still: bool,
     pub(crate) invulnerability_timer: f32,
     pub(crate) rhythm_timer: f32,
     pub(crate) rhythm_stacks: u8,
@@ -123,6 +126,7 @@ impl Default for PlayerBody {
             idle_s: 0.0,
             fidget_right: false,
             dying_s: None,
+            held_still: false,
             invulnerability_timer: 0.0,
             rhythm_timer: 0.0,
             rhythm_stacks: 0,

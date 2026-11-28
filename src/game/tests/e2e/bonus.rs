@@ -2,6 +2,40 @@ use super::*;
 use crate::game::bonus_screen::BonusChoice;
 
 #[test]
+fn taking_the_item_closes_the_camera_on_it_and_the_screen_opens_as_it_gives_way() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.defeat_enemies();
+    game.take_bonus();
+    // The item drew the camera in on its way to the bonus screen, which opens
+    // on the view still near and the item gone, in a flash.
+    let zoom = game.app.world().resource::<CameraFocus>().zoom;
+    assert!(zoom > 1.2, "the camera closed on the item: {zoom}");
+    let world = game.app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<(), With<BonusPickup>>()
+            .iter(world)
+            .count(),
+        0,
+        "the item gave way"
+    );
+    assert_eq!(world.query::<&Wash>().iter(world).count(), 1, "in a flash");
+
+    // The room handed back, the camera lets go and stands at its usual view.
+    game.tap(KeyCode::Digit1);
+    game.wait_for_screen(GameScreen::Playing, 2.0);
+    game.run_seconds(1.0);
+    assert_eq!(game.app.world().resource::<CameraFocus>().zoom, 1.0);
+    let world = game.app.world_mut();
+    let projection = world
+        .query_filtered::<&Projection, With<Camera2d>>()
+        .single(world)
+        .expect("one camera");
+    assert!(matches!(projection, Projection::Orthographic(view) if view.scale == 1.0));
+}
+
+#[test]
 fn a_reroll_replaces_every_offer_and_the_keyboard_picks_the_second() {
     let mut game = HeadlessGame::new();
     game.start_run();

@@ -300,6 +300,7 @@ mod tests {
                 door_open: sound(),
                 bonus_chosen: sound(),
                 bonus_reroll: sound(),
+                bonus_taken: sound(),
                 damage_neutral: sound(),
                 damage_metal: sound(),
                 damage_metal_armor: sound(),

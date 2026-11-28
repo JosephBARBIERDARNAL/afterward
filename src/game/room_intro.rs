@@ -1,50 +1,11 @@
 //! Room entrance: the player walks in from the left onto its spawn point and
-//! holds idle (input locked) while the enemies materialize one after another,
+//! holds idle (input locked) while the enemies come in one after another (each
+//! in its chapter's way, `entrances.rs`),
 //! then the fight starts. Timings live in `room_flow.room_intro` of
 //! `config/gameplay.yaml`.
 
 use super::*;
-
-/// How far into the room's appearance sequence an enemy starts materializing,
-/// and the sprite scale it settles at.
-#[derive(Component)]
-pub(super) struct EnemyEntrance {
-    pub(super) base_scale: Vec3,
-    pub(super) delay_s: f32,
-}
-
-impl EnemyEntrance {
-    /// Poses an enemy `appear` of the way, from 0 to 1, through rising out of
-    /// the ground: with a slight overshoot, its feet kept on the spawn
-    /// baseline, unstretching from a shadow tint to its own colors.
-    pub(super) fn pose(
-        &self,
-        appear: f32,
-        enemy: &EnemyBody,
-        transform: &mut Transform,
-        sprite: &mut Sprite,
-    ) {
-        let remaining = appear - 1.0;
-        let rise = 1.0
-            + (ENEMY_APPEAR_OVERSHOOT + 1.0) * remaining.powi(3)
-            + ENEMY_APPEAR_OVERSHOOT * remaining.powi(2);
-        transform.scale = Vec3::new(
-            self.base_scale.x * (1.0 + ENEMY_APPEAR_STRETCH_X * (1.0 - appear)),
-            self.base_scale.y * rise,
-            self.base_scale.z,
-        );
-        transform.translation.y = enemy.home_y - enemy.feet_offset * (1.0 - rise);
-        let tint = ENEMY_APPEAR_TINT.lerp(Vec3::ONE, appear);
-        sprite.color = Color::srgba(tint.x, tint.y, tint.z, appear);
-    }
-}
-
-/// Shadow tint an enemy materializes from before settling on its own colors.
-const ENEMY_APPEAR_TINT: Vec3 = Vec3::new(0.42, 0.18, 0.72);
-/// Horizontal stretch of a materializing enemy at the start of its animation.
-const ENEMY_APPEAR_STRETCH_X: f32 = 0.5;
-/// Overshoot of the enemy's rise ("back out" easing; 1.70158 is the classic ~10%).
-const ENEMY_APPEAR_OVERSHOOT: f32 = 1.70158;
+use crate::game::entrances::EnemyEntrance;
 
 pub(super) fn start_room_intro(
     data: Res<GameData>,
@@ -176,7 +137,7 @@ type IntroEnemies<'w, 's> = Query<
     (
         Entity,
         &'static EnemyBody,
-        &'static EnemyEntrance,
+        &'static mut EnemyEntrance,
         &'static mut Transform,
         &'static mut Sprite,
     ),
@@ -252,11 +213,17 @@ pub(super) fn pose_room_intro(
     }
 
     let mut appearances = BTreeMap::new();
-    for (entity, enemy, entrance, mut transform, mut sprite) in &mut enemies {
+    for (entity, enemy, mut entrance, mut transform, mut sprite) in &mut enemies {
         let appear = ((elapsed_s - intro.enemies_start_s() - entrance.delay_s)
             / intro.enemy_appear_s)
             .clamp(0.0, 1.0);
-        entrance.pose(appear, enemy, &mut transform, &mut sprite);
+        entrance.pose(
+            appear,
+            enemy,
+            &mut transform,
+            &mut sprite,
+            &data.gameplay.moments.enemy_entrance,
+        );
         appearances.insert(entity, appear);
     }
     for (mut sprite, (fill, background, shield)) in &mut health_bars {

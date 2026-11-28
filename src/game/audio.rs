@@ -62,6 +62,8 @@ pub(super) enum SoundCue {
     DoorOpen,
     BonusSelected,
     BonusRerolled,
+    /// The bonus item taken, drawing the air in as it opens.
+    BonusTaken,
     RunEnded,
     RunRestarted,
     Victory,
@@ -179,6 +181,7 @@ pub(super) fn initialize_sound_bank(
         ),
         (SoundCue::BonusSelected, &recorded.bonus_chosen),
         (SoundCue::BonusRerolled, &recorded.bonus_reroll),
+        (SoundCue::BonusTaken, &recorded.bonus_taken),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
         (SoundCue::Landing, &recorded.land),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),

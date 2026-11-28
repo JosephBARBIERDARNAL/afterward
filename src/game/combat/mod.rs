@@ -28,7 +28,7 @@ pub(super) use cleanup::clear_room_combat_effects;
 pub(super) use components::{
     CombatProjectile, DamageNumber, HealEffect, HealthPickup, HitEffect, ImpactEffect,
 };
-use damage::set_enemy_animation;
+pub(super) use damage::set_enemy_animation;
 pub(in crate::game) use damage::{Number, spawn_damage_number};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::{
@@ -162,7 +162,7 @@ fn apply_player_damage(
         return;
     }
     if session.health == 0.0 {
-        // The death animation plays out before the run ends.
+        // The death scene plays out before the run ends (`death.rs`).
         player.dying_s = Some(0.0);
         player.action = None;
         player.action_animation_timer = 0.0;
@@ -172,26 +172,5 @@ fn apply_player_damage(
             PlayerAction::Hit,
             data.player_animations.clips.hit.duration_s(),
         );
-    }
-}
-
-/// Ends the run once the death animation has played and held.
-pub(super) fn update_player_death(
-    time: Res<Time>,
-    data: Res<GameData>,
-    mut players: Query<&mut PlayerBody>,
-    mut next_screen: ResMut<NextState<GameScreen>>,
-) {
-    let Ok(mut player) = players.single_mut() else {
-        return;
-    };
-    let Some(dying_s) = player.dying_s.as_mut() else {
-        return;
-    };
-    *dying_s += time.delta_secs();
-    if *dying_s
-        >= data.player_animations.clips.death.duration_s() + data.gameplay.player.death_hold_s
-    {
-        next_screen.set(GameScreen::Dead);
     }
 }
