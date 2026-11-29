@@ -55,7 +55,7 @@ impl PlayerAnimations {
             ("player_summon", &clips.summon),
             ("player_dissolve", &clips.dissolve),
             ("player_materialize", &clips.materialize),
-            ("player_aura", &clips.aura),
+            ("player_empowered", &clips.empowered),
         ]
         .into_iter()
         .map(|(key, clip)| (key.to_string(), clip))
@@ -100,7 +100,7 @@ pub struct PlayerAnimationClips {
     pub summon: AnimationClip,
     pub dissolve: AnimationClip,
     pub materialize: AnimationClip,
-    pub aura: AnimationClip,
+    pub empowered: AnimationClip,
 }
 
 /// Which blow the player lands, and so which clip it plays: a step of the

@@ -213,8 +213,9 @@ pub(crate) enum PlayerAction {
     },
     /// The guard of a Parry raised.
     Parry,
-    /// The glow worn for a moment when a bonus is taken.
-    Aura,
+    /// Taking in a bonus as its capsule shatters: lifted off the floor, the
+    /// chest thrown to the sky, in a rising glow.
+    Empowered,
     /// Healing: a health drop off the floor, or a bonus paying out on a
     /// cleared room.
     Healing,

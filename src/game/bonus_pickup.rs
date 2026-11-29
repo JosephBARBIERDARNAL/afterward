@@ -211,7 +211,8 @@ pub(super) fn start_the_opening(
 /// Plays the item opening: the camera closes on it while it charges up,
 /// shuddering, burning brighter and drawing motes of air in; then its glass
 /// shatters in a flare of light and a jolt, its glow dies while the pieces
-/// fly, and it is gone, letting the player go. Its clip is set frame by frame
+/// fly, and the player takes in what it held (`PlayerAction::Empowered`)
+/// before it lets them go. Its clip is set frame by frame
 /// from the time: the frames before the shatter spread over `duration_s`,
 /// the rest over `settle_s`.
 pub(super) fn open_the_bonus(
@@ -237,7 +238,10 @@ pub(super) fn open_the_bonus(
     for (entity, mut opening, mut transform, mut glowing, mut sprite) in &mut items {
         opening.elapsed_s += time.delta_secs();
         let spot = opening.spot;
-        let total_s = config.duration_s + config.settle_s;
+        // It lasts until the pieces have flown and the player has taken in
+        // what it held, whichever is the longer.
+        let empowered_s = data.player_animations.clips.empowered.duration_s();
+        let total_s = config.duration_s + config.settle_s.max(empowered_s);
         let t = (opening.elapsed_s / total_s).min(1.0);
         if t >= 1.0 {
             commands.entity(entity).despawn();
@@ -253,7 +257,7 @@ pub(super) fn open_the_bonus(
             config.pull * eased,
         );
         // How far it has charged (0 to 1 at the shatter), and how far the
-        // pieces have flown since (0 to 1 as the screen opens).
+        // pieces have flown since (0 to 1 as they are gone).
         let charge = (opening.elapsed_s / config.duration_s).min(1.0);
         let settle = ((opening.elapsed_s - config.duration_s) / config.settle_s).clamp(0.0, 1.0);
         let frame = if charge < 1.0 {
@@ -280,6 +284,14 @@ pub(super) fn open_the_bonus(
                     freeze_s: 0.0,
                     shake_h: config.shake_h,
                 });
+                // What it held goes into the player, lifting them off the
+                // floor, chest to the sky.
+                for mut player in &mut players {
+                    player.start_action(PlayerAction::Empowered, empowered_s);
+                }
+            }
+            if settle >= 1.0 {
+                sprite.color.set_alpha(0.0);
             }
             glowing.brightness = config.brightness * (1.0 - settle) * (1.0 - settle);
             continue;

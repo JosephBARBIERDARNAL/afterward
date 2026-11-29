@@ -88,5 +88,6 @@ clips:
   # Going into a door and coming out of the next one.
   dissolve: { sheet: player/sheets/dissolve.png, frames: 12, fps: 28 }
   materialize: { sheet: player/sheets/materialize.png, frames: 12, fps: 28 }
-  # The aura worn for a moment when a bonus is taken.
-  aura: { sheet: player/sheets/aura.png, frames: 20, fps: 36 }
+  # Taking in a bonus as its capsule shatters: lifted off the floor, chest to
+  # the sky, in a rising glow (played by `moments.bonus_opening`).
+  empowered: { sheet: player/sheets/empowered.png, frames: 16, fps: 20 }

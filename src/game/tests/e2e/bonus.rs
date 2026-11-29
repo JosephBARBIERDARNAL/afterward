@@ -23,12 +23,25 @@ fn the_item_opens_on_the_bonus_screen_and_shatters_once_a_bonus_is_chosen() {
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     let opening = &game.data().gameplay.moments.bonus_opening;
-    let (charge_s, total_s) = (opening.duration_s, opening.duration_s + opening.settle_s);
+    let empowered_s = game.data().player_animations.clips.empowered.duration_s();
+    let (charge_s, total_s) = (
+        opening.duration_s,
+        opening.duration_s + opening.settle_s.max(empowered_s),
+    );
     game.run_seconds(charge_s * 0.9);
     let zoom = game.app.world().resource::<CameraFocus>().zoom;
     assert!(zoom > 1.2, "the camera closed on the item: {zoom}");
     assert_eq!(items(&mut game), 1, "still charging up");
-    game.run_seconds(total_s - charge_s * 0.9 + 0.1);
+    // It shatters, and the player takes in what it held.
+    game.run_seconds(charge_s * 0.1 + 0.05);
+    let world = game.app.world_mut();
+    let action = world
+        .query::<&PlayerBody>()
+        .single(world)
+        .expect("one player")
+        .action;
+    assert_eq!(action, Some(PlayerAction::Empowered));
+    game.run_seconds(total_s - charge_s - 0.05 + 0.1);
     assert_eq!(items(&mut game), 0, "the item shattered");
 
     // The camera then lets go and stands at its usual view.

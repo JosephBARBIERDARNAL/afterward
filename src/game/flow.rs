@@ -84,7 +84,6 @@ pub(super) struct BonusInputResources<'w> {
 pub(super) fn handle_bonus_input(
     resources: BonusInputResources,
     mut doors: Query<&mut Sprite, With<ExitDoor>>,
-    mut players: Query<&mut PlayerBody>,
     choices: Query<(Entity, &BonusChoice)>,
     mut pointer_overs: MessageReader<PointerOver>,
     mut pointer_clicks: MessageReader<PointerClick>,
@@ -230,14 +229,6 @@ pub(super) fn handle_bonus_input(
     session.take(&data, chosen_pick);
     strike(chosen);
     sounds.push(SoundCue::BonusSelected);
-    // The build is worn for a moment: the player comes back into the room
-    // wrapped in the glow of what they just took.
-    if let Ok(mut player) = players.single_mut() {
-        player.start_action(
-            PlayerAction::Aura,
-            data.player_animations.clips.aura.duration_s(),
-        );
-    }
 
     for mut sprite in &mut doors {
         if let Some(atlas) = sprite.texture_atlas.as_mut() {

@@ -70,7 +70,7 @@ Clips of `player/animations.yaml`, drawn in Typst from `art/player/sheets/<sheet
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:128;--h:128;--x:0;--y:0;--n:16;--s:1;background-image:url('player/sheets/summon.png');--d:0.500s;"></div></div><code>summon</code><small>player/sheets/summon.png · 16 frames · 32 fps</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:128;--h:128;--x:0;--y:0;--n:12;--s:1;background-image:url('player/sheets/dissolve.png');--d:0.429s;"></div></div><code>dissolve</code><small>player/sheets/dissolve.png · 12 frames · 28 fps</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:128;--h:128;--x:0;--y:0;--n:12;--s:1;background-image:url('player/sheets/materialize.png');--d:0.429s;"></div></div><code>materialize</code><small>player/sheets/materialize.png · 12 frames · 28 fps</small></div>
-<div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:128;--h:128;--x:0;--y:0;--n:20;--s:1;background-image:url('player/sheets/aura.png');--d:0.556s;"></div></div><code>aura</code><small>player/sheets/aura.png · 20 frames · 36 fps</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:128;--h:128;--x:0;--y:0;--n:16;--s:1;background-image:url('player/sheets/empowered.png');--d:0.800s;"></div></div><code>empowered</code><small>player/sheets/empowered.png · 16 frames · 20 fps</small></div>
 </div>
 
 ## Enemies
@@ -357,6 +357,10 @@ Recordings named under `audio:` of `config/gameplay.yaml`.
 
 <div class="ab-grid" markdown="0">
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/ambience/city.mp3"></audio></div><code>city</code><small>audio/ambience/city.mp3</small><small>where: ambience</small></div>
+<div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/dark-apparition.mp3"></audio></div><code>dark-apparition</code><small>audio/dark-apparition.mp3</small><small>where: —</small></div>
+<div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/electricity.mp3"></audio></div><code>electricity</code><small>audio/electricity.mp3</small><small>where: —</small></div>
+<div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/fire-2.mp3"></audio></div><code>fire-2</code><small>audio/fire-2.mp3</small><small>where: —</small></div>
+<div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/fire.mp3"></audio></div><code>fire</code><small>audio/fire.mp3</small><small>where: —</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/music/intro.mp3"></audio></div><code>intro</code><small>audio/music/intro.mp3</small><small>where: intro_music</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/music/track_1.mp3"></audio></div><code>track_1</code><small>audio/music/track_1.mp3</small><small>where: music_tracks</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/music/track_2.mp3"></audio></div><code>track_2</code><small>audio/music/track_2.mp3</small><small>where: music_tracks</small></div>

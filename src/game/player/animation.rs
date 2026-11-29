@@ -82,7 +82,7 @@ impl PlayerSprite<'_> {
                 PlayerAction::Slam => "player_ground_slam",
                 PlayerAction::Dash { .. } => "player_dash",
                 PlayerAction::Parry => "player_parry",
-                PlayerAction::Aura => "player_aura",
+                PlayerAction::Empowered => "player_empowered",
                 PlayerAction::Healing => "player_healing",
                 PlayerAction::Hit => "player_hit",
                 PlayerAction::Land => "player_land",
