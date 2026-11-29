@@ -16,8 +16,8 @@ and the rest is shown whole.
 
 A loose file counts as used when the main page (`index.md`, written first by
 `scripts/asset_browser.py`) shows it, or the game's Rust or YAML names its
-path, or names it by itself with its folder named too (`art: cables` and
-`foreground/`).
+path, or the YAML gives its name as a value with its folder named too
+(`art: cables` and `foreground/`).
 
 Run by `just assets`.
 """
@@ -252,18 +252,17 @@ def pack_page(root):
 def loose_page():
     index = (A / "index.md").read_text()
     shown = {u.strip().lstrip("/") for u in re.findall(r"[\w./() -]+?\.(?:png|wav|ogg|mp3|ttf|otf)", index)}
-    named = "\n".join(
-        f.read_text()
-        for f in [*(ROOT / "src/game").rglob("*.rs"), *A.rglob("*.yaml")]
-        if PACKS not in f.parents
-    )
+    code = "\n".join(f.read_text() for f in (ROOT / "src/game").rglob("*.rs"))
+    data = "\n".join(f.read_text() for f in A.rglob("*.yaml") if PACKS not in f.parents)
 
     def used(f):
         rel = str(f.relative_to(A))
-        if rel in shown or rel in named:
+        if rel in shown or rel in code or rel in data:
             return True
-        alone = re.search(rf"(?<![/\w]){re.escape(f.stem)}\b", named)
-        return bool(alone) and str(f.parent.relative_to(A)) + "/" in named
+        # A name the data gives as a value (`art: cables`), its folder named
+        # by the code or the data that builds the path from it.
+        alone = re.search(rf":\s*{re.escape(f.stem)}\s*[,}}\]\n]", data)
+        return bool(alone) and str(f.parent.relative_to(A)) + "/" in code + data
 
     files = sorted(
         f for f in A.rglob("*")

@@ -354,6 +354,20 @@ Loose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx
 <div class="ab-card ab-wide"><div class="ab-stage"><div class="ab-bg"><img src="background/sci_fi/layer-0.png" alt=""><img src="background/sci_fi/layer-1.png" alt=""><img src="background/sci_fi/layer-2.png" alt=""><img src="background/sci_fi/layer-3.png" alt=""><img src="background/sci_fi/layer-4.png" alt=""><img src="background/sci_fi/layer-5.png" alt=""></div></div><code>sci_fi_industrial</code><small>background/sci_fi/ · 6 images</small><small>where: rooms 0–10, 999</small></div>
 </div>
 
+## Images the code loads itself
+
+Pictures loaded by name from the code rather than as a sheet: the hanging foreground pieces, the planes in the sky, the grab hook and its chain, the turret's shot.
+
+<div class="ab-grid" markdown="0">
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:8;--h:5;--x:0;--y:0;--n:1;--s:4;background-image:url('effects/grab_chain.png');"></div></div><code>grab_chain</code><small>effects/grab_chain.png</small><small>where: combat/grab_hook.rs</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:15;--h:15;--x:0;--y:0;--n:1;--s:4;background-image:url('effects/grab_hook.png');"></div></div><code>grab_hook</code><small>effects/grab_hook.png</small><small>where: combat/grab_hook.rs</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:64;--h:16;--x:0;--y:0;--n:1;--s:3;background-image:url('effects/sci_fi/shot_red.png');"></div></div><code>shot_red</code><small>effects/sci_fi/shot_red.png</small><small>where: devices/traps.rs</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:20;--h:7;--x:0;--y:0;--n:1;--s:4;background-image:url('sky/plane.png');"></div></div><code>plane</code><small>sky/plane.png</small><small>where: config/gameplay.yaml, lighting/ambience.rs</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:112;--h:34;--x:0;--y:0;--n:1;--s:1;background-image:url('foreground/cables.png');"></div></div><code>cables</code><small>foreground/cables.png</small><small>where: lighting moods (`foreground:` of `config/gameplay.yaml`)</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:17;--h:52;--x:0;--y:0;--n:1;--s:2;background-image:url('foreground/hanging_lamp.png');"></div></div><code>hanging_lamp</code><small>foreground/hanging_lamp.png</small><small>where: lighting moods (`foreground:` of `config/gameplay.yaml`)</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:40;--h:44;--x:0;--y:0;--n:1;--s:3;background-image:url('foreground/wires.png');"></div></div><code>wires</code><small>foreground/wires.png</small><small>where: lighting moods (`foreground:` of `config/gameplay.yaml`)</small></div>
+</div>
+
 ## Audio
 
 Recordings named under `audio:` of `config/gameplay.yaml`.
