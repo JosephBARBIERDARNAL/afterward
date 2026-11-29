@@ -317,6 +317,10 @@ pub(super) fn update_player(
     {
         // A blow on its way in carries the player with it: the lunge
         // `combat/player_melee.rs` gave them holds until it connects.
+    } else if player.wall_cling.is_some_and(|wall| direction != wall) {
+        // A clung wall holds the player: steering away from it does not pull
+        // them off, Jump does, throwing them the other way.
+        player.velocity.x = 0.0;
     } else if player.wall_control_lock_s == 0.0 {
         if direction != 0.0 {
             player.facing = direction.signum();
@@ -543,9 +547,18 @@ pub(super) fn update_player(
             player.action = None;
         }
     }
+    // Once caught, the wall is held whatever is steered, until the player
+    // jumps or dashes off it, lands, or slides past its foot.
+    let still_clinging = player.wall_cling.filter(|&wall| {
+        !player.grounded
+            && player.dash_s.is_none()
+            && alive
+            && platforms.wall_beside(transform.translation.x, feet, wall)
+    });
     player.wall_cling =
         (pressed_into_side && ledge.is_none() && (player.wall_running || player.velocity.y <= 0.0))
-            .then_some(direction);
+            .then_some(direction)
+            .or(still_clinging);
 
     if player.grounded || player.wall_cling.is_some() {
         player.air_dashes_used = 0;

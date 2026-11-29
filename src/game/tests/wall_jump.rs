@@ -190,6 +190,39 @@ exit: { x_h: 22, y_h: 1 }
         slide_speed_h_s * 0.5
     );
 
+    // Steering away does not pull the player off the wall: it stays held,
+    // without a step taken from it.
+    let x_on_the_wall = app
+        .world()
+        .get::<Transform>(player)
+        .expect("the player should remain spawned")
+        .translation
+        .x;
+    for _ in 0..6 {
+        step(&mut app, &[KeyCode::KeyA]);
+    }
+    {
+        let body = app
+            .world()
+            .get::<PlayerBody>(player)
+            .expect("the player should remain spawned");
+        assert_eq!(
+            body.wall_cling,
+            Some(1.0),
+            "steering away from the wall keeps it held"
+        );
+        assert_eq!(body.velocity.x, 0.0, "and gives no step away from it");
+    }
+    assert_eq!(
+        app.world()
+            .get::<Transform>(player)
+            .expect("the player should remain spawned")
+            .translation
+            .x,
+        x_on_the_wall,
+        "the player stays against the wall"
+    );
+
     // Push off: up, away, turned around, and the wall let go of.
     step(&mut app, &[KeyCode::KeyD, KeyCode::Space]);
     {
