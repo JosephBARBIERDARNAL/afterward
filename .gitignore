@@ -11,3 +11,5 @@ target
 # licence with them. The sci-fi pack is tracked whole.
 /src/assets/packs/*
 !/src/assets/packs/sci_fi/
+# The asset browser's pages of what this machine holds unused.
+/src/assets/unused/

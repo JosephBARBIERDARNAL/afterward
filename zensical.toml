@@ -1,10 +1,11 @@
-# Asset browser: `just assets` writes its page and serves it at http://localhost:8000.
-# Its one page is src/assets/index.md; the site is built into target/.
+# Asset browser: `just assets` writes its pages and serves them at http://localhost:8000.
+# src/assets/index.md is what the game uses; src/assets/unused/ (git-ignored) is
+# what this machine holds that it does not. The site is built into target/.
 [project]
 site_name = "Afterward assets"
 docs_dir = "src/assets"
 site_dir = "target/asset-site"
-nav = [{ "Assets" = "index.md" }]
+nav = [{ "Assets" = "index.md" }, { "Unused assets" = "unused/index.md" }]
 
 [project.theme]
 features = ["navigation.top", "toc.follow"]

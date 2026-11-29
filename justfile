@@ -107,4 +107,5 @@ art:
 # http://localhost:8000: every asset, animated, with where it is used.
 assets:
     uv run --with pyyaml python3 scripts/asset_browser.py
+    python3 scripts/unused_assets.py
     uvx zensical serve
