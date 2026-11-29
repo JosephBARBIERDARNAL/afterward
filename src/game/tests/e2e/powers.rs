@@ -70,6 +70,7 @@ fn burn_and_poison_wait_for_armor_to_go() {
         .get_mut(&1)
         .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
     game.start_run();
+    game.give_up_every_bonus();
     let world = game.app.world_mut();
     for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
         enemy.armor = 1;

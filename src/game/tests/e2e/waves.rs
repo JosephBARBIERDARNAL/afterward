@@ -89,6 +89,7 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
 fn a_patch_that_burns_warns_first_and_a_hit_ends_the_untouched_room() {
     let mut game = HeadlessGame::new();
     game.start_run();
+    game.give_up_every_bonus();
     let health = game.session().health;
     assert!(game.session().untouched);
     let world = game.app.world_mut();

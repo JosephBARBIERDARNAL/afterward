@@ -379,7 +379,7 @@ room_flow:
   # capsule every time (drawn in Typst, `art/pickups/bonus_capsule.typ`), lit
   # in `effects.glow.bonus_color`: `sheet` is one row of `frames` frames played
   # in a loop at `fps`, and a frame is drawn `height_h` tall with its foot on
-  # the spot. Taking it plays `open_sheet` (`art/pickups/bonus_capsule_open.typ`,
+  # the spot. Once its bonus is chosen it plays `open_sheet` (`art/pickups/bonus_capsule_open.typ`,
   # `open_frames` frames of the same size) over `moments.bonus_opening`: the
   # frames before `shatter_frame`, where the glass bursts, over its
   # `duration_s`, the rest over its `settle_s`.
@@ -776,16 +776,16 @@ lighting:
 
 # The moments the game stages rather than plays.
 moments:
-  # Taking the bonus item (Interact beside it), which plays the capsule's open
-  # clip (`room_flow.bonus_pickup.open_sheet`). Over `duration_s`, timed to
+  # The bonus item opening once its bonus is chosen and the room is played
+  # again (Interact beside it only opens the bonus screen), which plays the
+  # capsule's open clip (`room_flow.bonus_pickup.open_sheet`). Over `duration_s`, timed to
   # end on the peak of `audio.recorded_effects.bonus_taken`, the camera closes
   # on the item, `zoom` times nearer and drawn `pull` of the way from the
   # player to it, while it charges up: it shudders up to `shudder_h`, its glow
   # burns `brightness` times brighter, and it draws in `motes_per_s` motes
   # from as far as `mote_reach_h`. Then it shatters, lighting the room in the
   # bonus colour (`lighting.lights.kill`) and throwing the camera `shake_h`;
-  # its glow dies while the pieces fly over `settle_s`, and the bonus screen
-  # opens.
+  # its glow dies while the pieces fly over `settle_s`, and it is gone.
   bonus_opening:
     duration_s: 1.0
     settle_s: 0.3

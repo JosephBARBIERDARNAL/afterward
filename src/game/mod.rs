@@ -429,6 +429,7 @@ impl Plugin for GamePlugin {
                 (
                     (
                         bonus_pickup::update_bonus_pickup,
+                        bonus_pickup::start_the_opening,
                         bonus_pickup::open_the_bonus,
                     )
                         .chain(),

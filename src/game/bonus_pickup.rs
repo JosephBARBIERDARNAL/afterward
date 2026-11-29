@@ -109,9 +109,9 @@ pub(super) struct BonusPickupResources<'w> {
     sounds: ResMut<'w, SoundQueue>,
 }
 
-/// The item being taken, and how far that has gone: how long since Interact,
-/// the motes it still owes the air, where it stood, and whether its glass
-/// has burst yet.
+/// The item opening once its bonus is chosen, and how far that has gone: how
+/// long since it began, the motes it still owes the air, where it stood, and
+/// whether its glass has burst yet.
 #[derive(Component)]
 pub(super) struct Opening {
     elapsed_s: f32,
@@ -121,43 +121,74 @@ pub(super) struct Opening {
 }
 
 impl Opening {
-    /// How far the taking has gone, from 0 at Interact to 1 as it gives way.
+    /// How far the opening has gone, from 0 as it begins to 1 as it
+    /// shatters.
     pub(super) fn progress(&self, data: &GameData) -> f32 {
         (self.elapsed_s / data.gameplay.moments.bonus_opening.duration_s).clamp(0.0, 1.0)
     }
 }
 
-/// An item lying there, not yet taken.
-type WaitingItem = (With<BonusPickup>, Without<Opening>);
-
-/// Starts taking the item when Interact is pressed within reach of it: it
-/// plays its taking instead of its idle loop, and the bonus screen opens once
-/// it has shattered (`open_the_bonus`).
+/// Opens the bonus screen when Interact is pressed within reach of the item,
+/// on the bonuses it holds. The item stands idle behind it, out of reach, and
+/// opens once one is chosen (`start_the_opening`).
 pub(super) fn update_bonus_pickup(
     resources: BonusPickupResources,
     mut commands: Commands,
-    sheets: Res<SpriteSheets>,
-    mut pickups: Query<(Entity, &Transform, &mut Sprite), WaitingItem>,
-    mut players: Query<&mut PlayerBody>,
+    mut random: ResMut<RandomState>,
+    mut next_screen: ResMut<NextState<GameScreen>>,
+    pickups: Query<Entity, (With<BonusPickup>, With<Interactable>)>,
 ) {
     let BonusPickupResources {
+        data,
         keys,
         controls,
         mut in_reach,
-        mut sounds,
+        mut session,
         ..
     } = resources;
-    let Some(open) = sheets.0.get(BonusPickup::OPEN_SHEET) else {
-        return;
-    };
-    for (entity, transform, mut sprite) in &mut pickups {
+    for entity in &pickups {
         if in_reach.0 != Some(entity) || !controls.just_pressed(GameAction::Interact, &keys) {
             continue;
         }
         in_reach.0 = None;
+        commands.entity(entity).remove::<Interactable>();
+        session.offered_bonuses =
+            flow::draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new());
+        session.previous_offers = session
+            .offered_bonuses
+            .iter()
+            .map(|offer| offer.id.clone())
+            .collect();
+        session.selected_choice = bonus_screen::BonusChoice::Offer(0);
+        next_screen.set(GameScreen::Bonus);
+        return;
+    }
+}
+
+/// An item whose bonus screen has opened, not yet opening.
+type ChosenItem = (With<BonusPickup>, Without<Interactable>, Without<Opening>);
+
+/// Starts the item opening once its bonus is chosen and the room is played
+/// again: it plays its taking instead of its idle loop, holding the player
+/// still to watch it (`open_the_bonus`).
+pub(super) fn start_the_opening(
+    mut commands: Commands,
+    session: Res<RunSession>,
+    sheets: Res<SpriteSheets>,
+    mut sounds: ResMut<SoundQueue>,
+    mut pickups: Query<(Entity, &Transform, &mut Sprite), ChosenItem>,
+    mut players: Query<&mut PlayerBody>,
+) {
+    if !session.door_open {
+        return;
+    }
+    let Some(open) = sheets.0.get(BonusPickup::OPEN_SHEET) else {
+        return;
+    };
+    for (entity, transform, mut sprite) in &mut pickups {
         commands
             .entity(entity)
-            .remove::<(Interactable, AnimatedSprite)>()
+            .remove::<AnimatedSprite>()
             .insert(Opening {
                 elapsed_s: 0.0,
                 motes_owed: 0.0,
@@ -174,31 +205,21 @@ pub(super) fn update_bonus_pickup(
             player.velocity.x = 0.0;
         }
         sounds.push(SoundCue::BonusTaken);
-        return;
     }
 }
 
-/// What taking the item moves: the camera, the item and its aura, the player
-/// it holds still, and the run the bonus screen then opens on.
-#[derive(SystemParam)]
-pub(super) struct OpeningResources<'w> {
-    time: Res<'w, Time>,
-    data: Res<'w, GameData>,
-    random: ResMut<'w, RandomState>,
-    focus: ResMut<'w, CameraFocus>,
-    session: ResMut<'w, RunSession>,
-    next_screen: ResMut<'w, NextState<GameScreen>>,
-}
-
-/// Plays the item being taken: the camera closes on it while it charges up,
+/// Plays the item opening: the camera closes on it while it charges up,
 /// shuddering, burning brighter and drawing motes of air in; then its glass
 /// shatters in a flare of light and a jolt, its glow dies while the pieces
-/// fly, and the bonus screen opens on the three bonuses it held. Its clip is
-/// set frame by frame from the time: the frames before the shatter spread
-/// over `duration_s`, the rest over `settle_s`.
+/// fly, and it is gone, letting the player go. Its clip is set frame by frame
+/// from the time: the frames before the shatter spread over `duration_s`,
+/// the rest over `settle_s`.
 pub(super) fn open_the_bonus(
     mut commands: Commands,
-    resources: OpeningResources,
+    time: Res<Time>,
+    data: Res<GameData>,
+    mut random: ResMut<RandomState>,
+    mut focus: ResMut<CameraFocus>,
     mut items: Query<
         (
             Entity,
@@ -211,14 +232,6 @@ pub(super) fn open_the_bonus(
     >,
     mut players: Query<&mut PlayerBody>,
 ) {
-    let OpeningResources {
-        time,
-        data,
-        mut random,
-        mut focus,
-        mut session,
-        mut next_screen,
-    } = resources;
     let config = &data.gameplay.moments.bonus_opening;
     let item = &data.gameplay.room_flow.bonus_pickup;
     for (entity, mut opening, mut transform, mut glowing, mut sprite) in &mut items {
@@ -226,28 +239,19 @@ pub(super) fn open_the_bonus(
         let spot = opening.spot;
         let total_s = config.duration_s + config.settle_s;
         let t = (opening.elapsed_s / total_s).min(1.0);
+        if t >= 1.0 {
+            commands.entity(entity).despawn();
+            for mut player in &mut players {
+                player.held_still = false;
+            }
+            continue;
+        }
         let eased = t * t * (3.0 - 2.0 * t);
         focus.hold(
             spot.truncate() / H_WORLD_UNITS,
             1.0 + (config.zoom - 1.0) * eased,
             config.pull * eased,
         );
-        if t >= 1.0 {
-            commands.entity(entity).despawn();
-            for mut player in &mut players {
-                player.held_still = false;
-            }
-            session.offered_bonuses =
-                flow::draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new());
-            session.previous_offers = session
-                .offered_bonuses
-                .iter()
-                .map(|offer| offer.id.clone())
-                .collect();
-            session.selected_choice = bonus_screen::BonusChoice::Offer(0);
-            next_screen.set(GameScreen::Bonus);
-            return;
-        }
         // How far it has charged (0 to 1 at the shatter), and how far the
         // pieces have flown since (0 to 1 as the screen opens).
         let charge = (opening.elapsed_s / config.duration_s).min(1.0);

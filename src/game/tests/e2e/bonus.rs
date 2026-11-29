@@ -2,29 +2,37 @@ use super::*;
 use crate::game::bonus_screen::BonusChoice;
 
 #[test]
-fn taking_the_item_closes_the_camera_on_it_and_the_screen_opens_once_it_has_shattered() {
+fn the_item_opens_on_the_bonus_screen_and_shatters_once_a_bonus_is_chosen() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.defeat_enemies();
     game.take_bonus();
-    // The item drew the camera in on its way to the bonus screen, which opens
-    // on the view still near and the item gone, shattered.
-    let zoom = game.app.world().resource::<CameraFocus>().zoom;
-    assert!(zoom > 1.2, "the camera closed on the item: {zoom}");
-    let world = game.app.world_mut();
-    assert_eq!(
+    // The screen opens at once, the item still standing idle behind it.
+    let items = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
         world
             .query_filtered::<(), With<BonusPickup>>()
             .iter(world)
-            .count(),
-        0,
-        "the item shattered"
-    );
+            .count()
+    };
+    assert_eq!(items(&mut game), 1, "the item waits behind the screen");
+    assert_eq!(game.app.world().resource::<CameraFocus>().zoom, 1.0);
 
-    // The room handed back, the camera lets go and stands at its usual view.
+    // A bonus chosen, the room handed back, the item opens: the camera
+    // closes on it as it charges up, and it is gone once it has shattered.
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Playing, 2.0);
-    game.run_seconds(1.0);
+    let opening = &game.data().gameplay.moments.bonus_opening;
+    let (charge_s, total_s) = (opening.duration_s, opening.duration_s + opening.settle_s);
+    game.run_seconds(charge_s * 0.9);
+    let zoom = game.app.world().resource::<CameraFocus>().zoom;
+    assert!(zoom > 1.2, "the camera closed on the item: {zoom}");
+    assert_eq!(items(&mut game), 1, "still charging up");
+    game.run_seconds(total_s - charge_s * 0.9 + 0.1);
+    assert_eq!(items(&mut game), 0, "the item shattered");
+
+    // The camera then lets go and stands at its usual view.
+    game.run_seconds(1.5);
     assert_eq!(game.app.world().resource::<CameraFocus>().zoom, 1.0);
     let world = game.app.world_mut();
     let projection = world

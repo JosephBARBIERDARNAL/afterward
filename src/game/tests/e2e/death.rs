@@ -4,6 +4,7 @@ use super::*;
 fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
     let mut game = HeadlessGame::new();
     game.start_run();
+    game.give_up_every_bonus();
 
     game.hit_player(1000.0);
     assert_eq!(

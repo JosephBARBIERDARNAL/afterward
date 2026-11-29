@@ -339,6 +339,20 @@ impl HeadlessGame {
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 
+    /// Gives back every bonus the run holds. The one `start_run` takes in the
+    /// opening room is whatever the random draw offered first, so a scenario
+    /// timing plain behaviour drops it rather than depend on the draw.
+    fn give_up_every_bonus(&mut self) {
+        self.app
+            .world_mut()
+            .resource_scope(|world, mut session: Mut<RunSession>| {
+                let data = world.resource::<GameData>();
+                for pick in session.owned_bonuses.clone() {
+                    session.give_up(data, &pick.id);
+                }
+            });
+    }
+
     /// Uses the room's open door and waits for the next room.
     fn leave_through_the_door(&mut self) {
         self.step_toward_exit();
