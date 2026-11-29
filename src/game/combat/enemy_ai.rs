@@ -250,21 +250,30 @@ pub(in crate::game) fn update_enemy_ai(
         // The second phase is announced on its feet, and a boss drawn with a
         // flare for it drops whatever it was doing, a flinch included, to
         // stand in it.
-        if !enemy.phase_two_announced
-            && enemy
-                .phase_two
-                .is_some_and(|(threshold, _)| enemy.health / enemy.max_health <= threshold)
-        {
+        if !enemy.phase_two_announced && enemy.in_phase_two() {
             enemy.phase_two_announced = true;
             sounds.push(SoundCue::BossPhase);
             enemy.stance = None;
-            enemy.play_out("buff", &mut sprite, &mut animation, &sheets);
-            if enemy.stance.is_some() {
+            // A type with a transition stops the fight for it
+            // (`phase_shift.rs`); the others flare their `buff` clip.
+            let staged = data.enemies.types[&enemy.type_id]
+                .phase_two
+                .as_ref()
+                .is_some_and(|phase| phase.transition.is_some());
+            if staged {
+                enemy.phase_shift_s = Some(0.0);
+            } else {
+                enemy.play_out("buff", &mut sprite, &mut animation, &sheets);
+            }
+            if enemy.stance.is_some() || staged {
                 enemy.hurt_timer = 0.0;
                 enemy.windup_remaining = 0.0;
                 enemy.combo_hit_pending = None;
                 enemy.countering = false;
             }
+        }
+        if enemy.phase_shift_s.is_some() {
+            continue;
         }
 
         if let Some((stance, left_s)) = enemy.stance {
@@ -355,10 +364,19 @@ pub(in crate::game) fn update_enemy_ai(
                 transform.translation.y = enemy.home_y;
                 transform.rotation = Quat::IDENTITY;
             }
+            let before = enemy.windup_remaining;
             enemy.windup_remaining = (enemy.windup_remaining - dt).max(0.0);
             let Some(attack) = enemy.attacks.get(enemy.active_attack).cloned() else {
                 continue;
             };
+            if !enemy.countering && enemy.combo_hit_pending.is_none() {
+                attack.start_the_swing(
+                    &mut commands,
+                    &sheets,
+                    (feet, enemy.facing),
+                    (before, enemy.windup_remaining),
+                );
+            }
             // An attack that names the frame its strike lands on spreads the
             // frames before it over the wind-up, so the telegraph ends
             // exactly as it hits; the clip plays on by itself from there. A
@@ -458,7 +476,7 @@ pub(in crate::game) fn update_enemy_ai(
                     sounds.push(SoundCue::EnemyAttack(audio::EnemySoundStyle::from(
                         &enemy.type_id,
                     )));
-                    attack.tear_the_floor(&mut commands, &sheets, feet, enemy.facing);
+                    attack.show_the_strike(&mut commands, &sheets, feet, enemy.facing);
                     let floor = surfaces
                         .floor_below(mark.feet.x, mark.feet.y + SLOPE_STRIDE)
                         .unwrap_or(mark.feet.y);
@@ -688,7 +706,6 @@ pub(in crate::game) fn update_enemy_ai(
                             }),
                         };
                     }
-                    attack.tear_the_floor(&mut commands, &sheets, strike_feet, enemy.facing);
                 }
                 // An attack of several hits throws the next once its clip
                 // comes to it: a blow waits out the player's flinch, so the

@@ -76,43 +76,11 @@ devices:
     position_h: { x: 22.25, y: 3.5 }
     text: BLUEPRINT 10. SEALED.
     mirrored: true
-  - kind: laser
-    position_h: { x: 3, y: 1 }
-    color: red
-    orientation: vertical
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 19, y: 1 }
-    color: red
-    orientation: vertical
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 1.1
-    damage: 10.5
 enemy_spawns:
-  - type_id: dark_blade_unit
-    position_h: { x: 4, y: 3.5 }
-    facing: right
-    armor_layers: 3
-  - type_id: dark_blade_unit
-    position_h: { x: 15.25, y: 3.5 }
+  - label: the horned brute
+    type_id: horned_brute
+    position_h: { x: 15.5, y: 1 }
     facing: left
-    armor_layers: 3
-  - type_id: dark_blade_unit
-    position_h: { x: 16.5, y: 1 }
-    facing: left
-    armor_layers: 3
-  - type_id: dark_heavy_unit
-    position_h: { x: 14.75, y: 1 }
-    facing: left
-    armor_layers: 3
 # The bonus item, lying beside the door once every enemy is down.
 bonus:
   x_h: 20.75

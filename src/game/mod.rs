@@ -428,7 +428,7 @@ impl Plugin for GamePlugin {
                     death::leave_the_fallen,
                 )
                     .chain(),
-                combat::dress_the_statuses,
+                (combat::dress_the_statuses, combat::shift_the_boss_phase).chain(),
                 combat::update_enemy_platform_physics,
                 combat::update_falls,
                 (
@@ -446,6 +446,7 @@ impl Plugin for GamePlugin {
                     combat::update_damage_numbers,
                     combat::update_dead_enemies,
                     combat::update_impact_effects,
+                    combat::shake_the_floor,
                     combat::update_health_bars,
                     combat::update_enemy_shields,
                     combat::drop_health_pickups,

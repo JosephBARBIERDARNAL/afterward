@@ -110,7 +110,8 @@ idle_life:
 # - hazard.art and death_blast.art: the sheet the patch is drawn as, its
 #   frames before rise_frame spread over the warning and the rest over the
 #   burn.
-# - phase_two_only: an attack kept for the type's second phase.
+# - phase: the one phase of its type an attack is kept for (one or two);
+#   left out, it is thrown in both.
 # An attack may name the `clip` it plays (the sheet `<type>_<clip>`) and the
 # `strike_frame` of it the blow lands on: the frames before that one are then
 # spread over windup_s, so the telegraph ends exactly as it hits, and the
@@ -308,7 +309,7 @@ types:
         min_range_h: 4
         cooldown_s: 2.6
         windup_s: 0.7
-        phase_two_only: true
+        phase: two
         shot: { sheet: vfx_dark_orb, size_h: 0.9, burst: vfx_dark_orb_end }
     # What stops the chain from holding it in its flinch for good: wounded
     # after_wounds times with no armor up, it rolls distance_h through the
@@ -1101,9 +1102,17 @@ types:
   # assets/monster_sheets.rs. Every number here is a first guess, read off the
   # sheets rather than played; only test room 999 holds them yet.
   #
-  # A horned brute (the dark fantasy big boss): it pounds the floor, which
-  # tears up before it and sends a wave along it, and from across the room
-  # brings spikes up out of the floor under the player.
+  # A horned brute (the dark fantasy big boss), the boss of room 10. Its
+  # pack draws no weapon, so its blows are drawn in effects: every step it
+  # takes shakes the floor (`footsteps`, on the frames of its walk where its
+  # weight comes down), and its strike is a hammer swung over its head and
+  # smashed down before it, a wave of fire running on along the floor. From
+  # across the room it brings spikes up out of the floor under the player.
+  # Half beaten, it stops the fight to turn (`phase_two.transition`): it
+  # gathers itself, roars the player off it, and fights on in red veins,
+  # faster, splitting the floor ahead of it with a longer, heavier blow.
+  # An effect's `lands_on_frame` is the frame of its sheet that comes down
+  # with the blow: it is started that many frames early.
   horned_brute:
     hurtbox_h: { width: 1.1, height: 1.5 }
     health: 400
@@ -1118,6 +1127,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 19,
       }
+    footsteps:
+      frames: [5, 13]
+      effect: { sheet: vfx_ground_slam, size_h: 0.55 }
+      shake_h: 0.05
     attacks:
       - kind: hazard
         clip: attack
@@ -1127,28 +1140,72 @@ types:
         min_range_h: 2.5
         cooldown_s: 2.4
         windup_s: 0.8
-        impact_effect: { sheet: vfx_meteor_impact, size_h: 1.2 }
+        impact_effect:
+          { sheet: vfx_hammer_smash, size_h: 1.4, lands_on_frame: 2 }
         hazard:
           size_h: { width: 2.4, height: 1.2 }
           arm_s: 0.6
           burn_s: 0.55
           art: { sheet: horned_brute_spikes, rise_frame: 4 }
       - kind: melee
+        phase: one
         clip: attack
         strike_frame: 8
         damage: 18
         hitbox_h: { x: -0.3, y: 0, width: 1.8, height: 1.2 }
         cooldown_s: 2
         windup_s: 0.8
-        impact_effect: { sheet: vfx_meteor_impact, size_h: 1.6 }
+        strike_effect:
+          { sheet: vfx_hammer_smash, size_h: 1.8, lands_on_frame: 2 }
         shockwave:
           damage: 10
           speed_h_s: 8
           range_h: 6
           size_h: { width: 0.6, height: 0.5 }
+      # Its second phase's blow: the floor split open before it, out to
+      # where the crack ends, as heavy as it is long.
+      - kind: melee
+        phase: two
+        clip: attack
+        strike_frame: 8
+        damage: 24
+        hitbox_h: { x: -0.2, y: 0, width: 4, height: 0.9 }
+        cooldown_s: 2
+        windup_s: 0.8
+        strike_effect: { sheet: vfx_fissure, size_h: 1.4, lands_on_frame: 5 }
+        shockwave:
+          damage: 12
+          speed_h_s: 9
+          range_h: 6
+          size_h: { width: 0.6, height: 0.5 }
     phase_two:
       health_fraction_at_or_below: 0.5
-      cooldown_multiplier: 0.7
+      cooldown_multiplier: 0.75
+      transition:
+        duration_s: 2.6
+        burst_at_s: 1.4
+        zoom: 1.7
+        # It rears up on the frames of its strike before the blow, and
+        # comes down on the blow's own frame as it bursts.
+        pose: { clip: attack, burst_frame: 8 }
+        tint: "#FF4A3A"
+        # The air sucked into a dark sphere round it, collapsing on frame
+        # 14 into the flash it bursts in, which rings out.
+        gather: { sheet: vfx_implosion, size_h: 4.2, lands_on_frame: 14 }
+        motes: 36
+        mote_color: "#FF5A3A"
+        burst:
+          - { sheet: vfx_crater_impact, size_h: 2.2 }
+          - { sheet: vfx_ground_slam, size_h: 1.8 }
+        flash: "#FF6A4A"
+        flash_opacity: 0.55
+        flash_s: 0.7
+        shake_h: 0.45
+        freeze_s: 0.14
+        shove_h_s: 11
+        shove_hop_h_s: 7
+        shove_s: 0.45
+        aura: { sheet: vfx_berserk, size_h: 2.1 }
   # The Shadowed Wetlands Boss: its slash cuts twice (the low cut, then the
   # arch over it) and the first flies on along the floor as a wave; from
   # further off it curls into a ball and rolls at the player, unrolling into

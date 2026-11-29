@@ -94,8 +94,17 @@ CLIPS = {
     "dust_land": (AW, aw("07_Smoke_Dust/Dust_Land"), 48, 20, 18, range(18)),
     "dust_jump": (AW, aw("07_Smoke_Dust/Dust_Jump"), 44, 24, 17, range(17)),
     "dust_dash": (AW, aw("07_Smoke_Dust/Dust_Dash"), 52, 20, 18, range(18)),
-    # The floor torn up where the horned brute's blows land.
-    "meteor_impact": (AW, aw("01_Explosions/Explosion_Debris"), 68, 62, 21, range(21)),
+    # The horned brute, the boss of room 10: the floor jolting under each of
+    # its steps, its hammer swung over and smashed down, and in its second
+    # phase the crack it splits the floor with, running ahead of it.
+    "ground_slam": (PVFX, pvfx("impacts/ground-slam"), 128, 64, 8, range(17)),
+    "hammer_smash": (PVFX, pvfx("melee/hammer-smash"), 84, 56, 8, range(14)),
+    "fissure": (PVFX, pvfx("nature/fissure"), 112, 40, 8, range(20)),
+    # Its turn into the second phase: the air sucked into it and blown out,
+    # the crater its roar leaves, and the red veins it wears from then on.
+    "implosion": (PVFX, pvfx("explosions/implosion"), 96, 96, 8, range(28)),
+    "crater_impact": (PVFX, pvfx("impacts/crater-impact"), 96, 64, 8, range(17)),
+    "berserk": (PVFX, pvfx("status/berserk"), 56, 64, 8, range(16)),
     # An enemy noticing the player, over its head.
     "alert": (AW, aw("10_UI_Symbols/Icon_Exclamation"), 28, 28, 10, range(10)),
     # The dark attacks of Chapter 2's monsters and the Black Knight (no fire
@@ -141,6 +150,11 @@ ROWS = {
     "mech_explosion": (0, 120),
     "lava_burst": (0, 63),
     "level_up": (0, 89),
+    "ground_slam": (0, 47),
+    "hammer_smash": (0, 47),
+    "fissure": (0, 30),
+    "crater_impact": (0, 44),
+    "berserk": (0, 62),
 }
 
 

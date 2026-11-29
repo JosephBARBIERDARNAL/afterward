@@ -185,6 +185,10 @@ pub(crate) fn land_the_blow(
         {
             continue;
         }
+        // Nor while it turns into its second phase: the fight stands still.
+        if enemy.phase_shift_s.is_some() {
+            continue;
+        }
         connected = true;
         if data.enemies.damage_triggers_combat {
             enemy.engaged = true;

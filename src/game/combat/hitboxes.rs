@@ -118,7 +118,7 @@ mod tests {
             strike_effect: None,
             trail_effect: None,
             shot: None,
-            phase_two_only: false,
+            phase: None,
         };
         let feet = Vec2::new(10.0, 5.0);
         assert_eq!(

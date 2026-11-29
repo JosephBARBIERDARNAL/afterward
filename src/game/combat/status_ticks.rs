@@ -243,7 +243,7 @@ pub(in crate::game) fn dress_the_statuses(
     let colors = &data.gameplay.statuses.colors;
     let mut standing = worn
         .iter()
-        .map(|(entity, status, _)| ((status.enemy, status.sheet), entity))
+        .map(|(entity, status, _)| ((status.enemy, status.sheet.clone()), entity))
         .collect::<BTreeMap<_, _>>();
     for (entity, mut enemy, transform, mut sprite, mut animation, mind) in &mut enemies {
         let alive = enemy.health > 0.0;
@@ -287,9 +287,9 @@ pub(in crate::game) fn dress_the_statuses(
         }
         let body = enemy.hurtbox(transform);
         // `dz` stands it in front of the body (above 0) or behind it.
-        let mut wear = |sheet: &'static str, size_h: f32, at: Vec2, dz: f32| {
+        let mut wear = |sheet: &str, size_h: f32, at: Vec2, dz: f32| {
             let place = at.extend(transform.translation.z + dz);
-            if let Some(worn_entity) = standing.remove(&(entity, sheet)) {
+            if let Some(worn_entity) = standing.remove(&(entity, sheet.to_owned())) {
                 if let Ok((_, _, mut worn_transform)) = worn.get_mut(worn_entity) {
                     worn_transform.translation = place;
                 }
@@ -301,7 +301,7 @@ pub(in crate::game) fn dress_the_statuses(
                     .remove::<HitEffect>()
                     .insert(StatusWorn {
                         enemy: entity,
-                        sheet,
+                        sheet: sheet.to_owned(),
                     });
                 commands
                     .entity(played)
@@ -329,6 +329,25 @@ pub(in crate::game) fn dress_the_statuses(
         if statuses.frozen() {
             wear("vfx_frozen", 0.8, body.center(), 0.2);
         }
+        // A boss that has turned into its second phase wears its rage from
+        // the moment it burst (`phase_shift.rs`), standing on its feet.
+        if let Some(turn) = data.enemies.types[&enemy.type_id]
+            .phase_two
+            .as_ref()
+            .and_then(|phase| phase.transition.as_ref())
+            && enemy.phase_two_announced
+            && enemy
+                .phase_shift_s
+                .is_none_or(|elapsed_s| elapsed_s >= turn.burst_at_s)
+        {
+            let feet = Vec2::new(body.center().x, body.min.y);
+            wear(
+                &turn.aura.sheet,
+                turn.aura.size_h,
+                feet + Vec2::Y * turn.aura.size_h * H_WORLD_UNITS / 2.0,
+                -0.2,
+            );
+        }
     }
     for entity in standing.into_values() {
         commands.entity(entity).despawn();
@@ -340,5 +359,5 @@ pub(in crate::game) fn dress_the_statuses(
 #[derive(Component)]
 pub(in crate::game) struct StatusWorn {
     enemy: Entity,
-    sheet: &'static str,
+    sheet: String,
 }

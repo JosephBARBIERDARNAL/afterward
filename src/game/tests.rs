@@ -11,6 +11,7 @@ mod enemy_tactics;
 mod enemy_vision;
 mod falling;
 mod gameplay_controls;
+mod horned_brute;
 mod melee_combo;
 mod monsters;
 mod platform_movement;

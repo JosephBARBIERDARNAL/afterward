@@ -232,6 +232,24 @@ mod tests {
                     .filter_map(|blast| blast.art.as_ref())
                     .map(|art| art.sheet.clone()),
             );
+            named.extend(
+                enemy
+                    .footsteps
+                    .iter()
+                    .map(|steps| steps.effect.sheet.clone()),
+            );
+            if let Some(turn) = enemy
+                .phase_two
+                .as_ref()
+                .and_then(|phase| phase.transition.as_ref())
+            {
+                named.extend(
+                    [&turn.gather, &turn.aura]
+                        .into_iter()
+                        .chain(&turn.burst)
+                        .map(|effect| effect.sheet.clone()),
+                );
+            }
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
                 for effect in [
                     &attack.impact_effect,

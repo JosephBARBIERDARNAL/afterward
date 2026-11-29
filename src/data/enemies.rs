@@ -184,6 +184,8 @@ pub struct EnemyTypeConfig {
     /// What it leaves where it dies.
     pub death_blast: Option<DeathBlastConfig>,
     pub phase_two: Option<BossPhaseConfig>,
+    /// What its steps do to the floor; left out, nothing.
+    pub footsteps: Option<FootstepsConfig>,
     /// How the type's sheets are drawn; the older types have theirs in
     /// `world::spawn_enemies`.
     pub sprite: Option<EnemySpriteConfig>,
@@ -256,6 +258,11 @@ pub struct FlightConfig {
 pub struct EffectConfig {
     pub sheet: String,
     pub size_h: f32,
+    /// The frame of the sheet that lands with the blow it shows: it is
+    /// started that many frames early, so a swing drawn in the sheet comes
+    /// down as the blow does. Left out, it starts as the blow lands.
+    #[serde(default)]
+    pub lands_on_frame: usize,
 }
 
 /// A square of a sprite frame, in source pixels from the frame's top left.
@@ -348,9 +355,16 @@ pub struct EnemyAttackConfig {
     /// What a shot is drawn as, in place of the type's own `<type>_shot` or a
     /// plain bolt.
     pub shot: Option<ShotArt>,
-    /// Only thrown in its type's second phase.
-    #[serde(default)]
-    pub phase_two_only: bool,
+    /// The one phase of its type it is thrown in; left out, both.
+    pub phase: Option<BossPhase>,
+}
+
+/// One of the two phases of a type with a `phase_two`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BossPhase {
+    One,
+    Two,
 }
 
 /// A shot drawn as the looping `sheet`, `size_h` tall: `start` plays where it
@@ -431,4 +445,61 @@ pub struct EnemyGuardConfig {
 pub struct BossPhaseConfig {
     pub health_fraction_at_or_below: f32,
     pub cooldown_multiplier: f32,
+    /// How the fight stops while it turns; left out, it turns where it
+    /// stands, flaring its `buff` clip if it has one.
+    pub transition: Option<PhaseTransitionConfig>,
+}
+
+/// The fight stopped while a boss turns into its second phase
+/// (`combat/phase_shift.rs`): for `duration_s` neither it nor the player can
+/// be hurt and the player is held still, while the camera closes on it by
+/// `zoom`. Until `burst_at_s` it gathers itself: its `pose` clip runs up to
+/// `burst_frame`, it reddens toward `tint`, the `gather` effect swells behind
+/// it and `motes` are sucked in. At `burst_at_s` it lets go: the rest of the
+/// pose plays out, the `burst` effects go off on the floor, the screen
+/// flashes `flash` and shakes by `shake_h`, the motes are flung off, and the
+/// player is shoved away at `shove_h_s` with a hop of `shove_hop_h_s`, out of
+/// their own control for `shove_s`. From then on it wears `aura`.
+#[derive(Debug, Deserialize)]
+pub struct PhaseTransitionConfig {
+    pub duration_s: f32,
+    pub burst_at_s: f32,
+    pub zoom: f32,
+    pub pose: PhasePose,
+    pub tint: HexColor,
+    /// Played behind the body, its `lands_on_frame` the one that bursts.
+    pub gather: EffectConfig,
+    pub motes: u16,
+    pub mote_color: HexColor,
+    /// Played on the floor under it as it bursts, the one after the other
+    /// in front.
+    pub burst: Vec<EffectConfig>,
+    pub flash: HexColor,
+    pub flash_opacity: f32,
+    pub flash_s: f32,
+    pub shake_h: f32,
+    pub freeze_s: f32,
+    pub shove_h_s: f32,
+    pub shove_hop_h_s: f32,
+    pub shove_s: f32,
+    /// Worn standing on its feet from the burst on, looping.
+    pub aura: EffectConfig,
+}
+
+/// The clip a boss turning strikes its pose in, and the frame of it it
+/// bursts on.
+#[derive(Debug, Deserialize)]
+pub struct PhasePose {
+    pub clip: String,
+    pub burst_frame: usize,
+}
+
+/// The floor shaken by a heavy type's walk: each time its walk clip comes
+/// to one of `frames`, `effect` is played under its feet and the camera is
+/// thrown by `shake_h`.
+#[derive(Debug, Deserialize)]
+pub struct FootstepsConfig {
+    pub frames: Vec<usize>,
+    pub effect: EffectConfig,
+    pub shake_h: f32,
 }

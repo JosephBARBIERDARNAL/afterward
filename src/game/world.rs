@@ -519,6 +519,7 @@ pub(super) fn spawn_enemy(
                 knockback_velocity: 0.0,
                 phase_two,
                 phase_two_announced: false,
+                phase_shift_s: None,
                 statuses: combat::Statuses::default(),
                 hauled: None,
                 movement_sound_timer: 0.0,

@@ -9,8 +9,33 @@ use super::*;
 use crate::data::{EffectConfig, ShotArt, WaveArt};
 
 impl EnemyAttack {
-    /// Plays the attack's `strike_effect`, if it has one, over its hitbox
-    /// from `feet`, standing on the floor, the way the enemy faces.
+    /// The effects it shows its blow with, each where it is played from
+    /// `feet` the way the enemy faces, standing on the floor: the
+    /// `strike_effect` over its hitbox, the `impact_effect` at the far edge
+    /// of its strike.
+    fn shown(&self, feet: Vec2, facing: f32) -> impl Iterator<Item = (&EffectConfig, Vec3)> {
+        let standing = move |effect: &EffectConfig, x_h: f32| {
+            Vec3::new(
+                feet.x + facing * x_h * H_WORLD_UNITS,
+                feet.y + effect.size_h * H_WORLD_UNITS / 2.0,
+                6.0,
+            )
+        };
+        self.strike_effect
+            .iter()
+            .zip(self.hitbox)
+            .map(move |(effect, hitbox)| {
+                (effect, standing(effect, hitbox.center().x / H_WORLD_UNITS))
+            })
+            .chain(
+                self.impact_effect
+                    .iter()
+                    .map(move |effect| (effect, standing(effect, self.reach_h))),
+            )
+    }
+
+    /// Plays the effects its blow is shown with as it lands, but those
+    /// started early to land with it (`start_the_swing`).
     pub(super) fn show_the_strike(
         &self,
         commands: &mut Commands,
@@ -18,21 +43,50 @@ impl EnemyAttack {
         feet: Vec2,
         facing: f32,
     ) {
-        let (Some(effect), Some(hitbox)) = (&self.strike_effect, self.hitbox) else {
-            return;
-        };
-        play_effect(
-            commands,
-            sheets,
-            &effect.sheet,
-            Vec3::new(
-                feet.x + facing * hitbox.center().x,
-                feet.y + effect.size_h * H_WORLD_UNITS / 2.0,
-                6.0,
-            ),
-            effect.size_h,
-            facing < 0.0,
-        );
+        for (effect, at) in self.shown(feet, facing) {
+            if effect.lands_on_frame == 0 {
+                play_effect(
+                    commands,
+                    sheets,
+                    &effect.sheet,
+                    at,
+                    effect.size_h,
+                    facing < 0.0,
+                );
+            }
+        }
+    }
+
+    /// Starts each effect drawn with its blow `lands_on_frame` frames in, as
+    /// the wind-up, going from `before` to `after` seconds left, comes to
+    /// that many frames of its end: the swing drawn in the sheet then comes
+    /// down as the blow does. A wind-up too short for it starts it at once.
+    pub(super) fn start_the_swing(
+        &self,
+        commands: &mut Commands,
+        sheets: &SpriteSheets,
+        (feet, facing): (Vec2, f32),
+        (before, after): (f32, f32),
+    ) {
+        for (effect, at) in self.shown(feet, facing) {
+            let Some(sheet) = sheets.0.get(&effect.sheet) else {
+                continue;
+            };
+            let lead_s = effect.lands_on_frame as f32 / sheet.fps;
+            if effect.lands_on_frame > 0
+                && after <= lead_s
+                && (before > lead_s || before >= self.windup_s)
+            {
+                play_effect(
+                    commands,
+                    sheets,
+                    &effect.sheet,
+                    at,
+                    effect.size_h,
+                    facing < 0.0,
+                );
+            }
+        }
     }
 }
 
