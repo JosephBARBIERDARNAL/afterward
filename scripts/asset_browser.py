@@ -113,8 +113,9 @@ def card(stage, name, *lines, wide=False):
     )
 
 
-def grid(cards, wide=False):
-    return f'<div class="ab-grid{" ab-grid-wide" if wide else ""}" markdown="0">\n' + "\n".join(cards) + "\n</div>\n"
+def grid(cards, wide=False, rows=False):
+    kind = " ab-grid-rows" if rows else " ab-grid-wide" if wide else ""
+    return f'<div class="ab-grid{kind}" markdown="0">\n' + "\n".join(cards) + "\n</div>\n"
 
 
 def sheet_card(s, name=None, *extra):
@@ -145,6 +146,10 @@ config name it.
 <style>
 .ab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.8rem;margin:1rem 0 2rem}
 .ab-grid-wide{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.ab-grid-rows{grid-template-columns:1fr}
+.ab-grid-rows .ab-stage{flex-wrap:wrap;gap:1rem;padding:.5rem}
+.ab-clip{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.2rem}
+.ab-clip figcaption{font-size:.6rem;color:#fff;text-shadow:0 0 2px #000}
 .ab-card{border:1px solid var(--md-default-fg-color--lightest);border-radius:6px;padding:.5rem;display:flex;flex-direction:column;gap:.2rem;font-size:.62rem;line-height:1.3;overflow-wrap:anywhere}
 .ab-card code{font-size:.7rem;font-weight:700;background:none;padding:0}
 .ab-card small{color:var(--md-default-fg-color--light)}
@@ -192,7 +197,7 @@ families = [
     ("Sci-fi robots", lambda t, p: "/sci_fi/" in p),
     ("Character packs", lambda t, p: True),
 ]
-w("## Enemies\n\nTypes of `enemies/enemy_types.yaml`: the idle and the attack clip of each; the other clips are named below them.\n")
+w("## Enemies\n\nTypes of `enemies/enemy_types.yaml`: every clip of each, at the frames and pace the game plays it.\n")
 placed = set()
 for title, belongs in families:
     cards = []
@@ -200,23 +205,22 @@ for title, belongs in families:
         if t in placed or not clips[t] or not belongs(t, clips[t][0][1]["path"]):
             continue
         placed.add(t)
-        named = dict(clips[t])
-        idle = named.get("idle") or clips[t][0][1]
-        attack = next((s for c, s in clips[t] if "attack" in c or "shot" in c), None)
-        attack = attack or next((s for c, s in clips[t] if s is not idle), None)
-        stage = sprite(idle["path"], idle["w"], idle["h"], idle["n"], idle["fps"], idle["x"], idle["y"], 160, 170)
-        if attack:
-            stage += sprite(attack["path"], attack["w"], attack["h"], attack["n"], attack["fps"], attack["x"], attack["y"], 160, 170)
-        folder = idle["path"].rsplit("/", 1)[0]
+        # Every clip side by side, each named under it with its frames and pace.
+        stage = "".join(
+            f'<figure class="ab-clip">'
+            f'{sprite(c["path"], c["w"], c["h"], c["n"], c["fps"], c["x"], c["y"], 140, 140)}'
+            f'<figcaption>{html.escape(name)} · {c["n"]} × {c["fps"]:g} fps</figcaption></figure>'
+            for name, c in clips[t]
+        )
+        folder = clips[t][0][1]["path"].rsplit("/", 1)[0]
         cards.append(card(
             stage, t, folder + "/",
-            "clips: " + ", ".join(c for c, _ in clips[t]),
             "where: " + rooms_where(lambda r: any(e.get("type_id") == t for e in items_of(r, "enemy_spawns"))),
             wide=True,
         ))
     if cards:
         w(f"### {title}\n")
-        w(grid(cards, wide=True))
+        w(grid(cards, rows=True))
 
 # --- effects -----------------------------------------------------------------
 w("## Effects\n\nLoose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx/`.\n")

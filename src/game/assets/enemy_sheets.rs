@@ -13,13 +13,16 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps: 30.0,
             first_cell: UVec2::ZERO,
         },
+        // The blade unit's clips have an in-between drawn after every frame
+        // of the pack's, at twice its pace (the attack and death a little less,
+        // so each clip lasts as long as it did).
         SpriteSheetSpec {
             key: "enemy_swordsman_idle".into(),
             path: "enemies/type1/Swordsman/Idle.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 5,
-            fps: 5.0,
+            frames: 10,
+            fps: 10.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -27,8 +30,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Swordsman/Attack_1.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 4,
-            fps: 12.0,
+            frames: 7,
+            fps: 21.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -36,8 +39,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Swordsman/Hurt.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 3,
-            fps: 12.0,
+            frames: 5,
+            fps: 20.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -45,8 +48,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Swordsman/Dead.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 4,
-            fps: 8.0,
+            frames: 7,
+            fps: 14.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
