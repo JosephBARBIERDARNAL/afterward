@@ -13,9 +13,9 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps: 30.0,
             first_cell: UVec2::ZERO,
         },
-        // The blade unit's clips have an in-between drawn after every frame
-        // of the pack's, at twice its pace (the attack and death a little less,
-        // so each clip lasts as long as it did).
+        // Every robot clip has an in-between made after each frame of the
+        // pack's (after the last too, for a loop), played that much faster so
+        // the clip lasts as long as it did.
         SpriteSheetSpec {
             key: "enemy_swordsman_idle".into(),
             path: "enemies/type1/Swordsman/Idle.png".into(),
@@ -68,8 +68,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Infantryman/Idle.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 6,
-            fps: 5.0,
+            frames: 12,
+            fps: 10.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -77,8 +77,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Infantryman/Walk.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 6,
-            fps: 8.0,
+            frames: 12,
+            fps: 16.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -86,8 +86,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Infantryman/Shot_1.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 11,
-            fps: 12.0,
+            frames: 21,
+            fps: 22.9,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -95,8 +95,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Infantryman/Hurt.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 4,
-            fps: 12.0,
+            frames: 7,
+            fps: 21.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -104,8 +104,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Infantryman/Dead.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 5,
-            fps: 8.0,
+            frames: 9,
+            fps: 14.4,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -113,8 +113,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Destroyer/Idle.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 5,
-            fps: 5.0,
+            frames: 10,
+            fps: 10.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -122,8 +122,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Destroyer/Walk.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 8,
-            fps: 7.0,
+            frames: 16,
+            fps: 14.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -131,8 +131,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Destroyer/Shot_1.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 8,
-            fps: 10.0,
+            frames: 15,
+            fps: 18.75,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -140,8 +140,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Destroyer/Hurt.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 3,
-            fps: 12.0,
+            frames: 5,
+            fps: 20.0,
             first_cell: UVec2::ZERO,
         },
         SpriteSheetSpec {
@@ -149,8 +149,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             path: "enemies/type1/Destroyer/Dead.png".into(),
             frame_width: 128,
             frame_height: 128,
-            frames: 7,
-            fps: 8.0,
+            frames: 13,
+            fps: 14.86,
             first_cell: UVec2::ZERO,
         },
     ];
