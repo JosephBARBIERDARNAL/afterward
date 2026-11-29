@@ -952,6 +952,7 @@ audio:
     - { asset: audio/music/track_2.mp3, gain: 0.5 }
     - { asset: audio/music/track_3.mp3, gain: 0.5 }
     - { asset: audio/music/track_4.mp3, gain: 0.5 }
+    - { asset: audio/music/track_5.mp3, gain: 0.3 }
   # The opening music: it starts with the game, carries the main menu and the
   # opening room, and fades away over `intro_music_fade_out_s` as the run
   # crosses into room 1, where a chapter track takes over.
