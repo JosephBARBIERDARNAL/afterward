@@ -113,8 +113,8 @@ fn health_pickup_sheet(pickup: &HealthPickupConfig) -> SpriteSheetSpec {
     }
 }
 
-/// The obelisk a cleared room's bonus is taken from: one hovering loop, the
-/// same every time.
+/// The capsule a cleared room's bonus is taken from: one idle loop, the same
+/// every time.
 fn bonus_pickup_sheet(pickup: &BonusPickupConfig) -> SpriteSheetSpec {
     SpriteSheetSpec {
         key: BonusPickup::SHEET.into(),

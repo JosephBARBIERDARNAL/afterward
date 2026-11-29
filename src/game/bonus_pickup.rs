@@ -1,5 +1,5 @@
-//! The bonus item hovering over a cleared room's `bonus` spot: the same
-//! obelisk every time. Interact pressed within reach of it opens the bonus
+//! The bonus item standing on a cleared room's `bonus` spot: the same
+//! capsule every time. Interact pressed within reach of it opens the bonus
 //! screen, which then offers three bonuses, each at the rarity it was drawn
 //! at.
 

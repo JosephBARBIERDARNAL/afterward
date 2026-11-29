@@ -1,6 +1,7 @@
 // Shared drawing for the pickup items drawn in Typst (`art/pickups/`): 24 x 24
 // objects lying on the ground, which today is the health drop alone. The bonus
-// item is not one of them: it is the obelisk sheet `pickups/flying_obelisk.png`.
+// item is not one of them: it is the capsule sheet `pickups/bonus_capsule.typ`,
+// drawn larger and animated.
 //
 // A source only describes the object's own pixels; `outlined` adds the dark
 // 1 px rim that keeps it readable over any background.

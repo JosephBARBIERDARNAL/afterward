@@ -1,10 +1,11 @@
-// Candidate C, the capsule: a glass tube capped in steel, a gold shard
-// turning and bobbing inside it in its own glow and a rising stream of
-// bubbles, a beacon blinking on its cap and lights chasing round its base.
-// An idle loop of 24 frames of 96 x 128 pixels in one row, 64 px per H
-// (2 H tall), rimmed in `#` so it reads over any background.
-#import "../../_pixel.typ": pixels-by
-#import "../../_palettes.typ": steel
+// The bonus item a cleared room lays on its `bonus` spot: a glass tube capped
+// in steel, a gold shard turning and bobbing inside it in its own glow and a
+// rising stream of bubbles, a beacon blinking on its cap and lights chasing
+// round its base. An idle loop of 24 frames of 96 x 128 pixels in one row
+// (`room_flow.bonus_pickup` of `config/gameplay.yaml` says how tall it is
+// drawn), rimmed in `#` so it reads over any background.
+#import "../_pixel.typ": pixels-by
+#import "../_palettes.typ": steel
 
 #let width = 96
 #let height = 128

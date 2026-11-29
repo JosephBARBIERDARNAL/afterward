@@ -238,26 +238,6 @@ for f in sorted((A / "ui").rglob("*.png")):
     cards.append(card(sprite(rel, iw, ih), f.stem, rel, "where: " + (used_in_code(rel, f.stem) or "—")))
 w(grid(cards))
 
-# --- bonus item candidates ---------------------------------------------------
-# Idle loops drawn in Typst (`art/pickups/bonus_candidates/`) to replace the
-# obelisk, not loaded by the game: each source sets its frame `width` and
-# `frames` and is played here at CANDIDATE_FPS.
-CANDIDATE_FPS = 12
-candidates = sorted((A / "pickups/bonus_candidates").glob("*.png"))
-if candidates:
-    w("## Bonus item candidates\n\nIdle loops drawn in Typst (`art/pickups/bonus_candidates/`) to replace the obelisk, 2 H tall. The game does not load them yet.\n")
-    cards = []
-    for f in candidates:
-        ih = struct.unpack(">II", f.read_bytes()[16:24])[1]  # PNG IHDR
-        src = (ROOT / "art" / f.relative_to(A).with_suffix(".typ")).read_text()
-        fw, n = (int(re.search(rf"#let {k} = (\d+)", src).group(1)) for k in ("width", "frames"))
-        about = " ".join(l.removeprefix("// ") for l in src.split("\n#", 1)[0].splitlines())
-        cards.append((about, card(
-            sprite(str(f.relative_to(A)), fw, ih, n, CANDIDATE_FPS, max_w=300, max_h=300),
-            f.stem, f"{f.relative_to(A)} · {fw} x {ih} · {n} frames · {CANDIDATE_FPS} fps", html.escape(about),
-        )))
-    w(grid([c for _, c in sorted(cards)]))
-
 # --- props -------------------------------------------------------------------
 props = yaml.safe_load((A / "props/props.yaml").read_text())["props"]
 w("## Props\n\n`props/props.yaml`, drawn at 32 px per H.\n")

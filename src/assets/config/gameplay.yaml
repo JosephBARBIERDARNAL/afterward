@@ -376,15 +376,16 @@ room_flow:
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
   # offers three bonuses, each at the rarity it was drawn at. It is the same
-  # obelisk every time, lit in `effects.glow.bonus_color`: `sheet` is one row of `frames` frames played in a loop at `fps`, the
-  # hover and the shadow under it being part of the drawing, and a frame is
-  # drawn `height_h` tall with its foot on the spot.
+  # capsule every time (drawn in Typst, `art/pickups/bonus_capsule.typ`), lit
+  # in `effects.glow.bonus_color`: `sheet` is one row of `frames` frames played
+  # in a loop at `fps`, and a frame is drawn `height_h` tall with its foot on
+  # the spot.
   bonus_pickup:
-    sheet: pickups/flying_obelisk.png
-    frame_size_px: { width: 200, height: 400 }
-    frames: 13
-    fps: 10
-    height_h: 2
+    sheet: pickups/bonus_capsule.png
+    frame_size_px: { width: 96, height: 128 }
+    frames: 24
+    fps: 12
+    height_h: 1
     reach_h: 0.7
   # The bonus item, the unlocked door, buttons and terminals are used with
   # Interact, never by walking into them. The door is in reach `door_reach_x_h`
