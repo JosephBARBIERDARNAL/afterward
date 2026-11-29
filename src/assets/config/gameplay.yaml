@@ -532,10 +532,18 @@ effects:
   # towers crawl and the near ones pass.
   skyline:
     profile: sci_fi_industrial
+    # Drawn as the rooms of this chapter draw their backdrop: in its mood's
+    # haze (`lighting.chapter_moods`), without the layers of the profile they
+    # hide (counted from 1, the furthest), and multiplied by `tint`, which
+    # stands in for the moonlight the lighting pass lays over a room (it is
+    # off over the skyline).
+    chapter: 1
+    hidden_layers: [4, 5]
+    tint: "#B4C8FF"
     drift_h_s: 2.5
     # How far a dark veil over the whole skyline draws it down, so the menus
     # stand out against it.
-    dim: 0.3
+    dim: 0.12
   # The box of a chosen bonus flares while the screen holds: a ring in its
   # rarity's colour spreads `ring_px` out from its edge and fades, and the box
   # swells to `pulse_scale` and back. The boxes not chosen dim.

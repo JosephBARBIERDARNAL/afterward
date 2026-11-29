@@ -680,6 +680,14 @@ pub struct CityLightsConfig {
 pub struct SkylineConfig {
     /// The background profile it is drawn from.
     pub profile: String,
+    /// The chapter whose mood it is drawn in, as its rooms draw their
+    /// backdrop.
+    pub chapter: u8,
+    /// The profile's layers it leaves out, counted from 1, the furthest.
+    #[serde(default)]
+    pub hidden_layers: Vec<usize>,
+    /// What every layer is multiplied by, standing in for the room's light.
+    pub tint: HexColor,
     /// How fast it pans by, in H per second: each layer slides that times its
     /// own parallax.
     pub drift_h_s: f32,

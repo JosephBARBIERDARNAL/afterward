@@ -812,9 +812,19 @@ impl GameData {
         }
 
         let skyline = &self.gameplay.effects.skyline;
-        if !self.backgrounds.profiles.contains_key(&skyline.profile) {
+        let Some(skyline_profile) = self.backgrounds.profiles.get(&skyline.profile) else {
             return Err(InvalidGameData::from(format!(
                 "the skyline names unknown background profile {}",
+                skyline.profile
+            )));
+        };
+        if let Some(layer) = skyline
+            .hidden_layers
+            .iter()
+            .find(|layer| !(1..=skyline_profile.layers.len()).contains(layer))
+        {
+            return Err(InvalidGameData::from(format!(
+                "the skyline hides layer {layer}, which {} does not have",
                 skyline.profile
             )));
         }

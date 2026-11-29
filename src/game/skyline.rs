@@ -61,16 +61,29 @@ pub(super) fn spawn_the_skyline(
     let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
     // Enough tiles side by side to cover the view wherever the slide stands.
     let slots = (view.x / tile.x).ceil() as i32 + 1;
-    let layers = std::iter::once((profile.backdrop.as_str(), 0.0)).chain(
-        profile
-            .layers
-            .iter()
-            .map(|layer| (layer.asset.as_str(), layer.parallax)),
-    );
+    let layers = std::iter::once((profile.backdrop.as_str(), 0.0))
+        .chain(
+            profile
+                .layers
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| !config.hidden_layers.contains(&(index + 1)))
+                .map(|(_, layer)| (layer.asset.as_str(), layer.parallax)),
+        )
+        .collect::<Vec<_>>();
+    // As a room of its chapter draws its backdrop: the haze of its mood
+    // thickest over the sky and thinnest over the nearest layer drawn.
+    let mood = data.gameplay.lighting.mood(config.chapter);
+    let tint = Color::from(config.tint);
+    let nearest = layers.last().map_or(1.0, |layer| layer.1).max(f32::EPSILON);
+    let haze_at = |parallax: f32| {
+        let thickness = mood.haze_far + (mood.haze_near - mood.haze_far) * (parallax / nearest);
+        Color::from(mood.haze).with_alpha(thickness.clamp(0.0, 1.0))
+    };
 
     let mut materials = Vec::new();
     let mut tiles = Vec::new();
-    for (depth, (asset, parallax)) in layers.enumerate() {
+    for (depth, (asset, parallax)) in layers.into_iter().enumerate() {
         let filtering = profile.filtering;
         let image = asset_server
             .load_builder()
@@ -80,10 +93,10 @@ pub(super) fn spawn_the_skyline(
             .load(asset.to_string());
         let material = assets.city_lights.add(CityLightsMaterial::new(
             image,
-            Color::WHITE,
+            tint,
             depth,
             &data.gameplay.effects.city_lights,
-            Color::NONE,
+            haze_at(parallax),
         ));
         for slot in -1..slots {
             tiles.push((
