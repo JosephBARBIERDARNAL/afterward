@@ -995,8 +995,8 @@ audio:
     # Time slowing, and running on again: one whoosh, played backwards for
     # the second. Loud, as it must cut through the music before the hush
     # it brings has set in.
-    slow_time_in: { asset: audio/sfx/slow-time-in.wav, gain: 1.0 }
-    slow_time_out: { asset: audio/sfx/slow-time-out.wav, gain: 0.9 }
+    slow_time_in: { asset: audio/sfx/slow-time-in.wav, gain: 1.8 }
+    slow_time_out: { asset: audio/sfx/slow-time-out.wav, gain: 1.6 }
     # The combo's hits as they land on an enemy, in the combo's own order:
     # its first hit plays the first, and so on. Any other blow (the
     # uppercut, a technique's) plays the last.
