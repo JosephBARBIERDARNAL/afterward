@@ -992,9 +992,9 @@ audio:
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
     # The player taking in what it held as its glass shatters (the
     # `empowered` clip): the hologram's whine spinning up like a generator,
-    # sparks catching on it, then a discharge, made from the hologram and
+    # sparks catching on it, then a low hum, made from the hologram and
     # electricity recordings.
-    empowered: { asset: audio/sfx/power-on.wav, gain: 0.35 }
+    empowered: { asset: audio/sfx/power-on.wav, gain: 0.19 }
     # The bonus item's glass shattering (`room_flow.bonus_pickup.shatter_frame`).
     bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.2 }
     # The fallen body fading away (`moments.death.vanish_at_s`).
