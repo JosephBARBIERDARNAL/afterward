@@ -5,7 +5,8 @@ use crate::data::RoomConfig;
 
 /// How hard a run was asked to be. Nothing reads it yet: the choice is made
 /// before the run opens, remembered for the next one, and changes nothing.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum Difficulty {
     Easy,
     #[default]

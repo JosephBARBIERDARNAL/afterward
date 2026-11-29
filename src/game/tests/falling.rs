@@ -48,6 +48,7 @@ fn a_player_who_falls_below_the_room_dies_at_once() {
         .insert_resource(RandomState(0x6661_6c6c_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
@@ -145,6 +146,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x6661_6c6c_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(
@@ -234,6 +236,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x6661_6c6c_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(

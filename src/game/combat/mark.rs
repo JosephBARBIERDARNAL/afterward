@@ -23,7 +23,12 @@ impl Mark {
         (attacker, enemy): (Entity, &mut EnemyBody),
     ) {
         let stun_s = resources.data.gameplay.player.techniques.parry.stun_s;
-        if apply_player_damage(resources, target, damage, Some(attacker)) == Hurt::Parried
+        if apply_player_damage(
+            resources,
+            target,
+            damage,
+            (Some(attacker), Cause::enemy(&enemy.type_id)),
+        ) == Hurt::Parried
             && enemy.armor == 0
             && enemy.behavior != "boss"
         {

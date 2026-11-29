@@ -27,6 +27,7 @@ pub(in crate::game) struct MenuInput<'w, 's> {
     session: Res<'w, RunSession>,
     keys: Res<'w, ButtonInput<KeyCode>>,
     controls: Res<'w, ControlBindings>,
+    stats_page: Res<'w, StatsPage>,
     focus: ResMut<'w, MenuFocus>,
     settings: ResMut<'w, PlayerSettings>,
     preferences: Res<'w, PreferencesDir>,
@@ -56,6 +57,7 @@ pub(in crate::game) fn navigate_menus(
         session,
         keys,
         controls,
+        stats_page,
         mut focus,
         mut settings,
         preferences,
@@ -66,11 +68,14 @@ pub(in crate::game) fn navigate_menus(
     } = input;
     let screen = *screen.get();
     let actions = MenuAction::of(screen);
-    // A menu opens on its first button, except the difficulty, which opens on
-    // the one already chosen.
+    // A menu opens on its first button, except the difficulty and the stats,
+    // which open on the choice already made and the tab last shown.
     let opening = actions
         .iter()
-        .position(|action| *action == MenuAction::ChooseDifficulty(session.difficulty))
+        .position(|action| {
+            *action == MenuAction::ChooseDifficulty(session.difficulty)
+                || *action == MenuAction::ShowStats(stats_page.tab)
+        })
         .unwrap_or(0);
     let Some(standing_on) = focus.settle(screen, actions.len(), opening) else {
         return;
@@ -146,6 +151,21 @@ pub(in crate::game) fn navigate_menus(
             settings::save_settings(&settings, &preferences);
             sounds.push(SoundCue::UiMove);
         }
+    }
+    // On the stats, they turn the tabs, and the focus goes with them.
+    let turn = isize::from(controls.just_pressed(GameAction::MoveRight, &keys))
+        - isize::from(controls.just_pressed(GameAction::MoveLeft, &keys));
+    if screen == GameScreen::Stats && turn != 0 {
+        let tab = MenuAction::ShowStats(stats_page.tab.step(turn));
+        if let Some(index) = actions.iter().position(|action| *action == tab) {
+            focus.point_at(index);
+            touches.write_batch(button_at(index).map(Touch::Lock));
+        }
+        presses.write(MenuPressed {
+            action: tab,
+            along_bar: None,
+        });
+        return;
     }
     // They flip a switch too, either way.
     if actions.get(standing_on) == Some(&MenuAction::ToggleEnemyMarkers)

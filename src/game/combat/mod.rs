@@ -90,12 +90,13 @@ pub(super) enum Hurt {
     Taken,
 }
 
-/// Hurts the player for `damage`, thrown by `attacker` when it is known.
+/// Hurts the player for `damage`, thrown by `attacker` when it is known;
+/// `cause` is what the stats say hurt them.
 fn apply_player_damage(
     resources: PlayerDamageResources<'_, '_, '_>,
     target: PlayerDamageTarget<'_>,
     damage: f32,
-    attacker: Option<Entity>,
+    (attacker, cause): (Option<Entity>, Cause),
 ) -> Hurt {
     let PlayerDamageResources {
         commands,
@@ -127,6 +128,7 @@ fn apply_player_damage(
         player.riposte = attacker;
         player.invulnerability_timer = tuning.damage_invulnerability_s;
         sounds.push(SoundCue::Deflect);
+        commands.write_message(Tally::Parried);
         commands.write_message(BonusTell {
             at: TellAt::Player,
             effect: TellEffect::new("parry", 0.9),
@@ -141,6 +143,10 @@ fn apply_player_damage(
         session.health = (session.health - reduced_damage).max(0.0);
     }
     session.untouched = false;
+    commands.write_message(Tally::Taken {
+        damage: reduced_damage,
+        cause,
+    });
     player.invulnerability_timer = tuning.damage_invulnerability_s;
     spawn_damage_number(
         commands,

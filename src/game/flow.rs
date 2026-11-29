@@ -79,6 +79,7 @@ pub(super) struct BonusInputResources<'w> {
     session: ResMut<'w, RunSession>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
     sounds: ResMut<'w, SoundQueue>,
+    tallies: MessageWriter<'w, Tally>,
 }
 
 pub(super) fn handle_bonus_input(
@@ -98,6 +99,7 @@ pub(super) fn handle_bonus_input(
         mut session,
         mut next_screen,
         mut sounds,
+        mut tallies,
     } = resources;
     let hovered = pointer_overs
         .read()
@@ -218,6 +220,9 @@ pub(super) fn handle_bonus_input(
             .iter()
             .map(|offer| offer.id.clone())
             .collect();
+        tallies.write(Tally::Offered(
+            session.previous_offers.iter().cloned().collect(),
+        ));
         session.bonus_reroll_animation_remaining_s =
             data.gameplay.room_flow.bonus_reroll_animation_s;
         return;
@@ -226,6 +231,7 @@ pub(super) fn handle_bonus_input(
         return;
     };
     session.chosen_offers = vec![chosen_index];
+    tallies.write(Tally::Picked(chosen_pick.clone()));
     session.take(&data, chosen_pick);
     strike(chosen);
     sounds.push(SoundCue::BonusSelected);

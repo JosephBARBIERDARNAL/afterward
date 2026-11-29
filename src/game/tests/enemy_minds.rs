@@ -69,6 +69,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x7475_726e_7321_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(
@@ -191,6 +192,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x6d61_6765_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(
@@ -296,6 +298,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x646f_6467_6521_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(
@@ -415,6 +418,7 @@ exit: { x_h: 57, y_h: 1 }
         .insert_resource(RandomState(0x7061_7472_6f6c_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(

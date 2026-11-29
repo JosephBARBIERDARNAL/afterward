@@ -53,6 +53,7 @@ mod tests {
                 life_s: 1.0,
                 remaining_range: 100.0,
                 half_size: Vec2::splat(4.0),
+                cause: Cause::default(),
             })
             .id();
         let damage_number = app

@@ -340,6 +340,13 @@ pub(super) fn spawn_devices(
                     _ => 0.0,
                 },
                 live,
+                cause: Cause::device(match tag {
+                    DeviceTag::Laser => "laser",
+                    DeviceTag::FireTrap => "fire_trap",
+                    DeviceTag::Spikes => "spikes",
+                    DeviceTag::Blade => "blade",
+                    _ => "press",
+                }),
             });
         }
         let solid_box = match tag {

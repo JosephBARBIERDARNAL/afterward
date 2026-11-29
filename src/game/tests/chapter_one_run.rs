@@ -68,6 +68,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .insert_resource(PhaseTimer(Timer::from_seconds(1.0, TimerMode::Once)))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()

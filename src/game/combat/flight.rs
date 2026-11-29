@@ -119,9 +119,13 @@ pub(super) fn fly(world: FlightWorld, flyer: Flyer, mark: &Mark) {
                     transform: player_transform,
                 },
                 blast.damage,
-                None,
+                (None, Cause::enemy(&enemy.type_id)),
             );
-            Hazard::death_blast(blast, middle).lay_as(commands, sheets, blast.art.as_ref());
+            Hazard::death_blast(blast, middle, Cause::enemy(&enemy.type_id)).lay_as(
+                commands,
+                sheets,
+                blast.art.as_ref(),
+            );
         }
         if let Some(effect) = &profile.death_effect {
             play_effect(
@@ -198,6 +202,7 @@ fn drop_shot(
             life_s: 3.0,
             remaining_range: range,
             half_size: attack.projectile_size / 2.0,
+            cause: Cause::enemy(&enemy.type_id),
         },
         RoomEntity,
     ));

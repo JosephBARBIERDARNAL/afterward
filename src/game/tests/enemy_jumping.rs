@@ -58,6 +58,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x6a75_6d70_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(
@@ -177,6 +178,7 @@ exit: { x_h: 46, y_h: 1 }
         .insert_resource(RandomState(0x6a75_6d70_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(

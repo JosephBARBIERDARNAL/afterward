@@ -65,6 +65,7 @@ mod powers;
 mod prologue;
 mod room_pan;
 mod run;
+mod stats;
 mod techniques;
 mod tells;
 mod waves;
@@ -495,6 +496,7 @@ impl HeadlessGame {
                 life_s: 1.0,
                 remaining_range: H_WORLD_UNITS,
                 half_size: Vec2::splat(4.0),
+                cause: Cause::default(),
             },
         ));
         self.app.update();

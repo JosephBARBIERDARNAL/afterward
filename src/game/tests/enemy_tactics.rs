@@ -58,6 +58,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x7461_6374_6963_7321))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(
@@ -193,6 +194,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x7461_6374_6963_7321))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .add_systems(
@@ -318,6 +320,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x7075_6e63_6821_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()

@@ -76,6 +76,19 @@ impl BlowSource {
         }
     }
 
+    /// What the stats count its damage under.
+    pub(crate) fn stat_key(self) -> &'static str {
+        match self {
+            Self::Attack { .. } => "combo",
+            Self::Slam => "slam",
+            Self::Grab => "grab",
+            Self::Pounce => "pounce",
+            Self::Riposte => "riposte",
+            Self::DashStrike => "dash_strike",
+            Self::Power(kind) | Self::Tick(kind) => kind.stat_key(),
+        }
+    }
+
     /// The power a power's own damage is drawn in.
     fn power(self) -> Option<PowerKind> {
         match self {
@@ -297,7 +310,13 @@ pub(crate) fn land_the_blow(
             && ((opportunist && enemy.statuses.frozen()) || random.roll() < crit_chance);
         crit_landed |= crit;
         let damage = blow.damage * boost * if crit { crit_multiplier } else { 1.0 };
+        let health_before = enemy.health;
         enemy.health = (enemy.health - damage).max(0.0);
+        commands.write_message(Tally::Dealt {
+            damage: health_before - enemy.health,
+            source: blow.source.stat_key(),
+            critical: crit,
+        });
         spawn_damage_number(
             commands,
             &data.gameplay.effects.tells,
@@ -355,6 +374,7 @@ pub(crate) fn land_the_blow(
             }
         } else {
             killed = true;
+            commands.write_message(Tally::Kill((*enemy.type_id).to_owned()));
             sounds.push(SoundCue::EnemyDeath(style));
             set_enemy_animation(&mut sprite, &mut animation, sheets, &enemy.type_id, "dead");
             commands.entity(entity).insert(DeadEnemy {
@@ -365,7 +385,11 @@ pub(crate) fn land_the_blow(
             let profile = &data.enemies.types[&enemy.type_id];
             let middle = enemy.hurtbox(&enemy_transform).center();
             if let Some(blast) = &profile.death_blast {
-                Hazard::death_blast(blast, middle).lay_as(commands, sheets, blast.art.as_ref());
+                Hazard::death_blast(blast, middle, Cause::enemy(&enemy.type_id)).lay_as(
+                    commands,
+                    sheets,
+                    blast.art.as_ref(),
+                );
             }
             // A type that comes apart stands its pieces up where it fell,
             // to either side of it, rising as a wave does.
@@ -495,6 +519,12 @@ pub(crate) fn land_the_blow(
                 });
             }
         }
+    }
+    if blow.source.felt() {
+        commands.write_message(Tally::Blow {
+            landed: connected,
+            combo: matches!(blow.source, BlowSource::Attack { .. }),
+        });
     }
     if !connected {
         if matches!(blow.source, BlowSource::Attack { .. } | BlowSource::Riposte) {

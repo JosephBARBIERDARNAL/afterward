@@ -6,7 +6,7 @@ use std::{
     ops::{Index, Range},
 };
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::HexColor;
 
@@ -279,7 +279,7 @@ pub struct BonusRarityConfig {
 /// How rare a bonus is drawn, which is what its colour says and what its
 /// numbers are: a bonus comes at one or several rarities, each its own
 /// version of it.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Deserialize)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BonusRarity {
     Common,

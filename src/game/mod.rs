@@ -55,6 +55,7 @@ mod shaders;
 mod skyline;
 mod slow_time;
 mod sprites;
+mod stats;
 mod tells;
 mod touch;
 mod ui_style;
@@ -64,6 +65,7 @@ mod wash;
 mod world;
 
 pub use room_shot::RoomShotPlugin;
+pub use stats::StatsReport;
 pub use visual_walkthrough::{VisualWalkthroughPlugin, WalkthroughScope};
 
 #[cfg(test)]
@@ -92,6 +94,7 @@ use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{Bolt, CityLightsMaterial, Flame, Glowing, ShaderAssets};
 use slow_time::{SlowDown, SlowTime};
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
+use stats::{Cause, PlayerStats, StatsPage, Tally};
 use tells::{BonusTell, TellAt, TellEffect};
 use world::{EntryDoor, ExitDoor, RoomEntity};
 
@@ -145,6 +148,8 @@ impl Plugin for GamePlugin {
             .get_resource::<StartingBonuses>()
             .map_or(0, |bonuses| bonuses.0);
         #[cfg(debug_assertions)]
+        app.add_systems(OnEnter(GameScreen::Editor), stats::end_given_up);
+        #[cfg(debug_assertions)]
         app.add_plugins(editor::EditorPlugin)
             .init_resource::<hitbox_overlay::HitboxOverlay>()
             .add_systems(
@@ -193,6 +198,9 @@ impl Plugin for GamePlugin {
         .init_resource::<InReach>()
         .init_resource::<build_window::BuildFocus>()
         .add_message::<menus::MenuPressed>()
+        .add_message::<Tally>()
+        .init_resource::<PlayerStats>()
+        .init_resource::<StatsPage>()
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
         .init_resource::<ControlBindings>()
@@ -221,6 +229,7 @@ impl Plugin for GamePlugin {
                 assets::load_sprites,
                 colorways::paint_colorways,
                 settings::initialize_settings,
+                stats::load_the_stats,
                 controls::initialize_control_bindings,
                 (audio::initialize_sound_bank, audio::start_intro_music).chain(),
             ),
@@ -266,6 +275,7 @@ impl Plugin for GamePlugin {
         .add_systems(
             OnEnter(GameScreen::MainMenu),
             (
+                stats::end_given_up,
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
@@ -291,6 +301,23 @@ impl Plugin for GamePlugin {
             OnEnter(GameScreen::Transitioning),
             (audio::fade_out_intro_music, camera::let_go_of_the_camera),
         )
+        // A run is counted from the moment it opens, from the difficulty
+        // screen or restarted from the pause menu.
+        .add_systems(
+            OnTransition {
+                exited: GameScreen::Difficulty,
+                entered: GameScreen::RoomIntro,
+            },
+            stats::begin_a_run,
+        )
+        .add_systems(
+            OnTransition {
+                exited: GameScreen::ConfirmLeave,
+                entered: GameScreen::RoomIntro,
+            },
+            stats::begin_a_run,
+        )
+        .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
         .add_systems(OnEnter(GameScreen::Prologue), prologue::start_prologue)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::list_owned_bonuses)
@@ -320,6 +347,7 @@ impl Plugin for GamePlugin {
         .add_systems(
             OnEnter(GameScreen::Dead),
             (
+                stats::end_in_death.before(world::cleanup_room),
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
@@ -330,7 +358,11 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             OnEnter(GameScreen::Complete),
-            (audio::stop_run_audio, audio::queue_victory_cue),
+            (
+                stats::end_in_victory,
+                audio::stop_run_audio,
+                audio::queue_victory_cue,
+            ),
         )
         .add_systems(
             Update,
@@ -590,6 +622,10 @@ enum GameScreen {
     TransitioningOut,
     Settings,
     Controls,
+    /// The player's statistics, from the main menu.
+    Stats,
+    /// Asks, over the settings, whether to erase the statistics.
+    ConfirmErase,
     Dead,
     Complete,
     /// Debug room editor (debug builds only).

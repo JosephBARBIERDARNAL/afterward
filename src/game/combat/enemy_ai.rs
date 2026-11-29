@@ -474,6 +474,7 @@ pub(in crate::game) fn update_enemy_ai(
                         arm_s: hazard.arm_s,
                         burn_s: hazard.burn_s,
                         elapsed_s: 0.0,
+                        cause: Cause::enemy(&enemy.type_id),
                     };
                     patch.lay_as(&mut commands, &sheets, hazard.art.as_ref());
                     if attack.strike_frame.is_some() {
@@ -562,6 +563,7 @@ pub(in crate::game) fn update_enemy_ai(
                             life_s: 3.0,
                             remaining_range: attack.projectile_speed_h_s * H_WORLD_UNITS * 3.0,
                             half_size: projectile_size / 2.0,
+                            cause: Cause::enemy(&enemy.type_id),
                         },
                         RoomEntity,
                     ));
@@ -671,6 +673,7 @@ pub(in crate::game) fn update_enemy_ai(
                                 life_s: wave.range_h / wave.speed_h_s,
                                 remaining_range: wave.range_h * H_WORLD_UNITS,
                                 half_size: size / 2.0,
+                                cause: Cause::enemy(&enemy.type_id),
                             },
                             RoomEntity,
                         ));

@@ -191,7 +191,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     }
 
     let capture_delay_s = match scene.screen {
-        GameScreen::MainMenu | GameScreen::Difficulty => 0.5,
+        GameScreen::MainMenu | GameScreen::Difficulty | GameScreen::Stats => 0.5,
         GameScreen::Playing if scene.door_open => 0.35,
         GameScreen::Playing if scene.room_cleared => 0.35,
         GameScreen::Playing => 0.75,
@@ -223,6 +223,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         let screenshot_name = match scene.screen {
             GameScreen::MainMenu => String::from("main-menu"),
             GameScreen::Difficulty => String::from("difficulty"),
+            GameScreen::Stats => String::from("stats"),
             GameScreen::Playing if scene.door_open => {
                 format!("room_{:03}_door", scene.room_id)
             }
@@ -291,7 +292,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
 
     walkthrough.action_started = true;
     match scene.screen {
-        GameScreen::MainMenu => next_screen.set(GameScreen::Difficulty),
+        // The stats, on the way from the main menu to the run.
+        GameScreen::MainMenu => next_screen.set(GameScreen::Stats),
+        GameScreen::Stats => next_screen.set(GameScreen::Difficulty),
         // The run opens holding what `--bonuses` asked for, as a real one
         // begun from the difficulty screen would.
         GameScreen::Difficulty => {

@@ -162,6 +162,7 @@ fn fire_shot(
             life_s: SHOT_LIFE_S,
             remaining_range: speed * SHOT_LIFE_S,
             half_size: size / 4.0,
+            cause: Cause::device("turret"),
         },
         RoomEntity,
     ));

@@ -1,7 +1,7 @@
 use super::*;
 use crate::game::{
     build_window::BuildFocus, controls::TypedLetters, interface::ScreenLabel, menus::MenuPressed,
-    prologue::Prologue,
+    prologue::Prologue, stats::StatsTab,
 };
 use bevy::window::{MonitorSelection, PrimaryWindow, WindowMode};
 use bevy::{app::AppExit, input::keyboard::KeyboardInput};
@@ -30,6 +30,8 @@ pub(super) fn update_screen_text(
         | GameScreen::ConfirmLeave
         | GameScreen::Settings
         | GameScreen::Controls
+        | GameScreen::Stats
+        | GameScreen::ConfirmErase
         | GameScreen::Dead
         | GameScreen::Complete
         | GameScreen::RoomIntro
@@ -63,6 +65,7 @@ pub(super) struct ScreenInputResources<'w> {
     prologue: ResMut<'w, Prologue>,
     pending_leave: ResMut<'w, PendingLeave>,
     build: ResMut<'w, BuildFocus>,
+    stats: (ResMut<'w, PlayerStats>, ResMut<'w, StatsPage>),
     sounds: ResMut<'w, SoundQueue>,
 }
 
@@ -92,6 +95,7 @@ pub(super) fn handle_screen_input(
         mut prologue,
         mut pending_leave,
         mut build,
+        stats: (mut stats, mut stats_page),
         mut sounds,
     } = resources;
     let screen = *screen.get();
@@ -150,6 +154,10 @@ pub(super) fn handle_screen_input(
     let shortcut = match screen {
         GameScreen::MainMenu | GameScreen::Paused if letter('s') => Some(MenuAction::OpenSettings),
         GameScreen::MainMenu | GameScreen::Paused if letter('q') => Some(MenuAction::Quit),
+        GameScreen::MainMenu if letter('t') => Some(MenuAction::OpenStats),
+        GameScreen::Settings if letter('x') => Some(MenuAction::EraseStats),
+        // The letter that asked confirms it.
+        GameScreen::ConfirmErase if letter('x') => Some(MenuAction::ConfirmErase),
         #[cfg(debug_assertions)]
         GameScreen::MainMenu | GameScreen::Paused if letter('d') => Some(MenuAction::OpenEditor),
         GameScreen::Paused if letter('m') => Some(MenuAction::LeaveRun),
@@ -170,6 +178,8 @@ pub(super) fn handle_screen_input(
         | GameScreen::Controls
         | GameScreen::Difficulty
         | GameScreen::ConfirmLeave
+        | GameScreen::Stats
+        | GameScreen::ConfirmErase
             if leaving =>
         {
             Some(MenuAction::Back)
@@ -244,6 +254,28 @@ pub(super) fn handle_screen_input(
                 next_screen.set(GameScreen::Controls);
                 sounds.push(SoundCue::UiConfirm);
             }
+            MenuAction::OpenStats => {
+                next_screen.set(GameScreen::Stats);
+                sounds.push(SoundCue::UiConfirm);
+            }
+            MenuAction::ShowStats(tab) => {
+                // The Rooms tab pressed again turns to the next chapter.
+                if stats_page.tab == tab {
+                    stats_page.chapter += usize::from(tab == StatsTab::Rooms);
+                } else {
+                    stats_page.tab = tab;
+                }
+                sounds.push(SoundCue::UiMove);
+            }
+            MenuAction::EraseStats => {
+                next_screen.set(GameScreen::ConfirmErase);
+                sounds.push(SoundCue::UiConfirm);
+            }
+            MenuAction::ConfirmErase => {
+                stats.erase(&preferences);
+                next_screen.set(GameScreen::Settings);
+                sounds.push(SoundCue::UiConfirm);
+            }
             #[cfg(debug_assertions)]
             MenuAction::OpenEditor => {
                 // From the main menu the editor opens the room runs start in;
@@ -303,6 +335,7 @@ pub(super) fn handle_screen_input(
                     GameScreen::Settings => settings_return.0,
                     GameScreen::Controls => GameScreen::Settings,
                     GameScreen::ConfirmLeave => GameScreen::Paused,
+                    GameScreen::ConfirmErase => GameScreen::Settings,
                     _ => GameScreen::MainMenu,
                 });
                 sounds.push(SoundCue::UiCancel);

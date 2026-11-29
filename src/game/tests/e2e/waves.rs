@@ -111,6 +111,7 @@ fn a_patch_that_burns_warns_first_and_a_hit_ends_the_untouched_room() {
             arm_s: 0.5,
             burn_s: 0.3,
             elapsed_s: 0.0,
+            cause: Cause::default(),
         },
     ));
     game.run_seconds(0.3);

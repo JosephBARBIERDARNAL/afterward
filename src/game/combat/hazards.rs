@@ -16,17 +16,24 @@ pub(crate) struct Hazard {
     pub(crate) arm_s: f32,
     pub(crate) burn_s: f32,
     pub(crate) elapsed_s: f32,
+    /// What laid it, for the stats.
+    pub(crate) cause: Cause,
 }
 
 impl Hazard {
     /// The blast a type that goes off as it dies leaves round `middle`.
-    pub(crate) fn death_blast(blast: &crate::data::DeathBlastConfig, middle: Vec2) -> Self {
+    pub(crate) fn death_blast(
+        blast: &crate::data::DeathBlastConfig,
+        middle: Vec2,
+        cause: Cause,
+    ) -> Self {
         Self {
             area: Rect::from_center_half_size(middle, Vec2::splat(blast.radius_h * H_WORLD_UNITS)),
             damage: blast.damage,
             arm_s: blast.fuse_s,
             burn_s: blast.burn_s,
             elapsed_s: 0.0,
+            cause,
         }
     }
 
@@ -194,7 +201,7 @@ pub(in crate::game) fn update_hazards(
                     transform: player_transform,
                 },
                 hazard.damage,
-                None,
+                (None, hazard.cause.clone()),
             );
         }
     }

@@ -80,6 +80,7 @@ exit: { x_h: 22, y_h: 1 }
         .insert_resource(RandomState(0x736c_616d_726f_6c6c))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
@@ -248,6 +249,7 @@ exit: { x_h: 22, y_h: 1 }
             life_s: 1.0,
             remaining_range: H_WORLD_UNITS,
             half_size: Vec2::splat(4.0),
+            cause: Cause::default(),
         },
     ));
     step(&mut app, &[]);

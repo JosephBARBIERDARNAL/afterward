@@ -68,7 +68,7 @@ pub(in crate::game) fn update_projectiles(
                     transform: player_transform,
                 },
                 projectile.damage,
-                None,
+                (None, projectile.cause.clone()),
             );
             hit = true;
         }

@@ -82,6 +82,7 @@ exit: { x_h: 45, y_h: 1 }
         .insert_resource(RandomState(0x7368_6965_6c64_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()

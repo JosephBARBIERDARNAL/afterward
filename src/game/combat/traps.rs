@@ -14,6 +14,8 @@ pub(crate) struct Hurts {
     /// Whether it hurts at this moment: a laser between its beams, a fire
     /// trap at rest, a press up do not.
     pub(crate) live: bool,
+    /// The device, for the stats.
+    pub(crate) cause: Cause,
 }
 
 impl Hurts {
@@ -74,7 +76,7 @@ pub(in crate::game) fn hurt_by_devices(
                     transform: player_transform,
                 },
                 hurt.damage,
-                None,
+                (None, hurt.cause.clone()),
             );
         }
     }

@@ -51,6 +51,7 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
         .init_resource::<SoundQueue>()
         .init_resource::<CameraFocus>()
         .add_message::<BonusTell>()
+        .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
@@ -130,6 +131,7 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
                 life_s: 1.0,
                 remaining_range: H_WORLD_UNITS,
                 half_size: Vec2::splat(4.0),
+                cause: Cause::default(),
             },
         ));
         app.update();

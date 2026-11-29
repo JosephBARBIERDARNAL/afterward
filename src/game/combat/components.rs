@@ -12,6 +12,8 @@ pub(crate) struct CombatProjectile {
     pub(crate) life_s: f32,
     pub(crate) remaining_range: f32,
     pub(crate) half_size: Vec2,
+    /// What fired it, for the stats.
+    pub(crate) cause: Cause,
 }
 
 /// A piece of a fiery burst (its hot core or a flying ember): it drifts,

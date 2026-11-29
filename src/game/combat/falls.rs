@@ -24,6 +24,9 @@ pub(in crate::game) fn update_falls(
             // Gone counts as down, so a room still clears when an enemy pits
             // itself: the fall is the kill, with no sound and no body left.
             commands.entity(entity).despawn();
+            if enemy.health > 0.0 {
+                commands.write_message(Tally::Kill((*enemy.type_id).to_owned()));
+            }
         }
     }
     let Ok(transform) = players.single() else {

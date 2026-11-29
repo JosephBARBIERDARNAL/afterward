@@ -23,6 +23,16 @@ pub(crate) enum PowerKind {
 }
 
 impl PowerKind {
+    /// What the stats count its damage under.
+    pub(crate) fn stat_key(self) -> &'static str {
+        match self {
+            Self::Fire => "fire",
+            Self::Shock => "shock",
+            Self::Poison => "poison",
+            Self::Frost => "frost",
+        }
+    }
+
     /// The colour of its path in `config/bonuses.yaml`.
     pub(crate) fn color(self, data: &GameData) -> Color {
         let path = match self {
