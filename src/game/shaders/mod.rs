@@ -1,7 +1,7 @@
 //! The game's 2D material shaders, drawn on `Mesh2d` quads: the background
-//! layers' breathing city lights, the aura a `Glowing` thing wears, fire,
-//! and shots. The full-screen pass that muffles the
-//! view behind a menu lives in `pause_blur.rs`.
+//! layers' breathing city lights, the aura a `Glowing` thing wears, and
+//! fire. The full-screen pass that muffles the view behind a menu lives in
+//! `pause_blur.rs`.
 
 use super::*;
 use bevy::{
@@ -10,12 +10,10 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
-mod bolt;
 mod city_lights;
 mod fire;
 mod glow;
 
-pub(super) use bolt::Bolt;
 pub(super) use city_lights::CityLightsMaterial;
 pub(super) use fire::Flame;
 #[cfg(test)]
@@ -30,7 +28,6 @@ impl Plugin for ShaderPlugin {
             Material2dPlugin::<CityLightsMaterial>::default(),
             Material2dPlugin::<glow::GlowMaterial>::default(),
             Material2dPlugin::<fire::FireMaterial>::default(),
-            Material2dPlugin::<bolt::BoltMaterial>::default(),
         ))
         .add_systems(Startup, initialize_shaded_quads)
         .add_systems(
@@ -38,7 +35,6 @@ impl Plugin for ShaderPlugin {
             (
                 glow::brighten_what_is_in_reach,
                 (fire::attach_flames, fire::stoke_the_flames).chain(),
-                bolt::attach_bolts,
             ),
         );
     }
@@ -60,7 +56,6 @@ pub(super) struct ShaderAssets<'w> {
     pub(super) city_lights: ResMut<'w, Assets<CityLightsMaterial>>,
     glows: ResMut<'w, Assets<glow::GlowMaterial>>,
     fires: ResMut<'w, Assets<fire::FireMaterial>>,
-    bolts: ResMut<'w, Assets<bolt::BoltMaterial>>,
 }
 
 #[cfg(test)]
@@ -75,7 +70,6 @@ mod tests {
             city_lights::SHADER_PATH,
             glow::SHADER_PATH,
             fire::SHADER_PATH,
-            bolt::SHADER_PATH,
             crate::game::lighting::SHADER_PATH,
         ] {
             assert!(

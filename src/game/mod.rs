@@ -92,7 +92,7 @@ use random::RandomState;
 use room_pan::RoomPan;
 use session::{BonusPick, Difficulty, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
-use shaders::{Bolt, CityLightsMaterial, Flame, Glowing, ShaderAssets};
+use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
 use slow_time::{SlowDown, SlowTime};
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
 use stats::{Cause, PlayerStats, StatsPage, Tally};
@@ -434,6 +434,7 @@ impl Plugin for GamePlugin {
                 (
                     combat::put_out_a_won_room,
                     combat::update_projectiles,
+                    combat::dress_the_bolts,
                     combat::raise_the_wave_trails,
                     combat::update_hazards,
                     combat::hurt_by_devices,

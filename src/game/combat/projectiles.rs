@@ -105,3 +105,66 @@ pub(in crate::game) fn update_projectiles(
         }
     }
 }
+
+/// A plain shot `size` across, in world units, flying the way `direction`
+/// points (-1 left, 1 right): one without a sheet of its own.
+/// `dress_the_bolts` hangs its fireball.
+#[derive(Component)]
+pub(in crate::game) struct Bolt {
+    pub(in crate::game) size: Vec2,
+    pub(in crate::game) direction: f32,
+}
+
+/// Marks a `Bolt` whose fireball has been hung, so it is only built once.
+#[derive(Component)]
+pub(in crate::game) struct BoltDressed;
+
+/// The fireball's sheet, drawn flying right, and the column of its frame
+/// the head burns on, which is laid over what hurts.
+const FIREBALL: &str = "vfx_fireball";
+const FIREBALL_HEAD_PX: f32 = 58.0;
+
+/// Hangs the fireball of every `Bolt` that does not have one yet, as a
+/// child: its head over what hurts, its tail streaming back the way it came.
+pub(in crate::game) fn dress_the_bolts(
+    mut commands: Commands,
+    data: Res<GameData>,
+    sheets: Res<SpriteSheets>,
+    bolts: Query<(Entity, &Bolt), Without<BoltDressed>>,
+) {
+    let Some(sheet) = sheets.0.get(FIREBALL) else {
+        return;
+    };
+    for (entity, bolt) in &bolts {
+        let size =
+            sheet.frame_size * bolt.size.y * data.gameplay.effects.bolt.height / sheet.frame_size.y;
+        let head = (FIREBALL_HEAD_PX / sheet.frame_size.x - 0.5) * size.x;
+        let fireball = (
+            Sprite {
+                flip_x: bolt.direction < 0.0,
+                custom_size: Some(size),
+                ..Sprite::from_atlas_image(
+                    sheet.image.clone(),
+                    TextureAtlas {
+                        layout: sheet.layout.clone(),
+                        index: 0,
+                    },
+                )
+            },
+            AnimatedSprite {
+                sheet: FIREBALL.to_owned(),
+                frame: 0,
+                frames: sheet.frames,
+                timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
+                looping: true,
+            },
+            Transform::from_xyz(-bolt.direction * head, 0.0, 0.0),
+        );
+        // A shot may land the frame it is fired.
+        commands
+            .entity(entity)
+            .queue_silenced(move |mut shot: EntityWorldMut| {
+                shot.insert(BoltDressed).with_child(fireball);
+            });
+    }
+}

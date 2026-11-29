@@ -63,7 +63,7 @@ pub(super) use mind::{EnemyMind, deal_the_turns};
 pub(super) use phase_shift::{shake_the_floor, shift_the_boss_phase};
 pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
-pub(super) use projectiles::update_projectiles;
+pub(super) use projectiles::{Bolt, dress_the_bolts, update_projectiles};
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
 pub(super) use statuses::{PowerKind, Powers, Statuses};

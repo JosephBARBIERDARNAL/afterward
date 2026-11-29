@@ -73,6 +73,9 @@ CLIPS = {
     "mech_explosion": (PVFX, pvfx("scifi/mech-explosion"), 120, 128, 8, range(19)),
     "lava_burst": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(23)),
     "flamethrower": (PVFX, pvfx("fire/flamethrower"), 128, 48, 8, range(16)),
+    # An enemy's plain shot (`combat/projectiles.rs`), flying right, its head
+    # on the frame's 58th column.
+    "fireball": (PVFX, pvfx("projectiles/fireball-flight"), 72, 32, 8, range(6)),
     # The player taking in a bonus: a gold ring sweeping feet to crown.
     "level_up": (PVFX, pvfx("ui/level-up"), 64, 96, 8, range(20)),
     # Time slowing down (`slow_time.rs`): a dial snapping open, stopping

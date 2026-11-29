@@ -613,16 +613,12 @@ pub struct TellsConfig {
     pub power_color: HexColor,
 }
 
-/// How an enemy's plain shot is drawn (`shaders/bolt.wgsl`): its two
-/// colours, how many times longer and thicker than what hurts the whole
-/// streak is, and its grid of art pixels to the H.
+/// How an enemy's plain shot is drawn: a fireball, its frame `height` times
+/// as tall as what hurts.
 #[derive(Debug, Deserialize)]
 pub struct BoltLookConfig {
-    pub core_color: HexColor,
-    pub tail_color: HexColor,
-    pub length: f32,
-    pub thickness: f32,
-    pub pixels_per_h: f32,
+    /// How many times the shot's height the fireball's frame is drawn.
+    pub height: f32,
     /// How tall the flash at the muzzle and the burst where it lands are.
     pub flash_size_h: f32,
 }
