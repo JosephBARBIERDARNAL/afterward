@@ -20,6 +20,7 @@ type EnemyAiEnemiesQuery<'w, 's> = Query<
         &'static mut Transform,
         &'static mut Sprite,
         &'static mut AnimatedSprite,
+        &'static mut EnemyMind,
     ),
     (Without<PlayerBody>, Without<DeadEnemy>),
 >;
@@ -31,6 +32,7 @@ pub(in crate::game) struct EnemyAiResources<'w> {
     sheets: Res<'w, SpriteSheets>,
     session: ResMut<'w, RunSession>,
     sounds: ResMut<'w, SoundQueue>,
+    random: ResMut<'w, RandomState>,
 }
 
 pub(in crate::game) fn update_enemy_ai(
@@ -46,11 +48,14 @@ pub(in crate::game) fn update_enemy_ai(
         sheets,
         mut session,
         mut sounds,
+        mut random,
     } = resources;
     let Ok((player_transform, mut player)) = player_query.single_mut() else {
         return;
     };
     let dt = time.delta_secs().min(0.05);
+    let room_width = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
+    let tactics = &data.enemies.tactics;
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
     let jumping = &data.enemies.jumping;
     let surfaces = Platforms(platforms.iter().collect());
@@ -69,7 +74,7 @@ pub(in crate::game) fn update_enemy_ai(
     player.invulnerability_timer = (player.invulnerability_timer - dt).max(0.0);
     let powers = Powers::of(&session, &data);
 
-    for (entity, mut enemy, mut transform, mut sprite, mut animation) in &mut enemies {
+    for (entity, mut enemy, mut transform, mut sprite, mut animation, mut mind) in &mut enemies {
         // The flare a wound left goes out by itself, on the dead as well.
         if enemy.flash_s > 0.0 {
             enemy.flash_s = (enemy.flash_s - dt).max(0.0);
@@ -89,6 +94,11 @@ pub(in crate::game) fn update_enemy_ai(
             continue;
         }
         let dt = dt * pace;
+        let blow_started = player.strike.is_some() && !mind.saw_a_blow;
+        mind.saw_a_blow = player.strike.is_some();
+        mind.dodge_cooldown_s = (mind.dodge_cooldown_s - dt).max(0.0);
+        let middle = enemy.hurtbox(&transform).center();
+        reactions::turn_berserk(&mut commands, &data, &sheets, &mut enemy, &mut mind, middle);
         enemy.attack_cooldown = (enemy.attack_cooldown - dt).max(0.0);
         enemy.hurt_timer = (enemy.hurt_timer - dt).max(0.0);
         enemy.jump_cooldown = (enemy.jump_cooldown - dt).max(0.0);
@@ -132,6 +142,7 @@ pub(in crate::game) fn update_enemy_ai(
         if !enemy.engaged && sees_player {
             enemy.engaged = true;
             sounds.push(SoundCue::enemy_idle(&enemy.type_id));
+            idle_life::startle(&mut commands, &data, &sheets, &mut enemy, &transform);
         }
         if enemy.engaged && !data.enemies.detection.retain_target && !sees_player {
             enemy.engaged = false;
@@ -141,6 +152,23 @@ pub(in crate::game) fn update_enemy_ai(
                 transform.translation.y = enemy.home_y;
                 transform.rotation = Quat::IDENTITY;
             }
+            idle_life::wander(
+                idle_life::Surroundings {
+                    data: &data,
+                    sheets: &sheets,
+                    surfaces: &surfaces,
+                    random: &mut random,
+                    room_width,
+                    dt,
+                },
+                idle_life::Wanderer {
+                    enemy: &mut enemy,
+                    mind: &mut mind,
+                    transform: &mut transform,
+                    sprite: &mut sprite,
+                    animation: &mut animation,
+                },
+            );
             continue;
         }
         let mark = player_mark;
@@ -215,6 +243,7 @@ pub(in crate::game) fn update_enemy_ai(
                     (entity, &mut *enemy),
                 );
             }
+            attack.show_the_strike(&mut commands, &sheets, feet, enemy.facing);
             enemy.play_out("land", &mut sprite, &mut animation, &sheets);
         }
 
@@ -304,6 +333,22 @@ pub(in crate::game) fn update_enemy_ai(
         if enemy.stance.is_some() {
             continue;
         }
+        if reactions::dodge(
+            reactions::Threat {
+                data: &data,
+                surfaces: &surfaces,
+                random: &mut random,
+                player: &player,
+                player_x: player_transform.translation.x,
+                blow_started,
+            },
+            &mut enemy,
+            &mut mind,
+            transform.translation.x,
+        ) {
+            set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "jump");
+            continue;
+        }
 
         if enemy.windup_remaining > 0.0 {
             if enemy.procedural_movement.is_some() {
@@ -377,16 +422,28 @@ pub(in crate::game) fn update_enemy_ai(
                                 .is_some()
                         });
                     if let Some(x) = landing.filter(|_| mark.grounded) {
-                        // A ring opens where it left and where it returns.
-                        for spot in [transform.translation.x, x] {
-                            play_effect(
-                                &mut commands,
-                                &sheets,
-                                "effect_kill_ring",
-                                Vec3::new(spot, mark.feet.y + 0.5 * H_WORLD_UNITS, 6.0),
-                                1.4,
-                                false,
-                            );
+                        // A rift opens where it left and where it returns:
+                        // its `trail_effect`, or a ring.
+                        for spot in [feet, Vec2::new(x, mark.feet.y)] {
+                            match &attack.trail_effect {
+                                Some(effect) => play_effect(
+                                    &mut commands,
+                                    &sheets,
+                                    &effect.sheet,
+                                    spot.extend(6.0)
+                                        + Vec3::Y * effect.size_h * H_WORLD_UNITS / 2.0,
+                                    effect.size_h,
+                                    false,
+                                ),
+                                None => play_effect(
+                                    &mut commands,
+                                    &sheets,
+                                    "effect_kill_ring",
+                                    spot.extend(6.0) + Vec3::Y * 0.5 * H_WORLD_UNITS,
+                                    1.4,
+                                    false,
+                                ),
+                            };
                         }
                         transform.translation.x = x;
                         enemy.home_y = mark.feet.y + enemy.feet_offset;
@@ -418,16 +475,7 @@ pub(in crate::game) fn update_enemy_ai(
                         burn_s: hazard.burn_s,
                         elapsed_s: 0.0,
                     };
-                    match hazard
-                        .art
-                        .as_ref()
-                        .and_then(|art| Some((sheets.0.get(&art.sheet)?, art.rise_frame)))
-                    {
-                        Some((sheet, rise_frame)) => {
-                            patch.lay_drawn(&mut commands, sheet, rise_frame)
-                        }
-                        None => patch.lay(&mut commands),
-                    }
+                    patch.lay_as(&mut commands, &sheets, hazard.art.as_ref());
                     if attack.strike_frame.is_some() {
                         enemy.stance = Some((
                             Stance::Clip,
@@ -454,6 +502,15 @@ pub(in crate::game) fn update_enemy_ai(
                         slam: true,
                         landed: false,
                     });
+                    if let Some(effect) = &attack.trail_effect {
+                        attack_art::leave_a_trail(
+                            &mut commands,
+                            &sheets,
+                            effect,
+                            feet,
+                            enemy.facing,
+                        );
+                    }
                     set_enemy_animation(
                         &mut sprite,
                         &mut animation,
@@ -473,26 +530,30 @@ pub(in crate::game) fn update_enemy_ai(
                     // fires that, at the size its body is drawn at; the
                     // others fire a plain warm bolt.
                     let shot_key = format!("{}_shot", enemy.type_id);
-                    let shot = sheets.0.get(&shot_key);
+                    let shot = sheets.0.get(&shot_key).filter(|_| attack.shot.is_none());
                     let shot_scale = shot
                         .and(data.enemies.types[&enemy.type_id].sprite)
                         .map_or(1.0, |sprite| sprite.scale);
                     let muzzle = transform.translation + Vec3::new(direction * 24.0, 0.0, 0.4);
-                    play_effect(
-                        &mut commands,
-                        &sheets,
-                        "effect_hit_spark",
-                        muzzle.with_z(6.0),
-                        data.gameplay.effects.bolt.flash_size_h,
-                        direction < 0.0,
-                    );
+                    // A shot drawn with a start of its own leaves in that,
+                    // the others in a flash.
+                    if attack.shot.as_ref().is_none_or(|art| art.start.is_none()) {
+                        play_effect(
+                            &mut commands,
+                            &sheets,
+                            "effect_hit_spark",
+                            muzzle.with_z(6.0),
+                            data.gameplay.effects.bolt.flash_size_h,
+                            direction < 0.0,
+                        );
+                    }
                     lighting::flare(
                         &mut commands,
                         muzzle.truncate(),
                         &data.gameplay.lighting.lights.muzzle,
                         None,
                     );
-                    let mut projectile = commands.spawn((
+                    let projectile = commands.spawn((
                         Transform::from_translation(muzzle).with_scale(Vec3::splat(shot_scale)),
                         CombatProjectile {
                             velocity_x: direction * attack.projectile_speed_h_s * H_WORLD_UNITS,
@@ -504,34 +565,50 @@ pub(in crate::game) fn update_enemy_ai(
                         },
                         RoomEntity,
                     ));
-                    match shot {
-                        Some(sheet) => projectile.insert((
-                            Sprite {
-                                flip_x: direction < 0.0,
-                                ..Sprite::from_atlas_image(
-                                    sheet.image.clone(),
-                                    TextureAtlas {
-                                        layout: sheet.layout.clone(),
-                                        index: 0,
-                                    },
-                                )
-                            },
-                            AnimatedSprite {
-                                sheet: shot_key,
-                                frame: 0,
-                                frames: sheet.frames,
-                                timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-                                looping: true,
-                            },
-                        )),
-                        None => projectile.insert((
-                            Visibility::default(),
-                            Bolt {
-                                size: projectile_size,
-                                direction,
-                            },
-                        )),
-                    };
+                    let projectile = projectile.id();
+                    if let Some(art) = &attack.shot {
+                        attack_art::draw_the_shot(
+                            &mut commands,
+                            &sheets,
+                            projectile,
+                            art,
+                            muzzle,
+                            direction,
+                        );
+                    } else {
+                        let mut projectile = commands.entity(projectile);
+                        match shot {
+                            Some(sheet) => projectile.insert((
+                                Sprite {
+                                    flip_x: direction < 0.0,
+                                    ..Sprite::from_atlas_image(
+                                        sheet.image.clone(),
+                                        TextureAtlas {
+                                            layout: sheet.layout.clone(),
+                                            index: 0,
+                                        },
+                                    )
+                                },
+                                AnimatedSprite {
+                                    sheet: shot_key,
+                                    frame: 0,
+                                    frames: sheet.frames,
+                                    timer: Timer::from_seconds(
+                                        1.0 / sheet.fps,
+                                        TimerMode::Repeating,
+                                    ),
+                                    looping: true,
+                                },
+                            )),
+                            None => projectile.insert((
+                                Visibility::default(),
+                                Bolt {
+                                    size: projectile_size,
+                                    direction,
+                                },
+                            )),
+                        };
+                    }
                 } else {
                     let mut lunge = 0.0;
                     if (kind == "telegraphed_lunge" || kind == "lunge")
@@ -544,6 +621,15 @@ pub(in crate::game) fn update_enemy_ai(
                         lunge = dx.signum() * dash_h * H_WORLD_UNITS;
                         enemy.knockback_velocity =
                             dx.signum() * (2.0 * blows::KNOCKBACK_DRAG_H_S2 * dash_h).sqrt();
+                        if let Some(effect) = &attack.trail_effect {
+                            attack_art::leave_a_trail(
+                                &mut commands,
+                                &sheets,
+                                effect,
+                                feet,
+                                dx.signum(),
+                            );
+                        }
                     }
                     let strike_feet = Vec2::new(transform.translation.x + lunge, feet.y);
                     if attack.hits(strike_feet, dx, mark.hurtbox) {
@@ -562,19 +648,17 @@ pub(in crate::game) fn update_enemy_ai(
                             (entity, &mut *enemy),
                         );
                     }
+                    attack.show_the_strike(&mut commands, &sheets, strike_feet, enemy.facing);
                     // The strike carries on along the floor as a low wave,
-                    // which is jumped or rolled through.
+                    // which is jumped or rolled through: drawn as what it
+                    // leaves rising out of the floor, or as fire.
                     if let Some(wave) = &attack.shockwave {
                         let size = Vec2::new(wave.size_h.width, wave.size_h.height) * H_WORLD_UNITS;
-                        commands.spawn((
+                        let start_x = strike_feet.x + enemy.facing * attack.reach_h * H_WORLD_UNITS;
+                        let mut spawned = commands.spawn((
                             Visibility::default(),
-                            Flame {
-                                size,
-                                heat: 1.0,
-                                burning: true,
-                            },
                             Transform::from_xyz(
-                                strike_feet.x + enemy.facing * attack.reach_h * H_WORLD_UNITS,
+                                start_x,
                                 // Clear of the floor it runs along, which
                                 // would stop it as it stops a shot.
                                 strike_feet.y + size.y / 2.0 + 2.0,
@@ -590,6 +674,16 @@ pub(in crate::game) fn update_enemy_ai(
                             },
                             RoomEntity,
                         ));
+                        match &wave.art {
+                            Some(art) => {
+                                spawned.insert(attack_art::WaveTrail::new(art.clone(), start_x))
+                            }
+                            None => spawned.insert(Flame {
+                                size,
+                                heat: 1.0,
+                                burning: true,
+                            }),
+                        };
                     }
                     attack.tear_the_floor(&mut commands, &sheets, strike_feet, enemy.facing);
                 }
@@ -658,10 +752,34 @@ pub(in crate::game) fn update_enemy_ai(
             .standing_on(feet.x, feet.y, SLOPE_STRIDE)
             .filter(|_| enemy.grounded)
             .map(|(platform, _)| platform);
-        let should_approach = distance_h > maximum_distance || other_level;
+        // One waiting its turn to strike keeps to its post beside the
+        // player rather than closing in; a shot is never held back for it.
+        let waits_its_turn = !mind.turn && !other_level && !attack.kind.contains("projectile");
         // A shot that is ready is fired from wherever the enemy stands, however
-        // close the player is, and it never backs away: it holds its ground.
-        let mut direction = dx.signum();
+        // close the player is. While it cools down a ranged type that minds
+        // its distance (`backs_away_within_h`) steps back from a player too
+        // near; the others hold their ground.
+        let backs_away = !other_level
+            && enemy.attack_cooldown > 0.0
+            && data.enemies.types[&enemy.type_id]
+                .backs_away_within_h
+                .is_some_and(|within_h| distance_h < within_h);
+        let repositioning = waits_its_turn || backs_away;
+        let post_gap = if waits_its_turn {
+            mind.waiting_post(mark.feet.x, tactics) - feet.x
+        } else {
+            -dx
+        };
+        let should_approach = if repositioning {
+            backs_away || post_gap.abs() > 0.3 * H_WORLD_UNITS
+        } else {
+            distance_h > maximum_distance || other_level
+        };
+        let mut direction = if repositioning {
+            post_gap.signum()
+        } else {
+            dx.signum()
+        };
         let route = JumpRoute {
             feet,
             target_feet: mark.feet,
@@ -672,7 +790,7 @@ pub(in crate::game) fn update_enemy_ai(
             level_change_threshold,
         };
         let plan = standing
-            .filter(|_| should_approach)
+            .filter(|_| should_approach && !repositioning)
             .and_then(|platform| route.plan(platform, &surfaces));
         let mut waiting = false;
         // Walking to a takeoff is walking to the lip on purpose.
@@ -728,6 +846,7 @@ pub(in crate::game) fn update_enemy_ai(
             .standing_on(ahead_x, feet.y, SLOPE_STRIDE + ledge_margin.abs())
             .is_some();
         let drops_after_the_player = should_approach
+            && !repositioning
             && mark.grounded
             && surfaces.floor_below(ahead_x, feet.y).is_some_and(|floor| {
                 feet.y - floor <= jumping.max_drop_h * H_WORLD_UNITS
@@ -742,7 +861,13 @@ pub(in crate::game) fn update_enemy_ai(
                 )));
                 enemy.movement_sound_timer = data.gameplay.audio.footstep_interval_s;
             }
-            sprite.flip_x = direction < 0.0;
+            // Stepping back or round to its post, it keeps its eyes on the
+            // player.
+            sprite.flip_x = if repositioning {
+                enemy.facing < 0.0
+            } else {
+                direction < 0.0
+            };
             transform.translation.x = next_x;
             let movement_speed_h_s = enemy.movement_speed_h_s;
             let home_y = enemy.home_y;
@@ -766,7 +891,7 @@ pub(in crate::game) fn update_enemy_ai(
             // Held where it stands with the player out of its reach, only a
             // shot is worth throwing.
             let in_reach = distance_h <= maximum_distance || attack.kind.contains("projectile");
-            if enemy.attack_cooldown <= 0.0 && !other_level && in_reach {
+            if enemy.attack_cooldown <= 0.0 && !other_level && in_reach && !waits_its_turn {
                 enemy.movement_sound_timer = 0.0;
                 enemy.active_attack = chosen;
                 enemy.next_attack = (chosen + 1) % enemy.attacks.len();
@@ -775,7 +900,9 @@ pub(in crate::game) fn update_enemy_ai(
                     .phase_two
                     .filter(|(threshold, _)| enemy.health / enemy.max_health <= *threshold)
                     .map_or(1.0, |(_, multiplier)| multiplier);
-                enemy.attack_cooldown = attack.cooldown_s * phase_multiplier;
+                enemy.attack_cooldown = attack.cooldown_s
+                    * phase_multiplier
+                    * reactions::cooldown_multiplier(&data, &enemy, &mind);
                 sounds.push(SoundCue::EnemyTelegraph(audio::EnemySoundStyle::from(
                     &enemy.type_id,
                 )));

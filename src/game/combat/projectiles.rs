@@ -20,7 +20,12 @@ pub(in crate::game) fn update_projectiles(
     mut commands: Commands,
     resources: ProjectileResources,
     mut player_query: ProjectilePlayerQuery,
-    mut projectiles: Query<(Entity, &mut Transform, &mut CombatProjectile)>,
+    mut projectiles: Query<(
+        Entity,
+        &mut Transform,
+        &mut CombatProjectile,
+        Option<&ShotBurst>,
+    )>,
     platforms: Query<&PlatformSurface>,
 ) {
     let ProjectileResources {
@@ -35,7 +40,7 @@ pub(in crate::game) fn update_projectiles(
         return;
     };
     let room_width_world = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
-    for (projectile_entity, mut projectile_transform, mut projectile) in &mut projectiles {
+    for (projectile_entity, mut projectile_transform, mut projectile, burst) in &mut projectiles {
         let start = projectile_transform.translation.truncate();
         projectile.life_s -= dt;
         let velocity = Vec2::new(projectile.velocity_x, projectile.velocity_y);
@@ -82,13 +87,18 @@ pub(in crate::game) fn update_projectiles(
             hit = true;
         }
         if hit {
-            // It bursts where it ends, on a body or a wall alike.
+            // It bursts where it ends, on a body or a wall alike: in its
+            // own burst when it is drawn with one.
+            let (sheet, size_h) = burst.map_or(
+                ("effect_hit_spark", data.gameplay.effects.bolt.flash_size_h),
+                |burst| (burst.sheet.as_str(), burst.size_h),
+            );
             play_effect(
                 &mut commands,
                 &sheets,
-                "effect_hit_spark",
+                sheet,
                 end.extend(6.0),
-                data.gameplay.effects.bolt.flash_size_h,
+                size_h,
                 projectile.velocity_x < 0.0,
             );
             commands.entity(projectile_entity).despawn();

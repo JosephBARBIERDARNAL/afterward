@@ -7,6 +7,10 @@ use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateSt
 fn blade_unit_bobs_while_walking_and_returns_to_idle_pose() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    // Enemies stand where they were put and start without a hop, as the
+    // checks below expect.
+    data.enemies.idle_life.patrol_h = 0.0;
+    data.enemies.idle_life.startle_hop_h = 0.0;
     // A fixed layout, independent of the authored rooms: a flat floor with
     // the player on the left and one blade_unit ahead.
     *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(
@@ -49,6 +53,7 @@ exit: { x_h: 45, y_h: 1 }
             room_id: 1,
             ..default()
         })
+        .insert_resource(RandomState(0x626f_6221_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()

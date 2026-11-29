@@ -529,6 +529,7 @@ pub(super) fn spawn_enemy(
                 wounds: 0,
                 splits: born_of_a_split.is_none(),
             },
+            combat::EnemyMind::new(spawn.position_h.x_h * H_WORLD_UNITS, facing),
             entrances::EnemyEntrance::new(
                 Vec3::splat(scale),
                 spawn.position_h.x_h * H_WORLD_UNITS,

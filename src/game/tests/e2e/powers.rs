@@ -168,6 +168,13 @@ fn an_uppercut_wounds_the_enemy_and_leaves_it_on_the_floor() {
         .rooms
         .get_mut(&1)
         .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
+    // Noticing the player, an enemy hops; only the uppercut is watched here.
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .enemies
+        .idle_life
+        .startle_hop_h = 0.0;
     game.start_run();
     game.app
         .world_mut()

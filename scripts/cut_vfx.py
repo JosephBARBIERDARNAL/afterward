@@ -7,6 +7,9 @@ The packs are kept as they ship under `src/assets/packs/`:
   the base: one row of frames per sheet, 15 fps.
 - `pvfx_foundry/` is PVFX Foundry (CC0), for what AW lacks: its `strict`
   tier, whose grid sheets lay the frames eight to a row.
+- `dark_vfx/` is Dark VFX 03-12 (bought, licensed for commercial use): the
+  dark attacks of Chapter 2's monsters and the Black Knight, one strip of
+  frames per effect.
 
 Each clip below is laid out as one row of frames in `effects/vfx/<name>.png`,
 cut down to the frames the game plays; `assets/effect_sheets.rs` lists them
@@ -24,6 +27,7 @@ OUT = ASSETS / "effects/vfx"
 
 AW = "aw_vfx"
 PVFX = "pvfx_foundry"
+DARK = "dark_vfx"
 
 
 def aw(effect):
@@ -79,6 +83,38 @@ CLIPS = {
     "dust_land": (AW, aw("07_Smoke_Dust/Dust_Land"), 48, 20, 18, range(18)),
     "dust_jump": (AW, aw("07_Smoke_Dust/Dust_Jump"), 44, 24, 17, range(17)),
     "dust_dash": (AW, aw("07_Smoke_Dust/Dust_Dash"), 52, 20, 18, range(18)),
+    # The floor torn up where the horned brute's blows land.
+    "meteor_impact": (AW, aw("01_Explosions/Explosion_Debris"), 68, 62, 21, range(21)),
+    # An enemy noticing the player, over its head.
+    "alert": (AW, aw("10_UI_Symbols/Icon_Exclamation"), 28, 28, 10, range(10)),
+    # The dark attacks of Chapter 2's monsters and the Black Knight (no fire
+    # past room 10). A rift opening and a hand reaching out of it: the
+    # abomination's lash.
+    "dark_rift_hand": (DARK, "Dark VFX 3/Dark VFX 3 (64x48).png", 64, 48, 16, range(16)),
+    # A grinning spirit, called down and standing a while: the summon.
+    "dark_spirit": (DARK, "Dark VFX 4/Dark VFX 4 (48x56).png", 48, 56, 31, range(31)),
+    # A skull wisp forming, flying, and bursting: the mage's far shot.
+    "dark_wisp_start": (DARK, "Dark VFX 5/Dark VFX 5 Start (48x48).png", 48, 48, 5, range(5)),
+    "dark_wisp": (DARK, "Dark VFX 5/Dark VFX 5 Repeatable (48x48).png", 48, 48, 10, range(10)),
+    "dark_wisp_hit": (DARK, "Dark VFX 5/Dark VFX 5 Hit (48x48).png", 48, 48, 7, range(7)),
+    # A slash tearing a rift that closes again: the ghost's blink, upright,
+    # and the Black Knight's counter, slantwise.
+    "dark_rift": (DARK, "Dark VFX 6/Dark VFX 6 Vertical (48x64).png", 48, 64, 16, range(16)),
+    "dark_rift_diagonal": (DARK, "Dark VFX 6/Dark VFX 6 Diagonal (48x64).png", 48, 64, 16, range(16)),
+    # A ringed black orb, flying, then collapsing: the gold abomination's and
+    # the Black Knight's second phase.
+    "dark_orb": (DARK, "Dark VFX 7/Dark VFX 7 Repeatable (48x48).png", 48, 48, 12, range(12)),
+    "dark_orb_end": (DARK, "Dark VFX 7/Dark VFX 7 Ending (48x48).png", 48, 48, 17, range(17)),
+    # A rune and a streak bursting forward: a pounce's and a lunge's trail.
+    "dark_streak": (DARK, "Dark VFX 8/Dark VFX 8 (72x32).png", 72, 32, 16, range(16)),
+    # Thorns rising out of the floor: the abomination's wave.
+    "dark_thorns": (DARK, "Dark VFX 9/Dark VFX 9 (48x56).png", 48, 56, 16, range(16)),
+    # An eye opening, staring and bursting: a rust monster going off.
+    "dark_eye": (DARK, "Dark VFX 10/Dark VFX10 (48x48).png", 48, 48, 26, range(26)),
+    # A ring warning on the floor, then a pillar erupting: the mage's patch.
+    "dark_pillar": (DARK, "Dark VFX 11/Dark VFX 11 (32x48).png", 32, 48, 14, range(14)),
+    # A crescent drawn, then slashed: the ghost's claws.
+    "dark_crescent": (DARK, "Dark VFX 12/Dark VFX 12 (48x48).png", 48, 48, 13, range(13)),
 }
 
 

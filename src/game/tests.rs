@@ -5,6 +5,7 @@ mod chapter_one_run;
 mod control_bindings;
 mod e2e;
 mod enemy_jumping;
+mod enemy_minds;
 mod enemy_shield;
 mod enemy_tactics;
 mod enemy_vision;

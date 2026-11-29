@@ -121,7 +121,7 @@ pub(super) fn fly(world: FlightWorld, flyer: Flyer, mark: &Mark) {
                 blast.damage,
                 None,
             );
-            Hazard::death_blast(blast, middle).lay(commands);
+            Hazard::death_blast(blast, middle).lay_as(commands, sheets, blast.art.as_ref());
         }
         if let Some(effect) = &profile.death_effect {
             play_effect(

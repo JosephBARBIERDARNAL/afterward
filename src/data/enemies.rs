@@ -10,13 +10,15 @@ use std::{
 
 use serde::{Deserialize, Deserializer, de::Error as DeserializeError};
 
-use super::{RectH, SizeH};
+use super::{HexColor, RectH, SizeH};
 
 #[derive(Debug, Deserialize)]
 pub struct EnemyTypes {
     pub detection: EnemyDetectionConfig,
     pub damage_triggers_combat: bool,
     pub jumping: EnemyJumpingConfig,
+    pub tactics: EnemyTacticsConfig,
+    pub idle_life: IdleLifeConfig,
     pub types: BTreeMap<EnemyTypeId, EnemyTypeConfig>,
 }
 
@@ -60,6 +62,39 @@ pub struct EnemyJumpingConfig {
     /// How far short of a ledge's lip a walking enemy stops, so a blow from
     /// behind does not find it teetering there.
     pub ledge_margin_h: f32,
+}
+
+/// How enemies share a fight: only `max_attackers` of those that strike up
+/// close have their turn at once, and the others wait theirs
+/// `wait_distance_h` from the player, spread to both sides of them, each
+/// `wait_spacing_h` behind the last on its side.
+#[derive(Debug, Deserialize)]
+pub struct EnemyTacticsConfig {
+    pub max_attackers: usize,
+    pub wait_distance_h: f32,
+    /// How much further out each one waiting behind another on its side
+    /// stands.
+    pub wait_spacing_h: f32,
+    /// An enemy whose turn it is counts as this much nearer than it stands
+    /// when the turns are dealt again, so they do not change hands every
+    /// time two stand about as near.
+    pub keep_turn_h: f32,
+}
+
+/// What an enemy does before it notices anyone: it walks up and down its
+/// floor within `patrol_h` of where it stood, at `pace` of its speed,
+/// stopping between `pause_s` apart and looking the other way now and then
+/// (`look_back_chance`, after a stop). Noticing the player, it starts with a
+/// hop of `startle_hop_h` and `alert_effect` over its head.
+#[derive(Debug, Deserialize)]
+pub struct IdleLifeConfig {
+    pub patrol_h: f32,
+    pub pace: f32,
+    pub pause_s: [f32; 2],
+    pub walk_s: [f32; 2],
+    pub look_back_chance: f32,
+    pub startle_hop_h: f32,
+    pub alert_effect: EffectConfig,
 }
 
 #[derive(Debug, Clone, Eq, Ord, PartialEq, PartialOrd)]
@@ -160,6 +195,40 @@ pub struct EnemyTypeConfig {
     pub death_effect: Option<EffectConfig>,
     /// What it comes apart into as it falls; left out, it simply dies.
     pub split: Option<EnemySplitConfig>,
+    /// How far it walks up and down its floor before it notices anyone, in
+    /// place of `idle_life.patrol_h`: 0 stands it still.
+    pub patrol_h: Option<f32>,
+    /// How it gets out of the way of a blow coming.
+    pub dodge: Option<DodgeConfig>,
+    /// How it fights on once badly wounded.
+    pub berserk: Option<BerserkConfig>,
+    /// A ranged type steps back from a player nearer than this, rather than
+    /// holding its ground.
+    pub backs_away_within_h: Option<f32>,
+}
+
+/// A player starting a blow within `within_h` of it is hopped away from,
+/// `distance_h` back and `height_h` up, at `chance` odds, and not again for
+/// `cooldown_s`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct DodgeConfig {
+    pub within_h: f32,
+    pub chance: f32,
+    pub distance_h: f32,
+    pub height_h: f32,
+    pub cooldown_s: f32,
+}
+
+/// At `health_fraction` of its health or less it moves `speed_multiplier`
+/// faster, its attacks cool down in `cooldown_multiplier` of the time, and it
+/// is tinted `tint`; it flares `effect` the moment it turns.
+#[derive(Debug, Clone, Deserialize)]
+pub struct BerserkConfig {
+    pub health_fraction: f32,
+    pub speed_multiplier: f32,
+    pub cooldown_multiplier: f32,
+    pub tint: HexColor,
+    pub effect: EffectConfig,
 }
 
 /// Felled, an enemy comes apart into `count` more of its own type, each with
@@ -270,6 +339,28 @@ pub struct EnemyAttackConfig {
     /// The effect sheet played on the floor at the strike's far edge as it
     /// lands, `size_h` across.
     pub impact_effect: Option<EffectConfig>,
+    /// The effect sheet played over the strike's hitbox as it lands, `size_h`
+    /// tall, from the enemy's side of it, the way it faces.
+    pub strike_effect: Option<EffectConfig>,
+    /// The effect sheet played where a leap, a lunge or a blink sets off
+    /// (and where a blink comes back), the way it goes.
+    pub trail_effect: Option<EffectConfig>,
+    /// What a shot is drawn as, in place of the type's own `<type>_shot` or a
+    /// plain bolt.
+    pub shot: Option<ShotArt>,
+    /// Only thrown in its type's second phase.
+    #[serde(default)]
+    pub phase_two_only: bool,
+}
+
+/// A shot drawn as the looping `sheet`, `size_h` tall: `start` plays where it
+/// is let go, and `burst` where it ends, on a body or a wall alike.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ShotArt {
+    pub sheet: String,
+    pub size_h: f32,
+    pub start: Option<String>,
+    pub burst: Option<String>,
 }
 
 /// A low wave a strike sends along the floor the way the enemy faces, hurting
@@ -280,6 +371,17 @@ pub struct ShockwaveConfig {
     pub speed_h_s: f32,
     pub range_h: f32,
     pub size_h: SizeH,
+    /// Drawn as this sheet rising out of the floor every `every_h` along its
+    /// way, instead of as fire.
+    pub art: Option<WaveArt>,
+}
+
+/// What a wave leaves rising out of the floor along its way.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WaveArt {
+    pub sheet: String,
+    pub size_h: f32,
+    pub every_h: f32,
 }
 
 /// The patch a `hazard` attack lays under its mark's feet: it warns for
@@ -309,6 +411,8 @@ pub struct DeathBlastConfig {
     pub damage: f32,
     pub fuse_s: f32,
     pub burn_s: f32,
+    /// Drawn as this sheet over the blast instead of as fire.
+    pub art: Option<HazardArt>,
 }
 
 /// The guard a `parry` holds once `windup_s` has raised it. An ordinary blow

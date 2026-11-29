@@ -386,13 +386,19 @@ impl Plugin for GamePlugin {
                 // What the blows set off goes off the frame after, and the
                 // statuses tick before the enemies act at the pace they set.
                 (combat::release_the_powers, combat::run_the_statuses).chain(),
-                (combat::update_enemy_ai, death::leave_the_fallen).chain(),
+                (
+                    combat::deal_the_turns,
+                    combat::update_enemy_ai,
+                    death::leave_the_fallen,
+                )
+                    .chain(),
                 combat::dress_the_statuses,
                 combat::update_enemy_platform_physics,
                 combat::update_falls,
                 (
                     combat::put_out_a_won_room,
                     combat::update_projectiles,
+                    combat::raise_the_wave_trails,
                     combat::update_hazards,
                     combat::hurt_by_devices,
                 )

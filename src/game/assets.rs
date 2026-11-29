@@ -197,6 +197,66 @@ mod tests {
     }
 
     #[test]
+    fn every_effect_sheet_an_enemy_names_is_loaded() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("game data should load");
+        let keys = sheet_specs(&data)
+            .into_iter()
+            .map(|sheet| sheet.key)
+            .collect::<BTreeSet<_>>();
+        let mut named = vec![data.enemies.idle_life.alert_effect.sheet.clone()];
+        for enemy in data.enemies.types.values() {
+            named.extend(enemy.death_effect.iter().map(|effect| effect.sheet.clone()));
+            named.extend(
+                enemy
+                    .berserk
+                    .iter()
+                    .map(|berserk| berserk.effect.sheet.clone()),
+            );
+            named.extend(
+                enemy
+                    .death_blast
+                    .iter()
+                    .filter_map(|blast| blast.art.as_ref())
+                    .map(|art| art.sheet.clone()),
+            );
+            for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                for effect in [
+                    &attack.impact_effect,
+                    &attack.strike_effect,
+                    &attack.trail_effect,
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    named.push(effect.sheet.clone());
+                }
+                named.extend(
+                    attack
+                        .hazard
+                        .iter()
+                        .filter_map(|hazard| hazard.art.as_ref())
+                        .map(|art| art.sheet.clone()),
+                );
+                named.extend(
+                    attack
+                        .shockwave
+                        .iter()
+                        .filter_map(|wave| wave.art.as_ref())
+                        .map(|art| art.sheet.clone()),
+                );
+                if let Some(shot) = &attack.shot {
+                    named.push(shot.sheet.clone());
+                    named.extend(shot.start.iter().chain(&shot.burst).cloned());
+                }
+            }
+        }
+        for sheet in named {
+            assert!(keys.contains(&sheet), "no sheet `{sheet}` is loaded");
+        }
+    }
+
+    #[test]
     fn sprite_sheet_layouts_match_their_png_dimensions() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("game data should load");

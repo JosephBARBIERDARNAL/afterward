@@ -55,6 +55,7 @@ exit: { x_h: 45, y_h: 1 }
             room_id: 3,
             ..default()
         })
+        .insert_resource(RandomState(0x7461_6374_6963_7321))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()
@@ -142,6 +143,10 @@ exit: { x_h: 45, y_h: 1 }
 fn a_ranged_enemy_fires_at_a_player_standing_against_it_and_holds_its_ground() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    // Enemies stand where they were put and start without a hop, as the
+    // checks below expect.
+    data.enemies.idle_life.patrol_h = 0.0;
+    data.enemies.idle_life.startle_hop_h = 0.0;
     // A fixed layout, independent of the authored rooms: a flat floor, and a
     // rifle unit with the player 1 H in front of it, far inside the distance
     // it closes to.
@@ -185,6 +190,7 @@ exit: { x_h: 45, y_h: 1 }
             room_id: 3,
             ..default()
         })
+        .insert_resource(RandomState(0x7461_6374_6963_7321))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()

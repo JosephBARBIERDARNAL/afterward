@@ -220,21 +220,26 @@ pub(in crate::game) fn run_the_statuses(
     }
 }
 
+/// A body dressed in what it carries, and the mind that may have turned it
+/// berserk.
+type DressedBody<'a> = (
+    Entity,
+    &'a mut EnemyBody,
+    &'a Transform,
+    &'a mut Sprite,
+    &'a mut AnimatedSprite,
+    Option<&'a EnemyMind>,
+);
+
 /// What a body carries is seen on it: a status's tint over the sprite while
 /// it is not winding up or flaring from a wound (which say more urgent
-/// things), and the flames, bubbles or frost of `effects/vfx/` worn on it.
-/// A frozen body's clip stands still.
+/// things), or a berserk one's rage, and the flames, bubbles or frost of
+/// `effects/vfx/` worn on it. A frozen body's clip stands still.
 pub(in crate::game) fn dress_the_statuses(
     mut commands: Commands,
     data: Res<GameData>,
     sheets: Res<SpriteSheets>,
-    mut enemies: Query<(
-        Entity,
-        &mut EnemyBody,
-        &Transform,
-        &mut Sprite,
-        &mut AnimatedSprite,
-    )>,
+    mut enemies: Query<DressedBody>,
     mut worn: Query<(Entity, &StatusWorn, &mut Transform), Without<EnemyBody>>,
 ) {
     let colors = &data.gameplay.statuses.colors;
@@ -242,7 +247,7 @@ pub(in crate::game) fn dress_the_statuses(
         .iter()
         .map(|(entity, status, _)| ((status.enemy, status.sheet), entity))
         .collect::<BTreeMap<_, _>>();
-    for (entity, mut enemy, transform, mut sprite, mut animation) in &mut enemies {
+    for (entity, mut enemy, transform, mut sprite, mut animation, mind) in &mut enemies {
         let alive = enemy.health > 0.0;
         let statuses = enemy.statuses.clone();
         // The clip stands still while the body is frozen.
@@ -262,7 +267,12 @@ pub(in crate::game) fn dress_the_statuses(
         } else if statuses.poison > 0 {
             Some(colors.poison)
         } else {
-            None
+            // A berserk body wears its rage under any status.
+            data.enemies.types[&enemy.type_id]
+                .berserk
+                .as_ref()
+                .filter(|_| mind.is_some_and(|mind| mind.berserk))
+                .map(|berserk| berserk.tint)
         };
         if enemy.windup_remaining <= 0.0 && enemy.flash_s <= 0.0 && alive {
             match tint {

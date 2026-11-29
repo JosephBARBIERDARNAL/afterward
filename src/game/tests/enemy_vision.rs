@@ -7,6 +7,10 @@ use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateSt
 fn an_enemy_only_chases_a_player_it_can_see() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    // Enemies stand where they were put and start without a hop, as the
+    // checks below expect.
+    data.enemies.idle_life.patrol_h = 0.0;
+    data.enemies.idle_life.startle_hop_h = 0.0;
     // A fixed layout, independent of the authored rooms: a flat street with a
     // pillar to hide behind, one BladeUnit watching the way the player walks
     // in from, a second one at the far end with its back to it, and a third
@@ -54,6 +58,7 @@ exit: { x_h: 45, y_h: 1 }
             room_id: 1,
             ..default()
         })
+        .insert_resource(RandomState(0x7365_6521_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()

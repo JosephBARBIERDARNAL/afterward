@@ -1,5 +1,6 @@
 use super::*;
 
+mod attack_art;
 mod blows;
 mod cleanup;
 mod components;
@@ -12,10 +13,13 @@ mod feedback;
 mod flight;
 mod hazards;
 mod hitboxes;
+mod idle_life;
 mod mark;
+mod mind;
 mod player_melee;
 mod powers;
 mod projectiles;
+mod reactions;
 mod shield;
 mod status_ticks;
 mod statuses;
@@ -24,6 +28,8 @@ mod traps;
 mod vision;
 mod waves;
 
+use attack_art::ShotBurst;
+pub(super) use attack_art::raise_the_wave_trails;
 pub(super) use cleanup::clear_room_combat_effects;
 pub(super) use components::{
     CombatProjectile, DamageNumber, HealEffect, HealthPickup, HitEffect, ImpactEffect,
@@ -50,6 +56,7 @@ use hitboxes::blow_area;
 pub(super) use hitboxes::blow_area as melee_blow_area;
 pub(super) use hitboxes::player_hurtbox;
 use mark::Mark;
+pub(super) use mind::{EnemyMind, deal_the_turns};
 pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::update_projectiles;

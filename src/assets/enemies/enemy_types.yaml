@@ -38,6 +38,35 @@ jumping:
   # behind should not find it teetering there. A blow's shove stops at the
   # lip itself.
   ledge_margin_h: 0.6
+# How a fight is shared out. Of the engaged enemies that strike up close
+# (melee_pursuit, not flying), only the max_attackers nearest have their turn
+# at once; the others wait theirs, spread to both sides of the player,
+# wait_distance_h from them and each wait_spacing_h behind the last on its
+# side, and close in as a turn comes free. One whose turn it is counts as
+# keep_turn_h nearer than it stands, so turns do not change hands between two
+# standing about as near, and one in the middle of its attack keeps it. Shots
+# are never held back, and a boss never waits.
+tactics:
+  max_attackers: 2
+  wait_distance_h: 3
+  wait_spacing_h: 1.2
+  keep_turn_h: 1.5
+# What an enemy does before it notices anyone. It walks up and down its floor
+# within patrol_h of where it stood (a type's own patrol_h overrides it, 0
+# standing it still), at pace of its speed, for walk_s, then stands for
+# pause_s (each a range drawn from), and after a stop looks the other way at
+# look_back_chance odds: it sees far only the way it faces, so a player
+# sneaking up at its back may be turned round on. A boss, a flyer and a type
+# standing with its weapon lowered stay where they are. Noticing the player
+# it starts: a hop of startle_hop_h, and alert_effect over its head.
+idle_life:
+  patrol_h: 2.5
+  pace: 0.45
+  pause_s: [1.2, 3]
+  walk_s: [0.8, 2]
+  look_back_chance: 0.35
+  startle_hop_h: 0.3
+  alert_effect: { sheet: vfx_alert, size_h: 0.6 }
 # Hitboxes, in H (B in debug builds draws them all over the game):
 # - hurtbox_h: where bullets hit the enemy, centered on it, from its feet up.
 # - an attack's hitbox_h: where its strike (or a slam's landing) hurts the
@@ -59,8 +88,29 @@ jumping:
 # they currently wear are placeholders from a fantasy pack and do not match
 # these names yet
 # A ranged_keep_distance type closes in to its preferred_distance_h and
-# fires as soon as its shot is ready, however close the player stands. It
-# never backs away: it holds its ground while the shot cools down.
+# fires as soon as its shot is ready, however close the player stands. While
+# the shot cools down it holds its ground, unless it has backs_away_within_h:
+# then it steps back from a player nearer than that, keeping to its floor.
+# - dodge: a player starting a blow at it within within_h is hopped away
+#   from, distance_h back and height_h up, at chance odds (rolled once a
+#   blow), then not again for cooldown_s. Never with armor up, and never off
+#   its floor.
+# - berserk: at health_fraction of its health or less it moves
+#   speed_multiplier faster, its attacks cool down in cooldown_multiplier of
+#   the time, and it wears tint; it flares effect as it turns.
+# The Chapter 2 monsters and the Black Knight fight with the dark effects of
+# packs/dark_vfx/ (cut by `just vfx` as `vfx_dark_*`), never with fire:
+# - strike_effect: played over the strike's hitbox as it lands, size_h tall.
+# - trail_effect: played where a leap, a lunge or a blink sets off (and where
+#   a blink comes back).
+# - shot: a shot drawn as `sheet`, size_h tall, played in with `start` and
+#   ending in `burst`.
+# - shockwave.art: what the wave leaves rising out of the floor every
+#   every_h, in place of fire.
+# - hazard.art and death_blast.art: the sheet the patch is drawn as, its
+#   frames before rise_frame spread over the warning and the rest over the
+#   burn.
+# - phase_two_only: an attack kept for the type's second phase.
 # An attack may name the `clip` it plays (the sheet `<type>_<clip>`) and the
 # `strike_frame` of it the blow lands on: the frames before that one are then
 # spread over windup_s, so the telegraph ends exactly as it hits, and the
@@ -231,6 +281,7 @@ types:
         strike_frame: 5
         damage: 14
         hitbox_h: { x: -0.35, y: 0, width: 1.7, height: 1.55 }
+        strike_effect: { sheet: vfx_dark_rift_diagonal, size_h: 1.8 }
         cooldown_s: 1.4
         windup_s: 0.3
         guard:
@@ -243,6 +294,7 @@ types:
         strike_frame: 5
         damage: 16
         hitbox_h: { x: 0, y: 0, width: 1.55, height: 0.8 }
+        trail_effect: { sheet: vfx_dark_streak, size_h: 0.8 }
         cooldown_s: 1.9
         windup_s: 0.55
       # Wind-up is the gathering before take-off; damage lands on touchdown.
@@ -253,6 +305,19 @@ types:
         hitbox_h: { x: -1.2, y: -0.6, width: 2.4, height: 1.8 }
         cooldown_s: 2.5
         windup_s: 0.6
+      # In its second phase it hurls a ringed orb from afar, slow enough to
+      # walk round, collapsing where it ends.
+      - kind: projectile
+        clip: buff
+        strike_frame: 8
+        damage: 14
+        projectile_size_h: { width: 0.6, height: 0.6 }
+        projectile_speed_h_s: 4
+        min_range_h: 4
+        cooldown_s: 2.6
+        windup_s: 0.7
+        phase_two_only: true
+        shot: { sheet: vfx_dark_orb, size_h: 0.9, burst: vfx_dark_orb_end }
     # What stops the chain from holding it in its flinch for good: wounded
     # after_wounds times with no armor up, it rolls distance_h through the
     # player and comes up at their back. No blow reaches it between
@@ -286,8 +351,9 @@ types:
   # leave from there).
   #
   # A brute that lashes far ahead of itself: slow, and its reach is the
-  # danger. The lash lands on the frame its tendrils are fully out, and
-  # carries on along the floor as a low wave: jump it, or roll through.
+  # danger. A hand reaches out of a rift as the lash lands, on the frame its
+  # tendrils are fully out, and it carries on along the floor as a low wave
+  # of thorns: jump it, or roll through. Badly hurt, it goes berserk.
   abomination:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
@@ -295,6 +361,12 @@ types:
     head_px: { x: 68, y: 2, size: 44 }
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
+    berserk:
+      health_fraction: 0.35
+      speed_multiplier: 1.5
+      cooldown_multiplier: 0.6
+      tint: "#C890E0"
+      effect: { sheet: vfx_dark_wisp_hit, size_h: 1.8 }
     sprite:
       {
         scale: 1.4,
@@ -310,14 +382,18 @@ types:
       hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
       cooldown_s: 2.4
       windup_s: 0.7
+      strike_effect: { sheet: vfx_dark_rift_hand, size_h: 1.5 }
       shockwave:
         damage: 10
         speed_h_s: 7
         range_h: 6
         size_h: { width: 0.5, height: 0.4 }
-  # It keeps its distance and sets the floor under the player alight: the
-  # patch warns, then burns whoever is still standing in it. Standing still
-  # is what it punishes, so it is the one to go for first.
+        art: { sheet: vfx_dark_thorns, size_h: 0.9, every_h: 0.7 }
+  # It keeps its distance, steps back from a player closing in, and calls a
+  # pillar up out of the floor under them: a ring warns, then the pillar
+  # erupts through whoever is still standing in it. From further off it lets
+  # a skull wisp go. Standing still is what it punishes, so it is the one to
+  # go for first.
   mage:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
@@ -333,20 +409,38 @@ types:
         origin_above_feet_px: 15,
       }
     preferred_distance_h: 7.5
-    attack:
-      kind: hazard
-      clip: attack
-      strike_frame: 5
-      damage: 14
-      cooldown_s: 3.2
-      windup_s: 0.8
-      hazard:
-        size_h: { width: 2.2, height: 1.6 }
-        arm_s: 0.8
-        burn_s: 0.35
+    backs_away_within_h: 3.5
+    attacks:
+      - kind: hazard
+        clip: attack
+        strike_frame: 5
+        damage: 14
+        cooldown_s: 3.2
+        windup_s: 0.8
+        hazard:
+          size_h: { width: 1.6, height: 2 }
+          arm_s: 0.8
+          burn_s: 0.35
+          art: { sheet: vfx_dark_pillar, rise_frame: 7 }
+      # From further off it lets a skull wisp go.
+      - kind: projectile
+        clip: attack
+        strike_frame: 5
+        damage: 8
+        projectile_size_h: { width: 0.4, height: 0.4 }
+        projectile_speed_h_s: 5
+        min_range_h: 4
+        cooldown_s: 2.4
+        windup_s: 0.6
+        shot:
+          sheet: vfx_dark_wisp
+          size_h: 0.8
+          start: vfx_dark_wisp_start
+          burst: vfx_dark_wisp_hit
   # Small, quick and frail. From a few H away it coils and pounces at where
-  # the player stands, landing on them unless they have moved or rolled; up
-  # close it bites.
+  # the player stands, in a dark streak, landing on them unless they have
+  # moved or rolled; up close it bites, and it hops back from a blow it sees
+  # coming.
   catto:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
@@ -354,6 +448,8 @@ types:
     head_px: { x: 22, y: 15, size: 11 }
     movement_speed_h_s: 4
     behavior: melee_pursuit
+    dodge:
+      { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
     sprite:
       {
         scale: 1.4,
@@ -369,6 +465,7 @@ types:
         hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
         start_range_h: 4
         min_range_h: 2
+        trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
         cooldown_s: 1.6
         windup_s: 0.45
       - kind: melee
@@ -379,9 +476,9 @@ types:
         cooldown_s: 0.9
         windup_s: 0.3
   # No platform is cover from it: with the player far off, or on another
-  # floor, it fades out of where it stands and comes back at their back.
-  # Then the claws come out; the slash is tall, and putting them away again
-  # is the opening.
+  # floor, it fades out of where it stands through a rift and comes back
+  # out of another at their back. Then the claws come out in a crescent; the
+  # slash is tall, and putting them away again is the opening.
   mad_ghost:
     hurtbox_h: { width: 0.56, height: 1.01 }
     health: 120
@@ -389,6 +486,8 @@ types:
     head_px: { x: 29, y: 26, size: 16 }
     movement_speed_h_s: 2.8
     behavior: melee_pursuit
+    dodge:
+      { within_h: 1.8, chance: 0.3, distance_h: 1.4, height_h: 0.4, cooldown_s: 3 }
     sprite:
       {
         scale: 1.4,
@@ -401,6 +500,7 @@ types:
         clip: idle
         start_range_h: 9
         min_range_h: 3.5
+        trail_effect: { sheet: vfx_dark_rift, size_h: 1.6 }
         cooldown_s: 1.3
         windup_s: 0.6
       - kind: melee
@@ -408,6 +508,7 @@ types:
         strike_frame: 5
         damage: 12
         hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
+        strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
         cooldown_s: 1.4
         windup_s: 0.5
   # It keeps its distance and fires the void ball of its `shot` sheet, let go
@@ -440,10 +541,13 @@ types:
   # The four monsters of the horror pack again, in three other palettes each,
   # all dark, and each palette is a warning the player reads before closing in:
   # - `rust`, a brown-red body with a cyan eye, goes off as it dies
-  #   (`death_blast`): the corpse warns for fuse_s, then everything within
-  #   radius_h of it burns. Kill it and step away.
+  #   (`death_blast`): an eye opens over the corpse and stares for fuse_s,
+  #   then bursts through everything within radius_h of it. Kill it and step
+  #   away.
   # - `gold`, a dark golden one with a dark red eye, walks in armored
-  #   (`armor_layers`, on top of whatever its room spawn gives it).
+  #   (`armor_layers`, on top of whatever its room spawn gives it). The gold
+  #   abomination also hurls an orb from afar, and the gold mage calls a
+  #   spirit down in place of the pillar.
   # - `purple`, a dark purple one with a pink eye, is fast: it moves 1.4 times
   #   quicker and its attacks cool down in 0.7 of the time.
   # Every other number is the one of the type it is drawn from, and should
@@ -456,7 +560,18 @@ types:
     head_px: { x: 68, y: 2, size: 44 }
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
-    death_blast: { radius_h: 1.5, damage: 12, fuse_s: 0.8, burn_s: 0.2 }
+    death_blast:
+      radius_h: 1.5
+      damage: 12
+      fuse_s: 0.8
+      burn_s: 0.4
+      art: { sheet: vfx_dark_eye, rise_frame: 17 }
+    berserk:
+      health_fraction: 0.35
+      speed_multiplier: 1.5
+      cooldown_multiplier: 0.6
+      tint: "#C890E0"
+      effect: { sheet: vfx_dark_wisp_hit, size_h: 1.8 }
     sprite:
       {
         scale: 1.4,
@@ -472,11 +587,13 @@ types:
       hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
       cooldown_s: 2.4
       windup_s: 0.7
+      strike_effect: { sheet: vfx_dark_rift_hand, size_h: 1.5 }
       shockwave:
         damage: 10
         speed_h_s: 7
         range_h: 6
         size_h: { width: 0.5, height: 0.4 }
+        art: { sheet: vfx_dark_thorns, size_h: 0.9, every_h: 0.7 }
   abomination_gold:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
@@ -485,6 +602,12 @@ types:
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
     armor_layers: 2
+    berserk:
+      health_fraction: 0.35
+      speed_multiplier: 1.5
+      cooldown_multiplier: 0.6
+      tint: "#C890E0"
+      effect: { sheet: vfx_dark_wisp_hit, size_h: 1.8 }
     sprite:
       {
         scale: 1.4,
@@ -492,19 +615,34 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 24,
       }
-    attack:
-      kind: melee
-      clip: attack
-      strike_frame: 4
-      damage: 14
-      hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
-      cooldown_s: 2.4
-      windup_s: 0.7
-      shockwave:
-        damage: 10
-        speed_h_s: 7
-        range_h: 6
-        size_h: { width: 0.5, height: 0.4 }
+    attacks:
+      - kind: melee
+        clip: attack
+        strike_frame: 4
+        damage: 14
+        hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
+        cooldown_s: 2.4
+        windup_s: 0.7
+        strike_effect: { sheet: vfx_dark_rift_hand, size_h: 1.5 }
+        shockwave:
+          damage: 10
+          speed_h_s: 7
+          range_h: 6
+          size_h: { width: 0.5, height: 0.4 }
+          art: { sheet: vfx_dark_thorns, size_h: 0.9, every_h: 0.7 }
+      # From afar it hurls a ringed orb, slow enough to walk round,
+      # collapsing where it ends.
+      - kind: projectile
+        clip: attack
+        strike_frame: 4
+        damage: 14
+        projectile_size_h: { width: 0.6, height: 0.6 }
+        projectile_speed_h_s: 3.5
+        start_range_h: 9
+        min_range_h: 4
+        cooldown_s: 3
+        windup_s: 0.8
+        shot: { sheet: vfx_dark_orb, size_h: 0.9, burst: vfx_dark_orb_end }
   abomination_purple:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
@@ -512,6 +650,12 @@ types:
     head_px: { x: 68, y: 2, size: 44 }
     movement_speed_h_s: 1.96
     behavior: melee_pursuit
+    berserk:
+      health_fraction: 0.35
+      speed_multiplier: 1.5
+      cooldown_multiplier: 0.6
+      tint: "#C890E0"
+      effect: { sheet: vfx_dark_wisp_hit, size_h: 1.8 }
     sprite:
       {
         scale: 1.4,
@@ -527,11 +671,13 @@ types:
       hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
       cooldown_s: 1.68
       windup_s: 0.7
+      strike_effect: { sheet: vfx_dark_rift_hand, size_h: 1.5 }
       shockwave:
         damage: 10
         speed_h_s: 7
         range_h: 6
         size_h: { width: 0.5, height: 0.4 }
+        art: { sheet: vfx_dark_thorns, size_h: 0.9, every_h: 0.7 }
   mage_rust:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
@@ -539,7 +685,12 @@ types:
     head_px: { x: 49, y: 16, size: 14 }
     movement_speed_h_s: 1.6
     behavior: ranged_keep_distance
-    death_blast: { radius_h: 1.5, damage: 12, fuse_s: 0.8, burn_s: 0.2 }
+    death_blast:
+      radius_h: 1.5
+      damage: 12
+      fuse_s: 0.8
+      burn_s: 0.4
+      art: { sheet: vfx_dark_eye, rise_frame: 17 }
     sprite:
       {
         scale: 1.4,
@@ -548,17 +699,34 @@ types:
         origin_above_feet_px: 15,
       }
     preferred_distance_h: 7.5
-    attack:
-      kind: hazard
-      clip: attack
-      strike_frame: 5
-      damage: 14
-      cooldown_s: 3.2
-      windup_s: 0.8
-      hazard:
-        size_h: { width: 2.2, height: 1.6 }
-        arm_s: 0.8
-        burn_s: 0.35
+    backs_away_within_h: 3.5
+    attacks:
+      - kind: hazard
+        clip: attack
+        strike_frame: 5
+        damage: 14
+        cooldown_s: 3.2
+        windup_s: 0.8
+        hazard:
+          size_h: { width: 1.6, height: 2 }
+          arm_s: 0.8
+          burn_s: 0.35
+          art: { sheet: vfx_dark_pillar, rise_frame: 7 }
+      # From further off it lets a skull wisp go.
+      - kind: projectile
+        clip: attack
+        strike_frame: 5
+        damage: 8
+        projectile_size_h: { width: 0.4, height: 0.4 }
+        projectile_speed_h_s: 5
+        min_range_h: 4
+        cooldown_s: 2.4
+        windup_s: 0.6
+        shot:
+          sheet: vfx_dark_wisp
+          size_h: 0.8
+          start: vfx_dark_wisp_start
+          burst: vfx_dark_wisp_hit
   mage_gold:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
@@ -575,17 +743,36 @@ types:
         origin_above_feet_px: 15,
       }
     preferred_distance_h: 7.5
-    attack:
-      kind: hazard
-      clip: attack
-      strike_frame: 5
-      damage: 14
-      cooldown_s: 3.2
-      windup_s: 0.8
-      hazard:
-        size_h: { width: 2.2, height: 1.6 }
-        arm_s: 0.8
-        burn_s: 0.35
+    backs_away_within_h: 3.5
+    attacks:
+      - kind: hazard
+        clip: attack
+        strike_frame: 5
+        damage: 14
+        cooldown_s: 3.2
+        windup_s: 0.8
+        # It calls a grinning spirit down on the player instead: it lands,
+        # stands a while and lashes whoever stays by it.
+        hazard:
+          size_h: { width: 1.8, height: 1.8 }
+          arm_s: 0.6
+          burn_s: 1.4
+          art: { sheet: vfx_dark_spirit, rise_frame: 5 }
+      # From further off it lets a skull wisp go.
+      - kind: projectile
+        clip: attack
+        strike_frame: 5
+        damage: 8
+        projectile_size_h: { width: 0.4, height: 0.4 }
+        projectile_speed_h_s: 5
+        min_range_h: 4
+        cooldown_s: 2.4
+        windup_s: 0.6
+        shot:
+          sheet: vfx_dark_wisp
+          size_h: 0.8
+          start: vfx_dark_wisp_start
+          burst: vfx_dark_wisp_hit
   mage_purple:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
@@ -601,17 +788,34 @@ types:
         origin_above_feet_px: 15,
       }
     preferred_distance_h: 7.5
-    attack:
-      kind: hazard
-      clip: attack
-      strike_frame: 5
-      damage: 14
-      cooldown_s: 2.24
-      windup_s: 0.8
-      hazard:
-        size_h: { width: 2.2, height: 1.6 }
-        arm_s: 0.8
-        burn_s: 0.35
+    backs_away_within_h: 3.5
+    attacks:
+      - kind: hazard
+        clip: attack
+        strike_frame: 5
+        damage: 14
+        cooldown_s: 2.24
+        windup_s: 0.8
+        hazard:
+          size_h: { width: 1.6, height: 2 }
+          arm_s: 0.8
+          burn_s: 0.35
+          art: { sheet: vfx_dark_pillar, rise_frame: 7 }
+      # From further off it lets a skull wisp go.
+      - kind: projectile
+        clip: attack
+        strike_frame: 5
+        damage: 8
+        projectile_size_h: { width: 0.4, height: 0.4 }
+        projectile_speed_h_s: 5
+        min_range_h: 4
+        cooldown_s: 1.68
+        windup_s: 0.6
+        shot:
+          sheet: vfx_dark_wisp
+          size_h: 0.8
+          start: vfx_dark_wisp_start
+          burst: vfx_dark_wisp_hit
   catto_rust:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
@@ -619,7 +823,14 @@ types:
     head_px: { x: 22, y: 15, size: 11 }
     movement_speed_h_s: 4
     behavior: melee_pursuit
-    death_blast: { radius_h: 1.5, damage: 12, fuse_s: 0.8, burn_s: 0.2 }
+    death_blast:
+      radius_h: 1.5
+      damage: 12
+      fuse_s: 0.8
+      burn_s: 0.4
+      art: { sheet: vfx_dark_eye, rise_frame: 17 }
+    dodge:
+      { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
     sprite:
       {
         scale: 1.4,
@@ -635,6 +846,7 @@ types:
         hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
         start_range_h: 4
         min_range_h: 2
+        trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
         cooldown_s: 1.6
         windup_s: 0.45
       - kind: melee
@@ -652,6 +864,8 @@ types:
     movement_speed_h_s: 4
     behavior: melee_pursuit
     armor_layers: 1
+    dodge:
+      { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
     sprite:
       {
         scale: 1.4,
@@ -667,6 +881,7 @@ types:
         hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
         start_range_h: 4
         min_range_h: 2
+        trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
         cooldown_s: 1.6
         windup_s: 0.45
       - kind: melee
@@ -683,6 +898,8 @@ types:
     head_px: { x: 22, y: 15, size: 11 }
     movement_speed_h_s: 5.6
     behavior: melee_pursuit
+    dodge:
+      { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
     sprite:
       {
         scale: 1.4,
@@ -698,6 +915,7 @@ types:
         hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
         start_range_h: 4
         min_range_h: 2
+        trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
         cooldown_s: 1.12
         windup_s: 0.45
       - kind: melee
@@ -714,7 +932,14 @@ types:
     head_px: { x: 29, y: 26, size: 16 }
     movement_speed_h_s: 2.8
     behavior: melee_pursuit
-    death_blast: { radius_h: 1.5, damage: 12, fuse_s: 0.8, burn_s: 0.2 }
+    death_blast:
+      radius_h: 1.5
+      damage: 12
+      fuse_s: 0.8
+      burn_s: 0.4
+      art: { sheet: vfx_dark_eye, rise_frame: 17 }
+    dodge:
+      { within_h: 1.8, chance: 0.3, distance_h: 1.4, height_h: 0.4, cooldown_s: 3 }
     sprite:
       {
         scale: 1.4,
@@ -727,6 +952,7 @@ types:
         clip: idle
         start_range_h: 9
         min_range_h: 3.5
+        trail_effect: { sheet: vfx_dark_rift, size_h: 1.6 }
         cooldown_s: 1.3
         windup_s: 0.6
       - kind: melee
@@ -734,6 +960,7 @@ types:
         strike_frame: 5
         damage: 12
         hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
+        strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
         cooldown_s: 1.4
         windup_s: 0.5
   mad_ghost_gold:
@@ -744,6 +971,8 @@ types:
     movement_speed_h_s: 2.8
     behavior: melee_pursuit
     armor_layers: 1
+    dodge:
+      { within_h: 1.8, chance: 0.3, distance_h: 1.4, height_h: 0.4, cooldown_s: 3 }
     sprite:
       {
         scale: 1.4,
@@ -756,6 +985,7 @@ types:
         clip: idle
         start_range_h: 9
         min_range_h: 3.5
+        trail_effect: { sheet: vfx_dark_rift, size_h: 1.6 }
         cooldown_s: 1.3
         windup_s: 0.6
       - kind: melee
@@ -763,6 +993,7 @@ types:
         strike_frame: 5
         damage: 12
         hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
+        strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
         cooldown_s: 1.4
         windup_s: 0.5
   mad_ghost_purple:
@@ -772,6 +1003,8 @@ types:
     head_px: { x: 29, y: 26, size: 16 }
     movement_speed_h_s: 3.92
     behavior: melee_pursuit
+    dodge:
+      { within_h: 1.8, chance: 0.3, distance_h: 1.4, height_h: 0.4, cooldown_s: 3 }
     sprite:
       {
         scale: 1.4,
@@ -784,6 +1017,7 @@ types:
         clip: idle
         start_range_h: 9
         min_range_h: 3.5
+        trail_effect: { sheet: vfx_dark_rift, size_h: 1.6 }
         cooldown_s: 0.91
         windup_s: 0.6
       - kind: melee
@@ -791,6 +1025,7 @@ types:
         strike_frame: 5
         damage: 12
         hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
+        strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
         cooldown_s: 0.98
         windup_s: 0.5
   # The sci-fi pack's robots (enemies/sci_fi/, cut by `just sci-fi`), drawn at

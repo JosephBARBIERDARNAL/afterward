@@ -32,7 +32,7 @@ impl Hazard {
 
     /// Lays the patch in the room drawn as `sheet`, as wide as the patch and
     /// standing on its floor: `update_hazards` raises it.
-    pub(crate) fn lay_drawn(self, commands: &mut Commands, sheet: &SpriteSheet, rise_frame: usize) {
+    fn lay_drawn(self, commands: &mut Commands, sheet: &SpriteSheet, rise_frame: usize) {
         let scale = self.area.width() / sheet.frame_size.x;
         commands.spawn((
             Transform::from_xyz(self.area.center().x, self.area.min.y, 3.5)
@@ -56,6 +56,20 @@ impl Hazard {
             self,
             RoomEntity,
         ));
+    }
+
+    /// Lays the patch in the room drawn as `art` when it names a sheet there
+    /// is, and as fire otherwise.
+    pub(crate) fn lay_as(
+        self,
+        commands: &mut Commands,
+        sheets: &SpriteSheets,
+        art: Option<&crate::data::HazardArt>,
+    ) {
+        match art.and_then(|art| Some((sheets.0.get(&art.sheet)?, art.rise_frame))) {
+            Some((sheet, rise_frame)) => self.lay_drawn(commands, sheet, rise_frame),
+            None => self.lay(commands),
+        }
     }
 
     /// Lays the patch in the room, cold: `update_hazards` heats it.

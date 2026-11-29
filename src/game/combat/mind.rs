@@ -1,0 +1,146 @@
+//! What an enemy keeps in mind beside its body: whether it is its turn to
+//! strike or where it waits for one (`enemies.tactics`), what it is doing
+//! before it notices anyone (`idle_life.rs`), and how it reacts to what the
+//! player does (`reactions.rs`).
+
+use super::*;
+
+#[derive(Component)]
+pub(crate) struct EnemyMind {
+    /// Its turn to strike: only `tactics.max_attackers` of those that fight
+    /// up close have one at once, and the others wait theirs.
+    pub(crate) turn: bool,
+    /// The side of the player it waits its turn on: -1 left, 1 right.
+    pub(crate) side: f32,
+    /// How many wait nearer than it on that side.
+    pub(crate) rank: u8,
+    /// Where it stood as the room opened: the middle of its patrol.
+    pub(crate) post_x: f32,
+    pub(crate) idle: Idle,
+    pub(crate) dodge_cooldown_s: f32,
+    /// The player was in the middle of a blow last frame, so a blow seen now
+    /// is not a new one.
+    pub(crate) saw_a_blow: bool,
+    pub(crate) berserk: bool,
+}
+
+impl EnemyMind {
+    pub(crate) fn new(post_x: f32, facing: f32) -> Self {
+        Self {
+            turn: true,
+            side: facing,
+            rank: 0,
+            post_x,
+            idle: Idle::Standing { left_s: 0.0 },
+            dodge_cooldown_s: 0.0,
+            saw_a_blow: false,
+            berserk: false,
+        }
+    }
+
+    /// Where it waits its turn, with its mark's feet at `mark_x`.
+    pub(super) fn waiting_post(
+        &self,
+        mark_x: f32,
+        tactics: &crate::data::EnemyTacticsConfig,
+    ) -> f32 {
+        mark_x
+            + self.side
+                * (tactics.wait_distance_h + f32::from(self.rank) * tactics.wait_spacing_h)
+                * H_WORLD_UNITS
+    }
+}
+
+/// What an enemy that has not noticed anyone is doing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Idle {
+    Standing { left_s: f32 },
+    Walking { direction: f32, left_s: f32 },
+}
+
+impl EnemyBody {
+    /// Whether it strikes up close, and so takes turns with the others that
+    /// do: a ranged one keeps its distance and fires whenever it is ready, a
+    /// flyer keeps to the air, and a boss never waits.
+    pub(super) fn takes_turns(&self) -> bool {
+        self.flight.is_none() && self.behavior == "melee_pursuit"
+    }
+
+    /// In the middle of something it must finish: a wind-up, a combo, a
+    /// leap, a stance.
+    fn busy(&self) -> bool {
+        self.windup_remaining > 0.0
+            || self.combo_hit_pending.is_some()
+            || self.jump.is_some()
+            || self.stance.is_some()
+    }
+}
+
+/// Deals the turns to strike out among the engaged enemies that fight up
+/// close: the nearest have them, one busy striking keeps its own, and the
+/// others are spread to both sides of the player to wait theirs.
+pub(in crate::game) fn deal_the_turns(
+    data: Res<GameData>,
+    players: Query<&Transform, With<PlayerBody>>,
+    mut enemies: Query<(Entity, &EnemyBody, &Transform, &mut EnemyMind), Without<DeadEnemy>>,
+) {
+    let Ok(player) = players.single() else {
+        return;
+    };
+    let tactics = &data.enemies.tactics;
+    let player_at = player.translation.truncate();
+    let mut contenders = Vec::new();
+    for (entity, enemy, transform, mut mind) in &mut enemies {
+        if !(enemy.takes_turns() && enemy.engaged && enemy.health > 0.0) {
+            mind.turn = true;
+            continue;
+        }
+        let at = transform.translation.truncate();
+        let natural_side = if at.x < player_at.x { -1.0 } else { 1.0 };
+        // Nearer for keeping a turn it has, and nearest of all when it is in
+        // the middle of using it.
+        let score = if enemy.busy() && mind.turn {
+            f32::NEG_INFINITY
+        } else {
+            at.distance(player_at) / H_WORLD_UNITS
+                - if mind.turn { tactics.keep_turn_h } else { 0.0 }
+        };
+        let side = if mind.turn { natural_side } else { mind.side };
+        contenders.push((entity, score, natural_side, side));
+    }
+    contenders.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let (striking, waiting) = contenders.split_at(contenders.len().min(tactics.max_attackers));
+    // Those striking stand on their own side; the ones waiting fill in
+    // whichever side has fewer, keeping their own unless it is the heavier
+    // by more than one.
+    let on_side = |side: f32, counts: &mut [u8; 2]| -> u8 {
+        let index = usize::from(side > 0.0);
+        counts[index] += 1;
+        counts[index] - 1
+    };
+    let mut counts = [0u8; 2];
+    for &(entity, _, natural_side, _) in striking {
+        on_side(natural_side, &mut counts);
+        if let Ok((_, _, _, mut mind)) = enemies.get_mut(entity) {
+            mind.turn = true;
+            mind.side = natural_side;
+            mind.rank = 0;
+        }
+    }
+    let mut waiting_counts = [0u8; 2];
+    for &(entity, _, _, side) in waiting {
+        let index = usize::from(side > 0.0);
+        let side = if counts[index] > counts[1 - index] + 1 {
+            -side
+        } else {
+            side
+        };
+        on_side(side, &mut counts);
+        let rank = on_side(side, &mut waiting_counts);
+        if let Ok((_, _, _, mut mind)) = enemies.get_mut(entity) {
+            mind.turn = false;
+            mind.side = side;
+            mind.rank = rank;
+        }
+    }
+}

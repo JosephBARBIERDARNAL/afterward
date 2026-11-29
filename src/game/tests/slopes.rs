@@ -55,6 +55,7 @@ fn a_gentle_slope_is_walked_and_a_steep_one_is_a_wall() {
             room_id: 1,
             ..default()
         })
+        .insert_resource(RandomState(0x736c_6f70_6521_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()
@@ -243,6 +244,7 @@ exit: { x_h: 45, y_h: 1 }
             room_id: 3,
             ..default()
         })
+        .insert_resource(RandomState(0x736c_6f70_6521_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()

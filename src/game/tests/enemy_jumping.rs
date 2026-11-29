@@ -55,6 +55,7 @@ exit: { x_h: 45, y_h: 1 }
             room_id: 3,
             ..default()
         })
+        .insert_resource(RandomState(0x6a75_6d70_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()
@@ -173,6 +174,7 @@ exit: { x_h: 46, y_h: 1 }
             room_id: 10,
             ..default()
         })
+        .insert_resource(RandomState(0x6a75_6d70_2121_2121))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .init_resource::<SlowTime>()

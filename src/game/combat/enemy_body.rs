@@ -1,7 +1,7 @@
 //! Enemy bodies, their attacks, and their health bars.
 
 use super::*;
-use crate::data::{EffectConfig, EnemyGuardConfig, HazardConfig, ShockwaveConfig};
+use crate::data::{EffectConfig, EnemyGuardConfig, HazardConfig, ShockwaveConfig, ShotArt};
 
 #[derive(Component)]
 pub(crate) struct EnemyBody {
@@ -103,8 +103,13 @@ impl EnemyBody {
     /// turn passes on. A mark on another floor is only reached by a blink,
     /// so a type that has one goes for it whatever the turn.
     pub(super) fn choose_attack(&self, distance_h: f32, other_level: bool) -> usize {
+        // An attack kept for the second phase waits for it.
+        let in_phase_two = self
+            .phase_two
+            .is_some_and(|(threshold, _)| self.health / self.max_health <= threshold);
         let turns = (0..self.attacks.len())
             .map(|step| (self.next_attack + step) % self.attacks.len())
+            .filter(|index| in_phase_two || !self.attacks[*index].phase_two_only)
             .collect::<Vec<_>>();
         turns
             .iter()
@@ -171,6 +176,10 @@ pub(crate) struct EnemyAttack {
     /// The frame of its clip the second of its `hits` lands on.
     pub(crate) second_strike_frame: Option<usize>,
     pub(crate) impact_effect: Option<EffectConfig>,
+    pub(crate) strike_effect: Option<EffectConfig>,
+    pub(crate) trail_effect: Option<EffectConfig>,
+    pub(crate) shot: Option<ShotArt>,
+    pub(crate) phase_two_only: bool,
 }
 
 impl From<&EnemyAttackConfig> for EnemyAttack {
@@ -201,6 +210,10 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             hazard: config.hazard.clone(),
             second_strike_frame: config.second_strike_frame,
             impact_effect: config.impact_effect.clone(),
+            strike_effect: config.strike_effect.clone(),
+            trail_effect: config.trail_effect.clone(),
+            shot: config.shot.clone(),
+            phase_two_only: config.phase_two_only,
         }
     }
 }

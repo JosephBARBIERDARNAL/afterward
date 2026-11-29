@@ -70,6 +70,22 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("dust_land", UVec2::new(48, 12), 18, 30.0),
             ("dust_jump", UVec2::new(44, 16), 17, 30.0),
             ("dust_dash", UVec2::new(52, 14), 18, 30.0),
+            ("meteor_impact", UVec2::new(68, 62), 21, 24.0),
+            ("alert", UVec2::splat(28), 10, 14.0),
+            ("dark_rift_hand", UVec2::new(64, 48), 16, 18.0),
+            ("dark_spirit", UVec2::new(48, 56), 31, 14.0),
+            ("dark_wisp_start", UVec2::splat(48), 5, 14.0),
+            ("dark_wisp", UVec2::splat(48), 10, 14.0),
+            ("dark_wisp_hit", UVec2::splat(48), 7, 18.0),
+            ("dark_rift", UVec2::new(48, 64), 16, 20.0),
+            ("dark_rift_diagonal", UVec2::new(48, 64), 16, 20.0),
+            ("dark_orb", UVec2::splat(48), 12, 12.0),
+            ("dark_orb_end", UVec2::splat(48), 17, 18.0),
+            ("dark_streak", UVec2::new(72, 32), 16, 24.0),
+            ("dark_thorns", UVec2::new(48, 56), 16, 18.0),
+            ("dark_eye", UVec2::splat(48), 26, 16.0),
+            ("dark_pillar", UVec2::new(32, 48), 14, 16.0),
+            ("dark_crescent", UVec2::splat(48), 13, 20.0),
         ]
         .map(|(name, size, frames, fps)| {
             (

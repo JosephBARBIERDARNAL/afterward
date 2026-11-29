@@ -365,7 +365,7 @@ pub(crate) fn land_the_blow(
             let profile = &data.enemies.types[&enemy.type_id];
             let middle = enemy.hurtbox(&enemy_transform).center();
             if let Some(blast) = &profile.death_blast {
-                Hazard::death_blast(blast, middle).lay(commands);
+                Hazard::death_blast(blast, middle).lay_as(commands, sheets, blast.art.as_ref());
             }
             // A type that comes apart stands its pieces up where it fell,
             // to either side of it, rising as a wave does.
