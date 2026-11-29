@@ -292,6 +292,7 @@ pub(super) fn open_the_bonus(
                 for mut player in &mut players {
                     player.start_action(PlayerAction::Empowered, empowered_s);
                 }
+                sounds.push(SoundCue::BonusShatter);
                 sounds.push(SoundCue::Empowered);
             }
             if settle >= 1.0 {

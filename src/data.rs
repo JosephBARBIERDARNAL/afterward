@@ -960,6 +960,7 @@ impl GameData {
             &recorded.bonus_chosen,
             &recorded.bonus_taken,
             &recorded.empowered,
+            &recorded.bonus_shatter,
             &recorded.death_vanish,
             &recorded.punch_missed,
             &recorded.land,

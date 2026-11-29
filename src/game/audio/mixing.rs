@@ -337,6 +337,7 @@ mod tests {
                 bonus_chosen: sound(),
                 bonus_taken: sound(),
                 empowered: sound(),
+                bonus_shatter: sound(),
                 death_vanish: sound(),
                 slow_time_in: sound(),
                 slow_time_out: sound(),

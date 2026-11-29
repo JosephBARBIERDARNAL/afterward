@@ -109,6 +109,8 @@ pub struct RecordedEffects {
     pub bonus_taken: AudioAsset,
     /// The player taking in what the bonus item held, as its glass shatters.
     pub empowered: AudioAsset,
+    /// The bonus item's glass shattering.
+    pub bonus_shatter: AudioAsset,
     /// The fallen body fading away.
     pub death_vanish: AudioAsset,
     /// Time slowing (`moments.slow_time`), and the same backwards as it runs
