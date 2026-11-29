@@ -105,8 +105,6 @@ pub struct RecordedEffects {
     pub damage_metal_armor: AudioAsset,
     /// Taking one of the two bonuses on offer.
     pub bonus_chosen: AudioAsset,
-    /// Spending a reroll on the bonus screen.
-    pub bonus_reroll: AudioAsset,
     /// Taking the bonus item: the air drawn in as it opens.
     pub bonus_taken: AudioAsset,
     /// The fallen body fading away.
@@ -128,6 +126,8 @@ pub struct RecordedEffects {
     pub footstep: AudioAsset,
     /// Enemies coming into a room by the `summoning` entrance.
     pub enemies_summoned: AudioAsset,
+    /// Enemies coming into a room by the `glitch` entrance.
+    pub enemies_materialized: AudioAsset,
     /// Electricity going off: one of them at random each time.
     pub electricity: Vec<AudioAsset>,
 }

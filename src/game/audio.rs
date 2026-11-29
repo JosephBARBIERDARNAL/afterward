@@ -57,6 +57,8 @@ pub(super) enum SoundCue {
     EnemiesAppear,
     /// Enemies coming in by the `summoning` entrance.
     EnemiesSummoned,
+    /// Enemies coming in by the `glitch` entrance.
+    EnemiesMaterialized,
     /// Electricity going off: a Shock arc, bolt or burst.
     Electricity,
     EnemyDeath(EnemySoundStyle),
@@ -144,7 +146,8 @@ impl SoundCue {
     pub(super) fn enemies_appear(data: &GameData, chapter_id: u8) -> Self {
         match data.gameplay.moments.enemy_entrance.style_of(chapter_id) {
             EntranceStyle::Summoning => Self::EnemiesSummoned,
-            EntranceStyle::Rise | EntranceStyle::Glitch => Self::EnemiesAppear,
+            EntranceStyle::Glitch => Self::EnemiesMaterialized,
+            EntranceStyle::Rise => Self::EnemiesAppear,
         }
     }
 
@@ -208,7 +211,6 @@ pub(super) fn initialize_sound_bank(
             &recorded.damage_metal_armor,
         ),
         (SoundCue::BonusSelected, &recorded.bonus_chosen),
-        (SoundCue::BonusRerolled, &recorded.bonus_reroll),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
         (SoundCue::DeathVanish, &recorded.death_vanish),
         (SoundCue::SlowTimeIn, &recorded.slow_time_in),
@@ -219,6 +221,10 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
+        (
+            SoundCue::EnemiesMaterialized,
+            &recorded.enemies_materialized,
+        ),
     ]
     .into_iter()
     .chain(

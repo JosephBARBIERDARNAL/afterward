@@ -958,7 +958,6 @@ impl GameData {
             &recorded.damage_metal,
             &recorded.damage_metal_armor,
             &recorded.bonus_chosen,
-            &recorded.bonus_reroll,
             &recorded.bonus_taken,
             &recorded.death_vanish,
             &recorded.punch_missed,

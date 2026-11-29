@@ -332,7 +332,6 @@ mod tests {
             recorded_effects: RecordedEffects {
                 door_open: sound(),
                 bonus_chosen: sound(),
-                bonus_reroll: sound(),
                 bonus_taken: sound(),
                 death_vanish: sound(),
                 slow_time_in: sound(),
@@ -346,6 +345,7 @@ mod tests {
                 dash: sound(),
                 footstep: sound(),
                 enemies_summoned: sound(),
+                enemies_materialized: sound(),
                 electricity: Vec::new(),
             },
         }
