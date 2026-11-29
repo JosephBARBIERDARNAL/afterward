@@ -17,20 +17,10 @@ body_height_h: 1
 # Grounded movement switches from the walk to the jog cycle at this fraction of
 # the player's maximum speed.
 jog_speed_fraction: 0.6
-# Below this fraction of maximum health the idle becomes the wounded idle.
-wounded_health_fraction: 0.25
-# Standing idle this long plays a hand fidget (alternating left and right),
-# then the timer starts over.
-idle_fidget_after_s: 4
 
 clips:
-  # Standing still: at ease and breathing while the room is quiet, the guard up
-  # while enemies are, then a held flinch once badly hurt.
+  # Standing still, at ease and breathing.
   idle: { sheet: player/sheets/idle.png, frames: 4, fps: 3 }
-  idle_alert: { sheet: player/sheets/guard.png, frames: 4, fps: 12 }
-  idle_wounded: { sheet: player/sheets/hurt.png, first_frame: 4, frames: 1, fps: 1 }
-  idle_fidget_left: { sheet: player/sheets/idle_fidget_left.png, frames: 10, fps: 16 }
-  idle_fidget_right: { sheet: player/sheets/idle_fidget_right.png, frames: 10, fps: 16 }
   walk: { sheet: player/sheets/walk.png, frames: 24, fps: 24 }
   jog: { sheet: player/sheets/jog.png, frames: 24, fps: 32 }
   # Holding Down on the ground: the crouch plays down and holds its last

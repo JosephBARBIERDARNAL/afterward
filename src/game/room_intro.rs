@@ -197,7 +197,7 @@ pub(super) fn pose_room_intro(
             } else if walk < 1.0 {
                 "player_walk"
             } else {
-                "player_idle_alert"
+                "player_idle"
             };
             let fresh = animation.sheet != key;
             set_animation(&mut sprite, &mut animation, &sheets, key, !forming);

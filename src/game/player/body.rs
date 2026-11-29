@@ -62,10 +62,6 @@ pub(crate) struct PlayerBody {
     /// Seconds left of the lock a wall jump puts on movement input, so the
     /// push actually carries the player off the wall.
     pub(crate) wall_control_lock_s: f32,
-    /// Seconds spent standing idle, for the hand fidgets.
-    pub(crate) idle_s: f32,
-    /// The next fidget uses the right hand.
-    pub(crate) fidget_right: bool,
     /// Seconds since the player died, while the death scene plays
     /// (`death.rs`).
     pub(crate) dying_s: Option<f32>,
@@ -126,8 +122,6 @@ impl Default for PlayerBody {
             climbing: None,
             ledge_climb: None,
             wall_control_lock_s: 0.0,
-            idle_s: 0.0,
-            fidget_right: false,
             dying_s: None,
             held_still: false,
             invulnerability_timer: 0.0,

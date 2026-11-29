@@ -10,8 +10,6 @@ pub struct PlayerAnimations {
     pub feet_row_px: f32,
     pub body_height_h: f32,
     pub jog_speed_fraction: f32,
-    pub wounded_health_fraction: f32,
-    pub idle_fidget_after_s: f32,
     pub clips: PlayerAnimationClips,
 }
 
@@ -21,10 +19,6 @@ impl PlayerAnimations {
         let clips = &self.clips;
         [
             ("player_idle", &clips.idle),
-            ("player_idle_alert", &clips.idle_alert),
-            ("player_idle_wounded", &clips.idle_wounded),
-            ("player_idle_fidget_left", &clips.idle_fidget_left),
-            ("player_idle_fidget_right", &clips.idle_fidget_right),
             ("player_walk", &clips.walk),
             ("player_jog", &clips.jog),
             ("player_crouch", &clips.crouch),
@@ -66,10 +60,6 @@ impl PlayerAnimations {
 #[derive(Debug, Deserialize)]
 pub struct PlayerAnimationClips {
     pub idle: AnimationClip,
-    pub idle_alert: AnimationClip,
-    pub idle_wounded: AnimationClip,
-    pub idle_fidget_left: AnimationClip,
-    pub idle_fidget_right: AnimationClip,
     pub walk: AnimationClip,
     pub jog: AnimationClip,
     pub crouch: AnimationClip,

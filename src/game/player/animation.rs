@@ -6,9 +6,6 @@ pub(super) struct AnimationState {
     pub(super) moving: bool,
     /// Horizontal speed (world units/s) from which the jog cycle replaces the walk.
     pub(super) jog_speed: f32,
-    pub(super) dt: f32,
-    pub(super) enemies_alive: bool,
-    pub(super) health_fraction: f32,
     /// How many times its clip's pace the ladder is climbed at, as fast as
     /// the bonuses speed the player's run.
     pub(super) climb_pace: f32,
@@ -138,11 +135,6 @@ impl PlayerSprite<'_> {
         }
 
         let speed = player.velocity.x.abs();
-        if !state.moving {
-            player.idle_s += state.dt;
-        } else {
-            player.idle_s = 0.0;
-        }
         if player.crouching {
             let key = if state.moving {
                 "player_crouch_walk"
@@ -162,29 +154,6 @@ impl PlayerSprite<'_> {
             return;
         }
 
-        // Standing still: wounded, then an occasional hand fidget, then the
-        // alert or calm idle.
-        if state.health_fraction < animations.wounded_health_fraction {
-            self.play("player_idle_wounded", true);
-            return;
-        }
-        let fidget = if player.fidget_right {
-            "player_idle_fidget_right"
-        } else {
-            "player_idle_fidget_left"
-        };
-        if self.finished(fidget) {
-            player.idle_s = 0.0;
-            player.fidget_right = !player.fidget_right;
-        } else if player.idle_s >= animations.idle_fidget_after_s {
-            self.play(fidget, false);
-            return;
-        }
-        let key = if state.enemies_alive {
-            "player_idle_alert"
-        } else {
-            "player_idle"
-        };
-        self.play(key, true);
+        self.play("player_idle", true);
     }
 }

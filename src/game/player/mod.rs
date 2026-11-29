@@ -19,7 +19,6 @@ pub(super) struct PlayerUpdateResources<'w, 's> {
     session: Res<'w, RunSession>,
     sheets: Res<'w, SpriteSheets>,
     sounds: ResMut<'w, SoundQueue>,
-    enemies: Query<'w, 's, &'static EnemyBody>,
     tells: MessageWriter<'w, BonusTell>,
 }
 
@@ -44,7 +43,6 @@ pub(super) fn update_player(
         session,
         sheets,
         mut sounds,
-        enemies,
         mut tells,
     } = resources;
     let Ok((mut player, mut transform, mut sprite, mut animation)) = player_query.single_mut()
@@ -116,9 +114,6 @@ pub(super) fn update_player(
     let animation_state = |moving| AnimationState {
         moving,
         jog_speed,
-        dt,
-        enemies_alive: enemies.iter().any(|enemy| enemy.health > 0.0),
-        health_fraction: session.health / session.max_health.max(1.0),
         climb_pace: movement_multiplier,
         ledge_climb_s: tuning.ledge.climb_s,
     };

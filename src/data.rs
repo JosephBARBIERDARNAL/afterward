@@ -274,12 +274,9 @@ impl GameData {
             || !(animations.body_height_px..=animations.frame_size_px.height as f32)
                 .contains(&animations.feet_row_px)
             || !(animations.jog_speed_fraction > 0.0 && animations.jog_speed_fraction <= 1.0)
-            || !(0.0..=1.0).contains(&animations.wounded_health_fraction)
-            || !(animations.idle_fidget_after_s.is_finite() && animations.idle_fidget_after_s > 0.0)
         {
             return Err(InvalidGameData::from(
-                "player sprite body heights, feet row, speed and health fractions, \
-                 or the fidget delay are out of range",
+                "player sprite body heights, feet row or jog speed fraction are out of range",
             ));
         }
         for (key, clip) in animations.keyed() {
