@@ -266,6 +266,9 @@ impl Powers {
 pub(crate) struct Statuses {
     pub(crate) burn_dps: f32,
     pub(crate) burn_s: f32,
+    /// The strongest burn put on the body since it caught fire: what Stoke
+    /// heats it above, never more than `stoke_max_dps` over it.
+    pub(crate) burn_base: f32,
     pub(crate) poison: u8,
     pub(crate) poison_s: f32,
     pub(crate) chill: u8,
@@ -294,6 +297,15 @@ pub(super) enum Reaction {
 impl Statuses {
     pub(crate) fn burning(&self) -> bool {
         self.burn_s > 0.0
+    }
+
+    /// Sets the body burning at `burn_dps` at least, for the burn's whole
+    /// time: what fire on the floor does to whoever stands in it, every
+    /// frame, without being a hit (it stokes nothing and sets nothing off).
+    pub(super) fn kindle(&mut self, burn_dps: f32, powers: &Powers) {
+        self.burn_base = self.burn_base.max(burn_dps);
+        self.burn_dps = self.burn_dps.max(burn_dps);
+        self.burn_s = self.burn_s.max(powers.burn_s);
     }
 
     pub(crate) fn frozen(&self) -> bool {
@@ -327,13 +339,14 @@ impl Statuses {
                 self.poison = 0;
             }
             if self.burning() {
-                // A hit on a burning body stokes it.
+                // A hit on a burning body stokes it, up to `most` over the
+                // strongest burn put on it; a burn already hotter (Inferno)
+                // is left as it is.
                 let (stoke, most) = powers.stoke;
-                let ceiling = self.burn_dps.max(inflicts.burn_dps) + most;
-                self.burn_dps = (self.burn_dps + stoke).min(ceiling);
+                let ceiling = self.burn_base.max(inflicts.burn_dps) + most;
+                self.burn_dps = self.burn_dps.max((self.burn_dps + stoke).min(ceiling));
             }
-            self.burn_dps = self.burn_dps.max(inflicts.burn_dps);
-            self.burn_s = self.burn_s.max(powers.burn_s);
+            self.kindle(inflicts.burn_dps, powers);
         }
         if inflicts.poison_stacks > 0 {
             self.poison = (self.poison + inflicts.poison_stacks).min(powers.max_stacks);
@@ -399,10 +412,21 @@ mod tests {
             "fire on a frozen body is Thermal Shock"
         );
 
-        // Stoke: a hit on a burning body makes it hotter.
+        // Stoke: a hit on a burning body makes it hotter, up to its most
+        // over the burn put on it, however many hits land.
         let before = body.burn_dps;
         body.inflict(burn, &powers, false);
         assert!(body.burn_dps > before);
+        for _ in 0..100 {
+            body.inflict(burn, &powers, false);
+        }
+        assert_eq!(body.burn_dps, burn.burn_dps + powers.stoke.1);
+        // Fire on the floor keeps a body burning without stoking it.
+        let mut standing = Statuses::default();
+        for _ in 0..100 {
+            standing.kindle(burn.burn_dps, &powers);
+        }
+        assert_eq!(standing.burn_dps, burn.burn_dps);
 
         let mut poisoned = Statuses {
             poison: 3,

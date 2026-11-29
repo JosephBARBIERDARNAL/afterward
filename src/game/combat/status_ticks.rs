@@ -60,21 +60,18 @@ pub(in crate::game) fn run_the_statuses(
             if enemy.health <= 0.0 || enemy.hurtbox(&transform).intersect(lying.area).is_empty() {
                 continue;
             }
-            let armored = enemy.armor > 0;
-            let inflicts = if lying.burn_dps > 0.0 {
-                Infliction {
-                    burn_dps: lying.burn_dps,
-                    ..default()
-                }
+            // Standing in fire keeps a body burning; it is not a hit, so it
+            // stokes nothing, however long the body stands there.
+            if lying.burn_dps > 0.0 {
+                enemy.statuses.kindle(lying.burn_dps, &book);
             } else if poisons {
-                Infliction {
+                let armored = enemy.armor > 0;
+                let stack = Infliction {
                     poison_stacks: 1,
                     ..default()
-                }
-            } else {
-                continue;
-            };
-            enemy.statuses.inflict(inflicts, &book, armored);
+                };
+                enemy.statuses.inflict(stack, &book, armored);
+            }
         }
     }
 
@@ -93,6 +90,7 @@ pub(in crate::game) fn run_the_statuses(
             }
             if !statuses.burning() {
                 statuses.burn_dps = 0.0;
+                statuses.burn_base = 0.0;
             }
         }
         if statuses.poison > 0 {
