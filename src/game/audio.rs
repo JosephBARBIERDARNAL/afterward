@@ -1,5 +1,5 @@
 use super::*;
-use crate::data::{EnemyMaterial, FootstepSound};
+use crate::data::{EnemyMaterial, EntranceStyle, FootstepSound};
 use bevy::audio::{
     AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, PlaybackSettings, Volume,
 };
@@ -55,6 +55,8 @@ pub(super) enum SoundCue {
     EnemyAttack(EnemySoundStyle),
     BossIntro,
     EnemiesAppear,
+    /// Enemies coming in by the `summoning` entrance.
+    EnemiesSummoned,
     /// Electricity going off: a Shock arc, bolt or burst.
     Electricity,
     EnemyDeath(EnemySoundStyle),
@@ -137,6 +139,15 @@ impl SoundCue {
         matches!(self, Self::RunEnded | Self::RunRestarted | Self::Victory)
     }
 
+    /// Enemies coming into a room of `chapter_id`, heard by the way they
+    /// come in there (`moments.enemy_entrance`).
+    pub(super) fn enemies_appear(data: &GameData, chapter_id: u8) -> Self {
+        match data.gameplay.moments.enemy_entrance.style_of(chapter_id) {
+            EntranceStyle::Summoning => Self::EnemiesSummoned,
+            EntranceStyle::Rise | EntranceStyle::Glitch => Self::EnemiesAppear,
+        }
+    }
+
     pub(super) fn enemy_idle(type_id: &EnemyTypeId) -> Self {
         Self::EnemyIdle(EnemySoundStyle::from(type_id))
     }
@@ -207,7 +218,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Dash, &recorded.dash),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
-        (SoundCue::EnemiesAppear, &recorded.enemies_appear),
+        (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
     ]
     .into_iter()
     .chain(

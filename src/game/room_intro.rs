@@ -58,7 +58,10 @@ pub(super) fn update_room_intro(
     let before_s = timer.0.elapsed_secs();
     timer.0.tick(time.delta());
     if has_enemies && before_s < enemies_start_s && timer.0.elapsed_secs() >= enemies_start_s {
-        sounds.push(SoundCue::EnemiesAppear);
+        sounds.push(SoundCue::enemies_appear(
+            &data,
+            data.rooms[&session.room_id].chapter_id,
+        ));
     }
     if timer.0.is_finished() {
         next_screen.set(if session.room_id == 10 {

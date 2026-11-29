@@ -345,7 +345,7 @@ mod tests {
                 land: sound(),
                 dash: sound(),
                 footstep: sound(),
-                enemies_appear: sound(),
+                enemies_summoned: sound(),
                 electricity: Vec::new(),
             },
         }

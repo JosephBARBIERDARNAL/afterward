@@ -1015,8 +1015,10 @@ audio:
     # One step of the player running on the ground, every
     # `footstep_interval_s`: kept low, since it repeats as long as they run.
     footstep: { asset: audio/sfx/footstep.wav, gain: 0.25 }
-    # Enemies coming into a room, as it opens and with each later wave.
-    enemies_appear: { asset: audio/sfx/dark-apparition.wav, gain: 0.35 }
+    # Enemies coming into a room by the `summoning` entrance
+    # (`moments.enemy_entrance`: Chapter 2, rooms 11 to 20), as it opens and
+    # with each later wave. Other entrances have no sound yet.
+    enemies_summoned: { asset: audio/sfx/dark-apparition.wav, gain: 0.15 }
     # Electricity going off (a Shock arc, bolt or burst): one of these at
     # random each time.
     electricity:
