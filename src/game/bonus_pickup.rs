@@ -223,7 +223,7 @@ pub(super) fn open_the_bonus(
     time: Res<Time>,
     data: Res<GameData>,
     mut random: ResMut<RandomState>,
-    mut focus: ResMut<CameraFocus>,
+    (mut focus, mut sounds): (ResMut<CameraFocus>, ResMut<SoundQueue>),
     mut items: Query<
         (
             Entity,
@@ -292,6 +292,7 @@ pub(super) fn open_the_bonus(
                 for mut player in &mut players {
                     player.start_action(PlayerAction::Empowered, empowered_s);
                 }
+                sounds.push(SoundCue::Empowered);
             }
             if settle >= 1.0 {
                 sprite.color.set_alpha(0.0);

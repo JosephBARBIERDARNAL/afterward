@@ -72,6 +72,8 @@ pub(super) enum SoundCue {
     BonusRerolled,
     /// The bonus item taken, drawing the air in as it opens.
     BonusTaken,
+    /// The player taking in what the bonus item held, as it shatters.
+    Empowered,
     /// The fallen body fading away.
     DeathVanish,
     /// Time slowing, and running on again: heard over the hush they bring.
@@ -212,6 +214,7 @@ pub(super) fn initialize_sound_bank(
         ),
         (SoundCue::BonusSelected, &recorded.bonus_chosen),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
+        (SoundCue::Empowered, &recorded.empowered),
         (SoundCue::DeathVanish, &recorded.death_vanish),
         (SoundCue::SlowTimeIn, &recorded.slow_time_in),
         (SoundCue::SlowTimeOut, &recorded.slow_time_out),

@@ -976,7 +976,7 @@ audio:
   # The city heard under everything, from the room a run opens in to its end:
   # a loop kept well below the rest, faded in over `ambience_fade_in_s`. Raise
   # its gain to hear more of the street, lower it to leave only a hum.
-  ambience: { asset: audio/ambience/city.mp3, gain: 0.12 }
+  ambience: { asset: audio/ambience/city.mp3, gain: 0.16 }
   ambience_fade_in_s: 2
   # Every sound effect is a recording: a cue listed here plays its file, and a
   # cue with no file here stays silent. Paths are under src/assets/; gain
@@ -990,6 +990,9 @@ audio:
     # The bonus item taken: the air drawn in, peaking as it gives way
     # (`moments.bonus_opening.duration_s` in).
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
+    # Its glass shattering and the player taking in what it held (the
+    # `empowered` clip).
+    empowered: { asset: audio/sfx/energy-release.wav, gain: 0.35 }
     # The fallen body fading away (`moments.death.vanish_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
     # Time slowing, and running on again: one whoosh, played backwards for
@@ -1007,7 +1010,7 @@ audio:
     # A hit of the combo, or the uppercut, that reached nobody.
     punch_missed: { asset: audio/sfx/punch-missed.wav, gain: 0.35 }
     # The player touching down, from a jump, a fall or a slam.
-    land: { asset: audio/sfx/land.wav, gain: 0.2 }
+    land: { asset: audio/sfx/land.wav, gain: 0.12 }
     # A dash setting off along the floor (one in mid-air pushes off the air,
     # and is seen rather than heard).
     dash: { asset: audio/sfx/dash.wav, gain: 0.35 }
