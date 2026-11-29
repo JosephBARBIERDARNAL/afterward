@@ -224,7 +224,6 @@ pub struct PlayerConfig {
     /// How long a Jump that cannot be obeyed yet is remembered.
     pub jump_buffer_s: f32,
     pub damage_invulnerability_s: f32,
-    pub crouch_speed_h_s: f32,
     pub melee: MeleeConfig,
     pub dash: DashConfig,
     pub techniques: TechniquesConfig,
@@ -359,6 +358,11 @@ pub struct TechniquesConfig {
 #[derive(Debug, Deserialize)]
 pub struct GrabConfig {
     pub range_h: f32,
+    /// How long after the key the hook leaves the hand.
+    pub throw_s: f32,
+    /// How long the hook takes to fly out to its enemy (or the end of its
+    /// reach), and to be reeled back empty.
+    pub fly_s: f32,
     pub haul_s: f32,
     pub damage: f32,
     pub stun_s: f32,

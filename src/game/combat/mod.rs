@@ -11,6 +11,7 @@ mod enemy_jumps;
 mod falls;
 mod feedback;
 mod flight;
+pub(super) mod grab_hook;
 mod hazards;
 mod hitboxes;
 mod idle_life;
@@ -50,6 +51,7 @@ pub(super) use feedback::{
     update_impact_effects,
 };
 pub(in crate::game) use feedback::{play_effect, play_effect_over};
+pub(super) use grab_hook::fly_the_grab_hooks;
 pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};
 use hitboxes::blow_area;
 #[cfg(debug_assertions)]

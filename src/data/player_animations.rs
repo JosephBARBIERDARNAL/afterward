@@ -21,8 +21,6 @@ impl PlayerAnimations {
             ("player_idle", &clips.idle),
             ("player_walk", &clips.walk),
             ("player_jog", &clips.jog),
-            ("player_crouch", &clips.crouch),
-            ("player_crouch_walk", &clips.crouch_walk),
             ("player_jump", &clips.jump),
             ("player_ascend", &clips.ascend),
             ("player_descend", &clips.descend),
@@ -39,6 +37,7 @@ impl PlayerAnimations {
             ("player_kick", &clips.kick),
             ("player_uppercut", &clips.uppercut),
             ("player_grab", &clips.grab),
+            ("player_grab_whiff", &clips.grab_whiff),
             ("player_pounce", &clips.pounce),
             ("player_riposte", &clips.riposte),
             ("player_parry", &clips.parry),
@@ -62,8 +61,6 @@ pub struct PlayerAnimationClips {
     pub idle: AnimationClip,
     pub walk: AnimationClip,
     pub jog: AnimationClip,
-    pub crouch: AnimationClip,
-    pub crouch_walk: AnimationClip,
     pub jump: AnimationClip,
     pub ascend: AnimationClip,
     pub descend: AnimationClip,
@@ -80,6 +77,7 @@ pub struct PlayerAnimationClips {
     pub kick: AnimationClip,
     pub uppercut: AnimationClip,
     pub grab: AnimationClip,
+    pub grab_whiff: AnimationClip,
     pub pounce: AnimationClip,
     pub riposte: AnimationClip,
     pub parry: AnimationClip,
@@ -107,6 +105,9 @@ pub enum MeleeStrike {
     Uppercut,
     #[serde(rename = "grab")]
     Grab,
+    /// A Grab thrown with no one in sight: the hook reeled in empty.
+    #[serde(rename = "grab_whiff")]
+    GrabWhiff,
     #[serde(rename = "pounce")]
     Pounce,
     #[serde(rename = "riposte")]
@@ -122,6 +123,7 @@ impl MeleeStrike {
             Self::Kick => "player_kick",
             Self::Uppercut => "player_uppercut",
             Self::Grab => "player_grab",
+            Self::GrabWhiff => "player_grab_whiff",
             Self::Pounce => "player_pounce",
             Self::Riposte => "player_riposte",
         }
@@ -134,6 +136,7 @@ impl MeleeStrike {
             Self::Kick => &clips.kick,
             Self::Uppercut => &clips.uppercut,
             Self::Grab => &clips.grab,
+            Self::GrabWhiff => &clips.grab_whiff,
             Self::Pounce => &clips.pounce,
             Self::Riposte => &clips.riposte,
         }

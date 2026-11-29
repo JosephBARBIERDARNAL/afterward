@@ -103,13 +103,9 @@ impl GameData {
             ));
         }
         let player = &self.gameplay.player;
-        if [
-            player.max_speed_h_s,
-            player.air_max_speed_h_s,
-            player.crouch_speed_h_s,
-        ]
-        .iter()
-        .any(|speed| !speed.is_finite() || *speed <= 0.0)
+        if [player.max_speed_h_s, player.air_max_speed_h_s]
+            .iter()
+            .any(|speed| !speed.is_finite() || *speed <= 0.0)
         {
             return Err(InvalidGameData::from("player speeds must be positive"));
         }

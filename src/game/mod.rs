@@ -17,6 +17,7 @@ mod audio;
 mod bonus_pickup;
 mod bonus_screen;
 mod bonus_text;
+mod boss_bar;
 mod build_window;
 mod camera;
 mod collision;
@@ -220,6 +221,7 @@ impl Plugin for GamePlugin {
                 interface::spawn_interface,
                 interact::spawn_interact_prompt,
                 tells::spawn_the_tray,
+                boss_bar::spawn_boss_bars,
                 bonus_screen::spawn_bonus_screen,
                 glossary::spawn_glossary,
                 build_window::spawn_build_window,
@@ -386,6 +388,7 @@ impl Plugin for GamePlugin {
                 bonus_screen::update_bonus_screen,
                 camera::update_background_parallax,
                 interface::update_hud,
+                boss_bar::update_boss_bars,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
                 shaders::attach_glows,
                 interact::show_the_interact_prompt,
@@ -413,6 +416,7 @@ impl Plugin for GamePlugin {
                 // After `update_player`: the techniques start from where it
                 // left the player, and land what its leaps and dashes reached.
                 combat::use_the_techniques,
+                combat::fly_the_grab_hooks,
                 combat::power_the_dash,
                 combat::player_melee,
                 // What the blows set off goes off the frame after, and the

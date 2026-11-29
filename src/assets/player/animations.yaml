@@ -23,10 +23,6 @@ clips:
   idle: { sheet: player/sheets/idle.png, frames: 4, fps: 3 }
   walk: { sheet: player/sheets/walk.png, frames: 24, fps: 24 }
   jog: { sheet: player/sheets/jog.png, frames: 24, fps: 32 }
-  # Holding Down on the ground: the crouch plays down and holds its last
-  # frame, which the crouch walk shuffles along on.
-  crouch: { sheet: player/sheets/crouch.png, frames: 6, fps: 24 }
-  crouch_walk: { sheet: player/sheets/crouch.png, first_frame: 4, frames: 1, fps: 1 }
   # Take-off, then the rising loop until the player starts falling.
   jump: { sheet: player/sheets/jump.png, frames: 12, fps: 48 }
   ascend: { sheet: player/sheets/jump.png, first_frame: 12, frames: 4, fps: 16 }
@@ -52,13 +48,16 @@ clips:
   # The melee chain, in the order the steps of `player.melee` of
   # `config/gameplay.yaml` call for them, then the moves thrown beside it:
   # the uppercut (Up + Attack), and the blows of the techniques a run earns
-  # (Grab's haul, Pounce's landing, the riposte a parry answers with). Grab's
-  # is a stand-in until it is drawn.
+  # (Grab's hook, Pounce's landing, the riposte a parry answers with).
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
   kick: { sheet: player/sheets/kick.png, frames: 10, fps: 36 }
   uppercut: { sheet: player/sheets/uppercut.png, frames: 12, fps: 36 }
-  grab: { sheet: player/sheets/grab.png, frames: 22, fps: 66 }
+  # Grab: the hook swung back and thrown on its chain, then yanked back with
+  # the enemy it bit, or (`grab_whiff`, no one in sight) reeled in empty. The
+  # hook leaves the hand on frame 2, `techniques.grab.throw_s` in.
+  grab: { sheet: player/sheets/grab.png, frames: 11, fps: 25 }
+  grab_whiff: { sheet: player/sheets/grab.png, first_frame: 11, frames: 9, fps: 25 }
   pounce: { sheet: player/sheets/pounce.png, frames: 12, fps: 36 }
   riposte: { sheet: player/sheets/riposte.png, frames: 12, fps: 32 }
   # Parry: the guard raised for the window a hit is turned aside in.

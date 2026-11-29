@@ -556,30 +556,34 @@ pub(super) fn spawn_enemy(
         home_y + visible_top_offset + 6.0,
         5.0,
     );
-    commands.spawn((
-        Sprite::from_color(Color::BLACK, Vec2::new(52.0, 6.0)),
-        Transform::from_translation(bar_position - Vec3::Z * 0.1),
-        EnemyHealthBarBackground { enemy },
-        Unlit,
-        RoomEntity,
-    ));
-    commands.spawn((
-        Sprite::from_color(
-            if armor > 0 {
-                combat::SHIELDED_HEALTH_BAR
-            } else {
-                combat::HEALTH_BAR
+    // A boss's health is written across the top of the screen instead
+    // (`boss_bar.rs`).
+    if profile.behavior != "boss" {
+        commands.spawn((
+            Sprite::from_color(Color::BLACK, Vec2::new(52.0, 6.0)),
+            Transform::from_translation(bar_position - Vec3::Z * 0.1),
+            EnemyHealthBarBackground { enemy },
+            Unlit,
+            RoomEntity,
+        ));
+        commands.spawn((
+            Sprite::from_color(
+                if armor > 0 {
+                    combat::SHIELDED_HEALTH_BAR
+                } else {
+                    combat::HEALTH_BAR
+                },
+                Vec2::new(48.0, 4.0),
+            ),
+            Transform::from_translation(bar_position),
+            EnemyHealthBar {
+                enemy,
+                max_health: health,
             },
-            Vec2::new(48.0, 4.0),
-        ),
-        Transform::from_translation(bar_position),
-        EnemyHealthBar {
-            enemy,
-            max_health: health,
-        },
-        Unlit,
-        RoomEntity,
-    ));
+            Unlit,
+            RoomEntity,
+        ));
+    }
     let own_shield = format!("{}_shield", spawn.type_id);
     let shield_key = if sheets.0.contains_key(&own_shield) {
         own_shield.as_str()

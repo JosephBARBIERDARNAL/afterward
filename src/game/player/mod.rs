@@ -96,7 +96,6 @@ pub(super) fn update_player(
 
     let previous_feet = transform.translation.y - H_WORLD_UNITS / 2.0;
     let previous_x = transform.translation.x;
-    player.crouching = player.grounded && player.dash_s.is_none() && held(GameAction::MoveDown);
 
     let movement_multiplier =
         session.bonus_multiplier(&data, "fleet_feet", "movement_speed_multiplier");
@@ -197,7 +196,6 @@ pub(super) fn update_player(
             || (held(GameAction::MoveDown) && feet_now > ladder.min.y + 1.0))
     {
         player.climbing = Some(ladder);
-        player.crouching = false;
     }
     if let Some(ladder) = player.climbing {
         let up_down = f32::from(u8::from(held(GameAction::MoveUp)))
@@ -293,7 +291,6 @@ pub(super) fn update_player(
         player.trail_run = 0.0;
         player.wall_cling = None;
         player.wall_control_lock_s = 0.0;
-        player.crouching = false;
         player.start_action(
             PlayerAction::Dash {
                 speed: clips.dash.duration_s() / dash.duration_s,
@@ -325,9 +322,7 @@ pub(super) fn update_player(
         if direction != 0.0 {
             player.facing = direction.signum();
         }
-        let max_speed_h_s = if player.crouching {
-            tuning.crouch_speed_h_s
-        } else if player.grounded {
+        let max_speed_h_s = if player.grounded {
             tuning.max_speed_h_s
         } else {
             tuning.air_max_speed_h_s

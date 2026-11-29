@@ -57,8 +57,23 @@ fn grab_hauls_the_nearest_enemy_in_sight_to_the_player_once_it_is_earned() {
         .world_mut()
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
+    let before = distance(&mut game);
+    let hooks = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&crate::game::combat::grab_hook::GrabHook>()
+            .iter(world)
+            .count()
+    };
     game.tap(KeyCode::KeyU);
+    game.run_seconds(0.12);
+    assert_eq!(hooks(&mut game), 1, "a hook is thrown on its chain");
+    assert!(
+        (distance(&mut game) - before).abs() < 0.1,
+        "and the enemy stays where it is until the hook bites"
+    );
     game.run_seconds(0.5);
+    assert_eq!(hooks(&mut game), 0, "the hook comes away once it is in");
     assert!(
         distance(&mut game) < 2.0,
         "the enemy is hauled in front of the player"
@@ -229,7 +244,7 @@ fn grab_and_pounce_are_thrown_even_with_no_one_to_reach() {
         matches!(
             player(&mut game).0,
             Some(PlayerAction::Strike {
-                strike: crate::data::MeleeStrike::Grab,
+                strike: crate::data::MeleeStrike::GrabWhiff,
                 ..
             })
         ),

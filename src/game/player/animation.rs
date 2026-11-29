@@ -135,15 +135,6 @@ impl PlayerSprite<'_> {
         }
 
         let speed = player.velocity.x.abs();
-        if player.crouching {
-            let key = if state.moving {
-                "player_crouch_walk"
-            } else {
-                "player_crouch"
-            };
-            self.play(key, false);
-            return;
-        }
         if state.moving {
             let key = if speed >= state.jog_speed {
                 "player_jog"

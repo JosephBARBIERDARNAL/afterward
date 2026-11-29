@@ -46,7 +46,6 @@ pub(crate) struct PlayerBody {
     /// How far the dash under way has run since it last left fire on the
     /// floor (Blazing Dash), in world units.
     pub(crate) trail_run: f32,
-    pub(crate) crouching: bool,
     /// Clinging to a platform's side in mid-air, and which way that wall lies
     /// (-1 for a wall on the player's left).
     pub(crate) wall_cling: Option<f32>,
@@ -115,7 +114,6 @@ impl Default for PlayerBody {
             dash_origin: None,
             dashed_through: Vec::new(),
             trail_run: 0.0,
-            crouching: false,
             wall_cling: None,
             wall_running: false,
             wall_run_left: 0.0,

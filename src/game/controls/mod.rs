@@ -115,7 +115,7 @@ impl GameAction {
             Self::MoveLeft => "MOVE LEFT",
             Self::MoveRight => "MOVE RIGHT",
             Self::MoveUp => "CLIMB UP",
-            Self::MoveDown => "CROUCH",
+            Self::MoveDown => "CLIMB DOWN",
             Self::NavigateUp => "MENU UP",
             Self::NavigateDown => "MENU DOWN",
             Self::Jump => "JUMP",

@@ -5,6 +5,7 @@
 //! Dash Strike rides the dash, with the powers a dash carries
 //! (`power_the_dash`).
 
+use super::grab_hook::{GrabHook, HookAim};
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
     powers::{Ground, Power},
@@ -121,8 +122,9 @@ pub(in crate::game) fn use_the_techniques(
         let Some(mut haul) = enemy.hauled else {
             continue;
         };
+        // It starts below zero: the body is held while the hook flies to it.
         haul.elapsed_s += dt;
-        let progress = (haul.elapsed_s / techniques.grab.haul_s).min(1.0);
+        let progress = (haul.elapsed_s / techniques.grab.haul_s).clamp(0.0, 1.0);
         let at = haul.from.lerp(haul.to, progress * (2.0 - progress));
         enemy_transform.translation.x = at.x;
         enemy.home_y = at.y + enemy.feet_offset;
@@ -325,8 +327,9 @@ pub(in crate::game) fn use_the_techniques(
                 enemy.hauled = Some(Haul {
                     from: Vec2::new(body.center().x, body.min.y),
                     to: feet + Vec2::new(player.facing * ahead, 0.0),
-                    elapsed_s: 0.0,
+                    elapsed_s: -(techniques.grab.throw_s + techniques.grab.fly_s),
                 });
+                GrabHook::throw(&mut commands, HookAim::Body(entity));
                 enemy.engaged = true;
                 enemy.jump = None;
                 enemy.windup_remaining = 0.0;
@@ -346,14 +349,31 @@ pub(in crate::game) fn use_the_techniques(
                 * session.bonus_multiplier(&data, "double_grab", "grab_cooldown_multiplier");
             sounds.push(SoundCue::MeleeSwing);
         } else {
-            // No one in reach: the grab is thrown at the air all the same.
+            // No one in reach: the hook is thrown at the air all the same, as
+            // far as it reaches or up to the platform in the way, and reeled
+            // in empty.
+            let reach = techniques.grab.range_h * H_WORLD_UNITS;
+            let direction = Vec2::new(player.facing, 0.0);
+            let (mut free, mut blocked) = (0.0, reach);
+            if !platforms.blocks_sight(middle, middle + direction * reach) {
+                free = reach;
+            }
+            while blocked - free > 2.0 {
+                let mid = (free + blocked) / 2.0;
+                if platforms.blocks_sight(middle, middle + direction * mid) {
+                    blocked = mid;
+                } else {
+                    free = mid;
+                }
+            }
+            GrabHook::throw(&mut commands, HookAim::Air(middle + direction * free));
             player.strike = None;
             player.start_action(
                 PlayerAction::Strike {
-                    strike: crate::data::MeleeStrike::Grab,
+                    strike: crate::data::MeleeStrike::GrabWhiff,
                     speed: 1.0,
                 },
-                clips.grab.duration_s(),
+                clips.grab_whiff.duration_s(),
             );
             player.grab_cooldown_s = techniques.grab.whiff_cooldown_s;
             sounds.push(SoundCue::MeleeMiss);

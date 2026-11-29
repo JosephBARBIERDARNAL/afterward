@@ -5,7 +5,7 @@ use std::{path::Path, time::Duration};
 use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateStrategy};
 
 #[test]
-fn crouching_slows_and_death_plays_out_before_the_run_ends() {
+fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     // The floor below is spawned by hand under this spawn point, so the test
@@ -14,7 +14,6 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
         .get_mut(&1)
         .expect("room 1 should be authored")
         .player_spawn = crate::data::SpawnPosition { x_h: 2.5, y_h: 1.0 };
-    let crouch_speed_h_s = data.gameplay.player.crouch_speed_h_s;
     let death = &data.gameplay.moments.death;
     let (vanish_at_s, death_s) = (death.vanish_at_s, death.ends_at_s());
     let sheets = data
@@ -137,17 +136,9 @@ fn crouching_slows_and_death_plays_out_before_the_run_ends() {
         app.update();
     };
 
-    // Holding Down crouches; moving while crouched is the slower crouch walk.
+    // There is no crouch: Down held on the floor leaves the player standing.
     hold(&mut app, &[KeyCode::KeyS], 2);
-    assert_eq!(sheet(&app), "player_crouch");
-    hold(&mut app, &[KeyCode::KeyS, KeyCode::KeyD], 10);
-    let body = app
-        .world()
-        .get::<PlayerBody>(player)
-        .expect("the player should remain spawned");
-    assert!(body.crouching);
-    assert!((body.velocity.x - crouch_speed_h_s * H_WORLD_UNITS).abs() < 0.5);
-    assert_eq!(sheet(&app), "player_crouch_walk");
+    assert_eq!(sheet(&app), "player_idle");
 
     // A lethal hit plays the death animation, then the body fades where it
     // lies, and the run ends once the screen has gone black.

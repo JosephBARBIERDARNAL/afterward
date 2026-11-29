@@ -55,8 +55,6 @@ player:
   # dashing) is remembered and thrown the moment it can.
   jump_buffer_s: 0.1
   damage_invulnerability_s: 0.55
-  # Holding Down on the ground crouches; the crouch walk is slower.
-  crouch_speed_h_s: 3
   # The player's only weapon: their fists. Each press of Attack lands the
   # next hit of `steps`, a combo of three; once a hit ends there is
   # `combo_window_s` to ask for the next, and letting that lapse drops the
@@ -161,8 +159,13 @@ player:
     # Grab: the nearest enemy in sight within `range_h` (not a boss, nor one
     # with armor up) is hauled in front of the player over `haul_s`, takes
     # `damage` and stands stunned for `stun_s`.
+    # Grab: a hook thrown on a chain `throw_s` after the key (frame 2 of the
+    # `grab` clip) flies `fly_s` to the nearest enemy in sight within
+    # `range_h`, bites, and hauls it in over `haul_s`.
     grab:
       range_h: 7
+      throw_s: 0.08
+      fly_s: 0.12
       haul_s: 0.16
       damage: 6
       stun_s: 0.7
