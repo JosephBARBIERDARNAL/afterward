@@ -2,8 +2,7 @@
 """Writes the asset browser's pages of what the game does not use.
 
 Every art pack kept in `src/assets/packs/` (most of them git-ignored, so only
-on the machine they were downloaded to), the PVFX Foundry spritesheets lying
-in `src/assets/`, and every loose file of `src/assets/` the game never draws
+on the machine they were downloaded to) and every loose file of `src/assets/` the game never draws
 or plays get a page each under `src/assets/unused/` (git-ignored as well: it
 shows what this machine holds). They are there to browse for what could be
 cut in next.
@@ -36,7 +35,6 @@ ROOT = Path(__file__).resolve().parent.parent
 A = ROOT / "src/assets"
 OUT = A / "unused"
 PACKS = A / "packs"
-THIRTEEN = A / "pvfx-foundry-thirteen-spritesheets"
 MEDIA = {".png", ".wav", ".ogg", ".mp3", ".ttf", ".otf"}
 # The pace a sheet nothing describes is played at.
 GUESSED_MS = 100
@@ -257,7 +255,7 @@ def loose_page():
     named = "\n".join(
         f.read_text()
         for f in [*(ROOT / "src/game").rglob("*.rs"), *A.rglob("*.yaml")]
-        if PACKS not in f.parents and THIRTEEN not in f.parents
+        if PACKS not in f.parents
     )
 
     def used(f):
@@ -270,7 +268,7 @@ def loose_page():
     files = sorted(
         f for f in A.rglob("*")
         if f.suffix.lower() in MEDIA
-        and not any(p in f.parents for p in (PACKS, THIRTEEN, OUT))
+        and not any(p in f.parents for p in (PACKS, OUT))
         and not used(f)
     )
     by_folder = defaultdict(list)
@@ -285,13 +283,10 @@ def loose_page():
 shutil.rmtree(OUT, ignore_errors=True)
 OUT.mkdir()
 pages = []
-if THIRTEEN.exists():
-    pages.append(("pvfx-foundry-thirteen", "PVFX Foundry 1.2 (thirteen spritesheets)",
-                  *pvfx_page(THIRTEEN, "PVFX Foundry 1.2")))
 pages.append(("loose", "Loose files", *loose_page()))
 for root in sorted(p for p in PACKS.iterdir() if p.is_dir()) if PACKS.exists() else []:
     if root.name == "pvfx_foundry":
-        page = pvfx_page(root, "PVFX Foundry 1.0")
+        page = pvfx_page(root, "PVFX Foundry 1.2")
     elif root.name == "aw_vfx":
         page = aw_page(root)
     else:

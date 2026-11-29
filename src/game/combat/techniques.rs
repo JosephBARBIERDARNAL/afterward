@@ -546,10 +546,12 @@ pub(in crate::game) fn power_the_dash(
         while player.trail_run >= spacing {
             player.trail_run -= spacing;
             if player.grounded && session.has_bonus("blazing_dash") {
+                let direction = if player.velocity.x < 0.0 { -1.0 } else { 1.0 };
                 Ground::fire(
                     &mut commands,
                     &data,
-                    feet,
+                    &sheets,
+                    (feet, direction),
                     effect(&session, "blazing_dash", "burn_dps"),
                     effect(&session, "blazing_dash", "trail_s"),
                 );

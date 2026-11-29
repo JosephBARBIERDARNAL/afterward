@@ -47,7 +47,7 @@ impl PowerKind {
     /// The burst it goes off in, from `effects/vfx/`.
     pub(super) fn burst(self) -> &'static str {
         match self {
-            Self::Fire => "vfx_fire_burst",
+            Self::Fire => "vfx_lava_burst",
             Self::Shock => "vfx_electric_burst",
             Self::Poison => "vfx_toxic_burst",
             Self::Frost => "vfx_ice_shatter",

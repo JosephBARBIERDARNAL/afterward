@@ -4,7 +4,8 @@
 //! reading `Time` slows together; the camera closes in, the window's borders
 //! blur (`interface::update_menu_modal`), the music drags and echoes and
 //! everything heard is hushed (`audio/mixing.rs`), under a whoosh as it
-//! starts and the same whoosh backwards as it ends. Tuned from
+//! starts and the same whoosh backwards as it ends, and a dial snaps open
+//! round the player and shatters as it does (`vfx_time_stop`). Tuned from
 //! `moments.slow_time` of `config/gameplay.yaml`.
 
 use super::*;
@@ -52,8 +53,8 @@ pub(super) fn slow_down_time(
     data: Res<GameData>,
     mut slow: ResMut<SlowTime>,
     mut asked: MessageReader<SlowDown>,
-    mut focus: ResMut<CameraFocus>,
-    mut sounds: ResMut<SoundQueue>,
+    (mut focus, mut sounds): (ResMut<CameraFocus>, ResMut<SoundQueue>),
+    (mut commands, sheets): (Commands, Res<SpriteSheets>),
     players: Query<&Transform, With<PlayerBody>>,
 ) {
     let config = &data.gameplay.moments.slow_time;
@@ -82,6 +83,24 @@ pub(super) fn slow_down_time(
                 returning: false,
             };
             sounds.push(SoundCue::SlowTimeIn);
+            // A dial snaps open round the player, stops, and shatters as
+            // time runs on. It is played on the game's clock, which the
+            // slowing slows: over the slowing as that clock counts it, the
+            // eased ends at half the way between the pace and full speed.
+            if let Ok(player) = players.single() {
+                let eased_s = (config.ease_in_s + config.ease_out_s).min(seconds);
+                let over_s =
+                    (seconds - eased_s) * config.pace + eased_s * (1.0 + config.pace) / 2.0;
+                combat::play_effect_over(
+                    &mut commands,
+                    &sheets,
+                    "vfx_time_stop",
+                    player.translation.truncate().extend(6.5),
+                    config.dial_h,
+                    over_s,
+                    false,
+                );
+            }
         }
     }
     if slow.elapsed_s < slow.length_s
@@ -151,6 +170,7 @@ mod tests {
             music_speed: 0.8,
             echo: 0.7,
             cooldown_s: 1.0,
+            dial_h: 2.6,
         };
         let at = |elapsed_s: f32| SlowTime {
             elapsed_s,

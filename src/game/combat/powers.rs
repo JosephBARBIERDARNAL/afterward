@@ -68,25 +68,26 @@ pub(crate) struct Ground {
 }
 
 impl Ground {
-    /// Fire on the floor, the patch's middle at `at`.
+    /// Fire on the floor, the patch's middle at `at`: a jet of fire blowing
+    /// the way `direction` (1 or -1) points from its back edge, looping.
     pub(crate) fn fire(
         commands: &mut Commands,
         data: &GameData,
-        at: Vec2,
+        sheets: &SpriteSheets,
+        (at, direction): (Vec2, f32),
         burn_dps: f32,
         left_s: f32,
     ) {
-        let size = data.gameplay.statuses.fire_trail.size_h;
-        let size = Vec2::new(size.width, size.height) * H_WORLD_UNITS;
+        let trail = &data.gameplay.statuses.fire_trail;
+        let size = Vec2::new(trail.size_h.width, trail.size_h.height) * H_WORLD_UNITS;
         let area = Rect::from_center_size(at + Vec2::new(0.0, size.y / 2.0), size);
-        commands.spawn((
+        let mut light = lighting::Light::from(&data.gameplay.lighting.lights.hazard);
+        light.reach_h = Vec2::new(trail.size_h.width * 0.6, 0.0);
+        light.offset_h = Vec2::new(-light.reach_h.x / 2.0, trail.size_h.height * 0.3);
+        let mut ground = commands.spawn((
             Transform::from_translation(area.center().extend(3.6)),
             Visibility::default(),
-            Flame {
-                size,
-                heat: 1.0,
-                burning: true,
-            },
+            light,
             Self {
                 area,
                 left_s,
@@ -94,6 +95,40 @@ impl Ground {
                 next_stack_s: 0.0,
             },
             RoomEntity,
+        ));
+        let Some(sheet) = sheets.0.get("vfx_flamethrower") else {
+            return;
+        };
+        // The jet's nozzle is 6 px in from the end of its 128 by 48 frame,
+        // and it licks the floor 42 px down.
+        let jet =
+            Vec2::new(sheet.frame_size.x / sheet.frame_size.y, 1.0) * trail.jet_h * H_WORLD_UNITS;
+        let offset = Vec2::new(
+            direction * (jet.x * (0.5 - 6.0 / 128.0) - size.x / 2.0),
+            jet.y * (42.0 / 48.0 - 0.5) - size.y / 2.0,
+        );
+        // Each patch starts on its own frame, so the trail does not pulse
+        // as one.
+        let frame = (at.x / size.x).rem_euclid(sheet.frames as f32) as usize;
+        let mut sprite = Sprite::from_atlas_image(
+            sheet.image.clone(),
+            TextureAtlas {
+                layout: sheet.layout.clone(),
+                index: frame,
+            },
+        );
+        sprite.custom_size = Some(jet);
+        sprite.flip_x = direction < 0.0;
+        ground.with_child((
+            sprite,
+            Transform::from_translation(offset.extend(0.0)),
+            AnimatedSprite {
+                sheet: "vfx_flamethrower".to_owned(),
+                frame,
+                frames: sheet.frames,
+                timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
+                looping: true,
+            },
         ));
     }
 
@@ -328,13 +363,33 @@ pub(in crate::game) fn release_the_powers(
                 kind,
                 spare,
             } => {
-                // Small, whatever it reaches: it can go off often.
+                // Fire bursts out of the floor under the body (half an H
+                // below its middle): a burning enemy killed blows apart
+                // (Combustion, the one fire blast that deals damage), and
+                // any other flames burst out round it. The others are small,
+                // whatever they reach: they can go off often.
+                let burn = &data.gameplay.statuses.burn;
+                let (sheet, size_h, middle) = match kind {
+                    PowerKind::Fire => {
+                        let (sheet, size_h) = if damage > 0.0 {
+                            ("vfx_mech_explosion", burn.explosion_h)
+                        } else {
+                            (kind.burst(), burn.burst_h)
+                        };
+                        (
+                            sheet,
+                            size_h,
+                            at + Vec2::Y * (size_h - 1.0) / 2.0 * H_WORLD_UNITS,
+                        )
+                    }
+                    _ => (kind.burst(), radius_h.min(1.2), at),
+                };
                 play_effect(
                     &mut commands,
                     &sheets,
-                    kind.burst(),
-                    at.extend(7.0),
-                    radius_h.min(1.2),
+                    sheet,
+                    middle.extend(7.0),
+                    size_h,
                     false,
                 );
                 if matches!(kind, PowerKind::Shock) {

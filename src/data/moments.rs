@@ -39,6 +39,9 @@ pub struct SlowTimeConfig {
     pub echo: f32,
     /// How long after one is over before another can start.
     pub cooldown_s: f32,
+    /// How tall the dial snapping open and shattering round the player as
+    /// it starts (`vfx_time_stop`) is drawn.
+    pub dial_h: f32,
 }
 
 /// Taking the bonus item: the camera closes on it while it charges up and
@@ -64,6 +67,11 @@ pub struct BonusOpeningConfig {
     pub mote_color: HexColor,
     /// How hard the camera is thrown as it shatters.
     pub shake_h: f32,
+    /// The gold light the player takes the bonus in (`vfx_level_up`), drawn
+    /// this tall on their feet, and moved this far the way they face, to
+    /// stand round the hero as drawn rather than the middle of its frame.
+    pub level_up_h: f32,
+    pub level_up_offset_h: f32,
 }
 
 /// The player's death, staged before the run ends.

@@ -288,8 +288,9 @@ pub(in crate::game) fn dress_the_statuses(
             }
         }
         let body = enemy.hurtbox(transform);
-        let mut wear = |sheet: &'static str, size_h: f32, at: Vec2| {
-            let place = at.extend(transform.translation.z + 0.2);
+        // `dz` stands it in front of the body (above 0) or behind it.
+        let mut wear = |sheet: &'static str, size_h: f32, at: Vec2, dz: f32| {
+            let place = at.extend(transform.translation.z + dz);
             if let Some(worn_entity) = standing.remove(&(entity, sheet)) {
                 if let Ok((_, _, mut worn_transform)) = worn.get_mut(worn_entity) {
                     worn_transform.translation = place;
@@ -314,13 +315,21 @@ pub(in crate::game) fn dress_the_statuses(
             continue;
         }
         if statuses.burning() {
-            wear("vfx_burning", 0.7, body.center());
+            // A column of flame spinning round it, standing on its feet.
+            let size_h = data.gameplay.statuses.burn.worn_h;
+            let feet = Vec2::new(body.center().x, body.min.y);
+            wear(
+                "vfx_fire_tornado",
+                size_h,
+                feet + Vec2::Y * size_h * H_WORLD_UNITS / 2.0,
+                -0.1,
+            );
         }
         if statuses.poison > 0 {
-            wear("vfx_poisoned", 0.7, body.center());
+            wear("vfx_poisoned", 0.7, body.center(), 0.2);
         }
         if statuses.frozen() {
-            wear("vfx_frozen", 0.8, body.center());
+            wear("vfx_frozen", 0.8, body.center(), 0.2);
         }
     }
     for entity in standing.into_values() {

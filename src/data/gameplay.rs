@@ -416,6 +416,12 @@ pub struct StatusesConfig {
 #[derive(Debug, Deserialize)]
 pub struct BurnConfig {
     pub duration_s: f32,
+    /// How tall the column of flame a burning body wears is drawn.
+    pub worn_h: f32,
+    /// How tall a burning enemy blowing apart (Combustion) is drawn.
+    pub explosion_h: f32,
+    /// How tall the flames bursting out of the floor (Scorched Skin) are.
+    pub burst_h: f32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -445,6 +451,8 @@ pub struct ShockConfig {
 pub struct FireTrailConfig {
     pub spacing_h: f32,
     pub size_h: SizeH,
+    /// How tall the jet of fire drawn over each patch is.
+    pub jet_h: f32,
 }
 
 #[derive(Debug, Deserialize)]

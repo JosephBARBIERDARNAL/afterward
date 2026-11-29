@@ -53,8 +53,8 @@ CLIPS = {
     # shadow pool spreading, its tendrils rising, clenching and sinking back.
     "shadow_tendrils": (PVFX, pvfx("shadow/shadow-tendrils"), 64, 56, 8, range(20)),
     # The four powers (`combat/statuses.rs`). What a body wears while it
-    # carries a status, looping: flames, bubbles, the frost glittering on it.
-    "burning": (AW, aw("08_Status/Fire_BurnStatus"), 20, 32, 8, range(8)),
+    # carries a status, looping: bubbles, the frost glittering on it (a burning
+    # one wears the fire tornado below).
     "poisoned": (AW, aw("08_Status/Poison_Bubbles"), 32, 48, 18, range(18)),
     "frozen": (AW, aw("08_Status/Ice_FrozenSparkle"), 24, 32, 8, range(8)),
     # The ice closing on a body the moment it freezes.
@@ -64,8 +64,20 @@ CLIPS = {
     "lightning_arc": (AW, aw("04_Spells/Lightning_Arc"), 90, 36, 18, range(18)),
     "lightning_strike": (AW, aw("04_Spells/Lightning_Strike"), 40, 96, 15, range(15)),
     "electric_burst": (AW, aw("01_Explosions/Explosion_Electric"), 64, 64, 18, range(18)),
-    # Fire going off: a burning body bursting, a pillar of flame.
-    "fire_burst": (AW, aw("02_Impacts/Fire_Impact"), 56, 56, 9, range(9)),
+    # Fire (`combat/statuses.rs`, `combat/powers.rs`): what a burning body
+    # wears, a spinning column of flame; a burning enemy killed blowing
+    # apart (Combustion); flames bursting out of the floor round a body
+    # (Scorched Skin); and the jets of fire a dash lays along the floor
+    # (Blazing Dash), blowing right.
+    "fire_tornado": (PVFX, pvfx("fire/fire-tornado"), 48, 80, 8, range(16)),
+    "mech_explosion": (PVFX, pvfx("scifi/mech-explosion"), 120, 128, 8, range(19)),
+    "lava_burst": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(23)),
+    "flamethrower": (PVFX, pvfx("fire/flamethrower"), 128, 48, 8, range(16)),
+    # The player taking in a bonus: a gold ring sweeping feet to crown.
+    "level_up": (PVFX, pvfx("ui/level-up"), 64, 96, 8, range(20)),
+    # Time slowing down (`slow_time.rs`): a dial snapping open, stopping
+    # and shattering.
+    "time_stop": (PVFX, pvfx("arcane/time-stop"), 144, 144, 8, range(28)),
     # Poison: a cloud bursting, and the splash of it passing on.
     "toxic_burst": (AW, aw("01_Explosions/Explosion_Toxic"), 72, 52, 23, range(23)),
     "poison_splash": (AW, aw("04_Spells/Poison_Splash"), 62, 42, 18, range(18)),
@@ -124,6 +136,11 @@ ROWS = {
     "dust_land": (2, 12),
     "dust_jump": (2, 16),
     "dust_dash": (3, 14),
+    # Those that stand on the floor end on the row of their pivot.
+    "fire_tornado": (0, 75),
+    "mech_explosion": (0, 120),
+    "lava_burst": (0, 63),
+    "level_up": (0, 89),
 }
 
 
