@@ -5,7 +5,8 @@
 //! blur (`interface::update_menu_modal`), the music drags and echoes and
 //! everything heard is hushed (`audio/mixing.rs`), under a whoosh as it
 //! starts and the same whoosh backwards as it ends, and a dial snaps open
-//! round the player and shatters as it does (`vfx_time_stop`). Tuned from
+//! over the player's head, following them, and shatters as it does
+//! (`vfx_time_stop`). Tuned from
 //! `moments.slow_time` of `config/gameplay.yaml`.
 
 use super::*;
@@ -45,19 +46,31 @@ impl SlowTime {
     }
 }
 
+/// The dial over the player's head, kept there while it plays.
+#[derive(Component)]
+pub(crate) struct TimeDial;
+
 /// Starts a slowing asked for (unless one is still cooling down), runs it on
 /// the real clock, marks its start and its end with a whoosh, and holds the
 /// camera closer while it lasts.
 pub(super) fn slow_down_time(
-    time: Res<Time<Real>>,
-    data: Res<GameData>,
+    (time, data): (Res<Time<Real>>, Res<GameData>),
     mut slow: ResMut<SlowTime>,
     mut asked: MessageReader<SlowDown>,
     (mut focus, mut sounds): (ResMut<CameraFocus>, ResMut<SoundQueue>),
     (mut commands, sheets): (Commands, Res<SpriteSheets>),
     players: Query<&Transform, With<PlayerBody>>,
+    mut dials: Query<&mut Transform, (With<TimeDial>, Without<PlayerBody>)>,
 ) {
     let config = &data.gameplay.moments.slow_time;
+    let over_the_head = |player: &Transform| {
+        (player.translation.truncate() + Vec2::Y * config.dial_above_h * H_WORLD_UNITS).extend(6.5)
+    };
+    if let Ok(player) = players.single() {
+        for mut dial in &mut dials {
+            dial.translation = over_the_head(player);
+        }
+    }
     let running = slow.elapsed_s < slow.length_s;
     if running {
         slow.elapsed_s += time.delta_secs();
@@ -83,7 +96,7 @@ pub(super) fn slow_down_time(
                 returning: false,
             };
             sounds.push(SoundCue::SlowTimeIn);
-            // A dial snaps open round the player, stops, and shatters as
+            // A dial snaps open over the player's head, stops, and shatters as
             // time runs on. It is played on the game's clock, which the
             // slowing slows: over the slowing as that clock counts it, the
             // eased ends at half the way between the pace and full speed.
@@ -91,15 +104,17 @@ pub(super) fn slow_down_time(
                 let eased_s = (config.ease_in_s + config.ease_out_s).min(seconds);
                 let over_s =
                     (seconds - eased_s) * config.pace + eased_s * (1.0 + config.pace) / 2.0;
-                combat::play_effect_over(
+                if let Some(dial) = combat::play_effect_over(
                     &mut commands,
                     &sheets,
                     "vfx_time_stop",
-                    player.translation.truncate().extend(6.5),
+                    over_the_head(player),
                     config.dial_h,
                     over_s,
                     false,
-                );
+                ) {
+                    commands.entity(dial).insert(TimeDial);
+                }
             }
         }
     }
@@ -170,7 +185,8 @@ mod tests {
             music_speed: 0.8,
             echo: 0.7,
             cooldown_s: 1.0,
-            dial_h: 2.6,
+            dial_h: 1.82,
+            dial_above_h: 1.2,
         };
         let at = |elapsed_s: f32| SlowTime {
             elapsed_s,

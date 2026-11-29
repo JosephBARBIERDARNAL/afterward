@@ -556,23 +556,6 @@ bonuses:
       rare: { dash_cooldown_multiplier: 0.85 }
       epic: { dash_cooldown_multiplier: 0.82 }
       legendary: { dash_cooldown_multiplier: 0.75 }
-  - id: double_jump
-    name: Double Jump
-    path: body
-    description: Jump once more in mid-air, at {extra_jump_impulse_factor:%} of a normal jump.
-    effects: { extra_midair_jumps: 1 }
-    rarities:
-      rare: { extra_jump_impulse_factor: 0.8 }
-      epic: { extra_jump_impulse_factor: 0.9 }
-      legendary: { extra_jump_impulse_factor: 1 }
-  - id: wall_runner
-    name: Wall Runner
-    path: body
-    description: Run up a wall you jump against, before you next stand.
-    rarities:
-      rare: { wall_run_h: 2.5 }
-      epic: { wall_run_h: 3.5 }
-      legendary: { wall_run_h: 5 }
 
   # Critical hits: any of the player's own hits may land as one (`player.
   # melee.critical` of `config/gameplay.yaml`).
@@ -661,6 +644,18 @@ bonuses:
     name: Dash Strike
     path: technique
     description: Every enemy you dash through is hit.
+    rarities: { epic: {} }
+  - id: double_jump
+    name: Double Jump
+    path: technique
+    description: Jump once more in mid-air.
+    effects: { extra_midair_jumps: 1, extra_jump_impulse_factor: 1 }
+    rarities: { epic: {} }
+  - id: wall_runner
+    name: Wall Runner
+    path: technique
+    description: Run up a wall you jump against, before you next stand.
+    effects: { wall_run_h: 5 }
     rarities: { epic: {} }
   - id: seismic_slam
     name: Seismic Slam

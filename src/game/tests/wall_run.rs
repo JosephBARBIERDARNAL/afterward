@@ -4,7 +4,7 @@ use std::{path::Path, time::Duration};
 use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateStrategy};
 
 /// Wall Runner runs a player pressed into a wall in mid-air up it, as high as
-/// the bonus allows, in a clip of its own; then they cling and slide as
+/// the technique allows, in a clip of its own; then they cling and slide as
 /// anyone would.
 #[test]
 fn wall_runner_runs_up_a_wall_as_high_as_it_allows() {
@@ -118,10 +118,10 @@ exit: { x_h: 22, y_h: 1 }
     };
     let (unaided_h, ran_unaided) = climb(Vec::new());
     assert!(!ran_unaided, "without the bonus a wall is only slid down");
-    let (run_h, ran) = climb(vec![BonusPick::new("wall_runner", BonusRarity::Legendary)]);
+    let (run_h, ran) = climb(vec![BonusPick::new("wall_runner", BonusRarity::Epic)]);
     assert!(ran, "running up the wall plays its own clip");
     assert!(
         (run_h - unaided_h - 5.0).abs() < 0.6,
-        "a legendary Wall Runner adds its 5 H to the jump: {unaided_h} H alone, {run_h} H with it"
+        "Wall Runner adds its 5 H to the jump: {unaided_h} H alone, {run_h} H with it"
     );
 }

@@ -39,9 +39,11 @@ pub struct SlowTimeConfig {
     pub echo: f32,
     /// How long after one is over before another can start.
     pub cooldown_s: f32,
-    /// How tall the dial snapping open and shattering round the player as
-    /// it starts (`vfx_time_stop`) is drawn.
+    /// How tall the dial snapping open and shattering over the player's
+    /// head as it starts (`vfx_time_stop`) is drawn, and how high its middle
+    /// stands over the player's.
     pub dial_h: f32,
+    pub dial_above_h: f32,
 }
 
 /// Taking the bonus item: the camera closes on it while it charges up and

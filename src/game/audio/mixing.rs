@@ -379,7 +379,8 @@ mod tests {
             music_speed: 0.82,
             echo: 0.75,
             cooldown_s: 2.5,
-            dial_h: 2.6,
+            dial_h: 1.82,
+            dial_above_h: 1.2,
         }
     }
 
