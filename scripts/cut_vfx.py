@@ -45,7 +45,6 @@ def pvfx(effect):
 # frames kept as a range of indexes).
 CLIPS = {
     # The bonus item gathering itself as it is taken: a rune ring.
-    "arcane_charge": (AW, aw("05_Charges/Arcane_Charge"), 48, 48, 18, range(18)),
     # The bonus item giving way as it is taken: a flare.
     "charge_flare": (AW, aw("02_Impacts/Hit_Critical"), 56, 56, 7, range(7)),
     # A mid-air dash, Double Jump, Parry Wave: the air pushed off.

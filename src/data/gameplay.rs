@@ -711,6 +711,12 @@ pub struct BonusPickupConfig {
     pub frame_size_px: ImageSizeConfig,
     pub frames: usize,
     pub fps: f32,
+    /// Its taking (path under `src/assets/`, frames the size of the idle
+    /// loop's), spread over `moments.bonus_opening`: the frames before
+    /// `shatter_frame` over its `duration_s`, the rest over its `settle_s`.
+    pub open_sheet: String,
+    pub open_frames: usize,
+    pub shatter_frame: usize,
     pub height_h: f32,
     /// How close the player must stand for Interact to take the item.
     pub reach_h: f32,

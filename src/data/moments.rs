@@ -41,21 +41,19 @@ pub struct SlowTimeConfig {
     pub cooldown_s: f32,
 }
 
-/// Taking the bonus item: the camera closes on it while it draws the air in,
-/// swells and gives way, and the bonus screen opens on the burst it leaves.
+/// Taking the bonus item: the camera closes on it while it charges up and
+/// draws the air in, it shatters, and the bonus screen opens once the pieces
+/// have flown.
 #[derive(Debug, Deserialize)]
 pub struct BonusOpeningConfig {
-    /// From Interact to the bonus screen: the peak of `bonus_taken`.
+    /// From Interact to the shatter: the peak of `bonus_taken`.
     pub duration_s: f32,
+    /// From the shatter to the bonus screen, the pieces flying.
+    pub settle_s: f32,
     /// How much nearer the camera stands at the end, and how far its middle
     /// is drawn from the player to the item (0 to 1).
     pub zoom: f32,
     pub pull: f32,
-    /// How far the item lifts, and how much it swells before it gives way.
-    pub rise_h: f32,
-    pub swell: f32,
-    /// The last stretch, in which it collapses into itself.
-    pub collapse_s: f32,
     /// How far it shudders, at the most.
     pub shudder_h: f32,
     /// How bright its aura burns at the end, as a share of its usual.
@@ -64,12 +62,7 @@ pub struct BonusOpeningConfig {
     pub motes_per_s: f32,
     pub mote_reach_h: f32,
     pub mote_color: HexColor,
-    /// The gathering played over it, and the burst it leaves.
-    pub charge_size_h: f32,
-    pub burst_size_h: f32,
-    /// The white the screen flashes as it gives way, fading over `flash_s`.
-    pub flash_alpha: f32,
-    pub flash_s: f32,
+    /// How hard the camera is thrown as it shatters.
     pub shake_h: f32,
 }
 

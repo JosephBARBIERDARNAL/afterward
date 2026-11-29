@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    data::{BonusPickupConfig, HealthPickupConfig},
+    data::{GameplayConfig, HealthPickupConfig},
     game::{bonus_pickup::BonusPickup, combat::HealthPickup},
 };
 
@@ -67,8 +67,8 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain([
             exit_door_sheet(&data.gameplay.room_flow.exit_door),
             health_pickup_sheet(&data.gameplay.health_pickup),
-            bonus_pickup_sheet(&data.gameplay.room_flow.bonus_pickup),
         ])
+        .chain(bonus_pickup_sheets(&data.gameplay))
         // Every prop, still or animated, so a room draws them all one way.
         .chain(data.props.props.iter().map(|(id, prop)| {
             let animation = prop.animation;
@@ -113,18 +113,30 @@ fn health_pickup_sheet(pickup: &HealthPickupConfig) -> SpriteSheetSpec {
     }
 }
 
-/// The capsule a cleared room's bonus is taken from: one idle loop, the same
-/// every time.
-fn bonus_pickup_sheet(pickup: &BonusPickupConfig) -> SpriteSheetSpec {
-    SpriteSheetSpec {
-        key: BonusPickup::SHEET.into(),
-        path: pickup.sheet.clone(),
+/// The capsule a cleared room's bonus is taken from, the same every time: its
+/// idle loop, and its taking, whose `fps` is only its average pace (the
+/// opening sets its frames itself).
+fn bonus_pickup_sheets(gameplay: &GameplayConfig) -> [SpriteSheetSpec; 2] {
+    let pickup = &gameplay.room_flow.bonus_pickup;
+    let opening = &gameplay.moments.bonus_opening;
+    let spec = |key: &str, path: &str, frames, fps| SpriteSheetSpec {
+        key: key.into(),
+        path: path.to_owned(),
         frame_width: pickup.frame_size_px.width,
         frame_height: pickup.frame_size_px.height,
-        frames: pickup.frames,
-        fps: pickup.fps,
+        frames,
+        fps,
         first_cell: UVec2::ZERO,
-    }
+    };
+    [
+        spec(BonusPickup::SHEET, &pickup.sheet, pickup.frames, pickup.fps),
+        spec(
+            BonusPickup::OPEN_SHEET,
+            &pickup.open_sheet,
+            pickup.open_frames,
+            pickup.open_frames as f32 / (opening.duration_s + opening.settle_s),
+        ),
+    ]
 }
 
 pub(super) fn animate_sprites(
@@ -269,8 +281,8 @@ mod tests {
             .chain([
                 exit_door_sheet(&data.gameplay.room_flow.exit_door),
                 health_pickup_sheet(&data.gameplay.health_pickup),
-                bonus_pickup_sheet(&data.gameplay.room_flow.bonus_pickup),
-            ]);
+            ])
+            .chain(bonus_pickup_sheets(&data.gameplay));
 
         for spec in specs {
             let path = asset_root.join(&spec.path);

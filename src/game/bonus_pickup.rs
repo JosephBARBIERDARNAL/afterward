@@ -9,8 +9,10 @@ use super::*;
 pub(super) struct BonusPickup;
 
 impl BonusPickup {
-    /// Its sheet's key in `SpriteSheets`.
+    /// Its idle loop's key in `SpriteSheets`.
     pub(super) const SHEET: &'static str = "bonus_pickup";
+    /// Its taking's key in `SpriteSheets`.
+    pub(super) const OPEN_SHEET: &'static str = "bonus_pickup_open";
 }
 
 /// Lays the item out once the room is cleared, as long as no bonus has been
@@ -108,12 +110,14 @@ pub(super) struct BonusPickupResources<'w> {
 }
 
 /// The item being taken, and how far that has gone: how long since Interact,
-/// the motes it still owes the air, and where it hovered.
+/// the motes it still owes the air, where it stood, and whether its glass
+/// has burst yet.
 #[derive(Component)]
 pub(super) struct Opening {
     elapsed_s: f32,
     motes_owed: f32,
     spot: Vec3,
+    shattered: bool,
 }
 
 impl Opening {
@@ -127,51 +131,48 @@ impl Opening {
 type WaitingItem = (With<BonusPickup>, Without<Opening>);
 
 /// Starts taking the item when Interact is pressed within reach of it: it
-/// draws the air in, and the bonus screen opens once it gives way
-/// (`open_the_bonus`).
+/// plays its taking instead of its idle loop, and the bonus screen opens once
+/// it has shattered (`open_the_bonus`).
 pub(super) fn update_bonus_pickup(
     resources: BonusPickupResources,
     mut commands: Commands,
     sheets: Res<SpriteSheets>,
-    pickups: Query<(Entity, &Transform), WaitingItem>,
+    mut pickups: Query<(Entity, &Transform, &mut Sprite), WaitingItem>,
     mut players: Query<&mut PlayerBody>,
 ) {
     let BonusPickupResources {
-        data,
         keys,
         controls,
         mut in_reach,
         mut sounds,
         ..
     } = resources;
-    let opening = &data.gameplay.moments.bonus_opening;
-    for (entity, transform) in &pickups {
+    let Some(open) = sheets.0.get(BonusPickup::OPEN_SHEET) else {
+        return;
+    };
+    for (entity, transform, mut sprite) in &mut pickups {
         if in_reach.0 != Some(entity) || !controls.just_pressed(GameAction::Interact, &keys) {
             continue;
         }
         in_reach.0 = None;
         commands
             .entity(entity)
-            .remove::<Interactable>()
+            .remove::<(Interactable, AnimatedSprite)>()
             .insert(Opening {
                 elapsed_s: 0.0,
                 motes_owed: 0.0,
                 spot: transform.translation,
+                shattered: false,
             });
+        sprite.image = open.image.clone();
+        sprite.texture_atlas = Some(TextureAtlas {
+            layout: open.layout.clone(),
+            index: 0,
+        });
         for mut player in &mut players {
             player.held_still = true;
             player.velocity.x = 0.0;
         }
-        // The gathering closes as the item gives way.
-        combat::play_effect_over(
-            &mut commands,
-            &sheets,
-            "vfx_arcane_charge",
-            transform.translation + Vec3::Z,
-            opening.charge_size_h,
-            opening.duration_s,
-            false,
-        );
         sounds.push(SoundCue::BonusTaken);
         return;
     }
@@ -183,37 +184,48 @@ pub(super) fn update_bonus_pickup(
 pub(super) struct OpeningResources<'w> {
     time: Res<'w, Time>,
     data: Res<'w, GameData>,
-    sheets: Res<'w, SpriteSheets>,
     random: ResMut<'w, RandomState>,
     focus: ResMut<'w, CameraFocus>,
     session: ResMut<'w, RunSession>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
 }
 
-/// Plays the item being taken: the camera closes on it while it lifts,
-/// swells, shudders and burns brighter, drawing motes of air in; then it
-/// gives way into itself in a flash and a burst, and the bonus screen opens
-/// on the three bonuses it holds.
+/// Plays the item being taken: the camera closes on it while it charges up,
+/// shuddering, burning brighter and drawing motes of air in; then its glass
+/// shatters in a flare of light and a jolt, its glow dies while the pieces
+/// fly, and the bonus screen opens on the three bonuses it held. Its clip is
+/// set frame by frame from the time: the frames before the shatter spread
+/// over `duration_s`, the rest over `settle_s`.
 pub(super) fn open_the_bonus(
     mut commands: Commands,
     resources: OpeningResources,
-    mut items: Query<(Entity, &mut Opening, &mut Transform, &mut Glowing), With<BonusPickup>>,
+    mut items: Query<
+        (
+            Entity,
+            &mut Opening,
+            &mut Transform,
+            &mut Glowing,
+            &mut Sprite,
+        ),
+        With<BonusPickup>,
+    >,
     mut players: Query<&mut PlayerBody>,
 ) {
     let OpeningResources {
         time,
         data,
-        sheets,
         mut random,
         mut focus,
         mut session,
         mut next_screen,
     } = resources;
     let config = &data.gameplay.moments.bonus_opening;
-    for (entity, mut opening, mut transform, mut glowing) in &mut items {
+    let item = &data.gameplay.room_flow.bonus_pickup;
+    for (entity, mut opening, mut transform, mut glowing, mut sprite) in &mut items {
         opening.elapsed_s += time.delta_secs();
-        let t = (opening.elapsed_s / config.duration_s).min(1.0);
         let spot = opening.spot;
+        let total_s = config.duration_s + config.settle_s;
+        let t = (opening.elapsed_s / total_s).min(1.0);
         let eased = t * t * (3.0 - 2.0 * t);
         focus.hold(
             spot.truncate() / H_WORLD_UNITS,
@@ -222,22 +234,6 @@ pub(super) fn open_the_bonus(
         );
         if t >= 1.0 {
             commands.entity(entity).despawn();
-            for (key, size_h) in [
-                ("vfx_charge_flare", config.burst_size_h),
-                ("effect_kill_ring", config.burst_size_h * 0.8),
-            ] {
-                combat::play_effect(&mut commands, &sheets, key, spot + Vec3::Z, size_h, false);
-            }
-            commands.spawn(impact::Impact {
-                freeze_s: 0.0,
-                shake_h: config.shake_h,
-            });
-            wash::Wash::spawn(
-                &mut commands,
-                Color::WHITE,
-                (config.flash_alpha, 0.0),
-                config.flash_s,
-            );
             for mut player in &mut players {
                 player.held_still = false;
             }
@@ -252,36 +248,45 @@ pub(super) fn open_the_bonus(
             next_screen.set(GameScreen::Bonus);
             return;
         }
-        // It gathers itself until its last stretch, then gives way into
-        // itself.
-        let collapse_from = 1.0 - config.collapse_s / config.duration_s;
-        let (scale, lift, shudder, brightness) = if t < collapse_from {
-            let k = t / collapse_from;
-            (
-                1.0 + (config.swell - 1.0) * k * k,
-                config.rise_h * (1.0 - (1.0 - k) * (1.0 - k)),
-                config.shudder_h * k * k * (opening.elapsed_s * 95.0).sin(),
-                1.0 + (config.brightness - 1.0) * k,
-            )
+        // How far it has charged (0 to 1 at the shatter), and how far the
+        // pieces have flown since (0 to 1 as the screen opens).
+        let charge = (opening.elapsed_s / config.duration_s).min(1.0);
+        let settle = ((opening.elapsed_s - config.duration_s) / config.settle_s).clamp(0.0, 1.0);
+        let frame = if charge < 1.0 {
+            (charge * item.shatter_frame as f32) as usize
         } else {
-            let c = (t - collapse_from) / (1.0 - collapse_from);
-            (
-                config.swell * (1.0 - c * c),
-                config.rise_h,
-                0.0,
-                config.brightness,
-            )
+            item.shatter_frame + (settle * (item.open_frames - item.shatter_frame) as f32) as usize
         };
-        transform.translation = spot + Vec3::new(shudder, lift, 0.0) * H_WORLD_UNITS;
-        transform.scale = Vec3::splat(scale.max(0.0));
-        glowing.brightness = brightness;
-        // The air it draws in, faster as it goes, each mote arriving before
-        // it gives way.
-        if t >= collapse_from {
+        if let Some(atlas) = sprite.texture_atlas.as_mut() {
+            atlas.index = frame.min(item.open_frames - 1);
+        }
+        if charge >= 1.0 {
+            if !opening.shattered {
+                opening.shattered = true;
+                transform.translation = spot;
+                let color = Color::from(data.gameplay.effects.glow.bonus_color);
+                let middle = spot.truncate() + Vec2::Y * item.height_h * 0.1 * H_WORLD_UNITS;
+                lighting::flare(
+                    &mut commands,
+                    middle,
+                    &data.gameplay.lighting.lights.kill,
+                    Some(color),
+                );
+                commands.spawn(impact::Impact {
+                    freeze_s: 0.0,
+                    shake_h: config.shake_h,
+                });
+            }
+            glowing.brightness = config.brightness * (1.0 - settle) * (1.0 - settle);
             continue;
         }
-        let left_s = config.duration_s * collapse_from - opening.elapsed_s;
-        opening.motes_owed += config.motes_per_s * time.delta_secs() * (0.4 + 1.2 * t);
+        let shudder = config.shudder_h * charge * charge * (opening.elapsed_s * 95.0).sin();
+        transform.translation = spot + Vec3::X * shudder * H_WORLD_UNITS;
+        glowing.brightness = 1.0 + (config.brightness - 1.0) * charge;
+        // The air it draws in, faster as it goes, each mote arriving before
+        // it shatters.
+        let left_s = config.duration_s - opening.elapsed_s;
+        opening.motes_owed += config.motes_per_s * time.delta_secs() * (0.4 + 1.2 * charge);
         let color = Color::from(config.mote_color);
         while opening.motes_owed >= 1.0 {
             opening.motes_owed -= 1.0;
@@ -293,10 +298,9 @@ pub(super) fn open_the_bonus(
             let from =
                 spot.truncate() + Vec2::from_angle(random.roll() * std::f32::consts::TAU) * reach;
             let swirl = (1.2 + 1.6 * random.roll()) * if random.roll() < 0.5 { -1.0 } else { 1.0 };
-            let target = transform.translation.truncate();
             motes::Mote::send(
                 &mut commands,
-                (from, target),
+                (from, spot.truncate()),
                 swirl,
                 true,
                 (0.0, life_s),

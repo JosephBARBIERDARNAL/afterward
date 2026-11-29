@@ -48,7 +48,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     // frames, pace.
     .chain(
         [
-            ("arcane_charge", UVec2::splat(48), 18, 15.0),
             ("charge_flare", UVec2::splat(56), 7, 18.0),
             ("air_burst", UVec2::new(120, 52), 10, 28.0),
             ("shadow_tendrils", UVec2::new(64, 56), 20, 14.0),

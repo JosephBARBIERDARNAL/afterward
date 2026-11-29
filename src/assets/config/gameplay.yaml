@@ -379,12 +379,18 @@ room_flow:
   # capsule every time (drawn in Typst, `art/pickups/bonus_capsule.typ`), lit
   # in `effects.glow.bonus_color`: `sheet` is one row of `frames` frames played
   # in a loop at `fps`, and a frame is drawn `height_h` tall with its foot on
-  # the spot.
+  # the spot. Taking it plays `open_sheet` (`art/pickups/bonus_capsule_open.typ`,
+  # `open_frames` frames of the same size) over `moments.bonus_opening`: the
+  # frames before `shatter_frame`, where the glass bursts, over its
+  # `duration_s`, the rest over its `settle_s`.
   bonus_pickup:
     sheet: pickups/bonus_capsule.png
     frame_size_px: { width: 96, height: 128 }
     frames: 24
     fps: 12
+    open_sheet: pickups/bonus_capsule_open.png
+    open_frames: 16
+    shatter_frame: 11
     height_h: 1
     reach_h: 0.7
   # The bonus item, the unlocked door, buttons and terminals are used with
@@ -770,33 +776,27 @@ lighting:
 
 # The moments the game stages rather than plays.
 moments:
-  # Taking the bonus item (Interact beside it): over `duration_s`, timed to
+  # Taking the bonus item (Interact beside it), which plays the capsule's open
+  # clip (`room_flow.bonus_pickup.open_sheet`). Over `duration_s`, timed to
   # end on the peak of `audio.recorded_effects.bonus_taken`, the camera closes
   # on the item, `zoom` times nearer and drawn `pull` of the way from the
-  # player to it, while the item lifts `rise_h`, swells to `swell`, shudders
-  # up to `shudder_h` and burns `brightness` times brighter, drawing in
-  # `motes_per_s` motes from as far as `mote_reach_h` under a gathering
-  # (`vfx_arcane_charge`, `charge_size_h` tall). Over its last `collapse_s` it
-  # gives way into itself; the screen flashes white (`flash_alpha`, gone over
-  # `flash_s`), a burst (`vfx_charge_flare`, `burst_size_h`) is left where it
-  # stood, the camera is thrown `shake_h`, and the bonus screen opens.
+  # player to it, while it charges up: it shudders up to `shudder_h`, its glow
+  # burns `brightness` times brighter, and it draws in `motes_per_s` motes
+  # from as far as `mote_reach_h`. Then it shatters, lighting the room in the
+  # bonus colour (`lighting.lights.kill`) and throwing the camera `shake_h`;
+  # its glow dies while the pieces fly over `settle_s`, and the bonus screen
+  # opens.
   bonus_opening:
     duration_s: 1.0
+    settle_s: 0.3
     zoom: 1.4
     pull: 0.65
-    rise_h: 0.35
-    swell: 1.3
-    collapse_s: 0.14
-    shudder_h: 0.07
-    brightness: 3.0
-    motes_per_s: 70
-    mote_reach_h: 2.6
-    mote_color: "#C9F6FF"
-    charge_size_h: 2.4
-    burst_size_h: 3.2
-    flash_alpha: 0.75
-    flash_s: 0.4
-    shake_h: 0.12
+    shudder_h: 0.025
+    brightness: 2.2
+    motes_per_s: 35
+    mote_reach_h: 1.2
+    mote_color: "#FFD27A"
+    shake_h: 0.1
   # The player's death. The enemies give up the fight at once and walk off
   # the body at `enemies_leave_pace` of their pace, fading out over
   # `enemies_fade_s` from `enemies_fade_from_s`; the shots and the fires go

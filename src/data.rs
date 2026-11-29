@@ -128,10 +128,11 @@ impl GameData {
         }
         let moments = &self.gameplay.moments;
         let (opening, death) = (&moments.bonus_opening, &moments.death);
+        let bonus_item = &self.gameplay.room_flow.bonus_pickup;
         if [
             opening.duration_s,
             opening.zoom,
-            opening.flash_s,
+            opening.settle_s,
             death.zoom,
             death.zoom_s,
             death.vanish_s,
@@ -143,14 +144,14 @@ impl GameData {
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
             || !(0.0..=1.0).contains(&opening.pull)
-            || !(0.0..opening.duration_s).contains(&opening.collapse_s)
+            || !(1..bonus_item.open_frames).contains(&bonus_item.shatter_frame)
             || !(0.0..1.0).contains(&moments.enemy_entrance.glitch.open_fraction)
             || death.vanish_at_s < 0.0
         {
             return Err(InvalidGameData::from(
                 "moments: the bonus opening and the death scene need positive lengths and zooms, \
-                 a pull from 0 to 1 and a collapse shorter than the opening, and the glitch \
-                 entrance an opening share below 1",
+                 a pull from 0 to 1, the bonus item a shatter frame inside its open clip (not \
+                 its first), and the glitch entrance an opening share below 1",
             ));
         }
         let melee = &player.melee;

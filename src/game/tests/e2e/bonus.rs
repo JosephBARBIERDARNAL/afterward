@@ -2,13 +2,13 @@ use super::*;
 use crate::game::bonus_screen::BonusChoice;
 
 #[test]
-fn taking_the_item_closes_the_camera_on_it_and_the_screen_opens_as_it_gives_way() {
+fn taking_the_item_closes_the_camera_on_it_and_the_screen_opens_once_it_has_shattered() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.defeat_enemies();
     game.take_bonus();
     // The item drew the camera in on its way to the bonus screen, which opens
-    // on the view still near and the item gone, in a flash.
+    // on the view still near and the item gone, shattered.
     let zoom = game.app.world().resource::<CameraFocus>().zoom;
     assert!(zoom > 1.2, "the camera closed on the item: {zoom}");
     let world = game.app.world_mut();
@@ -18,9 +18,8 @@ fn taking_the_item_closes_the_camera_on_it_and_the_screen_opens_as_it_gives_way(
             .iter(world)
             .count(),
         0,
-        "the item gave way"
+        "the item shattered"
     );
-    assert_eq!(world.query::<&Wash>().iter(world).count(), 1, "in a flash");
 
     // The room handed back, the camera lets go and stands at its usual view.
     game.tap(KeyCode::Digit1);
