@@ -994,7 +994,7 @@ audio:
     # `empowered` clip).
     empowered: { asset: audio/sfx/energy-release.wav, gain: 0.35 }
     # The bonus item's glass shattering (`room_flow.bonus_pickup.shatter_frame`).
-    bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.35 }
+    bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.2 }
     # The fallen body fading away (`moments.death.vanish_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
     # Time slowing, and running on again: one whoosh, played backwards for
