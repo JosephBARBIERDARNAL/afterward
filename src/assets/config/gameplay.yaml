@@ -1007,6 +1007,14 @@ audio:
     # One step of the player running on the ground, every
     # `footstep_interval_s`: kept low, since it repeats as long as they run.
     footstep: { asset: audio/sfx/footstep.wav, gain: 0.25 }
+    # Enemies coming into a room, as it opens and with each later wave.
+    enemies_appear: { asset: audio/sfx/dark-apparition.wav, gain: 0.35 }
+    # Electricity going off (a Shock arc, bolt or burst): one of these at
+    # random each time.
+    electricity:
+      - { asset: audio/sfx/electricity-1.wav, gain: 0.3 }
+      - { asset: audio/sfx/electricity-2.wav, gain: 0.3 }
+      - { asset: audio/sfx/electricity-3.wav, gain: 0.3 }
 
 controls:
   move_left: [KeyA, KeyQ, ArrowLeft]

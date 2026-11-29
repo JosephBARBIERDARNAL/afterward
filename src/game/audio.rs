@@ -55,6 +55,8 @@ pub(super) enum SoundCue {
     EnemyAttack(EnemySoundStyle),
     BossIntro,
     EnemiesAppear,
+    /// Electricity going off: a Shock arc, bolt or burst.
+    Electricity,
     EnemyDeath(EnemySoundStyle),
     BossPhase,
     RoomClear,
@@ -142,7 +144,8 @@ impl SoundCue {
 
 #[derive(Resource, Default)]
 pub(super) struct SoundBank {
-    cues: BTreeMap<SoundCue, (Handle<AudioSource>, f32)>,
+    /// The recordings of each cue, one picked at random when it plays.
+    cues: BTreeMap<SoundCue, Vec<(Handle<AudioSource>, f32)>>,
     /// The background tracks a run picks from, with their gains.
     music_tracks: Vec<Layer>,
     /// The music the game opens on, and the city under the whole run.
@@ -204,6 +207,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Dash, &recorded.dash),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
+        (SoundCue::EnemiesAppear, &recorded.enemies_appear),
     ]
     .into_iter()
     .chain(
@@ -212,9 +216,17 @@ pub(super) fn initialize_sound_bank(
             .iter()
             .enumerate()
             .map(|(punch, effect)| (SoundCue::MeleeHit(punch), effect)),
+    )
+    .chain(
+        recorded
+            .electricity
+            .iter()
+            .map(|effect| (SoundCue::Electricity, effect)),
     ) {
         bank.cues
-            .insert(cue, (asset_server.load(effect.asset.clone()), effect.gain));
+            .entry(cue)
+            .or_default()
+            .push((asset_server.load(effect.asset.clone()), effect.gain));
     }
     let audio = &data.gameplay.audio;
     let layer =
@@ -508,11 +520,14 @@ pub(super) fn play_sound_queue(
     bank: Res<SoundBank>,
     settings: Res<PlayerSettings>,
     screen: Res<State<GameScreen>>,
+    // Its own, so picking a recording never shifts the run's random rolls.
+    mut random: Local<RandomState>,
 ) {
     for cue in queue.0.drain(..) {
-        let Some((source, gain)) = bank.cues.get(&cue) else {
+        let Some(recordings) = bank.cues.get(&cue) else {
             continue;
         };
+        let (source, gain) = &recordings[random.index(recordings.len())];
         let class = if cue.is_interface() {
             AudioClass::InterfaceEffect
         } else if cue.is_terminal() {

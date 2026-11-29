@@ -126,6 +126,10 @@ pub struct RecordedEffects {
     pub dash: AudioAsset,
     /// One step of the player running on the ground, on any surface.
     pub footstep: AudioAsset,
+    /// Enemies coming into a room.
+    pub enemies_appear: AudioAsset,
+    /// Electricity going off: one of them at random each time.
+    pub electricity: Vec<AudioAsset>,
 }
 
 /// A sound file and how loud it plays relative to its volume setting.

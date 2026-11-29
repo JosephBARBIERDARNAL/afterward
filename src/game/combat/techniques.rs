@@ -542,5 +542,6 @@ pub(in crate::game) fn power_the_dash(
             0.8,
             false,
         );
+        sounds.push(SoundCue::Electricity);
     }
 }

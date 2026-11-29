@@ -257,6 +257,7 @@ pub(in crate::game) fn release_the_powers(
                 let mut left = jumps.saturating_add(book.extra_jumps);
                 while let Some((entity, middle, body)) = nearest(at, reach, &hit) {
                     draw_the_arc(&mut commands, &sheets, at, middle);
+                    sounds.push(SoundCue::Electricity);
                     let frozen = enemies
                         .get(entity)
                         .is_ok_and(|(_, enemy, ..)| enemy.statuses.frozen());
@@ -299,6 +300,7 @@ pub(in crate::game) fn release_the_powers(
                     1.8,
                     false,
                 );
+                sounds.push(SoundCue::Electricity);
                 lighting::flare(
                     &mut commands,
                     body.center(),
@@ -335,6 +337,9 @@ pub(in crate::game) fn release_the_powers(
                     radius_h.min(1.2),
                     false,
                 );
+                if matches!(kind, PowerKind::Shock) {
+                    sounds.push(SoundCue::Electricity);
+                }
                 lighting::flare(
                     &mut commands,
                     at,
@@ -383,6 +388,9 @@ pub(in crate::game) fn release_the_powers(
                     0.9,
                     false,
                 );
+                if matches!(kind, PowerKind::Shock) {
+                    sounds.push(SoundCue::Electricity);
+                }
                 lighting::flare(
                     &mut commands,
                     middle,
