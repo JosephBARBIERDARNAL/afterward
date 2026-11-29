@@ -11,6 +11,17 @@ fn blade_unit_bobs_while_walking_and_returns_to_idle_pose() {
     // checks below expect.
     data.enemies.idle_life.patrol_h = 0.0;
     data.enemies.idle_life.startle_hop_h = 0.0;
+    // The blade unit walks on legs of its own; given the procedural gait here,
+    // it shows the gait a type walking on its idle sheet would have.
+    data.enemies
+        .types
+        .get_mut("blade_unit")
+        .expect("the blade unit should be a type")
+        .procedural_movement = Some(crate::data::ProceduralMovementConfig {
+        bob_height_h: 0.06,
+        cycles_per_h: 1.0,
+        lean_degrees: 3.0,
+    });
     // A fixed layout, independent of the authored rooms: a flat floor with
     // the player on the left and one blade_unit ahead.
     *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(

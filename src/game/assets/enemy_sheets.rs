@@ -25,6 +25,17 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps: 10.0,
             first_cell: UVec2::ZERO,
         },
+        // Not the pack's: its legs cut from the idle and turned at hip and knee
+        // through a stride timed on the Infantryman's walk.
+        SpriteSheetSpec {
+            key: "enemy_swordsman_walk".into(),
+            path: "enemies/type1/Swordsman/Walk.png".into(),
+            frame_width: 128,
+            frame_height: 128,
+            frames: 8,
+            fps: 12.0,
+            first_cell: UVec2::ZERO,
+        },
         SpriteSheetSpec {
             key: "enemy_swordsman_attack".into(),
             path: "enemies/type1/Swordsman/Attack_1.png".into(),

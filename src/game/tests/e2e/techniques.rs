@@ -299,3 +299,54 @@ fn grab_strikes_an_armored_enemy_in_its_way_instead_of_flying_through_it() {
         "but cannot haul an armored body in"
     );
 }
+
+#[test]
+fn grab_never_reaches_an_enemy_behind_the_player() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(
+        &HALL
+            .replace(
+                "player_spawn: { x_h: 3, y_h: 1 }",
+                "player_spawn: { x_h: 12, y_h: 1 }",
+            )
+            .replace(
+                "position_h: { x: 9, y: 1 } }",
+                "position_h: { x: 8, y: 1 } }",
+            ),
+    )
+    .expect("the hall should parse");
+    game.start_run();
+    let session = &mut *game.app.world_mut().resource_mut::<RunSession>();
+    session.playtest.infinite_health = true;
+    session.owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
+    let world = game.app.world_mut();
+    let behind = world
+        .query_filtered::<&Transform, With<EnemyBody>>()
+        .single(world)
+        .expect("one enemy")
+        .translation
+        .x;
+    let mut players = world.query::<(&mut PlayerBody, &Transform)>();
+    let (mut player, transform) = players.single_mut(world).expect("one player");
+    // Turned away from the enemy, which stands at the player's back.
+    player.facing = (transform.translation.x - behind).signum();
+
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.5);
+    let world = game.app.world_mut();
+    let enemy = world
+        .query::<(&EnemyBody, &Transform)>()
+        .single(world)
+        .map(|(enemy, transform)| (enemy.health, enemy.max_health, transform.translation.x))
+        .expect("one enemy");
+    assert!(
+        (enemy.2 - behind).abs() < 0.5 * H_WORLD_UNITS && enemy.0 == enemy.1,
+        "the enemy behind is neither hauled nor struck"
+    );
+}

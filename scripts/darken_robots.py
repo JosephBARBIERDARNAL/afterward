@@ -19,7 +19,7 @@ from pathlib import Path
 ENEMIES = Path(__file__).resolve().parent.parent / "src/assets/enemies"
 # The sheets `assets/enemy_sheets.rs` loads for the three robots.
 SHEETS = {
-    "Swordsman": ["Idle", "Attack_1", "Hurt", "Dead"],
+    "Swordsman": ["Idle", "Walk", "Attack_1", "Hurt", "Dead"],
     "Infantryman": ["Idle", "Walk", "Shot_1", "Hurt", "Dead"],
     "Destroyer": ["Idle", "Walk", "Shot_1", "Hurt", "Dead"],
 }

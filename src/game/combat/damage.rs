@@ -126,6 +126,10 @@ pub(in crate::game) fn set_enemy_animation(
         _ if sheets.0.contains_key(&own) => own.as_str(),
         // A type with sheets of its own and none for the air leaps in its walk.
         "jump" | "fall" if sheets.0.contains_key(&own_walk) => own_walk.as_str(),
+        // The blade units walk on legs of their own, and hold their stance in
+        // the air.
+        "walk" if &**type_id == "blade_unit" => "enemy_swordsman_walk",
+        "walk" if &**type_id == "dark_blade_unit" => "enemy_dark_swordsman_walk",
         // Without dedicated art, airborne enemies use their movement sheet.
         "walk" | "jump" | "fall" => match &**type_id {
             "rifle_unit" => "enemy_infantry_walk",

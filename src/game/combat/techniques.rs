@@ -330,19 +330,19 @@ pub(in crate::game) fn use_the_techniques(
     }
     if pressed(GameAction::Grab) && session.has_bonus("grab") && player.grab_cooldown_s == 0.0 {
         let count = (session.bonus_effect(&data, "double_grab", "grabbed") as usize).max(1);
+        // Only the way the player faces: the hook is never thrown backwards.
+        let facing = player.facing;
         let grabbed = in_sight(
             &enemies,
             &platforms,
             middle,
             techniques.grab.range_h,
             |enemy| enemy.behavior != "boss" && enemy.armor == 0,
-        );
-        if let Some((_, first)) = grabbed.first() {
-            player.facing = if first.center().x < middle.x {
-                -1.0
-            } else {
-                1.0
-            };
+        )
+        .into_iter()
+        .filter(|(_, body)| facing * (body.center().x - middle.x) > 0.0)
+        .collect::<Vec<_>>();
+        if !grabbed.is_empty() {
             for (place, (entity, body)) in grabbed.into_iter().take(count).enumerate() {
                 let Ok((_, mut enemy, ..)) = enemies.get_mut(entity) else {
                     continue;
