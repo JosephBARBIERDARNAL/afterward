@@ -325,17 +325,119 @@ mod tests {
     }
 
     /// Not a check: writes every sheet the game loads, one per line, to the
-    /// file `ASSET_BROWSER_SHEETS` names, for `scripts/asset_browser.py`.
+    /// file `ASSET_BROWSER_SHEETS` names, for `scripts/asset_browser.py`. A
+    /// clip the game paces itself rather than at its sheet's pace ends its
+    /// line with how long it shows each of its frames, so the browser plays
+    /// it as the game does.
     #[test]
     #[ignore]
     fn write_sheet_specs_for_the_asset_browser() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("game data should load");
-        let lines = sheet_specs(&data)
-            .into_iter()
+        let specs = sheet_specs(&data);
+        let sheets = specs
+            .iter()
+            .map(|sheet| (sheet.key.as_str(), (sheet.frames, sheet.fps)))
+            .collect::<BTreeMap<_, _>>();
+        // The frames before `split` (all of them when it is `None`) shown
+        // over `before_s`, the rest over `after_s` or at the sheet's pace.
+        let mut paced = BTreeMap::<String, Vec<f32>>::new();
+        let mut spread =
+            |key: String, split: Option<usize>, before_s: f32, after_s: Option<f32>| {
+                let Some(&(frames, fps)) = sheets.get(key.as_str()) else {
+                    return;
+                };
+                let split = split.unwrap_or(frames).min(frames);
+                let before = (0..split).map(|_| before_s / split as f32);
+                let after = (split..frames).map(|_| {
+                    after_s.map_or(1.0 / fps, |after_s| after_s / (frames - split) as f32)
+                });
+                paced
+                    .entry(key)
+                    .or_insert_with(|| before.chain(after).collect());
+            };
+        // Fitted to a length: the dash and the ledge climb (`player::animation`),
+        // the hero formed out of the portal (`room_intro`).
+        let player = &data.gameplay.player;
+        spread("player_dash".into(), None, player.dash.duration_s, None);
+        spread(
+            "player_ledge_climb".into(),
+            None,
+            player.ledge.climb_s,
+            None,
+        );
+        let intro = &data.gameplay.room_flow.room_intro;
+        spread(
+            "player_materialize".into(),
+            None,
+            intro.player_fade_in_s,
+            None,
+        );
+        // The capsule charging up to its shatter, then its pieces flying
+        // (`bonus_pickup`).
+        let opening = &data.gameplay.moments.bonus_opening;
+        spread(
+            BonusPickup::OPEN_SHEET.into(),
+            Some(data.gameplay.room_flow.bonus_pickup.shatter_frame),
+            opening.duration_s,
+            Some(opening.settle_s),
+        );
+        // A strike's wind-up spread up to the frame it lands on, a roll over
+        // its length (`combat::enemy_ai`), a hazard's rise over its warning
+        // and the rest over its burn (`combat::hazards`).
+        for (type_id, enemy) in &data.enemies.types {
+            for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                if let (Some(clip), Some(strike)) = (&attack.clip, attack.strike_frame) {
+                    spread(
+                        format!("{type_id}_{clip}"),
+                        Some(strike),
+                        attack.windup_s,
+                        None,
+                    );
+                }
+                if let Some(guard) = &attack.guard {
+                    let clip = format!("{type_id}_{}", guard.counter_clip);
+                    spread(
+                        clip,
+                        Some(guard.counter_strike_frame),
+                        guard.counter_windup_s,
+                        None,
+                    );
+                }
+                if let Some(hazard) = &attack.hazard
+                    && let Some(art) = &hazard.art
+                {
+                    let (arm_s, burn_s) = (hazard.arm_s, hazard.burn_s);
+                    spread(art.sheet.clone(), Some(art.rise_frame), arm_s, Some(burn_s));
+                }
+            }
+            if let Some(roll) = &enemy.roll {
+                spread(format!("{type_id}_roll"), None, roll.duration_s, None);
+            }
+            if let Some(blast) = &enemy.death_blast
+                && let Some(art) = &blast.art
+            {
+                let (fuse_s, burn_s) = (blast.fuse_s, blast.burn_s);
+                spread(
+                    art.sheet.clone(),
+                    Some(art.rise_frame),
+                    fuse_s,
+                    Some(burn_s),
+                );
+            }
+        }
+        let lines = specs
+            .iter()
             .map(|sheet| {
+                let durations = paced.get(&sheet.key).map_or(String::new(), |durations| {
+                    durations
+                        .iter()
+                        .map(|seconds| format!("{seconds:.4}"))
+                        .collect::<Vec<_>>()
+                        .join(",")
+                });
                 format!(
-                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{durations}\n",
                     sheet.key,
                     sheet.path,
                     sheet.frame_width,

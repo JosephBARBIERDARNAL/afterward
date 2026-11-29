@@ -38,8 +38,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
 sheets = []
 for line in sheet_lines:
-    k, p, w, h, n, fps, x, y = line.split("\t")
-    sheets.append(dict(key=k, path=p, w=int(w), h=int(h), n=int(n), fps=float(fps), x=int(x), y=int(y)))
+    k, p, w, h, n, fps, x, y, paced = line.split("\t")
+    # How long the game shows each frame, for a clip it paces itself.
+    durations = [float(d) for d in paced.split(",")] if paced else None
+    sheets.append(dict(key=k, path=p, w=int(w), h=int(h), n=int(n), fps=float(fps), x=int(x), y=int(y),
+                       durations=durations))
 by_key = {s["key"]: s for s in sheets}
 
 rooms = {}
@@ -91,17 +94,43 @@ def scale(w, h, max_w=200, max_h=150, cap=4):
     return int(s) if s >= 1 else round(s, 3)
 
 
-def sprite(path, w, h, n=1, fps=1.0, x=0, y=0, max_w=200, max_h=150):
+paced_clips = 0
+
+
+def sprite(path, w, h, n=1, fps=1.0, x=0, y=0, max_w=200, max_h=150, durations=None):
+    """A sheet animated at its own pace, or showing each frame for as long
+    as `durations` says when the game paces it itself."""
+    global paced_clips
     s = scale(w, h, max_w, max_h)
     style = (
         f"--w:{w};--h:{h};--x:{x * w};--y:{y * h};--n:{n};--s:{s};"
         f"background-image:url('{path}');"
     )
     cls = "ab-sprite"
-    if n > 1:
+    keyframes = ""
+    if durations:
+        paced_clips += 1
+        name = f"ab-paced-{paced_clips}"
+        total = sum(durations)
+        starts = [sum(durations[:i]) / total * 100 for i in range(len(durations))]
+        steps = "".join(
+            f"{start:.3f}%{{background-position-x:{-(x + i) * w}px}}" for i, start in enumerate(starts)
+        )
+        keyframes = f"<style>@keyframes {name}{{{steps}100%{{background-position-x:{-(x + n - 1) * w}px}}}}</style>"
+        style += f"animation:{name} {total:.3f}s step-end infinite;"
+    elif n > 1:
         style += f"--d:{n / fps:.3f}s;"
         cls += " ab-anim"
-    return f'<div class="{cls}" style="{style}"></div>'
+    return f'{keyframes}<div class="{cls}" style="{style}"></div>'
+
+
+def pace(s):
+    """How fast the game plays a sheet, for its caption."""
+    if s["n"] == 1:
+        return "still"
+    if s["durations"]:
+        return f"{s['n']} frames · paced by the game, {sum(s['durations']):.2f} s"
+    return f"{s['n']} frames · {s['fps']:g} fps"
 
 
 def card(stage, name, *lines, wide=False):
@@ -119,11 +148,10 @@ def grid(cards, wide=False, rows=False):
 
 
 def sheet_card(s, name=None, *extra):
-    frames = f"{s['n']} frames · {s['fps']:g} fps" if s["n"] > 1 else "still"
     return card(
-        sprite(s["path"], s["w"], s["h"], s["n"], s["fps"], s["x"], s["y"]),
+        sprite(s["path"], s["w"], s["h"], s["n"], s["fps"], s["x"], s["y"], durations=s["durations"]),
         name or s["key"],
-        f"{s['path']} · {frames}",
+        f"{s['path']} · {pace(s)}",
         *extra,
     )
 
@@ -208,8 +236,8 @@ for title, belongs in families:
         # Every clip side by side, each named under it with its frames and pace.
         stage = "".join(
             f'<figure class="ab-clip">'
-            f'{sprite(c["path"], c["w"], c["h"], c["n"], c["fps"], c["x"], c["y"], 140, 140)}'
-            f'<figcaption>{html.escape(name)} · {c["n"]} × {c["fps"]:g} fps</figcaption></figure>'
+            f'{sprite(c["path"], c["w"], c["h"], c["n"], c["fps"], c["x"], c["y"], 140, 140, c["durations"])}'
+            f'<figcaption>{html.escape(name)} · {pace(c)}</figcaption></figure>'
             for name, c in clips[t]
         )
         folder = clips[t][0][1]["path"].rsplit("/", 1)[0]
