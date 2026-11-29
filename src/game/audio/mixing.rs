@@ -174,6 +174,11 @@ impl AudioFade {
         self.per_second = 1.0 / seconds;
     }
 
+    /// True while it is on its way to silence.
+    pub(super) fn bowing_out(&self) -> bool {
+        self.target <= 0.0
+    }
+
     fn moving(&self) -> bool {
         (self.level - self.target).abs() > FADE_SETTLED
     }
@@ -332,6 +337,7 @@ mod tests {
             death_intro_rise_s: 2.0,
             ambience: sound(),
             ambience_fade_in_s: 2.0,
+            fire_trail_fade_s: 0.4,
             recorded_effects: RecordedEffects {
                 door_open: sound(),
                 bonus_chosen: sound(),
@@ -352,6 +358,9 @@ mod tests {
                 enemies_summoned: sound(),
                 enemies_materialized: sound(),
                 electricity: Vec::new(),
+                fire_trail_lit: sound(),
+                fire_trail: sound(),
+                fire_burst: Vec::new(),
             },
         }
     }

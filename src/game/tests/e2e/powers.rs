@@ -1,4 +1,5 @@
 use super::*;
+use crate::game::audio::FireTrailSound;
 
 /// A hall of its own, with a row of enemies ahead of the player: the first
 /// within a hit's reach of the spawn, the others standing close together.
@@ -128,6 +129,48 @@ fn poison_passes_on_to_the_nearest_enemy_when_its_body_dies() {
         .filter(|enemy| enemy.health > 0.0 && enemy.statuses.poison > 0)
         .count();
     assert_eq!(poisoned, 1, "one enemy took the poison on");
+}
+
+#[test]
+fn blazing_dash_fire_is_heard_while_it_burns_and_dies_away_after() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(
+        "
+room_id: 1
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns:
+  - { type_id: heavy_unit, position_h: { x: 22, y: 1 } }
+bonus: { x_h: 20, y_h: 1 }
+exit: { x_h: 22, y_h: 1 }
+",
+    )
+    .expect("the hall should parse");
+    game.start_run();
+    let mut session = game.app.world_mut().resource_mut::<RunSession>();
+    session.owned_bonuses = vec![BonusPick::new("blazing_dash", BonusRarity::Common)];
+    session.playtest.infinite_health = true;
+    let heard = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world.query::<&FireTrailSound>().iter(world).count()
+    };
+    assert_eq!(heard(&mut game), 0, "no fire, nothing burning is heard");
+
+    game.tap(KeyCode::KeyL);
+    game.run_seconds(0.3);
+    assert_eq!(heard(&mut game), 1, "the fire laid is heard burning, once");
+    game.run_seconds(3.0);
+    assert_eq!(heard(&mut game), 0, "once it is out, its sound dies away");
 }
 
 #[test]

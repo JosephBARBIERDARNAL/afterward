@@ -174,6 +174,9 @@ pub(in crate::game) fn update_hazards(
                 burning,
                 ..*flame
             };
+            if burning && !flame.burning {
+                sounds.push(SoundCue::FireBurst);
+            }
             if *flame != stoked {
                 *flame = stoked;
             }

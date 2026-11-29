@@ -392,8 +392,10 @@ pub(in crate::game) fn release_the_powers(
                     size_h,
                     false,
                 );
-                if matches!(kind, PowerKind::Shock) {
-                    sounds.push(SoundCue::Electricity);
+                match kind {
+                    PowerKind::Shock => sounds.push(SoundCue::Electricity),
+                    PowerKind::Fire => sounds.push(SoundCue::FireBurst),
+                    _ => {}
                 }
                 lighting::flare(
                     &mut commands,

@@ -547,6 +547,10 @@ pub(in crate::game) fn power_the_dash(
             player.trail_run -= spacing;
             if player.grounded && session.has_bonus("blazing_dash") {
                 let direction = if player.velocity.x < 0.0 { -1.0 } else { 1.0 };
+                if !player.trail_lit {
+                    player.trail_lit = true;
+                    sounds.push(SoundCue::FireTrailLit);
+                }
                 Ground::fire(
                     &mut commands,
                     &data,

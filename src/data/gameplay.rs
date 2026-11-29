@@ -89,6 +89,9 @@ pub struct AudioConfig {
     pub ambience: AudioAsset,
     /// How long the city takes to rise to its gain when a run opens.
     pub ambience_fade_in_s: f32,
+    /// How long Blazing Dash's fire takes to rise under its lighting, and to
+    /// die away once the last of it is out.
+    pub fire_trail_fade_s: f32,
     pub recorded_effects: RecordedEffects,
 }
 
@@ -134,6 +137,13 @@ pub struct RecordedEffects {
     pub enemies_materialized: AudioAsset,
     /// Electricity going off: one of them at random each time.
     pub electricity: Vec<AudioAsset>,
+    /// Blazing Dash catching fire, as a dash lays its first flames.
+    pub fire_trail_lit: AudioAsset,
+    /// Blazing Dash's fire burning on the floor: a loop heard for as long as
+    /// any of it lies there.
+    pub fire_trail: AudioAsset,
+    /// Any other fire going off: one of them at random each time.
+    pub fire_burst: Vec<AudioAsset>,
 }
 
 /// A sound file and how loud it plays relative to its volume setting.

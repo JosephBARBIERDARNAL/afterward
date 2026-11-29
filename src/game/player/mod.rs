@@ -289,6 +289,7 @@ pub(super) fn update_player(
         player.dash_origin = Some(transform.translation);
         player.dashed_through.clear();
         player.trail_run = 0.0;
+        player.trail_lit = false;
         player.wall_cling = None;
         player.wall_control_lock_s = 0.0;
         player.start_action(

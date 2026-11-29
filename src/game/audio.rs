@@ -61,6 +61,10 @@ pub(super) enum SoundCue {
     EnemiesMaterialized,
     /// Electricity going off: a Shock arc, bolt or burst.
     Electricity,
+    /// Blazing Dash catching fire, as a dash lays its first flames.
+    FireTrailLit,
+    /// Any other fire going off: a fire power's blast, a patch erupting.
+    FireBurst,
     EnemyDeath(EnemySoundStyle),
     BossPhase,
     RoomClear,
@@ -171,6 +175,8 @@ pub(super) struct SoundBank {
     ambience: Option<Layer>,
     /// The typing heard under the prologue's words.
     typing: Option<(Handle<AudioSource>, f32)>,
+    /// Blazing Dash's fire burning on the floor.
+    fire_trail: Option<(Handle<AudioSource>, f32)>,
 }
 
 /// A looping background layer: the file it plays and how loud it plays it.
@@ -227,6 +233,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
+        (SoundCue::FireTrailLit, &recorded.fire_trail_lit),
         (
             SoundCue::EnemiesMaterialized,
             &recorded.enemies_materialized,
@@ -245,6 +252,12 @@ pub(super) fn initialize_sound_bank(
             .electricity
             .iter()
             .map(|effect| (SoundCue::Electricity, effect)),
+    )
+    .chain(
+        recorded
+            .fire_burst
+            .iter()
+            .map(|effect| (SoundCue::FireBurst, effect)),
     ) {
         bank.cues
             .entry(cue)
@@ -271,6 +284,49 @@ pub(super) fn initialize_sound_bank(
     bank.ambience = Some(layer(&audio.ambience));
     let typing = &data.gameplay.prologue.typing_sound;
     bank.typing = Some((asset_server.load(typing.asset.clone()), typing.gain));
+    let fire = &recorded.fire_trail;
+    bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
+}
+
+/// The fire Blazing Dash leaves on the floor, heard burning.
+#[derive(Component)]
+pub(super) struct FireTrailSound;
+
+/// Keeps Blazing Dash's fire heard for as long as any of it lies on the
+/// floor: the loop rises over `audio.fire_trail_fade_s` under the fire
+/// catching (`SoundCue::FireTrailLit`), and dies away over as long once the
+/// last flame is out, coming back up if more is laid meanwhile.
+pub(super) fn sound_the_fire_trail(
+    mut commands: Commands,
+    bank: Res<SoundBank>,
+    data: Res<GameData>,
+    grounds: Query<&combat::Ground>,
+    mut sounds: Query<(Entity, Option<&mut AudioFade>), With<FireTrailSound>>,
+) {
+    let fade_s = data.gameplay.audio.fire_trail_fade_s;
+    let burning = grounds.iter().any(|ground| ground.burn_dps > 0.0);
+    match (burning, sounds.single_mut()) {
+        (true, Ok((_, Some(mut fade)))) if fade.bowing_out() => fade.rise_again(fade_s),
+        (false, Ok((entity, fade))) if !fade.as_ref().is_some_and(|fade| fade.bowing_out()) => {
+            commands.entity(entity).insert(AudioFade::out_over(fade_s));
+        }
+        (true, Err(_)) => {
+            let Some((source, gain)) = bank.fire_trail.as_ref() else {
+                return;
+            };
+            commands.spawn((
+                AudioPlayer::new(source.clone()),
+                PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
+                ManagedAudio {
+                    class: AudioClass::GameplayEffect,
+                    gain: *gain,
+                },
+                AudioFade::in_over(fade_s),
+                FireTrailSound,
+            ));
+        }
+        _ => {}
+    }
 }
 
 /// The typing heard while the prologue writes itself out.

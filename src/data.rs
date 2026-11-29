@@ -961,9 +961,12 @@ impl GameData {
             &recorded.punch_missed,
             &recorded.land,
             &recorded.footstep,
+            &recorded.fire_trail_lit,
+            &recorded.fire_trail,
         ]
         .into_iter()
         .chain(&recorded.punch_hits)
+        .chain(&recorded.fire_burst)
         .chain(&self.gameplay.audio.music_tracks)
         .chain([
             &self.gameplay.audio.intro_music,

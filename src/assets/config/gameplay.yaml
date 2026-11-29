@@ -1001,6 +1001,9 @@ audio:
   # its gain to hear more of the street, lower it to leave only a hum.
   ambience: { asset: audio/ambience/city.mp3, gain: 0.16 }
   ambience_fade_in_s: 2
+  # Blazing Dash's fire (`recorded_effects.fire_trail`) rises over this as a
+  # dash lays it, and dies away over it once the last flame is out.
+  fire_trail_fade_s: 0.4
   # Every sound effect is a recording: a cue listed here plays its file, and a
   # cue with no file here stays silent. Paths are under src/assets/; gain
   # multiplies the sound-effects volume setting.
@@ -1056,6 +1059,16 @@ audio:
       - { asset: audio/sfx/electricity-1.wav, gain: 0.3 }
       - { asset: audio/sfx/electricity-2.wav, gain: 0.3 }
       - { asset: audio/sfx/electricity-3.wav, gain: 0.3 }
+    # Blazing Dash: the fire catching as a dash lays its first flames, then
+    # the fire on the floor, a loop heard for as long as any of it burns.
+    # Kept low, under the fight, but there to be heard.
+    fire_trail_lit: { asset: audio/sfx/fire-dash-start.wav, gain: 0.35 }
+    fire_trail: { asset: audio/sfx/fire-dash-loop.wav, gain: 0.12 }
+    # Any other fire going off (Combustion, a fire power's burst, a burning
+    # patch erupting): one of these at random each time.
+    fire_burst:
+      - { asset: audio/sfx/fire-burst-1.wav, gain: 0.3 }
+      - { asset: audio/sfx/fire-burst-2.wav, gain: 0.3 }
 
 controls:
   move_left: [KeyA, KeyQ, ArrowLeft]

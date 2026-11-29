@@ -593,6 +593,7 @@ impl Plugin for GamePlugin {
                 audio::update_audio_volume,
                 audio::play_sound_queue,
                 audio::play_the_next_track,
+                audio::sound_the_fire_trail,
             ),
         );
     }
