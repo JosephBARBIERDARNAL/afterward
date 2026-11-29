@@ -261,3 +261,41 @@ fn grab_and_pounce_are_thrown_even_with_no_one_to_reach() {
         "the pounce leaps ahead all the same: {from} to {to}"
     );
 }
+
+#[test]
+fn grab_strikes_an_armored_enemy_in_its_way_instead_of_flying_through_it() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(&HALL.replace(
+        "position_h: { x: 9, y: 1 } }",
+        "position_h: { x: 9, y: 1 }, armor_layers: 2 }",
+    ))
+    .expect("the hall should parse");
+    game.start_run();
+    let session = &mut *game.app.world_mut().resource_mut::<RunSession>();
+    session.playtest.infinite_health = true;
+    session.owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
+    let enemy = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<(&EnemyBody, &Transform)>()
+            .single(world)
+            .map(|(enemy, transform)| (enemy.armor, transform.translation.x))
+            .expect("one enemy")
+    };
+    let (armor, x) = enemy(&mut game);
+
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.5);
+    let (struck_armor, struck_x) = enemy(&mut game);
+    assert_eq!(struck_armor, armor - 1, "the hook breaks a layer of armor");
+    assert!(
+        (struck_x - x).abs() < 1.0 * H_WORLD_UNITS,
+        "but cannot haul an armored body in"
+    );
+}

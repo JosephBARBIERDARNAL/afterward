@@ -1,7 +1,10 @@
 //! The Grab's hook: thrown on its chain from the hero's hand `throw_s` after
 //! the key, it flies `fly_s` to the enemy it was aimed at and bites, then
-//! rides that body in as it is hauled (`techniques.rs`); thrown at no one, it
-//! flies to the end of its reach and is reeled back empty. Drawn as the
+//! rides that body in as it is hauled (`techniques.rs`). Thrown with no one
+//! to haul, it flies straight ahead and stops at the first body in its way,
+//! one it cannot haul (armored, or a boss), and strikes it before it is
+//! reeled back; meeting no one, it flies to the end of its reach and is
+//! reeled back empty. Drawn as the
 //! `effects/grab_hook.png` head at the tip and `effects/grab_chain.png`
 //! tiled back to the hand.
 
@@ -21,14 +24,18 @@ const HOOK_Z: f32 = 4.5;
 pub(super) enum HookAim {
     /// An enemy, bitten and hauled in.
     Body(Entity),
+    /// An enemy too heavy to haul, struck where it stands.
+    Strike(Entity),
     /// No one: the spot where the hook's reach ends.
     Air(Vec2),
 }
 
 #[derive(Component)]
 pub(crate) struct GrabHook {
-    aim: HookAim,
-    elapsed_s: f32,
+    pub(super) aim: HookAim,
+    pub(super) elapsed_s: f32,
+    /// Where a struck body was bitten, the hook reeled back from there.
+    pub(super) bit_at: Option<Vec2>,
     /// The chain's sprite, a separate entity so it can be stretched and
     /// turned on its own.
     chain: Option<Entity>,
@@ -40,6 +47,7 @@ impl GrabHook {
             GrabHook {
                 aim,
                 elapsed_s: 0.0,
+                bit_at: None,
                 chain: None,
             },
             Transform::from_xyz(0.0, 0.0, HOOK_Z),
@@ -141,6 +149,21 @@ pub(in crate::game) fn fly_the_grab_hooks(
                 let body = enemy.hurtbox(enemy_transform).center();
                 hand.lerp(body, flown.clamp(0.0, 1.0))
             }
+            HookAim::Strike(target) => match hook.bit_at {
+                Some(_) if flown >= 2.0 => {
+                    despawn_hook(&mut commands, entity, &hook);
+                    continue;
+                }
+                Some(spot) => spot.lerp(hand, (flown - 1.0).clamp(0.0, 1.0)),
+                None => {
+                    let Ok((enemy, enemy_transform)) = enemies.get(target) else {
+                        despawn_hook(&mut commands, entity, &hook);
+                        continue;
+                    };
+                    let body = enemy.hurtbox(enemy_transform).center();
+                    hand.lerp(body, flown.clamp(0.0, 1.0))
+                }
+            },
             HookAim::Air(end) => {
                 if flown >= 2.0 {
                     despawn_hook(&mut commands, entity, &hook);

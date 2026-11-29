@@ -170,8 +170,10 @@ player:
       damage: 6
       stun_s: 0.7
       cooldown_s: 2.5
-      # With no one in reach the grab is still thrown, at the air, and can
-      # be thrown again after `whiff_cooldown_s`.
+      # With no one to haul (none in sight, or all armored or bosses) the
+      # hook is still thrown straight ahead: the first body in its way is
+      # struck with `damage` (a strike costs `cooldown_s`), and with no one
+      # in its way it is reeled in empty, ready again after `whiff_cooldown_s`.
       whiff_cooldown_s: 0.5
     # Pounce: the player leaps at the nearest enemy in sight within
     # `range_h` over `leap_s`, untouchable on the way, lands on the floor

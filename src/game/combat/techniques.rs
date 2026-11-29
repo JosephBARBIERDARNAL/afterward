@@ -71,6 +71,7 @@ pub(in crate::game) fn use_the_techniques(
     mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
     mut enemies: MeleeEnemiesQuery,
     platforms: Query<&PlatformSurface>,
+    mut hooks: Query<&mut GrabHook>,
 ) {
     let TechniqueResources {
         time,
@@ -134,10 +135,30 @@ pub(in crate::game) fn use_the_techniques(
         enemy.hauled = (progress < 1.0 && enemy.health > 0.0).then_some(haul);
         if enemy.hauled.is_none() {
             enemy.grounded = false;
-            arrived.push((entity, enemy.hurtbox(&enemy_transform)));
+            arrived.push((entity, enemy.hurtbox(&enemy_transform), true));
         }
     }
-    for (entity, body) in arrived {
+    // A hook thrown at a body too heavy to haul strikes it where it stands
+    // once it gets there, and is reeled back from the spot it bit.
+    for mut hook in &mut hooks {
+        let HookAim::Strike(target) = hook.aim else {
+            continue;
+        };
+        if hook.bit_at.is_some() || hook.elapsed_s < techniques.grab.throw_s + techniques.grab.fly_s
+        {
+            continue;
+        }
+        let body = enemies
+            .get(target)
+            .ok()
+            .filter(|(_, enemy, ..)| enemy.health > 0.0)
+            .map(|(_, enemy, enemy_transform, ..)| enemy.hurtbox(enemy_transform));
+        hook.bit_at = Some(body.map_or(middle, |body| body.center()));
+        if let Some(body) = body {
+            arrived.push((target, body, false));
+        }
+    }
+    for (entity, body, hauled) in arrived {
         land_the_blow(
             landing!(),
             &mut player,
@@ -153,6 +174,9 @@ pub(in crate::game) fn use_the_techniques(
             },
             &mut enemies,
         );
+        if !hauled {
+            continue;
+        }
         play_effect_over(
             &mut commands,
             &sheets,
@@ -349,9 +373,8 @@ pub(in crate::game) fn use_the_techniques(
                 * session.bonus_multiplier(&data, "double_grab", "grab_cooldown_multiplier");
             sounds.push(SoundCue::MeleeSwing);
         } else {
-            // No one in reach: the hook is thrown at the air all the same, as
-            // far as it reaches or up to the platform in the way, and reeled
-            // in empty.
+            // No one to haul: the hook is thrown ahead all the same, as far as
+            // it reaches or up to the platform in the way, and reeled in.
             let reach = techniques.grab.range_h * H_WORLD_UNITS;
             let direction = Vec2::new(player.facing, 0.0);
             let (mut free, mut blocked) = (0.0, reach);
@@ -366,7 +389,45 @@ pub(in crate::game) fn use_the_techniques(
                     free = mid;
                 }
             }
-            GrabHook::throw(&mut commands, HookAim::Air(middle + direction * free));
+            // The first body on the way stops it, and is struck.
+            let line = middle.y + 0.15 * H_WORLD_UNITS;
+            let struck = enemies
+                .iter()
+                .filter(|(_, enemy, ..)| enemy.health > 0.0 && enemy.hauled.is_none())
+                .map(|(entity, enemy, enemy_transform, ..)| {
+                    (entity, enemy.hurtbox(enemy_transform))
+                })
+                .filter(|(_, body)| {
+                    body.min.y <= line + 0.15 * H_WORLD_UNITS
+                        && body.max.y >= line - 0.15 * H_WORLD_UNITS
+                })
+                .map(|(entity, body)| {
+                    let near_edge = if player.facing > 0.0 {
+                        body.min.x - middle.x
+                    } else {
+                        middle.x - body.max.x
+                    };
+                    (entity, near_edge.max(0.0), body)
+                })
+                .filter(|(_, near, body)| {
+                    *near <= free && player.facing * (body.center().x - middle.x) > 0.0
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            // A strike costs the whole cooldown, as a haul does, so the hook
+            // cannot be thrown again and again at armor.
+            let (aim, cooldown_s, sound) = match struck {
+                Some((entity, ..)) => (
+                    HookAim::Strike(entity),
+                    techniques.grab.cooldown_s,
+                    SoundCue::MeleeSwing,
+                ),
+                None => (
+                    HookAim::Air(middle + direction * free),
+                    techniques.grab.whiff_cooldown_s,
+                    SoundCue::MeleeMiss,
+                ),
+            };
+            GrabHook::throw(&mut commands, aim);
             player.strike = None;
             player.start_action(
                 PlayerAction::Strike {
@@ -375,8 +436,8 @@ pub(in crate::game) fn use_the_techniques(
                 },
                 clips.grab_whiff.duration_s(),
             );
-            player.grab_cooldown_s = techniques.grab.whiff_cooldown_s;
-            sounds.push(SoundCue::MeleeMiss);
+            player.grab_cooldown_s = cooldown_s;
+            sounds.push(sound);
         }
     }
     if pressed(GameAction::Pounce) && session.has_bonus("pounce") && player.pounce_cooldown_s == 0.0
