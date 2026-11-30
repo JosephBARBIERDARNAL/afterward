@@ -61,8 +61,6 @@ pub struct BonusOpeningConfig {
     pub pull: f32,
     /// How far it shudders, at the most.
     pub shudder_h: f32,
-    /// How bright its aura burns at the end, as a share of its usual.
-    pub brightness: f32,
     /// The motes it draws in, from as far as `mote_reach_h`.
     pub motes_per_s: f32,
     pub mote_reach_h: f32,

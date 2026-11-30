@@ -37,12 +37,21 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
     let world = game.app.world_mut();
     assert_eq!(
         world
-            .query_filtered::<Entity, (With<BonusPickup>, With<GlowAttached>)>()
+            .query_filtered::<Entity, With<BonusPickup>>()
             .iter(world)
             .count(),
         1,
-        "the bonus item is lit by an aura"
+        "the bonus item is there"
     );
+    assert_eq!(
+        world
+            .query_filtered::<Entity, (With<BonusPickup>, With<GlowAttached>)>()
+            .iter(world)
+            .count(),
+        0,
+        "with no aura round it"
+    );
+    assert_eq!(game.app.world().resource::<CameraFocus>().zoom, 1.0);
     // Standing on the item does not take it either.
     let spot = game.data().rooms[&0].bonus;
     let world = game.app.world_mut();
@@ -53,8 +62,10 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
         transform.translation.x = spot.x_h * H_WORLD_UNITS;
         transform.translation.y = (spot.y_h + 0.5) * H_WORLD_UNITS;
     }
-    game.run_seconds(0.3);
+    game.run_seconds(0.5);
     assert_eq!(game.screen(), GameScreen::Playing);
+    let zoom = game.app.world().resource::<CameraFocus>().zoom;
+    assert!(zoom > 1.05, "the camera closes on what is in reach: {zoom}");
     assert_eq!(
         prompt(&mut game),
         Some(String::from("take")),

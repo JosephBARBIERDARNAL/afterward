@@ -87,9 +87,7 @@ pub struct LightPreset {
 
 #[derive(Debug, Deserialize)]
 pub struct LightPresets {
-    pub player: LightPreset,
     pub door: LightPreset,
-    pub bonus: LightPreset,
     pub health: LightPreset,
     pub hazard: LightPreset,
     pub bolt: LightPreset,
@@ -101,8 +99,6 @@ pub struct LightPresets {
     pub entrance: LightPreset,
     pub portal: LightPreset,
     pub power: LightPreset,
-    /// How much brighter the bonus item burns at the height of its opening.
-    pub bonus_opening_boost: f32,
 }
 
 /// A chapter's mood: how dark its rooms stand, the backdrop behind them, the

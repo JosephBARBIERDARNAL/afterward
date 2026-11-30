@@ -590,10 +590,8 @@ impl GameData {
             || [
                 lights.period_s,
                 glow.pulse_period_s,
-                glow.bonus_radius_h,
                 glow.health_radius_h,
                 glow.door_radius_h,
-                glow.reach_boost,
             ]
             .iter()
             .any(|value| !value.is_finite() || *value <= 0.0)
@@ -623,14 +621,17 @@ impl GameData {
             interact.door_reach_x_h,
             interact.door_reach_y_h,
             interact.prompt_key_px,
+            interact.zoom,
+            interact.ease_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
             || !(interact.prompt_margin_px.is_finite() && interact.prompt_margin_px >= 0.0)
+            || !(0.0..=1.0).contains(&interact.pull)
         {
             return Err(InvalidGameData::from(
-                "the interact prompt needs a positive door reach and key size, and a margin \
-                 that is not negative",
+                "the interact prompt needs a positive door reach, key size, zoom and ease, a \
+                 margin that is not negative, and a pull within 0..=1",
             ));
         }
 

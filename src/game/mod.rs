@@ -398,6 +398,7 @@ impl Plugin for GamePlugin {
         .add_systems(
             Update,
             (
+                interact::close_in_on_what_is_in_reach,
                 camera::follow_camera,
                 player::update_player,
                 player::feel_the_weight,

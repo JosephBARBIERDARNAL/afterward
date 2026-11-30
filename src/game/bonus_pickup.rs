@@ -46,8 +46,6 @@ pub(super) fn spawn_bonus_pickup(
         sounds.push(SoundCue::DoorAppear);
         return;
     }
-    let color = Color::from(data.gameplay.effects.glow.bonus_color);
-    let untouched = &data.gameplay.room_flow.untouched;
     let room = &data.rooms[&session.room_id];
     let item = &data.gameplay.room_flow.bonus_pickup;
     let Some(sheet) = sheets.0.get(BonusPickup::SHEET) else {
@@ -84,16 +82,6 @@ pub(super) fn spawn_bonus_pickup(
             reach_h: Vec2::splat(item.reach_h),
             verb: "take",
         },
-        Glowing {
-            color,
-            radius_h: data.gameplay.effects.glow.bonus_radius_h
-                * if session.flawless {
-                    untouched.glow_multiplier
-                } else {
-                    1.0
-                },
-            brightness: 1.0,
-        },
         RoomEntity,
     ));
     sounds.push(SoundCue::BonusAppear);
@@ -118,14 +106,6 @@ pub(super) struct Opening {
     motes_owed: f32,
     spot: Vec3,
     shattered: bool,
-}
-
-impl Opening {
-    /// How far the opening has gone, from 0 as it begins to 1 as it
-    /// shatters.
-    pub(super) fn progress(&self, data: &GameData) -> f32 {
-        (self.elapsed_s / data.gameplay.moments.bonus_opening.duration_s).clamp(0.0, 1.0)
-    }
 }
 
 /// Opens the bonus screen when Interact is pressed within reach of the item,
@@ -224,21 +204,12 @@ pub(super) fn open_the_bonus(
     data: Res<GameData>,
     (mut random, sheets): (ResMut<RandomState>, Res<SpriteSheets>),
     (mut focus, mut sounds): (ResMut<CameraFocus>, ResMut<SoundQueue>),
-    mut items: Query<
-        (
-            Entity,
-            &mut Opening,
-            &mut Transform,
-            &mut Glowing,
-            &mut Sprite,
-        ),
-        With<BonusPickup>,
-    >,
+    mut items: Query<(Entity, &mut Opening, &mut Transform, &mut Sprite), With<BonusPickup>>,
     mut players: Query<(&mut PlayerBody, &Transform), Without<BonusPickup>>,
 ) {
     let config = &data.gameplay.moments.bonus_opening;
     let item = &data.gameplay.room_flow.bonus_pickup;
-    for (entity, mut opening, mut transform, mut glowing, mut sprite) in &mut items {
+    for (entity, mut opening, mut transform, mut sprite) in &mut items {
         opening.elapsed_s += time.delta_secs();
         let spot = opening.spot;
         // It lasts until the pieces have flown and the player has taken in
@@ -312,12 +283,10 @@ pub(super) fn open_the_bonus(
             if settle >= 1.0 {
                 sprite.color.set_alpha(0.0);
             }
-            glowing.brightness = config.brightness * (1.0 - settle) * (1.0 - settle);
             continue;
         }
         let shudder = config.shudder_h * charge * charge * (opening.elapsed_s * 95.0).sin();
         transform.translation = spot + Vec3::X * shudder * H_WORLD_UNITS;
-        glowing.brightness = 1.0 + (config.brightness - 1.0) * charge;
         // The air it draws in, faster as it goes, each mote arriving before
         // it shatters.
         let left_s = config.duration_s - opening.elapsed_s;

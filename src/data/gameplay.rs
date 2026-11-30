@@ -725,7 +725,6 @@ pub struct GlowConfig {
     pub pulse: f32,
     pub pulse_period_s: f32,
     /// How far the light reaches past what it wraps, in H.
-    pub bonus_radius_h: f32,
     pub health_radius_h: f32,
     pub door_radius_h: f32,
     /// How bright a health drop's light burns, as a share of `strength`.
@@ -733,8 +732,6 @@ pub struct GlowConfig {
     pub bonus_color: HexColor,
     pub health_color: HexColor,
     pub door_color: HexColor,
-    /// How much brighter the aura of the thing within reach of Interact burns.
-    pub reach_boost: f32,
 }
 
 /// The bonus item lying on the room's `bonus` spot once it is cleared.
@@ -768,6 +765,12 @@ pub struct InteractConfig {
     /// it stands above the screen's bottom edge, in pixels.
     pub prompt_key_px: f32,
     pub prompt_margin_px: f32,
+    /// How the camera closes on what is in reach: `zoom` times nearer, its
+    /// middle drawn `pull` of the way from the player to it (0 to 1), over
+    /// `ease_s` in and out.
+    pub zoom: f32,
+    pub pull: f32,
+    pub ease_s: f32,
 }
 
 /// The exit door's sprite sheet: frame 0 locked, 1 unlocked, then the
@@ -818,8 +821,6 @@ pub struct UntouchedConfig {
     /// How many times heavier every rarity above common weighs in the draw
     /// of that room's bonuses.
     pub rarer_weight_multiplier: u32,
-    /// How much further that room's bonus item glows.
-    pub glow_multiplier: f32,
 }
 
 /// How a room's later waves of enemies arrive.

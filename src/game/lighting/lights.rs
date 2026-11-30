@@ -5,13 +5,7 @@
 use super::*;
 use crate::{
     data::{DeviceKind, LightPreset, Orientation},
-    game::{
-        bonus_pickup::{BonusPickup, Opening},
-        combat::HealthPickup,
-        devices::Device,
-        entrances::EnemyEntrance,
-        room_pan,
-    },
+    game::{combat::HealthPickup, devices::Device, entrances::EnemyEntrance, room_pan},
 };
 
 /// A light, at its entity, `offset_h` from it. One drawn along a line has a
@@ -90,23 +84,15 @@ pub(super) fn fade_the_flares(
     }
 }
 
-/// Something glowing, and whether it is the bonus item or a health drop
-/// (else the door).
-type GlowingThing = (
-    Entity,
-    &'static Glowing,
-    Has<BonusPickup>,
-    Has<HealthPickup>,
-);
+/// Something glowing, and whether it is a health drop (else the door).
+type GlowingThing = (Entity, &'static Glowing, Has<HealthPickup>);
 
 /// A light and what it may be keeping in step with.
 type LitThing = (
-    Entity,
     &'static mut Light,
     Option<&'static Shine>,
     Option<&'static Glowing>,
     Option<&'static Flame>,
-    Option<&'static Opening>,
     Option<(
         &'static Sprite,
         &'static EnemyBody,
@@ -118,7 +104,6 @@ type LitThing = (
 /// What carries a light of its own.
 #[derive(SystemParam)]
 pub(super) struct Shining<'w, 's> {
-    player: Query<'w, 's, Entity, (With<PlayerBody>, Without<Light>)>,
     enemies: Query<'w, 's, Entity, (With<EnemyBody>, Without<Light>)>,
     glowing: Query<'w, 's, GlowingThing, Without<Light>>,
     flames: Query<'w, 's, (Entity, &'static Flame), Without<Light>>,
@@ -131,24 +116,18 @@ pub(super) struct Shining<'w, 's> {
 pub(super) fn light_the_world(
     mut commands: Commands,
     data: Res<GameData>,
-    in_reach: Res<InReach>,
     shining: Shining,
     mut lit: Query<LitThing>,
 ) {
     let config = &data.gameplay.lighting;
     let presets = &config.lights;
-    for entity in &shining.player {
-        commands.entity(entity).insert(Light::from(&presets.player));
-    }
     for entity in &shining.enemies {
         let mut light = Light::from(&presets.telegraph);
         light.intensity = 0.0;
         commands.entity(entity).insert(light);
     }
-    for (entity, glowing, bonus, health) in &shining.glowing {
-        let preset = if bonus {
-            &presets.bonus
-        } else if health {
+    for (entity, glowing, health) in &shining.glowing {
+        let preset = if health {
             &presets.health
         } else {
             &presets.door
@@ -181,19 +160,9 @@ pub(super) fn light_the_world(
         LinearRgba::from(Color::from(presets.entrance.color)),
         LinearRgba::from(Color::from(presets.telegraph.color)),
     );
-    for (entity, mut light, base, glowing, flame, opening, enemy, portal) in &mut lit {
+    for (mut light, base, glowing, flame, enemy, portal) in &mut lit {
         if let (Some(glowing), Some(base)) = (glowing, base) {
-            // Brighter within reach of Interact, and burning up as the
-            // bonus item is taken.
-            let reach = if in_reach.0 == Some(entity) {
-                data.gameplay.effects.glow.reach_boost.sqrt()
-            } else {
-                1.0
-            };
-            let boost = opening.map_or(1.0, |opening| {
-                1.0 + (presets.bonus_opening_boost - 1.0) * opening.progress(&data)
-            });
-            light.intensity = base.0 * glowing.brightness * reach * boost;
+            light.intensity = base.0 * glowing.brightness;
         } else if let Some(flame) = flame {
             light.intensity = presets.hazard.intensity
                 * if flame.burning {

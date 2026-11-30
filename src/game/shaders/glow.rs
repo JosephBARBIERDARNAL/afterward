@@ -1,5 +1,5 @@
-//! The aura a `Glowing` thing wears. Anything the player should walk towards
-//! — the bonus item, a health pickup, the door once it unlocks — carries
+//! The aura a `Glowing` thing wears. A health pickup and the door once it
+//! unlocks carry
 //! `Glowing`, and `attach_glows` hangs a pool of light behind it.
 
 use super::*;
@@ -74,38 +74,6 @@ pub(in crate::game) fn attach_glows(
             MeshMaterial2d(material),
             Transform::from_xyz(0.0, 0.0, GLOW_Z_OFFSET).with_scale(Vec3::new(span, span, 1.0)),
         ));
-    }
-}
-
-/// Turns up the aura of the thing within reach of Interact, and back down
-/// once the player has stepped away from it.
-pub(super) fn brighten_what_is_in_reach(
-    data: Res<GameData>,
-    in_reach: Res<InReach>,
-    mut glows: ResMut<Assets<GlowMaterial>>,
-    glowing: Query<(Entity, &Glowing, &Children), With<GlowAttached>>,
-    auras: Query<&MeshMaterial2d<GlowMaterial>>,
-) {
-    let config = &data.gameplay.effects.glow;
-    for (entity, glowing, children) in &glowing {
-        let strength = config.strength
-            * glowing.brightness
-            * if in_reach.0 == Some(entity) {
-                config.reach_boost
-            } else {
-                1.0
-            };
-        for aura in children.iter().filter_map(|child| auras.get(child).ok()) {
-            // Only an aura whose brightness has to move is touched, so the
-            // others are not uploaded again every frame.
-            if glows
-                .get(&aura.0)
-                .is_some_and(|glow| glow.settings.color.w != strength)
-                && let Some(mut glow) = glows.get_mut(&aura.0)
-            {
-                glow.settings.color.w = strength;
-            }
-        }
     }
 }
 

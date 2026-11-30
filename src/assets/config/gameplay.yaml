@@ -363,12 +363,10 @@ room_flow:
   # A room is entered whole, so health carries no stake from one room to the
   # next; this is the stake instead. Clearing a room without losing any health
   # weighs every rarity above common `rarer_weight_multiplier` times heavier
-  # in the draw of its bonuses, and its item glows `glow_multiplier` times
-  # further. A hit dashed through or parried costs nothing and so does not
-  # count.
+  # in the draw of its bonuses. A hit dashed through or parried costs nothing
+  # and so does not count.
   untouched:
     rarer_weight_multiplier: 2
-    glow_multiplier: 1.6
   exit_side: right
   # Rooms are not cut apart: the camera slides out of the room being left into
   # the next one, which stands `room_gap_h` further right across a dark gap.
@@ -391,8 +389,8 @@ room_flow:
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
   # offers three bonuses, each at the rarity it was drawn at. It is the same
-  # capsule every time (drawn in Typst, `art/pickups/bonus_capsule.typ`), lit
-  # in `effects.glow.bonus_color`: `sheet` is one row of `frames` frames played
+  # capsule every time (drawn in Typst, `art/pickups/bonus_capsule.typ`):
+  # `sheet` is one row of `frames` frames played
   # in a loop at `fps`, and a frame is drawn `height_h` tall with its foot on
   # the spot. Once its bonus is chosen it plays `open_sheet` (`art/pickups/bonus_capsule_open.typ`,
   # `open_frames` frames of the same size) over `moments.bonus_opening`: the
@@ -419,6 +417,12 @@ room_flow:
     door_reach_y_h: 1.0
     prompt_key_px: 34
     prompt_margin_px: 36
+    # While something stands in reach, the camera closes on it a little:
+    # `zoom` times nearer, drawn `pull` of the way from the player to it,
+    # easing in and back out over `ease_s`.
+    zoom: 1.12
+    pull: 0.3
+    ease_s: 0.35
   bonus_rerolls_per_run: 3
   # A run plays each chapter's ten rooms in an order drawn as it starts: the
   # rooms at these places of a chapter (its first, its middle and its boss)
@@ -465,21 +469,19 @@ effects:
     # Each light draws its own swing and phase, so most barely move.
     swing: 0.5
     period_s: 6
-  # The pool of light behind anything the player should walk towards.
+  # The pool of light behind a health drop and the unlocked door.
   glow:
     # How bright its core is, how far that swings, and how long one pulse takes.
     strength: 0.45
     pulse: 0.25
     pulse_period_s: 2.8
     # How far the light reaches past what it wraps, in H.
-    bonus_radius_h: 0.8
     health_radius_h: 0.45
     door_radius_h: 1.2
     # A health drop is lit more softly than what the player must walk to.
     health_brightness: 0.45
-    # How much brighter the aura of the thing within reach of Interact burns.
-    reach_boost: 1.6
-    # The bonus item, a health drop and the unlocked door each light in their own.
+    # The bonus item's colour (the flare it shatters in), and the light of a
+    # health drop and of the unlocked door.
     bonus_color: "#FFD27A"
     health_color: "#4CF07A"
     door_color: "#7FD4FF"
@@ -640,10 +642,7 @@ lighting:
   # heart (1 is the art's own colours), whether platforms cast its shadows,
   # and for a light that flares and dies, how long it lasts.
   lights:
-    # The player carries a faint light of their own, so they always read.
-    player: { color: "#FFF0D8", radius_h: 4.0, intensity: 0.3 }
     door: { color: "#7FD4FF", radius_h: 3.4, intensity: 0.7, shadows: true }
-    bonus: { color: "#FFD27A", radius_h: 4.5, intensity: 0.95, shadows: true }
     health: { color: "#4CF07A", radius_h: 1.8, intensity: 0.55 }
     hazard: { color: "#FF7A30", radius_h: 3.6, intensity: 1.1, shadows: true }
     bolt: { color: "#FF6A2A", radius_h: 2.2, intensity: 0.8 }
@@ -658,7 +657,6 @@ lighting:
     portal: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
     # An arc, a blast, a bolt from the sky: the power's own colour.
     power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
-    bonus_opening_boost: 2.2
   # The devices that give light, by kind and look.
   devices:
     laser:
@@ -802,11 +800,11 @@ moments:
   # capsule's open clip (`room_flow.bonus_pickup.open_sheet`). Over `duration_s`, timed to
   # end on the peak of `audio.recorded_effects.bonus_taken`, the camera closes
   # on the item, `zoom` times nearer and drawn `pull` of the way from the
-  # player to it, while it charges up: it shudders up to `shudder_h`, its glow
-  # burns `brightness` times brighter, and it draws in `motes_per_s` motes
+  # player to it, while it charges up: it shudders up to `shudder_h` and draws
+  # in `motes_per_s` motes
   # from as far as `mote_reach_h`. Then it shatters, lighting the room in the
   # bonus colour (`lighting.lights.kill`) and throwing the camera `shake_h`;
-  # its glow dies while the pieces fly over `settle_s`, and it is gone. As it
+  # the pieces fly over `settle_s`, and it is gone. As it
   # shatters the player takes the bonus in, in a ring of gold light sweeping
   # feet to crown (`vfx_level_up`), `level_up_h` tall and moved
   # `level_up_offset_h` the way they face, round the hero as drawn.
@@ -816,7 +814,6 @@ moments:
     zoom: 1.4
     pull: 0.65
     shudder_h: 0.025
-    brightness: 2.2
     motes_per_s: 35
     mote_reach_h: 1.2
     mote_color: "#FFD27A"

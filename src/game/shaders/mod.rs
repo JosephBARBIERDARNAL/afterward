@@ -32,10 +32,7 @@ impl Plugin for ShaderPlugin {
         .add_systems(Startup, initialize_shaded_quads)
         .add_systems(
             Update,
-            (
-                glow::brighten_what_is_in_reach,
-                (fire::attach_flames, fire::stoke_the_flames).chain(),
-            ),
+            ((fire::attach_flames, fire::stoke_the_flames).chain(),),
         );
     }
 }
