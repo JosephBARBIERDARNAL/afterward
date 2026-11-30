@@ -364,7 +364,8 @@ room_flow:
   # A room's enemies may come in waves: `wave` on a room spawn, 0 (left out)
   # for those standing there as the room opens. Each later wave arrives
   # `delay_s` after the last enemy of the waves before it went down, rising
-  # out of the floor over `arrive_s`, and arrives knowing where the player is.
+  # out of the floor over `arrive_s`, and, like the first, only goes after the
+  # player once it sees them (or hears a blow, or takes one).
   # The room is only cleared once its last wave is down.
   waves:
     delay_s: 0.7

@@ -357,8 +357,8 @@ pub(super) fn spawn_enemies(
     // Only the enemies of `wave`, or all of them without one (the editor
     // shows every wave at once). Those of the wave a room opens with appear
     // one after another, evenly spread over the intro window; a later wave
-    // rises all at once, held for as long as that takes, and knows where the
-    // player is.
+    // rises all at once, held for as long as that takes. Neither knows where
+    // the player is until it sees them.
     let appear_spread_s = data.gameplay.room_flow.room_intro.enemy_appear_spread_s;
     let arriving = wave.is_some_and(|wave| wave > 0);
     let style = data
@@ -389,8 +389,9 @@ pub(super) fn spawn_enemies(
 }
 
 /// One enemy of a room, with its health bar and its armor's icons. An
-/// arriving one comes in (`entrances.rs`) already knowing where the player
-/// is; one `born_of_a_split` is a piece of another that fell.
+/// arriving one comes in (`entrances.rs`) as a later wave does; one
+/// `born_of_a_split` is a piece of another that fell, and goes on with its
+/// fight.
 pub(super) fn spawn_enemy(
     commands: &mut Commands,
     spawn: &EnemySpawnConfig,
@@ -508,7 +509,7 @@ pub(super) fn spawn_enemy(
                 preferred_distance_h: profile.preferred_distance_h,
                 attacks,
                 facing,
-                engaged: arrival.arriving,
+                engaged: born_of_a_split.is_some(),
                 attack_cooldown: 0.0,
                 windup_remaining: 0.0,
                 combo_hit_pending: None,

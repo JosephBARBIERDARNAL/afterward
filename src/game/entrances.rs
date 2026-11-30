@@ -38,8 +38,8 @@ const SCAN_WIDTH_H: f32 = 1.5;
 /// How an enemy is to come in, settled when it is spawned.
 #[derive(Clone, Copy)]
 pub(super) struct Arrival {
-    /// With a later wave, already knowing where the player is, rather than as
-    /// the room opens.
+    /// With a later wave (or out of a felled body), rather than as the room
+    /// opens.
     pub(super) arriving: bool,
     /// How far into the room's appearance sequence it starts.
     pub(super) delay_s: f32,

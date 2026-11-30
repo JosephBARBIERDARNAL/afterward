@@ -150,6 +150,11 @@ pub(in crate::game) fn update_enemy_ai(
             enemy.engaged = false;
         }
         if !enemy.engaged {
+            // Still rising with its wave, it stands where it comes in.
+            if let Some((stance, left_s)) = enemy.stance {
+                enemy.stance = (left_s - dt > 0.0).then_some((stance, left_s - dt));
+                continue;
+            }
             if enemy.procedural_movement.is_some() {
                 transform.translation.y = enemy.home_y;
                 transform.rotation = Quat::IDENTITY;

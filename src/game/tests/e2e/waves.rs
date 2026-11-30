@@ -58,15 +58,15 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
     assert!(!game.session().room_cleared);
     assert_eq!(
         living(&mut game),
-        [(String::from("catto_rust"), true, 0)],
-        "the second wave arrives knowing where the player is"
+        [(String::from("catto_rust"), false, 0)],
+        "the second wave arrives unaware of a player out of its sight"
     );
 
     kill_everyone(&mut game);
     game.run_seconds(2.0);
     assert_eq!(
         living(&mut game),
-        [(String::from("mad_ghost_gold"), true, 1)],
+        [(String::from("mad_ghost_gold"), false, 1)],
         "a gold monster walks in armored"
     );
 
