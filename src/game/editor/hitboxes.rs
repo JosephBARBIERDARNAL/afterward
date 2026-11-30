@@ -98,7 +98,7 @@ impl Hitboxes {
             .map(|animations| animations.body_height_h)
             .map_err(|error| error.to_string())?;
         if player != self.player
-            || body_height_h != self.player_body_height_h
+            || body_height_h - self.player_body_height_h != 0.0
             || enemy_hitboxes != self.enemies
         {
             return Err(String::from(
@@ -165,7 +165,7 @@ impl Hitboxes {
             .lines()
             .map(|line| {
                 let key = line.trim_start().trim_start_matches("- ");
-                let indent = &line[..line.len() - key.len()];
+                let indent = line.strip_suffix(key).unwrap_or_default();
                 replace(indent, key).unwrap_or_else(|| line.to_string())
             })
             .collect::<Vec<_>>()
@@ -324,8 +324,19 @@ mod tests {
         Field::HitboxX.adjust_hitbox(&mut data, Some(&boss), 1, 1.0);
         let player = data.gameplay.player.hurtbox_h.width;
         assert!((player - original.player.width - 0.1).abs() < 1e-5);
-        let blade_unit_height = data.enemies.types[&blade_unit].hurtbox_h.height;
-        let boss_x = data.enemies.types[&boss].attacks[1]
+        let blade_unit_height = data
+            .enemies
+            .types
+            .get(&blade_unit)
+            .expect("the blade unit is a type")
+            .hurtbox_h
+            .height;
+        let boss_x = data
+            .enemies
+            .types
+            .get(&boss)
+            .and_then(|boss| boss.attacks.get(1))
+            .expect("the boss has a second attack")
             .hitbox_h
             .expect("the parry has a hitbox")
             .x;
@@ -363,7 +374,13 @@ mod tests {
         assert!(enemies.contains("# Hitboxes, in H"), "comments survive");
         assert_eq!(enemies.lines().count(), source.lines().count());
         let saved = yaml_serde::from_str::<EnemyTypes>(&enemies).expect("valid YAML");
-        assert_eq!(saved.types[&blade_unit].hurtbox_h.height, blade_unit_height);
+        assert_eq!(
+            saved
+                .types
+                .get(&blade_unit)
+                .map(|blade_unit| blade_unit.hurtbox_h.height),
+            Some(blade_unit_height)
+        );
         let gameplay =
             fs::read_to_string(copy.join("config/gameplay.yaml")).expect("the saved file reads");
         let saved = yaml_serde::from_str::<GameplayConfig>(&gameplay).expect("valid YAML");

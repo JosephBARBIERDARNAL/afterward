@@ -67,11 +67,11 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
     }
     let room_size_h = Vec2::new(room.size.width_h, room.size.height_h);
     let room_size = room_size_h * H_WORLD_UNITS;
-    for x in 1..room_size_h.x.ceil() as u32 {
+    for x in 1..u32::try_from(room_size_h.x.ceil() as i64).unwrap_or(0) {
         let x = x as f32 * H_WORLD_UNITS;
         gizmos.line_2d(Vec2::new(x, 0.0), Vec2::new(x, room_size.y), GRID_COLOR);
     }
-    for y in 1..room_size_h.y.ceil() as u32 {
+    for y in 1..u32::try_from(room_size_h.y.ceil() as i64).unwrap_or(0) {
         let y = y as f32 * H_WORLD_UNITS;
         gizmos.line_2d(Vec2::new(0.0, y), Vec2::new(room_size.x, y), GRID_COLOR);
     }

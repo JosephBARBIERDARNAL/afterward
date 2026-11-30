@@ -86,11 +86,11 @@ impl RoomConfig {
     pub(crate) fn fade_layer(&mut self, layer: BackgroundLayerRef, step: f32) {
         let opacity = self.layer_opacity(&layer.profile, layer.layer);
         // Rounded to tenths, so repeated presses don't drift.
-        let faded = ((opacity + step) * 10.0).round().clamp(0.0, 10.0) / 10.0;
-        if faded == 1.0 {
+        let tenths = ((opacity + step) * 10.0).round().clamp(0.0, 10.0);
+        if tenths >= 10.0 {
             self.layer_opacity.remove(&layer);
         } else {
-            self.layer_opacity.insert(layer, faded);
+            self.layer_opacity.insert(layer, tenths / 10.0);
         }
     }
 

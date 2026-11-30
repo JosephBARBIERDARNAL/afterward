@@ -181,7 +181,8 @@ impl ParamValue<'_> {
             }
             Self::Whole { value, min, max } => {
                 let stepped = i64::from(**value) + steps.signum() as i64;
-                **value = stepped.clamp(i64::from(*min), i64::from(*max)) as u32;
+                **value =
+                    u32::try_from(stepped.clamp(i64::from(*min), i64::from(*max))).unwrap_or(*max);
             }
             Self::Choice(choice) => choice.step(steps >= 0.0),
             Self::Text(_) => {}

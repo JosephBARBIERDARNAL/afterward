@@ -95,8 +95,11 @@ impl Clipboard {
             .chain((start.1..room.decorations.len()).map(EditorItem::Decoration))
             .chain((start.2..room.props.len()).map(EditorItem::Prop))
             .chain(
-                (start.3..room.devices.len())
-                    .map(|index| EditorItem::Device(index, room.devices[index].kind.tag())),
+                room.devices
+                    .iter()
+                    .enumerate()
+                    .skip(start.3)
+                    .map(|(index, device)| EditorItem::Device(index, device.kind.tag())),
             )
             .chain((start.4..room.enemy_spawns.len()).map(EditorItem::Enemy))
             .collect()

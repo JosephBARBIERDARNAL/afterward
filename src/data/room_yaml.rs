@@ -239,7 +239,7 @@ fn placement_fields(placement: &Placement) -> impl Iterator<Item = String> {
     [
         placement.mirrored.then(|| String::from("mirrored: true")),
         (rotation != 0.0).then(|| format!("rotation_deg: {rotation}")),
-        (placement.opacity != 1.0).then(|| format!("opacity: {}", placement.opacity)),
+        (1.0 - placement.opacity != 0.0).then(|| format!("opacity: {}", placement.opacity)),
         placement
             .colorway
             .as_ref()
@@ -410,7 +410,14 @@ exit: { x_h: 22, y_h: 1 }
 ",
         )
         .expect("a turned platform parses");
-        assert_eq!(room.platforms[0].placement.rotation_deg, 0.0);
+        assert_eq!(
+            room.platforms
+                .first()
+                .expect("the room has a floor")
+                .placement
+                .rotation_deg,
+            0.0
+        );
         let written = room.to_string();
         assert_eq!(
             written.matches("rotation_deg").count(),
@@ -443,8 +450,10 @@ exit: { x_h: 22, y_h: 1 }
         )
         .expect("a device with some of its values left out parses");
         assert!(matches!(
-            &room.devices[0].kind,
-            DeviceKind::Laser(laser) if laser.length_h == 4.5 && laser.on_s == 1.0
+            room.devices.first().map(|device| &device.kind),
+            Some(DeviceKind::Laser(laser))
+                if (laser.length_h - 4.5).abs() < f32::EPSILON
+                    && (laser.on_s - 1.0).abs() < f32::EPSILON
         ));
         // Every kind, each value stepped off its default so a value the
         // writer drops cannot pass for one left at its default.
@@ -569,10 +578,14 @@ exit: { x_h: 22, y_h: 1 }
 ",
         )
         .expect("a spawn facing right parses");
-        assert_eq!(room.enemy_spawns[0].facing, Facing::Right);
+        let facings = room
+            .enemy_spawns
+            .iter()
+            .map(|spawn| spawn.facing)
+            .collect::<Vec<_>>();
         // An enemy watches the way the player walks in from unless the room
         // says otherwise.
-        assert_eq!(room.enemy_spawns[1].facing, Facing::Left);
+        assert_eq!(facings, [Facing::Right, Facing::Left]);
         let written = room.to_string();
         assert!(
             written.contains("facing: right"),

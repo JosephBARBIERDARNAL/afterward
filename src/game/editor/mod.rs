@@ -488,11 +488,10 @@ impl EditorItem {
     fn at(room: &RoomConfig, catalogs: Catalogs, point: Vec2) -> Option<Self> {
         // Inside the outline: on the inner side of each of its four edges.
         let contains = |item: &Self| {
-            item.corners(room, catalogs).is_some_and(|corners| {
-                (0..4).all(|index| {
-                    let (from, to) = (corners[index], corners[(index + 1) % 4]);
-                    (to - from).perp_dot(point - from) >= 0.0
-                })
+            item.corners(room, catalogs).is_some_and(|[a, b, c, d]| {
+                [(a, b), (b, c), (c, d), (d, a)]
+                    .into_iter()
+                    .all(|(from, to)| (to - from).perp_dot(point - from) >= 0.0)
             })
         };
         let spawns = [Self::PlayerSpawn, Self::Exit, Self::Bonus]
@@ -896,7 +895,11 @@ exit: { x_h: 45, y_h: 1 }
         // Turned a quarter, the walkway (14 x 1 around 20, 6.5) stands on
         // end: a click finds it where it is drawn, not where it lay.
         let mut room = room.clone();
-        room.platforms[1].placement.rotation_deg = 90.0;
+        room.platforms
+            .get_mut(1)
+            .expect("the room has a walkway")
+            .placement
+            .rotation_deg = 90.0;
         let walkway = Some(EditorItem::Platform(1));
         assert_eq!(
             EditorItem::at(&room, catalogs, Vec2::new(20.0, 12.0)),
@@ -916,19 +919,29 @@ exit: { x_h: 45, y_h: 1 }
     fn armor_steps_up_from_none_stops_at_none_and_clears_back_to_it() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut room = data.rooms[&1].clone();
-        room.enemy_spawns[0].armor_layers = 0;
+        let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
+        room.enemy_spawns
+            .first_mut()
+            .expect("room 1 has an enemy")
+            .armor_layers = 0;
         let original = room.clone();
         let selection = [EditorItem::Enemy(0)];
 
         Field::Armor.adjust(&mut room, &selection, &data, 1.0);
         Field::Armor.adjust(&mut room, &selection, &data, 1.0);
-        assert_eq!(room.enemy_spawns[0].armor_layers, 2);
+        assert_eq!(
+            room.enemy_spawns.first().map(|spawn| spawn.armor_layers),
+            Some(2)
+        );
 
         for _ in 0..3 {
             Field::Armor.adjust(&mut room, &selection, &data, -1.0);
         }
-        assert_eq!(room.enemy_spawns[0].armor_layers, 0, "Left stops at none");
+        assert_eq!(
+            room.enemy_spawns.first().map(|spawn| spawn.armor_layers),
+            Some(0),
+            "Left stops at none"
+        );
         assert_eq!(Field::Armor.value(&room, &selection, &data, 0), "none");
 
         Field::Armor.adjust(&mut room, &selection, &data, 1.0);
@@ -940,13 +953,16 @@ exit: { x_h: 45, y_h: 1 }
     fn a_second_background_is_laid_over_the_first_and_taken_off_again() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut room = data.rooms[&1].clone();
+        let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
         room.background_profiles.truncate(1);
         let original = room.clone();
 
         Field::BackgroundOver.adjust(&mut room, &[], &data, 1.0);
         assert_eq!(room.background_profiles.len(), 2);
-        assert_eq!(room.background_profiles[0], original.background_profiles[0]);
+        assert_eq!(
+            room.background_profiles.first(),
+            original.background_profiles.first()
+        );
 
         Field::BackgroundOver.adjust(&mut room, &[], &data, -1.0);
         assert_eq!(room, original);
@@ -957,17 +973,24 @@ exit: { x_h: 45, y_h: 1 }
         use crate::data::Backdrop;
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut room = data.rooms[&1].clone();
+        let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
         room.background_profiles.truncate(1);
-        let profile = room.background_profiles[0].clone();
+        let profile = room
+            .background_profiles
+            .first()
+            .expect("room 1 has a background")
+            .clone();
         let selection = [EditorItem::Platform(0)];
 
         Field::Fill.set_text(&mut room, &selection, &data, "#4c5a74");
-        assert_eq!(room.platforms[0].fill.to_string(), "#4C5A74");
+        assert_eq!(
+            room.platforms.first().map(|block| block.fill.to_string()),
+            Some(String::from("#4C5A74"))
+        );
         Field::Fill.set_text(&mut room, &selection, &data, "not a color");
         assert_eq!(
-            room.platforms[0].fill.to_string(),
-            "#4C5A74",
+            room.platforms.first().map(|block| block.fill.to_string()),
+            Some(String::from("#4C5A74")),
             "nonsense is ignored"
         );
 
@@ -979,9 +1002,12 @@ exit: { x_h: 45, y_h: 1 }
         // Left/Right steps a color back onto the profiles, and C takes
         // Background 2 off.
         Field::Background.adjust(&mut room, &[], &data, 1.0);
-        assert!(matches!(room.background_profiles[0], Backdrop::Profile(_)));
+        assert!(matches!(
+            room.background_profiles.first(),
+            Some(Backdrop::Profile(_))
+        ));
         Field::Background.set_text(&mut room, &[], &data, &profile.to_string());
-        assert_eq!(room.background_profiles[0], profile);
+        assert_eq!(room.background_profiles.first(), Some(&profile));
         Field::BackgroundOver.clear(&mut room, None);
         assert_eq!(room.background_profiles, [profile]);
 
@@ -996,7 +1022,7 @@ exit: { x_h: 45, y_h: 1 }
         use crate::data::{Backdrop, ProfileLayer};
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let mut data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut room = data.rooms[&1].clone();
+        let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
         room.background_profiles = vec![Backdrop::Profile(String::from("city_pink_dusk"))];
         room.hidden_background_layers.clear();
         assert!(
@@ -1035,7 +1061,7 @@ exit: { x_h: 45, y_h: 1 }
     fn a_copied_selection_pastes_offset_paints_together_and_deletes_together() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut room = data.rooms[&3].clone();
+        let mut room = data.rooms.get(&3).expect("room 3 is authored").clone();
         let selection = [
             EditorItem::Platform(1),
             EditorItem::Platform(0),
@@ -1053,17 +1079,21 @@ exit: { x_h: 45, y_h: 1 }
             assert_eq!(moved.map(|(copy, original)| copy - original), Some(offset));
         }
 
-        let before = pasted[1].fill(&room).cloned();
+        let before = pasted.get(1).and_then(|item| item.fill(&room)).cloned();
         Field::Fill.adjust(&mut room, &pasted, &data, 1.0);
-        let painted = pasted[0].fill(&room).cloned();
+        let painted = pasted.first().and_then(|item| item.fill(&room)).cloned();
         assert_ne!(painted, before, "Fill cycles to another material");
         assert_eq!(
-            pasted[1].fill(&room).cloned(),
+            pasted.get(1).and_then(|item| item.fill(&room)).cloned(),
             painted,
             "one step paints the whole selection"
         );
 
         EditorItem::remove_all(&mut room, &pasted);
-        assert_eq!(room, data.rooms[&3], "only the pasted items were painted");
+        assert_eq!(
+            Some(&room),
+            data.rooms.get(&3),
+            "only the pasted items were painted"
+        );
     }
 }

@@ -69,7 +69,10 @@ impl WholeWord<'_> {
         text.match_indices(word)
             .map(|(at, _)| at..at + word.len())
             .filter(|at| {
-                alone(text[..at.start].chars().next_back()) && alone(text[at.end..].chars().next())
+                alone(
+                    text.get(..at.start)
+                        .and_then(|before| before.chars().next_back()),
+                ) && alone(text.get(at.end..).and_then(|after| after.chars().next()))
             })
             .collect()
     }
@@ -433,15 +436,13 @@ impl TryFrom<String> for BonusText {
     fn try_from(text: String) -> Result<Self, Self::Error> {
         let mut pieces = Vec::new();
         let mut rest = text.as_str();
-        while let Some(open) = rest.find('{') {
-            if open > 0 {
-                pieces.push(TextPiece::Words(rest[..open].to_owned()));
+        while let Some((words, opened)) = rest.split_once('{') {
+            if !words.is_empty() {
+                pieces.push(TextPiece::Words(words.to_owned()));
             }
-            let close = rest[open..]
-                .find('}')
-                .map(|close| open + close)
+            let (inside, after) = opened
+                .split_once('}')
                 .ok_or_else(|| format!("an unclosed {{ in the bonus description {text:?}"))?;
-            let inside = &rest[open + 1..close];
             let (effect, shown) = match inside.split_once(':') {
                 None => (inside, Shown::Plain),
                 Some((effect, "%")) => (effect, Shown::Share),
@@ -461,7 +462,7 @@ impl TryFrom<String> for BonusText {
                 effect: effect.to_owned(),
                 shown,
             });
-            rest = &rest[close + 1..];
+            rest = after;
         }
         if !rest.is_empty() {
             pieces.push(TextPiece::Words(rest.to_owned()));
@@ -550,7 +551,7 @@ mod tests {
             .bonuses
             .mentions(text, "stoke")
             .into_iter()
-            .map(|(at, bonus)| (&text[at], bonus.id.as_str()))
+            .map(|(at, bonus)| (text.get(at).unwrap_or_default(), bonus.id.as_str()))
             .collect::<Vec<_>>();
         assert_eq!(
             named,

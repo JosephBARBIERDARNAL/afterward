@@ -159,7 +159,7 @@ pub(super) fn update_layers_card(
         } else {
             0.15
         };
-        if image.color.alpha() != alpha {
+        if image.color.alpha() - alpha != 0.0 {
             image.color = Color::WHITE.with_alpha(alpha);
         }
     }

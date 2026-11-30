@@ -83,7 +83,7 @@ impl HueShift {
     fn holds(&self, color: Hsla) -> bool {
         let [from, to] = self.hue_deg;
         let span = (to - from).rem_euclid(360.0);
-        let span = if span == 0.0 && to != from {
+        let span = if span == 0.0 && to - from != 0.0 {
             360.0
         } else {
             span

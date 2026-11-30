@@ -30,7 +30,10 @@ impl FromStr for HexColor {
             3 => hex.chars().flat_map(|digit| [digit, digit]).collect(),
             _ => return Err(MESSAGE),
         };
-        let rgb = u32::from_str_radix(&full, 16).map_err(|_| MESSAGE)?;
+        let rgb = full
+            .chars()
+            .filter_map(|digit| digit.to_digit(16))
+            .fold(0, |rgb, digit| rgb * 16 + digit);
         Ok(Self([(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8]))
     }
 }
@@ -63,7 +66,9 @@ impl From<HexColor> for Color {
 impl From<Color> for HexColor {
     fn from(color: Color) -> Self {
         let srgb = color.to_srgba();
-        let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+        let channel = |value: f32| {
+            u8::try_from((value.clamp(0.0, 1.0) * 255.0).round() as i32).unwrap_or(u8::MAX)
+        };
         Self([channel(srgb.red), channel(srgb.green), channel(srgb.blue)])
     }
 }
@@ -82,8 +87,8 @@ mod tests {
             "#2D5".parse::<HexColor>().map(|short| short.to_string()),
             Ok("#22DD55".into())
         );
-        assert!("#2DE2".parse::<HexColor>().is_err());
-        assert!("#+2DE2D".parse::<HexColor>().is_err());
-        assert!("#2DE2DZ".parse::<HexColor>().is_err());
+        assert_eq!("#2DE2".parse::<HexColor>().ok(), None);
+        assert_eq!("#+2DE2D".parse::<HexColor>().ok(), None);
+        assert_eq!("#2DE2DZ".parse::<HexColor>().ok(), None);
     }
 }

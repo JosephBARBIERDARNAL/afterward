@@ -168,8 +168,10 @@ pub(super) fn run_actions(resources: EditorActionResources) {
                                 .iter()
                                 .position(|choice| *choice == playtest.starting_bonuses)
                                 .unwrap_or(0) as isize;
-                            playtest.starting_bonuses =
-                                choices[(at + step).rem_euclid(choices.len() as isize) as usize];
+                            let next = (at + step).rem_euclid(choices.len() as isize) as usize;
+                            if let Some(&choice) = choices.get(next) {
+                                playtest.starting_bonuses = choice;
+                            }
                         }
                     }
                 }
@@ -609,10 +611,12 @@ impl RoomEditor {
                 }
             }
             Field::Attack => {
-                let count = self.selected_enemy_type(data).map_or(0, |type_id| {
-                    let enemy = &data.enemies.types[&type_id];
-                    usize::from(enemy.attack.is_some()) + enemy.attacks.len()
-                });
+                let count = self
+                    .selected_enemy_type(data)
+                    .and_then(|type_id| data.enemies.types.get(&type_id))
+                    .map_or(0, |enemy| {
+                        usize::from(enemy.attack.is_some()) + enemy.attacks.len()
+                    });
                 self.attack = (self.attack as isize + direction as isize)
                     .rem_euclid(count.max(1) as isize) as usize;
             }

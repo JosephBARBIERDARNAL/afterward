@@ -566,7 +566,7 @@ impl Field {
                 .position(|option| option == current)
                 .unwrap_or(0);
             let next = (index as isize + steps.signum() as isize).rem_euclid(count.max(1) as isize);
-            options.get(next as usize).cloned()
+            options.get(next.cast_unsigned()).cloned()
         };
         match self {
             // Both sides keep at least one viewport, so the view never

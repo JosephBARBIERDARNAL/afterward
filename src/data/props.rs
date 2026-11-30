@@ -210,12 +210,16 @@ mod tests {
                 ..Placement::default()
             },
         ));
-        let (low, high) = turned[0];
+        let (low, high) = *turned.first().expect("the crate has a box");
         assert!(low.abs_diff_eq(Vec2::new(4.9375, 1.0), 1e-4), "{low}");
         assert!(high.abs_diff_eq(Vec2::new(5.25, 1.5), 1e-4), "{high}");
         // The stack is two boxes: the crate on top and the pair under it, the
         // top one off its middle, and mirrored to the other side of it.
-        let top_crate = |placement| spans(&placed("sci_fi_crate_stack", placement))[0];
+        let top_crate = |placement| {
+            *spans(&placed("sci_fi_crate_stack", placement))
+                .first()
+                .expect("the stack has a box")
+        };
         assert_eq!(
             spans(&placed("sci_fi_crate_stack", Placement::default())).len(),
             2
