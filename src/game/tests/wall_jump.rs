@@ -262,4 +262,25 @@ exit: { x_h: 22, y_h: 1 }
             < 0.0,
         "the shove carries the player clear before steering comes back"
     );
+
+    // The push was the jump: Jump in mid-air after it throws nothing more.
+    let rising_before_h_s = app
+        .world()
+        .get::<PlayerBody>(player)
+        .expect("the player should remain spawned")
+        .velocity
+        .y
+        / H_WORLD_UNITS;
+    step(&mut app, &[KeyCode::Space]);
+    let rising_after_h_s = app
+        .world()
+        .get::<PlayerBody>(player)
+        .expect("the player should remain spawned")
+        .velocity
+        .y
+        / H_WORLD_UNITS;
+    assert!(
+        rising_after_h_s < rising_before_h_s,
+        "no jump is left in the air after a wall jump: {rising_before_h_s} H/s became {rising_after_h_s} H/s"
+    );
 }
