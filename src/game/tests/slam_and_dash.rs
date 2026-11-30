@@ -90,7 +90,7 @@ exit: { x_h: 22, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -227,7 +227,7 @@ exit: { x_h: 22, y_h: 1 }
     assert_eq!(sheet(&app), "player_dash");
 
     // Nothing can reach the player through the middle of the dash.
-    for _ in 0..(dash.1 / 0.05).ceil() as usize {
+    for _ in 0..usize::try_from((dash.1 / 0.05).ceil() as i64).unwrap_or(0) {
         step(&mut app, &[]);
     }
     let health_before = app.world().resource::<RunSession>().health;

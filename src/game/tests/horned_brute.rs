@@ -25,7 +25,11 @@ exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
-    let phase = data.enemies.types["horned_brute"]
+    let phase = data
+        .enemies
+        .types
+        .get("horned_brute")
+        .expect("the type is in the data")
         .phase_two
         .as_ref()
         .expect("the brute should have a second phase");
@@ -91,7 +95,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -127,7 +131,7 @@ exit: { x_h: 45, y_h: 1 }
         .x;
 
     let mut held_before_the_burst = true;
-    let frames = ((duration_s + 0.2) / 0.02) as usize;
+    let frames = usize::try_from(((duration_s + 0.2) / 0.02) as i64).unwrap_or(0);
     for frame in 0..frames {
         app.update();
         let elapsed_s = (frame + 1) as f32 * 0.02;

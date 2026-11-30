@@ -189,7 +189,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                             && player.grounded;
                         let walking = step_off_ledge
                             || dx.abs() > H_WORLD_UNITS * combat_distance_h
-                            || dx.signum() != player.facing;
+                            || (dx.signum() - player.facing).abs() > f32::EPSILON;
                         let direction = if step_off_ledge && dx.abs() < H_WORLD_UNITS * 1.5 {
                             player.facing
                         } else {
@@ -224,7 +224,10 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                         }
                         keys.press(KeyCode::KeyJ);
                     } else {
-                        let room = &data.rooms[&session.room_id];
+                        let room = data
+                            .rooms
+                            .get(&session.room_id)
+                            .expect("the room is in the data");
                         // The bonus item first, then the door it unlocks.
                         let target = if session.door_open {
                             room.exit
@@ -301,7 +304,11 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                                     .position(|offered| offered.id == preferred)
                             })
                             .unwrap_or(0);
-                        keys.press([KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3][index]);
+                        keys.press(
+                            *[KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3]
+                                .get(index)
+                                .expect("one of the three offers"),
+                        );
                     }
                 },
                 flow::handle_bonus_input,
@@ -367,7 +374,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         if screen == GameScreen::Playing && frames_without_progress >= 120 {
             frames_without_progress = 0;
             let data = app.world().resource::<GameData>();
-            let room = &data.rooms[&room_id];
+            let room = data.rooms.get(&room_id).expect("the room is in the data");
             let player_x = player_bodies
                 .iter(app.world())
                 .next()
@@ -423,7 +430,12 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 }
                 (enemy_count, living_enemies)
             };
-            assert_eq!(enemy_count, expected_rosters[&room_id]);
+            assert_eq!(
+                enemy_count,
+                *expected_rosters
+                    .get(&room_id)
+                    .expect("every room has a roster")
+            );
             assert_eq!(
                 living_enemies, 0,
                 "room {room_id} cleared with live enemies"
@@ -526,7 +538,10 @@ fn spawn_test_room(
     if session.world_loaded {
         return;
     }
-    let room = &data.rooms[&session.room_id];
+    let room = data
+        .rooms
+        .get(&session.room_id)
+        .expect("the room is in the data");
     world::spawn_room_platforms(&mut commands, room, &data);
     world::spawn_player(&mut commands, room, &data, &sheets);
     world::spawn_enemies(&mut commands, room, &data, &sheets, None);

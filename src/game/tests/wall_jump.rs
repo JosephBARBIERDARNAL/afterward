@@ -74,7 +74,7 @@ exit: { x_h: 22, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
             },

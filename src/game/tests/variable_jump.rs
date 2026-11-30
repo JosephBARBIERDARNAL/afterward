@@ -30,7 +30,7 @@ fn jump_peak_h(hold_frames: usize) -> f32 {
         .init_resource::<ButtonInput<KeyCode>>()
         .add_systems(Startup, controls::initialize_control_bindings)
         .add_systems(Startup, |mut commands: Commands, data: Res<GameData>| {
-            let room = &data.rooms[&1];
+            let room = data.rooms.get(&1).expect("the room is in the data");
             let width = room.size.width_h * H_WORLD_UNITS;
             let ground_top = room.player_spawn.y_h * H_WORLD_UNITS;
             commands.spawn((

@@ -17,7 +17,7 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
     assert_eq!(stats.lifetime.runs, 1, "the run is counted as it opens");
     assert_eq!(stats.runs.len(), 1);
     assert!(
-        stats.runs[0].rooms.is_empty() && stats.rooms.is_empty(),
+        stats.runs.iter().all(|run| run.rooms.is_empty()) && stats.rooms.is_empty(),
         "room 0 is not a room of the stats"
     );
 
@@ -39,9 +39,9 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
         .write_message(Tally::Kill(String::from("blade_unit")));
     game.defeat_enemies();
     game.run_seconds(0.2);
-    let run = &game.stats().saved.runs[0];
+    let run = game.stats().saved.runs.first().expect("the run is kept");
     assert_eq!(run.rooms.len(), 1, "the cleared room is added to the run");
-    let cleared = &run.rooms[0];
+    let cleared = run.rooms.first().expect("the cleared room");
     assert_eq!(cleared.room, room);
     assert_eq!(cleared.kills, 1);
     assert_eq!(cleared.dealt, 18.0);
@@ -53,7 +53,15 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
     assert!(run.time_s > 0.0, "the run's time runs");
     let lifetime = &game.stats().saved.lifetime;
     assert_eq!(lifetime.rooms_cleared, 1);
-    assert_eq!(game.stats().saved.rooms[&room].cleared, 1);
+    assert_eq!(
+        game.stats()
+            .saved
+            .rooms
+            .get(&room)
+            .expect("the stats keep the room")
+            .cleared,
+        1
+    );
 
     // The bonuses put on offer, and the one chosen, are counted.
     game.take_bonus();
@@ -62,15 +70,24 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
     game.app.update();
     let stats = &game.stats().saved;
     assert_eq!(
-        stats.runs[0].rooms[0].picked.as_ref().map(|pick| &pick.id),
-        Some(&offered[0].id),
+        stats
+            .runs
+            .first()
+            .and_then(|run| run.rooms.first())
+            .and_then(|cleared| cleared.picked.as_ref())
+            .map(|pick| &pick.id),
+        offered.first().map(|offer| &offer.id),
         "the room remembers the bonus it gave"
     );
-    assert_eq!(stats.bonuses[&offered[0].id].picked, 1);
+    let picked = offered.first().expect("three offers");
+    assert_eq!(
+        stats.bonuses.get(&picked.id).map(|bonus| bonus.picked),
+        Some(1)
+    );
     assert!(
         offered
             .iter()
-            .all(|offer| stats.bonuses[&offer.id].offered == 1)
+            .all(|offer| stats.bonuses.get(&offer.id).map(|bonus| bonus.offered) == Some(1))
     );
 
     // A death ends the run, and the screen it ends on sums it up. A won
@@ -102,7 +119,7 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
     assert!(bests.contains(&Best::Rooms), "a first run sets records");
     let saved = &game.stats().saved;
     assert_eq!(saved.lifetime.deaths, 1);
-    assert_eq!(saved.lifetime.killed_by["rifle_unit"], 1);
+    assert_eq!(saved.lifetime.killed_by.get("rifle_unit"), Some(&1));
     assert_eq!(saved.bests.rooms, 1);
     game.app.update();
     let world = game.app.world_mut();
@@ -151,10 +168,18 @@ fn a_run_left_is_given_up_and_the_stats_can_be_erased() {
     game.wait_for_screen(GameScreen::Playing, 10.0);
     let stats = &game.stats().saved;
     assert_eq!(stats.runs.len(), 2);
-    assert_eq!(stats.runs[0].outcome, Outcome::GaveUp);
-    assert_eq!(stats.runs[0].build.len(), 1);
-    assert_eq!(stats.runs[0].build[0].id, build[0].id);
-    assert_eq!(stats.runs[1].outcome, Outcome::Unfinished, "the new run");
+    let given_up = stats.runs.first().expect("the run given up");
+    let new = stats.runs.get(1).expect("the new run");
+    assert_eq!(given_up.outcome, Outcome::GaveUp);
+    assert_eq!(
+        given_up
+            .build
+            .iter()
+            .map(|pick| &pick.id)
+            .collect::<Vec<_>>(),
+        build.iter().map(|pick| &pick.id).collect::<Vec<_>>()
+    );
+    assert_eq!(new.outcome, Outcome::Unfinished, "the new run");
 
     // Left for the main menu, it is given up too.
     game.tap(KeyCode::Escape);
@@ -163,7 +188,10 @@ fn a_run_left_is_given_up_and_the_stats_can_be_erased() {
     assert_eq!(game.screen(), GameScreen::MainMenu);
     let stats = &game.stats().saved;
     assert_eq!(stats.lifetime.runs, 2);
-    assert_eq!(stats.runs[1].outcome, Outcome::GaveUp);
+    assert_eq!(
+        stats.runs.get(1).map(|run| &run.outcome),
+        Some(&Outcome::GaveUp)
+    );
     assert!(game.stats().ended.is_some());
 
     // Erasing asks first, and Escape keeps them.

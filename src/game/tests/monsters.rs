@@ -51,7 +51,11 @@ exit: {{ x_h: 45, y_h: 1 }}
 "
         ))
         .expect("the test layout should parse");
-        let scale = data.enemies.types[monster]
+        let scale = data
+            .enemies
+            .types
+            .get(monster)
+            .expect("the type is in the data")
             .sprite
             .expect("a monster says how it is drawn")
             .scale;
@@ -64,10 +68,21 @@ exit: {{ x_h: 45, y_h: 1 }}
         };
         // Every clip its attacks play, long enough for any strike frame.
         let own_shot = ["eye_beast", "glyph_gunner", "hooded_warden"].contains(&monster);
-        let clips = data.enemies.types[monster]
+        let clips = data
+            .enemies
+            .types
+            .get(monster)
+            .expect("the type is in the data")
             .attack
             .iter()
-            .chain(&data.enemies.types[monster].attacks)
+            .chain(
+                &data
+                    .enemies
+                    .types
+                    .get(monster)
+                    .expect("the type is in the data")
+                    .attacks,
+            )
             .flat_map(|attack| {
                 [
                     attack.clip.clone(),
@@ -122,7 +137,7 @@ exit: {{ x_h: 45, y_h: 1 }}
             .add_systems(
                 Startup,
                 |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                    let room = &data.rooms[&1];
+                    let room = data.rooms.get(&1).expect("the room is in the data");
                     world::spawn_room_platforms(&mut commands, room, &data);
                     world::spawn_player(&mut commands, room, &data, &sheets);
                     world::spawn_enemies(&mut commands, room, &data, &sheets, None);

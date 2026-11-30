@@ -60,7 +60,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 let width = room.size.width_h * H_WORLD_UNITS;
                 commands.spawn(PlatformSurface {
@@ -152,7 +152,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
         GameScreen::Playing,
         "the run only ends after the death scene"
     );
-    for _ in 0..(vanish_at_s / 0.05).ceil() as usize + 1 {
+    for _ in 0..usize::try_from((vanish_at_s / 0.05).ceil() as i64).unwrap_or(0) + 1 {
         app.update();
     }
     assert_eq!(sheet(&app), "player_death", "the body stays where it fell");
@@ -163,7 +163,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
         .color
         .alpha();
     assert!(fading < 1.0, "and fades away there: {fading}");
-    for _ in 0..((death_s - vanish_at_s) / 0.05).ceil() as usize + 2 {
+    for _ in 0..usize::try_from(((death_s - vanish_at_s) / 0.05).ceil() as i64).unwrap_or(0) + 2 {
         app.update();
     }
     assert_eq!(

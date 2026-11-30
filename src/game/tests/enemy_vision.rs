@@ -67,7 +67,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -87,9 +87,9 @@ exit: { x_h: 45, y_h: 1 }
         spawned.sort_by(|(_, left), (_, right)| left.total_cmp(right));
         spawned
     };
-    let [(sentry, _), (blade_unit, _), (lookout, _)] = spawned[..] else {
-        panic!("the layout should spawn three Swordsmen");
-    };
+    let [(sentry, _), (blade_unit, _), (lookout, _)]: [_; 3] = spawned
+        .try_into()
+        .expect("the layout should spawn three Swordsmen");
     let player = {
         let mut players = app.world_mut().query_filtered::<Entity, With<PlayerBody>>();
         players

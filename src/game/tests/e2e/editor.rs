@@ -44,7 +44,14 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     // The editor opens the start room, the empty room 0; Page Down moves on
     // to room 1, which this scenario edits.
     game.tap(KeyCode::PageDown);
-    let width = |game: &HeadlessGame| game.data().rooms[&1].size.width_h;
+    let width = |game: &HeadlessGame| {
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .size
+            .width_h
+    };
     let original = width(&game);
     let (step, edited) = (KeyCode::ArrowRight, original + 0.5);
 
@@ -55,12 +62,25 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
-    let background = game.data().rooms[&1].background_profiles.clone();
+    let background = game
+        .data()
+        .rooms
+        .get(&1)
+        .expect("the room is in the data")
+        .background_profiles
+        .clone();
 
     // Cmd+Z, typed with AZERTY's Z key (QWERTY's W), undoes both edits.
     command_presses(&mut game, KeyCode::KeyW, "z", 2);
     assert_eq!(width(&game), original, "two Cmd+Z presses undo both edits");
-    assert_ne!(game.data().rooms[&1].background_profiles, background);
+    assert_ne!(
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .background_profiles,
+        background
+    );
 
     // Cmd+S writes the edited room to the data folder.
     game.tap(KeyCode::ArrowUp);
@@ -90,7 +110,13 @@ fn the_editor_selects_all_copies_into_another_room_adds_and_paints_a_decoration(
     assert_eq!(game.screen(), GameScreen::Editor);
     // Page Down leaves the start room 0 for room 1, the room copied below.
     game.tap(KeyCode::PageDown);
-    let room = |game: &HeadlessGame, room_id: u16| game.data().rooms[&room_id].clone();
+    let room = |game: &HeadlessGame, room_id: u16| {
+        game.data()
+            .rooms
+            .get(&room_id)
+            .expect("the room is in the data")
+            .clone()
+    };
     let first = room(&game, 1);
     let second = room(&game, 2);
     let on_disk: RoomConfig = yaml_serde::from_str(
@@ -123,7 +149,14 @@ fn the_editor_selects_all_copies_into_another_room_adds_and_paints_a_decoration(
     game.tap(KeyCode::KeyD);
     let added = room(&game, 2).decorations.len();
     assert_eq!(added, second.decorations.len() + 1);
-    let fill = |game: &HeadlessGame| room(game, 2).decorations[added - 1].fill.clone();
+    let fill = |game: &HeadlessGame| {
+        room(game, 2)
+            .decorations
+            .get(added - 1)
+            .expect("the decoration added")
+            .fill
+            .clone()
+    };
     let before = fill(&game);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
@@ -137,7 +170,14 @@ fn the_editor_selects_all_copies_into_another_room_adds_and_paints_a_decoration(
     )
     .expect("the saved room is valid YAML");
     assert_eq!(saved.decorations.len(), added);
-    assert_eq!(saved.decorations[added - 1].fill, fill(&game));
+    assert_eq!(
+        saved
+            .decorations
+            .get(added - 1)
+            .expect("the decoration added")
+            .fill,
+        fill(&game)
+    );
 }
 
 #[test]
@@ -164,7 +204,9 @@ fn the_editor_redraws_an_edited_room_with_its_background_in_place() {
         .collect::<Vec<_>>();
     assert!(!backgrounds.is_empty());
     assert!(
-        backgrounds.iter().all(|&y| y == camera_y),
+        backgrounds
+            .iter()
+            .all(|&y| (y - camera_y).abs() < f32::EPSILON),
         "background layers at {backgrounds:?}, camera at {camera_y}"
     );
 }
@@ -223,12 +265,21 @@ fn the_editor_toggles_the_viewport_and_sight_overlays() {
     assert_eq!(shown(&mut game).as_deref(), Some("Overlays: frame, sight"));
 
     // Each key turns its own overlay back off, and the room is never edited.
-    let room = game.data().rooms[&1].clone();
+    let room = game
+        .data()
+        .rooms
+        .get(&1)
+        .expect("the room is in the data")
+        .clone();
     game.tap(KeyCode::KeyF);
     assert_eq!(shown(&mut game).as_deref(), Some("Overlays: sight"));
     game.tap(KeyCode::KeyV);
     assert_eq!(shown(&mut game), None);
-    assert_eq!(game.data().rooms[&1], room, "the toggles edit nothing");
+    assert_eq!(
+        *game.data().rooms.get(&1).expect("the room is in the data"),
+        room,
+        "the toggles edit nothing"
+    );
 }
 
 #[test]
@@ -272,7 +323,15 @@ fn a_playtest_is_played_the_way_its_settings_ask() {
     let mut game = HeadlessGame::with_copied_data();
     game.tap(KeyCode::KeyD);
     game.tap(KeyCode::PageDown);
-    assert!(!game.data().rooms[&1].enemy_spawns.is_empty());
+    assert!(
+        !game
+            .data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .enemy_spawns
+            .is_empty()
+    );
 
     // Cmd+R opens the settings on their first row, the room. Down and Right
     // turn infinite health on, Down and Right turn the enemies off, and Down
@@ -327,18 +386,27 @@ fn the_test_room_toggles_any_bonus_and_starts_its_waves_over() {
     assert_eq!(game.screen(), GameScreen::Build);
     let (first, second) = {
         let bonuses = &game.data().bonuses.bonuses;
-        let rarities = bonuses[0].rarities.keys().copied().collect::<Vec<_>>();
-        ((bonuses[0].id.clone(), rarities), bonuses[1].id.clone())
+        let first = bonuses.first().expect("the game has bonuses");
+        let second = bonuses.get(1).expect("the game has two bonuses");
+        let rarities = first.rarities.keys().copied().collect::<Vec<_>>();
+        ((first.id.clone(), rarities), second.id.clone())
     };
     game.tap(KeyCode::Enter);
     assert_eq!(
         game.session().owned_bonuses,
-        [BonusPick::new(&first.0, first.1[0])]
+        [BonusPick::new(
+            &first.0,
+            *first.1.first().expect("a bonus has a rarity")
+        )]
     );
     game.tap(KeyCode::ArrowUp);
     assert_eq!(
-        game.session().owned_bonuses[0].rarity,
-        first.1[1 % first.1.len()]
+        game.session()
+            .owned_bonuses
+            .first()
+            .expect("one bonus is owned")
+            .rarity,
+        *first.1.get(1 % first.1.len()).expect("the next rarity")
     );
     game.tap(KeyCode::ArrowRight);
     game.tap(KeyCode::Enter);
@@ -368,7 +436,14 @@ fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
     let mut game = HeadlessGame::with_copied_data();
     game.tap(KeyCode::KeyD);
     game.tap(KeyCode::PageDown);
-    let enemies = |game: &HeadlessGame| game.data().rooms[&1].enemy_spawns.clone();
+    let enemies = |game: &HeadlessGame| {
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .enemy_spawns
+            .clone()
+    };
     let authored = enemies(&game).len();
 
     // Two enemies added on the same spot; the second, left selected, is
@@ -378,8 +453,14 @@ fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
     let (first, second) = (
-        enemies(&game)[authored].clone(),
-        enemies(&game)[authored + 1].clone(),
+        enemies(&game)
+            .get(authored)
+            .expect("the first enemy added")
+            .clone(),
+        enemies(&game)
+            .get(authored + 1)
+            .expect("the second enemy added")
+            .clone(),
     );
     assert_ne!(first.type_id, second.type_id);
 
@@ -388,7 +469,7 @@ fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
     game.tap(KeyCode::Tab);
     game.tap(KeyCode::Delete);
     assert_eq!(enemies(&game).len(), authored + 1);
-    assert_eq!(enemies(&game)[authored], second);
+    assert_eq!(enemies(&game).get(authored), Some(&second));
 }
 
 #[test]
@@ -396,20 +477,27 @@ fn the_editor_places_a_prop_swaps_its_sprite_saves_and_deletes_it() {
     let mut game = HeadlessGame::with_copied_data();
     game.tap(KeyCode::KeyD);
     game.tap(KeyCode::PageDown);
-    let props = |game: &HeadlessGame| game.data().rooms[&1].props.clone();
+    let props = |game: &HeadlessGame| {
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .props
+            .clone()
+    };
     let authored = props(&game).len();
 
     // O places the catalog's first prop and selects it; its rows run Label,
     // Prop, Layer, X, Y.
     game.tap(KeyCode::KeyO);
     assert_eq!(props(&game).len(), authored + 1);
-    let placed = props(&game)[authored].clone();
+    let placed = props(&game).get(authored).expect("the prop placed").clone();
     assert_eq!(game.data().props.props.keys().next(), Some(&placed.prop));
 
     // Down to Prop, and Right swaps it for the next sprite on the same spot.
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
-    let swapped = props(&game)[authored].clone();
+    let swapped = props(&game).get(authored).expect("the prop placed").clone();
     assert_ne!(swapped.prop, placed.prop);
     assert_eq!(swapped.position_h, placed.position_h);
 
@@ -431,7 +519,10 @@ fn the_editor_redraws_a_prop_in_a_colorway_saves_it_and_clears_it() {
     game.tap(KeyCode::KeyD);
     game.tap(KeyCode::PageDown);
     let colorway = |game: &HeadlessGame| {
-        game.data().rooms[&1]
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
             .props
             .last()
             .and_then(|placed| placed.placement.colorway.clone())
@@ -474,7 +565,14 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     let mut game = HeadlessGame::with_copied_data();
     game.tap(KeyCode::KeyD);
     game.tap(KeyCode::PageDown);
-    let devices = |game: &HeadlessGame| game.data().rooms[&1].devices.clone();
+    let devices = |game: &HeadlessGame| {
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .devices
+            .clone()
+    };
     let authored = devices(&game).len();
 
     // T places a laser, the kind picked when nothing else was; its rows run
@@ -482,18 +580,19 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     // its orientation and its length.
     game.tap(KeyCode::KeyT);
     assert_eq!(devices(&game).len(), authored + 1);
-    let length = |game: &HeadlessGame| match &devices(game)[authored].kind {
-        DeviceKind::Laser(laser) => laser.length_h,
-        other => panic!("T added a {}, not a laser", other.tag()),
-    };
-    let before = length(&game);
+    let length =
+        |game: &HeadlessGame| match &devices(game).get(authored).expect("the device placed").kind {
+            DeviceKind::Laser(laser) => Some(laser.length_h),
+            _ => None,
+        };
+    let before = length(&game).expect("T added a laser");
     for _ in 0..9 {
         game.tap(KeyCode::ArrowDown);
     }
     game.tap(KeyCode::ArrowRight);
     assert_eq!(
         length(&game),
-        before + 0.5,
+        Some(before + 0.5),
         "Right lengthens it by half an H"
     );
 

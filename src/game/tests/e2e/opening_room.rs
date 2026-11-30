@@ -57,7 +57,12 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
     );
     assert_eq!(game.app.world().resource::<CameraFocus>().zoom, 1.0);
     // Standing on the item does not take it either.
-    let spot = game.data().rooms[&0].bonus;
+    let spot = game
+        .data()
+        .rooms
+        .get(&0)
+        .expect("the room is in the data")
+        .bonus;
     let world = game.app.world_mut();
     for mut transform in world
         .query_filtered::<&mut Transform, With<PlayerBody>>()
@@ -80,7 +85,10 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
     assert_eq!(offers.len(), 3);
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Playing, 2.0);
-    assert_eq!(game.session().owned_bonuses, offers[..1]);
+    assert_eq!(
+        game.session().owned_bonuses,
+        offers.get(..1).expect("an offer")
+    );
     assert_eq!(door_frame(&mut game), Some(1), "which unlocks the door");
 
     // Walking into the unlocked door is not enough: it is used with Interact,
@@ -106,7 +114,10 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
     assert_eq!(game.session().health, game.session().max_health);
     assert_eq!(
         game.enemies().len(),
-        game.data().rooms[&1]
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
             .enemy_spawns
             .iter()
             .filter(|spawn| spawn.wave == 0)

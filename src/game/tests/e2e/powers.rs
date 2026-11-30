@@ -84,7 +84,7 @@ fn burn_and_poison_wait_for_armor_to_go() {
     assert!(
         game.enemies()
             .iter()
-            .all(|(health, max_health)| health == max_health),
+            .all(|(health, max_health)| (health - max_health).abs() < f32::EPSILON),
         "no tick reaches a body behind its armor"
     );
     let world = game.app.world_mut();
@@ -118,9 +118,10 @@ fn poison_passes_on_to_the_nearest_enemy_when_its_body_dies() {
         .iter_mut(world)
         .collect::<Vec<_>>();
     enemies.sort_by(|a, b| a.1.translation.x.total_cmp(&b.1.translation.x));
-    enemies[1].0.health = 1.0;
-    enemies[1].0.statuses.poison = 4;
-    enemies[1].0.statuses.poison_s = 10.0;
+    let (middle, _) = enemies.get_mut(1).expect("three enemies");
+    middle.health = 1.0;
+    middle.statuses.poison = 4;
+    middle.statuses.poison_s = 10.0;
     game.run_seconds(1.5);
     let world = game.app.world_mut();
     let poisoned = world
@@ -271,7 +272,13 @@ fn a_critical_hit_deals_twice_its_damage_and_deadeye_slows_time() {
     game.tap(KeyCode::KeyJ);
     game.run_seconds(0.3);
     let data = game.data();
-    let first = &data.gameplay.player.melee.steps[0];
+    let first = data
+        .gameplay
+        .player
+        .melee
+        .steps
+        .first()
+        .expect("the combo has a first hit");
     let expected = first.damage * data.gameplay.player.melee.critical.damage_multiplier;
     let dealt = before - health_of_the_nearest(&mut game);
     assert!(

@@ -52,7 +52,9 @@ fn the_item_opens_on_the_bonus_screen_and_shatters_once_a_bonus_is_chosen() {
         .query_filtered::<&Projection, With<RoomCamera>>()
         .single(world)
         .expect("one camera");
-    assert!(matches!(projection, Projection::Orthographic(view) if view.scale == 1.0));
+    assert!(
+        matches!(projection, Projection::Orthographic(view) if (view.scale - 1.0).abs() < f32::EPSILON)
+    );
 }
 
 #[test]
@@ -135,7 +137,7 @@ fn the_focused_offer_is_explained_at_the_bottom_right() {
             .into_iter()
             .map(|card| {
                 world
-                    .get::<Text>(children(card)[0])
+                    .get::<Text>(*children(card).first().expect("a box has children"))
                     .expect("a box opens on its title")
                     .0
                     .trim()
@@ -145,7 +147,11 @@ fn the_focused_offer_is_explained_at_the_bottom_right() {
     };
     let expected = |game: &HeadlessGame, index: usize| {
         let data = game.data();
-        let offer = &game.session().offered_bonuses[index];
+        let offer = game
+            .session()
+            .offered_bonuses
+            .get(index)
+            .expect("the offer is on show");
         let bonus = data
             .bonuses
             .bonus(&offer.id)
@@ -303,7 +309,11 @@ fn the_item_offers_no_technique_and_the_box_chosen_flares() {
     };
     assert_eq!(swollen, 1, "the box taken swells");
     game.wait_for_screen(GameScreen::Playing, 2.0);
-    assert!(game.session().owned_bonuses.contains(&offers[1]));
+    assert!(
+        game.session()
+            .owned_bonuses
+            .contains(offers.get(1).expect("three offers"))
+    );
 }
 
 #[test]

@@ -86,7 +86,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -169,7 +169,7 @@ exit: { x_h: 45, y_h: 1 }
     assert_eq!(blow(&mut app, KeyCode::KeyJ, 6), "player_strike_1");
 
     // Let the window lapse: the chain forgets where it was.
-    for _ in 0..(combo_window_s / 0.05).ceil() as usize + 2 {
+    for _ in 0..usize::try_from((combo_window_s / 0.05).ceil() as i64).unwrap_or(0) + 2 {
         frame(&mut app, None);
     }
     assert_eq!(
@@ -180,7 +180,7 @@ exit: { x_h: 45, y_h: 1 }
 
     // A press made while a blow is still playing is not lost: it is
     // remembered, and throws the next blow the moment the first has ended.
-    for _ in 0..(combo_window_s / 0.05).ceil() as usize + 2 {
+    for _ in 0..usize::try_from((combo_window_s / 0.05).ceil() as i64).unwrap_or(0) + 2 {
         frame(&mut app, None);
     }
     frame(&mut app, Some(KeyCode::KeyJ));
@@ -202,7 +202,7 @@ exit: { x_h: 45, y_h: 1 }
 
     // Up + Attack is the uppercut, and it ends the combo: the next Attack
     // starts it over.
-    for _ in 0..(combo_window_s / 0.05).ceil() as usize + 2 {
+    for _ in 0..usize::try_from((combo_window_s / 0.05).ceil() as i64).unwrap_or(0) + 2 {
         frame(&mut app, None);
     }
     assert_eq!(blow(&mut app, KeyCode::KeyJ, 6), "player_strike_1");

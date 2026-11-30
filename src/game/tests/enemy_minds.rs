@@ -75,7 +75,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -160,7 +160,11 @@ exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
-    let within_h = data.enemies.types["mage"]
+    let within_h = data
+        .enemies
+        .types
+        .get("mage")
+        .expect("the type is in the data")
         .backs_away_within_h
         .expect("the mage should mind its distance");
     let placeholder_sheet = SpriteSheet {
@@ -198,7 +202,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -264,7 +268,11 @@ exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
-    let berserk_at = data.enemies.types["abomination"]
+    let berserk_at = data
+        .enemies
+        .types
+        .get("abomination")
+        .expect("the type is in the data")
         .berserk
         .as_ref()
         .expect("the abomination should go berserk")
@@ -304,7 +312,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -424,7 +432,7 @@ exit: { x_h: 57, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);

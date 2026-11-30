@@ -346,7 +346,7 @@ fn grab_never_reaches_an_enemy_behind_the_player() {
         .map(|(enemy, transform)| (enemy.health, enemy.max_health, transform.translation.x))
         .expect("one enemy");
     assert!(
-        (enemy.2 - behind).abs() < 0.5 * H_WORLD_UNITS && enemy.0 == enemy.1,
+        (enemy.2 - behind).abs() < 0.5 * H_WORLD_UNITS && (enemy.0 - enemy.1).abs() < f32::EPSILON,
         "the enemy behind is neither hauled nor struck"
     );
 }

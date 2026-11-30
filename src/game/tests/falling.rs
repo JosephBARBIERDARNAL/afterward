@@ -58,7 +58,12 @@ fn a_player_who_falls_below_the_room_dies_at_once() {
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                world::spawn_player(&mut commands, &data.rooms[&1], &data, &sheets);
+                world::spawn_player(
+                    &mut commands,
+                    data.rooms.get(&1).expect("the room is in the data"),
+                    &data,
+                    &sheets,
+                );
                 // A ledge ending at 8 H, with nothing beyond it.
                 commands.spawn(PlatformSurface {
                     left: 0.0,
@@ -152,7 +157,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -242,7 +247,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
             },

@@ -55,7 +55,7 @@ fn behind_the_bonus_screen_the_player_lands_and_idles_without_taking_input() {
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 let width = room.size.width_h * H_WORLD_UNITS;
                 commands.spawn(PlatformSurface {

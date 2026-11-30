@@ -192,7 +192,7 @@ impl HeadlessGame {
     }
 
     fn run_seconds(&mut self, seconds: f32) {
-        for _ in 0..(seconds / FRAME_S).ceil() as usize {
+        for _ in 0..usize::try_from((seconds / FRAME_S).ceil() as i64).unwrap_or(0) {
             self.app.update();
         }
     }
@@ -256,12 +256,16 @@ impl HeadlessGame {
     /// The button a menu draws for `action`, the way the mouse finds it.
     fn menu_button(&mut self, action: MenuAction) -> Entity {
         let world = self.app.world_mut();
-        world
+        let button = world
             .query::<(Entity, &MenuButton)>()
             .iter(world)
             .find(|(_, button)| button.action == action)
-            .map(|(entity, _)| entity)
-            .unwrap_or_else(|| panic!("the menu on show draws a button for {action:?}"))
+            .map(|(entity, _)| entity);
+        assert!(
+            button.is_some(),
+            "the menu on show draws a button for {action:?}"
+        );
+        button.expect("the button was found")
     }
 
     /// Where the mouse is, as the picking backend reports it. A window-less
@@ -396,7 +400,13 @@ impl HeadlessGame {
                 _ => return,
             }
         }
-        panic!("the prologue should give way once it is hurried along");
+        assert!(
+            !matches!(
+                self.screen(),
+                GameScreen::Prologue | GameScreen::Transitioning
+            ),
+            "the prologue should give way once it is hurried along"
+        );
     }
 
     fn enemies(&mut self) -> Vec<(f32, f32)> {
@@ -431,7 +441,11 @@ impl HeadlessGame {
         }
         // Stand on the spot the item hovers over, rather than inside it: the
         // item is smaller than a body and floats clear of the ground.
-        let room = &self.data().rooms[&self.session().room_id];
+        let room = self
+            .data()
+            .rooms
+            .get(&self.session().room_id)
+            .expect("the room is in the data");
         let position = Vec3::new(
             room.bonus.x_h * H_WORLD_UNITS,
             (room.bonus.y_h + 0.5) * H_WORLD_UNITS,
@@ -460,7 +474,11 @@ impl HeadlessGame {
             }
             let wave = self.session().wave;
             let more_to_come = self.session().has_enemies(self.data())
-                && self.data().rooms[&self.session().room_id]
+                && self
+                    .data()
+                    .rooms
+                    .get(&self.session().room_id)
+                    .expect("the room is in the data")
                     .enemy_spawns
                     .iter()
                     .any(|spawn| spawn.wave > wave);
@@ -482,7 +500,11 @@ impl HeadlessGame {
         // The bonus screen holds a moment after a choice, and a door is only
         // used from the room itself.
         self.wait_for_screen(GameScreen::Playing, 3.0);
-        let room = &self.data().rooms[&self.session().room_id];
+        let room = self
+            .data()
+            .rooms
+            .get(&self.session().room_id)
+            .expect("the room is in the data");
         let position = Vec3::new(
             (room.exit.x_h - 0.5) * H_WORLD_UNITS,
             (room.exit.y_h + 0.5) * H_WORLD_UNITS,

@@ -60,7 +60,7 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
         .single(world)
         .expect("one camera");
     assert!(
-        matches!(projection, Projection::Orthographic(view) if view.scale == 1.0),
+        matches!(projection, Projection::Orthographic(view) if (view.scale - 1.0).abs() < f32::EPSILON),
         "the screen the run ends on is seen at the usual view"
     );
     assert_eq!(

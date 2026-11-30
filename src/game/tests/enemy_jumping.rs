@@ -64,7 +64,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -146,7 +146,11 @@ exit: { x_h: 46, y_h: 1 }
     )
     .expect("the test layout should parse");
     *room = layout;
-    let slam_index = data.enemies.types["black_knight"]
+    let slam_index = data
+        .enemies
+        .types
+        .get("black_knight")
+        .expect("the type is in the data")
         .attacks
         .iter()
         .position(|attack| attack.kind == "jump_slam")
@@ -184,7 +188,7 @@ exit: { x_h: 46, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&10];
+                let room = data.rooms.get(&10).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);

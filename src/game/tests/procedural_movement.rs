@@ -76,7 +76,7 @@ exit: { x_h: 45, y_h: 1 }
              data: Res<GameData>,
              mut session: ResMut<RunSession>,
              sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -137,7 +137,14 @@ exit: { x_h: 45, y_h: 1 }
             .hurtbox_h
             .width
             / 2.0;
-        (enemy.attacks[0].reach_h + half_width) * 0.5 * H_WORLD_UNITS
+        (enemy
+            .attacks
+            .first()
+            .expect("the enemy has an attack")
+            .reach_h
+            + half_width)
+            * 0.5
+            * H_WORLD_UNITS
     };
     let player_y = app
         .world()

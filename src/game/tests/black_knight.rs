@@ -26,13 +26,20 @@ exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
-    let knight = &data.enemies.types["black_knight"];
+    let knight = data
+        .enemies
+        .types
+        .get("black_knight")
+        .expect("the type is in the data");
     let parry_index = knight
         .attacks
         .iter()
         .position(|attack| attack.kind == "parry")
         .expect("the Black Knight should have a parry");
-    let parry = &knight.attacks[parry_index];
+    let parry = knight
+        .attacks
+        .get(parry_index)
+        .expect("the parry is one of its attacks");
     let counter_damage = parry.damage.expect("the parry's answer should hurt");
     let hold_s = parry.guard.as_ref().expect("a parry has a guard").hold_s;
     let full_health = knight.health;
@@ -89,7 +96,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -165,7 +172,11 @@ exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
-    let knight = &data.enemies.types["black_knight"];
+    let knight = data
+        .enemies
+        .types
+        .get("black_knight")
+        .expect("the type is in the data");
     let roll = knight.roll.as_ref().expect("the Black Knight should roll");
     let after_wounds = roll.after_wounds;
     let invulnerable_s = roll.invulnerable_from_s..=roll.invulnerable_to_s;
@@ -223,7 +234,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -270,7 +281,10 @@ exit: { x_h: 45, y_h: 1 }
                     knight.wounds, 0,
                     "the roll spends the wounds that set it off"
                 );
-                assert!(invulnerable_s.contains(&(roll_s - left_s)) || left_s == roll_s);
+                assert!(
+                    invulnerable_s.contains(&(roll_s - left_s))
+                        || (left_s - roll_s).abs() < f32::EPSILON
+                );
                 health_when_it_rolled = Some(knight.health);
             }
             (Some((Stance::Roll { .. }, left_s)), Some(health))
@@ -337,7 +351,11 @@ exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
-    let knight = &data.enemies.types["black_knight"];
+    let knight = data
+        .enemies
+        .types
+        .get("black_knight")
+        .expect("the type is in the data");
     let full_health = knight.health;
     let split = knight
         .split
@@ -400,7 +418,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&1];
+                let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);

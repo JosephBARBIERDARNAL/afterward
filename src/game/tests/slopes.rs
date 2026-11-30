@@ -25,7 +25,7 @@ fn a_gentle_slope_is_walked_and_a_steep_one_is_a_wall() {
     )
     .expect("the test platforms should parse");
     // The plank's upper face, from its low end to its high one.
-    let [_, _, high, low] = blocks[1].corners_h();
+    let [_, _, high, low] = blocks.get(1).expect("the plank").corners_h();
     let sheets = data
         .player_animations
         .keyed()
@@ -68,8 +68,13 @@ fn a_gentle_slope_is_walked_and_a_steep_one_is_a_wall() {
         .add_systems(
             Startup,
             move |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                world::spawn_player(&mut commands, &data.rooms[&1], &data, &sheets);
-                let mut room = data.rooms[&1].clone();
+                world::spawn_player(
+                    &mut commands,
+                    data.rooms.get(&1).expect("the room is in the data"),
+                    &data,
+                    &sheets,
+                );
+                let mut room = data.rooms.get(&1).expect("the room is in the data").clone();
                 room.platforms.clone_from(&blocks);
                 room.props.clear();
                 for surface in PlatformSurface::of_room(&room, &data) {
@@ -176,12 +181,12 @@ fn a_tilted_platform_hides_and_stops_shots_only_where_it_stands() {
         "{ material: city_pavement, rect_h: { x: 5, y: 9.75, width: 10, height: 0.5 }, rotation_deg: 45 }",
     )
     .expect("the plank should parse");
-    let mut room = data.rooms[&1].clone();
+    let mut room = data.rooms.get(&1).expect("the room is in the data").clone();
     room.platforms = vec![block];
     room.props.clear();
-    let [plank] = PlatformSurface::of_room(&room, &data)[..] else {
-        panic!("the plank is the room's one collider");
-    };
+    let [plank]: [_; 1] = PlatformSurface::of_room(&room, &data)
+        .try_into()
+        .expect("the plank is the room's one collider");
     let at = |x_h: f32, y_h: f32| Vec2::new(x_h, y_h) * H_WORLD_UNITS;
 
     // Across the plank, corner to corner of its bounds.
@@ -254,7 +259,7 @@ exit: { x_h: 45, y_h: 1 }
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
-                let room = &data.rooms[&3];
+                let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
@@ -288,6 +293,7 @@ exit: { x_h: 45, y_h: 1 }
     );
 
     let mut highest_feet_h = f32::MIN;
+    let mut reached = false;
     for _ in 0..900 {
         app.update();
         let enemy = app
@@ -297,10 +303,12 @@ exit: { x_h: 45, y_h: 1 }
         let feet_y = enemy.home_y - enemy.feet_offset;
         highest_feet_h = highest_feet_h.max(feet_y / H_WORLD_UNITS);
         if enemy.grounded && (feet_y - player_feet_y).abs() <= 1.0 {
-            return;
+            reached = true;
+            break;
         }
     }
-    panic!(
+    assert!(
+        reached,
         "the blade unit should walk up the plank to the walkway, but got no higher than {highest_feet_h} H"
     );
 }
