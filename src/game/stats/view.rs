@@ -48,7 +48,10 @@ impl StatsTab {
     /// The tab `steps` along, wrapping round the ends.
     pub(crate) fn step(self, steps: isize) -> Self {
         let at = Self::ALL.iter().position(|tab| *tab == self).unwrap_or(0) as isize;
-        Self::ALL[(at + steps).rem_euclid(Self::ALL.len() as isize) as usize]
+        Self::ALL
+            .get((at + steps).rem_euclid(Self::ALL.len() as isize) as usize)
+            .copied()
+            .unwrap_or(self)
     }
 }
 

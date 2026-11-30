@@ -78,6 +78,6 @@ fn platforms_hide_what_stands_behind_them() {
 #[test]
 fn start_room_parses_room_ids_and_rejects_anything_else() {
     assert_eq!("7".parse::<StartRoom>(), Ok(StartRoom(7)));
-    assert!("boss".parse::<StartRoom>().is_err());
+    assert_eq!("boss".parse::<StartRoom>().ok(), None);
     assert_eq!(StartRoom::default(), StartRoom(0));
 }

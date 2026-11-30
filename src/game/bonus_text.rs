@@ -108,7 +108,7 @@ pub(super) fn write_descriptions(
                     .commands
                     .iter()
                     .position(|listed| std::ptr::eq(listed, command))?;
-                Some((at.end, &labels[index]))
+                Some((at.end, labels.get(index)?))
             })
             .collect::<Vec<_>>();
         commands.entity(entity).despawn_children();
@@ -142,10 +142,15 @@ pub(super) fn write_descriptions(
                         cuts.sort_unstable();
                         cuts.dedup();
                         for piece in cuts.windows(2) {
-                            let (from, to) = (piece[0], piece[1]);
+                            let &[from, to] = piece else {
+                                continue;
+                            };
+                            let Some(piece_text) = text.get(from..to) else {
+                                continue;
+                            };
                             let bold = named.iter().any(|at| at.start <= from && to <= at.end);
                             let mut words = parent.spawn((
-                                Text::new(&text[from..to]),
+                                Text::new(piece_text),
                                 TextFont {
                                     font_size: FontSize::Px(font_px),
                                     ..default()
@@ -266,7 +271,7 @@ mod tests {
             .bonuses
             .commands_in("Dash Strike hits what a dash passes");
         assert_eq!(strike.len(), 1, "the longer name wins, each move once");
-        assert_eq!(strike[0].0, 0..11);
+        assert_eq!(strike.first().map(|(at, _)| at.clone()), Some(0..11));
         assert!(
             data.bonuses.commands_in("an enemy's attack").is_empty(),
             "a move is named with its capital"

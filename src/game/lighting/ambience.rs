@@ -90,7 +90,12 @@ impl FromWorld for SpeckShapes {
                         (y as f32 + 0.5) / height as f32 * 2.0 - 1.0,
                     );
                     let alpha = shape(at).clamp(0.0, 1.0);
-                    data.extend_from_slice(&[255, 255, 255, (alpha * 255.0) as u8]);
+                    data.extend_from_slice(&[
+                        255,
+                        255,
+                        255,
+                        u8::try_from((alpha * 255.0) as i32).unwrap_or(u8::MAX),
+                    ]);
                 }
             }
             let mut image = Image::new(
@@ -195,7 +200,12 @@ impl FromWorld for SearchlightBeam {
                 let inside = (1.0 - across).clamp(0.0, 1.0);
                 let strength = inside.sqrt() * (1.0 - up).powf(1.4);
                 let stepped = (strength * 8.0).ceil() / 8.0;
-                data.extend_from_slice(&[255, 255, 255, (stepped * 255.0) as u8]);
+                data.extend_from_slice(&[
+                    255,
+                    255,
+                    255,
+                    u8::try_from((stepped * 255.0) as i32).unwrap_or(u8::MAX),
+                ]);
             }
         }
         let mut image = Image::new(
@@ -275,7 +285,11 @@ fn sky_depth(room: &RoomConfig, data: &GameData) -> f32 {
         .background_profiles
         .iter()
         .filter_map(|backdrop| match backdrop {
-            Backdrop::Profile(name) => Some((name, &data.backgrounds.profiles[name])),
+            Backdrop::Profile(name) => data
+                .backgrounds
+                .profiles
+                .get(name)
+                .map(|profile| (name, profile)),
             Backdrop::Color(_) => None,
         })
         .map(|(name, profile)| {
@@ -290,7 +304,8 @@ fn sky_depth(room: &RoomConfig, data: &GameData) -> f32 {
 /// Beams falling slantwise from the room's top, cut by its platforms.
 fn lay_the_shafts(commands: &mut Commands, mood: &MoodConfig, size_h: Vec2, scatter: &mut Scatter) {
     let shafts = &mood.shafts;
-    let count = (shafts.per_view * size_h.x / 24.0).round().max(1.0) as usize;
+    let count =
+        usize::try_from((shafts.per_view * size_h.x / 24.0).round().max(1.0) as i64).unwrap_or(1);
     for index in 0..count {
         // Spread along the room, each in its own stretch of it.
         let stretch = size_h.x / count as f32;
@@ -411,7 +426,12 @@ fn lay_the_foreground(
     let last = parallax * (size_h.x - half_view).max(half_view) + half_view + 2.0;
     let mut home = first + scatter.between([0.0, foreground.spacing_h[0]]);
     while home < last {
-        let piece = &foreground.pieces[scatter.0.index(foreground.pieces.len())];
+        let Some(piece) = foreground
+            .pieces
+            .get(scatter.0.index(foreground.pieces.len()))
+        else {
+            break;
+        };
         commands.spawn((
             Sprite {
                 image: ui_style::load_pixel_art(
@@ -698,22 +718,29 @@ pub(super) fn hang_the_beacons(
         let tops = (0..width)
             .map(|x| {
                 (0..height)
-                    .find(|y| pixels[(y * width + x) * 4 + 3] > 200)
+                    .find(|y| {
+                        pixels
+                            .get((y * width + x) * 4 + 3)
+                            .is_some_and(|&alpha| alpha > 200)
+                    })
                     .unwrap_or(height)
             })
             .collect::<Vec<_>>();
+        // A column past either side reads as empty, though the range below
+        // never reaches one.
+        let top_at = |x: usize| tops.get(x).copied().unwrap_or(height);
         let mut spires = (SPIRE_REACH_PX..width.saturating_sub(SPIRE_REACH_PX))
             .filter(|&x| {
-                let top = tops[x];
+                let top = top_at(x);
                 top > 1
                     && top + SPIRE_DROP_PX < height
                     && (1..=SPIRE_REACH_PX)
-                        .all(|reach| tops[x - reach] >= top && tops[x + reach] >= top)
-                    && tops[x - SPIRE_REACH_PX] >= top + SPIRE_DROP_PX
-                    && tops[x + SPIRE_REACH_PX] >= top + SPIRE_DROP_PX
-                    && tops[x - 1] > top
+                        .all(|reach| top_at(x - reach) >= top && top_at(x + reach) >= top)
+                    && top_at(x - SPIRE_REACH_PX) >= top + SPIRE_DROP_PX
+                    && top_at(x + SPIRE_REACH_PX) >= top + SPIRE_DROP_PX
+                    && top_at(x - 1) > top
             })
-            .map(|x| (x, tops[x]))
+            .map(|x| (x, top_at(x)))
             .collect::<Vec<_>>();
         spires.sort_by_key(|spire| spire.1);
         let pixel = 1.0 / Vec2::new(width as f32, height as f32);

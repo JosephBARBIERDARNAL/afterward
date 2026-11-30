@@ -49,7 +49,9 @@ pub(super) fn spawn_bonus_pickup(
         sounds.push(SoundCue::DoorAppear);
         return;
     }
-    let room = &data.rooms[&session.room_id];
+    let Some(room) = data.rooms.get(&session.room_id) else {
+        return;
+    };
     let item = &data.gameplay.room_flow.bonus_pickup;
     let Some(sheet) = sheets.0.get(BonusPickup::SHEET) else {
         return;
@@ -238,9 +240,11 @@ pub(super) fn open_the_bonus(
         let charge = (opening.elapsed_s / config.duration_s).min(1.0);
         let settle = ((opening.elapsed_s - config.duration_s) / config.settle_s).clamp(0.0, 1.0);
         let frame = if charge < 1.0 {
-            (charge * item.shatter_frame as f32) as usize
+            usize::try_from((charge * item.shatter_frame as f32) as i64).unwrap_or(0)
         } else {
-            item.shatter_frame + (settle * (item.open_frames - item.shatter_frame) as f32) as usize
+            item.shatter_frame
+                + usize::try_from((settle * (item.open_frames - item.shatter_frame) as f32) as i64)
+                    .unwrap_or(0)
         };
         if let Some(atlas) = sprite.texture_atlas.as_mut() {
             atlas.index = frame.min(item.open_frames - 1);

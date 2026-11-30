@@ -6,6 +6,7 @@
 //! or was written in another version, is set aside as `stats.bak.yaml` rather
 //! than overwritten, and the stats start over.
 
+use bevy::log::warn;
 use std::fs;
 
 use super::record::{Stats, VERSION};
@@ -30,8 +31,13 @@ impl Stats {
                 stats
             }
             _ => {
-                if let Some(aside) = preferences.file(SET_ASIDE) {
-                    let _ = fs::rename(&path, aside);
+                if let Some(aside) = preferences.file(SET_ASIDE)
+                    && let Err(error) = fs::rename(&path, &aside)
+                {
+                    warn!(
+                        "the stats could not be set aside as {}: {error}",
+                        aside.display()
+                    );
                 }
                 Self::default()
             }
@@ -50,8 +56,14 @@ impl Stats {
         let Ok(serialized) = yaml_serde::to_string(self) else {
             return;
         };
-        if fs::create_dir_all(folder).is_ok() && fs::write(&temporary, serialized).is_ok() {
-            let _ = fs::rename(temporary, path);
+        if fs::create_dir_all(folder).is_ok()
+            && fs::write(&temporary, serialized).is_ok()
+            && let Err(error) = fs::rename(temporary, &path)
+        {
+            warn!(
+                "the stats could not be saved to {}: {error}",
+                path.display()
+            );
         }
     }
 }
@@ -68,7 +80,9 @@ mod tests {
             std::process::id(),
             std::thread::current().id()
         ));
-        let _ = fs::remove_dir_all(&folder);
+        if folder.exists() {
+            fs::remove_dir_all(&folder).expect("a folder left by an earlier run is removed");
+        }
         let preferences = PreferencesDir(Some(folder.clone()));
         assert_eq!(Stats::load(&preferences), Stats::default(), "none yet");
 
@@ -79,8 +93,8 @@ mod tests {
         let loaded = Stats::load(&preferences);
         assert_eq!(loaded.lifetime.runs, 3);
         assert_eq!(
-            loaded.runs[0].outcome,
-            Outcome::Quit,
+            loaded.runs.first().map(|run| run.outcome),
+            Some(Outcome::Quit),
             "a run left unfinished was quit"
         );
 
@@ -94,6 +108,6 @@ mod tests {
             Stats::default(),
             "tests keep away from the player's"
         );
-        let _ = fs::remove_dir_all(&folder);
+        fs::remove_dir_all(&folder).expect("the test's folder is removed");
     }
 }

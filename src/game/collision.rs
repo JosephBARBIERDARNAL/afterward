@@ -48,7 +48,8 @@ pub(super) struct Tilt {
 impl Tilt {
     /// The corners with the one that follows each: the platform's four faces.
     fn faces(&self) -> impl Iterator<Item = (Vec2, Vec2)> + '_ {
-        (0..4).map(|index| (self.corners[index], self.corners[(index + 1) % 4]))
+        let corners = self.corners.into_iter();
+        corners.clone().zip(corners.cycle().skip(1))
     }
 
     /// The reach, along the other axis, of the part of the platform lying
@@ -115,8 +116,10 @@ impl PlatformSurface {
         let low = corners.into_iter().reduce(Vec2::min).unwrap_or_default();
         let high = corners.into_iter().reduce(Vec2::max).unwrap_or_default();
         // Turning by a quarter leaves a hair of rounding, which is no tilt.
-        let along_axes = (0..4).all(|index| {
-            let edge = corners[(index + 1) % 4] - corners[index];
+        // Each corner with the one that follows it: the box's four faces.
+        let faces = || corners.into_iter().zip(corners.into_iter().cycle().skip(1));
+        let along_axes = faces().all(|(from, to)| {
+            let edge = to - from;
             edge.x.abs() < 0.01 || edge.y.abs() < 0.01
         });
         let tilt = (!along_axes).then(|| {
@@ -124,8 +127,8 @@ impl PlatformSurface {
             let rise = |(from, to): &(Vec2, Vec2)| ((to.y - from.y) / (to.x - from.x)).abs();
             // Going round counter-clockwise, the faces that look up are the
             // ones running right to left.
-            let floor = (0..4)
-                .map(|index| (corners[(index + 1) % 4], corners[index]))
+            let floor = faces()
+                .map(|(from, to)| (to, from))
                 .filter(|(from, to)| from.x < to.x)
                 .min_by(|first, second| rise(first).total_cmp(&rise(second)))
                 .filter(|face| rise(face) <= steepest);

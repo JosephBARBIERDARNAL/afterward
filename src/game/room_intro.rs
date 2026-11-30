@@ -57,11 +57,12 @@ pub(super) fn update_room_intro(
     let has_enemies = session.has_enemies(&data);
     let before_s = timer.0.elapsed_secs();
     timer.0.tick(time.delta());
-    if has_enemies && before_s < enemies_start_s && timer.0.elapsed_secs() >= enemies_start_s {
-        sounds.push(SoundCue::enemies_appear(
-            &data,
-            data.rooms[&session.room_id].chapter_id,
-        ));
+    if has_enemies
+        && before_s < enemies_start_s
+        && timer.0.elapsed_secs() >= enemies_start_s
+        && let Some(room) = data.rooms.get(&session.room_id)
+    {
+        sounds.push(SoundCue::enemies_appear(&data, room.chapter_id));
     }
     if timer.0.is_finished() {
         next_screen.set(if session.room_id == 10 {
@@ -95,7 +96,9 @@ pub(super) fn open_the_entry_door(
         0
     } else {
         ExitDoor::FIRST_OPENING_FRAME
-            + ((opening * opening_frames as f32) as usize).min(opening_frames - 1)
+            + usize::try_from((opening * opening_frames as f32) as i64)
+                .unwrap_or(0)
+                .min(opening_frames - 1)
     };
     let faded = ((elapsed_s - intro.player_walk_in_s) / intro.player_idle_hold_s).clamp(0.0, 1.0);
     for (entity, mut sprite) in &mut doors {
@@ -179,10 +182,12 @@ pub(super) fn pose_room_intro(
     let intro = &data.gameplay.room_flow.room_intro;
     let elapsed_s = entrance_elapsed_s(*screen.get(), &timer, intro.early_start_s);
 
-    if let Ok((mut player, mut transform, mut sprite, mut animation)) = players.single_mut() {
+    if let Ok((mut player, mut transform, mut sprite, mut animation)) = players.single_mut()
+        && let Some(room) = data.rooms.get(&session.room_id)
+    {
         let walk = (elapsed_s / intro.player_walk_in_s).clamp(0.0, 1.0);
         let walk_in_distance_h = intro.player_walk_in_s * intro.player_walk_in_speed_h_s;
-        let spawn_x_h = data.rooms[&session.room_id].player_spawn.x_h;
+        let spawn_x_h = room.player_spawn.x_h;
         transform.translation.x = (spawn_x_h - (1.0 - walk) * walk_in_distance_h) * H_WORLD_UNITS;
         player.velocity = Vec2::ZERO;
         player.facing = 1.0;

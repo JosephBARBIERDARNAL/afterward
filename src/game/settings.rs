@@ -61,7 +61,8 @@ impl PlayerSettings {
 
     /// Sets a volume to how far along its bar a click landed, 0 to 1.
     pub(super) fn set_volume(&mut self, channel: VolumeChannel, along_bar: f32) {
-        *self.volume_mut(channel) = (along_bar.clamp(0.0, 1.0) * 100.0).round() as u8;
+        *self.volume_mut(channel) =
+            u8::try_from((along_bar.clamp(0.0, 1.0) * 100.0).round() as i32).unwrap_or(100);
     }
 }
 
@@ -127,8 +128,13 @@ pub(super) fn save_settings(settings: &PlayerSettings, preferences: &Preferences
     let Ok(serialized) = yaml_serde::to_string(settings) else {
         return;
     };
-    if fs::create_dir_all(parent).is_ok() {
-        let _ = fs::write(path, serialized);
+    if fs::create_dir_all(parent).is_ok()
+        && let Err(error) = fs::write(&path, serialized)
+    {
+        warn!(
+            "the settings could not be saved to {}: {error}",
+            path.display()
+        );
     }
 }
 

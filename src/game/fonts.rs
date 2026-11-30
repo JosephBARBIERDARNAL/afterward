@@ -26,7 +26,7 @@ impl FontRole {
         };
         let Some(font) = world
             .get_resource::<GameFonts>()
-            .map(|fonts| fonts.0[role as usize].clone())
+            .and_then(|fonts| fonts.0.get(role as usize).cloned())
         else {
             return;
         };

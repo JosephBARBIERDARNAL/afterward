@@ -606,7 +606,9 @@ pub(super) fn play_sound_queue(
         let Some(recordings) = bank.cues.get(&cue) else {
             continue;
         };
-        let (source, gain) = &recordings[random.index(recordings.len())];
+        let Some((source, gain)) = recordings.get(random.index(recordings.len())) else {
+            continue;
+        };
         let class = if cue.is_interface() {
             AudioClass::InterfaceEffect
         } else if cue.is_terminal() {

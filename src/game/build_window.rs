@@ -406,7 +406,10 @@ pub(super) fn toggle_test_room_bonuses(
             .iter()
             .position(|rarity| *rarity == pick.rarity)
             .unwrap_or_default() as isize;
-        let rarity = rarities[(at + step).rem_euclid(rarities.len() as isize) as usize];
+        let Some(&rarity) = rarities.get((at + step).rem_euclid(rarities.len() as isize) as usize)
+        else {
+            return;
+        };
         if rarity == pick.rarity {
             return;
         }
@@ -415,7 +418,9 @@ pub(super) fn toggle_test_room_bonuses(
             session.give_up(&data, &pick.id);
             session.take(&data, repicked.clone());
         }
-        focus.order[index] = repicked;
+        if let Some(slot) = focus.order.get_mut(index) {
+            *slot = repicked;
+        }
         sounds.push(SoundCue::UiMove);
         return;
     }

@@ -40,7 +40,9 @@ pub(super) fn spawn_room(
     // Until the slide says otherwise, this room is walked into from nowhere:
     // its entrance starts over rather than carrying on from a crossing.
     pan.came_through_a_door = false;
-    let room = &data.rooms[&session.room_id];
+    let Some(room) = data.rooms.get(&session.room_id) else {
+        return;
+    };
     draw_room(&mut commands, room, &data, &mut art);
     let sheets = &*art.sheets;
     spawn_player(&mut commands, room, &data, sheets);
@@ -91,7 +93,9 @@ pub(super) fn draw_room(
     for (index, backdrop) in room.background_profiles.iter().enumerate() {
         match backdrop {
             Backdrop::Profile(name) => {
-                let profile = &data.backgrounds.profiles[name];
+                let Some(profile) = data.backgrounds.profiles.get(name) else {
+                    continue;
+                };
                 profiles.push((name.as_str(), profile));
                 if room.shows_layer(name, ProfileLayer::Sky) {
                     drawn_skies += 1;
@@ -276,7 +280,9 @@ fn spawn_door(
     sheets: &SpriteSheets,
     door: impl Bundle,
 ) {
-    let sheet = &sheets.0[ExitDoor::SHEET];
+    let Some(sheet) = sheets.0.get(ExitDoor::SHEET) else {
+        return;
+    };
     let height = sheet.frame_size.y / data.gameplay.room_flow.exit_door.px_per_h * H_WORLD_UNITS;
     let mut sprite = Sprite::from_atlas_image(
         sheet.image.clone(),
@@ -309,7 +315,9 @@ pub(super) fn spawn_player(
 ) {
     let animations = &data.player_animations;
     let key = "player_idle";
-    let sheet = &sheets.0[key];
+    let Some(sheet) = sheets.0.get(key) else {
+        return;
+    };
     let mut sprite = Sprite::from_atlas_image(
         sheet.image.clone(),
         TextureAtlas {
@@ -391,7 +399,7 @@ pub(super) fn spawn_enemies(
 /// One enemy of a room, with its health bar and its armor's icons. An
 /// arriving one comes in (`entrances.rs`) as a later wave does; one
 /// `born_of_a_split` is a piece of another that fell, and goes on with its
-/// fight.
+/// fight. Nothing is spawned for a type with no entry or no idle sheet.
 pub(super) fn spawn_enemy(
     commands: &mut Commands,
     spawn: &EnemySpawnConfig,
@@ -399,10 +407,10 @@ pub(super) fn spawn_enemy(
     sheets: &SpriteSheets,
     arrival: entrances::Arrival,
     born_of_a_split: Option<&EnemySplitConfig>,
-) -> Entity {
-    let profile = &data.enemies.types[&spawn.type_id];
+) -> Option<Entity> {
+    let profile = data.enemies.types.get(&spawn.type_id)?;
     let key = spawn.type_id.idle_sheet();
-    let sheet = &sheets.0[key];
+    let sheet = sheets.0.get(key)?;
     let scale = match (&profile.sprite, &*spawn.type_id) {
         (Some(sprite), _) => sprite.scale,
         (None, _) => ENEMY_SPRITE_SCALE,
@@ -593,7 +601,7 @@ pub(super) fn spawn_enemy(
         combat::SHIELD_SHEET
     };
     let Some(shield) = sheets.0.get(shield_key) else {
-        return enemy;
+        return Some(enemy);
     };
     for layer in 0..armor {
         let icon = EnemyShieldIcon::of_layer(enemy, layer, armor, shield_key);
@@ -616,7 +624,7 @@ pub(super) fn spawn_enemy(
             RoomEntity,
         ));
     }
-    enemy
+    Some(enemy)
 }
 
 pub(super) fn cleanup_room(

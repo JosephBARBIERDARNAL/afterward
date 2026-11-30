@@ -25,8 +25,11 @@ pub(super) fn room_clear_check(
     }
     // A wave still to come keeps the room open: `combat::send_in_the_next_wave`
     // brings it in.
+    let Some(room) = data.rooms.get(&session.room_id) else {
+        return;
+    };
     if session.has_enemies(&data)
-        && data.rooms[&session.room_id]
+        && room
             .enemy_spawns
             .iter()
             .any(|spawn| spawn.wave > session.wave)
@@ -67,7 +70,6 @@ pub(super) fn room_clear_check(
         })
         .max_by(|(_, _, a), (_, _, b)| a.timer.remaining().cmp(&b.timer.remaining()));
     let from = last.map_or_else(|| player_at.unwrap_or_default(), |(_, middle, _)| middle);
-    let room = &data.rooms[&session.room_id];
     let to_h = if session.has_offers(&data) {
         let item = &data.gameplay.room_flow.bonus_pickup;
         Vec2::new(room.bonus.x_h, room.bonus.y_h + item.height_h / 2.0)
@@ -389,7 +391,9 @@ pub(super) fn update_room_transition(
     }
     // The room stays on screen: `room_pan` stands it to the left of the next
     // one and lets it go once the camera has crossed.
-    pan.departing_width_h = data.rooms[&session.room_id].size.width_h;
+    if let Some(room) = data.rooms.get(&session.room_id) {
+        pan.departing_width_h = room.size.width_h;
+    }
     // The door out of the opening room is the way into the city, and the city
     // is spoken for before it is entered.
     let opening_room = session.room_id == 0;
@@ -413,7 +417,7 @@ pub(super) fn animate_exit_door(
 ) {
     let frames = data.gameplay.room_flow.exit_door.frames;
     let opening_frames = frames - ExitDoor::FIRST_OPENING_FRAME;
-    let step = (timer.0.fraction() * opening_frames as f32) as usize;
+    let step = usize::try_from((timer.0.fraction() * opening_frames as f32) as i64).unwrap_or(0);
     for mut sprite in &mut doors {
         if let Some(atlas) = sprite.texture_atlas.as_mut() {
             atlas.index = (ExitDoor::FIRST_OPENING_FRAME + step).min(frames - 1);

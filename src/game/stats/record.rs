@@ -321,7 +321,7 @@ pub(crate) struct Duration(pub(crate) f32);
 
 impl std::fmt::Display for Duration {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let seconds = self.0.max(0.0) as u64;
+        let seconds = u64::try_from(self.0 as i64).unwrap_or(0);
         let (hours, minutes, seconds) = (seconds / 3_600, seconds / 60 % 60, seconds % 60);
         if hours > 0 {
             write!(f, "{hours}h {minutes:02}m")

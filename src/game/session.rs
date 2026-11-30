@@ -175,7 +175,9 @@ impl RunSession {
                         chapter(*other) == chapter(*id) && !fixed(*other) && !order.contains(other)
                     })
                     .collect::<Vec<_>>();
-                left[random.index(left.len())]
+                // A chapter's free places are as many as its free rooms, so one
+                // is always left; were none, the room would keep its own.
+                left.get(random.index(left.len())).copied().unwrap_or(*id)
             };
             order.push(next);
         }
@@ -304,7 +306,9 @@ impl RunSession {
         // Health rises with the maximum it raises.
         self.max_health += effect("max_health_increase");
         self.health += effect("max_health_increase");
-        self.rerolls = self.rerolls.saturating_add(effect("extra_rerolls") as u8);
+        self.rerolls = self.rerolls.saturating_add(
+            u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
+        );
     }
 
     /// Gives an owned bonus back, taking back what it gave once when it was
@@ -320,13 +324,19 @@ impl RunSession {
         let effect = |key| bonus.effect(pick.rarity, key).unwrap_or_default();
         self.max_health -= effect("max_health_increase");
         self.health = self.health.min(self.max_health);
-        self.rerolls = self.rerolls.saturating_sub(effect("extra_rerolls") as u8);
+        self.rerolls = self.rerolls.saturating_sub(
+            u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
+        );
     }
 
     /// Whether the room being played has anyone to fight. One that does not
     /// has nothing to clear: its bonus is there from the first frame.
     pub(crate) fn has_enemies(&self, data: &GameData) -> bool {
-        !self.playtest.no_enemies && !data.rooms[&self.room_id].enemy_spawns.is_empty()
+        !self.playtest.no_enemies
+            && data
+                .rooms
+                .get(&self.room_id)
+                .is_some_and(|room| !room.enemy_spawns.is_empty())
     }
 
     /// Whether the room's fight has been won, which powers its devices down
@@ -366,7 +376,9 @@ impl RunSession {
         for _ in 0..granted {
             let bonus = pool.swap_remove(random.index(pool.len()));
             let rarities = bonus.rarities.keys().copied().collect::<Vec<_>>();
-            let rarity = rarities[random.index(rarities.len())];
+            let Some(&rarity) = rarities.get(random.index(rarities.len())) else {
+                continue;
+            };
             self.take(data, BonusPick::new(&bonus.id, rarity));
         }
         self.health = self.max_health;

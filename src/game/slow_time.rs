@@ -168,7 +168,8 @@ pub(super) fn pace_the_clock(
     } else {
         1.0
     };
-    if clock.relative_speed() != pace {
+    // Bit for bit: the clock is only set when its pace moved.
+    if clock.relative_speed().to_bits() != pace.to_bits() {
         clock.set_relative_speed(pace);
     }
 }

@@ -293,7 +293,8 @@ fn dim_for_the_moment(
             (dying_s / death.vanish_at_s.max(f32::EPSILON)).clamp(0.0, 1.0)
         });
     let dim = (1.0 - data.gameplay.lighting.death_dim * dying) * settled;
-    if level.dim != dim {
+    // Compared bit for bit, so the level is only marked changed when it is.
+    if level.dim.to_bits() != dim.to_bits() {
         level.dim = dim;
     }
 }
@@ -466,12 +467,16 @@ fn gather_the_light(
         .collect::<Vec<_>>();
     in_view.sort_by(|(first, _), (second, _)| second.intensity.total_cmp(&first.intensity));
     in_view.truncate(MAX_LIGHTS);
-    for (index, (light, at)) in in_view.iter().enumerate() {
-        let color = light.color.to_vec3();
-        pass.lights[index * 3] =
-            Vec4::new(at.x, at.y, light.radius_h * h, light.intensity * room_share);
-        pass.lights[index * 3 + 1] = color.extend(if light.shadows { 1.0 } else { 0.0 });
-        pass.lights[index * 3 + 2] = Vec4::new(
+    // Three slots a light: where it stands, its colour, its reach.
+    for ([place, color, reach], (light, at)) in
+        pass.lights.as_chunks_mut::<3>().0.iter_mut().zip(&in_view)
+    {
+        *place = Vec4::new(at.x, at.y, light.radius_h * h, light.intensity * room_share);
+        *color = light
+            .color
+            .to_vec3()
+            .extend(if light.shadows { 1.0 } else { 0.0 });
+        *reach = Vec4::new(
             light.reach_h.x * h,
             light.reach_h.y * h,
             light.beam_width_h * h,
@@ -491,8 +496,10 @@ fn gather_the_light(
         if surface.tilt.is_some() || near.intersect(bounds).is_empty() {
             continue;
         }
-        pass.occluders[occluders] =
-            Vec4::new(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y);
+        let Some(slot) = pass.occluders.get_mut(occluders) else {
+            break;
+        };
+        *slot = Vec4::new(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y);
         occluders += 1;
     }
 
@@ -540,7 +547,10 @@ fn gather_the_light(
         if darkness <= 0.0 {
             continue;
         }
-        pass.casters[casters] = Vec4::new(feet.x, floor, half_width, darkness);
+        let Some(slot) = pass.casters.get_mut(casters) else {
+            break;
+        };
+        *slot = Vec4::new(feet.x, floor, half_width, darkness);
         casters += 1;
     }
     pass.counts = UVec4::new(in_view.len() as u32, occluders as u32, casters as u32, 0);

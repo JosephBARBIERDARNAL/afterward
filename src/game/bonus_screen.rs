@@ -761,7 +761,10 @@ pub(super) fn update_bonus_screen(
             ),
             BonusLabel::Key(action) => (controls.primary_label(*action), Color::WHITE),
             BonusLabel::Reroll if rerolling => {
-                let dots = (session.bonus_reroll_animation_remaining_s * 12.0) as usize % 4;
+                let dots =
+                    usize::try_from((session.bonus_reroll_animation_remaining_s * 12.0) as i64)
+                        .unwrap_or(0)
+                        % 4;
                 (format!("REROLLING{}", ".".repeat(dots)), Color::WHITE)
             }
             BonusLabel::Reroll if can_reroll => (

@@ -103,8 +103,10 @@ fn aim_the_camera(
             .entity(entity)
             .remove::<bevy::ui::IsDefaultUiCamera>();
     }
-    let size_h = &data.rooms[&start_room.0].size;
-    let size_h = Vec2::new(size_h.width_h, size_h.height_h);
+    let Some(room) = data.rooms.get(&start_room.0) else {
+        return;
+    };
+    let size_h = Vec2::new(room.size.width_h, room.size.height_h);
     let px_per_h = (LONG_SIDE_PX / size_h.max_element()).min(H_WORLD_UNITS);
     let size_px = (size_h * px_per_h).round().as_uvec2();
 
@@ -139,7 +141,7 @@ fn aim_the_camera(
     // Vertical lines first, then horizontal ones: `along` is the axis a line
     // is counted on, `across` the one it runs the length of.
     for (along, across) in [(Vec2::X, Vec2::Y), (Vec2::Y, Vec2::X)] {
-        for line in 0..=size_h.dot(along).floor() as usize {
+        for line in 0..=usize::try_from(size_h.dot(along).floor() as i64).unwrap_or(0) {
             let labelled = line % GRID_LABEL_EVERY_H == 0;
             let at = along * line as f32 * H_WORLD_UNITS;
             commands.spawn((
@@ -183,7 +185,9 @@ fn frame_the_room(
     mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<RoomCamera>>,
     entry_doors: Query<Entity, With<EntryDoor>>,
 ) {
-    let room = &data.rooms[&session.room_id];
+    let Some(room) = data.rooms.get(&session.room_id) else {
+        return;
+    };
     let size = Vec2::new(room.size.width_h, room.size.height_h) * H_WORLD_UNITS;
     if let Ok(mut transform) = camera.single_mut() {
         transform.translation.x = size.x / 2.0;

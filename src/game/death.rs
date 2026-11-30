@@ -68,7 +68,9 @@ pub(super) fn stage_the_death(
     if before < scene.vanish_at_s && now >= scene.vanish_at_s {
         sounds.push(SoundCue::DeathVanish);
     }
-    let sent = |at: f32| (f32::from(scene.motes) * vanished(at)).floor() as u16;
+    let sent = |at: f32| {
+        u16::try_from((f32::from(scene.motes) * vanished(at)).floor() as i32).unwrap_or(0)
+    };
     let color = Color::from(scene.mote_color);
     for _ in sent(before)..sent(now) {
         let from = body
@@ -132,7 +134,10 @@ pub(super) fn leave_the_fallen(
     let scene = &data.gameplay.moments.death;
     let dt = time.delta_secs().min(0.05);
     let surfaces = Platforms(platforms.iter().collect());
-    let room_width = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
+    let Some(room) = data.rooms.get(&session.room_id) else {
+        return;
+    };
+    let room_width = room.size.width_h * H_WORLD_UNITS;
     let lip_margin = data.enemies.jumping.ledge_margin_h * H_WORLD_UNITS;
     let faded = ((dying_s - scene.enemies_fade_from_s) / scene.enemies_fade_s).clamp(0.0, 1.0);
     for (mut enemy, mut transform, mut sprite, mut animation) in &mut enemies {

@@ -305,26 +305,28 @@ mod tests {
         for spec in specs {
             let path = asset_root.join(&spec.path);
             let bytes = fs::read(&path)
-                .unwrap_or_else(|error| panic!("failed to read {}: {error}", path.display()));
+                .map_err(|error| format!("failed to read {}: {error}", path.display()))
+                .expect("every sheet a spec names can be read");
             assert!(
                 bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
                 "{} is not a PNG",
                 path.display()
             );
-            assert!(
-                bytes.len() >= 24,
-                "{} has a truncated PNG header",
-                path.display()
-            );
+            let header: [u8; 12] = bytes
+                .get(12..24)
+                .and_then(|header| header.try_into().ok())
+                .ok_or_else(|| format!("{} has a truncated PNG header", path.display()))
+                .expect("every sheet has a whole PNG header");
+            let [c0, c1, c2, c3, w0, w1, w2, w3, h0, h1, h2, h3] = header;
             assert_eq!(
-                &bytes[12..16],
+                &[c0, c1, c2, c3],
                 b"IHDR",
                 "{} has no IHDR chunk",
                 path.display()
             );
 
-            let image_width = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
-            let image_height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
+            let image_width = u32::from_be_bytes([w0, w1, w2, w3]);
+            let image_height = u32::from_be_bytes([h0, h1, h2, h3]);
             // Sheets are grids of whole frames, and a clip (which may read a
             // slice of one) must fit inside its grid.
             assert!(

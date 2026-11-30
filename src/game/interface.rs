@@ -254,7 +254,7 @@ pub(super) fn update_letterbox(
     } else {
         (physical.x as f32, physical.x as f32 / aspect)
     };
-    let size = UVec2::new(width.round() as u32, height.round() as u32);
+    let size = Vec2::new(width, height).round().as_uvec2();
     let position = UVec2::new((physical.x - size.x) / 2, (physical.y - size.y) / 2);
     camera.viewport = Some(Viewport {
         physical_position: position,
@@ -298,7 +298,7 @@ pub(super) fn update_hud(
         0.0
     };
     for mut node in &mut fill_query {
-        node.width = percent((health_fraction.clamp(0.0, 1.0) * 100.0).round() as u32);
+        node.width = percent((health_fraction.clamp(0.0, 1.0) * 100.0).round());
     }
     for mut visibility in &mut bar_visibility {
         *visibility = if screen.get().shows_the_hud() {

@@ -319,7 +319,7 @@ fn play_the_strikes(
     let first = data.gameplay.effects.touch.strike_first_frame;
     for (entity, mut strike, mut image) in &mut strikes {
         strike.elapsed_s += time.delta_secs();
-        let frame = first + (strike.elapsed_s * sheet.fps) as usize;
+        let frame = first + usize::try_from((strike.elapsed_s * sheet.fps) as i64).unwrap_or(0);
         if frame >= sheet.frames {
             commands.entity(entity).despawn();
         } else if let Some(atlas) = &mut image.texture_atlas {

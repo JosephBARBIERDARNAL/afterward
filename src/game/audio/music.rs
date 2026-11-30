@@ -179,12 +179,17 @@ impl Iterator for MuffledLoop {
         let filtered = *previous;
         if self.delay.is_empty() {
             let channels = usize::from(self.decoder.channels().get());
-            let frames = (self.decoder.sample_rate().get() as f32 * ECHO_DELAY_S) as usize;
+            let frames =
+                usize::try_from((self.decoder.sample_rate().get() as f32 * ECHO_DELAY_S) as i64)
+                    .unwrap_or(0);
             self.delay = vec![0.0; (frames * channels).max(1)];
         }
         let echo = f32::from_bits(self.echo.load(Ordering::Relaxed)).clamp(0.0, 1.0);
-        let returned = self.delay[self.delay_at];
-        self.delay[self.delay_at] = filtered + returned * ECHO_FEEDBACK * echo;
+        let Some(slot) = self.delay.get_mut(self.delay_at) else {
+            return Some(filtered);
+        };
+        let returned = *slot;
+        *slot = filtered + returned * ECHO_FEEDBACK * echo;
         self.delay_at = (self.delay_at + 1) % self.delay.len();
         Some(filtered + returned * echo)
     }
@@ -217,7 +222,7 @@ mod tests {
 
     const TONE_SAMPLE_RATE: u32 = 22_050;
     /// The length of the tones below: 0.05 s, short enough to loop quickly.
-    const TONE_SAMPLES: usize = (TONE_SAMPLE_RATE as f32 * 0.05) as usize;
+    const TONE_SAMPLES: usize = TONE_SAMPLE_RATE as usize / 20;
 
     /// A test signal of `hz`, as the mono 16-bit WAV a decoder expects: the
     /// one thing these tests need that no recording gives them, a tone of a
@@ -318,7 +323,8 @@ mod tests {
             .chain([&audio.intro_music, &audio.ambience])
         {
             let bytes = std::fs::read(asset_root.join(&track.asset))
-                .unwrap_or_else(|error| panic!("{} should be readable: {error}", track.asset));
+                .map_err(|error| format!("{} should be readable: {error}", track.asset))
+                .expect("every listed track is readable");
             let stream = MusicStream::from(AudioSource {
                 bytes: bytes.into(),
             });

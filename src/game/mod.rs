@@ -119,7 +119,7 @@ impl std::str::FromStr for StartRoom {
         value
             .parse()
             .map(Self)
-            .map_err(|_| format!("--room expects a room ID such as 3, got {value:?}"))
+            .map_err(|error| format!("--room expects a room ID such as 3, got {value:?}: {error}"))
     }
 }
 
@@ -139,7 +139,7 @@ impl std::str::FromStr for StartingBonuses {
         value
             .parse()
             .map(Self)
-            .map_err(|_| format!("--bonuses expects a number or `all`, got {value:?}"))
+            .map_err(|error| format!("--bonuses expects a number or `all`, got {value:?}: {error}"))
     }
 }
 

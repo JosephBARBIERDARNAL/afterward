@@ -459,7 +459,12 @@ pub(super) fn save_bindings(bindings: &ControlBindings, preferences: &Preference
     let Ok(serialized) = yaml_serde::to_string(&saved) else {
         return;
     };
-    if fs::create_dir_all(directory).is_ok() {
-        let _ = fs::write(path, serialized);
+    if fs::create_dir_all(directory).is_ok()
+        && let Err(error) = fs::write(&path, serialized)
+    {
+        warn!(
+            "the controls could not be saved to {}: {error}",
+            path.display()
+        );
     }
 }

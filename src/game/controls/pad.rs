@@ -131,7 +131,7 @@ mod tests {
             "LeftStickDown".parse::<PadInput>().ok(),
             Some(PadInput::LeftStick(StickDirection::Down))
         );
-        assert!("Trigger3".parse::<PadInput>().is_err());
+        assert_eq!("Trigger3".parse::<PadInput>().ok(), None);
     }
 
     #[test]

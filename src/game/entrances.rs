@@ -128,7 +128,8 @@ impl EnemyEntrance {
                 stand(transform, height);
                 // It jumps sideways and drops out on some steps, less and
                 // less as it settles, in one colour of the split or the other.
-                let step = (appear * self.length_s * glitch.steps_per_s) as u32;
+                let step = u32::try_from((appear * self.length_s * glitch.steps_per_s) as i64)
+                    .unwrap_or(0);
                 let (jump, drop) = self.noise(step);
                 let unrest = (1.0 - appear).powi(2);
                 let jitter = if drop < 0.5 * unrest + 0.15 {

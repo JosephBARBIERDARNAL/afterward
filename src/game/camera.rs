@@ -3,7 +3,15 @@ use bevy::camera::ScalingMode;
 
 pub(super) fn spawn_camera(mut commands: Commands, data: Res<GameData>) {
     let view_height = data.gameplay.viewport.height_h * H_WORLD_UNITS;
-    let first_room = &data.rooms[&1];
+    // The first room's size, until a room is shown: a room never smaller
+    // than the view, should room 1 be missing.
+    let first_room_h = data.rooms.get(&1).map_or(
+        Vec2::new(
+            data.gameplay.viewport_width_h(),
+            data.gameplay.viewport.height_h,
+        ),
+        |room| Vec2::new(room.size.width_h, room.size.height_h),
+    );
     // The room camera draws the world, which `lighting` lights; the camera
     // riding it draws what stands over the light, and the interface.
     let (lit, unlit) = lighting::camera_bundles(&data);
@@ -20,7 +28,7 @@ pub(super) fn spawn_camera(mut commands: Commands, data: Res<GameData>) {
         impact::Shake::default(),
         CameraFollow::default(),
         RoomCamera {
-            size_h: Vec2::new(first_room.size.width_h, first_room.size.height_h),
+            size_h: first_room_h,
         },
         Transform::from_xyz(
             data.gameplay.viewport_width_h() / 2.0 * H_WORLD_UNITS,

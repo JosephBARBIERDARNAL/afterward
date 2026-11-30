@@ -112,7 +112,12 @@ pub(super) fn update_enemy_markers(
         };
         // The head of the type's first idle frame, or the largest square in
         // the middle of the frame for a type that names none.
-        let crop = data.enemies.types[&body.type_id].head_px.map_or_else(
+        let head_px = data
+            .enemies
+            .types
+            .get(&body.type_id)
+            .and_then(|kind| kind.head_px);
+        let crop = head_px.map_or_else(
             || {
                 let side = sheet.frame_size.min_element();
                 Rect::from_center_size(sheet.frame_size / 2.0, Vec2::splat(side))

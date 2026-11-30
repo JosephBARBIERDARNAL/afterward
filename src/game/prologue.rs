@@ -29,7 +29,7 @@ impl Prologue {
     /// frame, written or not: the words are drawn in a monospace font, so the
     /// block never shifts under itself as it fills in.
     fn written(&self, lines: &[String]) -> String {
-        let typed = self.typed_characters as usize;
+        let typed = usize::try_from(self.typed_characters as i64).unwrap_or(0);
         lines
             .join("\n\n")
             .chars()
@@ -45,7 +45,8 @@ impl Prologue {
     }
 
     fn fully_typed(&self, lines: &[String]) -> bool {
-        self.typed_characters as usize >= lines.join("\n\n").chars().count()
+        usize::try_from(self.typed_characters as i64).unwrap_or(0)
+            >= lines.join("\n\n").chars().count()
     }
 
     /// Answers the Enter button: the first press finishes writing the words,

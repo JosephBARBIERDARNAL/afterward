@@ -259,7 +259,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 format!("room_{:03}_transition-out", scene.room_id)
             }
             GameScreen::Complete => String::from("chapter-complete"),
-            _ => unreachable!(),
+            // Every other screen was left above, as it is never shot.
+            _ => return,
         };
         let path = walkthrough
             .output_dir

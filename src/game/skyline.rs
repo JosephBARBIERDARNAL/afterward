@@ -50,7 +50,9 @@ pub(super) fn spawn_the_skyline(
     mut assets: ShaderAssets,
 ) {
     let config = &data.gameplay.effects.skyline;
-    let room = &data.rooms[&config.room];
+    let Some(room) = data.rooms.get(&config.room) else {
+        return;
+    };
     let view = Vec2::new(
         data.gameplay.viewport_width_h(),
         data.gameplay.viewport.height_h,
@@ -69,7 +71,9 @@ pub(super) fn spawn_the_skyline(
     for backdrop in &room.background_profiles {
         match backdrop {
             Backdrop::Profile(name) => {
-                let profile = &data.backgrounds.profiles[name];
+                let Some(profile) = data.backgrounds.profiles.get(name) else {
+                    continue;
+                };
                 let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
                 if room.shows_layer(name, ProfileLayer::Sky) {
                     skies.push(Layer {
@@ -221,7 +225,8 @@ pub(in crate::game) fn show_the_skyline(
         } else {
             Visibility::Hidden
         };
-        if skyline.opacity != opacity {
+        // Bit for bit: the materials are only touched when it moved.
+        if skyline.opacity.to_bits() != opacity.to_bits() {
             skyline.opacity = opacity;
             for (handle, alpha) in &skyline.materials {
                 if let Some(mut material) = materials.get_mut(handle) {
