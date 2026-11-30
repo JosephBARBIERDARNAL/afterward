@@ -49,6 +49,7 @@ mod room_art;
 mod room_intro;
 mod room_pan;
 mod room_shot;
+mod room_won;
 mod screens;
 mod session;
 mod settings;
@@ -245,13 +246,6 @@ impl Plugin for GamePlugin {
             ),
         )
         .add_systems(
-            OnEnter(GameScreen::RoomClear),
-            (
-                combat::clear_room_combat_effects,
-                slow_time::end_the_slowing,
-            ),
-        )
-        .add_systems(
             OnEnter(GameScreen::RoomIntro),
             (
                 world::spawn_room,
@@ -381,7 +375,6 @@ impl Plugin for GamePlugin {
                     ),
                 )
                     .chain(),
-                interface::update_room_clear_overlay,
                 interface::update_boss_intro_overlay,
                 interface::update_room_transition_overlay,
                 interface::update_menu_modal,
@@ -405,11 +398,7 @@ impl Plugin for GamePlugin {
             )
                 .chain()
                 .before(combat::use_the_techniques)
-                .run_if(
-                    in_state(GameScreen::Playing)
-                        .or_else(in_state(GameScreen::RoomClear))
-                        .or_else(in_state(GameScreen::Bonus)),
-                ),
+                .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::Bonus))),
         )
         .add_systems(
             Update,
@@ -499,9 +488,21 @@ impl Plugin for GamePlugin {
                 slow_time::pace_the_clock.after(slow_time::slow_down_time),
             ),
         )
+        // A fight won clears what it left behind and is played out in the
+        // room (`room_won`).
         .add_systems(
             Update,
-            flow::update_room_clear.run_if(in_state(GameScreen::RoomClear)),
+            (
+                (
+                    combat::clear_room_combat_effects,
+                    slow_time::end_the_slowing,
+                )
+                    .run_if(room_won::the_fight_is_won)
+                    .after(flow::room_clear_check),
+                room_won::play_the_win
+                    .before(camera::follow_camera)
+                    .run_if(in_state(GameScreen::Playing)),
+            ),
         )
         .add_systems(
             Update,
@@ -560,7 +561,7 @@ impl Plugin for GamePlugin {
             )
                 .chain()
                 .after(flow::room_clear_check)
-                .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::RoomClear))),
+                .run_if(in_state(GameScreen::Playing)),
         )
         .add_systems(
             Update,
@@ -586,7 +587,6 @@ impl Plugin for GamePlugin {
                         .or_else(in_state(GameScreen::RoomIntro))
                         .or_else(in_state(GameScreen::Transitioning))
                         .or_else(in_state(GameScreen::Panning))
-                        .or_else(in_state(GameScreen::RoomClear))
                         .or_else(in_state(GameScreen::Bonus)),
                 ),
         )
@@ -615,7 +615,6 @@ enum GameScreen {
     /// Asks, over the paused run, whether to give it up: the pause menu's
     /// Restart and Main menu both end the run being played.
     ConfirmLeave,
-    RoomClear,
     Bonus,
     /// Every bonus the run owns and what each is doing, over the paused
     /// room: `GameAction::ShowBuild` opens and closes it.

@@ -10,7 +10,7 @@
 //! `moments.slow_time` of `config/gameplay.yaml`.
 
 use super::*;
-use crate::data::SlowTimeConfig;
+use crate::{data::SlowTimeConfig, game::room_won::Won};
 
 /// A bonus asks for time to slow, for this long.
 #[derive(Message, Clone, Copy, Debug)]
@@ -152,14 +152,19 @@ pub(super) fn end_the_slowing(mut slow: ResMut<SlowTime>, mut sounds: ResMut<Sou
 
 /// Runs the game's clock at the slowing's pace while the run is played, and
 /// at its own speed on every other screen, so no menu is ever slowed.
+/// A won room drags it too, for a moment (`room_won`).
 pub(super) fn pace_the_clock(
     data: Res<GameData>,
     slow: Res<SlowTime>,
+    won: Query<&Won>,
     screen: Res<State<GameScreen>>,
     mut clock: ResMut<Time<Virtual>>,
 ) {
     let pace = if *screen.get() == GameScreen::Playing {
-        slow.pace(&data.gameplay.moments.slow_time)
+        let moments = &data.gameplay.moments;
+        won.iter()
+            .map(|won| won.pace(&moments.room_won))
+            .fold(slow.pace(&moments.slow_time), f32::min)
     } else {
         1.0
     };

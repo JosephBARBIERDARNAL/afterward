@@ -31,8 +31,12 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
     assert!(!game.session().door_open);
 
     // With no enemies there is nothing to clear, so the bonus item is simply
-    // there from the start, with no room-clear flash on the way.
-    assert_ne!(game.screen(), GameScreen::RoomClear);
+    // there from the start, with no win played out on the way.
+    let world = game.app.world_mut();
+    assert_eq!(
+        world.query_filtered::<(), With<Won>>().iter(world).count(),
+        0
+    );
     game.run_seconds(0.2);
     let world = game.app.world_mut();
     assert_eq!(

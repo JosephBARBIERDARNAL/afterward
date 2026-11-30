@@ -43,7 +43,7 @@ fn a_run_goes_from_the_menu_through_combat_the_bonus_and_the_door_to_room_two() 
     // Whether shots reach an enemy depends on the room's layout; the gun test
     // covers hitting. Here the fight is skipped to follow the room flow.
     game.defeat_enemies();
-    game.wait_for_screen(GameScreen::RoomClear, 1.0);
+    game.wait_for_the_clear(1.0);
     assert_eq!(
         door_frame(&mut game),
         Some(0),
@@ -121,7 +121,7 @@ fn clearing_a_room_gives_the_player_all_their_health_back() {
     assert!(wounded < game.session().max_health, "the hit wounds");
 
     game.defeat_enemies();
-    game.wait_for_screen(GameScreen::RoomClear, 1.0);
+    game.wait_for_the_clear(1.0);
     assert_eq!(game.session().health, game.session().max_health);
 }
 

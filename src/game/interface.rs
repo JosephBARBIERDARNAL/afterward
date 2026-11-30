@@ -37,21 +37,6 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
             bottom: px(0),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.78, 0.86, 1.0, 0.72)),
-        Visibility::Hidden,
-        RoomClearOverlay,
-        Pickable::IGNORE,
-    ));
-
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(0),
-            right: px(0),
-            top: px(0),
-            bottom: px(0),
-            ..default()
-        },
         BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.0)),
         Visibility::Hidden,
         RoomTransitionOverlay,
@@ -324,22 +309,6 @@ pub(super) fn update_hud(
     }
 }
 
-pub(super) fn update_room_clear_overlay(
-    screen: Res<State<GameScreen>>,
-    timer: Res<PhaseTimer>,
-    mut overlay: Query<(&mut BackgroundColor, &mut Visibility), With<RoomClearOverlay>>,
-) {
-    for (mut color, mut visibility) in &mut overlay {
-        if *screen.get() == GameScreen::RoomClear {
-            let opacity = 0.72 * (1.0 - timer.0.fraction());
-            color.0 = Color::srgba(0.78, 0.86, 1.0, opacity);
-            *visibility = Visibility::Visible;
-        } else {
-            *visibility = Visibility::Hidden;
-        }
-    }
-}
-
 pub(super) fn update_boss_intro_overlay(
     screen: Res<State<GameScreen>>,
     timer: Res<PhaseTimer>,
@@ -402,9 +371,6 @@ pub(crate) struct HealthBarFrame;
 /// The rooms of the run cleared so far, at the top right.
 #[derive(Component)]
 pub(crate) struct RoomCounter;
-
-#[derive(Component)]
-pub(crate) struct RoomClearOverlay;
 
 #[derive(Component)]
 pub(crate) struct BossIntroOverlay;

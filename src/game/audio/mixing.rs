@@ -51,7 +51,7 @@ impl AudioMix {
             music: hush
                 * match screen {
                     _ if over_a_paused_run => audio.paused_music_volume_multiplier,
-                    GameScreen::RoomClear | GameScreen::Bonus | GameScreen::BossIntro => {
+                    GameScreen::Bonus | GameScreen::BossIntro => {
                         audio.room_clear_music_volume_multiplier
                     }
                     GameScreen::Playing if room_cleared => audio.room_clear_music_volume_multiplier,
@@ -72,9 +72,7 @@ impl AudioMix {
                 _ => 0.0,
             },
             music_speed: match screen {
-                GameScreen::RoomClear | GameScreen::Bonus | GameScreen::BossIntro => {
-                    audio.room_clear_music_speed
-                }
+                GameScreen::Bonus | GameScreen::BossIntro => audio.room_clear_music_speed,
                 // Time dragging drags the music with it.
                 _ => 1.0 - (1.0 - slow_time.music_speed) * slowed,
             },
@@ -303,7 +301,6 @@ mod tests {
         for screen in [
             GameScreen::RoomIntro,
             GameScreen::Playing,
-            GameScreen::RoomClear,
             GameScreen::Bonus,
             GameScreen::BossIntro,
             GameScreen::Transitioning,
@@ -529,11 +526,7 @@ mod tests {
             (0.0, &slowing()),
         );
 
-        for screen in [
-            GameScreen::RoomClear,
-            GameScreen::Bonus,
-            GameScreen::BossIntro,
-        ] {
+        for screen in [GameScreen::Bonus, GameScreen::BossIntro] {
             let cleared = AudioMix::target(screen, over_a_run, false, &audio, (0.0, &slowing()));
 
             assert!(cleared.music < playing.music, "{screen:?} lowers the music");

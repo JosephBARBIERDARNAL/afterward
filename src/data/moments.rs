@@ -13,6 +13,7 @@ pub struct MomentsConfig {
     pub bonus_opening: BonusOpeningConfig,
     pub death: DeathSceneConfig,
     pub slow_time: SlowTimeConfig,
+    pub room_won: RoomWonConfig,
     pub enemy_entrance: EnemyEntranceConfig,
 }
 
@@ -44,6 +45,42 @@ pub struct SlowTimeConfig {
     /// stands over the player's.
     pub dial_h: f32,
     pub dial_above_h: f32,
+}
+
+/// A room's fight won, told without a word: the last blow holds, time drags
+/// while the camera closes on the last body, the body comes apart into motes
+/// that stream to where the bonus item will stand (or to the door), and the
+/// room's light settles.
+#[derive(Debug, Deserialize)]
+pub struct RoomWonConfig {
+    /// How long the last blow holds the game still, and how far it throws the
+    /// camera, in H.
+    pub freeze_s: f32,
+    pub shake_h: f32,
+    /// The share of its speed the game runs at while it drags, and how long
+    /// it eases into it, drags (counted from the freeze's end, easing in and
+    /// out included) and eases back out, in real seconds.
+    pub pace: f32,
+    pub ease_in_s: f32,
+    pub slow_s: f32,
+    pub ease_out_s: f32,
+    /// How much nearer the camera stands at the slowest, and how far its
+    /// middle is drawn from the player to the last body (0 to 1).
+    pub zoom: f32,
+    pub pull: f32,
+    /// The motes the last body comes apart into as time runs on again: how
+    /// many, their colour, how long they take to set off (the last after the
+    /// first), how long each travels, and how far each turns on the way, in
+    /// radians.
+    pub motes: u32,
+    pub mote_color: HexColor,
+    pub mote_spread_s: f32,
+    pub mote_travel_s: f32,
+    pub mote_swirl: f32,
+    /// How much brighter the room's light stands once it has settled, and
+    /// how long it takes to.
+    pub calm_lift: f32,
+    pub calm_ease_s: f32,
 }
 
 /// Taking the bonus item: the camera closes on it while it charges up and

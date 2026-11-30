@@ -1,24 +1,26 @@
 use super::*;
 use crate::game::{
     bonus_screen::BonusChoice,
+    combat::DeadEnemy,
+    impact::Impact,
+    room_won::Won,
     touch::{Spot, Touch},
 };
 
 pub(super) fn room_clear_check(
-    enemies: Query<&EnemyBody>,
+    mut commands: Commands,
+    enemies: Query<(Entity, &EnemyBody, &Transform, Option<&DeadEnemy>)>,
     data: Res<GameData>,
     mut session: ResMut<RunSession>,
-    mut timer: ResMut<PhaseTimer>,
-    mut next_screen: ResMut<NextState<GameScreen>>,
     mut sounds: ResMut<SoundQueue>,
-    mut players: Query<&mut PlayerBody>,
+    mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
 ) {
     // The test room is never cleared: `combat::send_in_the_next_wave` starts
     // its waves over.
     if session.room_cleared || session.health <= 0.0 || session.in_the_test_room() {
         return;
     }
-    if enemies.iter().any(|enemy| enemy.health > 0.0) {
+    if enemies.iter().any(|(_, enemy, _, _)| enemy.health > 0.0) {
         return;
     }
     // A wave still to come keeps the room open: `combat::send_in_the_next_wave`
@@ -37,9 +39,12 @@ pub(super) fn room_clear_check(
     session.offered_bonuses.clear();
     // A cleared room gives the player all their health back, under the
     // healing glow when there was any to give.
+    let player_at = players
+        .single()
+        .map(|(_, transform)| transform.translation.truncate());
     if session.health < session.max_health {
         session.health = session.max_health;
-        if let Ok(mut player) = players.single_mut() {
+        if let Ok((mut player, _)) = players.single_mut() {
             player.start_action(
                 PlayerAction::Healing,
                 data.player_animations.clips.healing.duration_s(),
@@ -47,26 +52,42 @@ pub(super) fn room_clear_check(
         }
     }
     // A room authored without enemies (the opening room 0) has nothing to
-    // clear: its bonus item is simply there from the start, with no flash.
+    // clear: its bonus item is simply there from the start.
     if !session.has_enemies(&data) {
         return;
     }
-    timer.0 = Timer::from_seconds(data.gameplay.room_flow.clear_animation_s, TimerMode::Once);
+    // The win is played out in the room (`room_won`): the last body to fall,
+    // the one whose corpse has the most of its time left, is where it starts,
+    // and its light streams to where the item will stand, or to the door
+    // when the room lays none.
+    let last = enemies
+        .iter()
+        .filter_map(|(entity, enemy, transform, dead)| {
+            dead.map(|dead| (entity, enemy.hurtbox(transform).center(), dead))
+        })
+        .max_by(|(_, _, a), (_, _, b)| a.timer.remaining().cmp(&b.timer.remaining()));
+    let from = last.map_or_else(|| player_at.unwrap_or_default(), |(_, middle, _)| middle);
+    let room = &data.rooms[&session.room_id];
+    let to_h = if session.has_offers(&data) {
+        let item = &data.gameplay.room_flow.bonus_pickup;
+        Vec2::new(room.bonus.x_h, room.bonus.y_h + item.height_h / 2.0)
+    } else {
+        Vec2::new(room.exit.x_h, room.exit.y_h + 1.0)
+    };
+    let won = &data.gameplay.moments.room_won;
+    commands.spawn((
+        Won::new(
+            last.map(|(entity, _, _)| entity),
+            from,
+            to_h * H_WORLD_UNITS,
+        ),
+        RoomEntity,
+    ));
+    commands.spawn(Impact {
+        freeze_s: won.freeze_s,
+        shake_h: won.shake_h,
+    });
     sounds.push(SoundCue::RoomClear);
-    next_screen.set(GameScreen::RoomClear);
-}
-
-/// Holds the room-clear flash, then hands the room back so the player can walk
-/// to the bonus item that `bonus_pickup::spawn_bonus_pickup` lays out.
-pub(super) fn update_room_clear(
-    time: Res<Time>,
-    mut timer: ResMut<PhaseTimer>,
-    mut next_screen: ResMut<NextState<GameScreen>>,
-) {
-    timer.0.tick(time.delta());
-    if timer.0.is_finished() {
-        next_screen.set(GameScreen::Playing);
-    }
 }
 
 #[derive(SystemParam)]

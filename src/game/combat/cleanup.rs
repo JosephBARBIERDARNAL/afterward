@@ -1,8 +1,10 @@
 use super::*;
+use crate::game::room_won::Won;
 
 /// What a fight leaves behind and goes with it once it is won: shots still
 /// flying, damage numbers, corpses, impacts, what the dead laid burning on
-/// the floor, and the fire and poison the player's powers left there.
+/// the floor, and the fire and poison the player's powers left there. The
+/// last body is spared: the win comes apart from it (`room_won`).
 type LeftByTheFight = Or<(
     With<CombatProjectile>,
     With<DamageNumber>,
@@ -15,9 +17,13 @@ type LeftByTheFight = Or<(
 pub(in crate::game) fn clear_room_combat_effects(
     mut commands: Commands,
     left: Query<Entity, LeftByTheFight>,
+    won: Query<&Won>,
     mut players: Query<&mut PlayerBody>,
 ) {
     for entity in &left {
+        if won.iter().any(|won| won.spares(entity)) {
+            continue;
+        }
         commands.entity(entity).despawn();
     }
     // The fight stands down, so the walk to the bonus is a true calm: no
@@ -34,15 +40,12 @@ pub(in crate::game) fn clear_room_combat_effects(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin};
+    use bevy::prelude::MinimalPlugins;
 
     #[test]
     fn room_clear_removes_what_the_fight_left_and_stands_the_player_down() {
         let mut app = App::new();
-        app.add_plugins((MinimalPlugins, StatesPlugin))
-            .init_state::<GameScreen>()
-            .add_systems(OnEnter(GameScreen::RoomClear), clear_room_combat_effects);
-        app.update();
+        app.add_plugins(MinimalPlugins);
 
         let projectile = app
             .world_mut()
@@ -70,6 +73,14 @@ mod tests {
                 timer: Timer::from_seconds(0.9, TimerMode::Once),
             })
             .id();
+        let last_body = app
+            .world_mut()
+            .spawn(DeadEnemy {
+                timer: Timer::from_seconds(0.9, TimerMode::Once),
+            })
+            .id();
+        app.world_mut()
+            .spawn(Won::new(Some(last_body), Vec2::ZERO, Vec2::ZERO));
         let impact = app
             .world_mut()
             .spawn(ImpactEffect {
@@ -89,14 +100,16 @@ mod tests {
                 ..default()
             })
             .id();
-        app.world_mut()
-            .resource_mut::<NextState<GameScreen>>()
-            .set(GameScreen::RoomClear);
+        app.add_systems(Update, clear_room_combat_effects);
         app.update();
 
         assert!(app.world().get_entity(projectile).is_err());
         assert!(app.world().get_entity(damage_number).is_err());
         assert!(app.world().get_entity(corpse).is_err());
+        assert!(
+            app.world().get_entity(last_body).is_ok(),
+            "the last body is left for the win to break up"
+        );
         assert!(app.world().get_entity(impact).is_err());
         let player = app
             .world()

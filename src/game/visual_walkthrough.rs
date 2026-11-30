@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::build_window::BuildFocus;
+use crate::game::{build_window::BuildFocus, room_won::Won};
 use bevy::{
     app::AppExit,
     render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
@@ -64,7 +64,6 @@ impl Plugin for VisualWalkthroughPlugin {
                 .before(flow::handle_bonus_input)
                 .before(interact::mark_what_is_in_reach)
                 .before(flow::handle_door_touch)
-                .before(flow::update_room_clear)
                 .before(flow::update_boss_intro)
                 .before(flow::update_room_transition)
                 .before(room_pan::update_room_pan)
@@ -94,6 +93,8 @@ struct VisualScene {
     screen: GameScreen,
     room_id: u16,
     room_cleared: bool,
+    /// The won fight is still being played out (`room_won`): no item yet.
+    winning: bool,
     door_open: bool,
     /// Each wave of a room's enemies is a scene of its own: the walkthrough
     /// clears the one standing, and must clear the next when it arrives.
@@ -113,6 +114,7 @@ struct VisualWalkthroughResources<'w, 's> {
     walkthrough: ResMut<'w, VisualWalkthrough>,
     settings_return: ResMut<'w, SettingsReturn>,
     enemies: Query<'w, 's, Entity, With<EnemyBody>>,
+    winning: Query<'w, 's, (), With<Won>>,
     players: Query<'w, 's, &'static mut Transform, With<PlayerBody>>,
     keys: ResMut<'w, ButtonInput<KeyCode>>,
     build: ResMut<'w, BuildFocus>,
@@ -153,6 +155,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         mut walkthrough,
         mut settings_return,
         enemies,
+        winning,
         mut players,
         mut keys,
         mut build,
@@ -161,6 +164,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         screen: *screen.get(),
         room_id: session.room_id,
         room_cleared: session.room_cleared,
+        winning: !winning.is_empty(),
         door_open: session.door_open,
         wave: session.wave,
     };
@@ -178,6 +182,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     // settled on it, and it wears its key, by the time the screenshot is taken.
     if scene.screen == GameScreen::Playing
         && (scene.door_open || scene.room_cleared)
+        && !scene.winning
         && !walkthrough.capture_completed
         && let (Some(room), Ok(mut player)) = (data.rooms.get(&scene.room_id), players.single_mut())
     {
@@ -192,6 +197,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
 
     let capture_delay_s = match scene.screen {
         GameScreen::MainMenu | GameScreen::Difficulty | GameScreen::Stats => 0.5,
+        // In the thick of the drag, the camera closed on the last body.
+        GameScreen::Playing if scene.winning => 0.2,
         GameScreen::Playing if scene.door_open => 0.35,
         GameScreen::Playing if scene.room_cleared => 0.35,
         GameScreen::Playing => 0.75,
@@ -199,7 +206,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         | GameScreen::ConfirmLeave
         | GameScreen::Settings
         | GameScreen::Controls => 0.35,
-        GameScreen::RoomClear => 0.2,
         GameScreen::Bonus | GameScreen::Build => 0.5,
         GameScreen::BossIntro => 0.35,
         GameScreen::Transitioning | GameScreen::TransitioningOut => 0.15,
@@ -224,6 +230,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::MainMenu => String::from("main-menu"),
             GameScreen::Difficulty => String::from("difficulty"),
             GameScreen::Stats => String::from("stats"),
+            GameScreen::Playing if scene.winning => format!("room_{:03}_clear", scene.room_id),
             GameScreen::Playing if scene.door_open => {
                 format!("room_{:03}_door", scene.room_id)
             }
@@ -239,7 +246,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::ConfirmLeave => String::from("confirm-leave"),
             GameScreen::Settings => String::from("settings"),
             GameScreen::Controls => String::from("controls"),
-            GameScreen::RoomClear => format!("room_{:03}_clear", scene.room_id),
             GameScreen::Bonus => format!("room_{:03}_bonus", scene.room_id),
             GameScreen::Build if build.over_the_offers => {
                 format!("room_{:03}_bonus-build", scene.room_id)
@@ -322,6 +328,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             keys.clear();
             keys.press(KeyCode::KeyE);
         }
+        // The win plays itself out; the item stands once it is over.
+        GameScreen::Playing if scene.winning => {}
         // The cleared room's bonus item waits to be taken.
         GameScreen::Playing if scene.room_cleared => {
             if let (Some(room), Ok(mut player)) =

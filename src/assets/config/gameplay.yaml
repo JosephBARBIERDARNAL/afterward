@@ -323,7 +323,6 @@ statuses:
     frozen: "#D8F6FF"
 
 room_flow:
-  clear_animation_s: 0.5
   # A room finished makes the player hardier (`vigor.rs`): once its door
   # opens (its bonus taken, or none left to offer) and the room is back on
   # screen, max health grows by `max_health`. A line of `color` sweeps up the
@@ -871,6 +870,34 @@ moments:
     cooldown_s: 2.5
     dial_h: 1.82
     dial_above_h: 1.2
+  # A room's fight won, told without a word (`room_won.rs`). The blow that
+  # downs the last enemy holds the game still for `freeze_s` and throws the
+  # camera `shake_h`; then everything, the player too, drags at `pace` of its
+  # speed for `slow_s` real seconds (easing in over `ease_in_s` and out over
+  # `ease_out_s`), while the camera closes on the last body, `zoom` times
+  # nearer and drawn `pull` of the way to it. As time runs on again the body
+  # comes apart into `motes` motes of `mote_color`, setting off over
+  # `mote_spread_s` and each travelling `mote_travel_s`, turning `mote_swirl`
+  # radians on the way, to the room's bonus spot (or its door, when no bonus
+  # is left to offer), where the item stands (or the door opens) once the
+  # last has landed. Meanwhile the room's light settles, `calm_lift` brighter
+  # over `calm_ease_s`, until the room is left.
+  room_won:
+    freeze_s: 0.16
+    shake_h: 0.14
+    pace: 0.22
+    ease_in_s: 0.08
+    slow_s: 0.7
+    ease_out_s: 0.25
+    zoom: 1.3
+    pull: 0.6
+    motes: 36
+    mote_color: "#9FF4FF"
+    mote_spread_s: 0.25
+    mote_travel_s: 0.75
+    mote_swirl: 1.6
+    calm_lift: 0.18
+    calm_ease_s: 1.8
   # How an enemy comes into a room (as the room opens, or with a later wave,
   # over `room_flow.room_intro.enemy_appear_s` or `room_flow.waves.arrive_s`),
   # by chapter: every chapter's enemies arrive in a way of their own, which a

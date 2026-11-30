@@ -71,7 +71,7 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
     );
 
     kill_everyone(&mut game);
-    game.wait_for_screen(GameScreen::RoomClear, 1.0);
+    game.wait_for_the_clear(1.0);
     assert!(
         game.session().flawless,
         "nothing touched the player, and the room says so"

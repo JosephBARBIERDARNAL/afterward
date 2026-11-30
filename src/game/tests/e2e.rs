@@ -17,6 +17,7 @@ use crate::game::{
     glossary::Glossary,
     interact::{InteractPrompt, InteractVerb},
     menus::{MenuAction, MenuButton},
+    room_won::Won,
     shaders::GlowAttached,
     skyline::Skyline,
     touch::{Brackets, Strike},
@@ -208,6 +209,26 @@ impl HeadlessGame {
             self.app.update();
             waited_s += FRAME_S;
         }
+    }
+
+    /// Runs until the room's fight is won, failing after `timeout_s`. The win
+    /// is played out in the room, on the `Playing` screen.
+    fn wait_for_the_clear(&mut self, timeout_s: f32) {
+        let mut waited_s = 0.0;
+        while !self.session().room_cleared {
+            assert!(
+                waited_s < timeout_s,
+                "expected the room cleared within {timeout_s} s, still on {:?}",
+                self.screen()
+            );
+            self.app.update();
+            waited_s += FRAME_S;
+        }
+        assert_eq!(
+            self.screen(),
+            GameScreen::Playing,
+            "no screen stands over the win"
+        );
     }
 
     /// Sends a key event the way a QWERTY keyboard types it.

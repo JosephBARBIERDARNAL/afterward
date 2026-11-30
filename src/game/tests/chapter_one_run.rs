@@ -267,7 +267,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         )
         .add_systems(
             Update,
-            flow::update_room_clear.run_if(in_state(GameScreen::RoomClear)),
+            room_won::play_the_win.run_if(in_state(GameScreen::Playing)),
         )
         .add_systems(
             Update,
@@ -410,7 +410,9 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 }
             }
         }
-        if screen == GameScreen::RoomClear && !cleared_rosters.contains_key(&room_id) {
+        if app.world().resource::<RunSession>().room_cleared
+            && !cleared_rosters.contains_key(&room_id)
+        {
             let (enemy_count, living_enemies) = {
                 let enemies = enemy_bodies.iter(app.world());
                 let mut enemy_count = 0;

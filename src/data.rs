@@ -300,8 +300,31 @@ impl GameData {
                 "the jump release velocity multiplier must be between 0 and 1",
             ));
         }
-        if self.gameplay.room_flow.clear_animation_s <= 0.0
-            || self.gameplay.room_flow.bonus_reroll_animation_s <= 0.0
+        let won = &self.gameplay.moments.room_won;
+        if [
+            won.freeze_s,
+            won.shake_h,
+            won.ease_in_s,
+            won.slow_s,
+            won.ease_out_s,
+            won.mote_spread_s,
+            won.mote_travel_s,
+            won.calm_lift,
+            won.calm_ease_s,
+        ]
+        .iter()
+        .any(|value| value.is_nan() || *value < 0.0)
+            || !(0.0..=1.0).contains(&won.pace)
+            || !(0.0..=1.0).contains(&won.pull)
+            || won.zoom < 1.0
+            || won.ease_in_s + won.ease_out_s > won.slow_s
+        {
+            return Err(InvalidGameData::from(
+                "moments.room_won needs a pace and pull between 0 and 1, a zoom of at least 1, \
+                 no negative times, and room in slow_s to ease in and out",
+            ));
+        }
+        if self.gameplay.room_flow.bonus_reroll_animation_s <= 0.0
             || self.gameplay.room_flow.bonus_chosen_hold_s < 0.0
             || self.gameplay.effects.bonus_pick.ring_px.is_nan()
             || self.gameplay.effects.bonus_pick.ring_px < 0.0

@@ -252,9 +252,10 @@ impl FullscreenMaterial for LightingPass {
     }
 }
 
-/// How much of the room's light is laid on, from 0 to 1, and how dark the
-/// whole of it stands: what a moment asks of the light this frame. The
-/// death scene and the prologue let it go; anything may dim it.
+/// How much of the room's light is laid on, 1 as its mood has it, and how
+/// dark the whole of it stands: what a moment asks of the light this frame.
+/// The death scene and the prologue let it go; anything may dim it, and a
+/// won room lifts it a little.
 #[derive(Resource)]
 pub(super) struct LightLevel {
     pub(super) dim: f32,
@@ -268,11 +269,22 @@ impl Default for LightLevel {
 
 /// The room's lights die with the player: as the death scene closes in,
 /// everything but the body sinks into the dark, before the screen goes black.
+/// A room whose fight is won settles instead: its light lifts a little,
+/// easing in (`moments.room_won`), and drops back the moment another room
+/// opens.
 fn dim_for_the_moment(
-    data: Res<GameData>,
+    (data, session, time): (Res<GameData>, Res<RunSession>, Res<Time<Real>>),
     mut level: ResMut<LightLevel>,
     player: Query<&PlayerBody>,
+    mut calm: Local<f32>,
 ) {
+    let won = &data.gameplay.moments.room_won;
+    *calm = if session.room_cleared && session.world_loaded && session.has_enemies(&data) {
+        (*calm + time.delta_secs() / won.calm_ease_s.max(f32::EPSILON)).min(1.0)
+    } else {
+        0.0
+    };
+    let settled = 1.0 + won.calm_lift * *calm * *calm * (3.0 - 2.0 * *calm);
     let death = &data.gameplay.moments.death;
     let dying = player
         .iter()
@@ -280,7 +292,7 @@ fn dim_for_the_moment(
         .map_or(0.0, |dying_s| {
             (dying_s / death.vanish_at_s.max(f32::EPSILON)).clamp(0.0, 1.0)
         });
-    let dim = 1.0 - data.gameplay.lighting.death_dim * dying;
+    let dim = (1.0 - data.gameplay.lighting.death_dim * dying) * settled;
     if level.dim != dim {
         level.dim = dim;
     }

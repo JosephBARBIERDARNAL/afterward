@@ -4,6 +4,7 @@
 //! at.
 
 use super::*;
+use crate::game::room_won::Won;
 
 #[derive(Component)]
 pub(super) struct BonusPickup;
@@ -19,13 +20,15 @@ impl BonusPickup {
 /// picked there yet. A room without enemies is cleared the moment it opens, so
 /// its item is simply there from the start. A run is longer than the bonuses
 /// are many: once the pool cannot still offer a choice of two, the room lays
-/// nothing and its door simply opens.
+/// nothing and its door simply opens. Either waits for the win to be played
+/// out (`room_won`), as its motes land there.
 pub(super) fn spawn_bonus_pickup(
     mut commands: Commands,
     resources: BonusPickupResources,
     sheets: Res<SpriteSheets>,
     pickups: Query<Entity, With<BonusPickup>>,
     mut doors: Query<&mut Sprite, With<ExitDoor>>,
+    winning: Query<(), With<Won>>,
 ) {
     let BonusPickupResources {
         data,
@@ -33,7 +36,7 @@ pub(super) fn spawn_bonus_pickup(
         mut sounds,
         ..
     } = resources;
-    if !session.room_cleared || session.door_open || !pickups.is_empty() {
+    if !session.room_cleared || session.door_open || !pickups.is_empty() || !winning.is_empty() {
         return;
     }
     if !session.has_offers(&data) {

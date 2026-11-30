@@ -87,8 +87,8 @@ pub(super) fn update_player(
     };
 
     // A dying player only falls; every control is ignored. The player also
-    // keeps living, without input, behind the room-clear flash and the bonus
-    // screen: an airborne player lands, then idles.
+    // keeps living, without input, behind the bonus screen: an airborne
+    // player lands, then idles.
     let alive = player.dying_s.is_none();
     let controllable = alive && !player.held_still && *screen.get() == GameScreen::Playing;
     let held = |action| controllable && controls.pressed(action, &keys);
