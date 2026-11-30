@@ -1,6 +1,6 @@
-//! The statuses over time: burn and poison tick, chill melts, a freeze
-//! thaws, and what the powers left on the floor works on whoever stands in
-//! it; and what a body carries is seen on it.
+//! The statuses over time: a burn ticks, and the fire the powers left on
+//! the floor burns whoever stands in it; and what a body carries is seen on
+//! it.
 
 use super::{
     blows::{BlowSource, LandingResources, MeleeEnemiesQuery},
@@ -9,9 +9,8 @@ use super::{
     *,
 };
 
-/// Burn and poison tick, chill melts and a freeze thaws; Inferno, Pandemic,
-/// Absolute Zero (every two seconds) and Storm do what they do over time; and what lies on the
-/// floor burns or poisons whoever stands in it.
+/// A burn ticks; Inferno and Storm do what they do over time; and the fire
+/// lying on the floor burns whoever stands in it.
 pub(in crate::game) fn run_the_statuses(
     mut commands: Commands,
     resources: PowerResources,
@@ -51,33 +50,18 @@ pub(in crate::game) fn run_the_statuses(
             commands.entity(entity).despawn();
             continue;
         }
-        lying.next_stack_s -= dt;
-        let poisons = lying.burn_dps == 0.0 && lying.next_stack_s <= 0.0;
-        if poisons {
-            lying.next_stack_s = data.gameplay.statuses.cloud.stack_every_s;
-        }
         for (_, mut enemy, transform, ..) in enemies.iter_mut() {
             if enemy.health <= 0.0 || enemy.hurtbox(&transform).intersect(lying.area).is_empty() {
                 continue;
             }
             // Standing in fire keeps a body burning; it is not a hit, so it
             // stokes nothing, however long the body stands there.
-            if lying.burn_dps > 0.0 {
-                enemy.statuses.kindle(lying.burn_dps, &book);
-            } else if poisons {
-                let armored = enemy.armor > 0;
-                let stack = Infliction {
-                    poison_stacks: 1,
-                    ..default()
-                };
-                enemy.statuses.inflict(stack, &book, armored);
-            }
+            enemy.statuses.kindle(lying.burn_dps, &book);
         }
     }
 
     let bodies = living(&enemies);
     let mut ticks = Vec::new();
-    let mut passed = Vec::new();
     for (entity, mut enemy, transform, ..) in enemies.iter_mut() {
         if enemy.health <= 0.0 {
             continue;
@@ -93,100 +77,17 @@ pub(in crate::game) fn run_the_statuses(
                 statuses.burn_base = 0.0;
             }
         }
-        if statuses.poison > 0 {
-            statuses.poison_s -= dt;
-            if statuses.poison_s <= 0.0 {
-                statuses.poison = 0;
-            }
-        }
-        if statuses.frozen() {
-            statuses.frozen_s = (statuses.frozen_s - dt).max(0.0);
-        } else if statuses.chill > 0 {
-            statuses.melt_s -= dt;
-            if statuses.melt_s <= 0.0 {
-                statuses.chill -= 1;
-                statuses.melt_s = book.melt_s;
-            }
-        }
-        // Burn and poison deal their damage together, every tick, never to
-        // armor.
+        // A burn deals its damage every tick, never to armor.
         statuses.tick_s -= dt;
         if statuses.tick_s <= 0.0 {
             statuses.tick_s += book.tick_s;
-            let chilled = if statuses.chill > 0 || statuses.frozen() {
-                book.chilled_poison
-            } else {
-                1.0
-            };
             let burn = statuses.burn_dps * book.tick_s;
-            let poison = f32::from(statuses.poison) * book.stack_dps * book.tick_s * chilled;
-            if enemy.armor == 0 {
-                let body = enemy.hurtbox(&transform);
-                if burn > 0.0 {
-                    ticks.push((entity, body, burn, PowerKind::Fire));
-                }
-                if poison > 0.0 {
-                    ticks.push((entity, body, poison, PowerKind::Poison));
-                }
-            }
-            // Cold Venom: each tick of poison chills the body.
-            if poison > 0.0 && chilled > 1.0 {
-                passed.push((
-                    entity,
-                    Infliction {
-                        chill: 1,
-                        ..default()
-                    },
-                ));
-            }
-        }
-        // Pandemic passes a stack on, Absolute Zero a stack of chill, every
-        // second.
-        let statuses = &mut enemy.statuses;
-        statuses.spread_s -= dt;
-        if statuses.spread_s <= 0.0 {
-            statuses.spread_s = 2.0;
-            let middle = enemy.hurtbox(&transform).center();
-            let near = |reach_h: f32| {
-                bodies
-                    .iter()
-                    .filter(|(other, at, _)| {
-                        *other != entity && at.distance(middle) <= reach_h * H_WORLD_UNITS
-                    })
-                    .map(|(other, ..)| *other)
-                    .collect::<Vec<_>>()
-            };
-            if let Some(reach) = book.pandemic_reach.filter(|_| enemy.statuses.poison > 0)
-                && let Some(other) = near(reach).into_iter().next()
-            {
-                passed.push((
-                    other,
-                    Infliction {
-                        poison_stacks: 1,
-                        ..default()
-                    },
-                ));
-            }
-            if let Some(reach) = book.cold_reach.filter(|_| enemy.statuses.frozen()) {
-                for other in near(reach) {
-                    passed.push((
-                        other,
-                        Infliction {
-                            chill: 1,
-                            ..default()
-                        },
-                    ));
-                }
+            if enemy.armor == 0 && burn > 0.0 {
+                ticks.push((entity, enemy.hurtbox(&transform), burn));
             }
         }
     }
-    for (entity, inflicts) in passed {
-        if let Ok((_, mut enemy, ..)) = enemies.get_mut(entity) {
-            let armored = enemy.armor > 0;
-            enemy.statuses.inflict(inflicts, &book, armored);
-        }
-    }
-    for (entity, body, damage, kind) in ticks {
+    for (entity, body, damage) in ticks {
         strike(
             LandingResources {
                 commands: &mut commands,
@@ -199,7 +100,7 @@ pub(in crate::game) fn run_the_statuses(
             &mut player,
             (entity, body),
             damage,
-            (BlowSource::Tick(kind), Infliction::default()),
+            (BlowSource::Tick(PowerKind::Fire), Infliction::default()),
             &mut enemies,
         );
     }
@@ -225,14 +126,13 @@ type DressedBody<'a> = (
     &'a mut EnemyBody,
     &'a Transform,
     &'a mut Sprite,
-    &'a mut AnimatedSprite,
     Option<&'a EnemyMind>,
 );
 
 /// What a body carries is seen on it: a status's tint over the sprite while
 /// it is not winding up or flaring from a wound (which say more urgent
-/// things), or a berserk one's rage, and the flames, bubbles or frost of
-/// `effects/vfx/` worn on it. A frozen body's clip stands still.
+/// things), or a berserk one's rage, and the flames of `effects/vfx/` worn
+/// on it.
 pub(in crate::game) fn dress_the_statuses(
     mut commands: Commands,
     data: Res<GameData>,
@@ -245,25 +145,13 @@ pub(in crate::game) fn dress_the_statuses(
         .iter()
         .map(|(entity, status, _)| ((status.enemy, status.sheet.clone()), entity))
         .collect::<BTreeMap<_, _>>();
-    for (entity, mut enemy, transform, mut sprite, mut animation, mind) in &mut enemies {
+    for (entity, mut enemy, transform, mut sprite, mind) in &mut enemies {
         let alive = enemy.health > 0.0;
         let statuses = enemy.statuses.clone();
-        // The clip stands still while the body is frozen.
-        if statuses.frozen() && alive {
-            animation.timer.pause();
-        } else if animation.timer.is_paused() {
-            animation.timer.unpause();
-        }
         let tint = if !alive {
             None
-        } else if statuses.frozen() {
-            Some(colors.frozen)
-        } else if statuses.chill > 0 {
-            Some(colors.chill)
         } else if statuses.burning() {
             Some(colors.burn)
-        } else if statuses.poison > 0 {
-            Some(colors.poison)
         } else {
             // A berserk body wears its rage under any status.
             data.enemies
@@ -323,12 +211,6 @@ pub(in crate::game) fn dress_the_statuses(
                 feet + Vec2::Y * size_h * H_WORLD_UNITS / 2.0,
                 -0.1,
             );
-        }
-        if statuses.poison > 0 {
-            wear("vfx_poisoned", 0.7, body.center(), 0.2);
-        }
-        if statuses.frozen() {
-            wear("vfx_frozen", 0.8, body.center(), 0.2);
         }
         // A boss that has turned into its second phase wears its rage from
         // the moment it burst (`phase_shift.rs`), standing on its feet.

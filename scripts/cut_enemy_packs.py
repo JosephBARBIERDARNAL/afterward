@@ -273,6 +273,38 @@ def frame(layers):
     return args + ["-background", "none", "-flatten"]
 
 
+# Types drawn with a rim of light round their silhouette, one pixel wide, in a
+# colour bright and saturated enough to burn through the room's dark
+# (`lighting.emissive`): a body drawn all in black would vanish against a
+# night backdrop otherwise.
+OUTLINE = {
+    "horned_brute": "#C2381E",
+}
+
+
+def outline(type_id):
+    """The arguments that rim a flattened frame of `type_id`, if it has one."""
+    colour = OUTLINE.get(type_id)
+    if colour is None:
+        return []
+    return [
+        "(",
+        "+clone",
+        "-alpha",
+        "extract",
+        "-morphology",
+        "Dilate",
+        "Diamond:1",
+        "-background",
+        colour,
+        "-alpha",
+        "shape",
+        ")",
+        "+swap",
+        "-composite",
+    ]
+
+
 def box(geometry):
     """`WxH+X+Y` as (left, top, right, bottom), exclusive of right/bottom."""
     size, x, y = geometry.split("+")
@@ -289,7 +321,15 @@ with tempfile.TemporaryDirectory() as temp:
             flat[clip] = []
             for index, layers in enumerate(frames):
                 target = temp / f"{type_id}_{clip}_{index}.png"
-                trim = run(*frame(layers), "-write", f"PNG32:{target}", "-format", "%@ %w %h", "info:")
+                trim = run(
+                    *frame(layers),
+                    *outline(type_id),
+                    "-write",
+                    f"PNG32:{target}",
+                    "-format",
+                    "%@ %w %h",
+                    "info:",
+                )
                 geometry, width, height = trim.split()
                 flat[clip].append(target)
                 if not geometry.startswith("0x0"):

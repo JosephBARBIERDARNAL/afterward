@@ -96,7 +96,7 @@ use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
 use slow_time::{SlowDown, SlowTime};
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
-use stats::{Cause, PlayerStats, StatsPage, Tally};
+use stats::{Cause, PlayerStats, Tally};
 use tells::{BonusTell, TellAt, TellEffect};
 use world::{EntryDoor, ExitDoor, RoomEntity};
 
@@ -202,7 +202,6 @@ impl Plugin for GamePlugin {
         .add_message::<menus::MenuPressed>()
         .add_message::<Tally>()
         .init_resource::<PlayerStats>()
-        .init_resource::<StatsPage>()
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
         .init_resource::<ControlBindings>()
@@ -557,7 +556,6 @@ impl Plugin for GamePlugin {
                 tells::show_bonus_tells,
                 tells::leave_afterimages,
                 tells::update_fading,
-                tells::update_overheads,
             )
                 .chain()
                 .after(flow::room_clear_check)
@@ -631,8 +629,6 @@ enum GameScreen {
     Controls,
     /// The player's statistics, from the main menu.
     Stats,
-    /// Asks, over the settings, whether to erase the statistics.
-    ConfirmErase,
     Dead,
     Complete,
     /// Debug room editor (debug builds only).

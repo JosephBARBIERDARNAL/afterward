@@ -265,7 +265,7 @@ mod tests {
         }
         let named = data
             .bonuses
-            .commands_in("Attack poisons, and the 3rd hit of Attack burns.");
+            .commands_in("Attack shocks, and the 3rd hit of Attack burns.");
         assert_eq!(named.len(), 1, "each move where it is first named");
         let strike = data
             .bonuses

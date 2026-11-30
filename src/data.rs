@@ -206,24 +206,14 @@ impl GameData {
         if [
             statuses.tick_s,
             statuses.burn.duration_s,
-            statuses.poison.duration_s,
-            statuses.poison.spread_radius_h,
-            statuses.chill.freeze_s,
-            statuses.chill.melt_s,
             statuses.shock.reach_h,
             statuses.fire_trail.spacing_h,
-            statuses.cloud.radius_h,
-            statuses.cloud.stack_every_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
-            || statuses.poison.max_stacks == 0
-            || statuses.chill.freeze_at == 0
-            || !(0.0..1.0).contains(&statuses.chill.max_slow)
         {
             return Err(InvalidGameData::from(
-                "statuses need positive lengths and reaches, room for a stack of poison, a \
-                 freeze some chill away, and a slow below 1",
+                "statuses need positive lengths and reaches",
             ));
         }
         let slam = &melee.slam;

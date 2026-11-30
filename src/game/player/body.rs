@@ -37,11 +37,8 @@ pub(crate) struct PlayerBody {
     pub(crate) dash_cooldown_s: f32,
     /// Dashes taken in mid-air since the player last stood, clung or climbed.
     pub(crate) air_dashes_used: u8,
-    /// Where a dash just began, until `combat::techniques` has taken it: the
-    /// spot Toxic Dash leaves its cloud on.
-    pub(crate) dash_origin: Option<Vec3>,
     /// The enemies the dash under way has passed through, each struck (Dash
-    /// Strike) and chilled (Frost Dash) once.
+    /// Strike) once.
     pub(crate) dashed_through: Vec<Entity>,
     /// How far the dash under way has run since it last left fire on the
     /// floor (Blazing Dash), in world units.
@@ -114,7 +111,6 @@ impl Default for PlayerBody {
             dash_direction: 1.0,
             dash_cooldown_s: 0.0,
             air_dashes_used: 0,
-            dash_origin: None,
             dashed_through: Vec::new(),
             trail_run: 0.0,
             trail_lit: false,

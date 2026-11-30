@@ -66,7 +66,7 @@ pub(super) use projectiles::{Bolt, dress_the_bolts, update_projectiles};
 use routes::{JumpArc, Reach, Routes, Step};
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
-pub(super) use statuses::{PowerKind, Powers, Statuses};
+pub(super) use statuses::{PowerKind, Statuses};
 pub(super) use techniques::{power_the_dash, use_the_techniques};
 pub(super) use traps::{Hurts, hurt_by_devices};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
@@ -162,30 +162,22 @@ fn apply_player_damage(
         },
     );
     sounds.push(SoundCue::Damage(DamageSound::Neutral));
-    // What a wound sets off around the player: Scorched Skin, Lightning
-    // Rod, Toxic Blood and Frost Nova.
+    // What a wound sets off around the player: Scorched Skin and Lightning
+    // Rod.
     let middle = transform.translation.truncate();
     let effect = |id: &str, key: &str| session.bonus_effect(data, id, key);
-    for (id, kind) in [
-        ("scorched_skin", PowerKind::Fire),
-        ("toxic_blood", PowerKind::Poison),
-        ("frost_nova", PowerKind::Frost),
-    ] {
-        if session.has_bonus(id) {
-            commands.write_message(Power::Blast {
-                at: middle,
-                radius_h: effect(id, "blast_radius_h"),
-                damage: 0.0,
-                inflicts: statuses::Infliction {
-                    burn_dps: effect(id, "burn_dps"),
-                    poison_stacks: u8::try_from(effect(id, "poison_stacks") as i64).unwrap_or(0),
-                    chill: u8::try_from(effect(id, "chill") as i64).unwrap_or(0),
-                    ..default()
-                },
-                kind,
-                spare: None,
-            });
-        }
+    if session.has_bonus("scorched_skin") {
+        commands.write_message(Power::Blast {
+            at: middle,
+            radius_h: effect("scorched_skin", "blast_radius_h"),
+            damage: 0.0,
+            inflicts: statuses::Infliction {
+                burn_dps: effect("scorched_skin", "burn_dps"),
+                ..default()
+            },
+            kind: PowerKind::Fire,
+            spare: None,
+        });
     }
     // Adrenaline: a wound slows time.
     if session.has_bonus("adrenaline") {

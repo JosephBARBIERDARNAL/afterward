@@ -520,7 +520,7 @@ mod tests {
         let mut session = RunSession {
             room_id: 3,
             owned_bonuses: vec![
-                BonusPick::new("venom_fists", BonusRarity::Common),
+                BonusPick::new("static_fists", BonusRarity::Common),
                 BonusPick::new("kindling", BonusRarity::Rare),
             ],
             ..default()
@@ -540,7 +540,7 @@ mod tests {
             assert!(paths.contains(&path), "{path:?} comes up");
         }
         assert!(
-            seen.contains("volatile_toxins"),
+            seen.contains("plasma"),
             "a duo whose powers are both held comes up"
         );
         assert!(

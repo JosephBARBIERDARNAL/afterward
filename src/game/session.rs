@@ -439,7 +439,7 @@ mod tests {
             "an owned bonus works at the rarity it was taken at"
         );
         assert!(
-            !session.may_be_offered(&data, bonus("volatile_toxins")),
+            !session.may_be_offered(&data, bonus("plasma")),
             "a duo waits until both its powers are held"
         );
         assert!(session.may_be_offered(&data, bonus("seismic_slam")));
@@ -447,9 +447,9 @@ mod tests {
         assert!(session.works_with_the_build(&data, bonus("seismic_slam")));
         assert!(session.works_with_the_build(&data, bonus("fire_techniques")));
         assert!(!session.works_with_the_build(&data, bonus("kindling")));
-        session.take(&data, BonusPick::new("venom_fists", BonusRarity::Common));
-        assert!(session.may_be_offered(&data, bonus("volatile_toxins")));
-        assert!(session.works_with_the_build(&data, bonus("volatile_toxins")));
+        session.take(&data, BonusPick::new("static_fists", BonusRarity::Common));
+        assert!(session.may_be_offered(&data, bonus("plasma")));
+        assert!(session.works_with_the_build(&data, bonus("plasma")));
     }
 
     #[test]

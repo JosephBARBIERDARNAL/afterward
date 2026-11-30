@@ -5,7 +5,6 @@
 //! points into it, and either way [`MenuFocus`] holds where the player is.
 
 use super::*;
-use crate::game::stats::StatsTab;
 
 /// What pressing a menu button does. One of these rides on every button, so
 /// a click and the confirm key reach the same place.
@@ -23,13 +22,6 @@ pub(in crate::game) enum MenuAction {
     OpenControls,
     /// Opens the player's statistics.
     OpenStats,
-    /// Shows one tab of the statistics; pressed again on the Rooms tab, it
-    /// turns to the next chapter.
-    ShowStats(StatsTab),
-    /// Asks whether to erase the statistics.
-    EraseStats,
-    /// Erases them, once asked.
-    ConfirmErase,
     /// Debug builds only; the editor is compiled out of release builds.
     OpenEditor,
     LeaveRun,
@@ -88,16 +80,9 @@ impl MenuAction {
                 Self::ToggleEnemyMarkers,
                 Self::OpenControls,
                 Self::ToggleFullscreen,
-                Self::EraseStats,
                 Self::Back,
             ],
-            GameScreen::Stats => StatsTab::ALL
-                .iter()
-                .map(|tab| Self::ShowStats(*tab))
-                .chain([Self::Back])
-                .collect(),
-            // The way back first, as for giving up a run.
-            GameScreen::ConfirmErase => vec![Self::Back, Self::ConfirmErase],
+            GameScreen::Stats => vec![Self::Back],
             GameScreen::Controls => GameAction::ALL
                 .iter()
                 .map(|action| Self::Rebind(*action))

@@ -172,22 +172,20 @@ impl BonusesConfig {
     }
 }
 
-/// The paths a bonus belongs to: the four powers, the player's own body,
+/// The paths a bonus belongs to: the two powers, the player's own body,
 /// and the techniques a chapter's boss gives.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BonusPath {
     Fire,
     Shock,
-    Poison,
-    Frost,
     Body,
     Technique,
 }
 
 impl BonusPath {
-    /// The four powers, which a room's item is drawn among.
-    pub(crate) const POWERS: [Self; 4] = [Self::Fire, Self::Shock, Self::Poison, Self::Frost];
+    /// The two powers, which a room's item is drawn among.
+    pub(crate) const POWERS: [Self; 2] = [Self::Fire, Self::Shock];
 }
 
 /// What each path is called and the colour it is shown in, and how a
@@ -196,8 +194,6 @@ impl BonusPath {
 pub struct BonusPaths {
     pub fire: BonusPathConfig,
     pub shock: BonusPathConfig,
-    pub poison: BonusPathConfig,
-    pub frost: BonusPathConfig,
     pub body: BonusPathConfig,
     pub technique: BonusPathConfig,
     /// How many times heavier a bonus of a power the run already holds
@@ -212,8 +208,6 @@ impl Index<BonusPath> for BonusPaths {
         match path {
             BonusPath::Fire => &self.fire,
             BonusPath::Shock => &self.shock,
-            BonusPath::Poison => &self.poison,
-            BonusPath::Frost => &self.frost,
             BonusPath::Body => &self.body,
             BonusPath::Technique => &self.technique,
         }
@@ -503,7 +497,7 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        assert_eq!(titles("venom_fists"), ["Attack", "Poison"]);
+        assert_eq!(titles("fire_fists"), ["Attack", "Burn"]);
         assert_eq!(
             titles("double_grab"),
             ["Grab"],

@@ -43,7 +43,6 @@ impl AudioMix {
                 | GameScreen::ConfirmLeave
                 | GameScreen::Settings
                 | GameScreen::Controls
-                | GameScreen::ConfirmErase
         ) && !settings_return.over_the_skyline(screen);
         // Slowed time hushes everything heard but what marks it.
         let hush = 1.0 - slow_time.hush * slowed;
@@ -270,7 +269,6 @@ pub(super) fn gameplay_effects_muted(screen: GameScreen) -> bool {
             | GameScreen::Build
             | GameScreen::Settings
             | GameScreen::Controls
-            | GameScreen::ConfirmErase
             | GameScreen::Stats
             | GameScreen::MainMenu
             | GameScreen::Difficulty

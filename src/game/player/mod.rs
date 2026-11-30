@@ -284,9 +284,6 @@ pub(super) fn update_player(
         if player.grounded {
             sounds.push(SoundCue::Dash);
         }
-        // Toxic Dash leaves its cloud here: `combat::techniques` takes the
-        // spot once the dash has set off.
-        player.dash_origin = Some(transform.translation);
         player.dashed_through.clear();
         player.trail_run = 0.0;
         player.trail_lit = false;

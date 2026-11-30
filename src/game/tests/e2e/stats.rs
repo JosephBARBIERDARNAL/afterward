@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::stats::{Best, Outcome, Stats, StatsTab, Tally};
+use crate::game::stats::{Best, Outcome, Tally};
 
 impl HeadlessGame {
     fn stats(&self) -> &PlayerStats {
@@ -135,27 +135,34 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
         );
     }
 
-    // The main menu's Stats screen shows it all, a tab at a time.
+    // The main menu's Stats screen shows it on one page: a few numbers, and
+    // what share of the damage each source dealt and took.
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     game.tap(KeyCode::KeyT);
     assert_eq!(game.screen(), GameScreen::Stats);
-    let tab = |game: &HeadlessGame| game.app.world().resource::<StatsPage>().tab;
-    assert_eq!(tab(&game), StatsTab::Overview);
-    game.tap(KeyCode::ArrowRight);
-    assert_eq!(tab(&game), StatsTab::Combat, "Right turns the tab");
-    game.tap(KeyCode::ArrowLeft);
-    game.tap(KeyCode::ArrowLeft);
-    assert_eq!(tab(&game), StatsTab::Bonuses, "and wraps round");
-    let runs = game.menu_button(MenuAction::ShowStats(StatsTab::Runs));
-    game.click_mouse_on(runs, Vec2::ZERO);
-    assert_eq!(tab(&game), StatsTab::Runs, "a click shows a tab");
+    let world = game.app.world_mut();
+    let written = world
+        .query::<&Text>()
+        .iter(world)
+        .map(|text| text.0.clone())
+        .collect::<Vec<_>>();
+    for line in ["RUNS", "DAMAGE DEALT", "DAMAGE TAKEN", "Rifle unit"] {
+        assert!(
+            written.iter().any(|text| text == line),
+            "the stats show {line:?}"
+        );
+    }
+    assert!(
+        written.iter().any(|text| text.ends_with('%')),
+        "the damage is shared out in percentages: {written:?}"
+    );
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::MainMenu);
 }
 
 #[test]
-fn a_run_left_is_given_up_and_the_stats_can_be_erased() {
+fn a_run_left_is_given_up() {
     let mut game = HeadlessGame::new();
     game.start_run();
     let build = game.session().owned_bonuses.clone();
@@ -193,16 +200,4 @@ fn a_run_left_is_given_up_and_the_stats_can_be_erased() {
         Some(&Outcome::GaveUp)
     );
     assert!(game.stats().ended.is_some());
-
-    // Erasing asks first, and Escape keeps them.
-    game.tap(KeyCode::KeyS);
-    game.tap(KeyCode::KeyX);
-    assert_eq!(game.screen(), GameScreen::ConfirmErase);
-    game.tap(KeyCode::Escape);
-    assert_eq!(game.screen(), GameScreen::Settings);
-    assert_eq!(game.stats().saved.lifetime.runs, 2, "kept");
-    game.tap(KeyCode::KeyX);
-    game.tap(KeyCode::KeyX);
-    assert_eq!(game.screen(), GameScreen::Settings);
-    assert_eq!(game.stats().saved, Stats::default(), "erased");
 }

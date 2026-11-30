@@ -93,7 +93,7 @@ pub(in crate::game) fn player_melee(
         if seismic {
             commands.write_message(BonusTell {
                 at: TellAt::Player,
-                effect: TellEffect::new("ice_wave", 0.7).on_the_floor(),
+                effect: TellEffect::new("ground_slam", 0.7).on_the_floor(),
             });
         }
         land_the_blow(

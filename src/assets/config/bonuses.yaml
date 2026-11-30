@@ -10,7 +10,7 @@ rarities:
   epic: { color: "#9A5FD0", weight: 7 }
   legendary: { color: "#E8843F", weight: 1 }
 
-# Every bonus belongs to one path: the four powers, the body, or the
+# Every bonus belongs to one path: the two powers, the body, or the
 # techniques. A room's item offers three bonuses with every path mixed, but
 # the techniques, which only the item of a chapter's last room (its boss's)
 # offers while one is left. A bonus of a power the run already holds weighs
@@ -20,8 +20,6 @@ rarities:
 paths:
   fire: { color: "#FF7A3D" }
   shock: { color: "#FFE45C" }
-  poison: { color: "#B46CFF" }
-  frost: { color: "#8FE3FF" }
   body: { color: "#E4E4EE" }
   technique: { color: "#F2C14E" }
   owned_weight: 2
@@ -62,18 +60,9 @@ glossary:
   - term: Shock
     words: [shock, arc, arcs, lightning, shocked]
     definition: Instant damage that jumps from one enemy to the next nearest ones.
-  - term: Poison
-    words: [poison, poisoned, poisons]
-    definition: Small damage every second for each stack, up to 5. A poisoned enemy that dies passes its stacks on to the nearest enemy.
-  - term: Chill
-    words: [chill, chills, chilled]
-    definition: Slows an enemy, more with every stack. Enough stacks freeze it.
-  - term: Frozen
-    words: [freeze, freezes, frozen]
-    definition: Stuck in place for a moment, unable to move or attack. An enemy with armor up is never frozen, only slowed.
   - term: Armor
     words: [armor]
-    definition: Each layer soaks one hit whole. Burn and Poison wait until it is gone.
+    definition: Each layer soaks one hit whole. Burn waits until it is gone.
   - term: Duo
     words: [duo]
     definition: What two powers do together, offered once you hold a bonus of each.
@@ -110,8 +99,6 @@ commands:
 # blows of Slam, Grab, Pounce, Parry's riposte and Dash Strike). Such a bonus's power is told by
 # its effects, which every power bonus reads the same way:
 # - `burn_dps`: sets the enemy burning for that much a second;
-# - `poison_stacks`: adds that many stacks of poison;
-# - `chill`: adds that many stacks of chill;
 # - `arc_damage`, `arc_jumps`: an arc jumping from the enemy to that many
 #   others;
 # - `bolt_damage`: lightning called down on the enemy.
@@ -287,212 +274,13 @@ bonuses:
     rarities:
       legendary: { storm_interval_s: 6, storm_reach_h: 6, bolt_damage: 10 }
 
-  # Poison: stacks that tick slowly, and pass from body to body.
-  - id: venom_fists
-    name: Venom Fists
-    path: poison
-    trigger: attack
-    description: Attack poisons enemies, {poison_stacks} stack a hit. Each stack deals {stack_dps} damage a second.
-    rarities:
-      common: { poison_stacks: 1, stack_dps: 1 }
-      uncommon: { poison_stacks: 1, stack_dps: 1.2 }
-      rare: { poison_stacks: 1, stack_dps: 1.4 }
-      epic: { poison_stacks: 1, stack_dps: 1.6 }
-      legendary: { poison_stacks: 1, stack_dps: 2 }
-  - id: toxic_dash
-    name: Toxic Dash
-    path: poison
-    description: Dash leaves a cloud of poison where it starts, for {cloud_s} seconds. Every enemy in it takes a stack every second.
-    rarities:
-      common: { cloud_s: 1 }
-      uncommon: { cloud_s: 1.2 }
-      rare: { cloud_s: 1.4 }
-      epic: { cloud_s: 1.6 }
-      legendary: { cloud_s: 1.9 }
-  - id: venom_techniques
-    name: Venom Techniques
-    path: poison
-    trigger: technique
-    requires_any: [slam, grab, pounce, parry, dash_strike]
-    description: The blows of your techniques poison enemies with {poison_stacks} stacks.
-    rarities:
-      uncommon: { poison_stacks: 1 }
-      rare: { poison_stacks: 2 }
-      epic: { poison_stacks: 2 }
-      legendary: { poison_stacks: 3 }
-  - id: virulence
-    name: Virulence
-    path: poison
-    description: Poison holds {extra_stacks} more stacks, and lasts {poison_duration_multiplier:+%} longer.
-    rarities:
-      uncommon: { extra_stacks: 1, poison_duration_multiplier: 1.1 }
-      rare: { extra_stacks: 1, poison_duration_multiplier: 1.15 }
-      epic: { extra_stacks: 2, poison_duration_multiplier: 1.2 }
-      legendary: { extra_stacks: 3, poison_duration_multiplier: 1.3 }
-  - id: contagion
-    name: Contagion
-    path: poison
-    description: A poisoned enemy that dies passes its stacks on to {spread_count} enemies instead of one, reaching {spread_reach_multiplier:+%} further.
-    rarities:
-      uncommon: { spread_count: 2, spread_reach_multiplier: 1.1 }
-      rare: { spread_count: 2, spread_reach_multiplier: 1.2 }
-      epic: { spread_count: 2, spread_reach_multiplier: 1.3 }
-      legendary: { spread_count: 3, spread_reach_multiplier: 1.5 }
-  - id: necrosis
-    name: Necrosis
-    path: poison
-    description: Your hits deal {damage_per_stack:%} more damage for every stack of poison on the enemy.
-    rarities:
-      uncommon: { damage_per_stack: 0.02 }
-      rare: { damage_per_stack: 0.025 }
-      epic: { damage_per_stack: 0.03 }
-      legendary: { damage_per_stack: 0.04 }
-  - id: plague_cloud
-    name: Plague Cloud
-    path: poison
-    description: An enemy you kill leaves a cloud of poison for {cloud_s} seconds. Every enemy in it takes a stack every second.
-    rarities:
-      uncommon: { cloud_s: 1.5 }
-      rare: { cloud_s: 2 }
-      epic: { cloud_s: 2.5 }
-      legendary: { cloud_s: 3 }
-  - id: toxic_blood
-    name: Toxic Blood
-    path: poison
-    description: When an enemy hurts you, every enemy around you is poisoned with {poison_stacks} stacks.
-    effects: { blast_radius_h: 2.5 }
-    rarities:
-      uncommon: { poison_stacks: 1 }
-      rare: { poison_stacks: 2 }
-      epic: { poison_stacks: 2 }
-      legendary: { poison_stacks: 3 }
-  - id: pandemic
-    name: Pandemic
-    path: poison
-    description: Poison spreads by itself. Every two seconds, a poisoned enemy passes a stack to the nearest enemy close by.
-    rarities:
-      legendary: { spread_radius_h: 3 }
-
-  # Frost: chill that slows, and freezes once it is deep enough.
-  - id: frost_fists
-    name: Frost Fists
-    path: frost
-    trigger: attack
-    description: Attack chills enemies, {chill} stack a hit. Each stack slows them {slow_per_stack:%}.
-    rarities:
-      common: { chill: 1, slow_per_stack: 0.05 }
-      uncommon: { chill: 1, slow_per_stack: 0.055 }
-      rare: { chill: 1, slow_per_stack: 0.06 }
-      epic: { chill: 1, slow_per_stack: 0.065 }
-      legendary: { chill: 1, slow_per_stack: 0.07 }
-  - id: frost_dash
-    name: Frost Dash
-    path: frost
-    description: Every enemy you dash through is chilled with {chill} stacks.
-    rarities:
-      common: { chill: 1 }
-      uncommon: { chill: 1 }
-      rare: { chill: 2 }
-      epic: { chill: 2 }
-      legendary: { chill: 2 }
-  - id: frost_techniques
-    name: Frost Techniques
-    path: frost
-    trigger: technique
-    requires_any: [slam, grab, pounce, parry, dash_strike]
-    description: The blows of your techniques chill enemies with {chill} stacks.
-    rarities:
-      uncommon: { chill: 1 }
-      rare: { chill: 2 }
-      epic: { chill: 2 }
-      legendary: { chill: 3 }
-  - id: brittle
-    name: Brittle
-    path: frost
-    description: Your hits deal {frozen_damage_multiplier:+%} more damage to frozen enemies.
-    rarities:
-      uncommon: { frozen_damage_multiplier: 1.2 }
-      rare: { frozen_damage_multiplier: 1.25 }
-      epic: { frozen_damage_multiplier: 1.3 }
-      legendary: { frozen_damage_multiplier: 1.4 }
-  - id: deep_cold
-    name: Deep Cold
-    path: frost
-    description: An enemy freezes with {fewer_stacks} fewer stacks of chill, and stays frozen {freeze_duration_multiplier:+%} longer.
-    rarities:
-      uncommon: { fewer_stacks: 1, freeze_duration_multiplier: 1.1 }
-      rare: { fewer_stacks: 1, freeze_duration_multiplier: 1.2 }
-      epic: { fewer_stacks: 1, freeze_duration_multiplier: 1.25 }
-      legendary: { fewer_stacks: 2, freeze_duration_multiplier: 1.35 }
-  - id: shatter
-    name: Shatter
-    path: frost
-    description: A frozen enemy you kill shatters, dealing {blast_damage} damage to every enemy nearby and chilling them with {chill} stacks.
-    effects: { blast_radius_h: 2, chill: 1 }
-    rarities:
-      uncommon: { blast_damage: 6 }
-      rare: { blast_damage: 8 }
-      epic: { blast_damage: 10 }
-      legendary: { blast_damage: 13 }
-  - id: frost_nova
-    name: Frost Nova
-    path: frost
-    description: When an enemy hurts you, ice bursts from you, chilling every enemy around you with {chill} stacks.
-    effects: { blast_radius_h: 2.5 }
-    rarities:
-      uncommon: { chill: 1 }
-      rare: { chill: 2 }
-      epic: { chill: 2 }
-      legendary: { chill: 3 }
-  - id: absolute_zero
-    name: Absolute Zero
-    path: frost
-    description: A frozen enemy chills every enemy close to it with a stack every two seconds, so the cold spreads.
-    rarities:
-      legendary: { aura_radius_h: 2 }
-
-  # Duos: what two powers do together.
-  - id: volatile_toxins
-    name: Volatile Toxins
-    path: fire
-    requires_paths: [fire, poison]
-    description: "Duo: setting a poisoned enemy on fire makes it explode, dealing {damage_per_stack} damage per stack of poison to every enemy nearby."
-    effects: { damage_per_stack: 2, blast_radius_h: 1.5 }
-    rarities: { epic: {} }
+  # Duo: what the two powers do together.
   - id: plasma
     name: Plasma
     path: shock
     requires_paths: [fire, shock]
     description: "Duo: arcs and lightning set the enemies they hit on fire, burning them for {burn_dps} damage a second."
     effects: { burn_dps: 2 }
-    rarities: { epic: {} }
-  - id: superconductor
-    name: Superconductor
-    path: frost
-    requires_paths: [shock, frost]
-    description: "Duo: arcs and lightning deal {frozen_shock_multiplier:+%} more damage to frozen enemies, and jump on from them to {extra_jumps} more."
-    effects: { frozen_shock_multiplier: 1.5, extra_jumps: 1 }
-    rarities: { epic: {} }
-  - id: thermal_shock
-    name: Thermal Shock
-    path: frost
-    requires_paths: [fire, frost]
-    description: "Duo: setting a frozen enemy on fire, or freezing a burning one, deals {thermal_damage} damage at once."
-    effects: { thermal_damage: 15 }
-    rarities: { epic: {} }
-  - id: toxic_current
-    name: Toxic Current
-    path: poison
-    requires_paths: [shock, poison]
-    description: "Duo: arcs and lightning poison the enemies they hit with {poison_stacks} stacks."
-    effects: { poison_stacks: 1 }
-    rarities: { epic: {} }
-  - id: cold_venom
-    name: Cold Venom
-    path: poison
-    requires_paths: [poison, frost]
-    description: "Duo: poison deals {chilled_poison_multiplier:+%} more damage to chilled enemies, and each of its ticks chills them."
-    effects: { chilled_poison_multiplier: 1.25 }
     rarities: { epic: {} }
 
   # Body: the player's own build, in no power's path.
@@ -573,26 +361,19 @@ bonuses:
   - id: brutality
     name: Brutality
     path: body
-    synergies: [deadeye, opportunist]
+    synergies: [deadeye]
     description: Critical hits deal {crit_damage_multiplier:+%} more damage.
     rarities:
       uncommon: { crit_damage_multiplier: 1.25 }
       rare: { crit_damage_multiplier: 1.35 }
       epic: { crit_damage_multiplier: 1.5 }
       legendary: { crit_damage_multiplier: 1.75 }
-  - id: opportunist
-    name: Opportunist
-    path: body
-    synergies: [deep_cold, frost_fists, brittle]
-    description: Every hit on a frozen enemy is critical.
-    rarities: { legendary: {} }
-
   # Slow time: the whole game crawls for a moment, the player with it
   # (`moments.slow_time` of `config/gameplay.yaml`).
   - id: deadeye
     name: Deadeye
     path: body
-    synergies: [precision, opportunist]
+    synergies: [precision]
     description: A critical hit slows time for {slow_s} seconds.
     rarities:
       rare: { slow_s: 1 }

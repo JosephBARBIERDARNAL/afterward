@@ -72,6 +72,9 @@ CLIPS = {
     "fire_tornado": (PVFX, pvfx("fire/fire-tornado"), 48, 80, 8, range(16)),
     "mech_explosion": (PVFX, pvfx("scifi/mech-explosion"), 120, 128, 8, range(19)),
     "lava_burst": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(23)),
+    # The horned brute's hammer wave: lava erupting along the floor it runs
+    # over, from the eruption on (the lava burst without its glowing crack).
+    "lava_wave": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(3, 23)),
     "flamethrower": (PVFX, pvfx("fire/flamethrower"), 128, 48, 8, range(16)),
     # An enemy's plain shot (`combat/projectiles.rs`), flying right, its head
     # on the frame's 58th column.
@@ -152,6 +155,7 @@ ROWS = {
     "fire_tornado": (0, 75),
     "mech_explosion": (0, 120),
     "lava_burst": (0, 63),
+    "lava_wave": (0, 63),
     "level_up": (0, 89),
     "ground_slam": (0, 47),
     "hammer_smash": (0, 47),

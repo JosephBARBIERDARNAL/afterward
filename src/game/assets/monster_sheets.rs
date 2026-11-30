@@ -259,7 +259,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     let packs: [(&str, UVec2, Clips); 11] = [
         (
             "horned_brute",
-            UVec2::new(60, 42),
+            UVec2::new(62, 44),
             &[
                 ("idle", 16, 8.0),
                 ("walk", 16, 10.0),

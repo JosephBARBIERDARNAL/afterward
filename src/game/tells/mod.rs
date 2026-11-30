@@ -3,21 +3,16 @@
 //! does its thing, and `show_bonus_tells` plays the effect that goes with it:
 //! a bonus is never named as it fires, the player reads it off what they see.
 //! What holds over time is drawn from the run's state each frame instead: the
-//! statuses over the enemies (`overhead.rs`), the fading copies of the player
-//! (`afterimages.rs`), and the row of what is in force under the health bar
+//! fading copies of the player (`afterimages.rs`), and the row of what is in force under the health bar
 //! (`tray.rs`). Tuned from `effects.tells` of `config/gameplay.yaml`.
 
 use super::*;
 use crate::game::combat::play_effect;
 
 mod afterimages;
-mod overhead;
 mod tray;
 
 pub(super) use afterimages::{leave_afterimages, update_fading};
-#[cfg(test)]
-pub(super) use overhead::Overhead;
-pub(super) use overhead::update_overheads;
 pub(super) use tray::{Line, lines, spawn_the_tray, update_the_tray};
 
 /// A bonus has just done its thing: its effect is played where it did.

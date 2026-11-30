@@ -9,7 +9,7 @@ use super::grab_hook::{GrabHook, HookAim};
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
     powers::{Ground, Power},
-    statuses::{Infliction, Powers},
+    statuses::Infliction,
     *,
 };
 use crate::game::player::PounceLeap;
@@ -509,9 +509,9 @@ fn leap_at(
     );
 }
 
-/// What a dash carries: Toxic Dash's cloud where it set off, Blazing Dash's
-/// fire along the floor it crossed, Dash Strike's blow and Frost Dash's chill
-/// on every enemy it passes through, and Spark Dash's arc where it ends.
+/// What a dash carries: Blazing Dash's fire along the floor it crossed, Dash
+/// Strike's blow on every enemy it passes through, and Spark Dash's arc
+/// where it ends.
 pub(in crate::game) fn power_the_dash(
     mut commands: Commands,
     resources: TechniqueResources,
@@ -533,18 +533,6 @@ pub(in crate::game) fn power_the_dash(
     let dt = time.delta_secs().min(0.05);
     let feet = transform.translation.truncate() - Vec2::new(0.0, 0.5 * H_WORLD_UNITS);
     let effect = |session: &RunSession, id: &str, key: &str| session.bonus_effect(&data, id, key);
-    if let Some(origin) = player.dash_origin.take()
-        && session.has_bonus("toxic_dash")
-    {
-        let at = origin.truncate() - Vec2::new(0.0, 0.5 * H_WORLD_UNITS);
-        Ground::cloud(
-            &mut commands,
-            &data,
-            &sheets,
-            (at, data.gameplay.statuses.cloud.dash_radius_h),
-            effect(&session, "toxic_dash", "cloud_s"),
-        );
-    }
     if player.dash_s.is_some() {
         // Blazing Dash: fire every `spacing_h` along the floor crossed.
         let spacing = data.gameplay.statuses.fire_trail.spacing_h * H_WORLD_UNITS;
@@ -569,55 +557,44 @@ pub(in crate::game) fn power_the_dash(
         }
         // Every enemy the dash passes through, once a dash.
         let striking = session.has_bonus("dash_strike");
-        let chill = u8::try_from(effect(&session, "frost_dash", "chill") as i64).unwrap_or(0);
         let strike_damage = data.gameplay.player.techniques.dash_strike.damage
             * session.bonus_multiplier(&data, "relentless", "dash_strike_damage_multiplier");
         let body = player_hurtbox(transform.translation, &data);
         let passed = enemies
             .iter()
             .filter(|(entity, enemy, enemy_transform, ..)| {
-                enemy.health > 0.0
+                striking
+                    && enemy.health > 0.0
                     && !player.dashed_through.contains(entity)
                     && !enemy.hurtbox(enemy_transform).intersect(body).is_empty()
             })
             .map(|(entity, enemy, enemy_transform, ..)| (entity, enemy.hurtbox(enemy_transform)))
             .collect::<Vec<_>>();
-        let powers = Powers::of(&session, &data);
         for (entity, enemy_body) in passed {
             player.dashed_through.push(entity);
-            let frost = Infliction { chill, ..default() };
-            if striking {
-                let inflicts =
-                    Infliction::of_trigger(&session, &data, BonusTrigger::Technique).and(frost);
-                land_the_blow(
-                    LandingResources {
-                        commands: &mut commands,
-                        data: &data,
-                        session: &mut session,
-                        random: &mut random,
-                        sheets: &sheets,
-                        sounds: &mut sounds,
-                    },
-                    &mut player,
-                    Blow {
-                        area: enemy_body,
-                        from_x: feet.x,
-                        source: BlowSource::DashStrike,
-                        damage: strike_damage,
-                        flinch_s: 0.24,
-                        target: Some(entity),
-                        inflicts,
-                        boost: 1.0,
-                    },
-                    &mut enemies,
-                );
-            } else if chill > 0
-                && let Ok((_, mut enemy, ..)) = enemies.get_mut(entity)
-            {
-                let armored = enemy.armor > 0;
-                enemy.statuses.inflict(frost, &powers, armored);
-                enemy.engaged = true;
-            }
+            let inflicts = Infliction::of_trigger(&session, &data, BonusTrigger::Technique);
+            land_the_blow(
+                LandingResources {
+                    commands: &mut commands,
+                    data: &data,
+                    session: &mut session,
+                    random: &mut random,
+                    sheets: &sheets,
+                    sounds: &mut sounds,
+                },
+                &mut player,
+                Blow {
+                    area: enemy_body,
+                    from_x: feet.x,
+                    source: BlowSource::DashStrike,
+                    damage: strike_damage,
+                    flinch_s: 0.24,
+                    target: Some(entity),
+                    inflicts,
+                    boost: 1.0,
+                },
+                &mut enemies,
+            );
         }
     }
     if player.dash_ended && session.has_bonus("spark_dash") {

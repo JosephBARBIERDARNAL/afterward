@@ -1,6 +1,6 @@
-//! What goes off beyond the body a blow reached — an arc, a bolt, a blast,
-//! poison passing on, a cloud — released the frame after it was set off, and
-//! the fire and poison the powers leave on the floor.
+//! What goes off beyond the body a blow reached — an arc, a bolt, a blast —
+//! released the frame after it was set off, and the fire the powers leave on
+//! the floor.
 
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
@@ -37,34 +37,15 @@ pub(crate) enum Power {
         kind: PowerKind,
         spare: Option<Entity>,
     },
-    /// Damage dealt to one body at once, by what went off on it.
-    Burst {
-        target: Entity,
-        damage: f32,
-        kind: PowerKind,
-    },
-    /// A cloud of poison standing on `feet` (Plague Cloud).
-    Cloud { feet: Vec2, left_s: f32 },
-    /// Poison passed on from a body that died at `from`, to the `count`
-    /// nearest enemies within `reach_h`.
-    Spread {
-        from: Vec2,
-        stacks: u8,
-        count: u8,
-        reach_h: f32,
-        spare: Entity,
-    },
 }
 
-/// Fire or poison lying on the floor (Blazing Dash, Toxic Dash, Plague
-/// Cloud): every enemy standing in it is set burning, or takes a stack every
-/// `cloud.stack_every_s`.
+/// Fire lying on the floor (Blazing Dash): every enemy standing in it is set
+/// burning.
 #[derive(Component)]
 pub(crate) struct Ground {
     pub(crate) area: Rect,
     pub(crate) left_s: f32,
     pub(crate) burn_dps: f32,
-    pub(crate) next_stack_s: f32,
 }
 
 impl Ground {
@@ -92,7 +73,6 @@ impl Ground {
                 area,
                 left_s,
                 burn_dps,
-                next_stack_s: 0.0,
             },
             RoomEntity,
         ));
@@ -130,51 +110,6 @@ impl Ground {
                 timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
                 looping: true,
             },
-        ));
-    }
-
-    /// A cloud of poison standing on `feet`, `radius_h` across each way.
-    pub(crate) fn cloud(
-        commands: &mut Commands,
-        data: &GameData,
-        sheets: &SpriteSheets,
-        (feet, radius_h): (Vec2, f32),
-        left_s: f32,
-    ) {
-        let radius = radius_h * H_WORLD_UNITS;
-        let area = Rect::from_center_size(
-            feet + Vec2::new(0.0, radius * 0.6),
-            Vec2::new(2.0 * radius, 1.2 * radius),
-        );
-        let Some(sheet) = sheets.0.get("vfx_toxic_cloud") else {
-            return;
-        };
-        let mut sprite = Sprite::from_atlas_image(
-            sheet.image.clone(),
-            TextureAtlas {
-                layout: sheet.layout.clone(),
-                index: 0,
-            },
-        );
-        sprite.custom_size = Some(area.size() * Vec2::new(1.0, 1.4));
-        sprite.color = PowerKind::Poison.color(data).with_alpha(0.75);
-        commands.spawn((
-            sprite,
-            Transform::from_translation(area.center().extend(6.2)),
-            AnimatedSprite {
-                sheet: "vfx_toxic_cloud".to_owned(),
-                frame: 0,
-                frames: sheet.frames,
-                timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-                looping: true,
-            },
-            Self {
-                area,
-                left_s,
-                burn_dps: 0.0,
-                next_stack_s: 0.0,
-            },
-            RoomEntity,
         ));
     }
 }
@@ -229,7 +164,7 @@ pub(super) fn strike(
 }
 
 /// Releases what the blows of the frame before set off: the arcs, bolts,
-/// blasts and passing poison of `Power`.
+/// and blasts of `Power`.
 pub(in crate::game) fn release_the_powers(
     mut commands: Commands,
     resources: PowerResources,
@@ -294,16 +229,11 @@ pub(in crate::game) fn release_the_powers(
                 while let Some((entity, middle, body)) = nearest(at, reach, &hit) {
                     draw_the_arc(&mut commands, &sheets, at, middle);
                     sounds.push(SoundCue::Electricity);
-                    let frozen = enemies
-                        .get(entity)
-                        .is_ok_and(|(_, enemy, ..)| enemy.statuses.frozen());
-                    let (multiplier, more) = if frozen { book.frozen_shock } else { (1.0, 0) };
-                    left = left.saturating_add(more);
                     strike(
                         landing!(),
                         &mut player,
                         (entity, body),
-                        damage * multiplier,
+                        damage,
                         (BlowSource::Power(PowerKind::Shock), book.shock_inflicts()),
                         &mut enemies,
                     );
@@ -343,15 +273,11 @@ pub(in crate::game) fn release_the_powers(
                     &data.gameplay.lighting.lights.power,
                     Some(PowerKind::Shock.color(&data)),
                 );
-                let frozen = enemies
-                    .get(entity)
-                    .is_ok_and(|(_, enemy, ..)| enemy.statuses.frozen());
-                let multiplier = if frozen { book.frozen_shock.0 } else { 1.0 };
                 strike(
                     landing!(),
                     &mut player,
                     (entity, body),
-                    damage * multiplier,
+                    damage,
                     (BlowSource::Power(PowerKind::Shock), book.shock_inflicts()),
                     &mut enemies,
                 );
@@ -383,7 +309,7 @@ pub(in crate::game) fn release_the_powers(
                             at + Vec2::Y * (size_h - 1.0) / 2.0 * H_WORLD_UNITS,
                         )
                     }
-                    _ => (kind.burst(), radius_h.min(1.2), at),
+                    PowerKind::Shock => (kind.burst(), radius_h.min(1.2), at),
                 };
                 play_effect(
                     &mut commands,
@@ -393,11 +319,10 @@ pub(in crate::game) fn release_the_powers(
                     size_h,
                     false,
                 );
-                match kind {
-                    PowerKind::Shock => sounds.push(SoundCue::Electricity),
-                    PowerKind::Fire => sounds.push(SoundCue::FireBurst),
-                    _ => {}
-                }
+                sounds.push(match kind {
+                    PowerKind::Shock => SoundCue::Electricity,
+                    PowerKind::Fire => SoundCue::FireBurst,
+                });
                 lighting::flare(
                     &mut commands,
                     at,
@@ -420,91 +345,8 @@ pub(in crate::game) fn release_the_powers(
                     } else if let Ok((_, mut enemy, ..)) = enemies.get_mut(entity) {
                         // Nothing to hurt with: what it carries goes on as
                         // it is, armor or not.
-                        let armored = enemy.armor > 0;
-                        enemy.statuses.inflict(inflicts, &book, armored);
+                        enemy.statuses.inflict(inflicts, &book);
                         enemy.engaged = true;
-                    }
-                }
-            }
-            Power::Burst {
-                target,
-                damage,
-                kind,
-            } => {
-                let Some((entity, middle, body)) = bodies
-                    .iter()
-                    .find(|(entity, ..)| *entity == target)
-                    .copied()
-                else {
-                    continue;
-                };
-                play_effect(
-                    &mut commands,
-                    &sheets,
-                    kind.burst(),
-                    middle.extend(7.0),
-                    0.9,
-                    false,
-                );
-                if matches!(kind, PowerKind::Shock) {
-                    sounds.push(SoundCue::Electricity);
-                }
-                lighting::flare(
-                    &mut commands,
-                    middle,
-                    &data.gameplay.lighting.lights.power,
-                    Some(kind.color(&data)),
-                );
-                strike(
-                    landing!(),
-                    &mut player,
-                    (entity, body),
-                    damage,
-                    (BlowSource::Power(kind), Infliction::default()),
-                    &mut enemies,
-                );
-            }
-            Power::Cloud { feet, left_s } => {
-                Ground::cloud(
-                    &mut commands,
-                    &data,
-                    &sheets,
-                    (feet, data.gameplay.statuses.cloud.radius_h),
-                    left_s,
-                );
-            }
-            Power::Spread {
-                from,
-                stacks,
-                count,
-                reach_h,
-                spare,
-            } => {
-                let mut skip = vec![spare];
-                for _ in 0..count {
-                    let Some((entity, middle, _)) = nearest(from, reach_h * H_WORLD_UNITS, &skip)
-                    else {
-                        break;
-                    };
-                    skip.push(entity);
-                    play_effect(
-                        &mut commands,
-                        &sheets,
-                        "vfx_poison_splash",
-                        middle.extend(7.0),
-                        0.7,
-                        false,
-                    );
-                    if let Ok((_, mut enemy, ..)) = enemies.get_mut(entity) {
-                        let armored = enemy.armor > 0;
-                        enemy.statuses.inflict(
-                            Infliction {
-                                poison_stacks: stacks,
-                                ..default()
-                            },
-                            &book,
-                            armored,
-                        );
                     }
                 }
             }

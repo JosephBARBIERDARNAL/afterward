@@ -21,7 +21,7 @@ pub(crate) use record::Stats;
 pub(crate) use record::{Best, Outcome};
 use record::{Fight, Pick, RoomRecord, RunRecord};
 pub use report::StatsReport;
-pub(crate) use view::{GOLD, StatsPage, StatsTab, StatsTable};
+pub(crate) use view::StatsTable;
 
 /// Something that happened that the stats count, written where it happens.
 #[derive(Message, Clone, Debug)]
@@ -212,14 +212,6 @@ impl PlayerStats {
         let run = run.clone();
         let bests = saved.bests.beat_with(&run);
         self.ended = Some((run, bests));
-    }
-
-    /// Forgets every stat. A run being played is no longer counted.
-    pub(crate) fn erase(&mut self, preferences: &PreferencesDir) {
-        self.saved = Stats::default();
-        self.tracking = None;
-        self.ended = None;
-        self.saved.save(preferences);
     }
 }
 

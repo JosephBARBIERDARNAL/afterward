@@ -80,7 +80,6 @@ pub(in crate::game) fn update_enemy_ai(
         grounded: player.grounded,
     };
     player.invulnerability_timer = (player.invulnerability_timer - dt).max(0.0);
-    let powers = Powers::of(&session, &data);
 
     for (entity, mut enemy, mut transform, mut sprite, mut animation, mut mind) in &mut enemies {
         // The flare a wound left goes out by itself, on the dead as well.
@@ -95,13 +94,6 @@ pub(in crate::game) fn update_enemy_ai(
         if enemy.health <= 0.0 || player.dying_s.is_some() || enemy.hauled.is_some() {
             continue;
         }
-        // A chilled body does everything slower, and a frozen one nothing at
-        // all: its own clock runs at its pace.
-        let pace = enemy.statuses.pace(&powers);
-        if pace == 0.0 {
-            continue;
-        }
-        let dt = dt * pace;
         let blow_started = player.strike.is_some() && !mind.saw_a_blow;
         mind.saw_a_blow = player.strike.is_some();
         mind.dodge_cooldown_s = (mind.dodge_cooldown_s - dt).max(0.0);

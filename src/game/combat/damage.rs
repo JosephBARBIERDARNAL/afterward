@@ -14,7 +14,7 @@ pub(in crate::game) enum Number {
     Taken { damage: f32, soaked: f32 },
     /// Health given back.
     Healed(f32),
-    /// The damage a power dealt (a burn's or poison's tick, an arc, a
+    /// The damage a power dealt (a burn's tick, an arc, a
     /// blast), smaller and in the power's colour.
     Power { damage: f32, color: Color },
     /// A critical hit's damage: large, in its own colour, slammed down.

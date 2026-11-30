@@ -61,7 +61,7 @@ fn fire_fists_set_an_enemy_burning_and_the_burn_ticks_on_after_the_hit() {
 }
 
 #[test]
-fn burn_and_poison_wait_for_armor_to_go() {
+fn a_burn_waits_for_armor_to_go() {
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -77,8 +77,6 @@ fn burn_and_poison_wait_for_armor_to_go() {
         enemy.armor = 1;
         enemy.statuses.burn_dps = 10.0;
         enemy.statuses.burn_s = 10.0;
-        enemy.statuses.poison = 3;
-        enemy.statuses.poison_s = 10.0;
     }
     game.run_seconds(1.0);
     assert!(
@@ -98,38 +96,6 @@ fn burn_and_poison_wait_for_armor_to_go() {
             .all(|(health, max_health)| health < max_health),
         "once the armor is gone, they tick"
     );
-}
-
-#[test]
-fn poison_passes_on_to_the_nearest_enemy_when_its_body_dies() {
-    let mut game = HeadlessGame::new();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
-    game.start_run();
-    // The middle one dies of its poison; the nearest of the others takes it.
-    let world = game.app.world_mut();
-    let mut enemies = world
-        .query::<(&mut EnemyBody, &Transform)>()
-        .iter_mut(world)
-        .collect::<Vec<_>>();
-    enemies.sort_by(|a, b| a.1.translation.x.total_cmp(&b.1.translation.x));
-    let (middle, _) = enemies.get_mut(1).expect("three enemies");
-    middle.health = 1.0;
-    middle.statuses.poison = 4;
-    middle.statuses.poison_s = 10.0;
-    game.run_seconds(1.5);
-    let world = game.app.world_mut();
-    let poisoned = world
-        .query::<&EnemyBody>()
-        .iter(world)
-        .filter(|enemy| enemy.health > 0.0 && enemy.statuses.poison > 0)
-        .count();
-    assert_eq!(poisoned, 1, "one enemy took the poison on");
 }
 
 #[test]

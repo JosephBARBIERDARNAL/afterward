@@ -82,9 +82,7 @@ impl SettingsReturn {
             | GameScreen::Difficulty
             | GameScreen::Stats
             | GameScreen::Dead => true,
-            GameScreen::Settings | GameScreen::Controls | GameScreen::ConfirmErase => {
-                self.0 == GameScreen::MainMenu
-            }
+            GameScreen::Settings | GameScreen::Controls => self.0 == GameScreen::MainMenu,
             _ => false,
         }
     }

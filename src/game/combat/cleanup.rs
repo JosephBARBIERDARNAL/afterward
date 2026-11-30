@@ -3,7 +3,7 @@ use crate::game::room_won::Won;
 
 /// What a fight leaves behind and goes with it once it is won: shots still
 /// flying, damage numbers, corpses, impacts, what the dead laid burning on
-/// the floor, and the fire and poison the player's powers left there. The
+/// the floor, and the fire the player's powers left there. The
 /// last body is spared: the win comes apart from it (`room_won`).
 type LeftByTheFight = Or<(
     With<CombatProjectile>,

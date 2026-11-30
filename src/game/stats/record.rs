@@ -86,18 +86,6 @@ pub(crate) enum Outcome {
     Quit,
 }
 
-impl Outcome {
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::Unfinished => "Playing",
-            Self::Died => "Died",
-            Self::Won => "Won",
-            Self::GaveUp => "Gave up",
-            Self::Quit => "Quit",
-        }
-    }
-}
-
 /// A bonus as it was taken.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Pick {
@@ -122,7 +110,7 @@ pub(crate) struct RoomRecord {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct RunRecord {
-    /// When it began, in seconds since 1970 (`Stamp`).
+    /// When it began, in seconds since 1970.
     pub(crate) started: u64,
     pub(crate) difficulty: Difficulty,
     /// The room it was started in: 0 for a whole run, more for one begun
@@ -293,29 +281,6 @@ impl Stats {
     }
 }
 
-/// A moment, in seconds since 1970, written as the day it fell on (UTC).
-pub(crate) struct Stamp(pub(crate) u64);
-
-impl std::fmt::Display for Stamp {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Days to a civil date, after Howard Hinnant's `civil_from_days`.
-        let days = (self.0 / 86_400) as i64 + 719_468;
-        let era = days.div_euclid(146_097);
-        let of_era = days.rem_euclid(146_097);
-        let year_of_era = (of_era - of_era / 1_460 + of_era / 36_524 - of_era / 146_096) / 365;
-        let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-        let shifted_month = (5 * of_year + 2) / 153;
-        let day = of_year - (153 * shifted_month + 2) / 5 + 1;
-        let month = if shifted_month < 10 {
-            shifted_month + 3
-        } else {
-            shifted_month - 9
-        };
-        let year = year_of_era + era * 400 + i64::from(month <= 2);
-        write!(f, "{year:04}-{month:02}-{day:02}")
-    }
-}
-
 /// A length of time, written as minutes and seconds, or hours and minutes.
 pub(crate) struct Duration(pub(crate) f32);
 
@@ -379,10 +344,7 @@ mod tests {
     use bevy::prelude::default;
 
     #[test]
-    fn stamps_durations_and_names_read_as_the_player_reads_them() {
-        assert_eq!(Stamp(0).to_string(), "1970-01-01");
-        assert_eq!(Stamp(1_795_910_400).to_string(), "2026-11-29");
-        assert_eq!(Stamp(951_782_400).to_string(), "2000-02-29");
+    fn durations_and_names_read_as_the_player_reads_them() {
         assert_eq!(Duration(75.4).to_string(), "1:15");
         assert_eq!(Duration(3_725.0).to_string(), "1h 02m");
         assert_eq!(Named("blade_unit").to_string(), "Blade unit");

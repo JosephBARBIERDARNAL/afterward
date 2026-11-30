@@ -5,7 +5,7 @@
 
 use super::{
     powers::Power,
-    statuses::{Infliction, PowerKind, Powers, Reaction, Statuses},
+    statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
 };
 use crate::data::{EnemySpawnConfig, Facing, SpawnPosition};
@@ -43,7 +43,7 @@ pub(crate) enum BlowSource {
     DashStrike,
     /// A power striking at once: an arc, a bolt, a blast.
     Power(PowerKind),
-    /// A burn's or poison's tick: never on armor, never interrupting.
+    /// A burn's tick: never on armor, never interrupting.
     Tick(PowerKind),
 }
 
@@ -156,13 +156,11 @@ pub(crate) fn land_the_blow(
     let mut struck = Vec::new();
     let heavy_hands = session.bonus_multiplier(data, "heavy_hands", "hit_damage_multiplier");
     // Any of the player's own blows may land as a critical hit: Precision
-    // makes it likelier, Brutality heavier, and Opportunist certain on a
-    // frozen body.
+    // makes it likelier, Brutality heavier.
     let critical = &melee.critical;
     let crit_chance = critical.chance + session.bonus_effect(data, "precision", "crit_chance");
     let crit_multiplier = critical.damage_multiplier
         * session.bonus_multiplier(data, "brutality", "crit_damage_multiplier");
-    let opportunist = session.has_bonus("opportunist");
     let mut crit_landed = false;
 
     for (entity, mut enemy, enemy_transform, mut sprite, mut animation) in enemies.iter_mut() {
@@ -233,39 +231,7 @@ pub(crate) fn land_the_blow(
         let armored = enemy.armor > 0;
         let on_the_body = blow.inflicts.on_the_body();
         if !on_the_body.is_empty() {
-            for reaction in enemy.statuses.inflict(on_the_body, &powers, armored) {
-                match reaction {
-                    Reaction::Froze => {
-                        play_effect(
-                            commands,
-                            sheets,
-                            "vfx_freeze_snap",
-                            middle.extend(7.0),
-                            0.8,
-                            false,
-                        );
-                        enemy.windup_remaining = 0.0;
-                        enemy.combo_hit_pending = None;
-                    }
-                    Reaction::Thermal => {
-                        commands.write_message(Power::Burst {
-                            target: entity,
-                            damage: powers.thermal_damage,
-                            kind: PowerKind::Frost,
-                        });
-                    }
-                    Reaction::Volatile(stacks) => {
-                        commands.write_message(Power::Blast {
-                            at: middle,
-                            radius_h: powers.volatile.1,
-                            damage: powers.volatile.0 * f32::from(stacks),
-                            inflicts: Infliction::default(),
-                            kind: PowerKind::Poison,
-                            spare: None,
-                        });
-                    }
-                }
-            }
+            enemy.statuses.inflict(on_the_body, &powers);
         }
         // What leaps or bursts off the body goes from where it stands.
         if let Some((damage, jumps)) = blow.inflicts.arc {
@@ -307,15 +273,13 @@ pub(crate) fn land_the_blow(
             continue;
         }
         // A power's own damage is what it is; the player's blows land harder
-        // on a body carrying what the bonuses pay for, and shock harder
-        // still on a frozen one.
+        // on a body carrying what the bonuses pay for.
         let boost = match blow.source {
             BlowSource::Tick(_) => 1.0,
             BlowSource::Power(_) => 1.0,
             _ => heavy_hands * powers.hit_multiplier(&enemy.statuses),
         };
-        let crit = blow.source.felt()
-            && ((opportunist && enemy.statuses.frozen()) || random.roll() < crit_chance);
+        let crit = blow.source.felt() && random.roll() < crit_chance;
         crit_landed |= crit;
         let damage = blow.damage * boost * if crit { crit_multiplier } else { 1.0 };
         let health_before = enemy.health;
@@ -510,14 +474,7 @@ pub(crate) fn land_the_blow(
             }
             // What a kill sets off: the powers that go off as a body dies.
             let statuses = enemy.statuses.clone();
-            release_the_dying(
-                commands,
-                data,
-                session,
-                (entity, middle),
-                &statuses,
-                &powers,
-            );
+            release_the_dying(commands, data, session, (entity, middle), &statuses);
             // Relentless: a kill with Dash Strike gives the dash back.
             if blow.source == BlowSource::DashStrike && session.has_bonus("relentless") {
                 player.dash_cooldown_s = 0.0;
@@ -635,26 +592,15 @@ pub(crate) fn land_the_blow(
 }
 
 /// What goes off as a body dies, by what it carried and what the run holds:
-/// its poison passed on, and Combustion, Shatter, Static Release and Plague
-/// Cloud.
+/// Combustion and Static Release.
 fn release_the_dying(
     commands: &mut Commands,
     data: &GameData,
     session: &RunSession,
     (entity, middle): (Entity, Vec2),
     statuses: &Statuses,
-    powers: &Powers,
 ) {
     let effect = |id: &str, key: &str| session.bonus_effect(data, id, key);
-    if statuses.poison > 0 {
-        commands.write_message(Power::Spread {
-            from: middle,
-            stacks: statuses.poison,
-            count: powers.spread_count,
-            reach_h: powers.spread_reach,
-            spare: entity,
-        });
-    }
     if statuses.burning() && session.has_bonus("combustion") {
         commands.write_message(Power::Blast {
             at: middle,
@@ -668,31 +614,12 @@ fn release_the_dying(
             spare: Some(entity),
         });
     }
-    if statuses.frozen() && session.has_bonus("shatter") {
-        commands.write_message(Power::Blast {
-            at: middle,
-            radius_h: effect("shatter", "blast_radius_h"),
-            damage: effect("shatter", "blast_damage"),
-            inflicts: Infliction {
-                chill: u8::try_from(effect("shatter", "chill") as i64).unwrap_or(0),
-                ..default()
-            },
-            kind: PowerKind::Frost,
-            spare: Some(entity),
-        });
-    }
     if session.has_bonus("static_release") {
         commands.write_message(Power::Arc {
             from: middle,
             damage: effect("static_release", "arc_damage"),
             jumps: u8::try_from(effect("static_release", "arc_jumps") as i64).unwrap_or(0),
             hit: vec![entity],
-        });
-    }
-    if session.has_bonus("plague_cloud") {
-        commands.write_message(Power::Cloud {
-            feet: middle - Vec2::new(0.0, 0.5 * H_WORLD_UNITS),
-            left_s: effect("plague_cloud", "cloud_s"),
         });
     }
 }

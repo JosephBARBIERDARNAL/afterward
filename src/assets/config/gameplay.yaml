@@ -258,10 +258,10 @@ health_pickup:
   sprite_size_px: { width: 24, height: 24 }
   size_h: 0.4
 
-# What the four powers leave on an enemy (`combat/statuses.rs`). The bonuses
+# What the two powers leave on an enemy (`combat/statuses.rs`). The bonuses
 # of `config/bonuses.yaml` say how much of each a hit puts on; these are what
-# every source of a status shares. Burn and poison deal their damage every
-# `tick_s`, never to armor: while a layer is up they wait.
+# every source of a status shares. A burn deals its damage every `tick_s`,
+# never to armor: while a layer is up it waits.
 statuses:
   tick_s: 0.5
   # A burn lasts `duration_s` from the last time it was lit; a hotter one
@@ -275,26 +275,6 @@ statuses:
     worn_h: 1.3
     explosion_h: 2.4
     burst_h: 1.5
-  # Each stack of poison deals `stack_dps` a second (Venom Fists raises it),
-  # for `duration_s` from the last stack added, up to `max_stacks`. A
-  # poisoned enemy that dies passes its stacks on to the nearest enemy within
-  # `spread_radius_h`.
-  poison:
-    stack_dps: 1
-    duration_s: 4
-    max_stacks: 5
-    spread_radius_h: 4
-  # Each stack of chill slows an enemy by `slow_per_stack` (Frost Fists
-  # raises it), up to `max_slow`: everything it does, walking and winding up
-  # alike, runs that much slower. At `freeze_at` stacks one with no armor up
-  # freezes for `freeze_s`, and its chill is spent. A stack melts away every
-  # `melt_s`.
-  chill:
-    slow_per_stack: 0.05
-    max_slow: 0.5
-    freeze_at: 6
-    freeze_s: 1.2
-    melt_s: 1.5
   # An arc leaps from body to body: each time to the nearest enemy it has not
   # hit yet within `reach_h`. A body it hits flinches for `flinch_s`.
   shock:
@@ -308,19 +288,9 @@ statuses:
     spacing_h: 0.7
     size_h: { width: 0.7, height: 0.45 }
     jet_h: 0.6
-  # A cloud of poison (Plague Cloud, and Toxic Dash's smaller one): every
-  # enemy within `radius_h` (`dash_radius_h`) of its middle takes a stack
-  # every `stack_every_s`.
-  cloud:
-    radius_h: 1.6
-    dash_radius_h: 1
-    stack_every_s: 1
   # The tint a status lays over a body, strongest at its deepest.
   colors:
     burn: "#FF9A5C"
-    poison: "#B97CFF"
-    chill: "#8FE3FF"
-    frozen: "#D8F6FF"
 
 room_flow:
   # A room finished makes the player hardier (`vigor.rs`): once its door

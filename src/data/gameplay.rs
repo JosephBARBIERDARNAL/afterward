@@ -418,17 +418,14 @@ pub struct DashStrikeConfig {
     pub damage: f32,
 }
 
-/// What the four powers leave on an enemy, shared by every source of each.
+/// What the two powers leave on an enemy, shared by every source of each.
 #[derive(Debug, Deserialize)]
 pub struct StatusesConfig {
-    /// How often burn and poison deal their damage.
+    /// How often a burn deals its damage.
     pub tick_s: f32,
     pub burn: BurnConfig,
-    pub poison: PoisonConfig,
-    pub chill: ChillConfig,
     pub shock: ShockConfig,
     pub fire_trail: FireTrailConfig,
-    pub cloud: CloudConfig,
     pub colors: StatusColors,
 }
 
@@ -441,23 +438,6 @@ pub struct BurnConfig {
     pub explosion_h: f32,
     /// How tall the flames bursting out of the floor (Scorched Skin) are.
     pub burst_h: f32,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct PoisonConfig {
-    pub stack_dps: f32,
-    pub duration_s: f32,
-    pub max_stacks: u8,
-    pub spread_radius_h: f32,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ChillConfig {
-    pub slow_per_stack: f32,
-    pub max_slow: f32,
-    pub freeze_at: u8,
-    pub freeze_s: f32,
-    pub melt_s: f32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -475,19 +455,8 @@ pub struct FireTrailConfig {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct CloudConfig {
-    pub radius_h: f32,
-    /// The smaller cloud a dash leaves.
-    pub dash_radius_h: f32,
-    pub stack_every_s: f32,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct StatusColors {
     pub burn: HexColor,
-    pub poison: HexColor,
-    pub chill: HexColor,
-    pub frozen: HexColor,
 }
 
 /// Clinging to a platform's side and pushing off it.

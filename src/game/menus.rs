@@ -13,7 +13,7 @@
 //! pointer.
 
 use super::*;
-use crate::game::stats::{GOLD, StatsTab, StatsTable};
+use crate::game::stats::StatsTable;
 use crate::game::ui_style::{
     ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DESCRIPTION_COLOR,
     DIMMED_EDGE_ALPHA, KEY_BACKGROUND, MUTED, focus_ring, key_badge, overlay_root, title,
@@ -71,8 +71,8 @@ pub(super) struct MenuView {
     hints: Vec<MenuHint>,
     /// Long lists (the controls) are laid out in two columns of compact rows.
     two_columns: bool,
-    /// Numbers laid out under the tabs, or above the buttons when there are
-    /// none: the stats, and a run summed up on the screen it ends on.
+    /// Numbers laid out above the buttons: the stats, and a run summed up on
+    /// the screen it ends on.
     table: Option<StatsTable>,
 }
 
@@ -89,8 +89,6 @@ pub(super) struct MenuRow {
     /// A colour of the row's own to edge the box in, for the rows that stand
     /// for something coloured; the rest take the menu's border.
     edge: Option<Color>,
-    /// One of a row of tabs, a fifth of the width.
-    tab: bool,
     action: MenuAction,
 }
 
@@ -105,7 +103,6 @@ impl MenuRow {
             slider: None,
             switch: false,
             edge: None,
-            tab: false,
             action,
         }
     }
@@ -120,7 +117,6 @@ impl MenuRow {
             slider: None,
             switch: false,
             edge: Some(edge),
-            tab: false,
             action,
         }
     }
@@ -135,7 +131,6 @@ impl MenuRow {
             slider: Some(channel),
             switch: false,
             edge: None,
-            tab: false,
             action: MenuAction::Volume(channel),
         }
     }
@@ -150,21 +145,6 @@ impl MenuRow {
             slider: None,
             switch: true,
             edge: None,
-            tab: false,
-            action,
-        }
-    }
-
-    /// One tab of a row of them, edged in gold while it is the one on show.
-    fn tab(tab: StatsTab, shown: bool, action: MenuAction) -> Self {
-        Self {
-            section: None,
-            key: None,
-            label: tab.label().to_owned(),
-            slider: None,
-            switch: false,
-            edge: shown.then_some(GOLD),
-            tab: true,
             action,
         }
     }
@@ -192,7 +172,6 @@ pub(super) struct MenuState<'w> {
     data: Res<'w, GameData>,
     pending_leave: Res<'w, PendingLeave>,
     stats: Res<'w, PlayerStats>,
-    stats_page: Res<'w, StatsPage>,
 }
 
 impl MenuState<'_> {
@@ -266,23 +245,10 @@ impl MenuState<'_> {
                 title: "STATS",
                 subtitle: None,
                 rows: rows().collect(),
-                hints: vec![hint(
-                    pair(GameAction::MoveLeft, GameAction::MoveRight),
-                    "Tab",
-                )],
+                hints: Vec::new(),
                 two_columns: false,
-                table: Some(StatsTable::of_page(
-                    *self.stats_page,
-                    &self.stats,
-                    &self.data,
-                )),
+                table: Some(StatsTable::of_lifetime(&self.stats)),
             },
-            GameScreen::ConfirmErase => plain(
-                "ERASE STATS?",
-                Some(String::from(
-                    "Every run and record kept so far will be forgotten.",
-                )),
-            ),
             GameScreen::Controls => {
                 let (subtitle, hints) = if self.controls.rebinding.is_some() {
                     (
@@ -344,10 +310,6 @@ impl MenuState<'_> {
             MenuAction::Restart => row(String::from("R"), "Restart"),
             MenuAction::OpenSettings => row(String::from("S"), "Settings"),
             MenuAction::OpenStats => row(String::from("T"), "Stats"),
-            MenuAction::ShowStats(tab) => MenuRow::tab(tab, self.stats_page.tab == tab, action),
-            MenuAction::EraseStats | MenuAction::ConfirmErase => {
-                row(String::from("X"), "Erase stats")
-            }
             MenuAction::OpenEditor => row(String::from("D"), "Debug editor"),
             MenuAction::LeaveRun => row(String::from("M"), "Main menu"),
             MenuAction::ConfirmLeave => match self.pending_leave.0 {
@@ -377,7 +339,6 @@ impl MenuState<'_> {
                 slider: None,
                 switch: false,
                 edge: None,
-                tab: false,
                 action,
             },
             MenuAction::RestoreDefaultBindings => row(String::from("R"), "Restore defaults"),
@@ -388,7 +349,6 @@ impl MenuState<'_> {
                 }
                 GameScreen::Difficulty => row(key(GameAction::Pause), "Main menu"),
                 GameScreen::ConfirmLeave => row(key(GameAction::Pause), "Keep playing"),
-                GameScreen::ConfirmErase => row(key(GameAction::Pause), "Keep them"),
                 _ => row(key(GameAction::Pause), "Back"),
             },
         }
@@ -534,14 +494,11 @@ impl MenuView {
                         Pickable::IGNORE,
                     ))
                     .with_children(|rows| {
-                        // The table stands under the tabs, above the rest.
-                        let mut table = self.table.as_ref();
+                        // The table stands above the buttons.
+                        if let Some(table) = &self.table {
+                            table.spawn(rows);
+                        }
                         for (index, row) in self.rows.iter().enumerate() {
-                            if !row.tab
-                                && let Some(table) = table.take()
-                            {
-                                table.spawn(rows);
-                            }
                             if let Some(section) = row.section {
                                 rows.spawn((
                                     text(section, 15.0, DESCRIPTION_COLOR),
@@ -600,14 +557,10 @@ impl MenuRow {
     fn spawn(&self, parent: &mut ChildSpawnerCommands, index: usize, compact: bool) {
         let mut row = parent.spawn((
             Node {
-                width: percent(match (self.tab, compact) {
-                    (true, _) => 19,
-                    (false, true) => 49,
-                    (false, false) => 100,
-                }),
+                width: percent(if compact { 49 } else { 100 }),
                 // Rows without a key badge (the volume sliders) keep the
                 // height of the rows that have one.
-                min_height: px(if compact || self.tab { 48 } else { 72 }),
+                min_height: px(if compact { 48 } else { 72 }),
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
                 column_gap: px(16),
