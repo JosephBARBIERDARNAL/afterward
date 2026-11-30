@@ -199,6 +199,9 @@ pub(super) struct LightingPass {
     /// A body's shadow on the floor: half its width, how deep it reaches
     /// into the floor, its strength, and how high it fades out.
     contact: Vec4,
+    /// The backdrop's own grade: saturation, contrast, and the brightness
+    /// its contrast is drawn in about.
+    backdrop_grade: Vec4,
     /// Saturation, contrast, how strong the tint is, and the vignette.
     grade: Vec4,
     tint: Vec4,
@@ -222,6 +225,7 @@ impl Default for LightingPass {
             emissive: Vec4::ZERO,
             shade: Vec4::ZERO,
             contact: Vec4::ZERO,
+            backdrop_grade: Vec4::new(1.0, 1.0, 0.0, 0.0),
             grade: Vec4::new(1.0, 1.0, 0.0, 0.0),
             tint: Vec4::ZERO,
             counts: UVec4::ZERO,
@@ -412,6 +416,13 @@ fn gather_the_light(
         contact.depth_h * h,
         contact.strength,
         contact.fade_height_h * h,
+    );
+    let backdrop_grade = &mood.backdrop_grade;
+    pass.backdrop_grade = Vec4::new(
+        backdrop_grade.saturation,
+        backdrop_grade.contrast,
+        backdrop_grade.pivot,
+        0.0,
     );
     pass.grade = Vec4::new(
         mood.saturation,

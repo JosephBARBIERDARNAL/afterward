@@ -79,19 +79,19 @@ platforms:
     rect_h: { x: 13.5, y: 9.5, width: 5, height: 0.5 }
   - label: face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 18.5, y: 6.5, width: 0.5, height: 3.5 }
+    rect_h: { x: 17, y: 6.5, width: 0.5, height: 3 }
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 11, y: 7.5, width: 0.5, height: 2 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 11.5, y: 6.5, width: 7, height: 3 }
+    rect_h: { x: 11.5, y: 6.5, width: 5.5, height: 3 }
   - label: face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 11, y: 6, width: 0.5, height: 1 }
   - label: underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 12, y: 6, width: 6.5, height: 0.5 }
+    rect_h: { x: 12, y: 6, width: 5, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 3.5, y: 9.5, width: 5.5, height: 0.5 }
@@ -167,9 +167,6 @@ platforms:
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 23.5, y: 11.5, width: 12, height: 4.5 }
-  - label: face right
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 35.5, y: 12, width: 0.5, height: 4 }
   - label: underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 23.5, y: 11, width: 12.5, height: 0.5 }
@@ -263,6 +260,9 @@ platforms:
   - label: underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 33.5, y: 5, width: 2.5, height: 0.5 }
+  - label: face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 35.5, y: 12, width: 0.5, height: 4 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -338,7 +338,7 @@ props:
     position_h: { x: 11.75, y: 6 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 18.75, y: 6 }
+    position_h: { x: 17.25, y: 6 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 27.75, y: 6.5 }
@@ -405,27 +405,6 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 47.25, y: 11.5 }
-  - prop: sci_fi_crate_stack
-    position_h: { x: 1.5, y: 5 }
-    solid: false
-    mirrored: true
-    opacity: 0.8
-  - prop: sci_fi_small_crate
-    position_h: { x: 34, y: 1 }
-    solid: false
-    opacity: 0.8
-  - prop: sci_fi_barrel
-    position_h: { x: 41.25, y: 1 }
-    solid: false
-    opacity: 0.8
-  - prop: sci_fi_small_crate
-    position_h: { x: 12.5, y: 10 }
-    solid: false
-    opacity: 0.8
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 0.5, y: 11 }
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 47.5, y: 13.5 }
   - prop: sci_fi_framed_fan
     position_h: { x: 16.75, y: 1.25 }
     opacity: 0.90000004
@@ -438,40 +417,15 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 44.25, y: 3.75 }
     opacity: 0.90000004
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 39.5, y: 9 }
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 31.75, y: 10.75 }
-    rotation_deg: -90
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 23.75, y: 4.75 }
-    rotation_deg: -90
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 4.5, y: 6.75 }
-    rotation_deg: -90
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 6.75, y: 2.75 }
-    rotation_deg: -90
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 33, y: 1 }
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 42.5, y: 2.5 }
   - prop: sci_fi_framed_fan
     position_h: { x: 36, y: 6.75 }
     opacity: 0.90000004
-# Devices: traps, moving and folding platforms, buttons, doors and
-# ladders, each standing on a spot (the middle of its bottom edge).
-devices:
-  - kind: terminal
-    position_h: { x: 35.5, y: 9 }
-    text: AND ONE DAY, IT ALL BEGAN.
-    mirrored: true
 enemy_spawns:
   - type_id: blade_unit
-    position_h: { x: 7.25, y: 5 }
+    position_h: { x: 4.25, y: 5 }
     facing: right
   - type_id: blade_unit
-    position_h: { x: 15.75, y: 4 }
+    position_h: { x: 14.75, y: 4 }
     facing: right
   - type_id: blade_unit
     position_h: { x: 23.25, y: 1 }
@@ -480,7 +434,7 @@ enemy_spawns:
     position_h: { x: 19.5, y: 12 }
     facing: left
   - type_id: blade_unit
-    position_h: { x: 26.75, y: 3 }
+    position_h: { x: 29.5, y: 3 }
     facing: left
     wave: 1
   - type_id: blade_unit
@@ -492,7 +446,7 @@ enemy_spawns:
     facing: left
     wave: 1
   - type_id: heavy_unit
-    position_h: { x: 30.25, y: 3 }
+    position_h: { x: 32.5, y: 3 }
     facing: left
     armor_layers: 1
     wave: 2
@@ -506,10 +460,10 @@ enemy_spawns:
     armor_layers: 1
     wave: 2
   - type_id: blade_unit
-    position_h: { x: 7.5, y: 10 }
+    position_h: { x: 10.5, y: 10 }
     facing: left
   - type_id: blade_unit
-    position_h: { x: 5.3, y: 10 }
+    position_h: { x: 6.5, y: 10 }
     facing: left
 # The bonus item, lying beside the door once every enemy is down.
 bonus:

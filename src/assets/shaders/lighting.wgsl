@@ -38,6 +38,8 @@ struct Lighting {
     shade: vec4<f32>,
     // x: half width, y: depth into the floor, z: strength, w: unused here.
     contact: vec4<f32>,
+    // The backdrop's own grade. x: saturation, y: contrast, z: pivot.
+    backdrop_grade: vec4<f32>,
     // x: saturation, y: contrast, z: tint strength, w: vignette.
     grade: vec4<f32>,
     tint: vec4<f32>,
@@ -108,17 +110,23 @@ fn banded(value: f32) -> f32 {
 
 @fragment
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
-    let scene = textureSample(screen_texture, texture_sampler, in.uv);
+    let drawn = textureSample(screen_texture, texture_sampler, in.uv);
     let strength = lighting.settings.x;
     if (strength <= 0.0) {
-        return vec4<f32>(scene.rgb, 1.0);
+        return vec4<f32>(drawn.rgb, 1.0);
     }
     let pixel = lighting.settings.y;
     let time = lighting.settings.w;
     let world = lighting.view.xy + vec2<f32>(in.uv.x, 1.0 - in.uv.y) * lighting.view.zw;
     // The middle of the art pixel this screen pixel falls in.
     let at = (floor(world / pixel) + 0.5) * pixel;
-    let room = clamp(scene.a, 0.0, 1.0);
+    let room = clamp(drawn.a, 0.0, 1.0);
+    // The backdrop is drawn in first: dulled and its tones gathered into a
+    // narrow band, so the room alone has the full range and reads against it.
+    let drawn_grey = luminance(drawn.rgb);
+    var faded = mix(vec3<f32>(drawn_grey), drawn.rgb, lighting.backdrop_grade.x);
+    faded = max((faded - lighting.backdrop_grade.z) * lighting.backdrop_grade.y + lighting.backdrop_grade.z, vec3<f32>(0.0));
+    let scene = vec4<f32>(mix(faded, drawn.rgb, room), drawn.a);
 
     var room_light = lighting.ambient.rgb;
     var backdrop_light = lighting.backdrop.rgb;

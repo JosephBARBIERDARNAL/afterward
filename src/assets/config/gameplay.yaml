@@ -696,6 +696,7 @@ lighting:
     haze: "#2C3A70"
     haze_far: 0.42
     haze_near: 0.12
+    backdrop_grade: { saturation: 0.47, contrast: 0.4, pivot: 0.055 }
     saturation: 0.92
     contrast: 1.08
     tint: "#4A5070"
@@ -737,7 +738,7 @@ lighting:
     # on the tips of each skyline layer's tallest spires, and lights crossing
     # it far off (`sky/plane.png`), their fin blinking in `beacon_color`.
     sky:
-      searchlights: 2
+      searchlights: 0
       searchlight_color: "#C8D8FF"
       searchlight_alpha: 0.16
       searchlight_sweep_s: 14
@@ -757,6 +758,7 @@ lighting:
       haze: "#5A2E4C"
       haze_far: 0.5
       haze_near: 0.18
+      backdrop_grade: { saturation: 1.0, contrast: 1.0, pivot: 0.0 }
       saturation: 1.0
       contrast: 1.08
       tint: "#4A1838"

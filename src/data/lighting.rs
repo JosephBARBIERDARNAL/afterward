@@ -117,6 +117,7 @@ pub struct MoodConfig {
     pub haze: HexColor,
     pub haze_far: f32,
     pub haze_near: f32,
+    pub backdrop_grade: BackdropGradeConfig,
     pub saturation: f32,
     pub contrast: f32,
     pub tint: HexColor,
@@ -127,6 +128,17 @@ pub struct MoodConfig {
     pub particles: Vec<ParticlesConfig>,
     pub foreground: ForegroundConfig,
     pub sky: SkyConfig,
+}
+
+/// The grade laid over the backdrop alone, before it is lit: its colours
+/// dulled to `saturation` and its tones drawn in to `contrast` of their spread
+/// about `pivot` (a brightness of the drawn picture), so it sits in a narrow
+/// band of value and the room keeps the full range.
+#[derive(Debug, Deserialize)]
+pub struct BackdropGradeConfig {
+    pub saturation: f32,
+    pub contrast: f32,
+    pub pivot: f32,
 }
 
 /// Beams of light falling slantwise through the room from above.
