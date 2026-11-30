@@ -62,17 +62,13 @@ pub(in crate::game) struct Speck {
     twinkle_s: f32,
     phase: f32,
     color: LinearRgba,
-    /// How it is turned, and how fast it turns: a fibre tumbles as it drifts.
-    turn: f32,
-    spin: f32,
 }
 
 /// The shapes a speck is drawn in, soft-edged so none reads as a square: a
-/// round mote, a fibre, and the wide blur of one drifting close past the eye.
+/// round mote, and the wide blur of one drifting close past the eye.
 #[derive(Resource)]
 pub(super) struct SpeckShapes {
     mote: Handle<Image>,
-    fibre: Handle<Image>,
     blur: Handle<Image>,
 }
 
@@ -113,18 +109,13 @@ impl FromWorld for SpeckShapes {
             images.add(image)
         };
         let mote = soft(16, 16, &|at| (-(at.length_squared()) * 5.0).exp());
-        // Thin and a little bent, fading at both ends.
-        let fibre = soft(32, 8, &|at| {
-            let bent = at.y - 0.35 * (1.0 - at.x * at.x);
-            (1.0 - at.x.abs().powf(3.0)) * (-(bent * bent) * 14.0).exp()
-        });
         // A disc, out of focus: even across, brightest at its rim.
         let blur = soft(32, 32, &|at| {
             let reach = at.length();
             let edge = 1.0 - ((reach - 0.82) / 0.18).clamp(0.0, 1.0);
             edge * (0.55 + 0.45 * reach * reach)
         });
-        Self { mote, fibre, blur }
+        Self { mote, blur }
     }
 }
 
@@ -350,20 +341,12 @@ fn lay_the_specks(
             // An ember burns past white, so it glows and blooms.
             let color = if particles.glows { base * 2.2 } else { base };
             // One drifting close past the eye is a wide faint blur; the rest
-            // are motes, and a few fibres tumbling as they go. The soft
-            // edge takes most of an image, so each is drawn larger than the
-            // speck it shows.
-            let (image, drawn, faint, spin) = if depth > 1.25 {
-                (&shapes.blur, Vec2::splat(size * 3.5), 0.1, 0.0)
-            } else if !particles.glows && scatter.0.roll() < 0.12 {
-                (
-                    &shapes.fibre,
-                    Vec2::new(size * 3.5, size * 1.2),
-                    0.8,
-                    scatter.between([-1.2, 1.2]),
-                )
+            // are motes. The soft edge takes most of an image, so each is
+            // drawn larger than the speck it shows.
+            let (image, drawn, faint) = if depth > 1.25 {
+                (&shapes.blur, Vec2::splat(size * 3.5), 0.1)
             } else {
-                (&shapes.mote, Vec2::splat(size * 2.6), 1.0, 0.0)
+                (&shapes.mote, Vec2::splat(size * 2.6), 1.0)
             };
             commands.spawn((
                 Sprite {
@@ -397,8 +380,6 @@ fn lay_the_specks(
                     twinkle_s: particles.twinkle_s.max(0.1) * scatter.between([0.7, 1.3]),
                     phase: scatter.between([0.0, std::f32::consts::TAU]),
                     color,
-                    turn: scatter.between([0.0, std::f32::consts::TAU]),
-                    spin,
                 },
                 RoomEntity,
             ));
@@ -574,7 +555,6 @@ pub(super) fn drift_the_particles(
         let offset = (drawn - middle + box_size / 2.0).rem_euclid(box_size) - box_size / 2.0;
         transform.translation.x = middle.x + offset.x;
         transform.translation.y = middle.y + offset.y;
-        transform.rotation = Quat::from_rotation_z(speck.turn + speck.spin * now);
         let twinkle = 0.6 + 0.4 * (now / speck.twinkle_s + speck.phase).sin();
         sprite.color = Color::from(speck.color.with_alpha(speck.alpha * twinkle));
     }
