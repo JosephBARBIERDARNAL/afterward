@@ -114,7 +114,9 @@ pub(super) fn open_doors(
     let dt = time.delta_secs().min(0.05);
     for (mut device, mut button) in &mut buttons {
         button.since_s += dt;
-        let sunk = ((button.since_s * device.fps) as usize).min(device.frames.saturating_sub(1));
+        let sunk = usize::try_from((button.since_s * device.fps) as i64)
+            .unwrap_or(0)
+            .min(device.frames.saturating_sub(1));
         device.frame = if button.pressed {
             sunk
         } else {
@@ -123,7 +125,7 @@ pub(super) fn open_doors(
     }
     for (entity, mut device, mut door, transform, solid, children) in &mut doors {
         door.since_s += dt;
-        let step = (door.since_s * device.fps) as usize;
+        let step = usize::try_from((door.since_s * device.fps) as i64).unwrap_or(0);
         let center = transform.translation.truncate();
         if door.open {
             // Unlocked, then three frames opening, then held open.

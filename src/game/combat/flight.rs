@@ -93,7 +93,7 @@ pub(super) fn fly(world: FlightWorld, flyer: Flyer, mark: &Mark) {
     transform.translation.y = at.y;
     enemy.home_y = at.y;
     let middle = enemy.hurtbox(transform).center();
-    let profile = &data.enemies.types[&enemy.type_id];
+    let profile = data.enemies.types.get(&enemy.type_id);
 
     // A mine that reaches its mark goes off there.
     if let Some(contact_h) = flight.contact_h
@@ -103,7 +103,7 @@ pub(super) fn fly(world: FlightWorld, flyer: Flyer, mark: &Mark) {
         commands.entity(entity).insert(DeadEnemy {
             timer: Timer::from_seconds(0.15, TimerMode::Once),
         });
-        if let Some(blast) = &profile.death_blast {
+        if let Some(blast) = profile.and_then(|profile| profile.death_blast.as_ref()) {
             // The player it reached is hit at once, through the same path as
             // any blow: a blast left to burn would never go off if the mine
             // was the room's last enemy, since the room clears as it dies.
@@ -127,7 +127,7 @@ pub(super) fn fly(world: FlightWorld, flyer: Flyer, mark: &Mark) {
                 blast.art.as_ref(),
             );
         }
-        if let Some(effect) = &profile.death_effect {
+        if let Some(effect) = profile.and_then(|profile| profile.death_effect.as_ref()) {
             play_effect(
                 commands,
                 sheets,
@@ -190,8 +190,11 @@ fn drop_shot(
     let range = speed * 3.0;
     let muzzle = middle - Vec2::new(0.0, enemy.hurtbox_size.y / 2.0);
     let key = format!("{}_shot", enemy.type_id);
-    let scale = data.enemies.types[&enemy.type_id]
-        .sprite
+    let scale = data
+        .enemies
+        .types
+        .get(&enemy.type_id)
+        .and_then(|profile| profile.sprite)
         .map_or(1.0, |sprite| sprite.scale);
     let mut shot = commands.spawn((
         Transform::from_translation(muzzle.extend(3.4)).with_scale(Vec3::splat(scale)),

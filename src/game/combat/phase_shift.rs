@@ -34,9 +34,11 @@ pub(in crate::game) fn shift_the_boss_phase(
         let Some(before) = enemy.phase_shift_s else {
             continue;
         };
-        let Some(turn) = data.enemies.types[&enemy.type_id]
-            .phase_two
-            .as_ref()
+        let Some(turn) = data
+            .enemies
+            .types
+            .get(&enemy.type_id)
+            .and_then(|profile| profile.phase_two.as_ref())
             .and_then(|phase| phase.transition.as_ref())
         else {
             enemy.phase_shift_s = None;
@@ -83,7 +85,7 @@ pub(in crate::game) fn shift_the_boss_phase(
             let gathered = (now / turn.burst_at_s).clamp(0.0, 1.0);
             animation.hold_frame(
                 &mut sprite,
-                (gathered * turn.pose.burst_frame as f32) as usize,
+                usize::try_from((gathered * turn.pose.burst_frame as f32) as i64).unwrap_or(0),
             );
             let red = Color::from(turn.tint).to_srgba();
             let flicker = 0.85 + 0.15 * (now * 40.0).sin();
@@ -242,7 +244,12 @@ pub(in crate::game) fn shake_the_floor(
 ) {
     let mut seen = BTreeMap::new();
     for (entity, enemy, transform, animation) in &enemies {
-        let Some(steps) = &data.enemies.types[&enemy.type_id].footsteps else {
+        let Some(steps) = data
+            .enemies
+            .types
+            .get(&enemy.type_id)
+            .and_then(|profile| profile.footsteps.as_ref())
+        else {
             continue;
         };
         if animation.sheet != format!("{}_walk", enemy.type_id) || !enemy.grounded {

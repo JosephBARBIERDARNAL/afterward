@@ -24,7 +24,9 @@ pub(in crate::game) fn send_in_the_next_wave(
     mut sounds: ResMut<SoundQueue>,
     enemies: Query<&EnemyBody>,
 ) {
-    let room = &data.rooms[&session.room_id];
+    let Some(room) = data.rooms.get(&session.room_id) else {
+        return;
+    };
     let waves = room.enemy_spawns.iter().map(|spawn| spawn.wave);
     let later = waves.clone().filter(|wave| *wave > session.wave).min();
     // The test room is never cleared: its last wave down, the first comes

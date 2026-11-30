@@ -81,7 +81,7 @@ pub(super) fn move_platforms(time: Res<Time>, mut movers: Movers) {
             device.elapsed_s += dt;
         }
         let along = along_route(travel.length(), speed, device.elapsed_s);
-        let spun = (device.elapsed_s * device.fps) as usize;
+        let spun = usize::try_from((device.elapsed_s * device.fps) as i64).unwrap_or(0);
         let (fraction, frame) = if blade {
             let pace = (along * PI).sin();
             let frames = device.frames.max(BLADE_TOOTHED_FRAMES + 1);
@@ -171,7 +171,8 @@ pub(super) fn run_conveyors(time: Res<Time>, mut belts: Query<&mut Device>) {
         };
         let backwards = belt.speed_h_s < 0.0;
         device.elapsed_s += dt;
-        let step = (device.elapsed_s * device.fps) as usize % device.frames.max(1);
+        let step = usize::try_from((device.elapsed_s * device.fps) as i64).unwrap_or(0)
+            % device.frames.max(1);
         device.frame = if backwards {
             (device.frames - step) % device.frames.max(1)
         } else {
@@ -236,8 +237,9 @@ pub(super) fn fold_platforms(
         };
         *stood_s += dt;
         let share = *stood_s / platform.stand_s.max(f32::EPSILON);
-        device.frame =
-            ((share * device.frames as f32) as usize).min(device.frames.saturating_sub(1));
+        device.frame = usize::try_from((share * device.frames as f32) as i64)
+            .unwrap_or(0)
+            .min(device.frames.saturating_sub(1));
         if share >= 1.0 {
             folding.gone = Some((0.0, *surface));
             commands.entity(entity).remove::<PlatformSurface>();

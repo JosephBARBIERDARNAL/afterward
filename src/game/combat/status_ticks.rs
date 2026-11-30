@@ -266,9 +266,10 @@ pub(in crate::game) fn dress_the_statuses(
             Some(colors.poison)
         } else {
             // A berserk body wears its rage under any status.
-            data.enemies.types[&enemy.type_id]
-                .berserk
-                .as_ref()
+            data.enemies
+                .types
+                .get(&enemy.type_id)
+                .and_then(|profile| profile.berserk.as_ref())
                 .filter(|_| mind.is_some_and(|mind| mind.berserk))
                 .map(|berserk| berserk.tint)
         };
@@ -331,9 +332,11 @@ pub(in crate::game) fn dress_the_statuses(
         }
         // A boss that has turned into its second phase wears its rage from
         // the moment it burst (`phase_shift.rs`), standing on its feet.
-        if let Some(turn) = data.enemies.types[&enemy.type_id]
-            .phase_two
-            .as_ref()
+        if let Some(turn) = data
+            .enemies
+            .types
+            .get(&enemy.type_id)
+            .and_then(|profile| profile.phase_two.as_ref())
             .and_then(|phase| phase.transition.as_ref())
             && enemy.phase_two_announced
             && enemy

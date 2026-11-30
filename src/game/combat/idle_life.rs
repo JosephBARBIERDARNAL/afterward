@@ -48,8 +48,11 @@ pub(super) fn wander(world: Surroundings, body: Wanderer) {
         animation,
     } = body;
     let idle = &data.enemies.idle_life;
-    let patrol_h = data.enemies.types[&enemy.type_id]
-        .patrol_h
+    let patrol_h = data
+        .enemies
+        .types
+        .get(&enemy.type_id)
+        .and_then(|profile| profile.patrol_h)
         .unwrap_or(idle.patrol_h);
     // A boss waits where it stands for whoever comes, a flyer hovers, and
     // one standing with its weapon lowered keeps that pose until it notices

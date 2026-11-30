@@ -83,14 +83,17 @@ impl Infliction {
             }
             let effect = |key| bonus.effect(rarity, key).unwrap_or_default();
             inflicts.burn_dps = inflicts.burn_dps.max(effect("burn_dps"));
-            inflicts.poison_stacks += effect("poison_stacks") as u8;
-            inflicts.chill += effect("chill") as u8;
+            inflicts.poison_stacks += u8::try_from(effect("poison_stacks") as i64).unwrap_or(0);
+            inflicts.chill += u8::try_from(effect("chill") as i64).unwrap_or(0);
             inflicts.bolt_damage += effect("bolt_damage");
             inflicts.blast_radius_h = inflicts.blast_radius_h.max(effect("blast_radius_h"));
             let arc = effect("arc_damage");
             if arc > 0.0 {
                 let (damage, jumps) = inflicts.arc.unwrap_or_default();
-                inflicts.arc = Some((damage + arc, jumps.max(effect("arc_jumps") as u8)));
+                inflicts.arc = Some((
+                    damage + arc,
+                    jumps.max(u8::try_from(effect("arc_jumps") as i64).unwrap_or(0)),
+                ));
             }
         }
         inflicts
@@ -179,10 +182,9 @@ impl Powers {
                 .poison
                 .stack_dps
                 .max(effect("venom_fists", "stack_dps")),
-            max_stacks: statuses
-                .poison
-                .max_stacks
-                .saturating_add(effect("virulence", "extra_stacks") as u8),
+            max_stacks: statuses.poison.max_stacks.saturating_add(
+                u8::try_from(effect("virulence", "extra_stacks") as i64).unwrap_or(0),
+            ),
             poison_s: statuses.poison.duration_s
                 * multiplier("virulence", "poison_duration_multiplier"),
             slow_per_stack: statuses
@@ -193,7 +195,9 @@ impl Powers {
             freeze_at: statuses
                 .chill
                 .freeze_at
-                .saturating_sub(effect("deep_cold", "fewer_stacks") as u8)
+                .saturating_sub(
+                    u8::try_from(effect("deep_cold", "fewer_stacks") as i64).unwrap_or(0),
+                )
                 .max(1),
             freeze_s: statuses.chill.freeze_s
                 * multiplier("deep_cold", "freeze_duration_multiplier"),
@@ -208,25 +212,27 @@ impl Powers {
             frozen_damage: multiplier("brittle", "frozen_damage_multiplier"),
             damage_per_stack: effect("necrosis", "damage_per_stack"),
             arc_reach: statuses.shock.reach_h * multiplier("conductor", "arc_reach_multiplier"),
-            extra_jumps: effect("conductor", "extra_jumps") as u8,
+            extra_jumps: u8::try_from(effect("conductor", "extra_jumps") as i64).unwrap_or(0),
             arc_flinch_s: statuses.shock.flinch_s.max(effect("overload", "stun_s")),
             frozen_shock: if superconductor {
                 (
                     effect("superconductor", "frozen_shock_multiplier"),
-                    effect("superconductor", "extra_jumps") as u8,
+                    u8::try_from(effect("superconductor", "extra_jumps") as i64).unwrap_or(0),
                 )
             } else {
                 (1.0, 0)
             },
             shock_burns: effect("plasma", "burn_dps"),
-            shock_poisons: effect("toxic_current", "poison_stacks") as u8,
+            shock_poisons: u8::try_from(effect("toxic_current", "poison_stacks") as i64)
+                .unwrap_or(0),
             chilled_poison: multiplier("cold_venom", "chilled_poison_multiplier"),
             thermal_damage: effect("thermal_shock", "thermal_damage"),
             volatile: (
                 effect("volatile_toxins", "damage_per_stack"),
                 effect("volatile_toxins", "blast_radius_h"),
             ),
-            spread_count: (effect("contagion", "spread_count") as u8).max(1),
+            spread_count: (u8::try_from(effect("contagion", "spread_count") as i64).unwrap_or(0))
+                .max(1),
             spread_reach: statuses.poison.spread_radius_h
                 * multiplier("contagion", "spread_reach_multiplier"),
             pandemic_reach: owned_then("pandemic", effect("pandemic", "spread_radius_h")),

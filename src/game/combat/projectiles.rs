@@ -39,7 +39,13 @@ pub(in crate::game) fn update_projectiles(
     let Ok((player_transform, mut player)) = player_query.single_mut() else {
         return;
     };
-    let room_width_world = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
+    let Some(room_width_world) = data
+        .rooms
+        .get(&session.room_id)
+        .map(|room| room.size.width_h * H_WORLD_UNITS)
+    else {
+        return;
+    };
     for (projectile_entity, mut projectile_transform, mut projectile, burst) in &mut projectiles {
         let start = projectile_transform.translation.truncate();
         projectile.life_s -= dt;

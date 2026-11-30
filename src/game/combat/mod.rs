@@ -178,8 +178,8 @@ fn apply_player_damage(
                 damage: 0.0,
                 inflicts: statuses::Infliction {
                     burn_dps: effect(id, "burn_dps"),
-                    poison_stacks: effect(id, "poison_stacks") as u8,
-                    chill: effect(id, "chill") as u8,
+                    poison_stacks: u8::try_from(effect(id, "poison_stacks") as i64).unwrap_or(0),
+                    chill: u8::try_from(effect(id, "chill") as i64).unwrap_or(0),
                     ..default()
                 },
                 kind,

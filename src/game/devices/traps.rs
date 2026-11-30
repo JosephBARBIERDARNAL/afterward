@@ -100,9 +100,9 @@ pub(super) fn run_turrets(
         let charge_s = turret.interval_s - fire_s;
         let into = device.elapsed_s.rem_euclid(turret.interval_s);
         device.frame = if into < charge_s {
-            (into / charge_s.max(f32::EPSILON) * 5.0) as usize % 5
+            usize::try_from((into / charge_s.max(f32::EPSILON) * 5.0) as i64).unwrap_or(0) % 5
         } else {
-            5 + ((into - charge_s) * device.fps) as usize % 4
+            5 + usize::try_from(((into - charge_s) * device.fps) as i64).unwrap_or(0) % 4
         };
         let fired = ((device.elapsed_s - charge_s) / turret.interval_s).floor() as i64 + 1;
         if fired > state.fired {

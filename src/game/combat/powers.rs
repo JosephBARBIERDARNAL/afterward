@@ -109,7 +109,8 @@ impl Ground {
         );
         // Each patch starts on its own frame, so the trail does not pulse
         // as one.
-        let frame = (at.x / size.x).rem_euclid(sheet.frames as f32) as usize;
+        let frame =
+            usize::try_from((at.x / size.x).rem_euclid(sheet.frames as f32) as i64).unwrap_or(0);
         let mut sprite = Sprite::from_atlas_image(
             sheet.image.clone(),
             TextureAtlas {

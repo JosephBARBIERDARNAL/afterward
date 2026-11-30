@@ -50,7 +50,7 @@ pub(crate) struct Read {
 
 impl Read {
     fn fully_typed(&self) -> bool {
-        self.typed_characters as usize >= self.text.chars().count()
+        usize::try_from(self.typed_characters as i64).unwrap_or(0) >= self.text.chars().count()
     }
 }
 
@@ -245,7 +245,7 @@ pub(crate) fn type_terminal_text(
             commands.entity(entity).despawn();
         }
     }
-    let typed = read.typed_characters as usize;
+    let typed = usize::try_from(read.typed_characters as i64).unwrap_or(0);
     let shown = read.text.chars().take(typed).collect::<String>();
     let unseen = read.text.chars().skip(typed).collect::<String>();
     let Ok(pieces) = children.get(read.bubble) else {

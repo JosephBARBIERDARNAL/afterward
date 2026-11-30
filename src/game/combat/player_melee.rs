@@ -134,9 +134,11 @@ pub(in crate::game) fn player_melee(
         if !pending {
             return;
         }
-        let step = match strike.thrown {
-            Thrown::Step(index) => &chain[index.min(chain.len() - 1)],
-            Thrown::Uppercut => &melee.uppercut,
+        let Some(step) = (match strike.thrown {
+            Thrown::Step(index) => chain.get(index).or(chain.last()),
+            Thrown::Uppercut => Some(&melee.uppercut),
+        }) else {
+            return;
         };
         let area = step.hitbox_at(feet, player.facing);
         if strike.contact_in_s > 0.0 {
@@ -241,9 +243,12 @@ pub(in crate::game) fn player_melee(
         player.combo_step = 0;
         (Thrown::Uppercut, &melee.uppercut)
     } else {
-        let index = player.combo_step.min(chain.len() - 1);
+        let index = player.combo_step.min(chain.len().saturating_sub(1));
+        let Some(step) = chain.get(index) else {
+            return;
+        };
         player.combo_step = (index + 1) % chain.len();
-        (Thrown::Step(index), &chain[index])
+        (Thrown::Step(index), step)
     };
     player.strike = Some(Strike {
         thrown,

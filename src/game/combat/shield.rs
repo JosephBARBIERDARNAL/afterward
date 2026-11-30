@@ -71,7 +71,8 @@ pub(in crate::game) fn update_enemy_shields(
             continue;
         }
         if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            let step = (timer.fraction() * break_frames as f32) as usize;
+            let step =
+                usize::try_from((timer.fraction() * break_frames as f32) as i64).unwrap_or(0);
             atlas.index = 1 + step.min(break_frames.saturating_sub(1));
         }
     }
@@ -111,7 +112,9 @@ mod tests {
         let indices: Vec<usize> = (0..break_frames)
             .map(|step| {
                 let fraction = step as f32 / break_frames as f32;
-                1 + ((fraction * break_frames as f32) as usize).min(break_frames - 1)
+                1 + usize::try_from((fraction * break_frames as f32) as i64)
+                    .unwrap_or(0)
+                    .min(break_frames - 1)
             })
             .collect();
 

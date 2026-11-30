@@ -116,19 +116,19 @@ impl EnemyBody {
         };
         let turns = (0..self.attacks.len())
             .map(|step| (self.next_attack + step) % self.attacks.len())
-            .filter(|index| self.attacks[*index].phase.is_none_or(|only| only == phase))
+            .filter_map(|index| self.attacks.get(index).map(|attack| (index, attack)))
+            .filter(|(_, attack)| attack.phase.is_none_or(|only| only == phase))
             .collect::<Vec<_>>();
         turns
             .iter()
-            .find(|index| other_level && self.attacks[**index].kind == "blink")
+            .find(|(_, attack)| other_level && attack.kind == "blink")
             .or_else(|| {
                 turns
                     .iter()
-                    .find(|index| distance_h >= self.attacks[**index].min_range_h)
+                    .find(|(_, attack)| distance_h >= attack.min_range_h)
             })
-            .copied()
-            .or(turns.first().copied())
-            .unwrap_or(self.next_attack)
+            .or(turns.first())
+            .map_or(self.next_attack, |(index, _)| *index)
     }
 
     /// Whether it has come down far enough to fight its second phase.

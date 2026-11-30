@@ -189,7 +189,7 @@ pub(in crate::game) fn update_hazards(
             } else {
                 heat * rise.rise_frame as f32
             };
-            animation.hold_frame(&mut sprite, frame as usize);
+            animation.hold_frame(&mut sprite, usize::try_from(frame as i64).unwrap_or(0));
         }
         if burning && !hazard.area.intersect(player_box).is_empty() {
             apply_player_damage(

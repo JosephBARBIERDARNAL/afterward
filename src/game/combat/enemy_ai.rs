@@ -54,7 +54,13 @@ pub(in crate::game) fn update_enemy_ai(
         return;
     };
     let dt = time.delta_secs().min(0.05);
-    let room_width = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
+    let Some(room_width) = data
+        .rooms
+        .get(&session.room_id)
+        .map(|room| room.size.width_h * H_WORLD_UNITS)
+    else {
+        return;
+    };
     let tactics = &data.enemies.tactics;
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
     let jumping = &data.enemies.jumping;
@@ -107,11 +113,9 @@ pub(in crate::game) fn update_enemy_ai(
         if enemy.knockback_velocity.abs() > 0.01 {
             // A shove stops against a platform's side and the room's edge,
             // as a walk does.
-            let wanted_x =
-                (transform.translation.x + enemy.knockback_velocity * H_WORLD_UNITS * dt).clamp(
-                    HALF_BODY_WIDTH,
-                    data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS - HALF_BODY_WIDTH,
-                );
+            let wanted_x = (transform.translation.x
+                + enemy.knockback_velocity * H_WORLD_UNITS * dt)
+                .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
             let feet_y = enemy.home_y - enemy.feet_offset;
             let shoved_x = surfaces.blocked_x(transform.translation.x, wanted_x, feet_y);
             // And at the lip of the floor it stands on, so a blow never
@@ -263,9 +267,11 @@ pub(in crate::game) fn update_enemy_ai(
             enemy.stance = None;
             // A type with a transition stops the fight for it
             // (`phase_shift.rs`); the others flare their `buff` clip.
-            let staged = data.enemies.types[&enemy.type_id]
-                .phase_two
-                .as_ref()
+            let staged = data
+                .enemies
+                .types
+                .get(&enemy.type_id)
+                .and_then(|profile| profile.phase_two.as_ref())
                 .is_some_and(|phase| phase.transition.is_some());
             if staged {
                 enemy.phase_shift_s = Some(0.0);
@@ -286,18 +292,18 @@ pub(in crate::game) fn update_enemy_ai(
         if let Some((stance, left_s)) = enemy.stance {
             let left_s = left_s - dt;
             if let Stance::Roll { direction } = stance
-                && let Some(roll) = &data.enemies.types[&enemy.type_id].roll
+                && let Some(roll) = data
+                    .enemies
+                    .types
+                    .get(&enemy.type_id)
+                    .and_then(|profile| profile.roll.as_ref())
             {
                 // It rolls along the floor it stands on, and stops at a wall
                 // or a ledge as a walk does. Its clip is spread over the roll.
                 let next_x = surfaces.blocked_x(
                     feet.x,
                     (feet.x + direction * roll.distance_h / roll.duration_s * H_WORLD_UNITS * dt)
-                        .clamp(
-                            HALF_BODY_WIDTH,
-                            data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS
-                                - HALF_BODY_WIDTH,
-                        ),
+                        .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH),
                     feet.y,
                 );
                 if surfaces.standing_on(next_x, feet.y, SLOPE_STRIDE).is_some() {
@@ -305,7 +311,7 @@ pub(in crate::game) fn update_enemy_ai(
                 }
                 sprite.flip_x = direction < 0.0;
                 let frame = (1.0 - left_s / roll.duration_s) * animation.frames as f32;
-                animation.hold_frame(&mut sprite, frame as usize);
+                animation.hold_frame(&mut sprite, usize::try_from(frame as i64).unwrap_or(0));
             }
             enemy.stance = (left_s > 0.0).then_some((stance, left_s));
             if enemy.stance.is_none() && stance == Stance::Guard {
@@ -331,7 +337,11 @@ pub(in crate::game) fn update_enemy_ai(
         // Beaten on for long enough, it rolls through whoever is doing it
         // and comes up at their back, once the attack in hand is through (a
         // boss is not stopped by the blows that wound it).
-        if let Some(roll) = &data.enemies.types[&enemy.type_id].roll
+        if let Some(roll) = data
+            .enemies
+            .types
+            .get(&enemy.type_id)
+            .and_then(|profile| profile.roll.as_ref())
             && enemy.wounds >= roll.after_wounds
             && enemy.windup_remaining == 0.0
             && enemy.combo_hit_pending.is_none()
@@ -402,7 +412,7 @@ pub(in crate::game) fn update_enemy_ai(
             if let Some((from, to, span_s)) = telegraph {
                 let progress = 1.0 - enemy.windup_remaining / span_s;
                 let frame = from as f32 + progress * to.saturating_sub(from) as f32;
-                animation.hold_frame(&mut sprite, frame as usize);
+                animation.hold_frame(&mut sprite, usize::try_from(frame as i64).unwrap_or(0));
             }
             // A blink's wind-up is the body fading out of where it stands.
             // Every other one is worn as a warning: the body warms, and is
@@ -558,7 +568,12 @@ pub(in crate::game) fn update_enemy_ai(
                     let shot_key = format!("{}_shot", enemy.type_id);
                     let shot = sheets.0.get(&shot_key).filter(|_| attack.shot.is_none());
                     let shot_scale = shot
-                        .and(data.enemies.types[&enemy.type_id].sprite)
+                        .and(
+                            data.enemies
+                                .types
+                                .get(&enemy.type_id)
+                                .and_then(|profile| profile.sprite),
+                        )
                         .map_or(1.0, |sprite| sprite.scale);
                     let muzzle = transform.translation + Vec3::new(direction * 24.0, 0.0, 0.4);
                     // A shot drawn with a start of its own leaves in that,
@@ -788,8 +803,11 @@ pub(in crate::game) fn update_enemy_ai(
         // near; the others hold their ground.
         let backs_away = !other_level
             && enemy.attack_cooldown > 0.0
-            && data.enemies.types[&enemy.type_id]
-                .backs_away_within_h
+            && data
+                .enemies
+                .types
+                .get(&enemy.type_id)
+                .and_then(|profile| profile.backs_away_within_h)
                 .is_some_and(|within_h| distance_h < within_h);
         let repositioning = waits_its_turn || backs_away;
         let post_gap = if waits_its_turn {
@@ -819,20 +837,25 @@ pub(in crate::game) fn update_enemy_ai(
                 };
                 let known = routes.iter().position(|routes| routes.reach == reach);
                 let routes = match known {
-                    Some(index) => &routes[index],
+                    Some(index) => routes.get(index),
                     None => {
                         routes.push(Routes::of(&surfaces, reach));
-                        &routes[routes.len() - 1]
+                        routes.last()
                     }
                 };
-                let (step, taken) = routes.step(
-                    feet,
-                    mark.feet,
-                    enemy.movement_speed_h_s * H_WORLD_UNITS,
-                    (mind.route, jumping.route_commitment_s, jumping.leap_cost_s),
-                );
-                mind.route = taken;
-                step
+                match routes {
+                    Some(routes) => {
+                        let (step, taken) = routes.step(
+                            feet,
+                            mark.feet,
+                            enemy.movement_speed_h_s * H_WORLD_UNITS,
+                            (mind.route, jumping.route_commitment_s, jumping.leap_cost_s),
+                        );
+                        mind.route = taken;
+                        step
+                    }
+                    None => Step::Arrived,
+                }
             }
             _ => Step::Arrived,
         };
@@ -878,10 +901,8 @@ pub(in crate::game) fn update_enemy_ai(
         // there. It only steps off where its way to the player goes down.
         let next_x = surfaces.blocked_x(
             feet.x,
-            (feet.x + direction * enemy.movement_speed_h_s * H_WORLD_UNITS * dt).clamp(
-                HALF_BODY_WIDTH,
-                data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS - HALF_BODY_WIDTH,
-            ),
+            (feet.x + direction * enemy.movement_speed_h_s * H_WORLD_UNITS * dt)
+                .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH),
             feet.y,
         );
         let ahead_x = next_x + ledge_margin;
@@ -971,7 +992,13 @@ pub(in crate::game) fn update_enemy_platform_physics(
 ) {
     let dt = time.delta_secs().min(0.05);
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
-    let room_width = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
+    let Some(room_width) = data
+        .rooms
+        .get(&session.room_id)
+        .map(|room| room.size.width_h * H_WORLD_UNITS)
+    else {
+        return;
+    };
     let surfaces = Platforms(platforms.iter().collect());
 
     for (mut enemy, mut transform) in &mut enemies {

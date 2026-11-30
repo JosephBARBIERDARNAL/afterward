@@ -27,7 +27,12 @@ pub(super) fn dodge(threat: Threat, enemy: &mut EnemyBody, mind: &mut EnemyMind,
         player_x,
         blow_started,
     } = threat;
-    let Some(dodge) = data.enemies.types[&enemy.type_id].dodge else {
+    let Some(dodge) = data
+        .enemies
+        .types
+        .get(&enemy.type_id)
+        .and_then(|profile| profile.dodge)
+    else {
         return false;
     };
     let away = (x - player_x).signum();
@@ -51,7 +56,8 @@ pub(super) fn dodge(threat: Threat, enemy: &mut EnemyBody, mind: &mut EnemyMind,
     }
     let feet_y = enemy.home_y - enemy.feet_offset;
     let landing_x = x + away * dodge.distance_h * H_WORLD_UNITS;
-    let clear = surfaces.blocked_x(x, landing_x, feet_y + H_WORLD_UNITS) == landing_x;
+    let clear =
+        (surfaces.blocked_x(x, landing_x, feet_y + H_WORLD_UNITS) - landing_x).abs() < f32::EPSILON;
     if !clear
         || surfaces
             .standing_on(landing_x, feet_y, HALF_BODY_WIDTH)
@@ -82,7 +88,12 @@ pub(super) fn turn_berserk(
     mind: &mut EnemyMind,
     middle: Vec2,
 ) {
-    let Some(berserk) = &data.enemies.types[&enemy.type_id].berserk else {
+    let Some(berserk) = data
+        .enemies
+        .types
+        .get(&enemy.type_id)
+        .and_then(|profile| profile.berserk.as_ref())
+    else {
         return;
     };
     if mind.berserk || enemy.health / enemy.max_health > berserk.health_fraction {
@@ -103,9 +114,10 @@ pub(super) fn turn_berserk(
 /// How much quicker its attacks come round: berserk, they cool down in its
 /// type's `berserk.cooldown_multiplier` of the time.
 pub(super) fn cooldown_multiplier(data: &GameData, enemy: &EnemyBody, mind: &EnemyMind) -> f32 {
-    data.enemies.types[&enemy.type_id]
-        .berserk
-        .as_ref()
+    data.enemies
+        .types
+        .get(&enemy.type_id)
+        .and_then(|profile| profile.berserk.as_ref())
         .filter(|_| mind.berserk)
         .map_or(1.0, |berserk| berserk.cooldown_multiplier)
 }

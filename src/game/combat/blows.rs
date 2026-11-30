@@ -179,7 +179,11 @@ pub(crate) fn land_the_blow(
         }
         // Nothing reaches a body through the middle of its roll.
         if let Some((Stance::Roll { .. }, left_s)) = enemy.stance
-            && let Some(roll) = &data.enemies.types[&enemy.type_id].roll
+            && let Some(roll) = data
+                .enemies
+                .types
+                .get(&enemy.type_id)
+                .and_then(|profile| profile.roll.as_ref())
             && (roll.invulnerable_from_s..=roll.invulnerable_to_s)
                 .contains(&(roll.duration_s - left_s))
         {
@@ -344,10 +348,11 @@ pub(crate) fn land_the_blow(
             if blow.source.felt() {
                 // Shoved away from the player, whichever side of them it
                 // stood.
-                let away = if enemy_transform.translation.x == blow.from_x {
+                let from_the_blow = enemy_transform.translation.x - blow.from_x;
+                let away = if from_the_blow.abs() < f32::EPSILON {
                     player.facing
                 } else {
-                    (enemy_transform.translation.x - blow.from_x).signum()
+                    from_the_blow.signum()
                 };
                 enemy.knockback_velocity = away * melee.knockback_h_s;
             }
@@ -386,9 +391,9 @@ pub(crate) fn land_the_blow(
             });
             // A type that goes off as it dies warns where it fell, then
             // burns everything near it.
-            let profile = &data.enemies.types[&enemy.type_id];
+            let profile = data.enemies.types.get(&enemy.type_id);
             let middle = enemy.hurtbox(&enemy_transform).center();
-            if let Some(blast) = &profile.death_blast {
+            if let Some(blast) = profile.and_then(|profile| profile.death_blast.as_ref()) {
                 Hazard::death_blast(blast, middle, Cause::enemy(&enemy.type_id)).lay_as(
                     commands,
                     sheets,
@@ -398,7 +403,7 @@ pub(crate) fn land_the_blow(
             // A type that comes apart stands its pieces up where it fell,
             // to either side of it, rising as a wave does.
             if enemy.splits
-                && let Some(split) = &profile.split
+                && let Some(split) = profile.and_then(|profile| profile.split.as_ref())
             {
                 let feet_h = (enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS;
                 let x_h = enemy_transform.translation.x / H_WORLD_UNITS;
@@ -427,17 +432,17 @@ pub(crate) fn land_the_blow(
                         entrances::Arrival {
                             arriving: true,
                             delay_s: 0.0,
-                            style: data
-                                .gameplay
-                                .moments
-                                .enemy_entrance
-                                .style_of(data.rooms[&session.room_id].chapter_id),
+                            style: data.gameplay.moments.enemy_entrance.style_of(
+                                data.rooms
+                                    .get(&session.room_id)
+                                    .map_or(0, |room| room.chapter_id),
+                            ),
                         },
                         Some(split),
                     );
                 }
             }
-            if let Some(effect) = &profile.death_effect {
+            if let Some(effect) = profile.and_then(|profile| profile.death_effect.as_ref()) {
                 play_effect(
                     commands,
                     sheets,
@@ -669,7 +674,7 @@ fn release_the_dying(
             radius_h: effect("shatter", "blast_radius_h"),
             damage: effect("shatter", "blast_damage"),
             inflicts: Infliction {
-                chill: effect("shatter", "chill") as u8,
+                chill: u8::try_from(effect("shatter", "chill") as i64).unwrap_or(0),
                 ..default()
             },
             kind: PowerKind::Frost,
@@ -680,7 +685,7 @@ fn release_the_dying(
         commands.write_message(Power::Arc {
             from: middle,
             damage: effect("static_release", "arc_damage"),
-            jumps: effect("static_release", "arc_jumps") as u8,
+            jumps: u8::try_from(effect("static_release", "arc_jumps") as i64).unwrap_or(0),
             hit: vec![entity],
         });
     }

@@ -28,7 +28,12 @@ impl Hurts {
             area.max,
             Vec2::new(area.min.x, area.max.y),
         ];
-        let sides = (0..2).map(|index| self.corners[index + 1] - self.corners[index]);
+        let sides = self
+            .corners
+            .iter()
+            .zip(self.corners.iter().skip(1))
+            .take(2)
+            .map(|(from, to)| *to - *from);
         let axes = [Vec2::X, Vec2::Y]
             .into_iter()
             .chain(sides.map(|side| side.perp()));

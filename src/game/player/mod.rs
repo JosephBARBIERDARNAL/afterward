@@ -315,7 +315,10 @@ pub(super) fn update_player(
     {
         // A blow on its way in carries the player with it: the lunge
         // `combat/player_melee.rs` gave them holds until it connects.
-    } else if player.wall_cling.is_some_and(|wall| direction != wall) {
+    } else if player
+        .wall_cling
+        .is_some_and(|wall| (direction - wall).abs() > f32::EPSILON)
+    {
         // A clung wall holds the player: steering away from it does not pull
         // them off, Jump does, throwing them the other way.
         player.velocity.x = 0.0;
@@ -368,7 +371,10 @@ pub(super) fn update_player(
             sounds.push(SoundCue::Jump);
         } else {
             let extra_jump = if session.has_bonus("double_jump") {
-                session.bonus_effect(&data, "double_jump", "extra_midair_jumps") as u8
+                u8::try_from(
+                    session.bonus_effect(&data, "double_jump", "extra_midair_jumps") as i64,
+                )
+                .unwrap_or(0)
             } else {
                 0
             };
@@ -431,7 +437,9 @@ pub(super) fn update_player(
         }
     }
     let dx = player.velocity.x * dt;
-    let room = &data.rooms[&session.room_id];
+    let Some(room) = data.rooms.get(&session.room_id) else {
+        return;
+    };
     let room_width_world = room.size.width_h * H_WORLD_UNITS;
     let wanted_x = (previous_x + dx).clamp(HALF_BODY_WIDTH, room_width_world - HALF_BODY_WIDTH);
     // Platform sides are solid: the player stops against them. The test takes
@@ -439,13 +447,13 @@ pub(super) fn update_player(
     // is never pushed sideways and a rise over a ledge is never cut short.
     let reach_feet = previous_feet.max(previous_feet + player.velocity.y * dt);
     let x = platforms.blocked_x(previous_x, wanted_x, reach_feet);
-    if x != wanted_x {
+    if (x - wanted_x).abs() > f32::EPSILON {
         player.velocity.x = 0.0;
     }
     // A dash run into a wall (or the room's edge) ends there and hands the
     // player back at once, rather than holding them against it until its
     // clip has played out.
-    if player.dash_s.is_some() && x != previous_x + dx {
+    if player.dash_s.is_some() && (x - (previous_x + dx)).abs() > f32::EPSILON {
         player.dash_s = None;
         player.dash_ended = true;
         player.dash_cooldown_s = dash_cooldown_s;

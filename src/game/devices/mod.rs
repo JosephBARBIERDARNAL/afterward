@@ -109,7 +109,10 @@ fn laser_state(laser: &LaserConfig, elapsed_s: f32, fps: f32) -> (usize, bool) {
         (0, _) => (0, false),
         (1, _) => (1, false),
         // On, flickering between its two bright frames.
-        (_, into) => (2 + (into * fps) as usize % 2, true),
+        (_, into) => (
+            2 + usize::try_from((into * fps) as i64).unwrap_or(0) % 2,
+            true,
+        ),
     }
 }
 
@@ -119,12 +122,15 @@ fn laser_state(laser: &LaserConfig, elapsed_s: f32, fps: f32) -> (usize, bool) {
 fn fire_state(fire: &FireTrapConfig, elapsed_s: f32, fps: f32) -> (usize, bool) {
     match cycle(elapsed_s, &[fire.arm_s, fire.burn_s, fire.rest_s]) {
         (0, into) => (
-            (into / fire.arm_s.max(f32::EPSILON) * 3.0) as usize % 3,
+            usize::try_from((into / fire.arm_s.max(f32::EPSILON) * 3.0) as i64).unwrap_or(0) % 3,
             false,
         ),
-        (1, into) => (3 + (into * fps) as usize % 5, true),
+        (1, into) => (
+            3 + usize::try_from((into * fps) as i64).unwrap_or(0) % 5,
+            true,
+        ),
         (_, into) => {
-            let out = (into * fps) as usize;
+            let out = usize::try_from((into * fps) as i64).unwrap_or(0);
             (if out < 4 { 8 + out } else { 0 }, false)
         }
     }
@@ -137,12 +143,19 @@ fn press_state(press: &PressConfig, elapsed_s: f32, fps: f32) -> (usize, bool) {
     let rise_s = 6.0 / fps;
     match cycle(elapsed_s, &[press.rest_s, slam_s, press.hold_s, rise_s]) {
         (0, _) => (0, false),
-        (1, into) => (1 + (into * fps) as usize % 3, into * fps >= 2.0),
+        (1, into) => (
+            1 + usize::try_from((into * fps) as i64).unwrap_or(0) % 3,
+            into * fps >= 2.0,
+        ),
         (2, into) => (
-            4 + (into / press.hold_s.max(f32::EPSILON) * 5.0) as usize % 5,
+            4 + usize::try_from((into / press.hold_s.max(f32::EPSILON) * 5.0) as i64).unwrap_or(0)
+                % 5,
             true,
         ),
-        (_, into) => (9 + (into * fps) as usize % 6, false),
+        (_, into) => (
+            9 + usize::try_from((into * fps) as i64).unwrap_or(0) % 6,
+            false,
+        ),
     }
 }
 
@@ -522,7 +535,9 @@ fn pieces(
         }
         DeviceKind::Ladder(ladder) => {
             // Its top, then a rung for every cell down to its foot.
-            let cells = (ladder.height_h * px / height).ceil().max(1.0) as u32;
+            let cells = u32::try_from((ladder.height_h * px / height).ceil() as i64)
+                .unwrap_or(0)
+                .max(1);
             (0..cells)
                 .map(|index| {
                     let y = ladder.height_h / 2.0 - (index as f32 + 0.5) * frame_h.y;

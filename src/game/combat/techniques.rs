@@ -329,7 +329,9 @@ pub(in crate::game) fn use_the_techniques(
         sounds.push(SoundCue::MeleeSwing);
     }
     if pressed(GameAction::Grab) && session.has_bonus("grab") && player.grab_cooldown_s == 0.0 {
-        let count = (session.bonus_effect(&data, "double_grab", "grabbed") as usize).max(1);
+        let count = usize::try_from(session.bonus_effect(&data, "double_grab", "grabbed") as i64)
+            .unwrap_or(0)
+            .max(1);
         // Only the way the player faces: the hook is never thrown backwards.
         let facing = player.facing;
         let grabbed = in_sight(
@@ -452,7 +454,8 @@ pub(in crate::game) fn use_the_techniques(
         .into_iter()
         .next();
         if let Some((entity, body)) = target {
-            let bounces = session.bonus_effect(&data, "ricochet", "bounces") as u8;
+            let bounces = u8::try_from(session.bonus_effect(&data, "ricochet", "bounces") as i64)
+                .unwrap_or(0);
             leap_at(
                 &mut player,
                 (feet, Some(entity), beside(body, feet)),
@@ -463,7 +466,10 @@ pub(in crate::game) fn use_the_techniques(
         } else {
             // No one in sight: the leap is made all the same, ahead, and
             // stops short of a wall.
-            let room_width = data.rooms[&session.room_id].size.width_h * H_WORLD_UNITS;
+            let room_width = data
+                .rooms
+                .get(&session.room_id)
+                .map_or(f32::MAX, |room| room.size.width_h * H_WORLD_UNITS);
             let wanted = (feet.x + player.facing * techniques.pounce.whiff_h * H_WORLD_UNITS)
                 .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
             let to = Vec2::new(platforms.blocked_x(feet.x, wanted, feet.y), feet.y);
@@ -563,7 +569,7 @@ pub(in crate::game) fn power_the_dash(
         }
         // Every enemy the dash passes through, once a dash.
         let striking = session.has_bonus("dash_strike");
-        let chill = effect(&session, "frost_dash", "chill") as u8;
+        let chill = u8::try_from(effect(&session, "frost_dash", "chill") as i64).unwrap_or(0);
         let strike_damage = data.gameplay.player.techniques.dash_strike.damage
             * session.bonus_multiplier(&data, "relentless", "dash_strike_damage_multiplier");
         let body = player_hurtbox(transform.translation, &data);
@@ -618,7 +624,7 @@ pub(in crate::game) fn power_the_dash(
         commands.write_message(Power::Arc {
             from: feet + Vec2::new(0.0, 0.5 * H_WORLD_UNITS),
             damage: effect(&session, "spark_dash", "arc_damage"),
-            jumps: effect(&session, "spark_dash", "arc_jumps") as u8,
+            jumps: u8::try_from(effect(&session, "spark_dash", "arc_jumps") as i64).unwrap_or(0),
             hit: Vec::new(),
         });
         play_effect(

@@ -117,10 +117,10 @@ pub(in crate::game) fn deal_the_turns(
     // Those striking stand on their own side; the ones waiting fill in
     // whichever side has fewer, keeping their own unless it is the heavier
     // by more than one.
-    let on_side = |side: f32, counts: &mut [u8; 2]| -> u8 {
-        let index = usize::from(side > 0.0);
-        counts[index] += 1;
-        counts[index] - 1
+    let on_side = |side: f32, [left, right]: &mut [u8; 2]| -> u8 {
+        let count = if side > 0.0 { right } else { left };
+        *count += 1;
+        *count - 1
     };
     let mut counts = [0u8; 2];
     for &(entity, _, natural_side, _) in striking {
@@ -133,12 +133,13 @@ pub(in crate::game) fn deal_the_turns(
     }
     let mut waiting_counts = [0u8; 2];
     for &(entity, _, _, side) in waiting {
-        let index = usize::from(side > 0.0);
-        let side = if counts[index] > counts[1 - index] + 1 {
-            -side
+        let [left, right] = counts;
+        let (own, other) = if side > 0.0 {
+            (right, left)
         } else {
-            side
+            (left, right)
         };
+        let side = if own > other + 1 { -side } else { side };
         on_side(side, &mut counts);
         let rank = on_side(side, &mut waiting_counts);
         if let Ok((_, _, _, mut mind)) = enemies.get_mut(entity) {

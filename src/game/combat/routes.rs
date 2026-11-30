@@ -173,8 +173,8 @@ impl<'a> Routes<'a> {
             .iter()
             .map(|floor| {
                 let mut ways = Vec::new();
-                for (side, direction) in [(0, -1.0), (1, 1.0)] {
-                    if floor.open[side] {
+                for (open, direction) in floor.open.into_iter().zip([-1.0, 1.0]) {
+                    if open {
                         ways.extend(step_off(floor, direction, &floors, platforms, reach));
                     }
                 }
@@ -236,25 +236,28 @@ impl<'a> Routes<'a> {
         let count = self.floors.len();
         let mut best: Vec<Option<Reached>> = vec![None; count];
         let mut settled = vec![false; count];
-        best[start] = Some(Reached {
-            cost: 0.0,
-            x: feet.x,
-            first: (start, usize::MAX),
-        });
+        if let Some(reached) = best.get_mut(start) {
+            *reached = Some(Reached {
+                cost: 0.0,
+                x: feet.x,
+                first: (start, usize::MAX),
+            });
+        }
         let mut arrival: Option<(f32, (usize, usize))> = None;
-        while let Some(at) = (0..count)
-            .filter(|index| !settled[*index])
-            .filter_map(|index| best[index].map(|reached| (index, reached.cost)))
-            .min_by(|first, second| first.1.total_cmp(&second.1))
-            .map(|(index, _)| index)
+        while let Some((at, Reached { cost, x, first })) = best
+            .iter()
+            .zip(&settled)
+            .enumerate()
+            .filter(|(_, (_, settled))| !**settled)
+            .filter_map(|(index, (reached, _))| reached.map(|reached| (index, reached)))
+            .min_by(|first, second| first.1.cost.total_cmp(&second.1.cost))
         {
-            let Some(Reached { cost, x, first }) = best[at] else {
-                break;
-            };
             if arrival.is_some_and(|(total, _)| cost >= total) {
                 break;
             }
-            settled[at] = true;
+            if let Some(done) = settled.get_mut(at) {
+                *done = true;
+            }
             if at == goal {
                 let total = cost + (x - target.x).abs() / speed;
                 if arrival.is_none_or(|(best_total, _)| total < best_total) {
@@ -262,8 +265,8 @@ impl<'a> Routes<'a> {
                 }
                 continue;
             }
-            for (index, edge) in self.edges[at].iter().enumerate() {
-                if settled[edge.to] {
+            for (index, edge) in self.edges.get(at).into_iter().flatten().enumerate() {
+                if settled.get(edge.to).is_none_or(|done| *done) {
                     continue;
                 }
                 let mut next = cost + (x - edge.takeoff).abs() / speed + edge.air_s;
@@ -277,8 +280,10 @@ impl<'a> Routes<'a> {
                 {
                     next = (next - commitment_s).max(cost);
                 }
-                if best[edge.to].is_none_or(|known| next < known.cost) {
-                    best[edge.to] = Some(Reached {
+                if let Some(known) = best.get_mut(edge.to)
+                    && known.is_none_or(|known| next < known.cost)
+                {
+                    *known = Some(Reached {
                         cost: next,
                         x: edge.landing.x,
                         first,
@@ -293,30 +298,35 @@ impl<'a> Routes<'a> {
         let (from, index) = match arrival {
             Some((_, first)) => first,
             None => {
-                let nearest = (0..count)
-                    .filter(|index| settled[*index])
-                    .filter_map(|index| {
-                        best[index].map(|reached| (index, reached.cost, reached.first))
+                let nearest = self
+                    .floors
+                    .iter()
+                    .zip(best.iter().zip(&settled))
+                    .enumerate()
+                    .filter(|(_, (_, (_, settled)))| **settled)
+                    .filter_map(|(index, (floor, (reached, _)))| {
+                        reached.map(|reached| (index, floor, reached.cost, reached.first))
                     })
                     .min_by(|first, second| {
-                        let nearness = |index: usize| {
-                            let floor = &self.floors[index];
+                        let nearness = |floor: &Floor| {
                             let (left, right) = floor.stands();
                             let x = target.x.clamp(left, right);
                             (x - target.x).abs()
                                 + HEIGHT_WEIGHT * (floor.height(x) - target.y).abs()
                         };
-                        nearness(first.0)
-                            .total_cmp(&nearness(second.0))
-                            .then(first.1.total_cmp(&second.1))
+                        nearness(first.1)
+                            .total_cmp(&nearness(second.1))
+                            .then(first.2.total_cmp(&second.2))
                     });
                 match nearest {
-                    Some((index, _, first)) if index != start => first,
+                    Some((index, _, _, first)) if index != start => first,
                     _ => return (Step::Arrived, None),
                 }
             }
         };
-        let edge = &self.edges[from][index];
+        let Some(edge) = self.edges.get(from).and_then(|edges| edges.get(index)) else {
+            return (Step::Arrived, None);
+        };
         let step = match edge.crossing {
             Crossing::Off(direction) => Step::WalkOff(direction),
             Crossing::Leap { .. } if (edge.takeoff - feet.x).abs() > TAKEOFF_TOLERANCE => {
@@ -470,8 +480,8 @@ fn leaps(
         let over_the_top = (2.0 * (apex - rise) / reach.gravity).sqrt();
         let run_up = (HALF_BODY_WIDTH + INSET) * (rise_time - over_the_top)
             / (2.0 * over_the_top).max(f32::EPSILON);
-        for (side, direction) in [(0, -1.0), (1, 1.0)] {
-            if !other.open[side] {
+        for (open, direction) in other.open.into_iter().zip([-1.0, 1.0]) {
+            if !open {
                 continue;
             }
             let (end, landing_x) = if direction < 0.0 {
@@ -487,8 +497,8 @@ fn leaps(
             }
         }
     } else if rise >= -reach.jump_height {
-        for (side, direction) in [(0, -1.0), (1, 1.0)] {
-            if !floor.open[side] {
+        for (open, direction) in floor.open.into_iter().zip([-1.0, 1.0]) {
+            if !open {
                 continue;
             }
             let (gap, takeoff, landing_x) = if direction < 0.0 {
@@ -584,9 +594,11 @@ mod tests {
                 (taken, 0.3, 0.15),
             );
             taken = now;
-            let Step::WalkOff(direction) = step else {
-                panic!("the way down is off an end of the ledge");
-            };
+            let direction = match step {
+                Step::WalkOff(direction) => Some(direction),
+                _ => None,
+            }
+            .expect("the way down is off an end of the ledge");
             assert!(direction < 0.0, "the left end is the nearer way down");
             feet_x += direction * 0.05 * 3.0 * H;
             if feet_x < 10.0 * H {
