@@ -7,8 +7,8 @@ size:
   width_h: 38
   height_h: 13.5
 background_profiles: [sci_fi_industrial, "#1A2038"]
-hidden_background_layers: [sci_fi_industrial/sky]
-layer_drift: { sci_fi_industrial/1: -0.02, sci_fi_industrial/2: -0.04, sci_fi_industrial/3: -0.06, sci_fi_industrial/4: -0.08, sci_fi_industrial/5: -0.1 }
+hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
+layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
   x_h: 4.75
   y_h: 1
