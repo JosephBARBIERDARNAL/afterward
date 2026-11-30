@@ -41,37 +41,139 @@ synergy: { color: "#F2C14E", weight_multiplier: 3 }
 # under the focus. `words` are what is looked for in a description: whole
 # words, in lower case, any of them (list the plural too). Another bonus named
 # in a description gets a box of its own, with its own description.
+#
+# `demo` is the little scene looping above a term's words
+# (`src/game/glossary_demo.rs`), made of sprite sheets the game already plays:
+# `loop_s` long, every layer drawn at `scale` panel pixels to a sheet pixel
+# unless it gives its own. A layer names a `sheet` (a key of the game's sprite
+# sheets: `player_kick`, `enemy_swordsman_hurt`, `vfx_fire_tornado`...), stands
+# the middle of its frame's bottom edge `at_px` from the middle of the floor
+# (the panel is 270 by 96, its floor 14 above its bottom; up is positive), and
+# is on from `from_s` for `for_s` (to the loop's end when left out), moving
+# `move_px` meanwhile. Its clip loops over that stretch, or plays once and
+# holds its last frame (`once`), or holds one `frame`; `mirrored` turns it to
+# face left (every sheet faces right), `tint` colours it.
 glossary:
   - term: Attack
     words: [attack, attacks]
     definition: Your combo of three hits, one per press. The 3rd hit is the strongest.
+    demo:
+      loop_s: 2.2
+      scale: 1
+      layers:
+        - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
+        - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.35, once: true }
+        - { sheet: player_strike_2, at_px: [-40, 0], from_s: 0.65, for_s: 0.4, once: true }
+        - { sheet: player_kick, at_px: [-40, 0], from_s: 1.05, for_s: 0.45, once: true }
+        - { sheet: player_idle, at_px: [-40, 0], from_s: 1.5 }
+        - { sheet: enemy_swordsman_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
+        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.35, once: true, mirrored: true }
+        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.85, for_s: 0.35, once: true, mirrored: true }
+        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 1.2, for_s: 0.4, once: true, mirrored: true }
+        - { sheet: enemy_swordsman_idle, at_px: [14, 0], from_s: 1.6, mirrored: true }
+        - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.5, for_s: 0.2, once: true }
+        - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.85, for_s: 0.2, once: true }
+        - { sheet: effect_hit_spark, at_px: [0, 18], scale: 1.5, from_s: 1.2, for_s: 0.2, once: true }
   - term: 3rd hit
     words: [3rd hit]
     definition: The last hit of the Attack combo, the kick.
+    demo:
+      loop_s: 1.5
+      scale: 1
+      layers:
+        - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
+        - { sheet: player_kick, at_px: [-40, 0], from_s: 0.3, for_s: 0.5, once: true }
+        - { sheet: player_idle, at_px: [-40, 0], from_s: 0.8 }
+        - { sheet: enemy_swordsman_idle, at_px: [14, 0], for_s: 0.45, mirrored: true }
+        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.45, for_s: 0.45, once: true, mirrored: true }
+        - { sheet: enemy_swordsman_idle, at_px: [14, 0], from_s: 0.9, mirrored: true }
+        - { sheet: effect_hit_spark, at_px: [0, 18], scale: 1.5, from_s: 0.45, for_s: 0.2, once: true }
   - term: Dash
     words: [dash, dashes, dashing]
     definition: A short burst on the ground or in mid-air. Nothing can touch you through most of it.
+    demo:
+      loop_s: 1.6
+      scale: 1
+      layers:
+        - { sheet: player_idle, at_px: [-90, 0], for_s: 0.4 }
+        - { sheet: vfx_dust_dash, at_px: [-90, 0], from_s: 0.4, for_s: 0.6, once: true }
+        - { sheet: player_dash, at_px: [-90, 0], move_px: [150, 0], from_s: 0.4, for_s: 0.5, once: true }
+        - { sheet: player_idle, at_px: [60, 0], from_s: 0.9 }
   - term: Technique
     words: [technique, techniques]
     definition: A move earned from a chapter's boss - Slam, Grab, Pounce, Parry or Dash Strike.
+    demo:
+      loop_s: 1.8
+      scale: 1
+      layers:
+        - { sheet: player_idle, at_px: [-95, 0], for_s: 0.4 }
+        - { sheet: player_pounce, at_px: [-95, 0], move_px: [95, 0], from_s: 0.4, for_s: 0.4, once: true }
+        - { sheet: player_idle, at_px: [0, 0], from_s: 0.8 }
+        - { sheet: enemy_swordsman_idle, at_px: [45, 0], for_s: 0.7, mirrored: true }
+        - { sheet: enemy_swordsman_hurt, at_px: [45, 0], from_s: 0.7, for_s: 0.45, once: true, mirrored: true }
+        - { sheet: enemy_swordsman_idle, at_px: [45, 0], from_s: 1.15, mirrored: true }
+        - { sheet: effect_hit_spark, at_px: [32, 18], scale: 1.5, from_s: 0.7, for_s: 0.2, once: true }
   - term: Burn
     words: [burn, burns, burning, fire, ablaze]
     definition: Damage every second for a few seconds. A fresh burn replaces a weaker one.
+    demo:
+      loop_s: 1.2
+      scale: 1
+      layers:
+        - { sheet: enemy_swordsman_idle, mirrored: true, tint: "#FFB080" }
+        - { sheet: vfx_fire_tornado, at_px: [-4, 0], scale: 0.9 }
   - term: Shock
     words: [shock, arc, arcs, lightning, shocked]
     definition: Instant damage that jumps from one enemy to the next nearest ones.
+    demo:
+      loop_s: 1.4
+      scale: 0.8
+      layers:
+        - { sheet: enemy_swordsman_idle, at_px: [-85, 0], mirrored: true }
+        - { sheet: enemy_swordsman_idle, at_px: [0, 0], mirrored: true }
+        - { sheet: enemy_swordsman_idle, at_px: [85, 0], mirrored: true }
+        - { sheet: vfx_lightning_arc, at_px: [-45, 12], from_s: 0.1, for_s: 0.45, once: true }
+        - { sheet: vfx_lightning_arc, at_px: [40, 12], from_s: 0.4, for_s: 0.45, once: true }
   - term: Armor
     words: [armor]
     definition: Each layer soaks one hit whole. Burn waits until it is gone.
+    demo:
+      loop_s: 1.8
+      scale: 1
+      layers:
+        - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
+        - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.4, once: true }
+        - { sheet: player_idle, at_px: [-40, 0], from_s: 0.7 }
+        - { sheet: enemy_swordsman_idle, at_px: [14, 0], mirrored: true }
+        - { sheet: enemy_shield, at_px: [20, 66], scale: 2, for_s: 0.5, frame: 0 }
+        - { sheet: enemy_shield, at_px: [20, 66], scale: 2, from_s: 0.5, for_s: 0.4, once: true }
+        - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.5, for_s: 0.2, once: true }
   - term: Duo
     words: [duo]
     definition: What two powers do together, offered once you hold a bonus of each.
   - term: Critical
     words: [critical, crit, crits]
     definition: A hit that deals twice its damage. Any of your hits has a small chance of being one.
+    demo:
+      loop_s: 1.6
+      scale: 1
+      layers:
+        - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
+        - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.4, once: true }
+        - { sheet: player_idle, at_px: [-40, 0], from_s: 0.7 }
+        - { sheet: enemy_swordsman_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
+        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.5, once: true, mirrored: true }
+        - { sheet: enemy_swordsman_idle, at_px: [14, 0], from_s: 1.0, mirrored: true }
+        - { sheet: effect_hit_spark, at_px: [4, 10], scale: 2, from_s: 0.5, for_s: 0.2, once: true, tint: "#FF4040" }
   - term: Slow time
     words: [slows time, time slows]
     definition: Everything slows to a crawl for a moment, you included, and the world goes quiet.
+    demo:
+      loop_s: 1.75
+      scale: 1
+      layers:
+        - { sheet: player_idle, tint: "#B8C8FF" }
+        - { sheet: vfx_time_stop, at_px: [-6, -12], scale: 0.6 }
 
 # The moves a text names, each followed on screen by the keys (or the pad's
 # buttons, while the pad is in use) that do it, where it is first named:

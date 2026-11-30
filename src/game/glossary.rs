@@ -2,7 +2,7 @@
 //! the focus, on the bonus screen and in the build window: one box for each
 //! word of `glossary:` (`config/bonuses.yaml`) its description leans on, and
 //! one for each other bonus it names. `BonusesConfig::explain` decides what
-//! they say.
+//! they say, and a term's `demo` plays above its words (`glossary_demo.rs`).
 
 use super::*;
 use crate::{data::Explanation, game::bonus_text::Description};
@@ -44,7 +44,7 @@ pub(super) fn update_glossary(
     screen: Res<State<GameScreen>>,
     session: Res<RunSession>,
     build: Res<build_window::BuildFocus>,
-    data: Res<GameData>,
+    (data, sheets, time): (Res<GameData>, Res<SpriteSheets>, Res<Time<Real>>),
     mut shown: Local<Option<BonusPick>>,
     columns: Query<Entity, With<Glossary>>,
 ) {
@@ -84,10 +84,14 @@ pub(super) fn update_glossary(
         {
             // A word in white, a bonus in the colour of its version told of:
             // the one the run owns, else the most common one it comes at.
-            let (name, definition, except, color) = match explanation {
-                Explanation::Term(term) => {
-                    (&term.term, term.definition.clone(), None, Color::WHITE)
-                }
+            let (name, definition, except, color, demo) = match explanation {
+                Explanation::Term(term) => (
+                    &term.term,
+                    term.definition.clone(),
+                    None,
+                    Color::WHITE,
+                    term.demo.as_ref(),
+                ),
                 Explanation::Bonus(named) => {
                     let rarity = session
                         .owned(&data)
@@ -100,6 +104,7 @@ pub(super) fn update_glossary(
                         named.describe(rarity),
                         Some(named.id.clone()),
                         Color::from(data.bonuses.rarities[rarity].color),
+                        None,
                     )
                 }
             };
@@ -117,6 +122,9 @@ pub(super) fn update_glossary(
                     Pickable::IGNORE,
                 ))
                 .with_children(|card| {
+                    if let Some(demo) = demo {
+                        glossary_demo::spawn_demo(card, demo, &sheets, time.elapsed_secs());
+                    }
                     card.spawn((
                         Text::new(name.clone()),
                         TextFont {

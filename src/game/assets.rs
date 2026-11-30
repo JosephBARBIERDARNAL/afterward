@@ -209,6 +209,28 @@ mod tests {
     }
 
     #[test]
+    fn every_sheet_a_glossary_demo_plays_is_loaded_with_the_frame_it_holds() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("game data should load");
+        let frames = sheet_specs(&data)
+            .into_iter()
+            .map(|sheet| (sheet.key, sheet.frames))
+            .collect::<BTreeMap<_, _>>();
+        for term in &data.bonuses.glossary {
+            for layer in term.demo.iter().flat_map(|demo| &demo.layers) {
+                let length = frames.get(&layer.sheet).copied();
+                assert!(
+                    length.is_some_and(|length| layer.frame.unwrap_or(0) < length),
+                    "the demo of {} plays `{}`, which is not a sheet with a frame {:?}",
+                    term.term,
+                    layer.sheet,
+                    layer.frame
+                );
+            }
+        }
+    }
+
+    #[test]
     fn every_effect_sheet_an_enemy_names_is_loaded() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("game data should load");

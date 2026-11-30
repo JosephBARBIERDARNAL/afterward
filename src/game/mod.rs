@@ -33,6 +33,7 @@ mod entrances;
 mod flow;
 mod fonts;
 mod glossary;
+mod glossary_demo;
 #[cfg(debug_assertions)]
 mod hitbox_overlay;
 mod impact;
@@ -327,6 +328,7 @@ impl Plugin for GamePlugin {
                     .run_if(in_state(GameScreen::Build)),
                 build_window::update_build_window,
                 glossary::update_glossary,
+                glossary_demo::play_demos,
                 bonus_text::write_descriptions.after(bonus_screen::update_bonus_screen),
             )
                 .chain(),

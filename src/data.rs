@@ -575,6 +575,24 @@ impl GameData {
                 "every glossary term needs words to be found by, written in lower case",
             ));
         }
+        let positive = |value: f32| value.is_finite() && value > 0.0;
+        if let Some(term) = self.bonuses.glossary.iter().find(|term| {
+            term.demo.as_ref().is_some_and(|demo| {
+                !positive(demo.loop_s)
+                    || !positive(demo.scale)
+                    || demo.layers.iter().any(|layer| {
+                        !(layer.from_s >= 0.0 && layer.from_s < demo.loop_s)
+                            || !layer.scale.is_none_or(positive)
+                            || !layer.for_s.is_none_or(positive)
+                    })
+            })
+        }) {
+            return Err(InvalidGameData::from(format!(
+                "the demo of the glossary term {} needs a positive loop and scales, \
+                 and every layer coming on within the loop for a positive time",
+                term.term
+            )));
+        }
         if self.bonuses.synergy.weight_multiplier == 0 {
             return Err(InvalidGameData::from(
                 "the synergy weight multiplier must be above zero",

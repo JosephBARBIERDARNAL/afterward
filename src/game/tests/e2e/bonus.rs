@@ -120,7 +120,7 @@ fn the_focused_offer_is_explained_at_the_bottom_right() {
     game.defeat_enemies();
     game.take_bonus();
     // The title of each box, in the order the column stands them: a box
-    // opens on a text naming what it explains.
+    // is titled with what it explains, under the demo of a term that has one.
     let glossed = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         let column = world
@@ -136,9 +136,11 @@ fn the_focused_offer_is_explained_at_the_bottom_right() {
         children(column)
             .into_iter()
             .map(|card| {
-                world
-                    .get::<Text>(*children(card).first().expect("a box has children"))
-                    .expect("a box opens on its title")
+                // Under the demo a term may play above it.
+                children(card)
+                    .into_iter()
+                    .find_map(|child| world.get::<Text>(child))
+                    .expect("a box has a title")
                     .0
                     .trim()
                     .to_owned()

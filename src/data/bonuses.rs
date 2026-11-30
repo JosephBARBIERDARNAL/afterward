@@ -38,6 +38,52 @@ pub struct GlossaryTerm {
     /// What is looked for in a description: whole words, in lower case.
     pub words: Vec<String>,
     pub definition: String,
+    /// The little scene played above the definition, showing what it says.
+    pub demo: Option<GlossaryDemo>,
+}
+
+/// A short scene looping in a panel over a glossary term's box: sprite sheets
+/// the game already plays, each shown for a stretch of the loop.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GlossaryDemo {
+    /// How long the scene lasts before it starts over.
+    pub loop_s: f32,
+    /// The panel's pixels to a pixel of a sheet, for a layer giving none.
+    pub scale: f32,
+    /// Drawn in this order, the last on top.
+    pub layers: Vec<DemoLayer>,
+}
+
+/// One sheet of a glossary demo.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemoLayer {
+    /// A key of the game's sprite sheets: `player_kick`, `vfx_fire_tornado`.
+    pub sheet: String,
+    /// Where the middle of the frame's bottom edge stands, in the panel's
+    /// pixels from the middle of its floor, up being positive.
+    #[serde(default)]
+    pub at_px: [f32; 2],
+    /// How far it travels over its stretch, in the panel's pixels.
+    #[serde(default)]
+    pub move_px: [f32; 2],
+    /// The panel's pixels to a pixel of the sheet; the demo's `scale` when
+    /// left out.
+    pub scale: Option<f32>,
+    /// When in the loop it comes on.
+    #[serde(default)]
+    pub from_s: f32,
+    /// How long it stays on; to the end of the loop when left out. A clip
+    /// shorter than that loops, or holds its last frame when `once`.
+    pub for_s: Option<f32>,
+    #[serde(default)]
+    pub once: bool,
+    /// The one frame it shows the whole stretch, instead of playing.
+    pub frame: Option<usize>,
+    #[serde(default)]
+    pub mirrored: bool,
+    pub tint: Option<HexColor>,
 }
 
 /// One box of explanation for a bonus: a glossary term its description
