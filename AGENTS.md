@@ -29,6 +29,8 @@ Rooms are part of that exploration: change them freely, breaking changes include
 
 ## Run and check
 
+Every command runs from the repository root, where the shell already stands: don't prefix them with `cd` into the project.
+
 Once you finish making a change (fixing a bug or adding a feature), make sure all code is well formatted, linted and tested. Everything should be green. This will run in CI too. Common commands:
 
 - `cargo run` — start the Bevy build.
