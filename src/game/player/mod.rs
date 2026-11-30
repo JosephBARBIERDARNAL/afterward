@@ -359,7 +359,9 @@ pub(super) fn update_player(
             player.wall_running = false;
             player.wall_cling = None;
             player.wall_control_lock_s = wall_tuning.control_lock_s;
-            player.jumps_used = 0;
+            // The push is the jump: the one a takeoff gives is spent on it,
+            // and only what Double Jump adds is left for the air.
+            player.jumps_used = tuning.jumps_per_takeoff;
             player.jump_held = true;
             player.grounded = false;
             player.start_action(PlayerAction::WallJump, clips.wall_jump.duration_s());
@@ -558,6 +560,11 @@ pub(super) fn update_player(
 
     if player.grounded || player.wall_cling.is_some() {
         player.air_dashes_used = 0;
+    }
+    if player.wall_cling.is_some() {
+        // A wall is left by pushing off it: one slid off or let go of leaves
+        // no takeoff jump behind, only what Double Jump adds.
+        player.jumps_used = tuning.jumps_per_takeoff;
     }
     if player.grounded {
         player.jumps_used = 0;
