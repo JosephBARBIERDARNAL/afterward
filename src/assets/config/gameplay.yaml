@@ -8,6 +8,16 @@ viewport:
 # moves vertically only once the player is this far above or below the
 # screen center, so ordinary jumps do not shake the view.
 camera:
+  # The player walks freely inside a band in the middle of the view, this
+  # share of its width (0.2: from 40% to 60% of the screen), and the camera
+  # stands still while they do. Once they step out of it, the camera chases a
+  # spot `look_ahead_h` ahead of where they face, so more of the room shows
+  # the way they go, until it is there; it closes this share of the way a
+  # second (an exponential ease), so it trails a little behind and is felt
+  # moving, and swings across smoothly when they turn and walk back.
+  dead_zone_width: 0.2
+  look_ahead_h: 2.4
+  follow_per_s: 3.5
   vertical_dead_zone_h: 1.5
   # How fast the camera lets go of what a moment closed it on (taking the
   # bonus item): its zoom and its pull ease back by this much a second.

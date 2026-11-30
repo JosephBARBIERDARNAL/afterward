@@ -643,6 +643,17 @@ impl GameData {
                 "the camera dead zone must fit inside half the viewport",
             ));
         }
+        let camera = &self.gameplay.camera;
+        if !((0.0..1.0).contains(&camera.dead_zone_width)
+            && camera.look_ahead_h >= 0.0
+            && camera.look_ahead_h < self.gameplay.viewport_width_h() / 2.0
+            && camera.follow_per_s > 0.0)
+        {
+            return Err(InvalidGameData::from(
+                "the camera needs a dead zone narrower than the view, a look-ahead within half \
+                 the view and a positive follow speed",
+            ));
+        }
         // Rooms are free-form: only what the game can't run or draw without is
         // checked (consistent IDs, known references, a room at least one
         // viewport in size, blocks with a positive size).

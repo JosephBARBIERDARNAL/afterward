@@ -200,9 +200,18 @@ pub struct ViewportConfig {
 }
 
 /// The camera follows the player on both axes, clamped to the room. It only
-/// moves vertically once the player leaves a band around the screen center.
+/// moves once the player leaves a band around the screen center: sideways it
+/// then eases toward a spot ahead of where they face, upward and downward it
+/// keeps them at the band's edge.
 #[derive(Debug, Deserialize)]
 pub struct CameraFollowConfig {
+    /// The share of the view's width the player moves in without the camera
+    /// following, centered.
+    pub dead_zone_width: f32,
+    /// How far ahead of the player, the way they face, the camera chases.
+    pub look_ahead_h: f32,
+    /// How much of the way to that spot the camera closes a second.
+    pub follow_per_s: f32,
     pub vertical_dead_zone_h: f32,
     /// How fast the camera lets go of what it closed on (`CameraFocus`): the
     /// zoom and the pull both ease back by this much a second.

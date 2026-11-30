@@ -47,6 +47,7 @@ use std::{
 
 mod bonus;
 mod boss_bar;
+mod camera_follow;
 mod death;
 mod devices;
 mod difficulty;

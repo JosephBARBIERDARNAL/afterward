@@ -18,6 +18,7 @@ pub(super) fn spawn_camera(mut commands: Commands, data: Res<GameData>) {
         lit,
         children![unlit],
         impact::Shake::default(),
+        CameraFollow::default(),
         RoomCamera {
             size_h: Vec2::new(first_room.size.width_h, first_room.size.height_h),
         },
@@ -69,49 +70,90 @@ impl CameraFocus {
     }
 }
 
-/// Tracks the player horizontally, and vertically once they leave the dead
-/// zone around the screen center; the view never leaves the room, but for the
-/// tremble a landed blow gives it (`impact::Shake`). A staged moment draws it
-/// nearer and onto what it is about (`CameraFocus`).
+/// Where the camera rests as it follows the player, before a moment's pull
+/// and a blow's tremble are laid over it, and whether it is chasing them.
+#[derive(Component, Default)]
+pub(crate) struct CameraFollow {
+    rest_h: Vec2,
+    chasing: bool,
+    /// Where `follow_camera` last stood the camera, in world units: anything
+    /// else having moved it since (a room opening, a door crossed, the
+    /// editor) makes the camera rest where it was put.
+    placed: Option<Vec2>,
+}
+
+/// The room camera as `follow_camera` moves it.
+type FollowingCamera = (
+    &'static mut Transform,
+    &'static mut Projection,
+    &'static RoomCamera,
+    &'static mut CameraFollow,
+    Option<&'static impact::Shake>,
+);
+
+/// How near its spot the chase must come to stop, in H.
+const CHASE_SETTLED_H: f32 = 0.05;
+
+/// Follows the player once they leave the dead zones around the screen
+/// center: sideways it eases toward a spot ahead of where they face, and
+/// stops once there; upward and downward it keeps them at the band's edge.
+/// The view never leaves the room, but for the tremble a landed blow gives it
+/// (`impact::Shake`). A staged moment draws it nearer and onto what it is
+/// about (`CameraFocus`).
 pub(super) fn follow_camera(
     time: Res<Time>,
-    player: Query<&Transform, (With<PlayerBody>, Without<RoomCamera>)>,
-    mut camera: Query<
-        (
-            &mut Transform,
-            &mut Projection,
-            &RoomCamera,
-            Option<&impact::Shake>,
-        ),
-        With<RoomCamera>,
-    >,
+    player: Query<(&Transform, &PlayerBody), Without<RoomCamera>>,
+    mut camera: Query<FollowingCamera>,
     mut focus: ResMut<CameraFocus>,
     data: Res<GameData>,
 ) {
-    let Ok(player) = player.single() else {
+    let Ok((player, body)) = player.single() else {
         return;
     };
-    let Ok((mut transform, mut projection, room_camera, shake)) = camera.single_mut() else {
+    let Ok((mut transform, mut projection, room_camera, mut follow, shake)) = camera.single_mut()
+    else {
         return;
     };
+    let config = &data.gameplay.camera;
     if !focus.held {
-        let step = data.gameplay.camera.focus_release_per_s * time.delta_secs();
+        let step = config.focus_release_per_s * time.delta_secs();
         focus.zoom = move_towards(focus.zoom, 1.0, step);
         focus.pull = move_towards(focus.pull, 0.0, step);
     }
     focus.held = false;
+    let standing = transform.translation.truncate();
+    if follow.placed != Some(standing) {
+        follow.rest_h = standing / H_WORLD_UNITS;
+        follow.chasing = false;
+    }
     let player_h = player.translation.truncate() / H_WORLD_UNITS;
-    let camera_y_h = transform.translation.y / H_WORLD_UNITS;
-    let dead_zone_h = data.gameplay.camera.vertical_dead_zone_h;
-    let target_h = Vec2::new(
-        player_h.x,
-        camera_y_h.clamp(player_h.y - dead_zone_h, player_h.y + dead_zone_h),
-    )
-    .lerp(focus.on_h, focus.pull);
+    let half_band_h = config.dead_zone_width * data.gameplay.viewport_width_h() / 2.0;
+    if (player_h.x - follow.rest_h.x).abs() > half_band_h {
+        follow.chasing = true;
+    }
+    if follow.chasing {
+        let ahead_h = player_h.x + body.facing.signum() * config.look_ahead_h;
+        let spot_h = room_camera
+            .clamp_center_h(Vec2::new(ahead_h, follow.rest_h.y), &data.gameplay)
+            .x;
+        let closed = 1.0 - (-config.follow_per_s * time.delta_secs()).exp();
+        follow.rest_h.x += (spot_h - follow.rest_h.x) * closed;
+        if (spot_h - follow.rest_h.x).abs() < CHASE_SETTLED_H {
+            follow.chasing = false;
+        }
+    }
+    let dead_zone_h = config.vertical_dead_zone_h;
+    follow.rest_h.y = follow
+        .rest_h
+        .y
+        .clamp(player_h.y - dead_zone_h, player_h.y + dead_zone_h);
+    follow.rest_h = room_camera.clamp_center_h(follow.rest_h, &data.gameplay);
+    let target_h = follow.rest_h.lerp(focus.on_h, focus.pull);
     let center_h = room_camera.clamp_center_h_at(target_h, &data.gameplay, focus.zoom)
         + shake.map_or(Vec2::ZERO, |shake| shake.offset_h);
     transform.translation.x = center_h.x * H_WORLD_UNITS;
     transform.translation.y = center_h.y * H_WORLD_UNITS;
+    follow.placed = Some(transform.translation.truncate());
     if let Projection::Orthographic(orthographic) = &mut *projection {
         orthographic.scale = 1.0 / focus.zoom.max(f32::EPSILON);
     }
