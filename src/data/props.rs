@@ -245,6 +245,7 @@ mod tests {
         // frame.
         let mut crate_made_scenery = placed("sci_fi_small_crate", Placement::default());
         crate_made_scenery.solid = Some(false);
+        #[cfg(debug_assertions)]
         assert!(!props.is_solid(&crate_made_scenery));
         assert!(props.solid_corners_h(&crate_made_scenery).is_empty());
         let mut lamp_made_solid = placed("sci_fi_ceiling_lamp", Placement::default());

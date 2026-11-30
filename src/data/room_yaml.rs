@@ -344,9 +344,7 @@ impl Display for YamlText<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{
-        BackgroundLayerRef, DeviceKind, DeviceTag, GameData, ProfileLayer, SpawnPosition,
-    };
+    use crate::data::GameData;
     use std::path::Path;
 
     #[test]
@@ -430,97 +428,105 @@ exit: { x_h: 22, y_h: 1 }
         assert_eq!(read_back, room);
     }
 
-    #[test]
-    fn every_kind_of_device_keeps_all_its_values_through_a_round_trip() {
-        let mut room: RoomConfig = yaml_serde::from_str(
-            "
-room_id: 3
-chapter_id: 1
-size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_blue_day]
-player_spawn: { x_h: 2, y_h: 1 }
-platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
-devices:
-  - { kind: laser, position_h: { x: 4, y: 1 }, length_h: 4.5, orientation: horizontal }
-enemy_spawns: []
-bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
-",
-        )
-        .expect("a device with some of its values left out parses");
-        assert!(matches!(
-            room.devices.first().map(|device| &device.kind),
-            Some(DeviceKind::Laser(laser))
-                if (laser.length_h - 4.5).abs() < f32::EPSILON
-                    && (laser.on_s - 1.0).abs() < f32::EPSILON
-        ));
-        // Every kind, each value stepped off its default so a value the
-        // writer drops cannot pass for one left at its default.
-        for (index, tag) in DeviceTag::ALL.into_iter().enumerate() {
-            let mut kind = DeviceKind::from(tag);
-            for mut param in kind.params() {
-                param.value.step(1.0);
-            }
-            room.devices.push(DeviceConfig {
-                label: Some(format!("{tag}")),
-                position_h: SpawnPosition {
-                    x_h: index as f32,
-                    y_h: 1.0,
-                },
-                kind,
-                // Mirrored, turned, faded and recolored, so a placement the
-                // writer drops cannot pass for one left as drawn.
-                placement: Placement {
-                    mirrored: true,
-                    rotation_deg: 15.0 * index as f32,
-                    opacity: 0.5,
-                    colorway: "dusk".parse().ok(),
-                },
-            });
-        }
-        let written = room.to_string();
-        let read_back: RoomConfig =
-            yaml_serde::from_str(&written).expect("the written room is valid YAML");
-        assert_eq!(read_back, room, "{written}");
-    }
+    /// Values stepped as the editor steps them, which release builds compile
+    /// out.
+    #[cfg(debug_assertions)]
+    mod edited {
+        use super::*;
+        use crate::data::{BackgroundLayerRef, DeviceKind, DeviceTag, ProfileLayer, SpawnPosition};
 
-    #[test]
-    fn faded_background_layers_keep_their_opacity_and_a_whole_one_is_left_out() {
-        let mut room: RoomConfig = yaml_serde::from_str(
-            "
-room_id: 3
-chapter_id: 1
-size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_blue_morning]
-layer_opacity: { city_blue_morning/sky: 0.4 }
-player_spawn: { x_h: 2, y_h: 1 }
-platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
-enemy_spawns: []
-bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
-",
-        )
-        .expect("a faded sky parses");
-        let layer = |text: &str| text.parse::<BackgroundLayerRef>().expect("a layer");
-        assert_eq!(
-            room.layer_opacity("city_blue_morning", ProfileLayer::Sky),
-            0.4
-        );
-        // Faded out a step, then the sky back in to whole.
-        room.fade_layer(layer("city_blue_morning/2"), -0.1);
-        for _ in 0..6 {
-            room.fade_layer(layer("city_blue_morning/sky"), 0.1);
+        #[test]
+        fn every_kind_of_device_keeps_all_its_values_through_a_round_trip() {
+            let mut room: RoomConfig = yaml_serde::from_str(
+                "
+    room_id: 3
+    chapter_id: 1
+    size: { width_h: 24, height_h: 13.5 }
+    background_profiles: [city_blue_day]
+    player_spawn: { x_h: 2, y_h: 1 }
+    platforms:
+      - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+    devices:
+      - { kind: laser, position_h: { x: 4, y: 1 }, length_h: 4.5, orientation: horizontal }
+    enemy_spawns: []
+    bonus: { x_h: 20, y_h: 1 }
+    exit: { x_h: 22, y_h: 1 }
+    ",
+            )
+            .expect("a device with some of its values left out parses");
+            assert!(matches!(
+                room.devices.first().map(|device| &device.kind),
+                Some(DeviceKind::Laser(laser))
+                    if (laser.length_h - 4.5).abs() < f32::EPSILON
+                        && (laser.on_s - 1.0).abs() < f32::EPSILON
+            ));
+            // Every kind, each value stepped off its default so a value the
+            // writer drops cannot pass for one left at its default.
+            for (index, tag) in DeviceTag::ALL.into_iter().enumerate() {
+                let mut kind = DeviceKind::from(tag);
+                for mut param in kind.params() {
+                    param.value.step(1.0);
+                }
+                room.devices.push(DeviceConfig {
+                    label: Some(format!("{tag}")),
+                    position_h: SpawnPosition {
+                        x_h: index as f32,
+                        y_h: 1.0,
+                    },
+                    kind,
+                    // Mirrored, turned, faded and recolored, so a placement the
+                    // writer drops cannot pass for one left as drawn.
+                    placement: Placement {
+                        mirrored: true,
+                        rotation_deg: 15.0 * index as f32,
+                        opacity: 0.5,
+                        colorway: "dusk".parse().ok(),
+                    },
+                });
+            }
+            let written = room.to_string();
+            let read_back: RoomConfig =
+                yaml_serde::from_str(&written).expect("the written room is valid YAML");
+            assert_eq!(read_back, room, "{written}");
         }
-        let written = room.to_string();
-        assert!(
-            written.contains("layer_opacity: { city_blue_morning/2: 0.9 }"),
-            "only the faded layer is written: {written}"
-        );
-        let read_back: RoomConfig =
-            yaml_serde::from_str(&written).expect("the written room is valid YAML");
-        assert_eq!(read_back, room);
+
+        #[test]
+        fn faded_background_layers_keep_their_opacity_and_a_whole_one_is_left_out() {
+            let mut room: RoomConfig = yaml_serde::from_str(
+                "
+    room_id: 3
+    chapter_id: 1
+    size: { width_h: 24, height_h: 13.5 }
+    background_profiles: [city_blue_morning]
+    layer_opacity: { city_blue_morning/sky: 0.4 }
+    player_spawn: { x_h: 2, y_h: 1 }
+    platforms:
+      - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+    enemy_spawns: []
+    bonus: { x_h: 20, y_h: 1 }
+    exit: { x_h: 22, y_h: 1 }
+    ",
+            )
+            .expect("a faded sky parses");
+            let layer = |text: &str| text.parse::<BackgroundLayerRef>().expect("a layer");
+            assert_eq!(
+                room.layer_opacity("city_blue_morning", ProfileLayer::Sky),
+                0.4
+            );
+            // Faded out a step, then the sky back in to whole.
+            room.fade_layer(layer("city_blue_morning/2"), -0.1);
+            for _ in 0..6 {
+                room.fade_layer(layer("city_blue_morning/sky"), 0.1);
+            }
+            let written = room.to_string();
+            assert!(
+                written.contains("layer_opacity: { city_blue_morning/2: 0.9 }"),
+                "only the faded layer is written: {written}"
+            );
+            let read_back: RoomConfig =
+                yaml_serde::from_str(&written).expect("the written room is valid YAML");
+            assert_eq!(read_back, room);
+        }
     }
 
     #[test]

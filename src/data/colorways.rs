@@ -160,6 +160,7 @@ mod tests {
     #[test]
     fn a_colorway_turns_the_hues_its_shifts_hold_and_keeps_the_rest() {
         let colorway = Colorway {
+            #[cfg(debug_assertions)]
             swatch: "#FF0000".parse().expect("a valid color"),
             shifts: vec![
                 HueShift {

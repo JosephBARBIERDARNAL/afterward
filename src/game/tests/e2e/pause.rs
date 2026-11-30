@@ -76,6 +76,8 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
     assert!(game.enemies().is_empty(), "leaving the run clears the room");
 }
 
+// Quit is on the menus of debug builds only.
+#[cfg(debug_assertions)]
 #[test]
 fn menu_letters_follow_the_keyboard_layout_and_q_quits() {
     let mut game = HeadlessGame::new();
@@ -122,6 +124,8 @@ fn menu_letters_follow_the_keyboard_layout_and_q_quits() {
     assert_eq!(game.app.should_exit(), Some(AppExit::Success));
 }
 
+// Quit is on the menus of debug builds only.
+#[cfg(debug_assertions)]
 #[test]
 fn the_pause_menu_quits_the_game() {
     let mut game = HeadlessGame::new();

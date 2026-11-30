@@ -33,6 +33,7 @@ mod ambience;
 mod lights;
 
 #[cfg(test)]
+#[cfg(all(test, debug_assertions))]
 pub(super) use ambience::Speck;
 pub(super) use lights::{Light, flare};
 
@@ -307,7 +308,7 @@ pub(super) struct ShownRoom(pub(super) Option<u16>);
 /// Takes the room on show from the run, but in the editor.
 fn find_the_shown_room(
     session: Res<RunSession>,
-    screen: Res<State<GameScreen>>,
+    #[cfg(debug_assertions)] screen: Res<State<GameScreen>>,
     mut shown: ResMut<ShownRoom>,
 ) {
     #[cfg(debug_assertions)]

@@ -29,12 +29,12 @@ fn the_arrows_walk_a_menu_and_the_confirm_key_presses_the_button_reached() {
 
     // The walk wraps, and each menu opens on its own first button again.
     game.tap(KeyCode::Escape);
+    assert_eq!(game.app.world().resource::<MenuFocus>().index, 0);
     game.tap(KeyCode::ArrowUp);
-    game.tap(KeyCode::Enter);
     assert_eq!(
-        game.app.should_exit(),
-        Some(AppExit::Success),
-        "one button up from the first is Quit, at the end of the list"
+        game.app.world().resource::<MenuFocus>().index,
+        MenuAction::of(GameScreen::Paused).len() - 1,
+        "one button up from the first is the last of the list"
     );
 }
 
@@ -77,8 +77,8 @@ fn brackets_lock_onto_the_button_reached_and_a_press_throws_a_spark() {
 
     // Pointing at a new button locks onto it the same way, and a click on
     // one throws a spark too.
-    let quit = game.menu_button(MenuAction::Quit);
-    game.point_mouse_at(quit, Vec2::new(420.0, 460.0));
+    let begin = game.menu_button(MenuAction::BeginRun);
+    game.point_mouse_at(begin, Vec2::new(420.0, 240.0));
     assert_eq!(game.brackets(), 1);
     assert_eq!(game.strikes(), 0, "pointing is not pressing");
     let settings = game.menu_button(MenuAction::OpenSettings);

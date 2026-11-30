@@ -42,8 +42,7 @@ use bevy::{
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::atomic::{AtomicUsize, Ordering},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::Duration,
 };
 
 mod bonus;
@@ -51,10 +50,13 @@ mod boss_bar;
 mod camera_follow;
 mod death;
 mod devices;
+// The editor and the hitbox overlay are compiled out of release builds.
+#[cfg(debug_assertions)]
 mod editor;
 mod enemy_markers;
 mod flyers;
 mod gamepad;
+#[cfg(debug_assertions)]
 mod hitboxes;
 mod impact;
 mod ledges;
@@ -90,7 +92,12 @@ impl HeadlessGame {
 
     /// The game reading a temporary copy of the YAML data (and the art and
     /// sounds the data validation checks), so editor saves never touch `src/assets`.
+    #[cfg(debug_assertions)]
     fn with_copied_data() -> Self {
+        use std::{
+            sync::atomic::{AtomicUsize, Ordering},
+            time::{SystemTime, UNIX_EPOCH},
+        };
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
