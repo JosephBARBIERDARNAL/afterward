@@ -223,8 +223,7 @@ impl Field {
                 || String::from("-"),
                 |strike| format!("{}/{}  {}", attack + 1, attacks.len(), strike.kind),
             ),
-            Self::HitboxX if projectile.is_some() => String::from("- (projectile)"),
-            Self::HitboxY if projectile.is_some() => String::from("- (projectile)"),
+            Self::HitboxX | Self::HitboxY if projectile.is_some() => String::from("-"),
             Self::HitboxX => shown(hitbox.map(|hitbox| hitbox.x)),
             Self::HitboxY => shown(hitbox.map(|hitbox| hitbox.y)),
             Self::HitboxWidth => shown(

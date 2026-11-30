@@ -187,8 +187,8 @@ impl Field {
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::Room => "Room",
-            Self::RoomWidth => "Room width (H)",
-            Self::RoomHeight => "Room height (H)",
+            Self::RoomWidth => "Room width",
+            Self::RoomHeight => "Room height",
             Self::Background => "Background 1",
             Self::BackgroundOver => "Background 2",
             Self::Label => "Label",
@@ -198,24 +198,24 @@ impl Field {
             Self::Solid => "Solid",
             Self::EnemyType => "Type",
             Self::EnemyFacing => "Facing",
-            Self::X => "X (H)",
-            Self::Y => "Y (H)",
-            Self::Width => "Width (H)",
-            Self::Height => "Height (H)",
-            Self::Rotation => "Rotation (deg)",
+            Self::X => "X",
+            Self::Y => "Y",
+            Self::Width => "Width",
+            Self::Height => "Height",
+            Self::Rotation => "Rotation",
             Self::Mirrored => "Mirrored",
             Self::Opacity => "Opacity",
             Self::Colorway => "Colorway",
             Self::Armor => "Armor layers",
             Self::Wave => "Wave",
-            Self::BodyHeight => "Body height (H)",
-            Self::HurtboxWidth => "Hurtbox width (H)",
-            Self::HurtboxHeight => "Hurtbox height (H)",
+            Self::BodyHeight => "Body height",
+            Self::HurtboxWidth => "Hurtbox width",
+            Self::HurtboxHeight => "Hurtbox height",
             Self::Attack => "Attack",
-            Self::HitboxX => "Hitbox x (H)",
-            Self::HitboxY => "Hitbox y (H)",
-            Self::HitboxWidth => "Hitbox width (H)",
-            Self::HitboxHeight => "Hitbox height (H)",
+            Self::HitboxX => "Hitbox x",
+            Self::HitboxY => "Hitbox y",
+            Self::HitboxWidth => "Hitbox width",
+            Self::HitboxHeight => "Hitbox height",
             Self::DeviceParam(tag, index) => {
                 let mut kind = DeviceKind::from(tag);
                 kind.params()
@@ -429,7 +429,7 @@ impl Field {
                     let first = fills.next();
                     match first {
                         Some(first) if fills.all(|fill| fill == first) => first.to_string(),
-                        _ => String::from("(mixed)"),
+                        _ => String::from("mixed"),
                     }
                 }
                 Self::Colorway => {
@@ -442,7 +442,7 @@ impl Field {
                         Some(first) if colorways.all(|colorway| colorway == first) => {
                             first.map_or_else(|| String::from("none"), ToString::to_string)
                         }
-                        _ => String::from("(mixed)"),
+                        _ => String::from("mixed"),
                     }
                 }
                 _ => format!("Left/Right moves all {}", selection.len()),
@@ -512,29 +512,9 @@ impl Field {
             Self::Y => origin.map_or_else(String::new, |origin| origin.y.to_string()),
             Self::Width => rect.map_or_else(String::new, |rect| rect.width.to_string()),
             Self::Height => rect.map_or_else(String::new, |rect| rect.height.to_string()),
-            Self::Rotation => match item {
-                Some(EditorItem::Platform(index)) => {
-                    room.platforms.get(index).map_or_else(String::new, |block| {
-                        // How far its gentler upper face leans, which is what
-                        // decides whether a body walks it.
-                        let lean = block.placement.rotation_deg.abs() % 90.0;
-                        let lean = lean.min(90.0 - lean);
-                        if lean == 0.0 {
-                            block.placement.rotation_deg.to_string()
-                        } else if lean <= data.gameplay.player.walkable_slope_deg {
-                            format!("{}  (a slope to walk)", block.placement.rotation_deg)
-                        } else {
-                            format!(
-                                "{}  (too steep to walk: a wall)",
-                                block.placement.rotation_deg
-                            )
-                        }
-                    })
-                }
-                _ => item
-                    .and_then(|item| item.placement(room))
-                    .map_or_else(String::new, |placement| placement.rotation_deg.to_string()),
-            },
+            Self::Rotation => item
+                .and_then(|item| item.placement(room))
+                .map_or_else(String::new, |placement| placement.rotation_deg.to_string()),
             Self::Mirrored => item
                 .and_then(|item| item.placement(room))
                 .map_or_else(String::new, |placement| {
@@ -557,11 +537,7 @@ impl Field {
                 Some(layers) => layers.to_string(),
                 None => String::new(),
             },
-            Self::Wave => match spawn.map(|spawn| spawn.wave) {
-                Some(0) => String::from("0  (there as the room opens)"),
-                Some(wave) => format!("{wave}  (arrives once wave {} is down)", wave - 1),
-                None => String::new(),
-            },
+            Self::Wave => spawn.map_or_else(String::new, |spawn| spawn.wave.to_string()),
             Self::BodyHeight
             | Self::HurtboxWidth
             | Self::HurtboxHeight
