@@ -190,7 +190,6 @@ pub(super) fn update_menu_modal(
     let is_modal = matches!(
         screen.get(),
         GameScreen::MainMenu
-            | GameScreen::Difficulty
             | GameScreen::Paused
             | GameScreen::ConfirmLeave
             | GameScreen::Settings

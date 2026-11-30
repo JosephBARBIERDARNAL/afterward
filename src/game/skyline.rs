@@ -1,5 +1,5 @@
 //! The city the screens standing over no room are drawn over — the main menu,
-//! the difficulty it opens, the screen a run ends on — and the prologue writes
+//! the screen a run ends on — and the prologue writes
 //! its words over: the backdrop of `effects.skyline.room`, panning
 //! slowly by, the far towers crawling and the near ones passing, with the lit
 //! windows breathing as they do behind a room.

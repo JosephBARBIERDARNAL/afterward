@@ -15,8 +15,8 @@
 use super::*;
 use crate::game::stats::StatsTable;
 use crate::game::ui_style::{
-    ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DESCRIPTION_COLOR,
-    DIMMED_EDGE_ALPHA, KEY_BACKGROUND, MUTED, focus_ring, key_badge, overlay_root, title,
+    ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DESCRIPTION_COLOR, KEY_BACKGROUND,
+    MUTED, focus_ring, key_badge, overlay_root, title,
 };
 use bevy::text::FontSize;
 
@@ -41,11 +41,6 @@ pub(super) struct MenuButton {
 /// but a click inside its span sets the volume to where it landed.
 #[derive(Component, Clone, Copy)]
 pub(super) struct VolumeBar(pub(super) VolumeChannel);
-
-/// A colour of the button's own to edge it in, dimmed until the focus stands
-/// on it. Buttons without one take the menu's border.
-#[derive(Component, Clone, Copy)]
-pub(super) struct MenuEdge(Color);
 
 /// The filled part of a volume bar, and the reading beside it.
 #[derive(Component, Clone, Copy)]
@@ -86,37 +81,20 @@ pub(super) struct MenuRow {
     slider: Option<VolumeChannel>,
     /// The enemy markers' row reads ON or OFF, dressed on separately too.
     switch: bool,
-    /// A colour of the row's own to edge the box in, for the rows that stand
-    /// for something coloured; the rest take the menu's border.
-    edge: Option<Color>,
     action: MenuAction,
 }
 
 impl MenuRow {
     /// A row with a letter or key on its badge, which presses it from anywhere
-    /// on the screen.
-    fn action(key: impl Into<String>, label: impl Into<String>, action: MenuAction) -> Self {
+    /// on the screen; none when nothing at hand does (a letter, while the pad
+    /// is in use).
+    fn action(key: Option<String>, label: impl Into<String>, action: MenuAction) -> Self {
         Self {
             section: None,
-            key: Some(key.into()),
+            key,
             label: label.into(),
             slider: None,
             switch: false,
-            edge: None,
-            action,
-        }
-    }
-
-    /// A box edged in a colour of its own, with nothing on a badge: one of the
-    /// difficulties, reached with the arrows or the mouse.
-    fn choice(label: &str, edge: Color, action: MenuAction) -> Self {
-        Self {
-            section: None,
-            key: None,
-            label: label.to_owned(),
-            slider: None,
-            switch: false,
-            edge: Some(edge),
             action,
         }
     }
@@ -130,7 +108,6 @@ impl MenuRow {
             label: label.to_owned(),
             slider: Some(channel),
             switch: false,
-            edge: None,
             action: MenuAction::Volume(channel),
         }
     }
@@ -144,7 +121,6 @@ impl MenuRow {
             label: label.to_owned(),
             slider: None,
             switch: true,
-            edge: None,
             action,
         }
     }
@@ -169,7 +145,6 @@ pub(super) struct MenuState<'w> {
     screen: Res<'w, State<GameScreen>>,
     session: Res<'w, RunSession>,
     controls: Res<'w, ControlBindings>,
-    data: Res<'w, GameData>,
     pending_leave: Res<'w, PendingLeave>,
     stats: Res<'w, PlayerStats>,
 }
@@ -204,20 +179,6 @@ impl MenuState<'_> {
         };
         let view = match screen {
             GameScreen::MainMenu => plain("AFTERWARD", None),
-            GameScreen::Difficulty => MenuView {
-                title: "DIFFICULTY",
-                subtitle: None,
-                rows: rows().collect(),
-                hints: vec![
-                    hint(
-                        pair(GameAction::NavigateUp, GameAction::NavigateDown),
-                        "Select",
-                    ),
-                    hint(key(GameAction::Interact), "Begin"),
-                ],
-                two_columns: false,
-                table: None,
-            },
             GameScreen::Paused => plain("PAUSED", None),
             GameScreen::ConfirmLeave => plain(
                 if self.pending_leave.0 == Some(MenuAction::Restart) {
@@ -296,27 +257,39 @@ impl MenuState<'_> {
     /// screen, and what it says.
     fn row(&self, action: MenuAction) -> MenuRow {
         let key = |action| self.controls.primary_label(action);
-        let row = |badge: String, label: &str| MenuRow::action(badge, label, action);
+        let row = |badge: Option<String>, label: &str| MenuRow::action(badge, label, action);
+        // A pad has no letters: while it is in use, a row pressed by a letter
+        // shows no badge, the rows the confirm key presses name the pad's
+        // confirm button, and the way back names its back button.
+        let pad = self.controls.pad_in_use;
+        let letter = |letter: &str| (!pad).then(|| letter.to_owned());
+        let confirm = |keyboard: String| {
+            Some(if pad {
+                key(GameAction::Confirm)
+            } else {
+                keyboard
+            })
+        };
+        let back = Some(key(if pad {
+            GameAction::Back
+        } else {
+            GameAction::Pause
+        }));
         match action {
-            MenuAction::BeginRun => row(key(GameAction::Interact), "Begin"),
-            MenuAction::ChooseDifficulty(level) => MenuRow::choice(
-                level.label(),
-                Color::from(level.edge(&self.data.gameplay.difficulty)),
-                action,
-            ),
+            MenuAction::BeginRun => row(confirm(key(GameAction::Interact)), "Begin"),
             // The prologue draws this one itself, under the words it writes.
-            MenuAction::EnterTheCity => row(String::from("ENTER"), "Enter Afterward"),
-            MenuAction::Continue => row(String::from("ENTER"), "Continue"),
-            MenuAction::Restart => row(String::from("R"), "Restart"),
-            MenuAction::OpenSettings => row(String::from("S"), "Settings"),
-            MenuAction::OpenStats => row(String::from("T"), "Stats"),
-            MenuAction::OpenEditor => row(String::from("D"), "Debug editor"),
-            MenuAction::LeaveRun => row(String::from("M"), "Main menu"),
+            MenuAction::EnterTheCity => row(confirm(String::from("ENTER")), "Enter Afterward"),
+            MenuAction::Continue => row(confirm(String::from("ENTER")), "Continue"),
+            MenuAction::Restart => row(letter("R"), "Restart"),
+            MenuAction::OpenSettings => row(letter("S"), "Settings"),
+            MenuAction::OpenStats => row(letter("T"), "Stats"),
+            MenuAction::OpenEditor => row(letter("D"), "Debug editor"),
+            MenuAction::LeaveRun => row(letter("M"), "Main menu"),
             MenuAction::ConfirmLeave => match self.pending_leave.0 {
-                Some(MenuAction::Restart) => row(String::from("R"), "Restart"),
-                _ => row(String::from("M"), "Main menu"),
+                Some(MenuAction::Restart) => row(letter("R"), "Restart"),
+                _ => row(letter("M"), "Main menu"),
             },
-            MenuAction::Quit => row(String::from("Q"), "Quit"),
+            MenuAction::Quit => row(letter("Q"), "Quit"),
             MenuAction::Volume(VolumeChannel::Music) => {
                 MenuRow::volume("Music", VolumeChannel::Music).opening("AUDIO")
             }
@@ -326,8 +299,12 @@ impl MenuState<'_> {
             MenuAction::ToggleEnemyMarkers => {
                 MenuRow::switch("Enemy markers", action).opening("GAMEPLAY")
             }
-            MenuAction::OpenControls => row(String::from("C"), "Controls").opening("SYSTEM"),
-            MenuAction::ToggleFullscreen => row(key(GameAction::ToggleFullscreen), "Fullscreen"),
+            MenuAction::OpenControls => row(letter("C"), "Controls").opening("SYSTEM"),
+            // The pad has no button for it.
+            MenuAction::ToggleFullscreen => row(
+                (!pad).then(|| key(GameAction::ToggleFullscreen)),
+                "Fullscreen",
+            ),
             MenuAction::Rebind(bound) => MenuRow {
                 key: Some(if self.controls.rebinding == Some(bound) {
                     String::from("...")
@@ -338,18 +315,16 @@ impl MenuState<'_> {
                 section: None,
                 slider: None,
                 switch: false,
-                edge: None,
                 action,
             },
-            MenuAction::RestoreDefaultBindings => row(String::from("R"), "Restore defaults"),
+            MenuAction::RestoreDefaultBindings => row(letter("R"), "Restore defaults"),
             // The end-of-run screens have nowhere to go back to but the menu.
             MenuAction::Back => match self.screen.get() {
                 GameScreen::Dead | GameScreen::Complete => {
-                    row(String::from("ENTER"), "Return to menu")
+                    row(confirm(String::from("ENTER")), "Return to menu")
                 }
-                GameScreen::Difficulty => row(key(GameAction::Pause), "Main menu"),
-                GameScreen::ConfirmLeave => row(key(GameAction::Pause), "Keep playing"),
-                _ => row(key(GameAction::Pause), "Back"),
+                GameScreen::ConfirmLeave => row(back, "Keep playing"),
+                _ => row(back, "Back"),
             },
         }
     }
@@ -388,28 +363,20 @@ pub(super) fn highlight_menu_buttons(
     focus: Res<MenuFocus>,
     mut buttons: Query<(
         &MenuButton,
-        Option<&MenuEdge>,
         &mut BackgroundColor,
         &mut BorderColor,
         &mut Outline,
     )>,
 ) {
     let on = focus.lit(*screen.get());
-    for (button, edge, mut background, mut border, mut outline) in &mut buttons {
+    for (button, mut background, mut border, mut outline) in &mut buttons {
         let lit = on == Some(button.index);
         background.set_if_neq(BackgroundColor(if lit {
             CARD_HIGHLIGHT_BACKGROUND
         } else {
             CARD_BACKGROUND
         }));
-        // A button with a colour of its own keeps it either way, and only
-        // comes up to full strength under the focus.
-        let color = match edge {
-            Some(MenuEdge(edge)) if lit => *edge,
-            Some(MenuEdge(edge)) => edge.with_alpha(DIMMED_EDGE_ALPHA),
-            None if lit => ACTIVE_BORDER,
-            None => MUTED,
-        };
+        let color = if lit { ACTIVE_BORDER } else { MUTED };
         border.set_if_neq(BorderColor::all(color));
         outline.set_if_neq(focus_ring(if lit { color } else { Color::NONE }));
     }
@@ -578,9 +545,6 @@ impl MenuRow {
                 index,
             },
         ));
-        if let Some(edge) = self.edge {
-            row.insert(MenuEdge(edge));
-        }
         row.with_children(|row| {
             let (badge_px, key_font_px, label_font_px) = if compact {
                 (32.0, 15.0, 16.0)

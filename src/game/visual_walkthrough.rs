@@ -11,7 +11,7 @@ use std::{fs, path::PathBuf};
 /// long, so one is never walked from end to end: it is told where to look.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub enum WalkthroughScope {
-    /// The main menu, the difficulty, and the pause menu with its settings
+    /// The main menu, the stats, and the pause menu with its settings
     /// and controls, over the start room.
     Menus,
     /// The rooms from `first` to `last`, then the way out of `last` up to the
@@ -196,7 +196,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     }
 
     let capture_delay_s = match scene.screen {
-        GameScreen::MainMenu | GameScreen::Difficulty | GameScreen::Stats => 0.5,
+        GameScreen::MainMenu | GameScreen::Stats => 0.5,
         // In the thick of the drag, the camera closed on the last body.
         GameScreen::Playing if scene.winning => 0.2,
         GameScreen::Playing if scene.door_open => 0.35,
@@ -228,7 +228,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     if !walkthrough.capture_requested && walkthrough.elapsed_s >= capture_delay_s {
         let screenshot_name = match scene.screen {
             GameScreen::MainMenu => String::from("main-menu"),
-            GameScreen::Difficulty => String::from("difficulty"),
             GameScreen::Stats => String::from("stats"),
             GameScreen::Playing if scene.winning => format!("room_{:03}_clear", scene.room_id),
             GameScreen::Playing if scene.door_open => {
@@ -301,10 +300,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     match scene.screen {
         // The stats, on the way from the main menu to the run.
         GameScreen::MainMenu => next_screen.set(GameScreen::Stats),
-        GameScreen::Stats => next_screen.set(GameScreen::Difficulty),
         // The run opens holding what `--bonuses` asked for, as a real one
-        // begun from the difficulty screen would.
-        GameScreen::Difficulty => {
+        // begun from the main menu would.
+        GameScreen::Stats => {
             session.grant_starting_bonuses(&data, &mut random);
             next_screen.set(GameScreen::Playing);
         }

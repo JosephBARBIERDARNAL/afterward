@@ -18,7 +18,6 @@ pub struct GameplayConfig {
     pub statuses: StatusesConfig,
     pub room_flow: RoomFlowConfig,
     pub prologue: PrologueConfig,
-    pub difficulty: DifficultyColors,
     pub effects: EffectsConfig,
     pub lighting: super::LightingConfig,
     pub moments: super::MomentsConfig,
@@ -50,15 +49,6 @@ pub struct PlayerFeelConfig {
     pub dash_dust_h: f32,
     pub dash_dust_every_h: f32,
     pub dash_dust_s: f32,
-}
-
-/// The colour each difficulty's box is edged in on the screen that asks for
-/// one. The choice itself has no other data, because nothing reads it yet.
-#[derive(Debug, Deserialize)]
-pub struct DifficultyColors {
-    pub easy: HexColor,
-    pub normal: HexColor,
-    pub hard: HexColor,
 }
 
 #[derive(Debug, Deserialize)]

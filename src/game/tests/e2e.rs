@@ -51,7 +51,6 @@ mod boss_bar;
 mod camera_follow;
 mod death;
 mod devices;
-mod difficulty;
 mod editor;
 mod enemy_markers;
 mod flyers;
@@ -343,13 +342,9 @@ impl HeadlessGame {
         self.app.update();
     }
 
-    /// From the main menu, opens a run in room 0: Begin asks how
-    /// hard it should be, and the difficulty screen opens on the choice
-    /// already made, which is Normal until one is made.
+    /// From the main menu, opens a run in room 0.
     fn begin_run(&mut self) {
         assert_eq!(self.screen(), GameScreen::MainMenu);
-        self.tap(KeyCode::Enter);
-        assert_eq!(self.screen(), GameScreen::Difficulty);
         self.tap(KeyCode::Enter);
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }

@@ -7,9 +7,8 @@ use bevy::{
 };
 
 use crate::data::{
-    BonusConfig, BonusPath, BonusRarity, BonusTrigger, DifficultyColors, EnemyAttackConfig,
-    EnemyDetectionConfig, EnemyMaterial, EnemyTypeId, FootstepSound, GameData, HexColor,
-    PLAYER_COLLISION_WIDTH_H,
+    BonusConfig, BonusPath, BonusRarity, BonusTrigger, EnemyAttackConfig, EnemyDetectionConfig,
+    EnemyMaterial, EnemyTypeId, FootstepSound, GameData, PLAYER_COLLISION_WIDTH_H,
 };
 
 mod assets;
@@ -92,7 +91,7 @@ use player::{PlayerAction, PlayerBody, Strike};
 use prologue::Prologue;
 use random::RandomState;
 use room_pan::RoomPan;
-use session::{BonusPick, Difficulty, RunSession};
+use session::{BonusPick, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
 use slow_time::{SlowDown, SlowTime};
@@ -297,11 +296,11 @@ impl Plugin for GamePlugin {
             OnEnter(GameScreen::Transitioning),
             (audio::fade_out_intro_music, camera::let_go_of_the_camera),
         )
-        // A run is counted from the moment it opens, from the difficulty
-        // screen or restarted from the pause menu.
+        // A run is counted from the moment it opens, from the main menu or
+        // restarted from the pause menu.
         .add_systems(
             OnTransition {
-                exited: GameScreen::Difficulty,
+                exited: GameScreen::MainMenu,
                 entered: GameScreen::RoomIntro,
             },
             stats::begin_a_run,
@@ -606,8 +605,6 @@ impl Plugin for GamePlugin {
 enum GameScreen {
     #[default]
     MainMenu,
-    /// Choosing how hard the run should be, on the way out of the main menu.
-    Difficulty,
     /// Room entrance: the player walks in, then the enemies appear.
     RoomIntro,
     Playing,

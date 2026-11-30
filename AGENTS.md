@@ -99,7 +99,7 @@ Without `just`, pass the flag directly: `cargo run -- --room 7`.
 
 `just walkthrough <what>` (`cargo run -- --visual-walkthrough <what>`, `src/game/visual_walkthrough.rs`) plays the game in a window by itself and writes a screenshot of every screen it passes to `target/visual-walkthrough/`. It must be told what to look at, since a whole run is a hundred rooms:
 
-- `just walkthrough menus` — the main menu, the difficulty, and the pause menu with its settings and controls.
+- `just walkthrough menus` — the main menu, the stats, and the pause menu with its settings and controls.
 - `just walkthrough 3` or `just walkthrough 3-5` — those rooms: combat, clear, bonus item, bonus screen, door, and the crossing out. It starts in the first room and stops on the first frame of the room behind the last, so what a screen wrongly leaves standing is in the set: read the shots after the one that was changed, not only that one.
 
 ### Browsing the assets
@@ -202,7 +202,7 @@ Every hit area is data, in H: the player's hurtbox and the hitbox of each melee 
 
 ### Menus
 
-Every row of every menu — main, difficulty, pause, settings, controls, and the
+Every row of every menu — main, pause, settings, controls, and the
 two end-of-run screens — is a button, and so are the bonus screen's boxes. The
 mouse points at one and clicks it, the arrows walk to it, the confirm key
 presses the one the focus stands on, and the letter on a row's badge still
@@ -217,16 +217,14 @@ presses it from anywhere on that screen.
   `menus/input.rs` walks it, so what is on show and what the arrows reach can
   never disagree. Adding a button means adding it there and giving it a row in
   `MenuState::row`.
-- `MenuFocus` holds the button the player is on. A menu opens on the button
-  `menus/input.rs` hands `MenuFocus::settle`, which is its first — why Enter
-  still resumes a paused run and still begins one from the main menu — except
-  the difficulty screen, which opens on the choice already made.
-- Begin does not start a run: it asks how hard it should be. The difficulty
-  screen (`GameScreen::Difficulty`) offers Easy, Normal and Hard, each box
-  edged in its own colour from `difficulty:` of `config/gameplay.yaml` and
-  dimmed until the focus stands on it (`MenuEdge`). Choosing one writes
-  `RunSession::difficulty` and opens the run. Nothing reads that choice yet: it
-  outlives a run so the next one opens on it, and changes nothing else.
+- `MenuFocus` holds the button the player is on. A menu opens on its first
+  button, which is why Enter still resumes a paused run and still begins one
+  from the main menu (Begin opens the run in its start room at once).
+- Quit is on the main and pause menus of debug builds only, like the editor.
+- A row's badge names what presses it from anywhere: a letter on the
+  keyboard. While the pad is in use (see Gamepad) the letters, which it cannot
+  press, are dropped, the rows the confirm key presses name its confirm button
+  and the way back its back button.
 - Restart and Main menu on the pause menu give the run up, so they ask first: `GameScreen::ConfirmLeave` stands over the paused run with `Keep playing` (focused, and Escape) and the action itself, which `PendingLeave` holds; its own letter pressed again confirms it.
 - `menus/input.rs` decides _which_ button and _that_ it was pressed; it leaves
   a `MenuPressed`, which `screens::handle_screen_input` carries out beside the
@@ -250,7 +248,7 @@ presses it from anywhere on that screen.
 The game keeps the player's statistics from one game to the next (`src/game/stats/`), entirely on the machine: `stats.yaml` in the preferences folder beside `settings.yaml` (`PreferencesDir`: `~/Library/Application Support/Afterward/` on macOS, `%APPDATA%\Afterward\` on Windows, `~/.config/afterward/` on Linux). They change nothing in play, so they are not meta-progression.
 
 - The game says what happens where it happens, with a `Tally` message: the health a blow took off (`land_the_blow`, by `BlowSource::stat_key`), a blow landed or missed, a kill, a wound and what threw it (`apply_player_damage`'s `Cause`: an enemy's type, a device, or a fall), a parry, the bonuses offered and the one chosen. `stats::keep_the_stats` adds them up for the room being played, clocks the run, and adds each cleared room to the run and to the lifetime totals, then saves. Something new worth counting is a new `Tally` written where it happens and a field of `Fight` (`record.rs`).
-- A run is counted from the moment it opens (from the difficulty screen, or restarted from the pause menu), and ends died, won, given up (left for the main menu or the editor), or quit (left in the middle of when the game closed: it is found `unfinished` on the next start). Room 0 is not counted, nor a run the editor's playtest or a debug flag changed (`Playtest`), nor the test room. A run's time runs only on the screens it is played on: not the pauses, the bonus screen, the build window or the prologue. A run begun further in than room 1 is kept but sets no record.
+- A run is counted from the moment it opens (from the main menu, or restarted from the pause menu), and ends died, won, given up (left for the main menu or the editor), or quit (left in the middle of when the game closed: it is found `unfinished` on the next start). Room 0 is not counted, nor a run the editor's playtest or a debug flag changed (`Playtest`), nor the test room. A run's time runs only on the screens it is played on: not the pauses, the bonus screen, the build window or the prologue. A run begun further in than room 1 is kept but sets no record.
 - The file holds the lifetime totals, the totals of every room by id and of every bonus (offered, chosen, the runs that held it and won), the bests, and the last 100 runs in full (`record::RUNS_KEPT`). It is written whole, to a temporary file renamed over the old; one that cannot be read, or of another `version`, is set aside as `stats.bak.yaml` and the stats start over.
 - The main menu's Stats (T) is kept simple, on one page (`StatsTable::of_lifetime`): a few numbers (runs, wins, most rooms cleared, kills, time played), and what share of the damage dealt and taken each source accounts for, in percentages. The screen a run ends on sums it up and names the records it set (`PlayerStats::ended`). Both are drawn as a `StatsTable` laid above the menu's buttons (`stats/view.rs`). The stats cannot be erased from the game; the room and bonus totals the file also keeps are read by `just stats`.
 - `just stats` (`cargo run -- --stats`) prints this machine's stats as text: every room's averages per try, the bonuses, what hurt the player. It is meant for tuning rooms from one's own playtests.
@@ -268,7 +266,7 @@ Two kinds of shader, both WGSL under `src/assets/shaders/`, both tuned from `eff
 
 Shaders are plain `.wgsl`, not Bevy's own `.wesl`: a material's fragment shader redeclares the mesh2d `VertexOutput` and the `globals` binding itself instead of importing them, so nothing depends on Bevy's shader module paths. Effects are meant to be felt and not noticed — turn a value up to see what it does, then put it back.
 
-The screens that stand over no room at all — the main menu, the difficulty it opens, the settings and controls reached from it, and the screen a run ends on (`SettingsReturn::over_the_skyline`) — are drawn over the city (`src/game/skyline.rs`, `effects.skyline`): the backdrop of one room (`room`, room 1), mixed as that room mixes it and graded by the lighting pass as its backdrop is, through `city_lights.wgsl` like a room's, panning slowly by, each layer at `drift_h_s` times its parallax, under a dark veil. It is laid once at startup and kept on the camera. Those are the menus drawn without the blur, since the skyline is pixel art and must stay crisp; the prologue stands it in front of the room instead.
+The screens that stand over no room at all — the main menu, the settings and controls reached from it, and the screen a run ends on (`SettingsReturn::over_the_skyline`) — are drawn over the city (`src/game/skyline.rs`, `effects.skyline`): the backdrop of one room (`room`, room 1), mixed as that room mixes it and graded by the lighting pass as its backdrop is, through `city_lights.wgsl` like a room's, panning slowly by, each layer at `drift_h_s` times its parallax, under a dark veil. It is laid once at startup and kept on the camera. Those are the menus drawn without the blur, since the skyline is pixel art and must stay crisp; the prologue stands it in front of the room instead.
 
 Touching a button shows on it (`src/game/touch.rs`, `effects.touch`): the focus reaching one — hovered or walked to with an arrow — snaps four corner brackets onto it in the platforms' trim green, moving them off the last one, and pressing one throws the spark a landed blow throws (`effect_hit_spark`). Anything that wants either writes a `Touch`: `Lock(button)`, or `Strike` at `Spot::Pointer` for exactly where the mouse pressed or `Spot::Middle` for the middle of a button a key pressed. They stand in their own layer above the menus and go once played out.
 

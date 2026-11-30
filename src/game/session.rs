@@ -3,40 +3,6 @@
 use super::*;
 use crate::data::RoomConfig;
 
-/// How hard a run was asked to be. Nothing reads it yet: the choice is made
-/// before the run opens, remembered for the next one, and changes nothing.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum Difficulty {
-    Easy,
-    #[default]
-    Normal,
-    Hard,
-}
-
-impl Difficulty {
-    /// The choices, in the order the difficulty screen draws them.
-    pub(crate) const ALL: [Self; 3] = [Self::Easy, Self::Normal, Self::Hard];
-
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::Easy => "Easy",
-            Self::Normal => "Normal",
-            Self::Hard => "Hard",
-        }
-    }
-
-    /// The colour the choice's box is edged in, from `difficulty:` of
-    /// `config/gameplay.yaml`.
-    pub(crate) fn edge(self, colors: &DifficultyColors) -> HexColor {
-        match self {
-            Self::Easy => colors.easy,
-            Self::Normal => colors.normal,
-            Self::Hard => colors.hard,
-        }
-    }
-}
-
 /// What the debug editor's playtest asked of the runs that follow it. Like
 /// `StartRoom`, it stays until the editor changes it, so a restart from the
 /// pause menu replays the room the same way.
@@ -79,9 +45,6 @@ pub(crate) struct RunSession {
     /// the run starts (`draw_room_order`). Left empty, rooms follow their ids.
     pub(crate) room_order: Vec<u16>,
     pub(crate) playtest: Playtest,
-    /// What the player asked for on the difficulty screen; it outlives a run,
-    /// so the next one opens on the same choice.
-    pub(crate) difficulty: Difficulty,
     pub(crate) health: f32,
     pub(crate) max_health: f32,
     pub(crate) rerolls: u8,
@@ -391,7 +354,6 @@ impl Default for RunSession {
             room_id: 0,
             room_order: Vec::new(),
             playtest: Playtest::default(),
-            difficulty: Difficulty::default(),
             health: 100.0,
             max_health: 100.0,
             rerolls: 3,

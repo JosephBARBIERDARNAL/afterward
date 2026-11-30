@@ -24,7 +24,6 @@ pub(super) fn update_screen_text(
             .map_or_else(|| String::from("CHAPTER ONE COMPLETE"), |_| String::new()),
         // Menus are drawn as cards by `menus::update_menu`.
         GameScreen::MainMenu
-        | GameScreen::Difficulty
         | GameScreen::Paused
         | GameScreen::ConfirmLeave
         | GameScreen::Settings
@@ -149,8 +148,9 @@ pub(super) fn handle_screen_input(
     let letter = |letter| typed.contains(letter);
     let shortcut = match screen {
         GameScreen::MainMenu | GameScreen::Paused if letter('s') => Some(MenuAction::OpenSettings),
-        GameScreen::MainMenu | GameScreen::Paused if letter('q') => Some(MenuAction::Quit),
         GameScreen::MainMenu if letter('t') => Some(MenuAction::OpenStats),
+        #[cfg(debug_assertions)]
+        GameScreen::MainMenu | GameScreen::Paused if letter('q') => Some(MenuAction::Quit),
         #[cfg(debug_assertions)]
         GameScreen::MainMenu | GameScreen::Paused if letter('d') => Some(MenuAction::OpenEditor),
         GameScreen::Paused if letter('m') => Some(MenuAction::LeaveRun),
@@ -169,7 +169,6 @@ pub(super) fn handle_screen_input(
         GameScreen::Controls if letter('r') => Some(MenuAction::RestoreDefaultBindings),
         GameScreen::Settings
         | GameScreen::Controls
-        | GameScreen::Difficulty
         | GameScreen::ConfirmLeave
         | GameScreen::Stats
             if leaving =>
@@ -209,12 +208,6 @@ pub(super) fn handle_screen_input(
                 sounds.push(SoundCue::UiConfirm);
             }
             MenuAction::BeginRun => {
-                // The run begins on the difficulty screen, not in a room.
-                next_screen.set(GameScreen::Difficulty);
-                sounds.push(SoundCue::UiConfirm);
-            }
-            MenuAction::ChooseDifficulty(level) => {
-                session.difficulty = level;
                 next_screen.set(reset_run(&mut session, &data, *start_room, &mut random));
                 sounds.push(SoundCue::UiConfirm);
             }
@@ -319,8 +312,7 @@ pub(super) fn handle_screen_input(
 
 /// Resets the run to `start_room` and returns the screen that opens it: the
 /// room entrance, like arriving there through a door. Everything the run held
-/// is dropped — only what the player chose before it (the difficulty, and the
-/// editor's playtest) carries over — so nothing of the run given up, a Last
+/// is dropped — only the editor's playtest carries over — so nothing of the run given up, a Last
 /// Stand spent or a trickle of healing included, follows the player in.
 pub(super) fn reset_run(
     session: &mut RunSession,
@@ -331,7 +323,6 @@ pub(super) fn reset_run(
     *session = RunSession {
         room_id: start_room.0,
         playtest: session.playtest,
-        difficulty: session.difficulty,
         max_health: data.gameplay.player.max_health,
         rerolls: data.gameplay.room_flow.bonus_rerolls_per_run,
         ..default()

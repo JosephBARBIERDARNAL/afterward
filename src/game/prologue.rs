@@ -76,6 +76,11 @@ pub(super) struct PrologueCard;
 #[derive(Component)]
 pub(super) struct PrologueButton;
 
+/// The badge on that button, which names the pad's confirm button while the
+/// pad is in use.
+#[derive(Component)]
+pub(super) struct PrologueKey;
+
 pub(super) fn spawn_prologue_text(mut commands: Commands) {
     commands
         .spawn((
@@ -171,6 +176,7 @@ pub(super) fn spawn_prologue_text(mut commands: Commands) {
                         },
                         TextColor(Color::WHITE),
                         Pickable::IGNORE,
+                        PrologueKey,
                     ));
                     row.spawn((
                         Text::new("Enter Afterward"),
@@ -204,10 +210,12 @@ type PrologueCards<'w, 's> = Query<
 >;
 
 #[derive(SystemParam)]
-pub(super) struct PrologueResources<'w> {
+pub(super) struct PrologueResources<'w, 's> {
     time: Res<'w, Time>,
     data: Res<'w, GameData>,
     prologue: ResMut<'w, Prologue>,
+    controls: Res<'w, ControlBindings>,
+    badges: Query<'w, 's, &'static mut Text, (With<PrologueKey>, Without<PrologueText>)>,
 }
 
 /// Raises the skyline and writes the lines out over it. Where it goes next is
@@ -226,6 +234,8 @@ pub(super) fn update_prologue(
         time,
         data,
         mut prologue,
+        controls,
+        mut badges,
     } = resources;
     let config = &data.gameplay.prologue;
     let delta_s = time.delta_secs().min(0.05);
@@ -254,6 +264,14 @@ pub(super) fn update_prologue(
     for (mut background, mut border) in &mut cards {
         background.0 = WORDS_BACKGROUND.with_alpha(WORDS_BACKGROUND.alpha() * prologue.veil);
         *border = BorderColor::all(MUTED.with_alpha(MUTED.alpha() * prologue.veil));
+    }
+    let badge = if controls.pad_in_use {
+        controls.primary_label(GameAction::Confirm)
+    } else {
+        String::from("ENTER")
+    };
+    for mut text in &mut badges {
+        text.set_if_neq(Text(badge.clone()));
     }
     for mut visibility in &mut button {
         // The way in is offered once there is nothing left to read. It is

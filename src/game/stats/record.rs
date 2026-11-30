@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{data::BonusRarity, game::session::Difficulty};
+use crate::data::BonusRarity;
 
 /// The format `stats.yaml` is written in. A file of another version is set
 /// aside rather than read (`storage.rs`).
@@ -112,7 +112,6 @@ pub(crate) struct RoomRecord {
 pub(crate) struct RunRecord {
     /// When it began, in seconds since 1970.
     pub(crate) started: u64,
-    pub(crate) difficulty: Difficulty,
     /// The room it was started in: 0 for a whole run, more for one begun
     /// further in (`--room`, the editor), which no record counts.
     pub(crate) from_room: u16,

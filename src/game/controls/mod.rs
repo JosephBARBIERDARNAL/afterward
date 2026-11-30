@@ -213,7 +213,7 @@ pub(super) struct ControlBindings {
     pad_held: ButtonInput<GameAction>,
     /// Whether a gamepad was touched after the keyboard, which makes the
     /// labels name its buttons.
-    pad_in_use: bool,
+    pub(crate) pad_in_use: bool,
 }
 
 struct DefaultBindings(BTreeMap<GameAction, Vec<KeyCode>>);

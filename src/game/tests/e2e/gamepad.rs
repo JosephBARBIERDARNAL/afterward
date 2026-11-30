@@ -45,10 +45,8 @@ fn a_gamepad_walks_the_menus_moves_the_player_and_pauses() {
             .x
     };
 
-    // Cross begins a run and confirms the difficulty.
+    // Cross begins a run.
     assert_eq!(game.screen(), GameScreen::MainMenu);
-    press(&mut game, GamepadButton::South);
-    assert_eq!(game.screen(), GameScreen::Difficulty);
     press(&mut game, GamepadButton::South);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(
@@ -78,9 +76,27 @@ fn a_gamepad_walks_the_menus_moves_the_player_and_pauses() {
         "letting the stick go stops the walk"
     );
 
-    // Options pauses, Circle resumes.
+    // Options pauses, and the pause menu's badges name the pad's buttons: no
+    // letter, which the pad cannot press.
     press(&mut game, GamepadButton::Start);
     assert_eq!(game.screen(), GameScreen::Paused);
+    let world = game.app.world_mut();
+    let written = world
+        .query::<&Text>()
+        .iter(world)
+        .map(|text| text.0.clone())
+        .collect::<Vec<_>>();
+    assert!(
+        written.iter().any(|text| text == "CROSS"),
+        "Continue's badge"
+    );
+    for letter in ["S", "R", "M"] {
+        assert!(
+            !written.iter().any(|text| text == letter),
+            "no {letter:?} badge while the pad is in use"
+        );
+    }
+    // Circle resumes.
     press(&mut game, GamepadButton::East);
     assert_eq!(game.screen(), GameScreen::Playing);
 

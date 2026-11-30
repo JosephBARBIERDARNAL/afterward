@@ -425,14 +425,6 @@ prologue:
     - ONE WAY IN. NO WAY OUT.
     - THE ONLY EXIT IS AT THE END.
 
-# The difficulty asked for on the way into a run, between the main menu and
-# room 0. Nothing reads the choice yet: it is remembered and changes nothing.
-# Each box on that screen is edged in its own colour, easiest first.
-difficulty:
-  easy: "#58AD68"
-  normal: "#4F8FD6"
-  hard: "#D74444"
-
 # The 2D material shaders (`src/game/shaders/`). Everything here is meant to be
 # felt rather than noticed: turn a number up to see what it does, then back.
 effects:
@@ -518,7 +510,7 @@ effects:
     # power (a Pounce's leap).
     speed_color: "#58AD68"
     power_color: "#D74444"
-  # The city the main menu, the difficulty, the screen a run ends on and the
+  # The city the main menu, the screen a run ends on and the
   # prologue stand over: the backdrop of `room`, drawn through the same
   # breathing lights as a room's, panning slowly by as if seen from a moving
   # train. Each layer slides `drift_h_s` times its own parallax, so the far

@@ -158,7 +158,6 @@ impl PlayerStats {
             started: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |since| since.as_secs()),
-            difficulty: session.difficulty,
             from_room: start_room.0,
             ..default()
         });
@@ -219,7 +218,7 @@ pub(super) fn load_the_stats(preferences: Res<PreferencesDir>, mut stats: ResMut
     stats.saved = Stats::load(&preferences);
 }
 
-/// A run opens: from the difficulty screen, or restarted from the pause menu.
+/// A run opens: from the main menu, or restarted from the pause menu.
 pub(super) fn begin_a_run(
     session: Res<RunSession>,
     start_room: Res<StartRoom>,

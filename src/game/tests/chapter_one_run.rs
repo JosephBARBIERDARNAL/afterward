@@ -104,7 +104,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 screens::handle_screen_input,
             )
                 .chain()
-                .run_if(in_state(GameScreen::MainMenu).or_else(in_state(GameScreen::Difficulty))),
+                .run_if(in_state(GameScreen::MainMenu)),
         )
         .add_systems(
             OnEnter(GameScreen::RoomLoading),

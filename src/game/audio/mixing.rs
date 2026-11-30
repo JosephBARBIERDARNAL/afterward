@@ -271,7 +271,6 @@ pub(super) fn gameplay_effects_muted(screen: GameScreen) -> bool {
             | GameScreen::Controls
             | GameScreen::Stats
             | GameScreen::MainMenu
-            | GameScreen::Difficulty
             | GameScreen::Dead
             | GameScreen::Complete
     )
@@ -286,7 +285,6 @@ mod tests {
     fn gameplay_audio_fades_outside_active_gameplay() {
         for screen in [
             GameScreen::MainMenu,
-            GameScreen::Difficulty,
             GameScreen::Paused,
             GameScreen::Settings,
             GameScreen::Controls,
