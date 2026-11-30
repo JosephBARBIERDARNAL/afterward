@@ -712,8 +712,6 @@ pub struct SkylineConfig {
     /// The room whose backdrop it draws, in that room's mood: its profiles
     /// mixed as the room mixes them, without the layers it hides.
     pub room: u16,
-    /// What every layer is multiplied by, standing in for the room's light.
-    pub tint: HexColor,
     /// How fast it pans by, in H per second: each layer slides that times its
     /// own parallax.
     pub drift_h_s: f32,

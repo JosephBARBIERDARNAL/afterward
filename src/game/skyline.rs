@@ -31,8 +31,6 @@ pub(super) struct Skyline {
     /// How opaque it was last drawn, so a material is only touched when that
     /// changes.
     opacity: f32,
-    /// How opaque the dark veil over it is drawn while it is whole.
-    dim: f32,
 }
 
 /// One tile of a layer: which of the tiles laid side by side it is, how wide
@@ -43,10 +41,6 @@ pub(super) struct SkylineTile {
     width: f32,
     speed: f32,
 }
-
-/// The dark veil drawn over the layers, so the menus stand out against them.
-#[derive(Component)]
-pub(super) struct SkylineDim;
 
 /// Lays the skyline, hidden until a screen stands over it.
 pub(super) fn spawn_the_skyline(
@@ -115,7 +109,6 @@ pub(super) fn spawn_the_skyline(
     // As the room draws its backdrop: the haze of its chapter's mood
     // thickest over the sky and thinnest over the nearest layer drawn.
     let mood = data.gameplay.lighting.mood(room.chapter_id);
-    let tint = LinearRgba::from(Color::from(config.tint)).to_vec4();
     let nearest = scenery
         .last()
         .map_or(1.0, |layer| layer.parallax)
@@ -138,11 +131,10 @@ pub(super) fn spawn_the_skyline(
                     })
                     .load(asset.to_string())
             });
-        let color = LinearRgba::from_vec4(LinearRgba::from(layer.color).to_vec4() * tint);
         let alpha = layer.color.alpha();
         let material = assets.city_lights.add(CityLightsMaterial::new(
             image,
-            Color::from(color.with_alpha(alpha)),
+            layer.color,
             depth,
             &data.gameplay.effects.city_lights,
             haze_at(layer.parallax),
@@ -165,7 +157,27 @@ pub(super) fn spawn_the_skyline(
         }
         materials.push((material, alpha));
     }
-    let dim_z = (materials.len() + 1) as f32 * LAYER_STEP_Z;
+    // The dark veil over the layers, so the menus stand out against them:
+    // drawn as a layer is, so the lighting pass takes it for the backdrop.
+    let veil = assets.city_lights.add(CityLightsMaterial::new(
+        Handle::default(),
+        Color::BLACK.with_alpha(config.dim),
+        materials.len(),
+        &data.gameplay.effects.city_lights,
+        Color::NONE,
+    ));
+    tiles.push((
+        Mesh2d(assets.quad.0.clone()),
+        MeshMaterial2d(veil.clone()),
+        Transform::from_xyz(0.0, 0.0, (materials.len() + 1) as f32 * LAYER_STEP_Z)
+            .with_scale(view.extend(1.0)),
+        SkylineTile {
+            slot: 0.0,
+            width: view.x,
+            speed: 0.0,
+        },
+    ));
+    materials.push((veil, config.dim));
     commands
         .spawn((
             Transform::from_xyz(0.0, 0.0, SKYLINE_Z),
@@ -173,18 +185,12 @@ pub(super) fn spawn_the_skyline(
             Skyline {
                 materials,
                 opacity: 1.0,
-                dim: config.dim,
             },
         ))
         .with_children(|root| {
             for tile in tiles {
                 root.spawn(tile);
             }
-            root.spawn((
-                Sprite::from_color(Color::BLACK.with_alpha(config.dim), view),
-                Transform::from_xyz(0.0, 0.0, dim_z),
-                SkylineDim,
-            ));
         });
 }
 
@@ -198,7 +204,6 @@ pub(in crate::game) fn show_the_skyline(
     mut materials: ResMut<Assets<CityLightsMaterial>>,
     camera: Query<&Transform, (With<RoomCamera>, Without<Skyline>)>,
     mut roots: Query<(&mut Transform, &mut Visibility, &mut Skyline)>,
-    mut dims: Query<&mut Sprite, With<SkylineDim>>,
 ) {
     let Ok(camera) = camera.single() else {
         return;
@@ -222,9 +227,6 @@ pub(in crate::game) fn show_the_skyline(
                 if let Some(mut material) = materials.get_mut(handle) {
                     material.set_opacity(alpha * opacity);
                 }
-            }
-            for mut dim in &mut dims {
-                dim.color = Color::BLACK.with_alpha(skyline.dim * opacity);
             }
         }
     }

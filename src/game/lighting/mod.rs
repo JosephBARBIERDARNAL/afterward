@@ -369,18 +369,27 @@ fn gather_the_light(
         center + orthographic.area.center(),
         orthographic.area.size(),
     );
-    let shows_a_room = shown.0.is_some() && !settings_return.over_the_skyline(*screen.get());
-    let strength = if shows_a_room {
-        1.0 - prologue.veil.clamp(0.0, 1.0)
+    // The skyline behind the menus and the prologue is drawn as the backdrop
+    // of the room it shows (`effects.skyline.room`), in that room's mood and
+    // with none of the room's lights, which it covers as the veil rises.
+    let over_the_skyline = settings_return.over_the_skyline(*screen.get());
+    let veil = prologue.veil.clamp(0.0, 1.0);
+    let strength = if over_the_skyline || veil > 0.0 || shown.0.is_some() {
+        1.0
     } else {
         0.0
     };
-    let chapter = shown
-        .0
+    let room_share = if over_the_skyline { 0.0 } else { 1.0 - veil };
+    let lit_room = if over_the_skyline {
+        Some(data.gameplay.effects.skyline.room)
+    } else {
+        shown.0
+    };
+    let chapter = lit_room
         .and_then(|room_id| data.rooms.get(&room_id))
         .map_or(1, |room| room.chapter_id);
     let mood = config.mood(chapter);
-    let dim = level.dim;
+    let dim = if over_the_skyline { 1.0 } else { level.dim };
     let h = H_WORLD_UNITS;
 
     pass.view = Vec4::new(view.min.x, view.min.y, view.width(), view.height());
@@ -408,7 +417,7 @@ fn gather_the_light(
         shade.offset_h[0] * h,
         shade.offset_h[1] * h,
         shade.reach_h * h,
-        shade.strength,
+        shade.strength * room_share,
     );
     let contact = &config.contact_shadow;
     pass.contact = Vec4::new(
@@ -447,7 +456,8 @@ fn gather_the_light(
     in_view.truncate(MAX_LIGHTS);
     for (index, (light, at)) in in_view.iter().enumerate() {
         let color = light.color.to_vec3();
-        pass.lights[index * 3] = Vec4::new(at.x, at.y, light.radius_h * h, light.intensity);
+        pass.lights[index * 3] =
+            Vec4::new(at.x, at.y, light.radius_h * h, light.intensity * room_share);
         pass.lights[index * 3 + 1] = color.extend(if light.shadows { 1.0 } else { 0.0 });
         pass.lights[index * 3 + 2] = Vec4::new(
             light.reach_h.x * h,

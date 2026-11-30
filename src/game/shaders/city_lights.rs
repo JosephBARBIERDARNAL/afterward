@@ -78,10 +78,11 @@ impl Material2d for CityLightsMaterial {
         AlphaMode2d::Blend
     }
 
-    /// Blends its colour as any layer would, but leaves the picture's alpha
-    /// as it found it: the room camera clears to an alpha of 0 and anything
-    /// else drawn raises it, so the lighting pass tells the backdrop from
-    /// the room by it.
+    /// Blends its colour as any layer would, but never raises the picture's
+    /// alpha: the room camera clears to an alpha of 0 and anything else drawn
+    /// raises it, so the lighting pass tells the backdrop from the room by
+    /// it. A layer lowers it as much as it covers what was drawn before it,
+    /// so the skyline drawn over a room (the prologue) is backdrop too.
     fn specialize(
         _pipeline: &Material2dPipeline,
         descriptor: &mut RenderPipelineDescriptor,
@@ -98,7 +99,7 @@ impl Material2d for CityLightsMaterial {
                     },
                     alpha: BlendComponent {
                         src_factor: BlendFactor::Zero,
-                        dst_factor: BlendFactor::One,
+                        dst_factor: BlendFactor::OneMinusSrcAlpha,
                         operation: BlendOperation::Add,
                     },
                 });

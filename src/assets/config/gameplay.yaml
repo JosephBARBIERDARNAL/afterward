@@ -554,12 +554,10 @@ effects:
   # train. Each layer slides `drift_h_s` times its own parallax, so the far
   # towers crawl and the near ones pass.
   skyline:
-    # Drawn as this room draws its backdrop, in its chapter's mood: its
-    # profiles and plain skies mixed, without the layers it hides, faded as it
-    # fades them, and multiplied by `tint`, which stands in for the moonlight
-    # the lighting pass lays over a room (it is off over the skyline).
+    # Drawn as this room draws its backdrop: its profiles and plain skies
+    # mixed, without the layers it hides, faded as it fades them, and graded
+    # by the lighting pass in its chapter's mood, as the room's backdrop is.
     room: 1
-    tint: "#B4C8FF"
     drift_h_s: 2.5
     # How far a dark veil over the whole skyline draws it down, so the menus
     # stand out against it.
