@@ -182,18 +182,23 @@ pub(super) fn let_go_of_the_camera(
     }
 }
 
-/// Background layers scroll horizontally at their parallax rate and stay
+/// Background layers scroll horizontally at their parallax rate, drift on
+/// their own as the room's `layer_drift` sets them (on the virtual clock, so a
+/// freeze or slow time holds them too), wrapping round a tile, and stay
 /// centered on the camera vertically, behind the room's drawn platforms.
 pub(super) fn update_background_parallax(
+    time: Res<Time>,
     camera: Query<&Transform, With<RoomCamera>>,
     mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<RoomCamera>>,
 ) {
     let Ok(camera) = camera.single() else {
         return;
     };
+    let elapsed_s = time.elapsed_secs();
     for (mut transform, background) in &mut backgrounds {
+        let drifted = (elapsed_s * background.drift).rem_euclid(background.tile.x);
         transform.translation.x =
-            background.base_x + camera.translation.x * (1.0 - background.factor);
+            background.base_x + camera.translation.x * (1.0 - background.factor) + drifted;
         transform.translation.y = camera.translation.y;
     }
 }
@@ -204,6 +209,9 @@ pub(crate) struct BackgroundParallax {
     pub(crate) factor: f32,
     /// The size one tile of the layer is drawn at, in world units.
     pub(crate) tile: Vec2,
+    /// How fast the layer drifts on its own, rightwards, in world units per
+    /// second.
+    pub(crate) drift: f32,
 }
 
 /// The room the camera is confined to, in H.

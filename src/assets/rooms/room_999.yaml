@@ -7,7 +7,7 @@ size:
   width_h: 36
   height_h: 13.5
 background_profiles: [sci_fi_industrial]
-hidden_background_layers: [sci_fi_industrial/4, sci_fi_industrial/5]
+hidden_background_layers: [sci_fi_industrial/8, sci_fi_industrial/9]
 player_spawn:
   x_h: 3
   y_h: 1

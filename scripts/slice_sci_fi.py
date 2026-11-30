@@ -16,6 +16,9 @@ piece smaller than its cells keeps their transparent margin.
   in one row, read by `props/props.yaml`, the device art of
   `devices/devices.yaml`, the enemies and the effects.
 - `COPIES` are taken whole: the background layers.
+- `CLOUD_BANDS` split the clouds' layer into one image per band, so each can
+  drift at its own pace: the band and everything nearer it, in the band's
+  colour, so no gap opens behind a nearer band sliding off it.
 - `ELEVATOR` is the exit door, its opening drawn from the pack's still one.
 
 Run it with `just sci-fi` after the pack or a piece changes. Needs
@@ -229,7 +232,13 @@ ELEVATOR_SHAFT = "#151527"
 ELEVATOR_GLOW = [("#24283C", 4), ("#1AA2B3", 2), ("#9FE4EE", 1)]
 ELEVATOR_OPENINGS = [1, 2, 4, 6, 8, 9, 10, 11]
 
-COPIES = {f"background/sci_fi/layer-{n}.png": f"background/layer-{n}.png" for n in range(6)}
+COPIES = {
+    f"background/sci_fi/layer-{n}.png": f"background/layer-{n}.png" for n in (0, 2, 3, 4, 5)
+}
+# The clouds' layer and its flat colours, from the furthest band to the
+# nearest: `background/sci_fi/clouds-<n>.png`, n counted from 1.
+CLOUDS = "background/layer-1.png"
+CLOUD_BANDS = ["#1D2044", "#232F5A", "#2A3A6E", "#34467E", "#3F528E"]
 
 
 def crop(sheet, x, y, width, height, flop=False):
@@ -302,6 +311,11 @@ def main():
     for target, source in COPIES.items():
         (ASSETS / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PACK / source, ASSETS / target)
+    for band, colour in enumerate(CLOUD_BANDS):
+        further = [arg for c in CLOUD_BANDS[:band] for arg in ("-fill", "none", "-opaque", c)]
+        nearer = [arg for c in CLOUD_BANDS[band + 1 :] for arg in ("-fill", colour, "-opaque", c)]
+        target = ASSETS / f"background/sci_fi/clouds-{band + 1}.png"
+        magick(PACK / CLOUDS, *further, *nearer, "-strip", target)
 
 
 if __name__ == "__main__":

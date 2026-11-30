@@ -100,7 +100,8 @@ pub(super) fn draw_room(
                 if room.shows_layer(name, ProfileLayer::Sky) {
                     drawn_skies += 1;
                     let alpha = room.layer_opacity(name, ProfileLayer::Sky) / drawn_skies as f32;
-                    skies.push((index, profile, profile.backdrop.as_str(), 0.0, alpha));
+                    let drift = room.layer_drift(name, ProfileLayer::Sky);
+                    skies.push((index, profile, profile.backdrop.as_str(), 0.0, alpha, drift));
                 }
             }
             // One view tall like a profile's sky, and as wide as the room
@@ -130,6 +131,7 @@ pub(super) fn draw_room(
                         base_x,
                         factor: 1.0,
                         tile,
+                        drift: 0.0,
                     },
                     RoomEntity,
                 ));
@@ -146,8 +148,16 @@ pub(super) fn draw_room(
                 .enumerate()
                 .filter(|(index, _)| room.shows_layer(name, ProfileLayer::Scenery(*index)))
                 .map(|(index, layer)| {
-                    let opacity = room.layer_opacity(name, ProfileLayer::Scenery(index));
-                    (*profile, layer.asset.as_str(), layer.parallax, opacity)
+                    let layer_ref = ProfileLayer::Scenery(index);
+                    let opacity = room.layer_opacity(name, layer_ref);
+                    let drift = room.layer_drift(name, layer_ref);
+                    (
+                        *profile,
+                        layer.asset.as_str(),
+                        layer.parallax,
+                        opacity,
+                        drift,
+                    )
                 })
         })
         .collect::<Vec<_>>();
@@ -165,11 +175,11 @@ pub(super) fn draw_room(
     };
     // Every sky stands at its place in the list, the layers after them all.
     let layers = skies.into_iter().chain(scenery.into_iter().enumerate().map(
-        |(index, (profile, asset, parallax, alpha))| {
-            (first_layer + index, profile, asset, parallax, alpha)
+        |(index, (profile, asset, parallax, alpha, drift))| {
+            (first_layer + index, profile, asset, parallax, alpha, drift)
         },
     ));
-    for (depth, profile, asset, parallax, alpha) in layers {
+    for (depth, profile, asset, parallax, alpha, drift) in layers {
         let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
         let (first_tile, last_tile) = if profile.repeat_horizontal {
             (
@@ -207,6 +217,7 @@ pub(super) fn draw_room(
                     base_x,
                     factor: parallax,
                     tile,
+                    drift: drift * H_WORLD_UNITS,
                 },
                 RoomEntity,
             ));

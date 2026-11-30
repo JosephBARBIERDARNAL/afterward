@@ -29,6 +29,11 @@ pub struct RoomConfig {
     /// a layer left out is drawn whole.
     #[serde(default)]
     pub layer_opacity: BTreeMap<BackgroundLayerRef, f32>,
+    /// How fast layers of those profiles drift on their own, in H per
+    /// second, rightwards (negative: leftwards), on top of their parallax;
+    /// a layer left out stands still.
+    #[serde(default)]
+    pub layer_drift: BTreeMap<BackgroundLayerRef, f32>,
     pub player_spawn: SpawnPosition,
     /// Solid platforms: bodies land on their top, are stopped by their sides,
     /// and bump their head on their underside. They stop shots too.
@@ -80,6 +85,29 @@ impl RoomConfig {
             .map_or(1.0, |(_, opacity)| *opacity)
     }
 
+    /// How fast `layer` of its background profile `profile` drifts, in H per
+    /// second, rightwards.
+    pub(crate) fn layer_drift(&self, profile: &str, layer: ProfileLayer) -> f32 {
+        self.layer_drift
+            .iter()
+            .find(|(drifting, _)| drifting.profile == profile && drifting.layer == layer)
+            .map_or(0.0, |(_, drift)| *drift)
+    }
+
+    /// Speeds `layer`'s drift up rightwards (or leftwards, a negative `step`)
+    /// by `step` H per second; one standing still is left out of the map.
+    #[cfg(debug_assertions)]
+    pub(crate) fn drift_layer(&mut self, layer: BackgroundLayerRef, step: f32) {
+        let drift = self.layer_drift(&layer.profile, layer.layer);
+        // Rounded to hundredths, so repeated presses don't drift.
+        let hundredths = ((drift + step) * 100.0).round();
+        if hundredths == 0.0 {
+            self.layer_drift.remove(&layer);
+        } else {
+            self.layer_drift.insert(layer, hundredths / 100.0);
+        }
+    }
+
     /// Fades `layer` in or out by `step`, within 0..=1; one drawn whole is
     /// left out of the map.
     #[cfg(debug_assertions)]
@@ -113,7 +141,7 @@ impl RoomConfig {
         }
     }
 
-    /// Forgets hidden and faded layers of profiles the room no longer draws.
+    /// Forgets hidden, faded and drifting layers of profiles the room no longer draws.
     #[cfg(debug_assertions)]
     pub(crate) fn forget_unused_layers(&mut self) {
         let profiles = &self.background_profiles;
@@ -124,6 +152,7 @@ impl RoomConfig {
         };
         self.hidden_background_layers.retain(drawn);
         self.layer_opacity.retain(|layer, _| drawn(layer));
+        self.layer_drift.retain(|layer, _| drawn(layer));
     }
 
     /// Where room `room_id` is stored under the asset root.

@@ -52,6 +52,14 @@ impl Display for RoomConfig {
                 .collect::<Vec<_>>();
             writeln!(formatter, "layer_opacity: {{ {} }}", faded.join(", "))?;
         }
+        if !self.layer_drift.is_empty() {
+            let drifting = self
+                .layer_drift
+                .iter()
+                .map(|(layer, drift)| format!("{layer}: {drift}"))
+                .collect::<Vec<_>>();
+            writeln!(formatter, "layer_drift: {{ {} }}", drifting.join(", "))?;
+        }
         writeln!(formatter, "player_spawn:")?;
         writeln!(formatter, "  x_h: {}", self.player_spawn.x_h)?;
         writeln!(formatter, "  y_h: {}", self.player_spawn.y_h)?;
@@ -485,6 +493,44 @@ exit: { x_h: 22, y_h: 1 }
                 });
             }
             let written = room.to_string();
+            let read_back: RoomConfig =
+                yaml_serde::from_str(&written).expect("the written room is valid YAML");
+            assert_eq!(read_back, room, "{written}");
+        }
+
+        #[test]
+        fn drifting_background_layers_keep_their_speed_and_a_still_one_is_left_out() {
+            let mut room: RoomConfig = yaml_serde::from_str(
+                "
+    room_id: 3
+    chapter_id: 1
+    size: { width_h: 24, height_h: 13.5 }
+    background_profiles: [city_blue_morning]
+    layer_drift: { city_blue_morning/1: -0.05 }
+    player_spawn: { x_h: 2, y_h: 1 }
+    platforms:
+      - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+    enemy_spawns: []
+    bonus: { x_h: 20, y_h: 1 }
+    exit: { x_h: 22, y_h: 1 }
+    ",
+            )
+            .expect("a drifting layer parses");
+            let layer = |text: &str| text.parse::<BackgroundLayerRef>().expect("a layer");
+            assert_eq!(
+                room.layer_drift("city_blue_morning", ProfileLayer::Scenery(0)),
+                -0.05
+            );
+            // The first layer brought to a stop, the second set drifting.
+            for _ in 0..5 {
+                room.drift_layer(layer("city_blue_morning/1"), 0.01);
+            }
+            room.drift_layer(layer("city_blue_morning/2"), 0.01);
+            let written = room.to_string();
+            assert!(
+                written.contains("layer_drift: { city_blue_morning/2: 0.01 }"),
+                "only the drifting layer is written: {written}"
+            );
             let read_back: RoomConfig =
                 yaml_serde::from_str(&written).expect("the written room is valid YAML");
             assert_eq!(read_back, room, "{written}");

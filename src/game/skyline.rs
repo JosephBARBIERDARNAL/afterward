@@ -65,6 +65,8 @@ pub(super) fn spawn_the_skyline(
         color: Color,
         tile: Vec2,
         parallax: f32,
+        /// The room's own `layer_drift`, in H per second, rightwards.
+        drift: f32,
     }
     let mut skies = Vec::new();
     let mut scenery = Vec::new();
@@ -81,6 +83,7 @@ pub(super) fn spawn_the_skyline(
                         color: Color::WHITE.with_alpha(room.layer_opacity(name, ProfileLayer::Sky)),
                         tile,
                         parallax: 0.0,
+                        drift: room.layer_drift(name, ProfileLayer::Sky),
                     });
                 }
                 scenery.extend(
@@ -95,6 +98,7 @@ pub(super) fn spawn_the_skyline(
                                 .with_alpha(room.layer_opacity(name, ProfileLayer::Scenery(index))),
                             tile,
                             parallax: layer.parallax,
+                            drift: room.layer_drift(name, ProfileLayer::Scenery(index)),
                         }),
                 );
             }
@@ -103,6 +107,7 @@ pub(super) fn spawn_the_skyline(
                 color: Color::from(*color),
                 tile: view,
                 parallax: 0.0,
+                drift: 0.0,
             }),
         }
     }
@@ -155,7 +160,8 @@ pub(super) fn spawn_the_skyline(
                 SkylineTile {
                     slot: slot as f32,
                     width: layer.tile.x,
-                    speed: config.drift_h_s * layer.parallax * H_WORLD_UNITS,
+                    // The pan slides leftwards, the room's drift rightwards.
+                    speed: (config.drift_h_s * layer.parallax - layer.drift) * H_WORLD_UNITS,
                 },
             ));
         }

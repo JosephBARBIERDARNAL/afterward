@@ -83,6 +83,7 @@ impl Plugin for EditorPlugin {
                         panels::show_cards,
                         layers::update_layers_card,
                         layers::show_layer_opacity,
+                        layers::show_layer_drift,
                         palette::show_palette,
                         palette::refresh_palette,
                         palette::recolor_swatch_art,
@@ -1024,7 +1025,7 @@ exit: { x_h: 45, y_h: 1 }
         let mut data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
         let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
         room.background_profiles = vec![Backdrop::Profile(String::from("city_pink_dusk"))];
-        room.hidden_background_layers.clear();
+        room.forget_unused_layers();
         assert!(
             room.shows_layer("city_pink_dusk", ProfileLayer::Sky),
             "all drawn at first"
@@ -1053,8 +1054,13 @@ exit: { x_h: 45, y_h: 1 }
         assert!(data.validate().is_err(), "the profile has no ninth layer");
 
         // Another profile in its place leaves nothing hidden of the old one.
+        room.drift_layer(
+            "city_pink_dusk/2".parse().expect("a layer by number"),
+            -0.05,
+        );
         Field::Background.set_text(&mut room, &[], &data, "city_blue_day");
         assert!(room.hidden_background_layers.is_empty());
+        assert!(room.layer_drift.is_empty(), "nor drifting");
     }
 
     #[test]

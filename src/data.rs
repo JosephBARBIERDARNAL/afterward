@@ -719,7 +719,12 @@ impl GameData {
                     "room {room_id} references unknown background profile {unknown}"
                 )));
             }
-            if let Some(hidden) = room.hidden_background_layers.iter().find(|hidden| {
+            let named = room
+                .hidden_background_layers
+                .iter()
+                .chain(room.layer_opacity.keys())
+                .chain(room.layer_drift.keys());
+            if let Some(hidden) = named.into_iter().find(|hidden| {
                 let drawn = room.background_profiles.iter().any(|backdrop| {
                     matches!(backdrop, Backdrop::Profile(profile) if *profile == hidden.profile)
                 });
@@ -734,7 +739,7 @@ impl GameData {
                 !drawn || !exists
             }) {
                 return Err(InvalidGameData::from(format!(
-                    "room {room_id} hides {hidden}, which is not a layer of its background profiles"
+                    "room {room_id} names {hidden}, which is not a layer of its background profiles"
                 )));
             }
             let rects = room
@@ -771,6 +776,11 @@ impl GameData {
             {
                 return Err(InvalidGameData::from(format!(
                     "room {room_id} fades a background layer outside 0..=1"
+                )));
+            }
+            if room.layer_drift.values().any(|drift| !drift.is_finite()) {
+                return Err(InvalidGameData::from(format!(
+                    "room {room_id} drifts a background layer at no finite speed"
                 )));
             }
             for placement in placements {

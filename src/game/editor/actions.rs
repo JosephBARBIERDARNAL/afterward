@@ -66,6 +66,9 @@ pub(super) enum EditorAction {
     ToggleLayer(BackgroundLayerRef),
     /// Fades a background layer of the room in (1) or out (-1) by a tenth.
     FadeLayer(BackgroundLayerRef, i8),
+    /// Speeds a background layer's drift up rightwards (1) or leftwards (-1)
+    /// by a hundredth of an H per second.
+    DriftLayer(BackgroundLayerRef, i8),
     /// Shows every background layer of the room again.
     ShowAllLayers,
     /// Moves the playtest settings' focus up (-1) or down (1).
@@ -378,6 +381,10 @@ pub(super) fn run_actions(resources: EditorActionResources) {
             EditorAction::FadeLayer(layer, way) => {
                 let (layer, step) = (layer.clone(), f32::from(*way) / 10.0);
                 editor.edit(&mut data, |room| room.fade_layer(layer, step));
+            }
+            EditorAction::DriftLayer(layer, way) => {
+                let (layer, step) = (layer.clone(), f32::from(*way) / 100.0);
+                editor.edit(&mut data, |room| room.drift_layer(layer, step));
             }
             EditorAction::PlaytestMove(_)
             | EditorAction::PlaytestChange(..)

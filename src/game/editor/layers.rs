@@ -4,7 +4,9 @@
 //! while the room draws it. Clicking a row hides the layer or shows it again
 //! (`hidden_background_layers` of the room file); every layer is drawn until
 //! one is hidden. The `-` and `+` beside a layer fade it out or in by a tenth
-//! (`layer_opacity` of the room file).
+//! (`layer_opacity` of the room file), and the `<` and `>` under them set it
+//! drifting on its own, leftwards or rightwards, a hundredth of an H per
+//! second at a time (`layer_drift` of the room file).
 
 use super::*;
 use crate::data::{Backdrop, BackgroundLayerRef, ProfileLayer};
@@ -31,6 +33,10 @@ pub(super) struct LayerThumb(BackgroundLayerRef);
 /// How opaque the room draws a layer, written between its `-` and `+`.
 #[derive(Component)]
 pub(super) struct LayerOpacity(BackgroundLayerRef);
+
+/// How fast the room drifts a layer, written between its `<` and `>`.
+#[derive(Component)]
+pub(super) struct LayerDrift(BackgroundLayerRef);
 
 pub(super) fn spawn_layers_card(commands: &mut Commands, left: Entity) {
     commands.spawn((card(10.0), LayersCard::default(), ChildOf(left)));
@@ -185,6 +191,29 @@ pub(super) fn show_layer_opacity(
     }
 }
 
+/// Writes how fast the room drifts each layer between its `<` and `>`, in H
+/// per second, negative leftwards.
+pub(super) fn show_layer_drift(
+    editor: Res<RoomEditor>,
+    data: Res<GameData>,
+    mut drifts: Query<(&LayerDrift, &mut Text)>,
+) {
+    let Some(room) = data.rooms.get(&editor.room_id) else {
+        return;
+    };
+    for (LayerDrift(layer), mut text) in &mut drifts {
+        let drift = room.layer_drift(&layer.profile, layer.layer);
+        let speed = if drift == 0.0 {
+            String::from("still")
+        } else {
+            format!("{drift:+.2}")
+        };
+        if text.0 != speed {
+            text.0 = speed;
+        }
+    }
+}
+
 /// One layer: its tick box, its thumbnail, its name and how it scrolls.
 fn spawn_layer_row(
     card: &mut ChildSpawnerCommands,
@@ -251,28 +280,58 @@ fn spawn_layer_row(
             words.spawn((Text::new(title), font(SMALL_PX + 1.0), TextColor(TEXT)));
             words.spawn((Text::new(detail), font(SMALL_PX), TextColor(MUTED)));
         });
-        // Its opacity, faded out or in by a tenth.
+        // Its opacity, faded out or in by a tenth, over its drift.
         row.spawn(Node {
             margin: UiRect::left(Val::Auto),
-            column_gap: px(4),
-            align_items: AlignItems::Center,
+            flex_direction: FlexDirection::Column,
+            row_gap: px(2),
             ..default()
         })
-        .with_children(|fade| {
-            button(fade, "-", "", EditorAction::FadeLayer(layer.clone(), -1));
-            fade.spawn((
-                Text::new(""),
-                font(SMALL_PX),
-                TextColor(TEXT),
-                Node {
-                    min_width: px(34),
-                    justify_content: JustifyContent::Center,
+        .with_children(|controls| {
+            controls
+                .spawn(Node {
+                    column_gap: px(4),
+                    align_items: AlignItems::Center,
                     ..default()
-                },
-                TextLayout::justify(Justify::Center),
-                LayerOpacity(layer.clone()),
-            ));
-            button(fade, "+", "", EditorAction::FadeLayer(layer, 1));
+                })
+                .with_children(|fade| {
+                    button(fade, "-", "", EditorAction::FadeLayer(layer.clone(), -1));
+                    fade.spawn((
+                        Text::new(""),
+                        font(SMALL_PX),
+                        TextColor(TEXT),
+                        Node {
+                            min_width: px(34),
+                            justify_content: JustifyContent::Center,
+                            ..default()
+                        },
+                        TextLayout::justify(Justify::Center),
+                        LayerOpacity(layer.clone()),
+                    ));
+                    button(fade, "+", "", EditorAction::FadeLayer(layer.clone(), 1));
+                });
+            controls
+                .spawn(Node {
+                    column_gap: px(4),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|drift| {
+                    button(drift, "<", "", EditorAction::DriftLayer(layer.clone(), -1));
+                    drift.spawn((
+                        Text::new(""),
+                        font(SMALL_PX),
+                        TextColor(TEXT),
+                        Node {
+                            min_width: px(34),
+                            justify_content: JustifyContent::Center,
+                            ..default()
+                        },
+                        TextLayout::justify(Justify::Center),
+                        LayerDrift(layer.clone()),
+                    ));
+                    button(drift, ">", "", EditorAction::DriftLayer(layer, 1));
+                });
         });
     });
 }
