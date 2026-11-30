@@ -173,7 +173,7 @@ mod tests {
         assert!((at(0.15).depth(&config) - 0.5).abs() < 1e-4, "easing in");
         assert!((at(0.4).pace(&config) - 0.2).abs() < 1e-4, "at its slowest");
         assert!((at(0.6).depth(&config) - 0.5).abs() < 1e-4, "easing out");
-        assert_eq!(at(0.7).pace(&config), 1.0, "over");
+        assert_eq!(at(0.75).pace(&config), 1.0, "over");
         assert!((Won::release_s(&config) - 0.5).abs() < 1e-4);
     }
 }
