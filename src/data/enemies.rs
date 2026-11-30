@@ -62,6 +62,12 @@ pub struct EnemyJumpingConfig {
     /// How far short of a ledge's lip a walking enemy stops, so a blow from
     /// behind does not find it teetering there.
     pub ledge_margin_h: f32,
+    /// What a leap costs an enemy weighing its ways to the player, on top of
+    /// its time in the air: a walk as quick is taken over it.
+    pub leap_cost_s: f32,
+    /// The head start the way an enemy already set out on keeps over the
+    /// others, so it never turns back and forth between two about as quick.
+    pub route_commitment_s: f32,
 }
 
 /// How enemies share a fight: only `max_attackers` of those that strike up

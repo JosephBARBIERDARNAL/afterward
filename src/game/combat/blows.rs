@@ -192,7 +192,7 @@ pub(crate) fn land_the_blow(
         connected = true;
         if data.enemies.damage_triggers_combat {
             enemy.engaged = true;
-            struck.push(enemy_transform.translation.truncate());
+            struck.push(enemy.hurtbox(&enemy_transform).center());
         }
         // A guard turns a plain hit of the combo aside, at no cost in health
         // or armor, and answers it; the answer is not stopped by a second
@@ -537,17 +537,31 @@ pub(crate) fn land_the_blow(
         return;
     }
     // A blow is heard: every idle enemy near one it landed on turns on the
-    // player, whether or not it could have seen them.
+    // player, whether or not it could see them, but not through a platform:
+    // walls keep a fight from waking the rooms behind them. Worked out once
+    // the blow's commands have run, with the room's platforms to hand.
     let hearing_range = data.enemies.detection.hearing_range_h * H_WORLD_UNITS;
-    for (_, mut enemy, transform, _, _) in enemies.iter_mut() {
-        if !enemy.engaged
-            && enemy.health > 0.0
-            && struck
-                .iter()
-                .any(|spot| spot.distance(transform.translation.truncate()) <= hearing_range)
-        {
-            enemy.engaged = true;
-        }
+    if !struck.is_empty() {
+        commands.queue(move |world: &mut World| {
+            let walls = world
+                .query::<&PlatformSurface>()
+                .iter(world)
+                .copied()
+                .collect::<Vec<_>>();
+            let surfaces = Platforms(walls.iter().collect());
+            let mut enemies = world.query::<(&mut EnemyBody, &Transform)>();
+            for (mut enemy, transform) in enemies.iter_mut(world) {
+                let ears = enemy.hurtbox(transform).center();
+                if !enemy.engaged
+                    && enemy.health > 0.0
+                    && struck.iter().any(|spot| {
+                        spot.distance(ears) <= hearing_range && !surfaces.blocks_sight(*spot, ears)
+                    })
+                {
+                    enemy.engaged = true;
+                }
+            }
+        });
     }
     // A power is seen going off where it went, and a tick on the body's
     // tint: neither holds the moment nor throws the camera.

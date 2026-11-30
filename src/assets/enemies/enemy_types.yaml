@@ -8,7 +8,7 @@
 # room spawn: left, the way the player walks in from, unless that room turns
 # it right. A blow wakes the enemy it lands on whatever it can see, and is
 # heard by every idle enemy within hearing_range_h of the one it landed on,
-# walls or not. Once it has noticed the player, retain_target keeps it chasing
+# unless a platform stands between them. Once it has noticed the player, retain_target keeps it chasing
 # even out of sight; without it, losing sight sends it back to idle.
 detection:
   range_h: 10
@@ -17,16 +17,15 @@ detection:
   hearing_range_h: 8
   retain_target: true
 damage_triggers_combat: true
-# Shared enemy jumping. Engaged enemies jump to reach the player's level (a
-# higher platform, or across a gap at their own level) only when a platform is
-# reachable within jump_height_h and air_speed_h_s. The player counts as on
+# Shared enemy jumping. Engaged enemies jump onto a platform (up onto it, or
+# across a gap) only when it is reachable within jump_height_h and
+# air_speed_h_s with nothing in the way of the arc. The player counts as on
 # another level once their grounded feet differ from the enemy's by more than
 # level_change_threshold_h. Each type may override jump_height_h.
 # An enemy keeps to the floor it stands on: it stops at a ledge rather than
-# walk off it. It only steps off on its way to a player standing below, when
-# the floor under the ledge is no more than max_drop_h down and no lower than
-# the player's own level, so it never ends up beneath them. Backing away from
-# the player never takes it off a ledge.
+# walk off it. It only steps off on its way to the player, onto a floor no
+# more than max_drop_h down. Backing away from the player never takes it off
+# a ledge.
 jumping:
   jump_height_h: 2.25
   air_speed_h_s: 5
@@ -38,6 +37,12 @@ jumping:
   # behind should not find it teetering there. A blow's shove stops at the
   # lip itself.
   ledge_margin_h: 0.6
+  # An engaged enemy takes the quickest way to the player's floor: walking,
+  # stepping off ledges and leaping, a leap costing leap_cost_s more than its
+  # time in the air. The way it set out on keeps route_commitment_s of a head
+  # start over the others, so it never paces between two about as quick.
+  leap_cost_s: 0.15
+  route_commitment_s: 0.3
 # How a fight is shared out. Of the engaged enemies that strike up close
 # (melee_pursuit, not flying), only the max_attackers nearest have their turn
 # at once; the others wait theirs, spread to both sides of the player,

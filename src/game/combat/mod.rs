@@ -7,7 +7,6 @@ mod components;
 mod damage;
 mod enemy_ai;
 mod enemy_body;
-mod enemy_jumps;
 mod falls;
 mod feedback;
 mod flight;
@@ -22,6 +21,7 @@ mod player_melee;
 mod powers;
 mod projectiles;
 mod reactions;
+mod routes;
 mod shield;
 mod status_ticks;
 mod statuses;
@@ -43,7 +43,6 @@ pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,
     EnemyShieldIcon, Haul, ProceduralMovementState, Stance,
 };
-use enemy_jumps::{JumpArc, JumpPlan, JumpRoute};
 pub(super) use falls::update_falls;
 pub(super) use feedback::{HEALTH_BAR, SHIELDED_HEALTH_BAR};
 pub(super) use feedback::{
@@ -64,6 +63,7 @@ pub(super) use phase_shift::{shake_the_floor, shift_the_boss_phase};
 pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::{Bolt, dress_the_bolts, update_projectiles};
+use routes::{JumpArc, Reach, Routes, Step};
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
 pub(super) use statuses::{PowerKind, Powers, Statuses};

@@ -255,8 +255,9 @@ fn a_blow_is_heard_by_the_idle_enemies_standing_near_the_one_it_lands_on() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     // A fixed layout, independent of the authored rooms: a flat floor with
-    // one body inside arm's reach, and two more with their backs to the
-    // player, one within earshot of the first and one far beyond it.
+    // one body inside arm's reach, and three more with their backs to the
+    // player: one within earshot of the first, one as near but on a ledge
+    // with the ledge between them, and one far beyond it.
     *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(
         "
 room_id: 1
@@ -266,8 +267,10 @@ background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+  - { material: city_pavement, rect_h: { x: 5, y: 4, width: 5, height: 1 } }
 enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 3.05, y: 1 } }
+  - { type_id: blade_unit, position_h: { x: 7, y: 5 }, facing: right }
   - { type_id: blade_unit, position_h: { x: 9, y: 1 }, facing: right }
   - { type_id: blade_unit, position_h: { x: 30, y: 1 }, facing: right }
 bonus: { x_h: 43, y_h: 1 }
@@ -355,7 +358,7 @@ exit: { x_h: 45, y_h: 1 }
             .map(|(_, engaged)| engaged)
             .collect::<Vec<_>>()
     };
-    assert_eq!(engaged(&mut app), [false, false, false]);
+    assert_eq!(engaged(&mut app), [false, false, false, false]);
 
     app.world_mut()
         .resource_mut::<ButtonInput<KeyCode>>()
@@ -365,7 +368,8 @@ exit: { x_h: 45, y_h: 1 }
     }
     assert_eq!(
         engaged(&mut app),
-        [true, true, false],
-        "the blow wakes the body it lands on and the one near enough to hear it"
+        [true, false, true, false],
+        "the blow wakes the body it lands on and the one near enough to hear it, \
+         but not one with a platform between them"
     );
 }

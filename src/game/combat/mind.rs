@@ -22,6 +22,9 @@ pub(crate) struct EnemyMind {
     /// is not a new one.
     pub(crate) saw_a_blow: bool,
     pub(crate) berserk: bool,
+    /// The take-off of the way to the player it set out on (`routes.rs`),
+    /// which it keeps to while it is about as quick as any other.
+    pub(crate) route: Option<f32>,
 }
 
 impl EnemyMind {
@@ -35,6 +38,7 @@ impl EnemyMind {
             dodge_cooldown_s: 0.0,
             saw_a_blow: false,
             berserk: false,
+            route: None,
         }
     }
 

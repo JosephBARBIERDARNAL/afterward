@@ -158,7 +158,7 @@ impl PlatformSurface {
     /// platform: its top, or the slope under whichever foot is further up
     /// it. `None` where nothing of it is there to stand on. Shared by physics
     /// and AI so they agree at ledges.
-    fn floor_at(&self, x: f32) -> Option<f32> {
+    pub(super) fn floor_at(&self, x: f32) -> Option<f32> {
         let (left, right) = (x - HALF_BODY_WIDTH, x + HALF_BODY_WIDTH);
         match &self.tilt {
             None => (right > self.left && left < self.right).then_some(self.top),
@@ -173,6 +173,16 @@ impl PlatformSurface {
                     from.y + (to.y - from.y) * (at - from.x) / (to.x - from.x)
                 })
             }
+        }
+    }
+
+    /// The stretch of this platform's top a body can stand on, from its left
+    /// end to its right: the whole top while it stands square, the gentle
+    /// face of a turned one, and nothing on one too steep to walk.
+    pub(super) fn walkable_span(&self) -> Option<(f32, f32)> {
+        match &self.tilt {
+            None => Some((self.left, self.right)),
+            Some(tilt) => tilt.floor.map(|(from, to)| (from.x, to.x)),
         }
     }
 
@@ -200,7 +210,7 @@ impl PlatformSurface {
     /// `feet_y`, where it stands beside the platform instead of walking past.
     /// A body resting on the top, or passing just under the bottom, meets
     /// none.
-    fn sides_beside(&self, feet_y: f32) -> Option<(f32, f32)> {
+    pub(super) fn sides_beside(&self, feet_y: f32) -> Option<(f32, f32)> {
         let low = feet_y + CONTACT_TOLERANCE;
         let high = feet_y + H_WORLD_UNITS - CONTACT_TOLERANCE;
         match &self.tilt {

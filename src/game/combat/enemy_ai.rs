@@ -59,6 +59,8 @@ pub(in crate::game) fn update_enemy_ai(
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
     let jumping = &data.enemies.jumping;
     let surfaces = Platforms(platforms.iter().collect());
+    // The ways about the room, worked out once a frame for each reach.
+    let mut routes: Vec<Routes> = Vec::new();
     let level_change_threshold = jumping.level_change_threshold_h * H_WORLD_UNITS;
     // Attacks start once the player's hurtbox edge enters their hitbox.
     let player_half_width_h = data.gameplay.player.hurtbox_h.width / 2.0;
@@ -800,27 +802,42 @@ pub(in crate::game) fn update_enemy_ai(
         } else {
             dx.signum()
         };
-        let route = JumpRoute {
-            feet,
-            target_feet: mark.feet,
-            direction,
-            jump_height: enemy.jump_height_h * H_WORLD_UNITS,
-            air_speed: jumping.air_speed_h_s * H_WORLD_UNITS,
-            gravity,
-            level_change_threshold,
+        // On its way to the player it takes the quickest way there across
+        // the room's floors (`routes.rs`); once on theirs, it closes in.
+        let step = match standing {
+            Some(_) if should_approach && !repositioning => {
+                let reach = Reach {
+                    jump_height: enemy.jump_height_h * H_WORLD_UNITS,
+                    air_speed: jumping.air_speed_h_s * H_WORLD_UNITS,
+                    gravity,
+                    max_drop: jumping.max_drop_h * H_WORLD_UNITS,
+                };
+                let known = routes.iter().position(|routes| routes.reach == reach);
+                let routes = match known {
+                    Some(index) => &routes[index],
+                    None => {
+                        routes.push(Routes::of(&surfaces, reach));
+                        &routes[routes.len() - 1]
+                    }
+                };
+                let (step, taken) = routes.step(
+                    feet,
+                    mark.feet,
+                    enemy.movement_speed_h_s * H_WORLD_UNITS,
+                    (mind.route, jumping.route_commitment_s, jumping.leap_cost_s),
+                );
+                mind.route = taken;
+                step
+            }
+            _ => Step::Arrived,
         };
-        let plan = standing
-            .filter(|_| should_approach && !repositioning)
-            .and_then(|platform| route.plan(platform, &surfaces));
         let mut waiting = false;
-        // Walking to a takeoff is walking to the lip on purpose.
-        let ledge_margin = if matches!(plan, Some(JumpPlan::WalkTo(_))) {
-            0.0
-        } else {
-            direction * jumping.ledge_margin_h * H_WORLD_UNITS
-        };
-        match plan {
-            Some(JumpPlan::Leap(arc)) if enemy.jump_cooldown == 0.0 => {
+        // Walking to a takeoff, or off a ledge on purpose, it goes right to
+        // the lip.
+        let mut steps_off = false;
+        let mut ledge_margin = direction * jumping.ledge_margin_h * H_WORLD_UNITS;
+        match step {
+            Step::Leap(arc) if enemy.jump_cooldown == 0.0 => {
                 enemy.vertical_velocity = arc.vertical_velocity;
                 enemy.grounded = false;
                 enemy.jump_cooldown = jumping.cooldown_s;
@@ -834,25 +851,26 @@ pub(in crate::game) fn update_enemy_ai(
                 set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "jump");
                 continue;
             }
-            Some(JumpPlan::Leap(_)) => waiting = true,
-            Some(JumpPlan::WalkTo(takeoff_x)) => {
-                if (takeoff_x - feet.x).abs() > 1.0 {
-                    direction = (takeoff_x - feet.x).signum();
-                } else {
-                    waiting = true;
-                }
+            Step::Leap(_) => waiting = true,
+            Step::WalkTo(takeoff_x) => {
+                direction = (takeoff_x - feet.x).signum();
+                ledge_margin = 0.0;
             }
-            None => {
-                // Directly below a higher player with no route up: wait rather than jitter.
-                waiting = other_level && rise > 0.0 && dx.abs() < 0.5 * H_WORLD_UNITS;
+            Step::WalkOff(towards) => {
+                direction = towards;
+                ledge_margin = 0.0;
+                steps_off = true;
+            }
+            Step::Arrived => {
+                // Right above or below a player it has no way to: it waits
+                // there rather than stepping back and forth over them.
+                waiting = other_level && dx.abs() < 0.5 * H_WORLD_UNITS;
             }
         }
         // Platform sides stop an enemy as they stop the player, and so does a
         // ledge: it keeps to the floor it stands on, and short of its lip by
         // `ledge_margin_h`, so a blow from behind does not find it teetering
-        // there. It only steps off on its way to a player standing below,
-        // onto a floor that is not too far down and no lower than the
-        // player's own level.
+        // there. It only steps off where its way to the player goes down.
         let next_x = surfaces.blocked_x(
             feet.x,
             (feet.x + direction * enemy.movement_speed_h_s * H_WORLD_UNITS * dt).clamp(
@@ -865,14 +883,7 @@ pub(in crate::game) fn update_enemy_ai(
         let keeps_its_floor = surfaces
             .standing_on(ahead_x, feet.y, SLOPE_STRIDE + ledge_margin.abs())
             .is_some();
-        let drops_after_the_player = should_approach
-            && !repositioning
-            && mark.grounded
-            && surfaces.floor_below(ahead_x, feet.y).is_some_and(|floor| {
-                feet.y - floor <= jumping.max_drop_h * H_WORLD_UNITS
-                    && floor >= mark.feet.y - level_change_threshold
-            });
-        waiting |= !(keeps_its_floor || drops_after_the_player);
+        waiting |= !(keeps_its_floor || steps_off);
         if should_approach && !waiting {
             enemy.movement_sound_timer = (enemy.movement_sound_timer - dt).max(0.0);
             if enemy.movement_sound_timer == 0.0 {
