@@ -1,6 +1,6 @@
 //! The city the screens standing over no room are drawn over — the main menu,
 //! the difficulty it opens, the screen a run ends on — and the prologue writes
-//! its words over: the sky and layers of `effects.skyline.profile`, panning
+//! its words over: the backdrop of `effects.skyline.room`, panning
 //! slowly by, the far towers crawling and the near ones passing, with the lit
 //! windows breathing as they do behind a room.
 //!
@@ -9,6 +9,7 @@
 //! room while the prologue does.
 
 use super::*;
+use crate::data::{Backdrop, ProfileLayer, TextureFiltering};
 use crate::game::prologue::Prologue;
 use bevy::image::ImageLoaderSettings;
 
@@ -24,7 +25,9 @@ const LAYER_STEP_Z: f32 = 0.1;
 /// in and out with the prologue.
 #[derive(Component)]
 pub(super) struct Skyline {
-    materials: Vec<Handle<CityLightsMaterial>>,
+    /// Each layer's material and how opaque it is drawn while the skyline is
+    /// whole.
+    materials: Vec<(Handle<CityLightsMaterial>, f32)>,
     /// How opaque it was last drawn, so a material is only touched when that
     /// changes.
     opacity: f32,
@@ -53,29 +56,70 @@ pub(super) fn spawn_the_skyline(
     mut assets: ShaderAssets,
 ) {
     let config = &data.gameplay.effects.skyline;
-    let profile = &data.backgrounds.profiles[&config.profile];
+    let room = &data.rooms[&config.room];
     let view = Vec2::new(
         data.gameplay.viewport_width_h(),
         data.gameplay.viewport.height_h,
     ) * H_WORLD_UNITS;
-    let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
-    // Enough tiles side by side to cover the view wherever the slide stands.
-    let slots = (view.x / tile.x).ceil() as i32 + 1;
-    let layers = std::iter::once((profile.backdrop.as_str(), 0.0))
-        .chain(
-            profile
-                .layers
-                .iter()
-                .enumerate()
-                .filter(|(index, _)| !config.hidden_layers.contains(&(index + 1)))
-                .map(|(_, layer)| (layer.asset.as_str(), layer.parallax)),
-        )
-        .collect::<Vec<_>>();
-    // As a room of its chapter draws its backdrop: the haze of its mood
+    // As the room mixes its backdrop (`world::draw_room`): the skies it draws
+    // blended in equal parts, a plain colour being a sky one view in size,
+    // then the layers of every profile dealt from the furthest to the nearest.
+    struct Layer<'a> {
+        image: Option<(&'a str, TextureFiltering)>,
+        color: Color,
+        tile: Vec2,
+        parallax: f32,
+    }
+    let mut skies = Vec::new();
+    let mut scenery = Vec::new();
+    for backdrop in &room.background_profiles {
+        match backdrop {
+            Backdrop::Profile(name) => {
+                let profile = &data.backgrounds.profiles[name];
+                let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
+                if room.shows_layer(name, ProfileLayer::Sky) {
+                    skies.push(Layer {
+                        image: Some((profile.backdrop.as_str(), profile.filtering)),
+                        color: Color::WHITE.with_alpha(room.layer_opacity(name, ProfileLayer::Sky)),
+                        tile,
+                        parallax: 0.0,
+                    });
+                }
+                scenery.extend(
+                    profile
+                        .layers
+                        .iter()
+                        .enumerate()
+                        .filter(|(index, _)| room.shows_layer(name, ProfileLayer::Scenery(*index)))
+                        .map(|(index, layer)| Layer {
+                            image: Some((layer.asset.as_str(), profile.filtering)),
+                            color: Color::WHITE
+                                .with_alpha(room.layer_opacity(name, ProfileLayer::Scenery(index))),
+                            tile,
+                            parallax: layer.parallax,
+                        }),
+                );
+            }
+            Backdrop::Color(color) => skies.push(Layer {
+                image: None,
+                color: Color::from(*color),
+                tile: view,
+                parallax: 0.0,
+            }),
+        }
+    }
+    for (drawn, sky) in skies.iter_mut().enumerate() {
+        sky.color = sky.color.with_alpha(sky.color.alpha() / (drawn + 1) as f32);
+    }
+    scenery.sort_by(|first, second| first.parallax.total_cmp(&second.parallax));
+    // As the room draws its backdrop: the haze of its chapter's mood
     // thickest over the sky and thinnest over the nearest layer drawn.
-    let mood = data.gameplay.lighting.mood(config.chapter);
-    let tint = Color::from(config.tint);
-    let nearest = layers.last().map_or(1.0, |layer| layer.1).max(f32::EPSILON);
+    let mood = data.gameplay.lighting.mood(room.chapter_id);
+    let tint = LinearRgba::from(Color::from(config.tint)).to_vec4();
+    let nearest = scenery
+        .last()
+        .map_or(1.0, |layer| layer.parallax)
+        .max(f32::EPSILON);
     let haze_at = |parallax: f32| {
         let thickness = mood.haze_far + (mood.haze_near - mood.haze_far) * (parallax / nearest);
         Color::from(mood.haze).with_alpha(thickness.clamp(0.0, 1.0))
@@ -83,35 +127,43 @@ pub(super) fn spawn_the_skyline(
 
     let mut materials = Vec::new();
     let mut tiles = Vec::new();
-    for (depth, (asset, parallax)) in layers.into_iter().enumerate() {
-        let filtering = profile.filtering;
-        let image = asset_server
-            .load_builder()
-            .with_settings(move |settings: &mut ImageLoaderSettings| {
-                settings.sampler = filtering.into();
-            })
-            .load(asset.to_string());
+    for (depth, layer) in skies.into_iter().chain(scenery).enumerate() {
+        let image = layer
+            .image
+            .map_or_else(Handle::default, |(asset, filtering)| {
+                asset_server
+                    .load_builder()
+                    .with_settings(move |settings: &mut ImageLoaderSettings| {
+                        settings.sampler = filtering.into();
+                    })
+                    .load(asset.to_string())
+            });
+        let color = LinearRgba::from_vec4(LinearRgba::from(layer.color).to_vec4() * tint);
+        let alpha = layer.color.alpha();
         let material = assets.city_lights.add(CityLightsMaterial::new(
             image,
-            tint,
+            Color::from(color.with_alpha(alpha)),
             depth,
             &data.gameplay.effects.city_lights,
-            haze_at(parallax),
+            haze_at(layer.parallax),
         ));
+        // Enough tiles side by side to cover the view wherever the slide
+        // stands.
+        let slots = (view.x / layer.tile.x).ceil() as i32 + 1;
         for slot in -1..slots {
             tiles.push((
                 Mesh2d(assets.quad.0.clone()),
                 MeshMaterial2d(material.clone()),
                 Transform::from_xyz(0.0, 0.0, depth as f32 * LAYER_STEP_Z)
-                    .with_scale(tile.extend(1.0)),
+                    .with_scale(layer.tile.extend(1.0)),
                 SkylineTile {
                     slot: slot as f32,
-                    width: tile.x,
-                    speed: config.drift_h_s * parallax * H_WORLD_UNITS,
+                    width: layer.tile.x,
+                    speed: config.drift_h_s * layer.parallax * H_WORLD_UNITS,
                 },
             ));
         }
-        materials.push(material);
+        materials.push((material, alpha));
     }
     let dim_z = (materials.len() + 1) as f32 * LAYER_STEP_Z;
     commands
@@ -166,9 +218,9 @@ pub(in crate::game) fn show_the_skyline(
         };
         if skyline.opacity != opacity {
             skyline.opacity = opacity;
-            for handle in &skyline.materials {
+            for (handle, alpha) in &skyline.materials {
                 if let Some(mut material) = materials.get_mut(handle) {
-                    material.set_opacity(opacity);
+                    material.set_opacity(alpha * opacity);
                 }
             }
             for mut dim in &mut dims {

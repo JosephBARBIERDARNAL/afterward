@@ -539,19 +539,16 @@ effects:
     speed_color: "#58AD68"
     power_color: "#D74444"
   # The city the main menu, the difficulty, the screen a run ends on and the
-  # prologue stand over: `profile`'s sky and layers, drawn through the same
+  # prologue stand over: the backdrop of `room`, drawn through the same
   # breathing lights as a room's, panning slowly by as if seen from a moving
   # train. Each layer slides `drift_h_s` times its own parallax, so the far
   # towers crawl and the near ones pass.
   skyline:
-    profile: sci_fi_industrial
-    # Drawn as the rooms of this chapter draw their backdrop: in its mood's
-    # haze (`lighting.chapter_moods`), without the layers of the profile they
-    # hide (counted from 1, the furthest), and multiplied by `tint`, which
-    # stands in for the moonlight the lighting pass lays over a room (it is
-    # off over the skyline).
-    chapter: 1
-    hidden_layers: [4, 5]
+    # Drawn as this room draws its backdrop, in its chapter's mood: its
+    # profiles and plain skies mixed, without the layers it hides, faded as it
+    # fades them, and multiplied by `tint`, which stands in for the moonlight
+    # the lighting pass lays over a room (it is off over the skyline).
+    room: 1
     tint: "#B4C8FF"
     drift_h_s: 2.5
     # How far a dark veil over the whole skyline draws it down, so the menus

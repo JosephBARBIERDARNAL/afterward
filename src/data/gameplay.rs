@@ -700,14 +700,9 @@ pub struct CityLightsConfig {
 /// prologue writes its words over.
 #[derive(Debug, Deserialize)]
 pub struct SkylineConfig {
-    /// The background profile it is drawn from.
-    pub profile: String,
-    /// The chapter whose mood it is drawn in, as its rooms draw their
-    /// backdrop.
-    pub chapter: u8,
-    /// The profile's layers it leaves out, counted from 1, the furthest.
-    #[serde(default)]
-    pub hidden_layers: Vec<usize>,
+    /// The room whose backdrop it draws, in that room's mood: its profiles
+    /// mixed as the room mixes them, without the layers it hides.
+    pub room: u16,
     /// What every layer is multiplied by, standing in for the room's light.
     pub tint: HexColor,
     /// How fast it pans by, in H per second: each layer slides that times its
