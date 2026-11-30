@@ -48,7 +48,7 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build release binary
-        run: cargo build --profile dist --locked --bin afterward --target ${{ matrix.target }}
+        run: cargo build --profile dist --no-default-features --locked --bin afterward --target ${{ matrix.target }}
 
       - name: Package
         shell: bash

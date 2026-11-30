@@ -4,6 +4,9 @@ version = "0.0.6"
 edition = "2024"
 rust-version = "1.97.1"
 
+[lints]
+workspace = true
+
 [workspace.lints.clippy]
 get_unwrap = "warn"
 indexing_slicing = "warn"
@@ -86,6 +89,14 @@ bevy = { version = "0.20.1", default-features = false, features = [
 ] }
 serde = { version = "1.0", features = ["derive"] }
 yaml_serde = "0.10.7"
+
+[features]
+# `dev` links Bevy as a shared library, so a rebuild relinks only the game:
+# much faster to iterate on, but a build made with it needs Bevy's library
+# beside it to start. It is on for every local build; CI and the release turn
+# it off with `--no-default-features`.
+default = ["dev"]
+dev = ["bevy/dynamic_linking"]
 
 [profile.dev]
 opt-level = 1

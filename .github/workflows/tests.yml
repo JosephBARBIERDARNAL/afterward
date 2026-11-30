@@ -42,8 +42,8 @@ jobs:
 
       - name: Run unit tests
         run: |
-          cargo test --workspace --all-features --locked -- --skip e2e::
+          cargo test --workspace --no-default-features --locked -- --skip e2e::
 
       - name: Run E2E tests
         run: |
-          cargo test --workspace --all-features --locked e2e::
+          cargo test --workspace --no-default-features --locked e2e::

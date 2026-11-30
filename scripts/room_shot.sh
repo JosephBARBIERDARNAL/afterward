@@ -34,7 +34,7 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 for room in "${rooms[@]}"; do
     # The game's own log is only worth reading when the picture failed.
-    if ! target/debug/afterward --room "$room" --shot ${grid[@]+"${grid[@]}"} 2>"$log"; then
+    if ! cargo run --quiet --locked --bin afterward -- --room "$room" --shot ${grid[@]+"${grid[@]}"} 2>"$log"; then
         cat "$log" >&2
         exit 1
     fi
