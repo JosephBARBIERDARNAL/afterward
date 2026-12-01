@@ -23,6 +23,7 @@ mod collision;
 mod colorways;
 mod combat;
 mod controls;
+mod crossing;
 mod death;
 mod devices;
 mod drift;
@@ -48,7 +49,6 @@ mod prologue;
 mod random;
 mod room_art;
 mod room_intro;
-mod room_pan;
 mod room_shot;
 mod room_won;
 mod screens;
@@ -83,6 +83,7 @@ use combat::{
     ProceduralMovementState,
 };
 use controls::{ControlBindings, GameAction};
+use crossing::Crossing;
 use flow::PhaseTimer;
 use fonts::FontRole;
 use interact::{InReach, Interactable};
@@ -91,7 +92,6 @@ use menus::{MenuAction, MenuFocus, PendingLeave, VolumeChannel};
 use player::{PlayerAction, PlayerBody, Strike};
 use prologue::Prologue;
 use random::RandomState;
-use room_pan::RoomPan;
 use session::{BonusPick, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
@@ -186,8 +186,9 @@ impl Plugin for GamePlugin {
             },
             ..default()
         })
-        .init_resource::<RoomPan>()
+        .init_resource::<Crossing>()
         .init_resource::<drift::Drift>()
+        .init_resource::<crossing::IrisHole>()
         .init_resource::<CameraFocus>()
         .init_resource::<SlowTime>()
         .init_resource::<vigor::FrameFlare>()
@@ -263,9 +264,9 @@ impl Plugin for GamePlugin {
         .add_systems(
             OnEnter(GameScreen::RoomLoading),
             (
-                room_pan::send_off_the_departing_room,
+                crossing::leave_the_room,
                 world::spawn_room,
-                room_pan::start_room_pan,
+                crossing::start_the_crossing,
             )
                 .chain(),
         )
@@ -519,11 +520,12 @@ impl Plugin for GamePlugin {
                     entrances::dress_the_entrances,
                     drift::carry_the_smoke,
                     drift::gather_into_the_hero,
+                    crossing::open_out_from_the_hero.run_if(in_state(GameScreen::RoomIntro)),
                 )
                     .chain()
                     .run_if(
                         in_state(GameScreen::RoomLoading)
-                            .or_else(in_state(GameScreen::Panning))
+                            .or_else(in_state(GameScreen::Crossing))
                             .or_else(in_state(GameScreen::TransitioningOut))
                             .or_else(in_state(GameScreen::RoomIntro)),
                     ),
@@ -540,11 +542,14 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            drift::come_apart.run_if(in_state(GameScreen::Transitioning)),
+            (drift::come_apart, crossing::close_in_on_the_hero)
+                .run_if(in_state(GameScreen::Transitioning)),
         )
+        // Wherever the dark between two rooms stands, on whatever screen.
+        .add_systems(Update, crossing::draw_the_iris)
         .add_systems(
             Update,
-            room_pan::update_room_pan.run_if(in_state(GameScreen::Panning)),
+            crossing::update_the_crossing.run_if(in_state(GameScreen::Crossing)),
         )
         .add_systems(
             Update,
@@ -586,7 +591,7 @@ impl Plugin for GamePlugin {
                     in_state(GameScreen::Playing)
                         .or_else(in_state(GameScreen::RoomIntro))
                         .or_else(in_state(GameScreen::Transitioning))
-                        .or_else(in_state(GameScreen::Panning))
+                        .or_else(in_state(GameScreen::Crossing))
                         .or_else(in_state(GameScreen::Bonus)),
                 ),
         )
@@ -623,8 +628,8 @@ enum GameScreen {
     /// The words the city is entered on, written over the skyline.
     Prologue,
     RoomLoading,
-    /// The camera sliding out of one room and into the next.
-    Panning,
+    /// In the dark between two rooms, the smoke carrying the hero across.
+    Crossing,
     TransitioningOut,
     Settings,
     Controls,
@@ -648,7 +653,7 @@ impl GameScreen {
                 | Self::Playing
                 | Self::Transitioning
                 | Self::RoomLoading
-                | Self::Panning
+                | Self::Crossing
         )
     }
 }

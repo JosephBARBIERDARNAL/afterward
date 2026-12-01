@@ -65,7 +65,7 @@ impl AudioMix {
                 _ if over_a_paused_run => audio.paused_music_muffle,
                 // A door is crossed through the wall between two rooms, and
                 // everything playing is heard through it.
-                GameScreen::Transitioning | GameScreen::RoomLoading | GameScreen::Panning => {
+                GameScreen::Transitioning | GameScreen::RoomLoading | GameScreen::Crossing => {
                     audio.crossing_music_muffle
                 }
                 _ => 0.0,
@@ -152,6 +152,11 @@ impl AudioFade {
             target: 1.0,
             per_second: 1.0 / seconds,
         }
+    }
+
+    /// Whether it is taking its layer away.
+    pub(super) fn is_going(&self) -> bool {
+        self.target <= 0.0
     }
 
     /// Falls from where it is to silence over `seconds`, taking the layer
@@ -301,7 +306,7 @@ mod tests {
             GameScreen::BossIntro,
             GameScreen::Transitioning,
             GameScreen::Prologue,
-            GameScreen::Panning,
+            GameScreen::Crossing,
             GameScreen::RoomLoading,
             GameScreen::TransitioningOut,
         ] {
@@ -487,7 +492,7 @@ mod tests {
         for screen in [
             GameScreen::Transitioning,
             GameScreen::RoomLoading,
-            GameScreen::Panning,
+            GameScreen::Crossing,
         ] {
             let crossing = AudioMix::target(screen, over_a_run, false, &audio, (0.0, &slowing()));
 

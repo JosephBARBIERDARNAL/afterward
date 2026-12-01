@@ -66,7 +66,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         )))
         .init_state::<GameScreen>()
         .init_resource::<RunSession>()
-        .init_resource::<RoomPan>()
+        .init_resource::<Crossing>()
         .init_resource::<drift::Drift>()
         .init_resource::<vigor::FrameFlare>()
         .init_resource::<CameraFocus>()
@@ -118,9 +118,9 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .add_systems(
             OnEnter(GameScreen::RoomLoading),
             (
-                room_pan::send_off_the_departing_room,
+                crossing::leave_the_room,
                 spawn_test_room,
-                room_pan::start_room_pan,
+                crossing::start_the_crossing,
             )
                 .chain(),
         )
@@ -334,7 +334,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         )
         .add_systems(
             Update,
-            room_pan::update_room_pan.run_if(in_state(GameScreen::Panning)),
+            crossing::update_the_crossing.run_if(in_state(GameScreen::Crossing)),
         )
         .add_systems(
             Update,

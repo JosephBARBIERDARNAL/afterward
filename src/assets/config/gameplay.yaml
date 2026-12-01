@@ -321,10 +321,6 @@ room_flow:
   # enemies materialize one after another (spread evenly over
   # `enemy_appear_spread_s`, each taking `enemy_appear_s`) before combat starts.
   room_intro:
-    # The entrance begins before the camera has landed: the smoke reaches the
-    # spawn and the hero starts forming this long before the slide ends, so
-    # the room is already being entered as it slides into frame.
-    early_start_s: 0.4
     player_form_s: 0.35
     player_idle_hold_s: 0.3
     enemy_appear_s: 0.4
@@ -346,24 +342,24 @@ room_flow:
   # and so does not count.
   untouched:
     rarer_weight_multiplier: 2
-  # Rooms are not cut apart: the camera slides out of the room being left into
-  # the next one, which stands `room_gap_h` further right across a dark gap.
-  # The slide runs at `room_pan_speed_h_s`, so a long crossing takes longer
-  # than a short one instead of every crossing feeling different.
-  room_pan_speed_h_s: 22
-  room_gap_h: 1.5
-  # There is no door: the hero is carried on as smoke (`drift.rs`). Once the
+  # There is no door, and the camera never slides from room to room: the hero
+  # is carried on as smoke, in the dark (`drift.rs`, `crossing.rs`). Once the
   # way on is open (the room's bonus taken, or none left to offer) and the
   # room's vigor has shown, the player is let be for `wait_s`, then comes
   # apart where they stand over `dissolve_s` (the `dissolve` clip), shedding
-  # `motes_per_s` specks of `colors` that live `trail_s`. The smoke then
-  # streams over the gap to the next room's spawn, bowing `arc_h` above the
-  # straight line, its head a pool of light `head_glow_h` across, and lands
-  # as the hero starts forming there (`room_intro`).
+  # `motes_per_s` specks of `colors` that live `trail_s`, while the dark
+  # closes in on them, to a pool `hug_h` round them, then shut. In the dark
+  # the next room is stood up, and the smoke drifts over it for `dark_s` to
+  # its spawn, bowing `arc_h` above the straight line, its head a pool of
+  # light `head_glow_h` across; the hero forms there (`room_intro`) while the
+  # light opens back out from them over `reveal_s`.
   drift:
     wait_s: 0.6
-    dissolve_s: 0.45
-    arc_h: 3
+    dissolve_s: 0.6
+    hug_h: 1.4
+    dark_s: 0.5
+    reveal_s: 0.9
+    arc_h: 1.5
     motes_per_s: 110
     trail_s: 0.45
     head_glow_h: 1.4

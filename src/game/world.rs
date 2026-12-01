@@ -4,12 +4,11 @@ use bevy::{image::ImageLoaderSettings, sprite::Anchor};
 
 const ENEMY_SPRITE_SCALE: f32 = 0.62;
 
-/// What building a room reads and writes: the rooms themselves, the run it is
-/// built for, and the slide that may have carried the player into it.
+/// What building a room reads and writes: the rooms themselves and the run
+/// it is built for.
 #[derive(SystemParam)]
 pub(super) struct RoomBuild<'w> {
     data: Res<'w, GameData>,
-    pan: ResMut<'w, RoomPan>,
     session: ResMut<'w, RunSession>,
 }
 
@@ -29,17 +28,10 @@ pub(super) fn spawn_room(
     mut camera: Query<(&mut Transform, &mut RoomCamera), With<RoomCamera>>,
     mut art: RoomArt,
 ) {
-    let RoomBuild {
-        data,
-        mut pan,
-        mut session,
-    } = build;
+    let RoomBuild { data, mut session } = build;
     if session.world_loaded {
         return;
     }
-    // Until the slide says otherwise, this room is entered from nowhere: its
-    // entrance starts over rather than carrying on from a crossing.
-    pan.drifted_in = false;
     let Some(room) = data.rooms.get(&session.room_id) else {
         return;
     };

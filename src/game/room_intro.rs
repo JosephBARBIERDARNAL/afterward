@@ -10,7 +10,6 @@ use crate::game::entrances::EnemyEntrance;
 pub(super) fn start_room_intro(
     data: Res<GameData>,
     session: Res<RunSession>,
-    pan: Res<RoomPan>,
     mut timer: ResMut<PhaseTimer>,
 ) {
     let intro = &data.gameplay.room_flow.room_intro;
@@ -22,30 +21,15 @@ pub(super) fn start_room_intro(
         intro.duration_s()
     };
     timer.0 = Timer::from_seconds(duration_s, TimerMode::Once);
-    // A room drifted into has been forming the player since before the camera
-    // landed; the entrance picks up where the slide left it rather than
-    // starting over.
-    if pan.drifted_in {
-        timer
-            .0
-            .set_elapsed(std::time::Duration::from_secs_f32(intro.early_start_s));
-    }
 }
 
-/// How far into the room's entrance we are. It begins `early_start_s` before
-/// the camera lands, so the player is already forming out of the smoke while
-/// the room slides into frame.
-pub(super) fn entrance_elapsed_s(
-    screen: GameScreen,
-    timer: &PhaseTimer,
-    early_start_s: f32,
-) -> f32 {
-    match screen {
-        GameScreen::RoomIntro => timer.0.elapsed_secs(),
-        GameScreen::Panning => {
-            (timer.0.elapsed_secs() - (timer.0.duration().as_secs_f32() - early_start_s)).max(0.0)
-        }
-        _ => 0.0,
+/// How far into the room's entrance we are: nowhere yet while the smoke is
+/// still crossing the dark towards it.
+pub(super) fn entrance_elapsed_s(screen: GameScreen, timer: &PhaseTimer) -> f32 {
+    if screen == GameScreen::RoomIntro {
+        timer.0.elapsed_secs()
+    } else {
+        0.0
     }
 }
 
@@ -140,7 +124,7 @@ pub(super) fn pose_room_intro(
         sheets,
     } = resources;
     let intro = &data.gameplay.room_flow.room_intro;
-    let elapsed_s = entrance_elapsed_s(*screen.get(), &timer, intro.early_start_s);
+    let elapsed_s = entrance_elapsed_s(*screen.get(), &timer);
 
     if let Ok((mut player, mut transform, mut sprite, mut animation)) = players.single_mut()
         && let Some(room) = data.rooms.get(&session.room_id)

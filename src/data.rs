@@ -322,9 +322,6 @@ impl GameData {
             || self.gameplay.effects.bonus_pick.pulse_scale <= 0.0
             || self.gameplay.room_flow.boss_intro_duration_s <= 0.0
             || self.gameplay.room_flow.run_end_fade_s <= 0.0
-            || self.gameplay.room_flow.room_pan_speed_h_s <= 0.0
-            || self.gameplay.room_flow.room_intro.early_start_s < 0.0
-            || self.gameplay.room_flow.room_gap_h <= 0.0
             || self
                 .gameplay
                 .room_flow
@@ -340,6 +337,9 @@ impl GameData {
         let drift = &self.gameplay.room_flow.drift;
         if [
             drift.dissolve_s,
+            drift.hug_h,
+            drift.dark_s,
+            drift.reveal_s,
             drift.motes_per_s,
             drift.trail_s,
             drift.head_glow_h,

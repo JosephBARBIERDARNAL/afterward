@@ -310,7 +310,6 @@ pub(super) fn update_boss_intro(
 pub(super) fn update_room_transition(
     time: Res<Time>,
     data: Res<GameData>,
-    mut pan: ResMut<RoomPan>,
     mut session: ResMut<RunSession>,
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
@@ -324,11 +323,6 @@ pub(super) fn update_room_transition(
         timer.0 = Timer::from_seconds(data.gameplay.room_flow.run_end_fade_s, TimerMode::Once);
         next_screen.set(GameScreen::TransitioningOut);
         return;
-    }
-    // The room stays on screen: `room_pan` stands it to the left of the next
-    // one and lets it go once the camera has crossed.
-    if let Some(room) = data.rooms.get(&session.room_id) {
-        pan.departing_width_h = room.size.width_h;
     }
     // The way out of the opening room is the way into the city, and the city
     // is spoken for before it is entered.

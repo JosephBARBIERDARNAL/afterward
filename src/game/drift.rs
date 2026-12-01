@@ -2,10 +2,10 @@
 //! (`room_flow.drift` of `config/gameplay.yaml`). Once the way on is open —
 //! the room's bonus taken, or none left to offer — and the room has made the
 //! player hardier, they are let be for `wait_s`; then they come apart where
-//! they stand (`GameScreen::Transitioning`), the smoke streams over the gap
-//! while the camera slides into the next room (`room_pan`), and the hero forms
-//! out of it on that room's spawn (`room_intro`), the last of it gathering
-//! into the body.
+//! they stand (`GameScreen::Transitioning`) while the dark closes in on them,
+//! the smoke drifts over the dark to the next room's spawn (`crossing`), and
+//! the hero forms out of it there (`room_intro`), the last of it gathering
+//! into the body as the light opens out from them.
 
 use super::*;
 use crate::{data::DriftConfig, game::bonus_pickup::BonusPickup};
@@ -250,7 +250,7 @@ pub(super) fn gather_into_the_hero(
 ) {
     let config = &data.gameplay.room_flow.drift;
     let intro = &data.gameplay.room_flow.room_intro;
-    let elapsed_s = room_intro::entrance_elapsed_s(*screen.get(), &timer, intro.early_start_s);
+    let elapsed_s = room_intro::entrance_elapsed_s(*screen.get(), &timer);
     if elapsed_s <= 0.0 || elapsed_s >= intro.player_form_s {
         return;
     }
@@ -275,5 +275,6 @@ pub(super) fn gather_into_the_hero(
     }
 }
 
-/// In front of the bodies, as the motes are.
-const SMOKE_Z: f32 = 6.0;
+/// In front of the bodies and of the dark between two rooms
+/// (`crossing::Iris`), with its pool of light.
+const SMOKE_Z: f32 = 9.8;

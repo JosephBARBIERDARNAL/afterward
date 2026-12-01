@@ -522,10 +522,6 @@ pub struct RoomFlowConfig {
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
     pub vigor: VigorConfig,
-    /// How fast the camera slides from one room into the next, in H a second.
-    pub room_pan_speed_h_s: f32,
-    /// How wide the dark gap between two rooms is, in H.
-    pub room_gap_h: f32,
     pub drift: DriftConfig,
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
@@ -740,6 +736,9 @@ pub struct InteractConfig {
 pub struct DriftConfig {
     pub wait_s: f32,
     pub dissolve_s: f32,
+    pub hug_h: f32,
+    pub dark_s: f32,
+    pub reveal_s: f32,
     pub arc_h: f32,
     pub motes_per_s: f32,
     pub trail_s: f32,
@@ -751,8 +750,6 @@ pub struct DriftConfig {
 /// materialize one after another, then the fight starts.
 #[derive(Debug, Deserialize)]
 pub struct RoomIntroConfig {
-    /// How long before the camera lands the entrance begins.
-    pub early_start_s: f32,
     pub player_form_s: f32,
     pub player_idle_hold_s: f32,
     pub enemy_appear_s: f32,

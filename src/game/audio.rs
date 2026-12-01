@@ -434,15 +434,15 @@ pub(super) fn start_intro_music(
     mut commands: Commands,
     bank: Res<SoundBank>,
     settings: Res<PlayerSettings>,
-    active_audio: Query<&ManagedAudio>,
+    active_audio: Query<(&ManagedAudio, Option<&AudioFade>)>,
 ) {
     let Some(intro) = bank.intro_music.as_ref() else {
         return;
     };
-    if active_audio
-        .iter()
-        .any(|audio| audio.class == AudioClass::IntroMusic)
-    {
+    // One dying away is no longer playing: `stop_run_audio` takes it.
+    if active_audio.iter().any(|(audio, fade)| {
+        audio.class == AudioClass::IntroMusic && !fade.is_some_and(AudioFade::is_going)
+    }) {
         return;
     }
     play_layer(
@@ -636,9 +636,15 @@ pub(super) fn mourn_the_fallen(
 
 /// Takes down what a run was playing: its chapter track and the city under
 /// it. The opening music is not a run's to stop.
-pub(super) fn stop_run_audio(mut commands: Commands, active_audio: Query<(Entity, &ManagedAudio)>) {
-    for (entity, audio) in &active_audio {
-        if matches!(audio.class, AudioClass::Music | AudioClass::Ambience) {
+pub(super) fn stop_run_audio(
+    mut commands: Commands,
+    active_audio: Query<(Entity, &ManagedAudio, Option<&AudioFade>)>,
+) {
+    for (entity, audio, fade) in &active_audio {
+        // The opening music the run was letting go of goes with it, so a new
+        // run can open on it again rather than finding it still dying away.
+        let let_go = audio.class == AudioClass::IntroMusic && fade.is_some_and(AudioFade::is_going);
+        if matches!(audio.class, AudioClass::Music | AudioClass::Ambience) || let_go {
             commands.entity(entity).despawn();
         }
     }

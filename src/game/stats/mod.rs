@@ -308,7 +308,7 @@ pub(super) fn keep_the_stats(
             | GameScreen::BossIntro
             | GameScreen::Transitioning
             | GameScreen::RoomLoading
-            | GameScreen::Panning
+            | GameScreen::Crossing
             | GameScreen::TransitioningOut
     ) {
         tracker.time_s += time.delta_secs();

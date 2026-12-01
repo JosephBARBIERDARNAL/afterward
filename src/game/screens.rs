@@ -34,7 +34,7 @@ pub(super) fn update_screen_text(
         | GameScreen::RoomIntro
         | GameScreen::Playing
         | GameScreen::RoomLoading
-        | GameScreen::Panning
+        | GameScreen::Crossing
         | GameScreen::Prologue
         | GameScreen::Bonus
         | GameScreen::Build => String::new(),

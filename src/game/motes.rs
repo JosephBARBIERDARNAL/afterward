@@ -7,8 +7,9 @@ use super::*;
 
 /// How big a mote is, in H: about one art pixel of a body.
 const MOTE_SIZE_H: f32 = 0.08;
-/// Above the bodies, under the HUD.
-const MOTE_Z: f32 = 6.0;
+/// Above the bodies and the dark between two rooms (`crossing::Iris`),
+/// under the HUD.
+const MOTE_Z: f32 = 9.6;
 
 #[derive(Component)]
 pub(crate) struct Mote {
@@ -24,6 +25,13 @@ pub(crate) struct Mote {
 }
 
 impl Mote {
+    /// Moves the mote's whole way by `by`: what the dark between two rooms
+    /// carries over keeps its place on screen as the camera jumps.
+    pub(crate) fn shift(&mut self, by: Vec2) {
+        self.from += by;
+        self.to += by;
+    }
+
     /// Sends a mote of `color` from `from` to `to` (world units) over
     /// `life_s`, once `delay_s` have passed, turning `swirl` radians about `to`
     /// on the way.

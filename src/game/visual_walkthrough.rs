@@ -65,7 +65,7 @@ impl Plugin for VisualWalkthroughPlugin {
                 .before(interact::mark_what_is_in_reach)
                 .before(flow::update_boss_intro)
                 .before(flow::update_room_transition)
-                .before(room_pan::update_room_pan)
+                .before(crossing::update_the_crossing)
                 .before(flow::update_room_transition_fade_out),
         );
     }
@@ -204,9 +204,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::Bonus | GameScreen::Build => 0.5,
         GameScreen::BossIntro => 0.35,
         GameScreen::Transitioning | GameScreen::TransitioningOut => 0.15,
-        // Halfway across the gap, with both rooms in frame. How long the
-        // crossing takes is the crossing's own business, so this asks it.
-        GameScreen::Panning => timer.0.duration().as_secs_f32() / 2.0,
+        // Halfway over the dark, the smoke on its way. How long the crossing
+        // takes is the crossing's own business, so this asks it.
+        GameScreen::Crossing => timer.0.duration().as_secs_f32() / 2.0,
         // Once the words stand whole, with the way in offered under them.
         GameScreen::Prologue => {
             let prologue = &data.gameplay.prologue;
@@ -247,7 +247,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::Build => String::from("build"),
             GameScreen::BossIntro => format!("room_{:03}_boss-intro", scene.room_id),
             GameScreen::Transitioning => format!("room_{:03}_transition", scene.room_id),
-            GameScreen::Panning => format!("room_{:03}_pan", scene.room_id),
+            GameScreen::Crossing => format!("room_{:03}_crossing", scene.room_id),
             GameScreen::Prologue => String::from("prologue"),
             GameScreen::TransitioningOut => {
                 format!("room_{:03}_transition-out", scene.room_id)

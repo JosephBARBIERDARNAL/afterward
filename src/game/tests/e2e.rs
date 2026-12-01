@@ -51,6 +51,7 @@ mod camera_follow;
 mod death;
 mod devices;
 // The editor and the hitbox overlay are compiled out of release builds.
+mod crossing;
 #[cfg(debug_assertions)]
 mod editor;
 mod enemy_markers;
@@ -67,7 +68,6 @@ mod pause;
 mod pickups;
 mod powers;
 mod prologue;
-mod room_pan;
 mod run;
 mod stats;
 mod techniques;

@@ -332,9 +332,9 @@ pub(super) fn update_room_transition_overlay(
     session: Res<RunSession>,
     mut overlay: Query<(&mut BackgroundColor, &mut Visibility), With<RoomTransitionOverlay>>,
 ) {
-    // A door that leads into another room is crossed in the open, with the
-    // camera sliding across the gap; only the last door of the chapter, which
-    // leads out of the run, darkens the screen.
+    // A crossing into another room is made in the dark of its own
+    // (`crossing::Iris`), round the smoke; only leaving the run, after its
+    // last room, blacks the whole screen out.
     let leads_onward = data
         .rooms
         .get(&session.room_id)
