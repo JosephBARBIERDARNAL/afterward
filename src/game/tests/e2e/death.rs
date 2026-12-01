@@ -1,5 +1,8 @@
 use super::*;
-use crate::{data::DeviceKind, game::devices::Device};
+use crate::{
+    data::{DeviceConfig, DeviceKind, Placement, SpawnPosition, TerminalConfig},
+    game::devices::Device,
+};
 
 #[test]
 fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
@@ -82,6 +85,32 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
     assert_eq!(game.layers(AudioClass::Music), 0);
     assert_eq!(game.layers(AudioClass::Ambience), 0);
 
+    // The Hub as this test needs it, whatever its authored layout: two spots
+    // an echo may stand on, and a terminal that speaks of the last run.
+    if let Some(hub) = game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&RoomConfig::HUB_ID)
+    {
+        hub.echo_spots = vec![
+            SpawnPosition { x_h: 6.0, y_h: 2.0 },
+            SpawnPosition { x_h: 9.0, y_h: 2.0 },
+        ];
+        hub.devices.push(DeviceConfig {
+            label: None,
+            position_h: SpawnPosition {
+                x_h: 12.0,
+                y_h: 2.0,
+            },
+            kind: DeviceKind::Terminal(TerminalConfig {
+                text: String::from("{last_run}"),
+            }),
+            placement: Placement::default(),
+        });
+    }
+
     // Death leads back to the Hub, where the next run begins whole,
     // under the music already playing.
     game.tap(KeyCode::Enter);
@@ -92,8 +121,9 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
     assert_eq!(game.session().health, game.session().max_health);
     assert_eq!(game.layers(AudioClass::IntroMusic), 1);
 
-    // The Hub remembers the run: an echo of the hero stands for it, and a
-    // terminal says where it fell. No terminal is left with a placeholder.
+    // The Hub remembers the run: one echo of the hero stands for it, on one
+    // of its spots, and a terminal says where it fell. No terminal is left
+    // with a placeholder.
     game.app.update();
     let world = game.app.world_mut();
     assert_eq!(world.query::<&hub::Echo>().iter(world).count(), 1);

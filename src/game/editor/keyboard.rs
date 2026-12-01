@@ -161,6 +161,8 @@ pub(super) fn handle_editor_keys(
         EditorAction::Add(NewItem::Prop)
     } else if letter('t') {
         EditorAction::Add(NewItem::Device)
+    } else if letter('k') {
+        EditorAction::Add(NewItem::Echo)
     } else if pressed(KeyCode::Tab) {
         EditorAction::SelectNextOfKind
     } else if pressed(KeyCode::Delete) || pressed(KeyCode::Backspace) {

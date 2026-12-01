@@ -180,7 +180,7 @@ impl Field {
             Some(EditorItem::Device(_, tag)) => DEVICE_FIELDS
                 .get(&tag)
                 .map_or(&[Self::Label, Self::X, Self::Y], Vec::as_slice),
-            Some(EditorItem::Bonus) => &[Self::X, Self::Y],
+            Some(EditorItem::Bonus | EditorItem::Echo(_)) => &[Self::X, Self::Y],
         }
     }
 

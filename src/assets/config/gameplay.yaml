@@ -349,19 +349,12 @@ room_flow:
   hub:
     paths: [fire, shock, body]
     rarity: common
-    # A faint copy of the hero for each of the last runs that died, one per
-    # spot at most (`x_h`, and `y_h` the floor it stands on), the latest
-    # first. Each idles `opacity` opaque, breathing over `breathe_s`, and
+    # A faint copy of the hero for each run that died, as many as the Hub
+    # has `echo_spots` (placed in the editor), each on one of them drawn at
+    # random. Each idles `opacity` opaque, breathing over `breathe_s`, and
     # after `linger_s` (drawn between the two) comes apart and forms again
     # on a spot no other stands on.
     echoes:
-      spots:
-        - { x_h: 6.5, y_h: 2 }
-        - { x_h: 11, y_h: 2 }
-        - { x_h: 13, y_h: 2 }
-        - { x_h: 15.5, y_h: 2 }
-        - { x_h: 19, y_h: 3.5 }
-        - { x_h: 25, y_h: 2 }
       opacity: 0.45
       breathe_s: 4
       linger_s: [7, 16]

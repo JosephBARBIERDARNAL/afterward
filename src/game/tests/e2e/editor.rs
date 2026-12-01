@@ -607,3 +607,34 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     game.tap(KeyCode::Delete);
     assert_eq!(devices(&game).len(), authored);
 }
+
+#[test]
+fn the_editor_places_an_echo_spot_saves_it_and_deletes_it() {
+    let mut game = HeadlessGame::with_copied_data();
+    game.tap(KeyCode::KeyD);
+    game.tap(KeyCode::PageDown);
+    let spots = |game: &HeadlessGame| {
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .echo_spots
+            .clone()
+    };
+    let authored = spots(&game).len();
+
+    // K places a spot an echo may stand on, and Cmd+S writes it to the file.
+    game.tap(KeyCode::KeyK);
+    assert_eq!(spots(&game).len(), authored + 1);
+    command_presses(&mut game, KeyCode::KeyS, "s", 1);
+    let saved: RoomConfig = yaml_serde::from_str(
+        &fs::read_to_string(RoomConfig::file_path(&game.data().asset_root, 1))
+            .expect("the editor wrote the room file"),
+    )
+    .expect("the saved room is valid YAML");
+    assert_eq!(saved.echo_spots, spots(&game));
+
+    // It is selected as it is placed, so Delete takes it out again.
+    game.tap(KeyCode::Delete);
+    assert_eq!(spots(&game).len(), authored);
+}

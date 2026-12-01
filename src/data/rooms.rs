@@ -50,6 +50,10 @@ pub struct RoomConfig {
     pub enemy_spawns: Vec<EnemySpawnConfig>,
     /// Where the room's bonus item lies once every enemy is down.
     pub bonus: SpawnPosition,
+    /// Where an echo of the hero may stand (its feet), one for each run that
+    /// died, each on a spot drawn at random. Only the Hub places any.
+    #[serde(default)]
+    pub echo_spots: Vec<SpawnPosition>,
 }
 
 impl RoomConfig {

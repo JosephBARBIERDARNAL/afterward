@@ -101,6 +101,17 @@ impl Display for RoomConfig {
         writeln!(formatter, "bonus:")?;
         writeln!(formatter, "  x_h: {}", self.bonus.x_h)?;
         writeln!(formatter, "  y_h: {}", self.bonus.y_h)?;
+        if !self.echo_spots.is_empty() {
+            writeln!(
+                formatter,
+                "# Where an echo of the hero may stand (its feet), one for each run\n\
+                 # that died, each on a spot drawn at random."
+            )?;
+            writeln!(formatter, "echo_spots:")?;
+            for spot in &self.echo_spots {
+                writeln!(formatter, "  - {{ x_h: {}, y_h: {} }}", spot.x_h, spot.y_h)?;
+            }
+        }
         Ok(())
     }
 }
@@ -600,6 +611,40 @@ bonus: { x_h: 20, y_h: 1 }
         let read_back: RoomConfig =
             yaml_serde::from_str(&written).expect("the written room is valid YAML");
         assert_eq!(read_back, room);
+    }
+
+    #[test]
+    fn echo_spots_keep_their_place_through_a_round_trip_and_none_are_left_out() {
+        let room: RoomConfig = yaml_serde::from_str(
+            "
+room_id: 0
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [city_blue_day]
+player_spawn: { x_h: 2, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+echo_spots:
+  - { x_h: 6.5, y_h: 1 }
+  - { x_h: 11, y_h: 3.5 }
+",
+        )
+        .expect("echo spots parse");
+        assert_eq!(room.echo_spots.len(), 2);
+        let written = room.to_string();
+        let read_back: RoomConfig =
+            yaml_serde::from_str(&written).expect("the written room is valid YAML");
+        assert_eq!(read_back, room);
+        let bare = RoomConfig {
+            echo_spots: Vec::new(),
+            ..room
+        };
+        assert!(
+            !bare.to_string().contains("echo_spots"),
+            "a room with no echo spots leaves the key out"
+        );
     }
 
     #[test]

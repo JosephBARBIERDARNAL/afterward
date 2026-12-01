@@ -211,6 +211,7 @@ pub(super) fn spawn_editor_ui(
             button(bar, "+ Enemy", "E", EditorAction::Add(NewItem::Enemy));
             button(bar, "+ Prop", "O", EditorAction::Add(NewItem::Prop));
             button(bar, "+ Device", "T", EditorAction::Add(NewItem::Device));
+            button(bar, "+ Echo", "K", EditorAction::Add(NewItem::Echo));
             separator(bar);
             button(bar, "Undo", "", EditorAction::Undo);
             button(bar, "Redo", "", EditorAction::Redo);
@@ -450,8 +451,8 @@ fn spawn_help(commands: &mut Commands) {
             "Edit",
             vec![
                 (
-                    String::from("P / D / E / O / T"),
-                    "add platform / decoration / enemy / prop / device",
+                    String::from("P / D / E / O / T / K"),
+                    "add platform / decoration / enemy / prop / device / echo spot",
                 ),
                 (String::from("Del"), "delete the selection"),
                 (format!("{COMMAND_KEY}+D"), "duplicate"),

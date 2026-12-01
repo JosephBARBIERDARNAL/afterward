@@ -10,8 +10,8 @@ background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
 layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
-  x_h: 4.25
-  y_h: 2
+  x_h: 3
+  y_h: 6
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
@@ -73,47 +73,16 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 22, y: 0.25 }
     opacity: 0.90000004
-  - label: lamp left
-    prop: sci_fi_wall_light_capsule
-    position_h: { x: 1.5, y: 6 }
-  - label: lamp right
-    prop: sci_fi_wall_light_capsule
-    position_h: { x: 26.5, y: 6 }
-  - label: lamp
-    prop: sci_fi_wall_light_small
-    position_h: { x: 8.5, y: 5 }
-  - label: lamp
-    prop: sci_fi_wall_light_dashes
-    position_h: { x: 20.5, y: 6.5 }
-# Devices: traps, moving and folding platforms, buttons, doors and
-# ladders, each standing on a spot (the middle of its bottom edge).
-devices:
-  - label: last run
-    kind: terminal
-    position_h: { x: 8.5, y: 2 }
-    text: "{last_run}"
-  - label: rumor
-    kind: terminal
-    position_h: { x: 2, y: 2 }
-    text: "{rumor}"
-  - label: rumor
-    kind: terminal
-    position_h: { x: 22.75, y: 3.5 }
-    text: "{rumor}"
-  - label: drifting perch
-    kind: hover_platform
-    position_h: { x: 13, y: 5.5 }
-    size: small
-    travel_x_h: 0
-    travel_y_h: 3
-    speed_h_s: 0.5
-  - label: dais glow
-    kind: light_strip
-    position_h: { x: 20.5, y: 2 }
-    orientation: horizontal
-    length_h: 5
 enemy_spawns: []
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 20.5
-  y_h: 3.5
+  x_h: 25.5
+  y_h: 2
+# Where an echo of the hero may stand (its feet), one for each run
+# that died, each on a spot drawn at random.
+echo_spots:
+  - { x_h: 6.5, y_h: 2 }
+  - { x_h: 11, y_h: 2 }
+  - { x_h: 13, y_h: 2 }
+  - { x_h: 15.5, y_h: 2 }
+  - { x_h: 19, y_h: 3.5 }

@@ -391,8 +391,7 @@ impl GameData {
             ));
         }
         let echoes = &hub.echoes;
-        if echoes.spots.is_empty()
-            || !(0.0..=1.0).contains(&echoes.opacity)
+        if !(0.0..=1.0).contains(&echoes.opacity)
             || echoes.breathe_s <= 0.0
             || echoes.linger_s[0] <= 0.0
             || echoes.linger_s[1] < echoes.linger_s[0]
@@ -401,7 +400,7 @@ impl GameData {
                 .any(|lines| lines.is_empty() || lines.iter().any(|line| line.trim().is_empty()))
         {
             return Err(InvalidGameData::from(
-                "the Hub's echoes need spots, an opacity from 0 to 1 and positive timings, \
+                "the Hub's echoes need an opacity from 0 to 1 and positive timings, \
                  and its terminals' lines can be neither missing nor empty",
             ));
         }

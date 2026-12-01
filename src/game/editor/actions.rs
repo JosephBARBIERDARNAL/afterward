@@ -17,6 +17,8 @@ pub(super) enum NewItem {
     Enemy,
     Prop,
     Device,
+    /// A spot an echo of the hero may stand on.
+    Echo,
 }
 
 /// A playtest setting: the rows of the settings Cmd+R opens.
@@ -446,7 +448,7 @@ impl RoomEditor {
         self.view_dirty = true;
     }
 
-    /// Adds a platform, decoration, enemy, prop or device around `at_h` and
+    /// Adds a platform, decoration, enemy, prop, device or echo spot around `at_h` and
     /// selects it.
     fn add(&mut self, data: &mut GameData, new: NewItem, at_h: Vec2) {
         let colorway = self.colorway.clone();
@@ -475,6 +477,17 @@ impl RoomEditor {
                     wave: 0,
                 });
                 added = Some(EditorItem::Enemy(room.enemy_spawns.len() - 1));
+            });
+            self.select(added);
+            return;
+        }
+        if new == NewItem::Echo {
+            self.edit(data, |room| {
+                room.echo_spots.push(SpawnPosition {
+                    x_h: snap(at_h.x, false),
+                    y_h: snap(at_h.y, false),
+                });
+                added = Some(EditorItem::Echo(room.echo_spots.len() - 1));
             });
             self.select(added);
             return;

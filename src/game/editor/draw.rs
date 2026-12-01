@@ -14,6 +14,7 @@ const PLAYER_COLOR: Color = Color::srgb(0.35, 0.95, 0.5);
 const PLAYER_BODY_COLOR: Color = Color::srgb(0.95, 0.95, 1.0);
 const ENEMY_COLOR: Color = Color::srgb(1.0, 0.35, 0.45);
 const BONUS_COLOR: Color = Color::srgb(1.0, 0.78, 0.3);
+const ECHO_COLOR: Color = Color::srgb(0.7, 0.66, 1.0);
 const PROP_COLOR: Color = Color::srgb(0.75, 0.55, 1.0);
 const DEVICE_COLOR: Color = Color::srgb(0.3, 1.0, 0.6);
 const HOVER_COLOR: Color = Color::WHITE;
@@ -231,6 +232,7 @@ impl EditorItem {
             Self::Enemy(_) => ENEMY_COLOR,
             Self::PlayerSpawn => PLAYER_COLOR,
             Self::Bonus => BONUS_COLOR,
+            Self::Echo(_) => ECHO_COLOR,
             Self::Prop(_) => PROP_COLOR,
             Self::Device(..) => DEVICE_COLOR,
         }

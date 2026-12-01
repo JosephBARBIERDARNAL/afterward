@@ -1,7 +1,7 @@
 //! The Hub, room 0: where every run begins and death leads back to. It holds
 //! no enemies, so what keeps it alive is laid here as it opens
-//! (`room_flow.hub`): faint echoes of the hero, one for each of the last runs
-//! that died, standing about and now and then coming apart to form again
+//! (`room_flow.hub`): faint echoes of the hero, one for each run that died,
+//! each on one of the room's `echo_spots` drawn at random, standing about and now and then coming apart to form again
 //! elsewhere; and terminals that say something new on every visit, one of
 //! them about how the last run ended.
 
@@ -18,7 +18,7 @@ use bevy::sprite::Anchor;
 /// A faint copy of the hero, standing for a run that died.
 #[derive(Component)]
 pub(super) struct Echo {
-    /// The spot of `hub.echoes.spots` it stands on.
+    /// The spot of the Hub's `echo_spots` it stands on.
     spot: usize,
     stance: EchoStance,
     /// Seconds since it was laid, which its breathing is paced by.
@@ -132,13 +132,16 @@ pub(super) fn wake_the_hub(
         0.0,
         (idle.frame_size.y - animations.feet_row_px + px_per_h / 2.0) / idle.frame_size.y - 0.5,
     ));
-    let first_spot = random.index(echoes.spots.len().max(1));
-    let spots = (0..echoes.spots.len())
-        .cycle()
-        .skip(first_spot)
-        .take(died.len().min(echoes.spots.len()));
-    for spot in spots {
-        let Some(&at) = echoes.spots.get(spot) else {
+    let spots = data
+        .rooms
+        .get(&RoomConfig::HUB_ID)
+        .map_or(&[][..], |room| &room.echo_spots);
+    // One echo for each run that died, as long as there are spots for them,
+    // each on one drawn at random among those still free.
+    let mut free = (0..spots.len()).collect::<Vec<_>>();
+    for _ in 0..died.len().min(spots.len()) {
+        let spot = free.swap_remove(random.index(free.len()));
+        let Some(&at) = spots.get(spot) else {
             continue;
         };
         let mut own = RandomState(random.next_u64().max(1));
@@ -184,6 +187,10 @@ pub(super) fn stir_the_echoes(
     mut echoes: Query<(&mut Echo, &mut Sprite, &mut AnimatedSprite, &mut Transform)>,
 ) {
     let config = &data.gameplay.room_flow.hub.echoes;
+    let spots = data
+        .rooms
+        .get(&RoomConfig::HUB_ID)
+        .map_or(&[][..], |room| &room.echo_spots);
     let clip_s = |key: &str| {
         sheets
             .0
@@ -200,7 +207,7 @@ pub(super) fn stir_the_echoes(
         let breath = (std::f32::consts::TAU * (echo.clock_s / config.breathe_s + echo.phase)).sin();
         let mut alpha = config.opacity;
         let random_spot = |random: &mut RandomState, taken: &[usize]| {
-            let free = (0..config.spots.len())
+            let free = (0..spots.len())
                 .filter(|spot| !taken.contains(spot))
                 .collect::<Vec<_>>();
             free.get(random.index(free.len().max(1))).copied()
@@ -228,7 +235,7 @@ pub(super) fn stir_the_echoes(
                     taken.push(spot);
                     echo.spot = spot;
                 }
-                if let Some(&at) = config.spots.get(echo.spot) {
+                if let Some(&at) = spots.get(echo.spot) {
                     transform.translation = echo_at(at);
                 }
                 sprite.flip_x = echo.random.roll() < 0.5;

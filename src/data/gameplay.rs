@@ -4,7 +4,7 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 use super::{
-    HexColor, ImageSizeConfig, MeleeStrike, RectH, SpawnPosition,
+    HexColor, ImageSizeConfig, MeleeStrike, RectH,
     bonuses::{BonusPath, BonusRarity},
 };
 
@@ -553,7 +553,6 @@ pub struct HubConfig {
 /// The faint copies of the hero the Hub keeps, one per run that died.
 #[derive(Debug, Deserialize)]
 pub struct HubEchoesConfig {
-    pub spots: Vec<SpawnPosition>,
     pub opacity: f32,
     pub breathe_s: f32,
     /// The shortest and longest an echo stands before it moves.

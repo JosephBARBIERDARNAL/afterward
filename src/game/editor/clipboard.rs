@@ -1,9 +1,11 @@
-//! Copy and paste: the selected platforms, decorations, props, devices and
-//! enemies, kept relative to their lower-left corner so they paste at the cursor of any
+//! Copy and paste: the selected platforms, decorations, props, devices,
+//! enemies and echo spots, kept relative to their lower-left corner so they paste at the cursor of any
 //! room.
 
 use super::*;
-use crate::data::{DecorationConfig, DeviceConfig, EnemySpawnConfig, PlatformConfig, PropConfig};
+use crate::data::{
+    DecorationConfig, DeviceConfig, EnemySpawnConfig, PlatformConfig, PropConfig, SpawnPosition,
+};
 
 #[derive(Clone)]
 pub(super) struct Clipboard {
@@ -14,6 +16,7 @@ pub(super) struct Clipboard {
     props: Vec<PropConfig>,
     devices: Vec<DeviceConfig>,
     enemies: Vec<EnemySpawnConfig>,
+    echo_spots: Vec<SpawnPosition>,
 }
 
 impl Clipboard {
@@ -37,6 +40,7 @@ impl Clipboard {
             props: Vec::new(),
             devices: Vec::new(),
             enemies: Vec::new(),
+            echo_spots: Vec::new(),
         };
         for item in items {
             match *item {
@@ -61,6 +65,11 @@ impl Clipboard {
                         .enemies
                         .extend(room.enemy_spawns.get(index).cloned());
                 }
+                EditorItem::Echo(index) => {
+                    clipboard
+                        .echo_spots
+                        .extend(room.echo_spots.get(index).copied());
+                }
                 EditorItem::PlayerSpawn | EditorItem::Bonus => {}
             }
         }
@@ -79,12 +88,14 @@ impl Clipboard {
             room.props.len(),
             room.devices.len(),
             room.enemy_spawns.len(),
+            room.echo_spots.len(),
         );
         room.platforms.extend(pasted.platforms);
         room.decorations.extend(pasted.decorations);
         room.props.extend(pasted.props);
         room.devices.extend(pasted.devices);
         room.enemy_spawns.extend(pasted.enemies);
+        room.echo_spots.extend(pasted.echo_spots);
         (start.0..room.platforms.len())
             .map(EditorItem::Platform)
             .chain((start.1..room.decorations.len()).map(EditorItem::Decoration))
@@ -97,6 +108,7 @@ impl Clipboard {
                     .map(|(index, device)| EditorItem::Device(index, device.kind.tag())),
             )
             .chain((start.4..room.enemy_spawns.len()).map(EditorItem::Enemy))
+            .chain((start.5..room.echo_spots.len()).map(EditorItem::Echo))
             .collect()
     }
 
@@ -119,7 +131,8 @@ impl Clipboard {
             .iter_mut()
             .map(|spawn| &mut spawn.position_h)
             .chain(self.props.iter_mut().map(|placed| &mut placed.position_h))
-            .chain(self.devices.iter_mut().map(|device| &mut device.position_h));
+            .chain(self.devices.iter_mut().map(|device| &mut device.position_h))
+            .chain(self.echo_spots.iter_mut());
         for position in positions {
             position.x_h += offset.x;
             position.y_h += offset.y;
