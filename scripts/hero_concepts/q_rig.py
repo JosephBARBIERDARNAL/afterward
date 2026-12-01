@@ -132,6 +132,7 @@ class Pose:
     n_reach: float = 1.0  # the near arm stretched on a strike's fastest frames
     n_leg_reach: float = 1.0  # the near leg stretched on a kick's fastest frames
     n_over: float = 0.0  # the near arm passing in front of the mask (above 0.5)
+    eye: float = 1.0  # the mask's eye-crack lit (1) or out (0), guttering between
 
     def mix(self, other: Pose, k: float) -> Pose:
         """Between this pose (k=0) and `other` (k=1)."""
@@ -462,11 +463,25 @@ def dust(f, at, age, spread, seed):
             f.draw(dots([(x, y)]), cool(0.4 + age * 0.6), group="dust")
 
 
-def draw_mask(f, head, t, fl, rot=0.0, eye=1.0):
+# The scars a mask takes, one run's death after another, in the order they
+# come: hairline cracks across its facets, in the mask's own frame (its
+# head at the origin, before it is turned).
+SCARS = [
+    [(-1, -6), (0, -5), (0, -4), (1, -3)],
+    [(6, 2), (5, 3), (5, 4), (4, 5), (4, 6)],
+    [(-2, 2), (-1, 3), (-1, 4), (0, 5)],
+    [(3, -5), (4, -4), (3, -3)],
+    [(4, 7), (3, 8), (3, 9)],
+]
+SCAR = Mat(["#7a6aa8"], rim=False, ambient=1.0, dither=0)
+
+
+def draw_mask(f, head, t, fl, rot=0.0, eye=1.0, scars=0):
     """The cracked obsidian mask over the face at `head`, turned `rot`
     radians (clockwise on screen) about it: its facets, the lit edges and
     ridge with a glint sliding down it, and the eye-crack burning with the
-    flare `fl`, its light dimmed by `eye` (0 is out)."""
+    flare `fl`, its light dimmed by `eye` (0 is out); with the first
+    `scars` of `SCARS` cut into it."""
     hx, hy = head
     c, s_ = math.cos(rot), math.sin(rot)
 
@@ -491,6 +506,8 @@ def draw_mask(f, head, t, fl, rot=0.0, eye=1.0):
     f.draw(dots(rim), EDGE, group="mask")
     ridge = px([(hx + 1, hy - 1 + i) for i in range(6)] + [(hx + 2, hy - 2), (hx + 3, hy - 3), (hx + 4, hy - 4)])
     f.draw(dots(ridge), EDGE, group="mask")
+    for scar in SCARS[:scars]:
+        f.draw(dots(px([(hx + x, hy + y) for x, y in scar])), SCAR, group="mask")
     g = int(((t * 2) % 1.0) * 14)
     if g < len(ridge) and eye > 0.5:
         f.draw(dots([ridge[g]]), Mat(["#f4f2ff"], emissive=True), group="mask")
@@ -506,10 +523,11 @@ def draw_mask(f, head, t, fl, rot=0.0, eye=1.0):
     f.draw(dots(eye_px), CRACK[2] if fl > 0.12 else Mat(["#ff9aa8"] if eye > 0.5 else ["#8e1a2c"], emissive=True), group="mask")
 
 
-def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: bool = True) -> ShedFrame:
+def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: bool = True, trail_on: bool = True) -> ShedFrame:
     """One frame of Q in `pose`; `bare` leaves out everything that is not
     the body (wisps, threads, the trail, a move's effects), for afterimages;
-    without `mask` the face is left bare, for a mask drawn on its own."""
+    without `mask` the face is left bare, for a mask drawn on its own; and
+    without `trail_on` the ribbon the mask sheds is gone with it."""
     fx = fx or Fx()
     f = ShedFrame(rim_color="#9c86ff", rim_strength=0.5, outline="#030207")
     wr, wl = pose.wind_rot, pose.wind_len
@@ -525,7 +543,8 @@ def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: b
         wisps(f, t, [(*at((66, 77)), 2, 0.31, 13), (*at((58, 87)), 2, 0.62, 11), (*at((56, 104)), 2, 0.47, 9)], wr)
         for d in fx.dust:
             dust(f, *d)
-        trail(f, (hx - 4, hy - 3), t, wr, wl)
+        if trail_on:
+            trail(f, (hx - 4, hy - 3), t, wr, wl)
 
     # far (lead) leg
     fhip = at((68, 99))
@@ -602,7 +621,7 @@ def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: b
             streak(f, *s)
 
     if mask:
-        draw_mask(f, (hx, hy), t, max(flare(t), pose.n_hot, pose.f_hot))
+        draw_mask(f, (hx, hy), t, max(flare(t), pose.n_hot, pose.f_hot), eye=pose.eye)
     if pose.n_over > 0.5:  # the arm crossing in front of the face
         f.draw(capsule(nsh, nelb, 3.0, 2.4), SMOKE_NEAR, group="narm_over")
         f.draw(capsule(nelb, nfist, 2.4, 2.2), SMOKE_NEAR, group="narm_over")

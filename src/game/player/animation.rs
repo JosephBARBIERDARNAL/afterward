@@ -84,6 +84,7 @@ impl PlayerSprite<'_> {
                 PlayerAction::Hit => "player_hit",
                 PlayerAction::Land => "player_land",
                 PlayerAction::WallJump => "player_wall_jump",
+                PlayerAction::Don => "player_don",
             };
             if restart {
                 self.restart(key, false);

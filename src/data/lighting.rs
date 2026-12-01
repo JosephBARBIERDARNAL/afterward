@@ -97,6 +97,8 @@ pub struct LightPresets {
     pub telegraph: LightPreset,
     pub entrance: LightPreset,
     pub drift: LightPreset,
+    pub mask: LightPreset,
+    pub mask_on: LightPreset,
     pub power: LightPreset,
 }
 

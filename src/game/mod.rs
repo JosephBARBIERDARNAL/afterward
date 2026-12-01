@@ -42,6 +42,7 @@ mod impact;
 mod interact;
 mod interface;
 mod lighting;
+mod mask;
 mod menus;
 mod motes;
 mod pause_blur;
@@ -88,6 +89,7 @@ use flow::PhaseTimer;
 use fonts::FontRole;
 use interact::{InReach, Interactable};
 use lighting::Unlit;
+use mask::BareFace;
 use menus::{MenuAction, MenuFocus, PendingLeave, VolumeChannel};
 use player::{PlayerAction, PlayerBody, Strike};
 use random::RandomState;
@@ -325,6 +327,9 @@ impl Plugin for GamePlugin {
         )
         .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
         .add_systems(Update, (hub::wake_the_hub, hub::stir_the_echoes).chain())
+        .add_systems(Update, mask::lay_the_mask)
+        // Once every clip has been picked for the frame.
+        .add_systems(PostUpdate, mask::show_the_face)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::list_owned_bonuses)
         .add_systems(
@@ -456,6 +461,7 @@ impl Plugin for GamePlugin {
                 )
                     .chain(),
                 bonus_pickup::spawn_bonus_pickup,
+                (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
                 interact::mark_what_is_in_reach,
                 (
                     (
@@ -542,7 +548,10 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
+            // After the timer has ticked, so the dark is shut on the frame
+            // the room is left.
             (drift::come_apart, crossing::close_in_on_the_hero)
+                .after(flow::update_room_transition)
                 .run_if(in_state(GameScreen::Transitioning)),
         )
         // Wherever the dark between two rooms stands, on whatever screen.

@@ -367,11 +367,7 @@ pub(super) fn draw_bonus_offers(
     excluded: &BTreeSet<String>,
 ) -> Vec<BonusPick> {
     let untouched = data.gameplay.room_flow.untouched.rarer_weight_multiplier;
-    // The Hub offers one bonus of each of its paths, all at its rarity:
-    // the run's first choice is the direction its build takes.
-    let hub = (session.room_id == RoomConfig::HUB_ID).then_some(&data.gameplay.room_flow.hub);
     let mut tickets = eligible_bonuses(data, session, excluded)
-        .filter(|bonus| hub.is_none_or(|hub| hub.paths.contains(&bonus.path)))
         .flat_map(|bonus| {
             // What works with the build weighs heavier, and so does a power
             // the run already holds, so a build can take shape.
@@ -386,26 +382,18 @@ pub(super) fn draw_bonus_offers(
             } else {
                 1
             };
-            bonus
-                .rarities
-                .keys()
-                .filter(move |rarity| hub.is_none_or(|hub| hub.rarity == **rarity))
-                .map(move |rarity| {
-                    let lean = if session.flawless && *rarity != BonusRarity::Common {
-                        untouched
-                    } else {
-                        1
-                    };
-                    let weight = data.bonuses.rarities[*rarity].weight * lean * synergy;
-                    (
-                        (
-                            BonusPick::new(&bonus.id, *rarity),
-                            bonus.id.as_str(),
-                            bonus.path,
-                        ),
-                        weight,
-                    )
-                })
+            bonus.rarities.keys().map(move |rarity| {
+                let lean = if session.flawless && *rarity != BonusRarity::Common {
+                    untouched
+                } else {
+                    1
+                };
+                let weight = data.bonuses.rarities[*rarity].weight * lean * synergy;
+                (
+                    (BonusPick::new(&bonus.id, *rarity), bonus.id.as_str()),
+                    weight,
+                )
+            })
         })
         .collect::<Vec<_>>();
     let mut offers = Vec::with_capacity(BonusChoice::KEYS.len());
@@ -420,12 +408,9 @@ pub(super) fn draw_bonus_offers(
                 landed
             })
             .unwrap_or(0);
-        let ((pick, kind, path), _) = tickets.swap_remove(index);
-        // A bonus is offered once, at the one rarity drawn, and at the
-        // Hub a path once.
-        tickets.retain(|((_, other, other_path), _)| {
-            *other != kind && (hub.is_none() || *other_path != path)
-        });
+        let ((pick, kind), _) = tickets.swap_remove(index);
+        // A bonus is offered once, at the one rarity drawn.
+        tickets.retain(|((_, other), _)| *other != kind);
         offers.push(pick);
     }
     offers
@@ -481,28 +466,6 @@ mod tests {
                 BonusPath::Technique,
                 "a boss's room offers techniques"
             );
-        }
-    }
-
-    #[test]
-    fn the_hub_offers_one_bonus_of_each_path_at_its_rarity() {
-        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
-            .expect("the game data should be valid");
-        let hub = &data.gameplay.room_flow.hub;
-        let session = RunSession {
-            room_id: RoomConfig::HUB_ID,
-            ..default()
-        };
-        let mut random = RandomState(3);
-        for _ in 0..100 {
-            let offers = draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new());
-            let paths = offers
-                .iter()
-                .filter_map(|offer| data.bonuses.bonus(&offer.id))
-                .map(|bonus| bonus.path)
-                .collect::<BTreeSet<_>>();
-            assert_eq!(paths, hub.paths.iter().copied().collect());
-            assert!(offers.iter().all(|offer| offer.rarity == hub.rarity));
         }
     }
 

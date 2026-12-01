@@ -48,7 +48,8 @@ pub struct RoomConfig {
     #[serde(default)]
     pub devices: Vec<DeviceConfig>,
     pub enemy_spawns: Vec<EnemySpawnConfig>,
-    /// Where the room's bonus item lies once every enemy is down.
+    /// Where the room's bonus item lies once every enemy is down; in the
+    /// Hub, where the hero's mask lies.
     pub bonus: SpawnPosition,
     /// Where an echo of the hero may stand (its feet), one for each run that
     /// died, each on a spot drawn at random. Only the Hub places any.
@@ -67,8 +68,8 @@ impl RoomConfig {
     /// start over once they are down.
     pub(crate) const TEST_ROOM_ID: u16 = 999;
     /// The Hub: the room a run is begun from and that death leads
-    /// back to. It is not a room of the run, and its bonus is the choice of
-    /// a path (`room_flow.hub`).
+    /// back to. It is not a room of the run, and offers no bonus: its
+    /// `bonus` spot is where the hero's mask lies (`room_flow.hub`).
     pub(crate) const HUB_ID: u16 = 0;
 
     /// Every room the game loads: the run's, then the test room.

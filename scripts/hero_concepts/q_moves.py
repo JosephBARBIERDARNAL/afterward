@@ -13,7 +13,7 @@ kick, the combo's third hit), `dash`, `hit` (taking a blow), `jump` and
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from q_rig import FORE, IDLE, SHIN, THIGH, UPPER, Fx, Pose, Torso, ankles, fists, rint
 from rig import wave
@@ -36,6 +36,7 @@ class Shown:
     mirror: bool = False  # the body turned round (facing away from the wall)
     dissolve: float = 0.0  # 0..1, the body burnt away (death)
     mask: tuple | None = None  # ((x, y), turn, eye): the mask on its own
+    face: bool = True  # the mask on the face (False: the face bare, no ribbon off it)
 
 
 def ease(kind, x):
@@ -140,12 +141,15 @@ DASH_SPEED = {i: v for i, v in zip(range(3, 16), (3, 9, 9, 8.5, 8.5, 8, 8, 7.5, 
 
 HIT = [
     (0, G, "linear"),
-    # snapped back from the front: the head thrown back, the arms flung out
-    (1, pose(pelvis=(63, 100), chest=(61, 81), head=(66, 71), n_fist=(52, 84), n_elbow=(-1, 0), f_fist=(73, 76), f_elbow=(0, 1), wind_rot=-0.9, wind_len=1.5, n_hot=1.0), "snap"),
-    (3, pose(pelvis=(62, 101), chest=(58, 83), head=(62, 74), n_ankle=(54, 122), f_ankle=(75, 122), n_fist=(50, 88), n_elbow=(-1, 0), f_fist=(70, 80), f_elbow=(0, 1), wind_rot=-0.7, wind_len=1.4, n_hot=0.7), "out"),
-    (8, pose(pelvis=(64, 101), chest=(64, 82), head=(71, 72), n_fist=(53, 93), f_fist=(80, 85), wind_rot=-0.2, n_hot=0.2), "inout"),
+    # snapped back from the front: the head thrown back, the arms flung out,
+    # the mask's eye knocked nearly out
+    (1, pose(pelvis=(63, 100), chest=(61, 81), head=(66, 71), n_fist=(52, 84), n_elbow=(-1, 0), f_fist=(73, 76), f_elbow=(0, 1), wind_rot=-0.9, wind_len=1.5, n_hot=1.0, eye=0.2), "snap"),
+    (3, pose(pelvis=(62, 101), chest=(58, 83), head=(62, 74), n_ankle=(54, 122), f_ankle=(75, 122), n_fist=(50, 88), n_elbow=(-1, 0), f_fist=(70, 80), f_elbow=(0, 1), wind_rot=-0.7, wind_len=1.4, n_hot=0.7, eye=0.45), "out"),
+    (8, pose(pelvis=(64, 101), chest=(64, 82), head=(71, 72), n_fist=(53, 93), f_fist=(80, 85), wind_rot=-0.2, n_hot=0.2, eye=0.8), "inout"),
     (15, G, "inout"),
 ]
+# The frames the eye gutters out altogether before it catches again.
+HIT_GUTTERS = {2, 4}
 
 # --- the jump: crouch, launch, rise, tuck, fall, land -----------------------
 
@@ -629,6 +633,56 @@ def heal_fx(i, p):
     return fx
 
 
+# --- don: the mask taken up off the floor and put on -------------------------
+# Bare-faced, the body crouches over the mask lying in front of its feet,
+# takes it up in its lead hand, rises with it and sets it on the face: the
+# eye-crack catches and flares, the ribbon off the mask streams again, and
+# the body settles into its stance.
+
+DON = [
+    (0, G, "linear"),
+    (6, pose(pelvis=(64, 108), chest=(72, 93), head=(80, 85), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 116), f_elbow=(0.3, 1), n_fist=(64, 104), n_elbow=(-0.3, 1), wind_rot=-0.3), "inout"),
+    (8, pose(pelvis=(64, 109), chest=(72, 94), head=(80, 86), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 117), f_elbow=(0.3, 1), n_fist=(64, 105), n_elbow=(-0.3, 1), wind_rot=-0.3), "linear"),
+    # up with it, the hand bringing it to the face
+    (14, pose(pelvis=(65.5, 101), chest=(70, 81), head=(78, 70), f_fist=(86, 73), f_elbow=(0.2, 1), n_fist=(58, 95)), "inout"),
+    # on: the eye out a moment, then catching
+    (15, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(84, 74), f_elbow=(0.2, 1), n_fist=(57, 94), f_hot=1.0, n_hot=1.0, eye=0.0, wind_len=1.3), "snap"),
+    (19, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(86, 80), n_fist=(56, 95), f_hot=0.6, n_hot=0.6, eye=1.0, wind_len=1.4), "out"),
+    (23, G, "inout"),
+]
+DON_FRAMES = 24
+DON_ON = 15  # the frame the mask meets the face
+# Where the mask lies before it is taken up: in front of the feet, on its
+# side, its eye out (as the death clip leaves it).
+MASK_LYING = ((86, 118), 1.35)
+
+
+def don_shown(i, p):
+    """The mask on its own until it meets the face: lying, then carried up
+    in the lead hand, turning upright as it comes."""
+    if i >= DON_ON:
+        return Shown()
+    at, turn = MASK_LYING
+    if i > 8:
+        u = (i - 8) / (DON_ON - 8)
+        fist = fist_of(p, "f")
+        held = (fist[0] - 1, fist[1] - 2)
+        head = rint(p.head)
+        k = u**3
+        at = (held[0] + (head[0] - held[0]) * k, held[1] + (head[1] - held[1]) * k)
+        turn = turn * (1 - u)
+    return Shown(face=False, mask=(at, turn, 0.0))
+
+
+def don_fx(i, p):
+    """The flare of the eye catching, at the face."""
+    fx = Fx()
+    if DON_ON <= i < DON_ON + 6:
+        hx, hy = rint(p.head)
+        fx.glows.append(((hx + 4, hy - 1), (i - DON_ON) / 6, 1.4, 0.8))
+    return fx
+
+
 # --- dissolve and materialize: through a door -------------------------------
 # Going into a door, the body burns away from the feet up, mask and all, into
 # embers carried up and back; coming out of the next one plays it backwards.
@@ -734,6 +788,7 @@ LENGTH = {
     "ground_slam": SLAM_FRAMES,
     "healing": HEAL_FRAMES,
     "dissolve": DISSOLVE_FRAMES,
+    "don": DON_FRAMES,
 }
 
 
@@ -773,7 +828,10 @@ def clip_frame(name, i):
         if 1 <= i < 8:
             fx.bursts.append(((80, 82), (i - 1) / 7, 1.3, 2.2))
         k0 = round(i)
-        return keyed(HIT, i), t, fx, Shown(flash={1: 0.7, 2: 0.3}.get(k0, 0.0), shake={1: 2, 2: -2, 3: 1}.get(k0, 0))
+        p = keyed(HIT, i)
+        if k0 in HIT_GUTTERS:
+            p = replace(p, eye=0.0)
+        return p, t, fx, Shown(flash={1: 0.7, 2: 0.3}.get(k0, 0.0), shake={1: 2, 2: -2, 3: 1}.get(k0, 0))
     if name == "jump":
         h = jump_height(i)
         fx = Fx()
@@ -811,6 +869,9 @@ def clip_frame(name, i):
     if name == "healing":
         p = keyed(HEAL, i)
         return p, i / 48 * 24 * TICK, heal_fx(i, p), Shown()
+    if name == "don":
+        p = keyed(DON, i)
+        return p, t, don_fx(i, p), don_shown(round(i), p)
     if name == "dissolve":
         p = idle_pose(0)
         return p, i * TICK, dissolve_fx(i, p), dissolve_shown(i)
@@ -822,4 +883,4 @@ def clip_frames(name):
     return [clip_frame(name, i) for i in range(LENGTH[name])]
 
 
-CLIPS = ["idle", "walk", "run", "punch_1", "punch_2", "punch_3", "uppercut", "dash", "hit", "jump", "wall_jump", "grab", "ground_slam", "healing", "dissolve", "empowered", "death"]
+CLIPS = ["idle", "walk", "run", "punch_1", "punch_2", "punch_3", "uppercut", "dash", "hit", "jump", "wall_jump", "grab", "ground_slam", "healing", "dissolve", "empowered", "death", "don"]

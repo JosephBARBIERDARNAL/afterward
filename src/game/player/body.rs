@@ -215,4 +215,6 @@ pub(crate) enum PlayerAction {
     Land,
     /// Pushing off a wall.
     WallJump,
+    /// Taking the mask up off the floor and putting it on (`mask.rs`).
+    Don,
 }

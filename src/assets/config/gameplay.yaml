@@ -343,12 +343,17 @@ room_flow:
   untouched:
     rarer_weight_multiplier: 2
   # The Hub, room 0: where a run is begun, from the main menu, and where
-  # death leads back to (`hub.rs`). Its bonus is the run's first choice: one
-  # bonus of each of `paths`, at `rarity`, so the run opens by picking a
-  # direction.
+  # death leads back to (`hub.rs`). It offers no bonus: the hero comes in
+  # bare-faced, their mask left where they fell, and finds it lying on the
+  # Hub's `bonus` spot (`mask.rs`). Coming within `reach_h` of it, sideways,
+  # standing, takes it up and puts it on (the `don` clip); the eye catches in
+  # a flare (`lighting.lights.mask_on`), and the way on opens. The mask keeps the scars
+  # of the runs that died: the first shows once `scars_at_deaths[0]` have,
+  # and so on.
   hub:
-    paths: [fire, shock, body]
-    rarity: common
+    mask:
+      reach_h: 0.4
+      scars_at_deaths: [1, 3, 6, 10, 15]
     # A faint copy of the hero for each run that died, as many as the Hub
     # has `echo_spots` (placed in the editor), each on one of them drawn at
     # random. Each idles `opacity` opaque, breathing over `breathe_s`, and
@@ -371,7 +376,7 @@ room_flow:
       - "RECOVERED FROM ROOM {room}. CAUSE: {killer}."
     first_visit:
       - "NO ONE HAS GONE IN FROM HERE YET."
-      - "THE CITY IS WAITING. TAKE ONE THING IN WITH YOU."
+      - "THE MASK ON THE LEDGE IS YOURS. PUT IT ON."
     fell_to: THE DROP
     rumors:
       - "THEY TAKE TURNS. NEVER MORE THAN TWO AT ONCE."
@@ -663,6 +668,10 @@ lighting:
     entrance: { color: "#7FE8FF", radius_h: 3.0, intensity: 0.9 }
     # Lights the room round the smoke carrying the hero between rooms.
     drift: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
+    # The faint glow of the mask lying in the Hub, and the flare of its eye
+    # catching as it goes on.
+    mask: { color: "#9C86FF", radius_h: 1.8, intensity: 1.1 }
+    mask_on: { color: "#FF9AA8", radius_h: 4.0, intensity: 1.3, duration_s: 0.45 }
     # An arc, a blast, a bolt from the sky: the power's own colour.
     power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
   # The devices that give light, by kind and look.

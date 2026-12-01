@@ -9,6 +9,11 @@ the `frames` and `fps` each clip's line must give. A clip is a source clip of
 blow, a landing, the wall push, the grab and the slam last exactly as long as
 their clip), and a blow lands on its `contact_s` of `config/gameplay.yaml`.
 
+The clips the hero can play before the mask is on (the Hub, as a run
+begins) are drawn again with the face bare into `sheets/bare/`, and the mask
+as it lies waiting there into `sheets/lying_mask.png`, one frame for each
+of its scars.
+
 Only what belongs to the body is baked in: its threads, the smears of its
 fists and feet, the glow of its knuckles and mask, the dash's afterimages,
 the light leaving its chest, its burning and embers. The game plays its own
@@ -27,9 +32,9 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from q_moves import JUMP, Shown, clip_frame, keyed  # noqa: E402
+from q_moves import JUMP, MASK_LYING, Shown, clip_frame, keyed  # noqa: E402
 from q_preview import render_frames, shift_x  # noqa: E402
-from q_rig import Fx  # noqa: E402
+from q_rig import SCARS, Fx, ShedFrame, draw_mask  # noqa: E402
 
 ROOT = HERE.parents[1]
 SHEETS = ROOT / "src" / "assets" / "player" / "sheets"
@@ -90,7 +95,11 @@ SPECS = {
     "dissolve": Sheet("dissolve", 20, 48, (0, 19)),
     "materialize": Sheet("dissolve", 20, 48, (0, 19), reverse=True),
     "empowered": Sheet("empowered_game", 40, 50, (0, 40)),
+    "don": Sheet("don", 24, 30, (0, 23)),
 }
+# The sheets drawn again with the face bare, for the hero before the mask
+# is on: whatever it can do in the Hub.
+BARE = ["idle", "walk", "jog", "jump", "ascend", "descend", "land", "wall_slide", "wall_jump", "ledge_climb", "hit", "dash", "dissolve", "materialize"]
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).
 BORROWED = {
@@ -122,22 +131,24 @@ def body_only(name, fx: Fx, shown: Shown):
     keep = Fx(
         streaks=fx.streaks, glows=fx.glows, motes=fx.motes if name in BODY_MOTES else []
     )
-    kept = Shown(ghosts=shown.ghosts, dissolve=shown.dissolve, mask=shown.mask)
+    kept = Shown(ghosts=shown.ghosts, dissolve=shown.dissolve, mask=shown.mask, face=shown.face)
     return keep, kept
 
 
-def frames_of(spec: Sheet):
+def frames_of(spec: Sheet, bare: bool = False):
     out = []
     for j in range(spec.frames):
         if spec.hold is not None:
             # one pose held, its threads streaming through one loop
-            out.append((keyed(JUMP, spec.hold), j / spec.frames, Fx(), Shown()))
+            out.append((keyed(JUMP, spec.hold), j / spec.frames, Fx(), Shown(face=not bare)))
             continue
         s = source_frame(spec, j)
         p, t, fx, shown = clip_frame(spec.source, s)
         if spec.loop:
             t = j / spec.frames  # the threads close their loop with the clip's
         fx, shown = body_only(spec.source, fx, shown)
+        if bare:
+            shown.face, shown.mask = False, None
         out.append((p, t, fx, shown))
     return out
 
@@ -157,6 +168,25 @@ def main():
     turned = [np.rot90(img, 1) for img in rendered["jog"]]
     Image.fromarray(np.concatenate(turned, axis=1)).save(SHEETS / "wall_run.png")
     print("wall_run: frames 32, fps 40")
+    (SHEETS / "bare").mkdir(exist_ok=True)
+    for name in BARE:
+        frames = [
+            shift_x(img, CENTRE_SHIFT)
+            for img, _, _ in render_frames(frames_of(SPECS[name], bare=True))
+        ]
+        Image.fromarray(np.concatenate(frames, axis=1)).save(SHEETS / "bare" / f"{name}.png")
+        print(f"bare/{name}: frames {SPECS[name].frames}")
+    # The mask lying where the hero takes it up, as the `don` clip has it,
+    # without a scar, then with each of `SCARS` in turn.
+    lying = []
+    for scars in range(len(SCARS) + 1):
+        f = ShedFrame(rim_color="#9c86ff", rim_strength=0.5, outline="#030207")
+        at, turn = MASK_LYING
+        draw_mask(f, at, 0.0, 0.0, turn, 0.0, scars)
+        img, _ = f.finish()
+        lying.append(shift_x(img, CENTRE_SHIFT))
+    Image.fromarray(np.concatenate(lying, axis=1)).save(SHEETS / "lying_mask.png")
+    print(f"lying_mask: frames {len(lying)}")
 
 
 if __name__ == "__main__":

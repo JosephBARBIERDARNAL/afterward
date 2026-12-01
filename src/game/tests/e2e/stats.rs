@@ -175,8 +175,12 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
 fn a_run_left_is_given_up() {
     let mut game = HeadlessGame::new();
     game.start_run();
+    game.defeat_enemies();
+    game.take_bonus();
+    game.tap(KeyCode::Digit1);
+    game.wait_for_screen(GameScreen::Playing, 3.0);
     let build = game.session().owned_bonuses.clone();
-    assert_eq!(build.len(), 1, "room 0's bonus");
+    assert_eq!(build.len(), 1, "room 1's bonus");
 
     // Restarted, the run given up keeps its own build, not the new run's.
     game.tap(KeyCode::Escape);

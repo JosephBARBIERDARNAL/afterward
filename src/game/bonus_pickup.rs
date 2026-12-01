@@ -21,7 +21,8 @@ impl BonusPickup {
 /// its item is simply there from the start. A run is longer than the bonuses
 /// are many: once the pool cannot still offer a choice of two, the room lays
 /// nothing and its way on simply opens (`drift`). Either waits for the win to be played
-/// out (`room_won`), as its motes land there.
+/// out (`room_won`), as its motes land there. The Hub lays none: its way on
+/// opens once the hero has put their mask on (`mask.rs`).
 pub(super) fn spawn_bonus_pickup(
     mut commands: Commands,
     resources: BonusPickupResources,
@@ -35,7 +36,12 @@ pub(super) fn spawn_bonus_pickup(
         mut sounds,
         ..
     } = resources;
-    if !session.room_cleared || session.way_open || !pickups.is_empty() || !winning.is_empty() {
+    if !session.room_cleared
+        || session.way_open
+        || !pickups.is_empty()
+        || !winning.is_empty()
+        || session.room_id == RoomConfig::HUB_ID
+    {
         return;
     }
     if !session.has_offers(&data) {

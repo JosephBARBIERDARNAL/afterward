@@ -33,7 +33,7 @@ pub(in crate::game) struct MeleeResources<'w> {
 pub(in crate::game) fn player_melee(
     mut commands: Commands,
     resources: MeleeResources,
-    mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
+    mut players: Query<(&mut PlayerBody, &Transform, Has<BareFace>), Without<EnemyBody>>,
     mut enemies: MeleeEnemiesQuery,
 ) {
     let MeleeResources {
@@ -46,7 +46,7 @@ pub(in crate::game) fn player_melee(
         sheets,
         mut sounds,
     } = resources;
-    let Ok((mut player, transform)) = players.single_mut() else {
+    let Ok((mut player, transform, bare_faced)) = players.single_mut() else {
         return;
     };
     let dt = time.delta_secs().min(0.05);
@@ -64,7 +64,8 @@ pub(in crate::game) fn player_melee(
     } else {
         player.attack_buffer_s = (player.attack_buffer_s - dt).max(0.0);
     }
-    if player.dying_s.is_some() || player.held_still {
+    // Without the mask on (`mask.rs`), the hero does not fight.
+    if player.dying_s.is_some() || player.held_still || bare_faced {
         player.attack_buffer_s = 0.0;
         player.strike = None;
         player.slamming = false;

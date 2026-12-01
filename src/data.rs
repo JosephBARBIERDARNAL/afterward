@@ -260,9 +260,12 @@ impl GameData {
             || !(animations.body_height_px..=animations.frame_size_px.height as f32)
                 .contains(&animations.feet_row_px)
             || !(animations.jog_speed_fraction > 0.0 && animations.jog_speed_fraction <= 1.0)
+            || animations.don_mask.on_face_frame >= animations.clips.don.frames
+            || !animations.don_mask.in_front_px.is_finite()
         {
             return Err(InvalidGameData::from(
-                "player sprite body heights, feet row or jog speed fraction are out of range",
+                "player sprite body heights, feet row, jog speed fraction or where the \
+                 `don` clip puts the mask on are out of range",
             ));
         }
         for (key, clip) in animations.keyed() {
@@ -271,11 +274,15 @@ impl GameData {
                     "{key} needs at least one frame and a positive frame rate"
                 )));
             }
-            if !asset_root.join(&clip.sheet).is_file() {
-                return Err(InvalidGameData::from(format!(
-                    "missing player sprite sheet: {}",
-                    clip.sheet
-                )));
+            for sheet in [Some(clip.sheet.clone()), clip.bare_sheet()]
+                .into_iter()
+                .flatten()
+            {
+                if !asset_root.join(&sheet).is_file() {
+                    return Err(InvalidGameData::from(format!(
+                        "missing player sprite sheet: {sheet}"
+                    )));
+                }
             }
         }
         let expected_jump_impulse =
@@ -376,18 +383,14 @@ impl GameData {
             ));
         }
         let hub = &self.gameplay.room_flow.hub;
-        if hub.paths.is_empty()
-            || hub.paths.iter().any(|path| {
-                !self
-                    .bonuses
-                    .bonuses
-                    .iter()
-                    .any(|bonus| bonus.path == *path && bonus.rarities.contains_key(&hub.rarity))
-            })
+        let mask = &hub.mask;
+        if !(mask.reach_h.is_finite() && mask.reach_h > 0.0)
+            || !mask.scars_at_deaths.is_sorted_by(|a, b| a < b)
+            || mask.scars_at_deaths.len() + 1 != self.player_animations.clips.lying_mask.frames
         {
             return Err(InvalidGameData::from(
-                "the Hub offers one bonus of each of its paths, and each needs one at \
-                 its rarity",
+                "the Hub's mask needs a positive reach and its scars' deaths in rising \
+                 order, one for each frame of `lying_mask` after its first",
             ));
         }
         let echoes = &hub.echoes;

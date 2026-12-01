@@ -15,7 +15,7 @@ use crate::{
 };
 use bevy::sprite::Anchor;
 
-/// A faint copy of the hero, standing for a run that died.
+/// A faint copy of the hero, standing for a run that died, its face bare.
 #[derive(Component)]
 pub(super) struct Echo {
     /// The spot of the Hub's `echo_spots` it stands on.
@@ -42,9 +42,11 @@ enum EchoStance {
     },
 }
 
-const IDLE: &str = "player_idle";
-const DISSOLVE: &str = "player_dissolve";
-const MATERIALIZE: &str = "player_materialize";
+// The runs they stand for never got their mask back: they are drawn
+// bare-faced.
+const IDLE: &str = "player_bare_idle";
+const DISSOLVE: &str = "player_bare_dissolve";
+const MATERIALIZE: &str = "player_bare_materialize";
 /// Just behind the hero.
 const ECHO_Z: f32 = 3.9;
 /// The echoes are the hero's smoke gone cold: its own sheets, drawn paler.

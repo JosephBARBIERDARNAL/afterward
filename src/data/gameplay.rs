@@ -3,10 +3,7 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-use super::{
-    HexColor, ImageSizeConfig, MeleeStrike, RectH,
-    bonuses::{BonusPath, BonusRarity},
-};
+use super::{HexColor, ImageSizeConfig, MeleeStrike, RectH};
 
 /// Width of the player's (and every enemy's) collision box, in H. Its height
 /// is 1 H by definition.
@@ -535,19 +532,27 @@ pub struct RoomFlowConfig {
     pub fixed_room_places: Vec<u16>,
 }
 
-/// The Hub (room 0, where every run begins): what it offers as the run's
-/// first bonus — one bonus of each of `paths`, at `rarity`, so the first
-/// choice is the direction the build takes — and what keeps it alive.
+/// The Hub (room 0, where every run begins): the mask the hero puts back on
+/// there, and what keeps it alive.
 #[derive(Debug, Deserialize)]
 pub struct HubConfig {
-    pub paths: Vec<BonusPath>,
-    pub rarity: BonusRarity,
+    pub mask: HubMaskConfig,
     pub echoes: HubEchoesConfig,
     pub last_run: Vec<String>,
     pub first_visit: Vec<String>,
     /// What `{killer}` says of a fall.
     pub fell_to: String,
     pub rumors: Vec<String>,
+}
+
+/// The mask lying on the Hub's `bonus` spot, which the hero takes up on
+/// touching it (`mask.rs`).
+#[derive(Debug, Deserialize)]
+pub struct HubMaskConfig {
+    /// How near its spot the middle of the body must come, sideways.
+    pub reach_h: f32,
+    /// How many runs must have died for each of its scars to show, in order.
+    pub scars_at_deaths: Vec<u32>,
 }
 
 /// The faint copies of the hero the Hub keeps, one per run that died.

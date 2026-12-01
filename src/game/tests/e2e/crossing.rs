@@ -8,8 +8,8 @@ use crate::game::{
 };
 
 /// A room is left as smoke, in the dark, rather than through a door or with
-/// the camera sliding across: once its bonus has opened, the room carries the
-/// hero on by itself. They come apart where they stand as the dark closes in
+/// the camera sliding across: once its way on is open (here, the Hub's mask
+/// put on), the room carries the hero on by itself. They come apart where they stand as the dark closes in
 /// on them; the next room is stood up in the dark while the smoke drifts over
 /// it to the spawn; and the light opens back out from the hero as they form.
 /// The camera never travels.
@@ -17,10 +17,7 @@ use crate::game::{
 fn the_hero_crosses_the_dark_as_smoke_and_the_light_opens_out_from_them() {
     let mut game = HeadlessGame::new();
     game.begin_run();
-    game.defeat_enemies();
-    game.take_bonus();
-    game.tap(KeyCode::Digit1);
-    game.wait_for_screen(GameScreen::Playing, 3.0);
+    game.put_on_the_mask();
     assert!(game.session().way_open);
     assert_eq!(game.iris_radius(), None, "the room stands in its own light");
 

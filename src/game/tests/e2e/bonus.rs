@@ -1,6 +1,65 @@
 use super::*;
 use crate::game::bonus_screen::BonusChoice;
 
+/// A cleared room's item stands with no aura round it, and standing on it
+/// does not take it: the camera closes on it and the prompt names the key.
+#[test]
+fn standing_by_the_item_shows_the_key_that_takes_it() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.defeat_enemies();
+    game.wait_for_the_clear(3.0);
+    let mut waited_s = 0.0;
+    let items = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<(), With<BonusPickup>>()
+            .iter(world)
+            .count()
+    };
+    while items(&mut game) == 0 {
+        assert!(waited_s < 5.0, "the item should stand");
+        game.app.update();
+        waited_s += FRAME_S;
+    }
+    let world = game.app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<(), (With<BonusPickup>, With<GlowAttached>)>()
+            .iter(world)
+            .count(),
+        0,
+        "with no aura round it"
+    );
+    let spot = game
+        .data()
+        .rooms
+        .get(&game.session().room_id)
+        .expect("the room is in the data")
+        .bonus;
+    let world = game.app.world_mut();
+    for mut transform in world
+        .query_filtered::<&mut Transform, With<PlayerBody>>()
+        .iter_mut(world)
+    {
+        transform.translation.x = spot.x_h * H_WORLD_UNITS;
+        transform.translation.y = (spot.y_h + 0.5) * H_WORLD_UNITS;
+    }
+    game.run_seconds(0.5);
+    assert_eq!(
+        game.screen(),
+        GameScreen::Playing,
+        "standing does not take it"
+    );
+    let zoom = game.app.world().resource::<CameraFocus>().zoom;
+    assert!(zoom > 1.05, "the camera closes on what is in reach: {zoom}");
+    assert_eq!(
+        prompt(&mut game),
+        Some(String::from("take")),
+        "the prompt at the bottom of the screen names the key that takes it"
+    );
+}
+
 #[test]
 fn the_item_opens_on_the_bonus_screen_and_shatters_once_a_bonus_is_chosen() {
     let mut game = HeadlessGame::new();
@@ -116,7 +175,7 @@ fn a_reroll_replaces_every_offer_and_the_keyboard_picks_the_second() {
 #[test]
 fn the_focused_offer_is_explained_at_the_bottom_right() {
     let mut game = HeadlessGame::new();
-    game.begin_run();
+    game.start_run();
     game.defeat_enemies();
     game.take_bonus();
     // The title of each box, in the order the column stands them: a box
@@ -189,8 +248,20 @@ fn the_focused_offer_is_explained_at_the_bottom_right() {
 fn the_build_window_lists_the_run_and_closes_with_its_key_or_escape() {
     let mut game = HeadlessGame::new();
     game.start_run();
+    // The Hub pays out no bonus: the run is handed one to list.
+    let first = game
+        .data()
+        .bonuses
+        .bonuses
+        .iter()
+        .find_map(|bonus| Some(BonusPick::new(&bonus.id, *bonus.rarities.keys().next()?)))
+        .expect("a bonus to hold");
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses
+        .push(first);
     let owned = game.session().owned_bonuses.len();
-    assert!(owned >= 1, "room 0 paid out a bonus");
 
     game.tap(KeyCode::Tab);
     assert_eq!(game.screen(), GameScreen::Build);
@@ -236,12 +307,23 @@ fn the_build_window_lists_the_run_and_closes_with_its_key_or_escape() {
 fn the_build_window_opens_over_the_offers_and_closes_back_to_them() {
     let mut game = HeadlessGame::new();
     game.start_run();
+    // The Hub pays out no bonus: the run is handed one to list.
+    let first = game
+        .data()
+        .bonuses
+        .bonuses
+        .iter()
+        .find_map(|bonus| Some(BonusPick::new(&bonus.id, *bonus.rarities.keys().next()?)))
+        .expect("a bonus to hold");
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses
+        .push(first);
     game.defeat_enemies();
     game.take_bonus();
     assert_eq!(game.screen(), GameScreen::Bonus);
     let offers = game.session().offered_bonuses.clone();
-    let owned = game.session().owned_bonuses.clone();
-    assert!(!owned.is_empty(), "room 0 paid out a bonus");
 
     game.tap(KeyCode::Tab);
     assert_eq!(game.screen(), GameScreen::Build);
@@ -434,4 +516,20 @@ fn a_room_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
         starting + 2.0 * more,
         "once a room"
     );
+}
+
+/// What the prompt at the bottom of the screen says Interact does, while it
+/// is shown.
+fn prompt(game: &mut HeadlessGame) -> Option<String> {
+    let world = game.app.world_mut();
+    let shown = world
+        .query_filtered::<&Visibility, With<InteractPrompt>>()
+        .iter(world)
+        .any(|visibility| *visibility == Visibility::Visible);
+    let verb = world
+        .query_filtered::<&Text, With<InteractVerb>>()
+        .iter(world)
+        .next()
+        .map(|text| text.0.clone());
+    verb.filter(|_| shown)
 }

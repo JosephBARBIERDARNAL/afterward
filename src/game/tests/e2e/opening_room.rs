@@ -1,104 +1,158 @@
 use super::*;
 
+/// The Hub, laid out here: a floor, the hero's spawn, and the spot their
+/// mask lies on a few steps to the right.
+fn bare_hub() -> RoomConfig {
+    yaml_serde::from_str::<RoomConfig>(
+        "
+room_id: 0
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [sci_fi_industrial]
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 8, y_h: 1 }
+",
+    )
+    .expect("the Hub should parse")
+}
+
+/// A run opens in the Hub with the hero's face bare and the mask lying on
+/// the floor, no bonus on offer and no fist thrown. Walking into the mask
+/// puts it on, with its own clip; then the face is back and the way on
+/// opens, into room 1.
 #[test]
-fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
+fn the_hub_is_left_once_the_hero_has_put_their_mask_back_on() {
     let mut game = HeadlessGame::new();
-    assert_eq!(game.screen(), GameScreen::MainMenu);
-    // Whatever room 0 is authored with, this is about a room with nobody in it.
-    game.app
+    *game
+        .app
         .world_mut()
         .resource_mut::<GameData>()
         .rooms
-        .get_mut(&0)
-        .expect("room 0 should exist")
-        .enemy_spawns
-        .clear();
+        .get_mut(&RoomConfig::HUB_ID)
+        .expect("the Hub should exist") = bare_hub();
     game.begin_run();
-    assert_eq!(game.session().room_id, 0, "a run opens in room 0");
-    assert!(game.enemies().is_empty(), "with nothing to fight");
-
-    assert!(!game.session().way_open, "the way on waits for the bonus");
-
-    // With no enemies there is nothing to clear, so the bonus item is simply
-    // there from the start, with no win played out on the way.
-    let world = game.app.world_mut();
-    assert_eq!(
-        world.query_filtered::<(), With<Won>>().iter(world).count(),
-        0
-    );
-    game.run_seconds(0.2);
+    assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
+    game.run_seconds(0.3);
     let world = game.app.world_mut();
     assert_eq!(
         world
-            .query_filtered::<Entity, With<BonusPickup>>()
+            .query_filtered::<(), With<BareFace>>()
             .iter(world)
             .count(),
         1,
-        "the bonus item is there"
+        "the hero comes in bare-faced"
+    );
+    assert_eq!(
+        world.query::<&mask::LyingMask>().iter(world).count(),
+        1,
+        "their mask lies waiting"
     );
     assert_eq!(
         world
-            .query_filtered::<Entity, (With<BonusPickup>, With<GlowAttached>)>()
+            .query_filtered::<(), With<BonusPickup>>()
             .iter(world)
             .count(),
         0,
-        "with no aura round it"
+        "the Hub offers no bonus"
     );
-    assert_eq!(game.app.world().resource::<CameraFocus>().zoom, 1.0);
-    // Standing on the item does not take it either.
-    let spot = game
-        .data()
-        .rooms
-        .get(&0)
-        .expect("the room is in the data")
-        .bonus;
-    let world = game.app.world_mut();
-    for mut transform in world
-        .query_filtered::<&mut Transform, With<PlayerBody>>()
-        .iter_mut(world)
-    {
-        transform.translation.x = spot.x_h * H_WORLD_UNITS;
-        transform.translation.y = (spot.y_h + 0.5) * H_WORLD_UNITS;
-    }
-    game.run_seconds(0.5);
-    assert_eq!(game.screen(), GameScreen::Playing);
-    let zoom = game.app.world().resource::<CameraFocus>().zoom;
-    assert!(zoom > 1.05, "the camera closes on what is in reach: {zoom}");
+    let bare_idle = sheet_image(&mut game, "player_bare_idle");
     assert_eq!(
-        prompt(&mut game),
-        Some(String::from("take")),
-        "the prompt at the bottom of the screen names the key that takes it"
+        hero_image(&mut game),
+        bare_idle,
+        "drawn from the bare sheets"
     );
-    game.take_bonus();
-    let offers = game.session().offered_bonuses.clone();
-    assert_eq!(offers.len(), 3);
-    game.tap(KeyCode::Digit1);
-    game.wait_for_screen(GameScreen::Playing, 2.0);
-    assert_eq!(
-        game.session().owned_bonuses,
-        offers.get(..1).expect("an offer")
-    );
-    assert!(game.session().way_open, "which opens the way on");
 
-    // There is no door to find: once the item has opened, the room carries
-    // the player on by itself.
+    // Bare-faced, the hero does not fight.
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.1);
+    let world = game.app.world_mut();
+    let body = world
+        .query::<&PlayerBody>()
+        .single(world)
+        .expect("the hero stands in the Hub");
+    assert!(body.strike.is_none() && body.action.is_none());
+    assert!(!game.session().way_open, "the way on waits for the mask");
+
+    // Walking into the mask takes it up.
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    let mut donned = false;
+    for _ in 0..240 {
+        game.app.update();
+        let world = game.app.world_mut();
+        let (body, sprite) = world
+            .query::<(&PlayerBody, &AnimatedSprite)>()
+            .single(world)
+            .expect("the hero stands in the Hub");
+        // The clip shows from the frame after the mask is taken up.
+        donned = body.action == Some(PlayerAction::Don) && sprite.sheet == "player_don";
+        if donned {
+            break;
+        }
+    }
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    assert!(donned, "the mask is put on with its own clip");
+    let world = game.app.world_mut();
+    assert_eq!(world.query::<&mask::LyingMask>().iter(world).count(), 0);
+
+    let mut waited_s = 0.0;
+    while !game.session().way_open {
+        assert!(waited_s < 2.0, "the mask should go on");
+        game.app.update();
+        waited_s += FRAME_S;
+    }
+    let world = game.app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<(), With<BareFace>>()
+            .iter(world)
+            .count(),
+        0,
+        "the face is back"
+    );
+    game.run_seconds(0.05);
+    let idle = sheet_image(&mut game, "player_idle");
+    assert_eq!(hero_image(&mut game), idle, "drawn masked again");
+
+    // There is no door to find: the room carries the player on by itself.
     game.drift_on();
-    game.wait_for_screen(GameScreen::RoomIntro, 5.0);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, 1);
-    assert_eq!(game.session().health, game.session().max_health);
+    assert!(game.session().owned_bonuses.is_empty());
+    let world = game.app.world_mut();
     assert_eq!(
-        game.enemies().len(),
-        game.data()
-            .rooms
-            .get(&1)
-            .expect("the room is in the data")
-            .enemy_spawns
-            .iter()
-            .filter(|spawn| spawn.wave == 0)
+        world
+            .query_filtered::<(), With<BareFace>>()
+            .iter(world)
             .count(),
-        "room 1's first wave waits on the other side"
+        0,
+        "the hero keeps their face in the rooms of the run"
     );
+}
+
+/// The image the hero is drawn from.
+fn hero_image(game: &mut HeadlessGame) -> Handle<Image> {
+    let world = game.app.world_mut();
+    world
+        .query_filtered::<&Sprite, With<PlayerBody>>()
+        .single(world)
+        .expect("the hero stands in the room")
+        .image
+        .clone()
+}
+
+/// The image of the sheet loaded under `key`.
+fn sheet_image(game: &mut HeadlessGame, key: &str) -> Handle<Image> {
+    game.app
+        .world()
+        .resource::<SpriteSheets>()
+        .0
+        .get(key)
+        .expect("the sheet is loaded")
+        .image
+        .clone()
 }
 
 /// The opening music carries the menu and the opening room, and hands over to
@@ -133,9 +187,7 @@ fn the_opening_music_gives_way_to_a_chapter_track_on_the_way_into_room_one() {
         "with the city rising under it"
     );
 
-    game.defeat_enemies();
-    game.take_bonus();
-    game.tap(KeyCode::Digit1);
+    game.put_on_the_mask();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 15.0);
     assert_eq!(game.session().room_id, 1);
@@ -159,20 +211,4 @@ fn the_opening_music_gives_way_to_a_chapter_track_on_the_way_into_room_one() {
         0,
         "and the opening music has faded away"
     );
-}
-
-/// What the prompt at the bottom of the screen says Interact does, while it
-/// is shown.
-fn prompt(game: &mut HeadlessGame) -> Option<String> {
-    let world = game.app.world_mut();
-    let shown = world
-        .query_filtered::<&Visibility, With<InteractPrompt>>()
-        .iter(world)
-        .any(|visibility| *visibility == Visibility::Visible);
-    let verb = world
-        .query_filtered::<&Text, With<InteractVerb>>()
-        .iter(world)
-        .next()
-        .map(|text| text.0.clone());
-    verb.filter(|_| shown)
 }

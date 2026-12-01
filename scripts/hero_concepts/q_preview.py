@@ -46,6 +46,7 @@ TITLES = {
     "ground_slam": "Ground slam",
     "healing": "Healing",
     "dissolve": "Dissolve",
+    "don": "Putting the mask on",
 }
 # The afterimages, nearest first: a body-only silhouette, solid, darker the
 # older it is; the nearest is edged in the threads' red.
@@ -124,7 +125,7 @@ def render_frames(frames):
     mask apart) applied."""
     # while the body burns, what flies off it (embers, bursts) is drawn on a
     # layer above, so the burning does not eat it
-    raw = [draw(p, t, Fx(fx.streaks, [], fx.dust, [], fx.rings) if shown.dissolve else fx, mask=shown.mask is None).finish() for p, t, fx, shown in frames]
+    raw = [draw(p, t, Fx(fx.streaks, [], fx.dust, [], fx.rings) if shown.dissolve else fx, mask=shown.mask is None and shown.face, trail_on=shown.face).finish() for p, t, fx, shown in frames]
     out = []
     for i, ((img, em), (p, t, _, shown)) in enumerate(zip(raw, frames)):
         img, em = img.copy(), em.copy()

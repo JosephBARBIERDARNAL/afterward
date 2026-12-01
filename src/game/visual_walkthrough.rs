@@ -291,7 +291,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             next_screen.set(GameScreen::Playing);
         }
         // Once, with the first bonus owned: the window listing the build.
-        GameScreen::Playing if scene.way_open && !walkthrough.build_shown => {
+        GameScreen::Playing
+            if scene.way_open && !walkthrough.build_shown && !session.owned_bonuses.is_empty() =>
+        {
             walkthrough.build_shown = true;
             build.index = 0;
             build.over_the_offers = false;
@@ -302,7 +304,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::Playing if scene.way_open => {}
         // The win plays itself out; the item stands once it is over.
         GameScreen::Playing if scene.winning => {}
-        // The cleared room's bonus item waits to be taken.
+        // The cleared room's bonus item waits to be taken; in the Hub, the
+        // mask waits on the same spot to be put on.
         GameScreen::Playing if scene.room_cleared => {
             if let (Some(room), Ok(mut player)) =
                 (data.rooms.get(&scene.room_id), players.single_mut())
