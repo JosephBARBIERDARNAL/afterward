@@ -171,9 +171,7 @@ pub(super) fn handle_screen_input(
         {
             Some(MenuAction::Back)
         }
-        GameScreen::Dead | GameScreen::Complete
-            if controls.just_pressed(GameAction::Back, &keys) =>
-        {
+        GameScreen::Complete if controls.just_pressed(GameAction::Back, &keys) => {
             Some(MenuAction::Back)
         }
         _ => None,

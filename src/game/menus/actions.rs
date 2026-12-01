@@ -94,7 +94,9 @@ impl MenuAction {
                 .collect(),
             // The way back first, so a press made by mistake keeps the run.
             GameScreen::ConfirmLeave => vec![Self::Back, Self::ConfirmLeave],
-            GameScreen::Dead => vec![Self::ReturnToThreshold, Self::Back],
+            // Death always leads back to the Threshold: there is no way out
+            // to the menu from it.
+            GameScreen::Dead => vec![Self::ReturnToThreshold],
             GameScreen::Complete => vec![Self::Back],
             _ => Vec::new(),
         }
@@ -168,8 +170,8 @@ mod tests {
         );
         assert_eq!(
             MenuAction::of(GameScreen::Dead),
-            vec![MenuAction::ReturnToThreshold, MenuAction::Back],
-            "death leads back to the Threshold first"
+            vec![MenuAction::ReturnToThreshold],
+            "death always leads back to the Threshold"
         );
         assert!(
             MenuAction::of(GameScreen::Playing).is_empty(),

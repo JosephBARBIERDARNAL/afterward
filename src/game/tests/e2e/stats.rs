@@ -135,9 +135,19 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
         );
     }
 
-    // The main menu's Stats screen shows it on one page: a few numbers, and
-    // what share of the damage each source dealt and took.
+    // Death leads back to the Threshold alone; Escape does nothing there.
     game.tap(KeyCode::Escape);
+    assert_eq!(game.screen(), GameScreen::Dead);
+    game.tap(KeyCode::Enter);
+    assert_eq!(game.session().room_id, RoomConfig::THRESHOLD_ID);
+
+    // The main menu's Stats screen shows it on one page: a few numbers, and
+    // what share of the damage each source dealt and took. The menu is
+    // reached by giving the new run up from the pause menu.
+    game.wait_for_screen(GameScreen::Playing, 5.0);
+    game.tap(KeyCode::Escape);
+    game.tap(KeyCode::KeyM);
+    game.tap(KeyCode::KeyM);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     game.tap(KeyCode::KeyT);
     assert_eq!(game.screen(), GameScreen::Stats);

@@ -319,10 +319,8 @@ impl MenuState<'_> {
                 action,
             },
             MenuAction::RestoreDefaultBindings => row(letter("R"), "Restore defaults"),
-            // A won run has nowhere to go back to but the menu; a lost one
-            // goes back to the Threshold first, and to the menu only on Back.
+            // A won run has nowhere to go back to but the menu.
             MenuAction::Back => match self.screen.get() {
-                GameScreen::Dead => row(back, "Main menu"),
                 GameScreen::Complete => row(confirm(String::from("ENTER")), "Return to menu"),
                 GameScreen::ConfirmLeave => row(back, "Keep playing"),
                 _ => row(back, "Back"),
