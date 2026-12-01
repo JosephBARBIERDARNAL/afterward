@@ -821,7 +821,7 @@ moments:
     # `hush` of the music's and the effects' volume is taken away at the
     # slowest. `audio.recorded_effects.slow_time_in` marks it as it starts,
     # and `slow_time_out` (the same played backwards) `return_sound_lead_s`
-    # before time runs on again.
+    # before time runs on again; `slow_time_ticking` ticks between the two.
     hush: 0.7
     return_sound_lead_s: 0.6
     ease_in_s: 0.12
@@ -1021,6 +1021,9 @@ audio:
     # it brings has set in.
     slow_time_in: { asset: audio/sfx/slow-time-in.wav, gain: 1.8 }
     slow_time_out: { asset: audio/sfx/slow-time-out.wav, gain: 1.6 }
+    # A clock ticking between the two, looped for as long as time is slowed
+    # and, like them, never hushed.
+    slow_time_ticking: { asset: audio/sfx/clock-tick.wav, gain: 0.5 }
     # The combo's hits as they land on an enemy, in the combo's own order:
     # its first hit plays the first, and so on. Any other blow (the
     # uppercut, a technique's) plays the last.

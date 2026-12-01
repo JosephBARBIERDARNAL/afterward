@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::audio::FireTrailSound;
+use crate::game::audio::{FireTrailSound, TickingSound};
 
 /// A hall of its own, with a row of enemies ahead of the player: the first
 /// within a hit's reach of the spawn, the others standing close together.
@@ -290,8 +290,17 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
     assert!(zoom > 1.0, "and closes the camera in: {zoom}");
     assert_eq!(
         game.layers(AudioClass::MomentEffect),
+        2,
+        "a whoosh marks it, and a clock ticks under it"
+    );
+    assert_eq!(
+        game.app
+            .world_mut()
+            .query::<&TickingSound>()
+            .iter(game.app.world())
+            .count(),
         1,
-        "a whoosh marks it"
+        "the clock is the one ticking"
     );
     let clock = game
         .app
@@ -304,6 +313,15 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
     );
     game.run_seconds(4.0);
     assert_eq!(slow(&mut game), 1.0, "then time runs on again");
+    assert_eq!(
+        game.app
+            .world_mut()
+            .query::<&TickingSound>()
+            .iter(game.app.world())
+            .count(),
+        0,
+        "and the clock has stopped ticking"
+    );
     assert_eq!(
         game.app
             .world()

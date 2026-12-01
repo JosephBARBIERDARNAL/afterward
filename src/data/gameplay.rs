@@ -132,6 +132,9 @@ pub struct RecordedEffects {
     /// Blazing Dash's fire burning on the floor: a loop heard for as long as
     /// any of it lies there.
     pub fire_trail: AudioAsset,
+    /// A clock ticking while time is slowed: a loop, from the whoosh that
+    /// slows it to the one that brings it back.
+    pub slow_time_ticking: AudioAsset,
     /// Any other fire going off: one of them at random each time.
     pub fire_burst: Vec<AudioAsset>,
 }

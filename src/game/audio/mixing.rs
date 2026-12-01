@@ -353,6 +353,7 @@ mod tests {
                 electricity: Vec::new(),
                 fire_trail_lit: sound(),
                 fire_trail: sound(),
+                slow_time_ticking: sound(),
                 fire_burst: Vec::new(),
             },
         }

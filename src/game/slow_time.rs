@@ -4,7 +4,8 @@
 //! reading `Time` slows together; the camera closes in, the window's borders
 //! blur (`interface::update_menu_modal`), the music drags and echoes and
 //! everything heard is hushed (`audio/mixing.rs`), under a whoosh as it
-//! starts and the same whoosh backwards as it ends, and a dial snaps open
+//! starts and the same whoosh backwards as it ends, a clock ticking between
+//! the two (`audio::sound_the_ticking`), and a dial snaps open
 //! over the player's head, following them, and shatters as it does
 //! (`vfx_time_stop`). Tuned from
 //! `moments.slow_time` of `config/gameplay.yaml`.
@@ -24,8 +25,8 @@ pub(crate) struct SlowTime {
     length_s: f32,
     /// How long until another can start, once this one is over.
     cooldown_s: f32,
-    /// The whoosh back has been started.
-    returning: bool,
+    /// The whoosh back has been started: the ticking under it dies away.
+    pub(crate) returning: bool,
 }
 
 impl SlowTime {

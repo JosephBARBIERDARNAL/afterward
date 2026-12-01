@@ -177,6 +177,8 @@ pub(super) struct SoundBank {
     typing: Option<(Handle<AudioSource>, f32)>,
     /// Blazing Dash's fire burning on the floor.
     fire_trail: Option<(Handle<AudioSource>, f32)>,
+    /// The clock ticking while time is slowed.
+    slow_time_ticking: Option<(Handle<AudioSource>, f32)>,
 }
 
 /// A looping background layer: the file it plays and how loud it plays it.
@@ -286,6 +288,53 @@ pub(super) fn initialize_sound_bank(
     bank.typing = Some((asset_server.load(typing.asset.clone()), typing.gain));
     let fire = &recorded.fire_trail;
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
+    let ticking = &recorded.slow_time_ticking;
+    bank.slow_time_ticking = Some((asset_server.load(ticking.asset.clone()), ticking.gain));
+}
+
+/// The clock heard ticking while time is slowed.
+#[derive(Component)]
+pub(super) struct TickingSound;
+
+/// Keeps a clock ticking from the whoosh that slows time to the one that
+/// brings it back: the loop rises over `moments.slow_time.ease_in_s` and dies
+/// away over `ease_out_s`. It is heard over the hush the slowing brings, and
+/// only while the run is played, so a pause stills it.
+pub(super) fn sound_the_ticking(
+    mut commands: Commands,
+    bank: Res<SoundBank>,
+    data: Res<GameData>,
+    slow: Res<SlowTime>,
+    screen: Res<State<GameScreen>>,
+    mut sounds: Query<(Entity, Option<&mut AudioFade>), With<TickingSound>>,
+) {
+    let config = &data.gameplay.moments.slow_time;
+    let ticking =
+        *screen.get() == GameScreen::Playing && slow.depth(config) > 0.0 && !slow.returning;
+    match (ticking, sounds.single_mut()) {
+        (true, Ok((_, Some(mut fade)))) if fade.bowing_out() => fade.rise_again(config.ease_in_s),
+        (false, Ok((entity, fade))) if !fade.as_ref().is_some_and(|fade| fade.bowing_out()) => {
+            commands
+                .entity(entity)
+                .insert(AudioFade::out_over(config.ease_out_s));
+        }
+        (true, Err(_)) => {
+            let Some((source, gain)) = bank.slow_time_ticking.as_ref() else {
+                return;
+            };
+            commands.spawn((
+                AudioPlayer::new(source.clone()),
+                PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
+                ManagedAudio {
+                    class: AudioClass::MomentEffect,
+                    gain: *gain,
+                },
+                AudioFade::in_over(config.ease_in_s),
+                TickingSound,
+            ));
+        }
+        _ => {}
+    }
 }
 
 /// The fire Blazing Dash leaves on the floor, heard burning.
