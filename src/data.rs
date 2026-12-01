@@ -407,6 +407,14 @@ impl GameData {
                 "controls.gamepad.stick_threshold must be between 0 and 1",
             ));
         }
+        let gamepad = &controls.gamepad;
+        if !(gamepad.stick_threshold..=1.0).contains(&gamepad.walk_below)
+            || !(0.0..=1.0).contains(&gamepad.walk_pace)
+        {
+            return Err(InvalidGameData::from(
+                "controls.gamepad.walk_below must be between stick_threshold and 1, walk_pace between 0 and 1",
+            ));
+        }
 
         let jumping = &self.enemies.jumping;
         if !jumping.air_speed_h_s.is_finite()

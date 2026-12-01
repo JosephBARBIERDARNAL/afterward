@@ -207,10 +207,10 @@ pub(super) fn open_the_bonus(
     mut commands: Commands,
     time: Res<Time>,
     data: Res<GameData>,
-    (mut random, sheets): (ResMut<RandomState>, Res<SpriteSheets>),
+    mut random: ResMut<RandomState>,
     (mut focus, mut sounds): (ResMut<CameraFocus>, ResMut<SoundQueue>),
     mut items: Query<(Entity, &mut Opening, &mut Transform, &mut Sprite), With<BonusPickup>>,
-    mut players: Query<(&mut PlayerBody, &Transform), Without<BonusPickup>>,
+    mut players: Query<&mut PlayerBody, Without<BonusPickup>>,
 ) {
     let config = &data.gameplay.moments.bonus_opening;
     let item = &data.gameplay.room_flow.bonus_pickup;
@@ -224,7 +224,7 @@ pub(super) fn open_the_bonus(
         let t = (opening.elapsed_s / total_s).min(1.0);
         if t >= 1.0 {
             commands.entity(entity).despawn();
-            for (mut player, _) in &mut players {
+            for mut player in &mut players {
                 player.held_still = false;
             }
             continue;
@@ -266,23 +266,9 @@ pub(super) fn open_the_bonus(
                     shake_h: config.shake_h,
                 });
                 // What it held goes into the player, lifting them off the
-                // floor, chest to the sky, in a ring of gold light sweeping
-                // them feet to crown.
-                for (mut player, player_transform) in &mut players {
+                // floor, chest to the sky: the `empowered` clip is all of it.
+                for mut player in &mut players {
                     player.start_action(PlayerAction::Empowered, empowered_s);
-                    let middle = player_transform.translation.truncate()
-                        + Vec2::new(
-                            config.level_up_offset_h * player.facing,
-                            config.level_up_h / 2.0 - 0.5,
-                        ) * H_WORLD_UNITS;
-                    combat::play_effect(
-                        &mut commands,
-                        &sheets,
-                        "vfx_level_up",
-                        middle.extend(6.5),
-                        config.level_up_h,
-                        false,
-                    );
                 }
                 sounds.push(SoundCue::BonusShatter);
                 sounds.push(SoundCue::Empowered);

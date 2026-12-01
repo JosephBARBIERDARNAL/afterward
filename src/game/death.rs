@@ -1,7 +1,7 @@
 //! The player's death, staged before the run ends (`moments.death` of
 //! `config/gameplay.yaml`). The enemies give up the fight and walk off the
-//! body, fading out; the camera closes on it; the body fades away where it
-//! lies with sparks rising off it; the screen goes black, and the run ends on
+//! body, fading out; the camera closes on it while the death clip burns the
+//! body away; what is left fades where it lies; the screen goes black, and the run ends on
 //! the screen the black then lifts off.
 //!
 //! `PlayerBody::dying_s` is the whole state: the fatal blow sets it, and
@@ -19,14 +19,13 @@ const STRIDE: f32 = HALF_BODY_WIDTH;
 pub(super) struct DeathResources<'w> {
     time: Res<'w, Time>,
     data: Res<'w, GameData>,
-    random: ResMut<'w, RandomState>,
     focus: ResMut<'w, CameraFocus>,
     sounds: ResMut<'w, SoundQueue>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
 }
 
-/// Runs the scene's clock: closes the camera on the body, fades it out with
-/// the sparks rising off it, brings the black down once it is gone, and ends the
+/// Runs the scene's clock: closes the camera on the body, fades it out,
+/// brings the black down once it is gone, and ends the
 /// run when the screen is black.
 pub(super) fn stage_the_death(
     mut commands: Commands,
@@ -36,7 +35,6 @@ pub(super) fn stage_the_death(
     let DeathResources {
         time,
         data,
-        mut random,
         mut focus,
         mut sounds,
         mut next_screen,
@@ -62,31 +60,11 @@ pub(super) fn stage_the_death(
         eased,
     );
 
-    // The body fades where it lies, and the sparks leave it as it goes.
-    let vanished = |at: f32| ((at - scene.vanish_at_s) / scene.vanish_s).clamp(0.0, 1.0);
-    sprite.color = Color::WHITE.with_alpha(1.0 - vanished(now));
-    if before < scene.vanish_at_s && now >= scene.vanish_at_s {
+    // The body fades where it lies, the whoosh landing on the clip's burst.
+    let vanished = ((now - scene.vanish_at_s) / scene.vanish_s).clamp(0.0, 1.0);
+    sprite.color = Color::WHITE.with_alpha(1.0 - vanished);
+    if before < scene.vanish_sound_at_s && now >= scene.vanish_sound_at_s {
         sounds.push(SoundCue::DeathVanish);
-    }
-    let sent = |at: f32| {
-        u16::try_from((f32::from(scene.motes) * vanished(at)).floor() as i32).unwrap_or(0)
-    };
-    let color = Color::from(scene.mote_color);
-    for _ in sent(before)..sent(now) {
-        let from = body
-            + Vec2::new((random.roll() - 0.5) * 0.6, (random.roll() - 0.5) * 0.9) * H_WORLD_UNITS;
-        let to = from
-            + Vec2::new((random.roll() - 0.5) * 1.2, 2.0 + 2.5 * random.roll()) * H_WORLD_UNITS;
-        let swirl = (random.roll() - 0.5) * 1.4;
-        let life_s = 0.9 + 0.9 * random.roll();
-        motes::Mote::send(
-            &mut commands,
-            (from, to),
-            swirl,
-            false,
-            (0.0, life_s),
-            color,
-        );
     }
 
     let gone_at_s = scene.vanish_at_s + scene.vanish_s;

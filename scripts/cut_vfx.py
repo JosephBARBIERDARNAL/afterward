@@ -79,8 +79,6 @@ CLIPS = {
     # An enemy's plain shot (`combat/projectiles.rs`), flying right, its head
     # on the frame's 58th column.
     "fireball": (PVFX, pvfx("projectiles/fireball-flight"), 72, 32, 8, range(6)),
-    # The player taking in a bonus: a gold ring sweeping feet to crown.
-    "level_up": (PVFX, pvfx("ui/level-up"), 64, 96, 8, range(20)),
     # Time slowing down (`slow_time.rs`): a dial snapping open, stopping
     # and shattering.
     "time_stop": (PVFX, pvfx("arcane/time-stop"), 144, 144, 8, range(28)),
@@ -156,7 +154,6 @@ ROWS = {
     "mech_explosion": (0, 120),
     "lava_burst": (0, 63),
     "lava_wave": (0, 63),
-    "level_up": (0, 89),
     "ground_slam": (0, 47),
     "hammer_smash": (0, 47),
     "fissure": (0, 30),

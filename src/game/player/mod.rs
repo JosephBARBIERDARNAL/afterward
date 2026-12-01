@@ -335,7 +335,11 @@ pub(super) fn update_player(
         };
         player.velocity.x = move_towards(
             player.velocity.x,
-            direction * max_speed_h_s * movement_multiplier * H_WORLD_UNITS,
+            direction
+                * max_speed_h_s
+                * controls.move_pace(&keys)
+                * movement_multiplier
+                * H_WORLD_UNITS,
             rate_h_s2 * H_WORLD_UNITS * dt,
         );
     }

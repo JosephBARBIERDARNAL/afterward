@@ -104,11 +104,6 @@ pub struct BonusOpeningConfig {
     pub mote_color: HexColor,
     /// How hard the camera is thrown as it shatters.
     pub shake_h: f32,
-    /// The gold light the player takes the bonus in (`vfx_level_up`), drawn
-    /// this tall on their feet, and moved this far the way they face, to
-    /// stand round the hero as drawn rather than the middle of its frame.
-    pub level_up_h: f32,
-    pub level_up_offset_h: f32,
 }
 
 /// The player's death, staged before the run ends.
@@ -122,12 +117,13 @@ pub struct DeathSceneConfig {
     /// The camera closes on the body, `zoom` times nearer, over `zoom_s`.
     pub zoom: f32,
     pub zoom_s: f32,
-    /// When the body starts fading where it lies, gone `vanish_s` later,
-    /// with `motes` sparks rising off it in `mote_color`.
+    /// When the body (what is left of it: the death clip burns it away)
+    /// starts fading where it lies, gone `vanish_s` later.
     pub vanish_at_s: f32,
     pub vanish_s: f32,
-    pub motes: u16,
-    pub mote_color: HexColor,
+    /// When `audio.recorded_effects.death_vanish` is played, from the fatal
+    /// blow: early enough for its peak to land on the clip's burst.
+    pub vanish_sound_at_s: f32,
     /// How long the screen takes to go black once the body is gone, and how
     /// long the black then takes to lift off the screen the run ends on.
     pub black_s: f32,

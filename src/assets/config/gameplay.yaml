@@ -772,9 +772,7 @@ moments:
   # from as far as `mote_reach_h`. Then it shatters, lighting the room in the
   # bonus colour (`lighting.lights.kill`) and throwing the camera `shake_h`;
   # the pieces fly over `settle_s`, and it is gone. As it
-  # shatters the player takes the bonus in, in a ring of gold light sweeping
-  # feet to crown (`vfx_level_up`), `level_up_h` tall and moved
-  # `level_up_offset_h` the way they face, round the hero as drawn.
+  # shatters the player takes the bonus in, playing `empowered`.
   bonus_opening:
     duration_s: 1.0
     settle_s: 0.3
@@ -785,16 +783,16 @@ moments:
     mote_reach_h: 1.2
     mote_color: "#FFD27A"
     shake_h: 0.1
-    level_up_h: 1.6
-    level_up_offset_h: 0.0
   # The player's death. The enemies give up the fight at once and walk off
   # the body at `enemies_leave_pace` of their pace, fading out over
   # `enemies_fade_s` from `enemies_fade_from_s`; the shots and the fires go
   # out. The camera closes on the body, `zoom` times nearer, over `zoom_s`.
-  # At `vanish_at_s` the body starts fading where it lies, gone `vanish_s`
-  # later, `motes` sparks of `mote_color` rising off it; the screen then goes
-  # black over `black_s` and the run ends, the black lifting off the screen it
-  # ends on over `lift_s`.
+  # The death clip burns the body away into embers on its own; at
+  # `vanish_at_s` what is left of it starts fading where it lies, gone
+  # `vanish_s` later. The whoosh (`death_vanish`) is played at
+  # `vanish_sound_at_s`, its peak (0.67 s in) landing on the clip's burst
+  # (frame 30, 1 s in). The screen then goes black over `black_s` and the run
+  # ends, the black lifting off the screen it ends on over `lift_s`.
   death:
     enemies_leave_pace: 0.6
     enemies_fade_from_s: 0.5
@@ -803,8 +801,7 @@ moments:
     zoom_s: 2.2
     vanish_at_s: 2.3
     vanish_s: 0.9
-    motes: 36
-    mote_color: "#E6EEFF"
+    vanish_sound_at_s: 0.33
     black_s: 0.7
     lift_s: 0.6
   # Slow time (Deadeye, Adrenaline, Slipstream): for the bonus's time,
@@ -1014,7 +1011,7 @@ audio:
     empowered: { asset: audio/sfx/power-on.wav, gain: 0.19 }
     # The bonus item's glass shattering (`room_flow.bonus_pickup.shatter_frame`).
     bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.2 }
-    # The fallen body fading away (`moments.death.vanish_at_s`).
+    # The fallen body burning away (`moments.death.vanish_sound_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
     # Time slowing, and running on again: one whoosh, played backwards for
     # the second. Loud, as it must cut through the music before the hush
@@ -1095,9 +1092,14 @@ controls:
   # DualSense, East Circle, West Square, North Triangle, LeftTrigger L1,
   # RightTrigger2 R2, Select Create, Start Options), plus LeftStickLeft,
   # LeftStickRight, LeftStickUp and LeftStickDown. The screen shows the pad's
-  # names while it is the last thing touched.
+  # names while it is the last thing touched. The stick leaning left or right
+  # past `stick_threshold` but less than `walk_below` walks the player, at
+  # `walk_pace` of their run (under `player/animations.yaml`'s
+  # `jog_speed_fraction`, so the walk cycle plays); a d-pad or a key runs.
   gamepad:
     stick_threshold: 0.5
+    walk_below: 0.85
+    walk_pace: 0.4
     bindings:
       move_left: [DPadLeft, LeftStickLeft]
       move_right: [DPadRight, LeftStickRight]

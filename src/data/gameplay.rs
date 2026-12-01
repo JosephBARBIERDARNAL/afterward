@@ -183,6 +183,10 @@ pub struct ControlsConfig {
 pub struct GamepadControlsConfig {
     /// How far the left stick leans (0 to 1) before it holds a direction.
     pub stick_threshold: f32,
+    /// A stick leaning left or right less than this (0 to 1) walks the
+    /// player, at `walk_pace` of their run, rather than running.
+    pub walk_below: f32,
+    pub walk_pace: f32,
     pub bindings: BTreeMap<String, Vec<String>>,
 }
 

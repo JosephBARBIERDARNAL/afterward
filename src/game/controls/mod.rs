@@ -209,6 +209,12 @@ pub(super) struct ControlBindings {
     /// The gamepad buttons of each action, from the YAML; never rebound.
     pad: BTreeMap<GameAction, Vec<PadInput>>,
     stick_threshold: f32,
+    /// `controls.gamepad.walk_below` and `walk_pace`.
+    walk_below: f32,
+    walk_pace: f32,
+    /// Whether the player is moved left or right by a pad's stick alone,
+    /// leaning less than `walk_below`: they walk rather than run.
+    pad_walks: bool,
     /// The actions a gamepad holds, read once a frame by [`read_gamepads`].
     pad_held: ButtonInput<GameAction>,
     /// Whether a gamepad was touched after the keyboard, which makes the
@@ -306,6 +312,20 @@ impl ControlBindings {
                 .is_some_and(|bindings| keys.any_just_pressed(bindings.iter().copied()))
     }
 
+    /// How much of their run the player moves at: `walk_pace` while only a
+    /// stick leaning part of the way moves them, the whole of it otherwise.
+    pub fn move_pace(&self, keys: &ButtonInput<KeyCode>) -> f32 {
+        let keyed = [GameAction::MoveLeft, GameAction::MoveRight]
+            .iter()
+            .filter_map(|action| self.bindings.get(action))
+            .any(|bindings| keys.any_pressed(bindings.iter().copied()));
+        if self.pad_walks && !keyed {
+            self.walk_pace
+        } else {
+            1.0
+        }
+    }
+
     /// The gamepad's buttons for the action while the pad is in use and it
     /// has some, else its keys.
     fn labels(&self, action: GameAction) -> Vec<String> {
@@ -387,6 +407,20 @@ pub(super) fn read_gamepads(
             _ => {}
         }
     }
+    // A move held by a button, or by a stick leaning far enough, runs.
+    let moves = [GameAction::MoveLeft, GameAction::MoveRight];
+    let runs = gamepads.iter().any(|pad| {
+        pad.left_stick().x.abs() >= bindings.walk_below
+            || moves
+                .iter()
+                .filter_map(|action| bindings.pad.get(action))
+                .flatten()
+                .any(|input| matches!(input, PadInput::Button(button) if pad.pressed(*button)))
+    });
+    bindings.pad_walks = !runs
+        && moves
+            .iter()
+            .any(|action| bindings.pad_held.pressed(*action));
     if keys.get_just_pressed().next().is_some() {
         bindings.pad_in_use = false;
     } else if bindings.pad_held.get_just_pressed().next().is_some() {
@@ -407,6 +441,8 @@ pub(super) fn initialize_control_bindings(
     let controls = &data.gameplay.controls;
     bindings.pad = PadBindings::from(&controls.gamepad).0;
     bindings.stick_threshold = controls.gamepad.stick_threshold;
+    bindings.walk_below = controls.gamepad.walk_below;
+    bindings.walk_pace = controls.gamepad.walk_pace;
     let defaults = DefaultBindings::from(controls).0;
     bindings.defaults = defaults.clone();
     bindings.bindings = defaults;

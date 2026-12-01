@@ -12,7 +12,7 @@ their clip), and a blow lands on its `contact_s` of `config/gameplay.yaml`.
 Only what belongs to the body is baked in: its threads, the smears of its
 fists and feet, the glow of its knuckles and mask, the dash's afterimages,
 the light leaving its chest, its burning and embers. The game plays its own
-dust, hit sparks, hit flash and level-up ring.
+dust, hit sparks and hit flash.
 """
 
 from __future__ import annotations
