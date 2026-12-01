@@ -468,8 +468,8 @@ enemy_spawns:
     facing: left
 # The bonus item, lying beside the door once every enemy is down.
 bonus:
-  x_h: 44.75
+  x_h: 43.5
   y_h: 12
 exit:
-  x_h: 46
+  x_h: 45.5
   y_h: 12

@@ -24,17 +24,9 @@ platforms:
   - material: sci_fi_dark_rivets
     rect_h: { x: 23.5, y: 0.5, width: 0.5, height: 13 }
   - material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 1, width: 0.5, height: 2 }
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 12.5 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 23, y: 1, width: 0.5, height: 2 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 1, y: 3, width: 3, height: 0.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 15.5, y: 3, width: 7.5, height: 0.5 }
-  - material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 3.5, width: 0.5, height: 10 }
-  - material: sci_fi_trim_wall_left
-    rect_h: { x: 23, y: 3.5, width: 0.5, height: 10 }
+    rect_h: { x: 23, y: 1, width: 0.5, height: 12.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -44,39 +36,7 @@ props:
     position_h: { x: 0.75, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 0.75, y: 3 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 4.25, y: 3 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 15.25, y: 3 }
-  - label: corner
-    prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 23.25, y: 3 }
-  - prop: sci_fi_barrel
-    position_h: { x: 16.5, y: 3.5 }
-    solid: false
-    opacity: 0.8
-  - prop: sci_fi_small_crate
-    position_h: { x: 1.5, y: 3.5 }
-    solid: false
-    mirrored: true
-    opacity: 0.8
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 0.5, y: 6 }
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 23.5, y: 9.75 }
-# Devices: traps, moving and folding platforms, buttons, doors and
-# ladders, each standing on a spot (the middle of its bottom edge).
-devices:
-  - kind: terminal
-    position_h: { x: 22.25, y: 3.5 }
-    text: BLUEPRINT 10. SEALED.
-    mirrored: true
 enemy_spawns:
   - label: the horned brute
     type_id: horned_brute
@@ -84,8 +44,8 @@ enemy_spawns:
     facing: left
 # The bonus item, lying beside the door once every enemy is down.
 bonus:
-  x_h: 20.75
+  x_h: 19.5
   y_h: 1
 exit:
-  x_h: 22
+  x_h: 21.5
   y_h: 1

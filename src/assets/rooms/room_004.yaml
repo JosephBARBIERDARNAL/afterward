@@ -927,8 +927,8 @@ enemy_spawns:
     wave: 3
 # The bonus item, lying beside the door once every enemy is down.
 bonus:
-  x_h: 30
+  x_h: 29.5
   y_h: 37
 exit:
-  x_h: 32
+  x_h: 31.5
   y_h: 37

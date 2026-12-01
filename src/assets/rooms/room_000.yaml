@@ -7,8 +7,8 @@ size:
   width_h: 62
   height_h: 16
 background_profiles: [sci_fi_industrial, "#1A2038"]
-hidden_background_layers: [sci_fi_industrial/sky]
-layer_drift: { sci_fi_industrial/1: -0.02, sci_fi_industrial/2: -0.04, sci_fi_industrial/3: -0.06, sci_fi_industrial/4: -0.08, sci_fi_industrial/5: -0.1 }
+hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
+layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
   x_h: 4.25
   y_h: 2
@@ -35,31 +35,31 @@ platforms:
     rect_h: { x: 24, y: 0, width: 0.5, height: 1.5 }
   - label: second floor base
     material: sci_fi_dark_rivets
-    rect_h: { x: 24.5, y: 0, width: 10, height: 1.5 }
+    rect_h: { x: 24.5, y: 0, width: 6.5, height: 1.5 }
   - label: second floor trim
     material: sci_fi_green_edge
-    rect_h: { x: 24.5, y: 1.5, width: 10, height: 0.5 }
+    rect_h: { x: 24.5, y: 1.5, width: 6.5, height: 0.5 }
   - label: second floor face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 34.5, y: 0, width: 0.5, height: 1.5 }
+    rect_h: { x: 31, y: 0, width: 0.5, height: 1.5 }
   - label: pillar face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 44.5, y: 0, width: 0.5, height: 2 }
+    rect_h: { x: 38.5, y: 0, width: 0.5, height: 2 }
   - label: pillar base
     material: sci_fi_dark_rivets
-    rect_h: { x: 45, y: 0, width: 4.5, height: 2 }
+    rect_h: { x: 39, y: 0, width: 4.5, height: 2 }
   - label: pillar trim
     material: sci_fi_green_edge
-    rect_h: { x: 45, y: 2, width: 4.5, height: 0.5 }
+    rect_h: { x: 39, y: 2, width: 4.5, height: 0.5 }
   - label: pillar face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 49.5, y: 0, width: 0.5, height: 2 }
+    rect_h: { x: 43.5, y: 0, width: 0.5, height: 2 }
   - label: exit ledge trim
     material: sci_fi_green_edge
-    rect_h: { x: 58, y: 9, width: 3, height: 0.5 }
+    rect_h: { x: 56.5, y: 9, width: 4.5, height: 0.5 }
   - label: exit ledge underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 58, y: 8.5, width: 3, height: 0.5 }
+    rect_h: { x: 56.5, y: 8.5, width: 4.5, height: 0.5 }
   - label: right wall face
     material: sci_fi_trim_wall_left
     rect_h: { x: 61, y: 0, width: 0.5, height: 16 }
@@ -85,78 +85,41 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 24.25, y: 1.5 }
-  - label: joint
-    prop: sci_fi_steel_block
-    position_h: { x: 29.75, y: 1.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 34.75, y: 1.5 }
+    position_h: { x: 31.25, y: 1.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 44.75, y: 2 }
+    position_h: { x: 38.75, y: 2 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 49.75, y: 2 }
+    position_h: { x: 43.75, y: 2 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 57.75, y: 9 }
+    position_h: { x: 56.25, y: 9 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 57.75, y: 8.5 }
+    position_h: { x: 56.25, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 61.25, y: 9 }
-  - prop: sci_fi_crate_stack
-    position_h: { x: 26, y: 2 }
-    solid: false
-    opacity: 0.8
-  - prop: sci_fi_small_crate
-    position_h: { x: 19.5, y: 2 }
-    solid: false
-    opacity: 0.8
-  - prop: sci_fi_barrel
-    position_h: { x: 20.25, y: 2 }
-    solid: false
-    opacity: 0.8
-  - prop: sci_fi_small_crate
-    position_h: { x: 32.75, y: 2 }
-    solid: false
-    mirrored: true
-    opacity: 0.8
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 61.5, y: 11 }
   - prop: sci_fi_bench
-    position_h: { x: 49, y: 5 }
+    position_h: { x: 45.5, y: 4.5 }
   - prop: sci_fi_bench
-    position_h: { x: 51.75, y: 7.5 }
+    position_h: { x: 49, y: 6.5 }
   - prop: sci_fi_bench
-    position_h: { x: 55.75, y: 9 }
-  - prop: sci_fi_barrel
-    position_h: { x: 48.5, y: 2.5 }
-    solid: false
-    opacity: 0.8
+    position_h: { x: 52.5, y: 8 }
   - prop: sci_fi_framed_fan
     position_h: { x: 9, y: 0.25 }
     opacity: 0.90000004
   - prop: sci_fi_framed_fan
-    position_h: { x: 31.25, y: 0.25 }
+    position_h: { x: 30, y: 0.25 }
     opacity: 0.90000004
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 0.5, y: 11.25 }
-  - prop: sci_fi_pipe_vertical
-    position_h: { x: 61.5, y: 1.75 }
-# Devices: traps, moving and folding platforms, buttons, doors and
-# ladders, each standing on a spot (the middle of its bottom edge).
-devices:
-  - label: welcome terminal
-    kind: terminal
-    position_h: { x: 1.75, y: 2 }
-    text: "CITY ACCESS LOG. LAST ENTRY: 41 YEARS AGO."
 enemy_spawns: []
 # The bonus item, lying beside the door once every enemy is down.
 bonus:
-  x_h: 58.5
+  x_h: 57.5
   y_h: 9.5
 exit:
-  x_h: 60
+  x_h: 59.5
   y_h: 9.5

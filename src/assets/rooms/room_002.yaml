@@ -62,22 +62,22 @@ platforms:
     rect_h: { x: 1, y: 10.5, width: 4, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
-    rect_h: { x: 40.5, y: 8.5, width: 2, height: 0.5 }
+    rect_h: { x: 40.5, y: 8.5, width: 1.5, height: 0.5 }
   - label: face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 40, y: 1, width: 0.5, height: 7.5 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 40.5, y: 1, width: 2, height: 7.5 }
+    rect_h: { x: 40.5, y: 1, width: 1.5, height: 7.5 }
   - label: face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 42.5, y: 1, width: 0.5, height: 7.5 }
+    rect_h: { x: 42, y: 1, width: 0.5, height: 7.5 }
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 40.5, y: 0.5, width: 2, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
-    rect_h: { x: 43, y: 0.5, width: 4, height: 0.5 }
+    rect_h: { x: 42.5, y: 0.5, width: 4.5, height: 0.5 }
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 40, y: 0, width: 7, height: 0.5 }
@@ -195,7 +195,7 @@ props:
     position_h: { x: 40.25, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 42.75, y: 0.5 }
+    position_h: { x: 42.25, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 47.25, y: 0.5 }
@@ -258,7 +258,7 @@ props:
     position_h: { x: 40.25, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 42.75, y: 8.5 }
+    position_h: { x: 42.25, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 8.75, y: 9 }
@@ -308,7 +308,7 @@ props:
     position_h: { x: 20.5, y: 9.25 }
     opacity: 0.90000004
   - prop: sci_fi_framed_fan
-    position_h: { x: 41.75, y: 2 }
+    position_h: { x: 41.25, y: 2 }
     opacity: 0.90000004
   - prop: sci_fi_framed_fan
     position_h: { x: 22.5, y: 1.5 }
@@ -393,8 +393,8 @@ enemy_spawns:
     facing: right
 # The bonus item, lying beside the door once every enemy is down.
 bonus:
-  x_h: 44.5
+  x_h: 43.5
   y_h: 1
 exit:
-  x_h: 46
+  x_h: 45.5
   y_h: 1
