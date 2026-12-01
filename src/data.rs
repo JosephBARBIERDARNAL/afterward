@@ -375,13 +375,22 @@ impl GameData {
                  closing within its travel",
             ));
         }
-        let prologue = &self.gameplay.prologue;
-        if prologue.characters_per_s <= 0.0
-            || prologue.veil_fade_s <= 0.0
-            || prologue.lines.iter().any(|line| line.trim().is_empty())
+        let threshold = &self.gameplay.room_flow.threshold;
+        if threshold.paths.is_empty()
+            || threshold.paths.iter().any(|path| {
+                !self.bonuses.bonuses.iter().any(|bonus| {
+                    bonus.path == *path && bonus.rarities.contains_key(&threshold.rarity)
+                })
+            })
         {
             return Err(InvalidGameData::from(
-                "the prologue needs a positive typing speed and fade, and no empty lines",
+                "the Threshold offers one bonus of each of its paths, and each needs one at \
+                 its rarity",
+            ));
+        }
+        if self.gameplay.terminals.characters_per_s <= 0.0 {
+            return Err(InvalidGameData::from(
+                "a terminal needs a positive typing speed",
             ));
         }
         let audio = &self.gameplay.audio;

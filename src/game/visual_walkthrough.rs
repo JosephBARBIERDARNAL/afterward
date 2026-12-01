@@ -207,16 +207,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // Halfway over the dark, the smoke on its way. How long the crossing
         // takes is the crossing's own business, so this asks it.
         GameScreen::Crossing => timer.0.duration().as_secs_f32() / 2.0,
-        // Once the words stand whole, with the way in offered under them.
-        GameScreen::Prologue => {
-            let prologue = &data.gameplay.prologue;
-            let characters = prologue
-                .lines
-                .iter()
-                .map(|line| line.chars().count() + 2)
-                .sum::<usize>();
-            prologue.veil_fade_s + characters as f32 / prologue.characters_per_s + 0.5
-        }
         GameScreen::Complete => 0.3,
         _ => return,
     };
@@ -248,7 +238,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::BossIntro => format!("room_{:03}_boss-intro", scene.room_id),
             GameScreen::Transitioning => format!("room_{:03}_transition", scene.room_id),
             GameScreen::Crossing => format!("room_{:03}_crossing", scene.room_id),
-            GameScreen::Prologue => String::from("prologue"),
             GameScreen::TransitioningOut => {
                 format!("room_{:03}_transition-out", scene.room_id)
             }
@@ -301,8 +290,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             session.grant_starting_bonuses(&data, &mut random);
             next_screen.set(GameScreen::Playing);
         }
-        // Nobody is holding the keyboard: the walkthrough walks in itself.
-        GameScreen::Prologue => next_screen.set(GameScreen::RoomLoading),
         // Once, with the first bonus owned: the window listing the build.
         GameScreen::Playing if scene.way_open && !walkthrough.build_shown => {
             walkthrough.build_shown = true;

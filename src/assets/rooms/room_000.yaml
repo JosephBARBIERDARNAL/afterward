@@ -4,7 +4,7 @@
 room_id: 0
 chapter_id: 1
 size:
-  width_h: 62
+  width_h: 28
   height_h: 16
 background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
@@ -21,51 +21,30 @@ platforms:
   - label: left wall face
     material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 2, width: 0.5, height: 14 }
-  - label: first floor base
+  - label: floor base
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0, width: 20.5, height: 1.5 }
-  - label: first floor trim
+    rect_h: { x: 0, y: 0, width: 28, height: 1.5 }
+  - label: floor trim
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 1.5, width: 19.5, height: 0.5 }
-  - label: first floor face
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 20.5, y: 0, width: 0.5, height: 1.5 }
-  - label: second floor face left
+    rect_h: { x: 1, y: 1.5, width: 26, height: 0.5 }
+  - label: dais face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 24, y: 0, width: 0.5, height: 1.5 }
-  - label: second floor base
+    rect_h: { x: 17.5, y: 2, width: 0.5, height: 1 }
+  - label: dais base
     material: sci_fi_dark_rivets
-    rect_h: { x: 24.5, y: 0, width: 6.5, height: 1.5 }
-  - label: second floor trim
+    rect_h: { x: 18, y: 2, width: 5, height: 1 }
+  - label: dais trim
     material: sci_fi_green_edge
-    rect_h: { x: 24.5, y: 1.5, width: 6.5, height: 0.5 }
-  - label: second floor face right
+    rect_h: { x: 18, y: 3, width: 5, height: 0.5 }
+  - label: dais face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 31, y: 0, width: 0.5, height: 1.5 }
-  - label: pillar face left
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 38.5, y: 0, width: 0.5, height: 2 }
-  - label: pillar base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 39, y: 0, width: 4.5, height: 2 }
-  - label: pillar trim
-    material: sci_fi_green_edge
-    rect_h: { x: 39, y: 2, width: 4.5, height: 0.5 }
-  - label: pillar face right
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 43.5, y: 0, width: 0.5, height: 2 }
-  - label: exit ledge trim
-    material: sci_fi_green_edge
-    rect_h: { x: 56.5, y: 9, width: 4.5, height: 0.5 }
-  - label: exit ledge underside
-    material: sci_fi_trim_ceiling
-    rect_h: { x: 56.5, y: 8.5, width: 4.5, height: 0.5 }
+    rect_h: { x: 23, y: 2, width: 0.5, height: 1 }
   - label: right wall face
     material: sci_fi_trim_wall_left
-    rect_h: { x: 61, y: 0, width: 0.5, height: 16 }
+    rect_h: { x: 27, y: 2, width: 0.5, height: 14 }
   - label: right wall
     material: sci_fi_dark_rivets
-    rect_h: { x: 61.5, y: 0, width: 0.5, height: 16 }
+    rect_h: { x: 27.5, y: 0, width: 0.5, height: 16 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -75,48 +54,35 @@ props:
     position_h: { x: 0.75, y: 1.5 }
   - label: joint
     prop: sci_fi_steel_block
-    position_h: { x: 7.25, y: 1.5 }
+    position_h: { x: 9.25, y: 1.5 }
   - label: joint
     prop: sci_fi_steel_block
-    position_h: { x: 14.25, y: 1.5 }
+    position_h: { x: 18.25, y: 1.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 20.75, y: 1.5 }
+    position_h: { x: 27.25, y: 1.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 24.25, y: 1.5 }
+    position_h: { x: 17.75, y: 3 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 31.25, y: 1.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 38.75, y: 2 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 43.75, y: 2 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 56.25, y: 9 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 56.25, y: 8.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 61.25, y: 9 }
-  - prop: sci_fi_bench
-    position_h: { x: 45.5, y: 4.5 }
-  - prop: sci_fi_bench
-    position_h: { x: 49, y: 6.5 }
-  - prop: sci_fi_bench
-    position_h: { x: 52.5, y: 8 }
+    position_h: { x: 23.25, y: 3 }
   - prop: sci_fi_framed_fan
-    position_h: { x: 9, y: 0.25 }
+    position_h: { x: 6, y: 0.25 }
     opacity: 0.90000004
   - prop: sci_fi_framed_fan
-    position_h: { x: 30, y: 0.25 }
+    position_h: { x: 22, y: 0.25 }
     opacity: 0.90000004
+  - prop: sci_fi_bench
+    position_h: { x: 13, y: 2 }
+# Devices: traps, moving and folding platforms, buttons, doors and
+# ladders, each standing on a spot (the middle of its bottom edge).
+devices:
+  - kind: terminal
+    position_h: { x: 8.5, y: 2 }
+    text: THE THRESHOLD. TAKE ONE THING IN WITH YOU. WHAT FALLS OUT THERE WAKES UP HERE.
 enemy_spawns: []
-# The bonus item, laid once every enemy is down.
+# The Threshold's bonus: one of each path, standing from the first frame.
 bonus:
-  x_h: 57.5
-  y_h: 9.5
+  x_h: 20.5
+  y_h: 3.5

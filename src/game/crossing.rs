@@ -12,7 +12,10 @@
 //! across, and the dark closes back on it as it comes down in the new room.
 
 use super::*;
-use crate::game::{fonts::FontRole, prologue::Prologue, skyline::Skyline};
+use crate::game::{
+    fonts::FontRole,
+    skyline::{Skyline, SkylineVeil},
+};
 use bevy::{
     asset::RenderAssetUsages,
     image::ImageSampler,
@@ -411,7 +414,7 @@ pub(super) struct CityCrossing<'w> {
     data: Res<'w, GameData>,
     crossing: Res<'w, Crossing>,
     timer: Res<'w, PhaseTimer>,
-    prologue: ResMut<'w, Prologue>,
+    veil: ResMut<'w, SkylineVeil>,
 }
 
 /// Into a new chapter: the city stands over the new room, the camera pulling
@@ -430,7 +433,7 @@ pub(super) fn cross_the_city(
         data,
         crossing,
         timer,
-        mut prologue,
+        mut veil,
     } = city_crossing;
     if crossing.into_chapter.is_none() {
         return;
@@ -438,7 +441,7 @@ pub(super) fn cross_the_city(
     let city = &data.gameplay.room_flow.chapter_crossing;
     let elapsed_s = timer.0.elapsed_secs();
     let left_s = timer.0.remaining_secs();
-    prologue.veil = 1.0;
+    veil.0 = 1.0;
     let pulled = (elapsed_s / city.travel_s).clamp(0.0, 1.0);
     let pulled = 1.0 - (1.0 - pulled) * (1.0 - pulled);
     for mut skyline in &mut skylines {
@@ -479,7 +482,7 @@ pub(super) fn update_the_crossing(
     time: Res<Time>,
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
-    (mut crossing, mut prologue): (ResMut<Crossing>, ResMut<Prologue>),
+    (mut crossing, mut veil): (ResMut<Crossing>, ResMut<SkylineVeil>),
     mut skylines: Query<&mut Transform, With<Skyline>>,
     titles: Query<Entity, With<ChapterTitle>>,
 ) {
@@ -488,7 +491,7 @@ pub(super) fn update_the_crossing(
         return;
     }
     if crossing.into_chapter.take().is_some() {
-        prologue.veil = 0.0;
+        veil.0 = 0.0;
         for mut skyline in &mut skylines {
             skyline.scale = Vec3::ONE;
         }

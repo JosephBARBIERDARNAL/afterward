@@ -81,16 +81,13 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
     assert_eq!(game.layers(AudioClass::Music), 0);
     assert_eq!(game.layers(AudioClass::Ambience), 0);
 
+    // Death leads back to the Threshold, where the next run begins whole,
+    // under the music already playing.
     game.tap(KeyCode::Enter);
-    assert_eq!(game.screen(), GameScreen::MainMenu);
-    assert!(game.enemies().is_empty(), "leaving the run clears the room");
-    assert_eq!(
-        game.layers(AudioClass::IntroMusic),
-        1,
-        "and the menu finds its music already playing"
-    );
-
-    game.start_run();
-    assert_eq!(game.session().room_id, 1);
+    assert_eq!(game.screen(), GameScreen::RoomIntro);
+    assert_eq!(game.session().room_id, RoomConfig::THRESHOLD_ID);
+    assert!(game.enemies().is_empty(), "the room given up is cleared");
+    assert!(game.session().owned_bonuses.is_empty());
     assert_eq!(game.session().health, game.session().max_health);
+    assert_eq!(game.layers(AudioClass::IntroMusic), 1);
 }

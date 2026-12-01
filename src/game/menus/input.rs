@@ -74,8 +74,7 @@ pub(in crate::game) fn navigate_menus(
     }
 
     // Only a button of the screen on show counts: another screen's may stand
-    // laid out but hidden (the prologue's way in is one), with an index this
-    // menu also has.
+    // laid out but hidden, with an index this menu also has.
     let on_screen = |button: &MenuButton| actions.get(button.index) == Some(&button.action);
     let aimed_at = |entity, at| {
         buttons

@@ -93,11 +93,9 @@ fn brackets_lock_onto_the_button_reached_and_a_press_throws_a_spark() {
 }
 
 #[test]
-fn the_brackets_lock_onto_the_menu_on_show_and_not_a_hidden_button() {
+fn the_brackets_lock_back_onto_the_button_walked_to() {
     let mut game = HeadlessGame::new();
-    // The prologue's way in stands laid out but hidden behind the main menu,
-    // as button 0 of its own screen: walking back up to Begin must lock onto
-    // Begin, not onto it.
+    // Walking down and back up to Begin locks onto Begin alone.
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowUp);
     let begin = game.menu_button(MenuAction::BeginRun);

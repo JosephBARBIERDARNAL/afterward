@@ -137,7 +137,7 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
 
     // The main menu's Stats screen shows it on one page: a few numbers, and
     // what share of the damage each source dealt and took.
-    game.tap(KeyCode::Enter);
+    game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     game.tap(KeyCode::KeyT);
     assert_eq!(game.screen(), GameScreen::Stats);

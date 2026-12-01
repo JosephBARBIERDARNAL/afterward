@@ -305,7 +305,6 @@ mod tests {
             GameScreen::Bonus,
             GameScreen::BossIntro,
             GameScreen::Transitioning,
-            GameScreen::Prologue,
             GameScreen::Crossing,
             GameScreen::RoomLoading,
             GameScreen::TransitioningOut,

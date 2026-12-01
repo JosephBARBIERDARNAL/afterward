@@ -1,7 +1,6 @@
 use super::*;
 use crate::game::{
     build_window::BuildFocus, controls::TypedLetters, interface::ScreenLabel, menus::MenuPressed,
-    prologue::Prologue,
 };
 use bevy::window::{MonitorSelection, PrimaryWindow, WindowMode};
 use bevy::{app::AppExit, input::keyboard::KeyboardInput};
@@ -35,7 +34,6 @@ pub(super) fn update_screen_text(
         | GameScreen::Playing
         | GameScreen::RoomLoading
         | GameScreen::Crossing
-        | GameScreen::Prologue
         | GameScreen::Bonus
         | GameScreen::Build => String::new(),
         #[cfg(debug_assertions)]
@@ -59,7 +57,6 @@ pub(super) struct ScreenInputResources<'w> {
     preferences: Res<'w, PreferencesDir>,
     controls: ResMut<'w, ControlBindings>,
     settings_return: ResMut<'w, SettingsReturn>,
-    prologue: ResMut<'w, Prologue>,
     pending_leave: ResMut<'w, PendingLeave>,
     build: ResMut<'w, BuildFocus>,
     sounds: ResMut<'w, SoundQueue>,
@@ -88,7 +85,6 @@ pub(super) fn handle_screen_input(
         preferences,
         mut controls,
         mut settings_return,
-        mut prologue,
         mut pending_leave,
         mut build,
         mut sounds,
@@ -211,13 +207,12 @@ pub(super) fn handle_screen_input(
                 next_screen.set(reset_run(&mut session, &data, *start_room, &mut random));
                 sounds.push(SoundCue::UiConfirm);
             }
-            MenuAction::EnterTheCity => {
-                // The first press finishes writing the words; the next one
-                // walks into what they are about.
-                if prologue.confirm(&data.gameplay.prologue.lines) {
-                    next_screen.set(GameScreen::RoomLoading);
-                    sounds.push(SoundCue::UiConfirm);
-                }
+            // Death leads back to the Threshold, whatever room runs were
+            // started in, and the next run begins there.
+            MenuAction::ReturnToThreshold => {
+                let threshold = StartRoom(RoomConfig::THRESHOLD_ID);
+                next_screen.set(reset_run(&mut session, &data, threshold, &mut random));
+                sounds.push(SoundCue::UiConfirm);
             }
             MenuAction::Continue => {
                 next_screen.set(GameScreen::Playing);

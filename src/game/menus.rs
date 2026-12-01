@@ -277,8 +277,9 @@ impl MenuState<'_> {
         }));
         match action {
             MenuAction::BeginRun => row(confirm(key(GameAction::Interact)), "Begin"),
-            // The prologue draws this one itself, under the words it writes.
-            MenuAction::EnterTheCity => row(confirm(String::from("ENTER")), "Enter Afterward"),
+            MenuAction::ReturnToThreshold => {
+                row(confirm(String::from("ENTER")), "Return to the Threshold")
+            }
             MenuAction::Continue => row(confirm(String::from("ENTER")), "Continue"),
             MenuAction::Restart => row(letter("R"), "Restart"),
             MenuAction::OpenSettings => row(letter("S"), "Settings"),
@@ -318,11 +319,11 @@ impl MenuState<'_> {
                 action,
             },
             MenuAction::RestoreDefaultBindings => row(letter("R"), "Restore defaults"),
-            // The end-of-run screens have nowhere to go back to but the menu.
+            // A won run has nowhere to go back to but the menu; a lost one
+            // goes back to the Threshold first, and to the menu only on Back.
             MenuAction::Back => match self.screen.get() {
-                GameScreen::Dead | GameScreen::Complete => {
-                    row(confirm(String::from("ENTER")), "Return to menu")
-                }
+                GameScreen::Dead => row(back, "Main menu"),
+                GameScreen::Complete => row(confirm(String::from("ENTER")), "Return to menu"),
                 GameScreen::ConfirmLeave => row(back, "Keep playing"),
                 _ => row(back, "Back"),
             },

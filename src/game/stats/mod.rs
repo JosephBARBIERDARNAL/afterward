@@ -293,14 +293,13 @@ pub(super) fn keep_the_stats(
             })
             .collect();
     }
-    // Room 0 is the way into the run, not a room of it.
+    // Room 0, the Threshold, is where a run is waited for, not a room of it.
     if session.room_id == 0 {
         tallies.clear();
         return;
     }
     // The run's time runs on the screens it is played on: not the pauses,
-    // the bonus screen or the build window, and not the prologue, which is
-    // read.
+    // the bonus screen or the build window.
     if matches!(
         screen.get(),
         GameScreen::RoomIntro

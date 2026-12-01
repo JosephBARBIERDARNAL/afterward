@@ -1,7 +1,7 @@
 //! Terminals: used with Interact, a terminal types its `text` out in a
-//! speech bubble over it, a box with a tail pointing down at it, as the
-//! prologue types its words (same pace, same font, the same typing heard for
-//! as long as the typing lasts). Interact again finishes the writing, and
+//! speech bubble over it, a box with a tail pointing down at it, at
+//! `terminals.characters_per_s`, with the typing heard for as long as the
+//! typing lasts. Interact again finishes the writing, and
 //! once more closes the bubble; walking out of reach closes it too.
 
 use super::*;
@@ -33,7 +33,7 @@ const TAIL_STEPS: [Vec2; 3] = [
 ];
 /// Over the room and its bodies, under the interact prompt.
 const BUBBLE_Z: f32 = 9.0;
-/// The prologue's colours: a dark box, a muted edge, pale words.
+/// A dark box, a muted edge, pale words.
 const BOX_FILL: Color = Color::srgba(0.02, 0.025, 0.05, 0.93);
 const WORDS: Color = Color::srgb(0.88, 0.9, 0.96);
 
@@ -211,7 +211,7 @@ fn spawn_bubble(commands: &mut Commands, point: Vec2, text: &str) -> Entity {
         .id()
 }
 
-/// Writes the words out at the prologue's pace, stops the typing with the
+/// Writes the words out at `terminals.characters_per_s`, stops the typing with the
 /// last character, sizes the box around the words, and closes the bubble
 /// once the player walks out of reach of its terminal.
 pub(crate) fn type_terminal_text(
@@ -238,7 +238,7 @@ pub(crate) fn type_terminal_text(
         return;
     }
     let was_typing = !read.fully_typed();
-    read.typed_characters += time.delta_secs().min(0.05) * data.gameplay.prologue.characters_per_s;
+    read.typed_characters += time.delta_secs().min(0.05) * data.gameplay.terminals.characters_per_s;
     if was_typing && read.fully_typed() {
         // The typing stops with the last character.
         for entity in &typing {

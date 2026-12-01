@@ -342,6 +342,12 @@ room_flow:
   # and so does not count.
   untouched:
     rarer_weight_multiplier: 2
+  # The Threshold, room 0: where a run is begun, from the main menu, and where
+  # death leads back to. Its bonus is the run's first choice: one bonus of
+  # each of `paths`, at `rarity`, so the run opens by picking a direction.
+  threshold:
+    paths: [fire, shock, body]
+    rarity: common
   # There is no door, and the camera never slides from room to room: the hero
   # is carried on as smoke, in the dark (`drift.rs`, `crossing.rs`). Once the
   # way on is open (the room's bonus taken, or none left to offer) and the
@@ -423,21 +429,11 @@ room_flow:
   # stay where they are, and the others are shuffled among themselves.
   fixed_room_places: [1, 5, 10]
 
-# The words the city is entered on, typed out over the skyline the main menu
-# stands over (`effects.skyline`), between the opening room and room 1.
-# `characters_per_s` is how fast they are written and `veil_fade_s` how long
-# the skyline takes to rise over the room and to fade away again. They stand until the player presses the Enter button under them;
-# pressing it while they are still being written finishes them at once.
-prologue:
+# A terminal's words (`devices/terminals.rs`): how fast they are typed out
+# in its bubble, and the typing heard until the last one stands.
+terminals:
   characters_per_s: 26
-  veil_fade_s: 0.8
   typing_sound: { asset: audio/sfx/typing.wav, gain: 0.5 }
-  lines:
-    - YOU ARE ABOUT TO ENTER AFTERWARD.
-    - A CITY WHERE YOU WILL ONLY FIND ENEMIES.
-    - ONE HUNDRED PLACES, EACH WORSE THAN THE LAST.
-    - ONE WAY IN. NO WAY OUT.
-    - THE ONLY EXIT IS AT THE END.
 
 # The 2D material shaders (`src/game/shaders/`). Everything here is meant to be
 # felt rather than noticed: turn a number up to see what it does, then back.
@@ -522,8 +518,8 @@ effects:
     # power (a Pounce's leap).
     speed_color: "#58AD68"
     power_color: "#D74444"
-  # The city the main menu, the screen a run ends on and the
-  # prologue stand over: the backdrop of `room`, drawn through the same
+  # The city the main menu and the screen a run ends on stand over, and a
+  # crossing into a new chapter streaks across: the backdrop of `room`, drawn through the same
   # breathing lights as a room's, panning slowly by as if seen from a moving
   # train. Each layer slides `drift_h_s` times its own parallax, so the far
   # towers crawl and the near ones pass.
@@ -927,9 +923,9 @@ enemy_markers:
 # - italic: asides (the controls screen's hints);
 # - bold_italic: what a bonus adds to a moment (the synergy line, the damage
 #   number of a blow a bonus made heavier, a bonus's call-out in the room);
-# - display: titles, bonus names and the prologue;
+# - display: titles, bonus names and in-world labels;
 # - display_italic: what the city says (a terminal's words).
-# Every one must be monospace, since the prologue and a terminal hold each
+# Every one must be monospace, since a terminal holds each
 # character's place before it is typed.
 fonts:
   default: fonts/Space_Mono/SpaceMono-Bold.ttf

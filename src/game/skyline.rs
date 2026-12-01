@@ -1,28 +1,32 @@
 //! The city the screens standing over no room are drawn over — the main menu,
-//! the screen a run ends on — and the prologue writes
-//! its words over: the backdrop of `effects.skyline.room`, panning
+//! the screen a run ends on — and that a crossing into a new chapter streaks
+//! across: the backdrop of `effects.skyline.room`, panning
 //! slowly by, the far towers crawling and the near ones passing, with the lit
 //! windows breathing as they do behind a room.
 //!
 //! It is laid once, under one root kept on the camera and exactly covering the
 //! viewport, behind everything while a menu stands over it and in front of the
-//! room while the prologue does.
+//! room while a crossing into a new chapter does.
 
 use super::*;
 use crate::data::{Backdrop, ProfileLayer, TextureFiltering};
-use crate::game::prologue::Prologue;
 use bevy::image::ImageLoaderSettings;
 
 /// Behind everything else the camera draws.
 const SKYLINE_Z: f32 = -100.0;
-/// In front of it instead, for the prologue: the city stands over the room
-/// the run is leaving while its words are written.
+/// In front of it instead, while a crossing into a new chapter stands the
+/// city over the room.
 const VEIL_Z: f32 = 50.0;
+
+/// How opaque the skyline stands in front of the room: 0 while the room is in
+/// the clear, 1 while the city covers it (crossing into a new chapter).
+#[derive(Resource, Default)]
+pub(in crate::game) struct SkylineVeil(pub(in crate::game) f32);
 /// How far apart its layers stand, from the sky to the dark veil over them.
 const LAYER_STEP_Z: f32 = 0.1;
 
 /// The root every piece of the skyline hangs from, and the materials it fades
-/// in and out with the prologue.
+/// in and out with the veil.
 #[derive(Component)]
 pub(super) struct Skyline {
     /// Each layer's material and how opaque it is drawn while the skyline is
@@ -206,11 +210,11 @@ pub(super) fn spawn_the_skyline(
 
 /// Shows the skyline under the screens that stand over no room, wherever the
 /// camera was left standing — and stands it in front of the room instead
-/// while the prologue writes over it.
+/// while the veil is up.
 pub(in crate::game) fn show_the_skyline(
     screen: Res<State<GameScreen>>,
     settings_return: Res<SettingsReturn>,
-    prologue: Res<Prologue>,
+    veil: Res<SkylineVeil>,
     mut materials: ResMut<Assets<CityLightsMaterial>>,
     camera: Query<&Transform, (With<RoomCamera>, Without<Skyline>)>,
     mut roots: Query<(&mut Transform, &mut Visibility, &mut Skyline)>,
@@ -219,14 +223,14 @@ pub(in crate::game) fn show_the_skyline(
         return;
     };
     let over_the_skyline = settings_return.over_the_skyline(*screen.get());
-    let (depth, opacity) = if prologue.veil > 0.0 {
-        (VEIL_Z, prologue.veil)
+    let (depth, opacity) = if veil.0 > 0.0 {
+        (VEIL_Z, veil.0)
     } else {
         (SKYLINE_Z, 1.0)
     };
     for (mut transform, mut visibility, mut skyline) in &mut roots {
         transform.translation = camera.translation.truncate().extend(depth);
-        *visibility = if over_the_skyline || prologue.veil > 0.0 {
+        *visibility = if over_the_skyline || veil.0 > 0.0 {
             Visibility::Visible
         } else {
             Visibility::Hidden

@@ -67,7 +67,6 @@ mod opening_room;
 mod pause;
 mod pickups;
 mod powers;
-mod prologue;
 mod run;
 mod stats;
 mod techniques;
@@ -386,26 +385,16 @@ impl HeadlessGame {
     /// and for the next room.
     fn drift_on(&mut self) {
         self.wait_for_screen(GameScreen::Transitioning, 5.0);
-        self.skip_any_prologue();
-    }
-
-    /// The words the city is entered on, hurried along the way a player would:
-    /// the first Enter finishes the writing, the next presses the button that
-    /// walks in. Only the way out of the opening room leads through them.
-    fn skip_any_prologue(&mut self) {
         for _ in 0..600 {
-            match self.screen() {
-                GameScreen::Prologue => self.tap(KeyCode::Enter),
-                GameScreen::Transitioning => self.app.update(),
-                _ => return,
+            if self.screen() != GameScreen::Transitioning {
+                break;
             }
+            self.app.update();
         }
-        assert!(
-            !matches!(
-                self.screen(),
-                GameScreen::Prologue | GameScreen::Transitioning
-            ),
-            "the prologue should give way once it is hurried along"
+        assert_ne!(
+            self.screen(),
+            GameScreen::Transitioning,
+            "the room should carry the player on"
         );
     }
 

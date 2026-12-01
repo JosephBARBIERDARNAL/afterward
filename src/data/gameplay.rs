@@ -3,7 +3,10 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-use super::{HexColor, ImageSizeConfig, MeleeStrike, RectH};
+use super::{
+    HexColor, ImageSizeConfig, MeleeStrike, RectH,
+    bonuses::{BonusPath, BonusRarity},
+};
 
 /// Width of the player's (and every enemy's) collision box, in H. Its height
 /// is 1 H by definition.
@@ -17,7 +20,7 @@ pub struct GameplayConfig {
     pub health_pickup: HealthPickupConfig,
     pub statuses: StatusesConfig,
     pub room_flow: RoomFlowConfig,
-    pub prologue: PrologueConfig,
+    pub terminals: TerminalsConfig,
     pub effects: EffectsConfig,
     pub lighting: super::LightingConfig,
     pub moments: super::MomentsConfig,
@@ -521,6 +524,7 @@ pub struct RoomFlowConfig {
     pub room_intro: RoomIntroConfig,
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
+    pub threshold: ThresholdConfig,
     pub vigor: VigorConfig,
     pub drift: DriftConfig,
     pub chapter_crossing: ChapterCrossingConfig,
@@ -531,17 +535,22 @@ pub struct RoomFlowConfig {
     pub fixed_room_places: Vec<u16>,
 }
 
-/// The words the city is entered on, between the opening room and room 1.
+/// What the Threshold (room 0, where every run begins) offers as the run's
+/// first bonus: one bonus of each of `paths`, at `rarity`, so the first
+/// choice is the direction the build takes.
 #[derive(Debug, Deserialize)]
-pub struct PrologueConfig {
+pub struct ThresholdConfig {
+    pub paths: Vec<BonusPath>,
+    pub rarity: BonusRarity,
+}
+
+/// How a terminal writes its words out.
+#[derive(Debug, Deserialize)]
+pub struct TerminalsConfig {
     /// How fast the text is written out.
     pub characters_per_s: f32,
-    /// How long the skyline takes to rise over the room, and to fade away.
-    pub veil_fade_s: f32,
     /// The typing heard while the words are written.
     pub typing_sound: AudioAsset,
-    /// The lines, drawn one blank line apart.
-    pub lines: Vec<String>,
 }
 
 /// What the shaders in `src/game/shaders/`, the skyline behind the menus
@@ -667,8 +676,8 @@ pub struct CityLightsConfig {
     pub period_s: f32,
 }
 
-/// The city the screens standing over no room are drawn over, and the
-/// prologue writes its words over.
+/// The city the screens standing over no room are drawn over, and that a
+/// crossing into a new chapter streaks across.
 #[derive(Debug, Deserialize)]
 pub struct SkylineConfig {
     /// The room whose backdrop it draws, in that room's mood: its profiles

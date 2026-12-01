@@ -175,7 +175,7 @@ pub(super) struct SoundBank {
     /// The music the game opens on, and the city under the whole run.
     intro_music: Option<Layer>,
     ambience: Option<Layer>,
-    /// The typing heard under the prologue's words.
+    /// The typing heard while a terminal writes its words out.
     typing: Option<(Handle<AudioSource>, f32)>,
     /// Blazing Dash's fire burning on the floor.
     fire_trail: Option<(Handle<AudioSource>, f32)>,
@@ -286,7 +286,7 @@ pub(super) fn initialize_sound_bank(
         .collect();
     bank.intro_music = Some(layer(&audio.intro_music));
     bank.ambience = Some(layer(&audio.ambience));
-    let typing = &data.gameplay.prologue.typing_sound;
+    let typing = &data.gameplay.terminals.typing_sound;
     bank.typing = Some((asset_server.load(typing.asset.clone()), typing.gain));
     let fire = &recorded.fire_trail;
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
@@ -380,7 +380,7 @@ pub(super) fn sound_the_fire_trail(
     }
 }
 
-/// The typing heard while the prologue writes itself out.
+/// The typing heard while a terminal writes its words out.
 #[derive(Component)]
 pub(super) struct TypingSound;
 

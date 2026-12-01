@@ -5,7 +5,6 @@ use crate::game::{
     drift::Smoke,
     interface::HealthBarFrame,
     motes::Mote,
-    prologue::Prologue,
 };
 
 /// A room is left as smoke, in the dark, rather than through a door or with
@@ -41,7 +40,6 @@ fn the_hero_crosses_the_dark_as_smoke_and_the_light_opens_out_from_them() {
     game.run_seconds(0.2);
     let closer = game.iris_radius().expect("the dark closes in");
     assert!(closer < closing, "on them, from {closing} to {closer}");
-    game.skip_any_prologue();
 
     game.wait_for_screen(GameScreen::Crossing, 3.0);
     assert_eq!(
@@ -218,7 +216,7 @@ fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
     game.run_seconds(crossing_s / 2.0);
     assert_eq!(game.screen(), GameScreen::Crossing);
     assert_eq!(
-        game.app.world().resource::<Prologue>().veil,
+        game.app.world().resource::<SkylineVeil>().0,
         1.0,
         "the city stands over the new room"
     );
@@ -240,7 +238,7 @@ fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
         "the dark closed back on it, and opens out from the hero"
     );
     assert_eq!(
-        game.app.world().resource::<Prologue>().veil,
+        game.app.world().resource::<SkylineVeil>().0,
         0.0,
         "and the city is gone"
     );

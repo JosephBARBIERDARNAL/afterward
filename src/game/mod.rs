@@ -8,7 +8,7 @@ use bevy::{
 
 use crate::data::{
     BonusConfig, BonusPath, BonusRarity, BonusTrigger, EnemyAttackConfig, EnemyDetectionConfig,
-    EnemyMaterial, EnemyTypeId, FootstepSound, GameData, PLAYER_COLLISION_WIDTH_H,
+    EnemyMaterial, EnemyTypeId, FootstepSound, GameData, PLAYER_COLLISION_WIDTH_H, RoomConfig,
 };
 
 mod assets;
@@ -45,7 +45,6 @@ mod menus;
 mod motes;
 mod pause_blur;
 mod player;
-mod prologue;
 mod random;
 mod room_art;
 mod room_intro;
@@ -90,11 +89,11 @@ use interact::{InReach, Interactable};
 use lighting::Unlit;
 use menus::{MenuAction, MenuFocus, PendingLeave, VolumeChannel};
 use player::{PlayerAction, PlayerBody, Strike};
-use prologue::Prologue;
 use random::RandomState;
 use session::{BonusPick, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
+use skyline::SkylineVeil;
 use slow_time::{SlowDown, SlowTime};
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
 use stats::{Cause, PlayerStats, Tally};
@@ -193,7 +192,7 @@ impl Plugin for GamePlugin {
         .init_resource::<SlowTime>()
         .init_resource::<vigor::FrameFlare>()
         .add_message::<SlowDown>()
-        .init_resource::<Prologue>()
+        .init_resource::<SkylineVeil>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
         .init_resource::<PreferencesDir>()
@@ -229,7 +228,6 @@ impl Plugin for GamePlugin {
                 glossary::spawn_glossary,
                 build_window::spawn_build_window,
                 menus::spawn_menu,
-                prologue::spawn_prologue_text,
                 skyline::spawn_the_skyline.after(shaders::initialize_shaded_quads),
                 assets::load_sprites,
                 colorways::paint_colorways,
@@ -315,8 +313,16 @@ impl Plugin for GamePlugin {
             },
             stats::begin_a_run,
         )
+        // Death leads back to the Threshold, where the next run begins. The
+        // room was taken down as the run ended.
+        .add_systems(
+            OnTransition {
+                exited: GameScreen::Dead,
+                entered: GameScreen::RoomIntro,
+            },
+            stats::begin_a_run,
+        )
         .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
-        .add_systems(OnEnter(GameScreen::Prologue), prologue::start_prologue)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::list_owned_bonuses)
         .add_systems(
@@ -334,14 +340,6 @@ impl Plugin for GamePlugin {
                 bonus_text::write_descriptions.after(bonus_screen::update_bonus_screen),
             )
                 .chain(),
-        )
-        .add_systems(
-            Update,
-            (
-                prologue::update_prologue.run_if(in_state(GameScreen::Prologue)),
-                prologue::drain_the_veil.run_if(not(in_state(GameScreen::Prologue))),
-                prologue::show_prologue_text,
-            ),
         )
         .add_systems(
             OnEnter(GameScreen::Dead),
@@ -549,10 +547,7 @@ impl Plugin for GamePlugin {
         .add_systems(Update, crossing::draw_the_iris)
         .add_systems(
             Update,
-            (
-                crossing::cross_the_city.after(prologue::drain_the_veil),
-                crossing::update_the_crossing,
-            )
+            (crossing::cross_the_city, crossing::update_the_crossing)
                 .chain()
                 .run_if(in_state(GameScreen::Crossing)),
         )
@@ -630,8 +625,6 @@ enum GameScreen {
     Build,
     BossIntro,
     Transitioning,
-    /// The words the city is entered on, written over the skyline.
-    Prologue,
     RoomLoading,
     /// In the dark between two rooms, the smoke carrying the hero across.
     Crossing,

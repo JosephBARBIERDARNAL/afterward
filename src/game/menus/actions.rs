@@ -12,8 +12,9 @@ use super::*;
 pub(in crate::game) enum MenuAction {
     /// Begins a run.
     BeginRun,
-    /// Walks into the city, from the words the prologue writes.
-    EnterTheCity,
+    /// From the screen a run died on, back to the Threshold, where the next
+    /// run begins.
+    ReturnToThreshold,
     Continue,
     Restart,
     OpenSettings,
@@ -91,10 +92,10 @@ impl MenuAction {
                 .map(|action| Self::Rebind(*action))
                 .chain([Self::RestoreDefaultBindings, Self::Back])
                 .collect(),
-            GameScreen::Prologue => vec![Self::EnterTheCity],
             // The way back first, so a press made by mistake keeps the run.
             GameScreen::ConfirmLeave => vec![Self::Back, Self::ConfirmLeave],
-            GameScreen::Dead | GameScreen::Complete => vec![Self::Back],
+            GameScreen::Dead => vec![Self::ReturnToThreshold, Self::Back],
+            GameScreen::Complete => vec![Self::Back],
             _ => Vec::new(),
         }
     }
@@ -165,7 +166,11 @@ mod tests {
             GameAction::ALL.len() + 2,
             "every binding, then restore-defaults and back"
         );
-        assert_eq!(MenuAction::of(GameScreen::Dead), vec![MenuAction::Back]);
+        assert_eq!(
+            MenuAction::of(GameScreen::Dead),
+            vec![MenuAction::ReturnToThreshold, MenuAction::Back],
+            "death leads back to the Threshold first"
+        );
         assert!(
             MenuAction::of(GameScreen::Playing).is_empty(),
             "the game itself has no menu buttons"

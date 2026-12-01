@@ -255,7 +255,7 @@ impl FullscreenMaterial for LightingPass {
 
 /// How much of the room's light is laid on, 1 as its mood has it, and how
 /// dark the whole of it stands: what a moment asks of the light this frame.
-/// The death scene and the prologue let it go; anything may dim it, and a
+/// The death scene lets it go; anything may dim it, and a
 /// won room lifts it a little.
 #[derive(Resource)]
 pub(super) struct LightLevel {
@@ -328,7 +328,7 @@ struct Stage<'w> {
     shown: Res<'w, ShownRoom>,
     screen: Res<'w, State<GameScreen>>,
     settings_return: Res<'w, SettingsReturn>,
-    prologue: Res<'w, Prologue>,
+    veil: Res<'w, SkylineVeil>,
     time: Res<'w, Time<Real>>,
     level: Res<'w, LightLevel>,
 }
@@ -361,7 +361,7 @@ fn gather_the_light(
         shown,
         screen,
         settings_return,
-        prologue,
+        veil,
         time,
         level,
     } = stage;
@@ -383,11 +383,11 @@ fn gather_the_light(
         center + orthographic.area.center(),
         orthographic.area.size(),
     );
-    // The skyline behind the menus and the prologue is drawn as the backdrop
+    // The skyline behind the menus and over a chapter crossing is drawn as the backdrop
     // of the room it shows (`effects.skyline.room`), in that room's mood and
     // with none of the room's lights, which it covers as the veil rises.
     let over_the_skyline = settings_return.over_the_skyline(*screen.get());
-    let veil = prologue.veil.clamp(0.0, 1.0);
+    let veil = veil.0.clamp(0.0, 1.0);
     let strength = if over_the_skyline || veil > 0.0 || shown.0.is_some() {
         1.0
     } else {
