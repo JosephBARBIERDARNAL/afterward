@@ -2,7 +2,7 @@ use super::*;
 use crate::game::interface::RoomCounter;
 
 #[test]
-fn a_run_goes_from_the_menu_through_combat_the_bonus_and_the_door_to_room_two() {
+fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     let mut game = HeadlessGame::new();
     // The top right counts the rooms of the run cleared so far.
     let counter = |game: &mut HeadlessGame| {
@@ -30,28 +30,14 @@ fn a_run_goes_from_the_menu_through_combat_the_bonus_and_the_door_to_room_two() 
         roster,
         "every spawn of the first wave materializes"
     );
-    // The exit door's frame: 0 locked, 1 unlocked, 2 and up opening. While the
-    // camera crosses into the next room, both rooms have one, so this reads the
-    // one that has come furthest: the door just walked through.
-    let door_frame = |game: &mut HeadlessGame| {
-        let world = game.app.world_mut();
-        world
-            .query_filtered::<&Sprite, With<ExitDoor>>()
-            .iter(world)
-            .filter_map(|sprite| sprite.texture_atlas.as_ref())
-            .map(|atlas| atlas.index)
-            .max()
-    };
-    assert_eq!(door_frame(&mut game), Some(0), "the door starts locked");
 
     // Whether shots reach an enemy depends on the room's layout; the gun test
     // covers hitting. Here the fight is skipped to follow the room flow.
     game.defeat_enemies();
     game.wait_for_the_clear(1.0);
-    assert_eq!(
-        door_frame(&mut game),
-        Some(0),
-        "clearing the room alone leaves the door locked"
+    assert!(
+        !game.session().way_open,
+        "clearing the room alone does not open the way on"
     );
     game.app.update();
     assert_eq!(
@@ -82,16 +68,10 @@ fn a_run_goes_from_the_menu_through_combat_the_bonus_and_the_door_to_room_two() 
         ]
         .concat()
     );
-    assert!(game.session().door_open, "picking a bonus opens the door");
-    assert_eq!(door_frame(&mut game), Some(1), "and unlocks its sprite");
+    assert!(game.session().way_open, "picking a bonus opens the way on");
     let health = game.session().health;
 
-    game.leave_through_the_door();
-    game.run_seconds(0.2);
-    assert!(
-        door_frame(&mut game) >= Some(2),
-        "touching the unlocked door opens it"
-    );
+    game.drift_on();
     game.wait_for_screen(GameScreen::RoomIntro, 5.0);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     // The rooms of a chapter after its first are played in an order drawn

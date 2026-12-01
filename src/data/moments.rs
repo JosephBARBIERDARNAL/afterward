@@ -49,7 +49,7 @@ pub struct SlowTimeConfig {
 
 /// A room's fight won, told without a word: the last blow holds, time drags
 /// while the camera closes on the last body, the body comes apart into motes
-/// that stream to where the bonus item will stand (or to the door), and the
+/// that stream to where the bonus item will stand (or into the player), and the
 /// room's light settles.
 #[derive(Debug, Deserialize)]
 pub struct RoomWonConfig {

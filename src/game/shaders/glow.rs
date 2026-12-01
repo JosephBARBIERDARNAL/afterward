@@ -1,6 +1,6 @@
-//! The aura a `Glowing` thing wears. A health pickup and the door once it
-//! unlocks carry
-//! `Glowing`, and `attach_glows` hangs a pool of light behind it.
+//! The aura a `Glowing` thing wears. A health pickup and the smoke carrying
+//! the hero between rooms carry `Glowing`, and `attach_glows` hangs a pool of
+//! light behind it.
 
 use super::*;
 
@@ -74,24 +74,5 @@ pub(in crate::game) fn attach_glows(
             MeshMaterial2d(material),
             Transform::from_xyz(0.0, 0.0, GLOW_Z_OFFSET).with_scale(Vec3::new(span, span, 1.0)),
         ));
-    }
-}
-
-/// Lights the exit door the moment it unlocks.
-pub(in crate::game) fn light_the_unlocked_door(
-    mut commands: Commands,
-    data: Res<GameData>,
-    session: Res<RunSession>,
-    doors: Query<Entity, (With<ExitDoor>, Without<Glowing>)>,
-) {
-    if !session.door_open {
-        return;
-    }
-    for entity in &doors {
-        commands.entity(entity).insert(Glowing {
-            color: Color::from(data.gameplay.effects.glow.door_color),
-            radius_h: data.gameplay.effects.glow.door_radius_h,
-            brightness: 1.0,
-        });
     }
 }

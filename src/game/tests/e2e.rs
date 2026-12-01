@@ -2,10 +2,10 @@
 //! headless (no window, GPU, or audio device), driven by keyboard events at a
 //! fixed frame rate with a fixed random seed.
 //!
-//! Scenarios press keys as a player would. Three steps take a shortcut so room
+//! Scenarios press keys as a player would. Two steps take a shortcut so room
 //! layout edits never break them: `defeat_enemies` finishes a room's enemies,
-//! `take_bonus` steps onto the bonus item it leaves behind and takes it, and
-//! `step_toward_exit` puts the player within reach of the door.
+//! and `take_bonus` steps onto the bonus item it leaves behind and takes it.
+//! The player is then carried on to the next room by itself (`drift_on`).
 
 use super::super::*;
 use crate::game::{
@@ -119,7 +119,6 @@ impl HeadlessGame {
                 "surfaces",
                 "props",
                 "devices",
-                "doors",
                 "pickups",
                 "fonts",
             ]
@@ -358,14 +357,14 @@ impl HeadlessGame {
 
     /// From the main menu, starts a run and plays it to room 1: a run opens
     /// in room 0, whose enemies (if it has any) are defeated and whose bonus
-    /// item is picked up to unlock its door.
+    /// item is taken, which opens the way on.
     fn start_run(&mut self) {
         self.begin_run();
         assert_eq!(self.session().room_id, 0);
         self.defeat_enemies();
         self.take_bonus();
         self.tap(KeyCode::Digit1);
-        self.leave_through_the_door();
+        self.drift_on();
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 
@@ -383,17 +382,16 @@ impl HeadlessGame {
             });
     }
 
-    /// Uses the room's open door and waits for the next room.
-    fn leave_through_the_door(&mut self) {
-        self.step_toward_exit();
-        self.tap(KeyCode::KeyE);
-        self.wait_for_screen(GameScreen::Transitioning, 3.0);
+    /// Waits for the room, its way on open, to carry the player on as smoke,
+    /// and for the next room.
+    fn drift_on(&mut self) {
+        self.wait_for_screen(GameScreen::Transitioning, 5.0);
         self.skip_any_prologue();
     }
 
     /// The words the city is entered on, hurried along the way a player would:
     /// the first Enter finishes the writing, the next presses the button that
-    /// walks in. Only the door out of the opening room leads through them.
+    /// walks in. Only the way out of the opening room leads through them.
     fn skip_any_prologue(&mut self) {
         for _ in 0..600 {
             match self.screen() {
@@ -493,33 +491,6 @@ impl HeadlessGame {
                 self.app.update();
                 waited_s += FRAME_S;
             }
-        }
-    }
-
-    /// Shortcut: puts the player on the floor half an H left of the exit,
-    /// within reach of it.
-    fn step_toward_exit(&mut self) {
-        // The bonus screen holds a moment after a choice, and a door is only
-        // used from the room itself.
-        self.wait_for_screen(GameScreen::Playing, 3.0);
-        let room = self
-            .data()
-            .rooms
-            .get(&self.session().room_id)
-            .expect("the room is in the data");
-        let position = Vec3::new(
-            (room.exit.x_h - 0.5) * H_WORLD_UNITS,
-            (room.exit.y_h + 0.5) * H_WORLD_UNITS,
-            4.0,
-        );
-        let world = self.app.world_mut();
-        for (mut transform, mut body) in world
-            .query::<(&mut Transform, &mut PlayerBody)>()
-            .iter_mut(world)
-        {
-            transform.translation = position;
-            body.velocity = Vec2::ZERO;
-            body.grounded = true;
         }
     }
 

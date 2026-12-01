@@ -7,7 +7,6 @@ use super::super::{SpriteSheetSpec, UVec2};
 /// `effects/LICENSE.txt`.
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     [
-        ("effect_portal", "effects/portal.png", 128, 17, 24.0),
         (
             "effect_health_regeneration",
             "effects/health_regeneration.png",

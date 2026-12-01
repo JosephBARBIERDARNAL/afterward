@@ -178,12 +178,10 @@ struct RoomImages<'w, 's> {
 /// Frames the whole room every frame, over what the game's own camera systems
 /// just did.
 fn frame_the_room(
-    mut commands: Commands,
     data: Res<GameData>,
     session: Res<RunSession>,
     mut camera: Query<&mut Transform, With<RoomCamera>>,
     mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<RoomCamera>>,
-    entry_doors: Query<Entity, With<EntryDoor>>,
 ) {
     let Some(room) = data.rooms.get(&session.room_id) else {
         return;
@@ -205,12 +203,6 @@ fn frame_the_room(
             (background.base_x + opening_x * (1.0 - background.factor)) * enlarged;
         transform.translation.y = size.y / 2.0;
         transform.scale = (background.tile * enlarged).extend(1.0);
-    }
-    // The door the player walks in through is gone by the time they can act.
-    // It is hidden rather than taken away: the renderer may still have a
-    // command of its own queued for a sprite spawned this frame.
-    for door in &entry_doors {
-        commands.entity(door).insert(Visibility::Hidden);
     }
 }
 

@@ -27,7 +27,6 @@ platforms:
 enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 21, y: 5 } }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
@@ -163,7 +162,6 @@ platforms:
 enemy_spawns:
   - { type_id: rifle_unit, position_h: { x: 20, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
@@ -274,7 +272,6 @@ enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 9, y: 1 }, facing: right }
   - { type_id: blade_unit, position_h: { x: 30, y: 1 }, facing: right }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");

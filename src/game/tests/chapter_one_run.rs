@@ -45,7 +45,14 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     };
     let mut sheets = BTreeMap::from([
         (String::from("player_idle"), placeholder_sheet.clone()),
-        (ExitDoor::SHEET.to_string(), placeholder_sheet.clone()),
+        (
+            bonus_pickup::BonusPickup::SHEET.to_string(),
+            placeholder_sheet.clone(),
+        ),
+        (
+            bonus_pickup::BonusPickup::OPEN_SHEET.to_string(),
+            placeholder_sheet.clone(),
+        ),
     ]);
     for type_id in data.enemies.types.keys() {
         sheets.insert(type_id.idle_sheet().to_string(), placeholder_sheet.clone());
@@ -60,6 +67,8 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .init_state::<GameScreen>()
         .init_resource::<RunSession>()
         .init_resource::<RoomPan>()
+        .init_resource::<drift::Drift>()
+        .init_resource::<vigor::FrameFlare>()
         .init_resource::<CameraFocus>()
         .init_resource::<InReach>()
         .init_resource::<StartRoom>()
@@ -228,12 +237,9 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                             .rooms
                             .get(&session.room_id)
                             .expect("the room is in the data");
-                        // The bonus item first, then the door it unlocks.
-                        let target = if session.door_open {
-                            room.exit
-                        } else {
-                            room.bonus
-                        };
+                        // The bonus item: once it is taken, the room carries
+                        // the player on by itself.
+                        let target = room.bonus;
                         let feet_h = player_transform.translation.y / H_WORLD_UNITS - 0.5;
                         // Asked every frame: it only does anything in reach.
                         keys.press(KeyCode::KeyE);
@@ -261,8 +267,10 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
                 bonus_pickup::update_bonus_pickup,
+                bonus_pickup::start_the_opening,
                 bonus_pickup::open_the_bonus,
-                flow::handle_door_touch,
+                vigor::grow_hardier,
+                drift::set_off,
                 flow::room_clear_check,
             )
                 .chain()
@@ -358,13 +366,13 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         let room_id = app.world().resource::<RunSession>().room_id;
         // Shortcut: the pilot fights through inputs but cannot find its way
         // through a room's layout. When nothing progresses for a while, it
-        // travels next to the nearest living enemy, or to the open exit.
-        let door_open = app.world().resource::<RunSession>().door_open;
+        // travels next to the nearest living enemy, or to the bonus item.
+        let way_open = app.world().resource::<RunSession>().way_open;
         let enemy_health = enemy_bodies
             .iter(app.world())
             .map(|enemy| enemy.health.max(0.0))
             .sum::<f32>();
-        let progress = (screen, room_id, door_open, enemy_health.to_bits());
+        let progress = (screen, room_id, way_open, enemy_health.to_bits());
         if last_progress == Some(progress) {
             frames_without_progress += 1;
         } else {
@@ -380,8 +388,8 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 .next()
                 .map_or(0.0, |(transform, _)| transform.translation.x);
             let room_cleared = app.world().resource::<RunSession>().room_cleared;
-            let feet_h = if door_open {
-                Some(Vec2::new(room.exit.x_h - 2.0, room.exit.y_h))
+            let feet_h = if way_open {
+                None
             } else if room_cleared {
                 Some(Vec2::new(room.bonus.x_h, room.bonus.y_h))
             } else {
@@ -450,7 +458,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             intro_rooms.insert(room_id);
         }
         // The run goes on into the later chapters: this one ends where
-        // Chapter 1 does, as the door out of room 10 lets go.
+        // Chapter 1 does, as room 10 lets go.
         if room_id > 10 {
             break;
         }
@@ -498,13 +506,13 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     assert_eq!(
         session.room_id,
         11,
-        "the input-driven run should leave Chapter 1 through the door of room 10; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, door open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
+        "the input-driven run should leave Chapter 1 from room 10; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
         session.room_id,
         session.health,
         session.owned_bonuses,
         living_enemy_count,
         living_enemy_positions,
-        session.door_open,
+        session.way_open,
         player_position,
         player_velocity,
         player_grounded,
@@ -545,6 +553,5 @@ fn spawn_test_room(
     world::spawn_room_platforms(&mut commands, room, &data);
     world::spawn_player(&mut commands, room, &data, &sheets);
     world::spawn_enemies(&mut commands, room, &data, &sheets, None);
-    world::spawn_exit_door(&mut commands, room, &data, &sheets);
     session.world_loaded = true;
 }

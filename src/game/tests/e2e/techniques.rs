@@ -13,7 +13,6 @@ platforms:
 enemy_spawns:
   - { type_id: heavy_unit, position_h: { x: 9, y: 1 } }
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ";
 
 #[test]
@@ -208,7 +207,6 @@ platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ";
 
 #[test]

@@ -16,7 +16,6 @@ enemy_spawns:
   - { type_id: catto_rust, position_h: { x: 20, y: 1 }, wave: 1 }
   - { type_id: mad_ghost_gold, position_h: { x: 21, y: 1 }, wave: 2 }
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ";
 
 #[test]
@@ -77,12 +76,12 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
         "nothing touched the player, and the room says so"
     );
 
-    // Choosing the bonus unlocks the door.
+    // Choosing the bonus opens the way on.
     game.take_bonus();
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Playing, 3.0);
     game.run_seconds(0.1);
-    assert!(game.session().door_open);
+    assert!(game.session().way_open);
 }
 
 #[test]

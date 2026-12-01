@@ -16,7 +16,6 @@ platforms:
   - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
     )
     .expect("the hall should parse");

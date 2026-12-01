@@ -12,7 +12,6 @@ const PLATFORM_COLOR: Color = Color::srgb(0.95, 0.65, 0.3);
 const PLAYER_COLOR: Color = Color::srgb(0.35, 0.95, 0.5);
 /// How tall the selected player spawn's body is drawn (`body_height_h`).
 const PLAYER_BODY_COLOR: Color = Color::srgb(0.95, 0.95, 1.0);
-const EXIT_COLOR: Color = Color::srgb(0.35, 0.8, 1.0);
 const ENEMY_COLOR: Color = Color::srgb(1.0, 0.35, 0.45);
 const BONUS_COLOR: Color = Color::srgb(1.0, 0.78, 0.3);
 const PROP_COLOR: Color = Color::srgb(0.75, 0.55, 1.0);
@@ -47,7 +46,6 @@ pub(super) fn refresh_room_view(
     let sheets = &*art.sheets;
     world::spawn_player(&mut commands, room, &data, sheets);
     world::spawn_enemies(&mut commands, room, &data, sheets, None);
-    world::spawn_exit_door(&mut commands, room, &data, sheets);
     if editor
         .selected
         .iter()
@@ -232,7 +230,6 @@ impl EditorItem {
             Self::Decoration(_) => DECORATION_COLOR,
             Self::Enemy(_) => ENEMY_COLOR,
             Self::PlayerSpawn => PLAYER_COLOR,
-            Self::Exit => EXIT_COLOR,
             Self::Bonus => BONUS_COLOR,
             Self::Prop(_) => PROP_COLOR,
             Self::Device(..) => DEVICE_COLOR,

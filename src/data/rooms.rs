@@ -50,7 +50,6 @@ pub struct RoomConfig {
     pub enemy_spawns: Vec<EnemySpawnConfig>,
     /// Where the room's bonus item lies once every enemy is down.
     pub bonus: SpawnPosition,
-    pub exit: SpawnPosition,
 }
 
 impl RoomConfig {

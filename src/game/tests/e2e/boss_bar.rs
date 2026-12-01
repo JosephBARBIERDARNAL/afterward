@@ -24,7 +24,6 @@ enemy_spawns:
   - { type_id: heavy_unit, position_h: { x: 20, y: 1 } }
   - { type_id: black_knight, position_h: { x: 30, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test room should parse");

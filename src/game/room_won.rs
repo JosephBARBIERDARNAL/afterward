@@ -1,8 +1,8 @@
 //! A room's fight won, told without a word: the blow that downs the last
 //! enemy holds the game still, then everything drags for a moment while the
 //! camera closes on the last body; as time runs on again the body comes apart
-//! into motes that stream to where the bonus item will stand (or to the door,
-//! when no bonus is left to offer), which appears as the last of them lands.
+//! into motes that stream to where the bonus item will stand (or into the
+//! player, when no bonus is left to offer), which appears as the last of them lands.
 //! The room's light settles meanwhile (`lighting`, from `RunSession::
 //! room_cleared`). Tuned from `moments.room_won` of `config/gameplay.yaml`.
 

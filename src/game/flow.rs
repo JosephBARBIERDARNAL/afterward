@@ -44,6 +44,7 @@ pub(super) fn room_clear_check(
     // healing glow when there was any to give.
     let player_at = players
         .single()
+        .ok()
         .map(|(_, transform)| transform.translation.truncate());
     if session.health < session.max_health {
         session.health = session.max_health;
@@ -61,8 +62,8 @@ pub(super) fn room_clear_check(
     }
     // The win is played out in the room (`room_won`): the last body to fall,
     // the one whose corpse has the most of its time left, is where it starts,
-    // and its light streams to where the item will stand, or to the door
-    // when the room lays none.
+    // and its light streams to where the item will stand, or into the player
+    // when the room lays none: they are carried on from where they stand.
     let last = enemies
         .iter()
         .filter_map(|(entity, enemy, transform, dead)| {
@@ -74,7 +75,7 @@ pub(super) fn room_clear_check(
         let item = &data.gameplay.room_flow.bonus_pickup;
         Vec2::new(room.bonus.x_h, room.bonus.y_h + item.height_h / 2.0)
     } else {
-        Vec2::new(room.exit.x_h, room.exit.y_h + 1.0)
+        player_at.unwrap_or(from) / H_WORLD_UNITS
     };
     let won = &data.gameplay.moments.room_won;
     commands.spawn((
@@ -107,7 +108,6 @@ pub(super) struct BonusInputResources<'w> {
 
 pub(super) fn handle_bonus_input(
     resources: BonusInputResources,
-    mut doors: Query<&mut Sprite, With<ExitDoor>>,
     choices: Query<(Entity, &BonusChoice)>,
     mut pointer_overs: MessageReader<PointerOver>,
     mut pointer_clicks: MessageReader<PointerClick>,
@@ -259,13 +259,7 @@ pub(super) fn handle_bonus_input(
     strike(chosen);
     sounds.push(SoundCue::BonusSelected);
 
-    for mut sprite in &mut doors {
-        if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            atlas.index = ExitDoor::UNLOCKED_FRAME;
-        }
-    }
-    session.door_open = true;
-    sounds.push(SoundCue::DoorAppear);
+    session.way_open = true;
     session.bonus_chosen_hold_remaining_s = data.gameplay.room_flow.bonus_chosen_hold_s;
     if session.bonus_chosen_hold_remaining_s <= 0.0 {
         next_screen.set(GameScreen::Playing);
@@ -293,61 +287,6 @@ fn eligible_bonuses<'a>(
         .filter(|bonus| session.offered_here(data, bonus))
         .filter(|bonus| session.may_be_offered(data, bonus))
         .filter(|bonus| !excluded.contains(&bonus.id))
-}
-
-/// What using the door reads and writes.
-#[derive(SystemParam)]
-pub(super) struct DoorTouchResources<'w> {
-    session: Res<'w, RunSession>,
-    data: Res<'w, GameData>,
-    sheets: Res<'w, SpriteSheets>,
-    keys: Res<'w, ButtonInput<KeyCode>>,
-    controls: Res<'w, ControlBindings>,
-    in_reach: ResMut<'w, InReach>,
-    timer: ResMut<'w, PhaseTimer>,
-    next_screen: ResMut<'w, NextState<GameScreen>>,
-    sounds: ResMut<'w, SoundQueue>,
-}
-
-/// Leaves the room when Interact is pressed within reach of its unlocked
-/// door, turning the portal over it.
-pub(super) fn handle_door_touch(
-    mut commands: Commands,
-    resources: DoorTouchResources,
-    doors: Query<Entity, With<ExitDoor>>,
-) {
-    let DoorTouchResources {
-        session,
-        data,
-        sheets,
-        keys,
-        controls,
-        mut in_reach,
-        mut timer,
-        mut next_screen,
-        mut sounds,
-    } = resources;
-    // The door stays locked until a bonus is picked.
-    if !session.door_open {
-        return;
-    }
-    let Ok(door_entity) = doors.single() else {
-        return;
-    };
-    if in_reach.0 != Some(door_entity) || !controls.just_pressed(GameAction::Interact, &keys) {
-        return;
-    }
-    in_reach.0 = None;
-    timer.0 = Timer::from_seconds(
-        data.gameplay.room_flow.room_transition_duration_s / 2.0,
-        TimerMode::Once,
-    );
-    // The way out turns open as it is used. This only runs while the room
-    // is being played, which the same frame leaves, so one portal is hung and
-    // it rides the door off with the room.
-    room_pan::hang_a_portal(&mut commands, door_entity, &sheets);
-    sounds.push(SoundCue::DoorOpen);
-    next_screen.set(GameScreen::Transitioning);
 }
 
 pub(super) fn start_boss_intro(data: Res<GameData>, mut timer: ResMut<PhaseTimer>) {
@@ -382,10 +321,7 @@ pub(super) fn update_room_transition(
     }
     let next_room_id = session.next_room_id();
     if !data.rooms.contains_key(&next_room_id) {
-        timer.0 = Timer::from_seconds(
-            data.gameplay.room_flow.room_transition_duration_s / 2.0,
-            TimerMode::Once,
-        );
+        timer.0 = Timer::from_seconds(data.gameplay.room_flow.run_end_fade_s, TimerMode::Once);
         next_screen.set(GameScreen::TransitioningOut);
         return;
     }
@@ -394,11 +330,11 @@ pub(super) fn update_room_transition(
     if let Some(room) = data.rooms.get(&session.room_id) {
         pan.departing_width_h = room.size.width_h;
     }
-    // The door out of the opening room is the way into the city, and the city
+    // The way out of the opening room is the way into the city, and the city
     // is spoken for before it is entered.
     let opening_room = session.room_id == 0;
     session.world_loaded = false;
-    session.door_open = false;
+    session.way_open = false;
     session.hardier = false;
     session.room_cleared = false;
     session.room_id = next_room_id;
@@ -407,22 +343,6 @@ pub(super) fn update_room_transition(
     } else {
         GameScreen::RoomLoading
     });
-}
-
-/// Plays the door's opening frames over the first half of the transition.
-pub(super) fn animate_exit_door(
-    timer: Res<PhaseTimer>,
-    data: Res<GameData>,
-    mut doors: Query<&mut Sprite, With<ExitDoor>>,
-) {
-    let frames = data.gameplay.room_flow.exit_door.frames;
-    let opening_frames = frames - ExitDoor::FIRST_OPENING_FRAME;
-    let step = usize::try_from((timer.0.fraction() * opening_frames as f32) as i64).unwrap_or(0);
-    for mut sprite in &mut doors {
-        if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            atlas.index = (ExitDoor::FIRST_OPENING_FRAME + step).min(frames - 1);
-        }
-    }
 }
 
 pub(super) fn update_room_transition_fade_out(
@@ -435,7 +355,7 @@ pub(super) fn update_room_transition_fade_out(
     if !timer.0.is_finished() {
         return;
     }
-    next_screen.set(if session.door_open {
+    next_screen.set(if session.way_open {
         GameScreen::Complete
     } else {
         GameScreen::RoomIntro

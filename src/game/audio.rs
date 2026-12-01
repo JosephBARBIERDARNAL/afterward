@@ -70,7 +70,9 @@ pub(super) enum SoundCue {
     RoomClear,
     /// The bonus item landing on a cleared room's bonus spot.
     BonusAppear,
-    DoorAppear,
+    /// The hero coming apart into smoke, carried on to the next room.
+    Drift,
+    /// A door device opening at its button.
     DoorOpen,
     BonusSelected,
     BonusRerolled,
@@ -559,8 +561,8 @@ pub(super) fn start_chapter_music(
     };
     play_layer(&mut commands, track, AudioClass::Music, &settings, None)
         .insert(ChapterTrack(index));
-    // A run started past the opening room (`--room 7`) never crossed the door
-    // that would have sent the opening music away; it goes now.
+    // A run started past the opening room (`--room 7`) never left room 0,
+    // which would have sent the opening music away; it goes now.
     fade_intro_music_out(&mut commands, &data, &active_audio);
 }
 

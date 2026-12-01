@@ -25,6 +25,7 @@ mod combat;
 mod controls;
 mod death;
 mod devices;
+mod drift;
 #[cfg(debug_assertions)]
 mod editor;
 mod enemy_markers;
@@ -98,7 +99,7 @@ use slow_time::{SlowDown, SlowTime};
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
 use stats::{Cause, PlayerStats, Tally};
 use tells::{BonusTell, TellAt, TellEffect};
-use world::{EntryDoor, ExitDoor, RoomEntity};
+use world::RoomEntity;
 
 const H_WORLD_UNITS: f32 = 48.0;
 /// Horizontal speed, in world units per second, above which a body counts as moving.
@@ -186,6 +187,7 @@ impl Plugin for GamePlugin {
             ..default()
         })
         .init_resource::<RoomPan>()
+        .init_resource::<drift::Drift>()
         .init_resource::<CameraFocus>()
         .init_resource::<SlowTime>()
         .init_resource::<vigor::FrameFlare>()
@@ -464,8 +466,7 @@ impl Plugin for GamePlugin {
                     devices::press_buttons,
                     devices::read_terminals,
                 ),
-                shaders::light_the_unlocked_door,
-                flow::handle_door_touch,
+                drift::set_off,
                 flow::room_clear_check,
             )
                 .chain()
@@ -516,7 +517,8 @@ impl Plugin for GamePlugin {
                 (
                     room_intro::pose_room_intro,
                     entrances::dress_the_entrances,
-                    room_intro::open_the_entry_door,
+                    drift::carry_the_smoke,
+                    drift::gather_into_the_hero,
                 )
                     .chain()
                     .run_if(
@@ -538,8 +540,7 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            (flow::animate_exit_door, room_pan::step_into_the_door)
-                .run_if(in_state(GameScreen::Transitioning)),
+            drift::come_apart.run_if(in_state(GameScreen::Transitioning)),
         )
         .add_systems(
             Update,
@@ -637,8 +638,8 @@ enum GameScreen {
 }
 
 impl GameScreen {
-    /// The screens the player stands in the room on: playing it, walking into
-    /// it, or crossing the door out of it. Crossing a door is still being in
+    /// The screens the player stands in the room on: playing it, forming in
+    /// it, or drifting out of it. Crossing between rooms is still being in
     /// the run, so the HUD stays up rather than blinking off and back on.
     pub(crate) fn shows_the_hud(self) -> bool {
         matches!(

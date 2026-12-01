@@ -10,7 +10,7 @@ use super::{
 
 const HEADER: &str = "\
 # Room coordinates use H from the lower-left. Platform and decoration `rect_h`
-# give each block's lower-left corner and size; player, enemy, and exit y
+# give each block's lower-left corner and size; player, enemy, and bonus y
 # values mark the feet baseline on a platform top.
 ";
 
@@ -96,14 +96,11 @@ impl Display for RoomConfig {
         )?;
         writeln!(
             formatter,
-            "# The bonus item, lying beside the door once every enemy is down."
+            "# The bonus item, laid once every enemy is down."
         )?;
         writeln!(formatter, "bonus:")?;
         writeln!(formatter, "  x_h: {}", self.bonus.x_h)?;
         writeln!(formatter, "  y_h: {}", self.bonus.y_h)?;
-        writeln!(formatter, "exit:")?;
-        writeln!(formatter, "  x_h: {}", self.exit.x_h)?;
-        writeln!(formatter, "  y_h: {}", self.exit.y_h)?;
         Ok(())
     }
 }
@@ -380,7 +377,6 @@ platforms:
   - { color: \"#2DE2D5\", rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
         )
         .expect("a color fill parses");
@@ -412,7 +408,6 @@ platforms:
   - { material: city_pavement, rect_h: { x: 8, y: 1, width: 6, height: 0.5 }, rotation_deg: -20 }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
         )
         .expect("a turned platform parses");
@@ -458,7 +453,6 @@ exit: { x_h: 22, y_h: 1 }
       - { kind: laser, position_h: { x: 4, y: 1 }, length_h: 4.5, orientation: horizontal }
     enemy_spawns: []
     bonus: { x_h: 20, y_h: 1 }
-    exit: { x_h: 22, y_h: 1 }
     ",
             )
             .expect("a device with some of its values left out parses");
@@ -512,7 +506,6 @@ exit: { x_h: 22, y_h: 1 }
       - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
     enemy_spawns: []
     bonus: { x_h: 20, y_h: 1 }
-    exit: { x_h: 22, y_h: 1 }
     ",
             )
             .expect("a drifting layer parses");
@@ -550,7 +543,6 @@ exit: { x_h: 22, y_h: 1 }
       - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
     enemy_spawns: []
     bonus: { x_h: 20, y_h: 1 }
-    exit: { x_h: 22, y_h: 1 }
     ",
             )
             .expect("a faded sky parses");
@@ -592,7 +584,6 @@ props:
   - { prop: sci_fi_crate_stack, position_h: { x: 14, y: 1 }, solid: false }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
         )
         .expect("props parse");
@@ -626,7 +617,6 @@ enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 10, y: 1 }, facing: right }
   - { type_id: blade_unit, position_h: { x: 14, y: 1 }, armor_layers: 2 }
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
         )
         .expect("a spawn facing right parses");

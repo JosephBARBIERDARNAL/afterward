@@ -314,19 +314,18 @@ room_flow:
   # (`effects.bonus_pick`), before the room comes back.
   bonus_chosen_hold_s: 0.6
   boss_intro_duration_s: 0.9
-  room_transition_duration_s: 0.8
-  # Room entrance, played every time a room opens: the player walks in from
-  # the left and stops on `player_spawn` (input locked), holds idle, then the
+  # The screen going black as the run is left (after room 100).
+  run_end_fade_s: 0.4
+  # Room entrance, played every time a room opens: the hero forms out of smoke
+  # on `player_spawn` over `player_form_s` (input locked), holds idle, then the
   # enemies materialize one after another (spread evenly over
   # `enemy_appear_spread_s`, each taking `enemy_appear_s`) before combat starts.
   room_intro:
-    # The entrance begins before the camera has landed: the entry door opens
-    # and the player starts walking out of it this long before the slide ends,
-    # so the room is already being entered as it slides into frame.
+    # The entrance begins before the camera has landed: the smoke reaches the
+    # spawn and the hero starts forming this long before the slide ends, so
+    # the room is already being entered as it slides into frame.
     early_start_s: 0.4
-    player_walk_in_s: 0.5
-    player_walk_in_speed_h_s: 3
-    player_fade_in_s: 0.2
+    player_form_s: 0.35
     player_idle_hold_s: 0.3
     enemy_appear_s: 0.4
     enemy_appear_spread_s: 0.45
@@ -347,25 +346,28 @@ room_flow:
   # and so does not count.
   untouched:
     rarer_weight_multiplier: 2
-  exit_side: right
   # Rooms are not cut apart: the camera slides out of the room being left into
   # the next one, which stands `room_gap_h` further right across a dark gap.
   # The slide runs at `room_pan_speed_h_s`, so a long crossing takes longer
-  # than a short one instead of every door feeling different. The player walks
-  # into the door behind them and steps out of the entry door on the far side.
+  # than a short one instead of every crossing feeling different.
   room_pan_speed_h_s: 22
   room_gap_h: 1.5
-  # The exit door stands on the room's `exit`, locked until a bonus is picked.
-  # The sci-fi pack's elevator door, set going by `just sci-fi`. Sheet frames,
-  # left to right: 0 locked, 1 unlocked, then the panels sliding apart, played
-  # over the first half of the room transition. `px_per_h` is its scale, never
-  # stretched to a height so its pixels stay crisp: 32 is the pack's own, the
-  # props' and the materials' (the door 1.16 H tall); 24 makes it 1.54 H.
-  exit_door:
-    sheet: doors/elevator_door.png
-    frame_size_px: { width: 41, height: 37 }
-    frames: 10
-    px_per_h: 32
+  # There is no door: the hero is carried on as smoke (`drift.rs`). Once the
+  # way on is open (the room's bonus taken, or none left to offer) and the
+  # room's vigor has shown, the player is let be for `wait_s`, then comes
+  # apart where they stand over `dissolve_s` (the `dissolve` clip), shedding
+  # `motes_per_s` specks of `colors` that live `trail_s`. The smoke then
+  # streams over the gap to the next room's spawn, bowing `arc_h` above the
+  # straight line, its head a pool of light `head_glow_h` across, and lands
+  # as the hero starts forming there (`room_intro`).
+  drift:
+    wait_s: 0.6
+    dissolve_s: 0.45
+    arc_h: 3
+    motes_per_s: 110
+    trail_s: 0.45
+    head_glow_h: 1.4
+    colors: ["#8B5CF6", "#C4A8FF", "#FFF4E6", "#FF4D6A"]
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
   # offers three bonuses, each at the rarity it was drawn at. It is the same
@@ -386,15 +388,12 @@ room_flow:
     shatter_frame: 11
     height_h: 1
     reach_h: 0.7
-  # The bonus item, the unlocked door, buttons and terminals are used with
-  # Interact, never by walking into them. The door is in reach `door_reach_x_h`
-  # to either side of it and `door_reach_y_h` above or below its middle. While
+  # The bonus item, buttons and terminals are used with Interact, never by
+  # walking into them. While
   # something is in reach, a prompt at the bottom middle of the screen names
   # the key Interact is bound to (a badge `prompt_key_px` tall) and what it
   # does there, `prompt_margin_px` above the screen's bottom edge.
   interact:
-    door_reach_x_h: 0.9
-    door_reach_y_h: 1.0
     prompt_key_px: 34
     prompt_margin_px: 36
     # While something stands in reach, the camera closes on it a little:
@@ -441,7 +440,7 @@ effects:
     # Each light draws its own swing and phase, so most barely move.
     swing: 0.5
     period_s: 6
-  # The pool of light behind a health drop and the unlocked door.
+  # The pool of light behind a health drop and the smoke between rooms.
   glow:
     # How bright its core is, how far that swings, and how long one pulse takes.
     strength: 0.45
@@ -449,14 +448,12 @@ effects:
     pulse_period_s: 2.8
     # How far the light reaches past what it wraps, in H.
     health_radius_h: 0.45
-    door_radius_h: 1.2
-    # A health drop is lit more softly than what the player must walk to.
+    # A health drop is lit softly.
     health_brightness: 0.45
     # The bonus item's colour (the flare it shatters in), and the light of a
-    # health drop and of the unlocked door.
+    # health drop.
     bonus_color: "#FFD27A"
     health_color: "#4CF07A"
-    door_color: "#7FD4FF"
   # Fire (`shaders/fire.wgsl`): the patch a mage sets alight, a rust
   # monster's last blast and the wave a brute sends along the floor. As the
   # burn comes, embers of `warning_color` climb off the floor, and the jet that follows is `burn_color`
@@ -609,7 +606,6 @@ lighting:
   # heart (1 is the art's own colours), whether platforms cast its shadows,
   # and for a light that flares and dies, how long it lasts.
   lights:
-    door: { color: "#7FD4FF", radius_h: 3.4, intensity: 0.7, shadows: true }
     health: { color: "#4CF07A", radius_h: 1.8, intensity: 0.55 }
     hazard: { color: "#FF7A30", radius_h: 3.6, intensity: 1.1, shadows: true }
     bolt: { color: "#FF6A2A", radius_h: 2.2, intensity: 0.8 }
@@ -619,9 +615,10 @@ lighting:
     kill: { color: "#FFD9A0", radius_h: 4.5, intensity: 1.0, duration_s: 0.22 }
     # Swells as an enemy winds up, peaking as it strikes.
     telegraph: { color: "#FF9A4A", radius_h: 2.2, intensity: 0.7 }
-    # Lights a body coming into the room, and the portal of a door.
+    # Lights a body coming into the room.
     entrance: { color: "#7FE8FF", radius_h: 3.0, intensity: 0.9 }
-    portal: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
+    # Lights the room round the smoke carrying the hero between rooms.
+    drift: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
     # An arc, a blast, a bolt from the sky: the power's own colour.
     power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
   # The devices that give light, by kind and look.
@@ -838,10 +835,10 @@ moments:
   # nearer and drawn `pull` of the way to it. As time runs on again the body
   # comes apart into `motes` motes of `mote_color`, setting off over
   # `mote_spread_s` and each travelling `mote_travel_s`, turning `mote_swirl`
-  # radians on the way, to the room's bonus spot (or its door, when no bonus
-  # is left to offer), where the item stands (or the door opens) once the
-  # last has landed. Meanwhile the room's light settles, `calm_lift` brighter
-  # over `calm_ease_s`, until the room is left.
+  # radians on the way, to the room's bonus spot (or into the player, when
+  # no bonus is left to offer), where the item stands (or the way on opens)
+  # once the last has landed. Meanwhile the room's light settles, `calm_lift`
+  # brighter over `calm_ease_s`, until the room is left.
   room_won:
     freeze_s: 0.16
     shake_h: 0.14

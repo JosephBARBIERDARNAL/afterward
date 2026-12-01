@@ -18,7 +18,7 @@ pub(super) fn load_sprites(
 ) {
     let mut sheets = BTreeMap::new();
     for spec in sheet_specs(&data) {
-        // Sheets under `ui/`, `pickups/`, `effects/`, `props/` and `doors/`
+        // Sheets under `ui/`, `pickups/`, `effects/` and `props/`
         // are pixel art drawn near 1:1, and every enemy but the robots of
         // `enemies/type1*/` is pixel art drawn larger than its sheets, so they
         // keep their hard pixel edges; the robots' sheets are scaled down and
@@ -27,7 +27,6 @@ pub(super) fn load_sprites(
             || spec.path.starts_with("pickups/")
             || spec.path.starts_with("effects/")
             || spec.path.starts_with("props/")
-            || spec.path.starts_with("doors/")
             || (spec.path.starts_with("enemies/") && !spec.path.starts_with("enemies/type1"))
         {
             crate::game::ui_style::load_pixel_art(&asset_server, spec.path)
@@ -64,10 +63,7 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain(boss_sheets::sprites())
         .chain(monster_sheets::sprites())
         .chain(effect_sheets::sprites())
-        .chain([
-            exit_door_sheet(&data.gameplay.room_flow.exit_door),
-            health_pickup_sheet(&data.gameplay.health_pickup),
-        ])
+        .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
         .chain(bonus_pickup_sheets(&data.gameplay))
         // Every prop, still or animated, so a room draws them all one way.
         .chain(data.props.props.iter().map(|(id, prop)| {
@@ -83,20 +79,6 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
             }
         }))
         .collect()
-}
-
-/// The exit door's frames, shown by state (locked, unlocked, opening) rather
-/// than played at a frame rate.
-fn exit_door_sheet(door: &crate::data::ExitDoorConfig) -> SpriteSheetSpec {
-    SpriteSheetSpec {
-        key: ExitDoor::SHEET.into(),
-        path: door.sheet.clone(),
-        frame_width: door.frame_size_px.width,
-        frame_height: door.frame_size_px.height,
-        frames: door.frames,
-        fps: 1.0,
-        first_cell: UVec2::ZERO,
-    }
 }
 
 /// The health drop an enemy may leave behind: one still frame, loaded with
@@ -318,10 +300,7 @@ mod tests {
             .chain(boss_sheets::sprites())
             .chain(monster_sheets::sprites())
             .chain(effect_sheets::sprites())
-            .chain([
-                exit_door_sheet(&data.gameplay.room_flow.exit_door),
-                health_pickup_sheet(&data.gameplay.health_pickup),
-            ])
+            .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
             .chain(bonus_pickup_sheets(&data.gameplay));
 
         for spec in specs {
@@ -409,10 +388,11 @@ mod tests {
             None,
         );
         let intro = &data.gameplay.room_flow.room_intro;
+        spread("player_materialize".into(), None, intro.player_form_s, None);
         spread(
-            "player_materialize".into(),
+            "player_dissolve".into(),
             None,
-            intro.player_fade_in_s,
+            data.gameplay.room_flow.drift.dissolve_s,
             None,
         );
         // The capsule charging up to its shatter, then its pieces flying

@@ -4,7 +4,7 @@ use crate::game::{
     prologue::{Prologue, PrologueButton, PrologueText},
 };
 
-/// The door out of the opening room leads through the words the city is
+/// The way out of the opening room leads through the words the city is
 /// entered on: the skyline rises over the room, the lines are written out with
 /// the typing heard under them, and they stand until the player presses the
 /// button that walks in.
@@ -15,9 +15,7 @@ fn the_city_is_spoken_for_before_the_run_walks_into_it() {
     game.defeat_enemies();
     game.take_bonus();
     game.tap(KeyCode::Digit1);
-    game.step_toward_exit();
-    game.tap(KeyCode::KeyE);
-    game.wait_for_screen(GameScreen::Transitioning, 3.0);
+    game.wait_for_screen(GameScreen::Transitioning, 5.0);
 
     game.wait_for_screen(GameScreen::Prologue, 3.0);
     let lines = game.data().gameplay.prologue.lines.join("\n\n");

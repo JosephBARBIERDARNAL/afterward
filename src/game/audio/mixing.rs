@@ -470,7 +470,7 @@ mod tests {
         }
     }
 
-    /// Walking through a door is walking through a wall: what is playing is
+    /// Drifting between rooms is passing through a wall: what is playing is
     /// heard through it, without being turned down or slowed.
     #[test]
     fn crossing_between_rooms_muffles_what_is_playing() {
@@ -562,10 +562,7 @@ mod tests {
             &audio,
             (0.0, &slowing()),
         );
-        assert!(
-            cleared.music < fighting.music,
-            "the walk to the door is quieter"
-        );
+        assert!(cleared.music < fighting.music, "the room won is quieter");
         assert!(cleared.music > 0.0, "and the music still plays");
         assert!(
             (cleared.music_speed - 1.0).abs() < 0.0001,

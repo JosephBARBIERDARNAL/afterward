@@ -321,11 +321,10 @@ impl GameData {
             || self.gameplay.effects.bonus_pick.pulse_scale.is_nan()
             || self.gameplay.effects.bonus_pick.pulse_scale <= 0.0
             || self.gameplay.room_flow.boss_intro_duration_s <= 0.0
-            || self.gameplay.room_flow.room_transition_duration_s <= 0.0
+            || self.gameplay.room_flow.run_end_fade_s <= 0.0
             || self.gameplay.room_flow.room_pan_speed_h_s <= 0.0
             || self.gameplay.room_flow.room_intro.early_start_s < 0.0
             || self.gameplay.room_flow.room_gap_h <= 0.0
-            || self.gameplay.room_flow.exit_side != "right"
             || self
                 .gameplay
                 .room_flow
@@ -334,26 +333,27 @@ impl GameData {
                 .any(|place| !(1..=RoomConfig::CHAPTER_ROOMS).contains(place))
         {
             return Err(InvalidGameData::from(
-                "Chapter 1 room flow requires a positive clear animation, right-side exits \
-                 and fixed room places within a chapter",
+                "Chapter 1 room flow requires a positive clear animation and fixed room \
+                 places within a chapter",
             ));
         }
-        let door = &self.gameplay.room_flow.exit_door;
-        if door.frames < 3
-            || door.frame_size_px.width == 0
-            || door.frame_size_px.height == 0
-            || door.px_per_h.is_nan()
-            || door.px_per_h <= 0.0
+        let drift = &self.gameplay.room_flow.drift;
+        if [
+            drift.dissolve_s,
+            drift.motes_per_s,
+            drift.trail_s,
+            drift.head_glow_h,
+            self.gameplay.room_flow.room_intro.player_form_s,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
+            || !(drift.wait_s.is_finite() && drift.wait_s >= 0.0)
+            || !drift.arc_h.is_finite()
+            || drift.colors.is_empty()
         {
             return Err(InvalidGameData::from(
-                "the exit door needs locked, unlocked, and opening frames, and a positive size",
+                "the drift between rooms needs positive timings, a size and at least one colour",
             ));
-        }
-        if !asset_root.join(&door.sheet).is_file() {
-            return Err(InvalidGameData::from(format!(
-                "missing exit door sheet: {}",
-                door.sheet
-            )));
         }
         let prologue = &self.gameplay.prologue;
         if prologue.characters_per_s <= 0.0
@@ -626,14 +626,9 @@ impl GameData {
         ]
         .iter()
         .any(|value| !(0.0..=1.0).contains(value))
-            || [
-                lights.period_s,
-                glow.pulse_period_s,
-                glow.health_radius_h,
-                glow.door_radius_h,
-            ]
-            .iter()
-            .any(|value| !value.is_finite() || *value <= 0.0)
+            || [lights.period_s, glow.pulse_period_s, glow.health_radius_h]
+                .iter()
+                .any(|value| !value.is_finite() || *value <= 0.0)
         {
             return Err(InvalidGameData::from(
                 "shader effect fractions must be within 0..=1, and their periods and radii positive",
@@ -656,15 +651,9 @@ impl GameData {
             )));
         }
         let interact = &self.gameplay.room_flow.interact;
-        if [
-            interact.door_reach_x_h,
-            interact.door_reach_y_h,
-            interact.prompt_key_px,
-            interact.zoom,
-            interact.ease_s,
-        ]
-        .iter()
-        .any(|value| !value.is_finite() || *value <= 0.0)
+        if [interact.prompt_key_px, interact.zoom, interact.ease_s]
+            .iter()
+            .any(|value| !value.is_finite() || *value <= 0.0)
             || !(interact.prompt_margin_px.is_finite() && interact.prompt_margin_px >= 0.0)
             || !(0.0..=1.0).contains(&interact.pull)
         {

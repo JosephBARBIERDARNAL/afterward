@@ -92,7 +92,7 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
 
     // A death ends the run, and the screen it ends on sums it up. A won
     // room puts its shots out, so the shot is fired in the next one.
-    game.leave_through_the_door();
+    game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     let world = game.app.world_mut();
     let at = world

@@ -17,18 +17,7 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
     assert_eq!(game.session().room_id, 0, "a run opens in room 0");
     assert!(game.enemies().is_empty(), "with nothing to fight");
 
-    // The exit door's frame: 0 locked, 1 unlocked, 2 and up opening.
-    let door_frame = |game: &mut HeadlessGame| {
-        let world = game.app.world_mut();
-        world
-            .query_filtered::<&Sprite, With<ExitDoor>>()
-            .single(world)
-            .ok()
-            .and_then(|sprite| sprite.texture_atlas.as_ref())
-            .map(|atlas| atlas.index)
-    };
-    assert_eq!(door_frame(&mut game), Some(0), "the door starts locked");
-    assert!(!game.session().door_open);
+    assert!(!game.session().way_open, "the way on waits for the bonus");
 
     // With no enemies there is nothing to clear, so the bonus item is simply
     // there from the start, with no win played out on the way.
@@ -89,25 +78,11 @@ fn an_empty_opening_room_offers_its_bonus_at_once_and_runs_into_room_one() {
         game.session().owned_bonuses,
         offers.get(..1).expect("an offer")
     );
-    assert_eq!(door_frame(&mut game), Some(1), "which unlocks the door");
+    assert!(game.session().way_open, "which opens the way on");
 
-    // Walking into the unlocked door is not enough: it is used with Interact,
-    // and wears the key while the player stands within reach of it.
-    game.step_toward_exit();
-    game.key(KeyCode::KeyD, ButtonState::Pressed);
-    game.run_seconds(0.3);
-    game.key(KeyCode::KeyD, ButtonState::Released);
-    assert_eq!(game.screen(), GameScreen::Playing);
-    game.step_toward_exit();
-    game.run_seconds(0.1);
-    assert_eq!(
-        prompt(&mut game),
-        Some(String::from("enter")),
-        "and the prompt names the key that uses the door"
-    );
-    game.tap(KeyCode::KeyE);
-    game.wait_for_screen(GameScreen::Transitioning, 3.0);
-    game.skip_any_prologue();
+    // There is no door to find: once the item has opened, the room carries
+    // the player on by itself.
+    game.drift_on();
     game.wait_for_screen(GameScreen::RoomIntro, 5.0);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, 1);
@@ -161,7 +136,7 @@ fn the_opening_music_gives_way_to_a_chapter_track_on_the_way_into_room_one() {
     game.defeat_enemies();
     game.take_bonus();
     game.tap(KeyCode::Digit1);
-    game.leave_through_the_door();
+    game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 15.0);
     assert_eq!(game.session().room_id, 1);
     assert_eq!(

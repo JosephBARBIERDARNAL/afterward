@@ -1,5 +1,5 @@
-//! What the Interact key acts on. The bonus item, the unlocked door, buttons
-//! and terminals carry `Interactable`; `mark_what_is_in_reach` names the
+//! What the Interact key acts on. The bonus item, buttons and terminals
+//! carry `Interactable`; `mark_what_is_in_reach` names the
 //! nearest one the player stands within reach of, the systems owning those
 //! things act on it when Interact is pressed, and `show_the_interact_prompt`
 //! names the key, and what it does, at the bottom of the screen.
@@ -35,17 +35,14 @@ pub(super) struct InteractKey;
 pub(super) struct InteractVerb;
 
 pub(super) fn mark_what_is_in_reach(
-    session: Res<RunSession>,
     mut in_reach: ResMut<InReach>,
     player: Query<&Transform, With<PlayerBody>>,
-    things: Query<(Entity, &Transform, &Interactable, Has<ExitDoor>)>,
+    things: Query<(Entity, &Transform, &Interactable)>,
 ) {
     let nearest = player.single().ok().and_then(|player| {
         things
             .iter()
-            // A locked door is not something to use yet.
-            .filter(|(.., is_door)| !is_door || session.door_open)
-            .filter_map(|(entity, transform, thing, _)| {
+            .filter_map(|(entity, transform, thing)| {
                 let offset = (transform.translation - player.translation).truncate();
                 let reach = thing.reach_h * H_WORLD_UNITS;
                 (offset.x.abs() <= reach.x && offset.y.abs() <= reach.y)

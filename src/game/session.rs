@@ -71,8 +71,10 @@ pub(crate) struct RunSession {
     pub(crate) flawless: bool,
     /// Every enemy is down, so the room's bonus item may be laid out.
     pub(crate) room_cleared: bool,
-    pub(crate) door_open: bool,
-    /// The room's door has made the player hardier (`vigor.rs`).
+    /// The room is done with: its bonus taken, or none left to offer. The
+    /// hero is carried on to the next room (`drift.rs`).
+    pub(crate) way_open: bool,
+    /// The room has made the player hardier (`vigor.rs`).
     pub(crate) hardier: bool,
     pub(crate) world_loaded: bool,
 }
@@ -86,7 +88,7 @@ impl RunSession {
             .map_or(self.room_id, |place| place as u16)
     }
 
-    /// The room the door of the one being played leads into: one past the
+    /// The room the one being played leads into: one past the
     /// last room of the run leads out of it.
     pub(crate) fn next_room_id(&self) -> u16 {
         let next = self.room_place() + 1;
@@ -369,7 +371,7 @@ impl Default for RunSession {
             untouched: true,
             flawless: false,
             room_cleared: false,
-            door_open: false,
+            way_open: false,
             hardier: false,
             world_loaded: false,
         }

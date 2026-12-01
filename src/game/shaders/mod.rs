@@ -18,7 +18,7 @@ pub(super) use city_lights::CityLightsMaterial;
 pub(super) use fire::Flame;
 #[cfg(test)]
 pub(super) use glow::GlowAttached;
-pub(super) use glow::{Glowing, attach_glows, light_the_unlocked_door};
+pub(super) use glow::{Glowing, attach_glows};
 
 pub(super) struct ShaderPlugin;
 

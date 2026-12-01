@@ -30,7 +30,6 @@ enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 30, y: 1 } }
   - { type_id: blade_unit, position_h: { x: 40, y: 1 }, facing: right }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");

@@ -31,7 +31,6 @@ enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 29, y: 1 } }
   - { type_id: blade_unit, position_h: { x: 31, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
@@ -156,7 +155,6 @@ platforms:
 enemy_spawns:
   - { type_id: mage, position_h: { x: 20, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
@@ -264,7 +262,6 @@ enemy_spawns:
   - { type_id: catto, position_h: { x: 20.2, y: 1 } }
   - { type_id: abomination, position_h: { x: 40, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
@@ -394,7 +391,6 @@ platforms:
 enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 40, y: 1 } }
 bonus: { x_h: 55, y_h: 1 }
-exit: { x_h: 57, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");

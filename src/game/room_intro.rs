@@ -1,4 +1,4 @@
-//! Room entrance: the player walks in from the left onto its spawn point and
+//! Room entrance: the hero forms out of smoke on the room's spawn point and
 //! holds idle (input locked) while the enemies come in one after another (each
 //! in its chapter's way, `entrances.rs`),
 //! then the fight starts. Timings live in `room_flow.room_intro` of
@@ -22,10 +22,10 @@ pub(super) fn start_room_intro(
         intro.duration_s()
     };
     timer.0 = Timer::from_seconds(duration_s, TimerMode::Once);
-    // A room walked into through a door has been letting the player out of it
-    // since before the camera landed; the entrance picks up where the slide
-    // left it rather than starting over.
-    if pan.came_through_a_door {
+    // A room drifted into has been forming the player since before the camera
+    // landed; the entrance picks up where the slide left it rather than
+    // starting over.
+    if pan.drifted_in {
         timer
             .0
             .set_elapsed(std::time::Duration::from_secs_f32(intro.early_start_s));
@@ -33,9 +33,13 @@ pub(super) fn start_room_intro(
 }
 
 /// How far into the room's entrance we are. It begins `early_start_s` before
-/// the camera lands, so the door is already open and the player already
-/// stepping out of it while the room slides into frame.
-fn entrance_elapsed_s(screen: GameScreen, timer: &PhaseTimer, early_start_s: f32) -> f32 {
+/// the camera lands, so the player is already forming out of the smoke while
+/// the room slides into frame.
+pub(super) fn entrance_elapsed_s(
+    screen: GameScreen,
+    timer: &PhaseTimer,
+    early_start_s: f32,
+) -> f32 {
     match screen {
         GameScreen::RoomIntro => timer.0.elapsed_secs(),
         GameScreen::Panning => {
@@ -70,50 +74,6 @@ pub(super) fn update_room_intro(
         } else {
             GameScreen::Playing
         });
-    }
-}
-
-/// Opens the door the player steps out of when a room opens, turns the portal
-/// they come through over it, then sends both away once they are standing in
-/// the room. It stays shut while the camera is still crossing into the room.
-pub(super) fn open_the_entry_door(
-    mut commands: Commands,
-    screen: Res<State<GameScreen>>,
-    timer: Res<PhaseTimer>,
-    data: Res<GameData>,
-    sheets: Res<SpriteSheets>,
-    mut doors: Query<(Entity, &mut Sprite), With<EntryDoor>>,
-    portals: Query<&ChildOf, With<room_pan::CrossingPortal>>,
-) {
-    let intro = &data.gameplay.room_flow.room_intro;
-    let elapsed_s = entrance_elapsed_s(*screen.get(), &timer, intro.early_start_s);
-    let frames = data.gameplay.room_flow.exit_door.frames;
-    let opening_frames = frames - ExitDoor::FIRST_OPENING_FRAME;
-    // It swings open over the first half of the walk out, and fades away over
-    // the hold that follows, with the player standing clear of it.
-    let opening = (elapsed_s / (intro.player_walk_in_s / 2.0)).clamp(0.0, 1.0);
-    let frame = if opening <= 0.0 {
-        0
-    } else {
-        ExitDoor::FIRST_OPENING_FRAME
-            + usize::try_from((opening * opening_frames as f32) as i64)
-                .unwrap_or(0)
-                .min(opening_frames - 1)
-    };
-    let faded = ((elapsed_s - intro.player_walk_in_s) / intro.player_idle_hold_s).clamp(0.0, 1.0);
-    for (entity, mut sprite) in &mut doors {
-        if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            atlas.index = frame;
-        }
-        sprite.color = Color::WHITE.with_alpha(1.0 - faded);
-        // The portal turns as the door swings: it is hung the frame the
-        // entrance begins, and goes with the door once the player is clear.
-        if elapsed_s > 0.0 && !portals.iter().any(|portal| portal.parent() == entity) {
-            room_pan::hang_a_portal(&mut commands, entity, &sheets);
-        }
-        if faded >= 1.0 {
-            commands.entity(entity).despawn();
-        }
     }
 }
 
@@ -185,25 +145,19 @@ pub(super) fn pose_room_intro(
     if let Ok((mut player, mut transform, mut sprite, mut animation)) = players.single_mut()
         && let Some(room) = data.rooms.get(&session.room_id)
     {
-        let walk = (elapsed_s / intro.player_walk_in_s).clamp(0.0, 1.0);
-        let walk_in_distance_h = intro.player_walk_in_s * intro.player_walk_in_speed_h_s;
-        let spawn_x_h = room.player_spawn.x_h;
-        transform.translation.x = (spawn_x_h - (1.0 - walk) * walk_in_distance_h) * H_WORLD_UNITS;
+        transform.translation.x = room.player_spawn.x_h * H_WORLD_UNITS;
         player.velocity = Vec2::ZERO;
         player.facing = 1.0;
         sprite.flip_x = false;
-        // Nobody stands in the room until the portal gives them back: the hero
-        // forms out of its swirls over `player_fade_in_s`, on their way out of
-        // the door, and walks in once they are whole. The clip is set only
-        // after the entrance has begun, so it starts on its first frame rather
-        // than playing itself out while the camera is still crossing.
+        // Nobody stands in the room until the smoke gives them back: the hero
+        // forms out of it over `player_form_s`, then stands. The clip is set
+        // only once the entrance has begun, so it starts on its first frame
+        // rather than playing itself out while the camera is still crossing.
         sprite.color = Color::WHITE.with_alpha(if elapsed_s > 0.0 { 1.0 } else { 0.0 });
         if elapsed_s > 0.0 {
-            let forming = elapsed_s < intro.player_fade_in_s;
+            let forming = elapsed_s < intro.player_form_s;
             let key = if forming {
                 "player_materialize"
-            } else if walk < 1.0 {
-                "player_walk"
             } else {
                 "player_idle"
             };
@@ -213,7 +167,7 @@ pub(super) fn pose_room_intro(
             // rather than played at the sheet's own pace.
             if fresh && forming {
                 animation.timer = Timer::from_seconds(
-                    (intro.player_fade_in_s / animation.frames as f32).max(f32::EPSILON),
+                    (intro.player_form_s / animation.frames as f32).max(f32::EPSILON),
                     TimerMode::Repeating,
                 );
             }

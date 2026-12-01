@@ -25,7 +25,6 @@ platforms:
   - { material: city_plating, rect_h: { x: 4, y: 1, width: 2, height: 16 } }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
         )
         .expect("the test layout should parse");

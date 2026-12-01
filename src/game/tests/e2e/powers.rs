@@ -16,7 +16,6 @@ enemy_spawns:
   - { type_id: heavy_unit, position_h: { x: 6.5, y: 1 } }
   - { type_id: heavy_unit, position_h: { x: 8, y: 1 } }
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ";
 
 #[test]
@@ -119,7 +118,6 @@ platforms:
 enemy_spawns:
   - { type_id: heavy_unit, position_h: { x: 22, y: 1 } }
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
     )
     .expect("the hall should parse");

@@ -100,7 +100,6 @@ impl Plugin for EditorPlugin {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum EditorItem {
     PlayerSpawn,
-    Exit,
     /// Where the room's bonus item lies once every enemy is down.
     Bonus,
     Enemy(usize),
@@ -142,7 +141,6 @@ impl EditorItem {
         };
         match self {
             Self::PlayerSpawn => Some(body(room.player_spawn.x_h, room.player_spawn.y_h)),
-            Self::Exit => Some(body(room.exit.x_h, room.exit.y_h)),
             Self::Bonus => Some(body(room.bonus.x_h, room.bonus.y_h)),
             Self::Enemy(index) => room
                 .enemy_spawns
@@ -185,7 +183,7 @@ impl EditorItem {
                 .map(|decoration| &decoration.placement),
             Self::Prop(index) => room.props.get(index).map(|placed| &placed.placement),
             Self::Device(index, _) => room.devices.get(index).map(|device| &device.placement),
-            Self::PlayerSpawn | Self::Exit | Self::Bonus | Self::Enemy(_) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) => None,
         }
     }
 
@@ -207,7 +205,7 @@ impl EditorItem {
                 .devices
                 .get_mut(index)
                 .map(|device| &mut device.placement),
-            Self::PlayerSpawn | Self::Exit | Self::Bonus | Self::Enemy(_) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) => None,
         }
     }
 
@@ -245,7 +243,6 @@ impl EditorItem {
     fn origin(self, room: &RoomConfig) -> Option<Vec2> {
         match self {
             Self::PlayerSpawn => Some(Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h)),
-            Self::Exit => Some(Vec2::new(room.exit.x_h, room.exit.y_h)),
             Self::Bonus => Some(Vec2::new(room.bonus.x_h, room.bonus.y_h)),
             Self::Enemy(index) => room
                 .enemy_spawns
@@ -268,7 +265,6 @@ impl EditorItem {
     fn set_origin(self, room: &mut RoomConfig, origin: Vec2) {
         match self {
             Self::PlayerSpawn => (room.player_spawn.x_h, room.player_spawn.y_h) = origin.into(),
-            Self::Exit => (room.exit.x_h, room.exit.y_h) = origin.into(),
             Self::Bonus => (room.bonus.x_h, room.bonus.y_h) = origin.into(),
             Self::Enemy(index) => {
                 if let Some(spawn) = room.enemy_spawns.get_mut(index) {
@@ -300,12 +296,9 @@ impl EditorItem {
                 .decorations
                 .get_mut(index)
                 .map(|decoration| &mut decoration.rect_h),
-            Self::PlayerSpawn
-            | Self::Exit
-            | Self::Bonus
-            | Self::Enemy(_)
-            | Self::Prop(_)
-            | Self::Device(..) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) | Self::Prop(_) | Self::Device(..) => {
+                None
+            }
         }
     }
 
@@ -317,12 +310,9 @@ impl EditorItem {
                 .decorations
                 .get(index)
                 .map(|decoration| decoration.rect_h),
-            Self::PlayerSpawn
-            | Self::Exit
-            | Self::Bonus
-            | Self::Enemy(_)
-            | Self::Prop(_)
-            | Self::Device(..) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) | Self::Prop(_) | Self::Device(..) => {
+                None
+            }
         }
     }
 
@@ -334,12 +324,9 @@ impl EditorItem {
                 .decorations
                 .get(index)
                 .map(|decoration| &decoration.fill),
-            Self::PlayerSpawn
-            | Self::Exit
-            | Self::Bonus
-            | Self::Enemy(_)
-            | Self::Prop(_)
-            | Self::Device(..) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) | Self::Prop(_) | Self::Device(..) => {
+                None
+            }
         }
     }
 
@@ -350,19 +337,16 @@ impl EditorItem {
                 .decorations
                 .get_mut(index)
                 .map(|decoration| &mut decoration.fill),
-            Self::PlayerSpawn
-            | Self::Exit
-            | Self::Bonus
-            | Self::Enemy(_)
-            | Self::Prop(_)
-            | Self::Device(..) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) | Self::Prop(_) | Self::Device(..) => {
+                None
+            }
         };
         if let Some(slot) = slot {
             slot.clone_from(fill);
         }
     }
 
-    /// Removes `items` from the room; the player spawn, exit and bonus stay.
+    /// Removes `items` from the room; the player spawn and bonus stay.
     fn remove_all(room: &mut RoomConfig, items: &[Self]) {
         let mut items = items.to_vec();
         // Later indices first, so removing one keeps the others valid.
@@ -373,7 +357,7 @@ impl EditorItem {
                 | Self::Decoration(index)
                 | Self::Prop(index)
                 | Self::Device(index, _) => *index,
-                Self::PlayerSpawn | Self::Exit | Self::Bonus => 0,
+                Self::PlayerSpawn | Self::Bonus => 0,
             })
         });
         for item in items {
@@ -406,7 +390,7 @@ impl EditorItem {
             .chain((0..room.props.len()).map(Self::Prop))
             .chain(Self::devices(room))
             .chain((0..room.enemy_spawns.len()).map(Self::Enemy))
-            .chain([Self::PlayerSpawn, Self::Exit, Self::Bonus])
+            .chain([Self::PlayerSpawn, Self::Bonus])
     }
 
     /// Every device of the room, with its kind.
@@ -422,12 +406,7 @@ impl EditorItem {
     fn is_body(self) -> bool {
         matches!(
             self,
-            Self::PlayerSpawn
-                | Self::Exit
-                | Self::Bonus
-                | Self::Enemy(_)
-                | Self::Prop(_)
-                | Self::Device(..)
+            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) | Self::Prop(_) | Self::Device(..)
         )
     }
 
@@ -453,11 +432,10 @@ impl EditorItem {
                 .devices
                 .get(index)
                 .and_then(|device| device.label.as_deref()),
-            Self::PlayerSpawn | Self::Exit | Self::Bonus => None,
+            Self::PlayerSpawn | Self::Bonus => None,
         };
         let name = match self {
             Self::PlayerSpawn => String::from("player spawn"),
-            Self::Exit => String::from("exit"),
             Self::Bonus => String::from("bonus"),
             Self::Enemy(index) => room
                 .enemy_spawns
@@ -495,7 +473,7 @@ impl EditorItem {
                     .all(|(from, to)| (to - from).perp_dot(point - from) >= 0.0)
             })
         };
-        let spawns = [Self::PlayerSpawn, Self::Exit, Self::Bonus]
+        let spawns = [Self::PlayerSpawn, Self::Bonus]
             .into_iter()
             .chain((0..room.enemy_spawns.len()).rev().map(Self::Enemy))
             .chain((0..room.props.len()).rev().map(Self::Prop))
@@ -841,7 +819,6 @@ props:
   - { prop: crate, position_h: { x: 6, y: 1 } }
 enemy_spawns: []
 bonus: { x_h: 43, y_h: 1 }
-exit: { x_h: 45, y_h: 1 }
 ",
         )
         .expect("the test layout should parse");

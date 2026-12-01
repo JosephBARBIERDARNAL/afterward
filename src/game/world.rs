@@ -5,7 +5,7 @@ use bevy::{image::ImageLoaderSettings, sprite::Anchor};
 const ENEMY_SPRITE_SCALE: f32 = 0.62;
 
 /// What building a room reads and writes: the rooms themselves, the run it is
-/// built for, and the slide that may have brought the player to its door.
+/// built for, and the slide that may have carried the player into it.
 #[derive(SystemParam)]
 pub(super) struct RoomBuild<'w> {
     data: Res<'w, GameData>,
@@ -37,9 +37,9 @@ pub(super) fn spawn_room(
     if session.world_loaded {
         return;
     }
-    // Until the slide says otherwise, this room is walked into from nowhere:
-    // its entrance starts over rather than carrying on from a crossing.
-    pan.came_through_a_door = false;
+    // Until the slide says otherwise, this room is entered from nowhere: its
+    // entrance starts over rather than carrying on from a crossing.
+    pan.drifted_in = false;
     let Some(room) = data.rooms.get(&session.room_id) else {
         return;
     };
@@ -53,8 +53,6 @@ pub(super) fn spawn_room(
     if session.has_enemies(&data) {
         spawn_enemies(&mut commands, room, &data, sheets, Some(0));
     }
-    spawn_exit_door(&mut commands, room, &data, sheets);
-    spawn_entry_door(&mut commands, room, &data, sheets);
 
     if let Ok((mut transform, mut rig)) = camera.single_mut() {
         rig.size_h = Vec2::new(room.size.width_h, room.size.height_h);
@@ -235,87 +233,6 @@ pub(super) fn spawn_room_platforms(commands: &mut Commands, room: &RoomConfig, d
     for surface in PlatformSurface::of_room(room, data) {
         commands.spawn((surface, RoomEntity));
     }
-}
-
-/// The exit door, standing on the room's `exit`. It is locked until the room's
-/// bonus item has been picked up and a bonus chosen.
-pub(super) fn spawn_exit_door(
-    commands: &mut Commands,
-    room: &RoomConfig,
-    data: &GameData,
-    sheets: &SpriteSheets,
-) {
-    let interact = &data.gameplay.room_flow.interact;
-    spawn_door(
-        commands,
-        Vec2::new(room.exit.x_h, room.exit.y_h),
-        data,
-        sheets,
-        (
-            ExitDoor,
-            Interactable {
-                reach_h: Vec2::new(interact.door_reach_x_h, interact.door_reach_y_h),
-                verb: "enter",
-            },
-        ),
-    );
-}
-
-/// The door the player came in through, standing where their walk into the
-/// room begins: `room_intro` opens it, walks them out of it, and sends it
-/// away once they are in.
-pub(super) fn spawn_entry_door(
-    commands: &mut Commands,
-    room: &RoomConfig,
-    data: &GameData,
-    sheets: &SpriteSheets,
-) {
-    let intro = &data.gameplay.room_flow.room_intro;
-    spawn_door(
-        commands,
-        Vec2::new(
-            room.player_spawn.x_h - intro.player_walk_in_s * intro.player_walk_in_speed_h_s,
-            room.player_spawn.y_h,
-        ),
-        data,
-        sheets,
-        EntryDoor,
-    );
-}
-
-/// A closed door from the exit-door sheet, standing with its foot on `at_h`.
-fn spawn_door(
-    commands: &mut Commands,
-    at_h: Vec2,
-    data: &GameData,
-    sheets: &SpriteSheets,
-    door: impl Bundle,
-) {
-    let Some(sheet) = sheets.0.get(ExitDoor::SHEET) else {
-        return;
-    };
-    let height = sheet.frame_size.y / data.gameplay.room_flow.exit_door.px_per_h * H_WORLD_UNITS;
-    let mut sprite = Sprite::from_atlas_image(
-        sheet.image.clone(),
-        TextureAtlas {
-            layout: sheet.layout.clone(),
-            index: 0,
-        },
-    );
-    sprite.custom_size = Some(Vec2::new(
-        height * sheet.frame_size.x / sheet.frame_size.y,
-        height,
-    ));
-    commands.spawn((
-        sprite,
-        Transform::from_xyz(
-            at_h.x * H_WORLD_UNITS,
-            at_h.y * H_WORLD_UNITS + height / 2.0,
-            2.0,
-        ),
-        door,
-        RoomEntity,
-    ));
 }
 
 pub(super) fn spawn_player(
@@ -654,18 +571,3 @@ pub(super) fn cleanup_room(
 
 #[derive(Component)]
 pub(crate) struct RoomEntity;
-
-/// The exit door; its sprite's atlas index shows its state.
-#[derive(Component)]
-pub(crate) struct ExitDoor;
-
-impl ExitDoor {
-    pub(crate) const SHEET: &str = "exit_door";
-    pub(crate) const UNLOCKED_FRAME: usize = 1;
-    pub(crate) const FIRST_OPENING_FRAME: usize = 2;
-}
-
-/// The door the player steps out of when a room opens, drawn from the same
-/// sheet as the exit door and gone once they are standing in the room.
-#[derive(Component)]
-pub(crate) struct EntryDoor;

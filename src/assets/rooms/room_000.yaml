@@ -1,5 +1,5 @@
 # Room coordinates use H from the lower-left. Platform and decoration `rect_h`
-# give each block's lower-left corner and size; player, enemy, and exit y
+# give each block's lower-left corner and size; player, enemy, and bonus y
 # values mark the feet baseline on a platform top.
 room_id: 0
 chapter_id: 1
@@ -116,10 +116,7 @@ props:
     position_h: { x: 30, y: 0.25 }
     opacity: 0.90000004
 enemy_spawns: []
-# The bonus item, lying beside the door once every enemy is down.
+# The bonus item, laid once every enemy is down.
 bonus:
   x_h: 57.5
-  y_h: 9.5
-exit:
-  x_h: 59.5
   y_h: 9.5

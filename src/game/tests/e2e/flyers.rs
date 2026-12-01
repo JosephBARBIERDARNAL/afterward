@@ -16,7 +16,6 @@ platforms:
 enemy_spawns:
 {enemies}
 bonus: {{ x_h: 20, y_h: 1 }}
-exit: {{ x_h: 22, y_h: 1 }}
 "
     ))
     .expect("the hall should parse")

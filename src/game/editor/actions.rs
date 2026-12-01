@@ -249,12 +249,7 @@ pub(super) fn run_actions(resources: EditorActionResources) {
             EditorAction::SelectAll => {
                 if let Some(room) = data.rooms.get(&editor.room_id) {
                     editor.selected = EditorItem::all(room)
-                        .filter(|item| {
-                            !matches!(
-                                item,
-                                EditorItem::PlayerSpawn | EditorItem::Exit | EditorItem::Bonus
-                            )
-                        })
+                        .filter(|item| !matches!(item, EditorItem::PlayerSpawn | EditorItem::Bonus))
                         .collect();
                     editor.field = 0;
                 }

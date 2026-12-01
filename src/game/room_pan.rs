@@ -1,20 +1,15 @@
 //! The slide from one room into the next. Rooms are not cut apart by a fade:
 //! the room being left is stood to the left of the one being entered, across a
-//! dark gap of `room_gap_h`, and the camera crosses from one to the other over
-//! `room_pan_s`. Each room keeps its own coordinates, so only the room on its
-//! way out is displaced — and it is despawned the moment the camera lands.
+//! dark gap of `room_gap_h`, and the camera crosses from one to the other at
+//! `room_pan_speed_h_s`. Each room keeps its own coordinates, so only the room
+//! on its way out is displaced — and it is despawned the moment the camera
+//! lands.
 //!
-//! The player does not travel with the camera: they walk into the opening door
-//! and dissolve into the portal turning over it, and `room_intro` forms them
-//! back out of the portal over the entry door standing on the far side.
+//! The player does not travel with the camera: they came apart into smoke
+//! where they stood (`drift::come_apart`), which streams across to the next
+//! room's spawn (`drift::Smoke`), where `room_intro` forms them out of it.
 
 use super::*;
-
-/// The portal turning over a doorway while a crossing is happening. It hangs
-/// as a child of the door, so it stands where the door stands, is carried off
-/// with the room the door belongs to, and goes the moment the door does.
-#[derive(Component)]
-pub(super) struct CrossingPortal;
 
 /// The room being left behind, drawn to the left of the one being entered
 /// until the camera has finished crossing.
@@ -22,20 +17,31 @@ pub(super) struct CrossingPortal;
 pub(super) struct DepartingRoom;
 
 /// Where the camera starts the slide and where it lands, how wide the room it
-/// is leaving is, so that room can be stood clear of the next one, and whether
-/// the room now opening was walked into through a door.
+/// is leaving is, so that room can be stood clear of the next one, where the
+/// smoke sets off from, and whether the room now opening was drifted into.
 #[derive(Resource, Default)]
 pub(super) struct RoomPan {
     pub(super) departing_width_h: f32,
-    pub(super) came_through_a_door: bool,
+    pub(super) drifted_in: bool,
     from: Vec2,
     to: Vec2,
+    smoke_from: Option<Vec2>,
 }
 
 #[derive(SystemParam)]
 pub(super) struct DepartureResources<'w> {
     data: Res<'w, GameData>,
     pan: ResMut<'w, RoomPan>,
+}
+
+/// What starting the slide reads and writes.
+#[derive(SystemParam)]
+pub(super) struct PanStart<'w> {
+    data: Res<'w, GameData>,
+    session: Res<'w, RunSession>,
+    pan: ResMut<'w, RoomPan>,
+    timer: ResMut<'w, PhaseTimer>,
+    next_screen: ResMut<'w, NextState<GameScreen>>,
 }
 
 /// Everything the room being left is made of. A platform's collider is drawn
@@ -55,7 +61,8 @@ type DepartingEntities<'w, 's> = Query<
 
 /// Stands the room being left to the left of the one about to be spawned, with
 /// the camera moved along with it so nothing stirs on screen, and takes its
-/// player away: they walked into the door.
+/// player away: they came apart into the smoke, which sets off from where they
+/// stood.
 pub(super) fn send_off_the_departing_room(
     mut commands: Commands,
     resources: DepartureResources,
@@ -66,8 +73,11 @@ pub(super) fn send_off_the_departing_room(
     let DepartureResources { data, mut pan } = resources;
     let gap_h = data.gameplay.room_flow.room_gap_h;
     let shift = -(pan.departing_width_h + gap_h) * H_WORLD_UNITS;
+    pan.smoke_from = None;
     for (entity, transform, parallax) in &mut entities {
         if players.contains(entity) {
+            pan.smoke_from =
+                transform.map(|transform| transform.translation.truncate() + Vec2::new(shift, 0.0));
             commands.entity(entity).despawn();
             continue;
         }
@@ -104,19 +114,24 @@ pub(super) fn send_off_the_departing_room(
 /// a long crossing takes longer than a short one rather than every door
 /// moving at a pace of its own.
 pub(super) fn start_room_pan(
-    data: Res<GameData>,
-    mut pan: ResMut<RoomPan>,
-    mut timer: ResMut<PhaseTimer>,
-    mut next_screen: ResMut<NextState<GameScreen>>,
+    mut commands: Commands,
+    resources: PanStart,
     mut camera: Query<&mut Transform, With<RoomCamera>>,
 ) {
+    let PanStart {
+        data,
+        session,
+        mut pan,
+        mut timer,
+        mut next_screen,
+    } = resources;
     let Ok(mut camera) = camera.single_mut() else {
         return;
     };
     pan.to = camera.translation.truncate();
     camera.translation.x = pan.from.x;
     camera.translation.y = pan.from.y;
-    pan.came_through_a_door = true;
+    pan.drifted_in = true;
     let room_flow = &data.gameplay.room_flow;
     let travel_h = pan.from.distance(pan.to) / H_WORLD_UNITS;
     // The easing costs the crossing some of its speed, and the entrance needs
@@ -125,6 +140,17 @@ pub(super) fn start_room_pan(
         .max(room_flow.room_intro.early_start_s + SHORTEST_PAN_S);
     timer.0 = Timer::from_seconds(seconds, TimerMode::Once);
     next_screen.set(GameScreen::Panning);
+    // The smoke lands on the spawn as the hero starts forming there, the
+    // entrance's early start before the camera does.
+    if let (Some(from), Some(room)) = (pan.smoke_from.take(), data.rooms.get(&session.room_id)) {
+        let to = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS;
+        drift::Smoke::send(
+            &mut commands,
+            (from, to),
+            seconds - room_flow.room_intro.early_start_s,
+            &room_flow.drift,
+        );
+    }
 }
 
 /// Carries the camera across the gap, and lets the room behind it go once it
@@ -157,78 +183,6 @@ pub(super) fn update_room_pan(
     next_screen.set(GameScreen::RoomIntro);
 }
 
-/// Walks the player the last step into the opening door and dissolves them
-/// into the portal turning over it, so the room stands empty by the time the
-/// camera slides off it.
-pub(super) fn step_into_the_door(
-    time: Res<Time>,
-    data: Res<GameData>,
-    sheets: Res<SpriteSheets>,
-    doors: Query<&Transform, (With<ExitDoor>, Without<PlayerBody>)>,
-    mut players: Query<
-        (
-            &mut PlayerBody,
-            &mut Transform,
-            &mut Sprite,
-            &mut AnimatedSprite,
-        ),
-        Without<ExitDoor>,
-    >,
-) {
-    let (Ok(door), Ok((mut body, mut transform, mut sprite, mut animation))) =
-        (doors.single(), players.single_mut())
-    else {
-        return;
-    };
-    let step = data.gameplay.room_flow.room_intro.player_walk_in_speed_h_s
-        * H_WORLD_UNITS
-        * time.delta_secs();
-    transform.translation.x = move_towards(transform.translation.x, door.translation.x, step);
-    body.velocity = Vec2::ZERO;
-    body.facing = 1.0;
-    sprite.flip_x = false;
-    // The body comes apart into swirls rather than fading out of the room: the
-    // clip is played once and holds on its last frame, with nothing left of the
-    // hero by the time the slide takes the room away.
-    sprite.color = Color::WHITE;
-    set_animation(
-        &mut sprite,
-        &mut animation,
-        &sheets,
-        "player_dissolve",
-        false,
-    );
-}
-
-/// Turns a portal over `door`, playing its frames once. Both sides of a
-/// crossing call it: `flow::handle_door_touch` for the door being walked into,
-/// `room_intro::open_the_entry_door` for the one being stepped out of.
-pub(super) fn hang_a_portal(commands: &mut Commands, door: Entity, sheets: &SpriteSheets) {
-    let Some(sheet) = sheets.0.get(PORTAL_SHEET) else {
-        return;
-    };
-    let mut sprite = Sprite::from_atlas_image(
-        sheet.image.clone(),
-        TextureAtlas {
-            layout: sheet.layout.clone(),
-            index: 0,
-        },
-    );
-    sprite.custom_size = Some(Vec2::splat(PORTAL_SPAN_H * H_WORLD_UNITS));
-    commands.entity(door).with_child((
-        sprite,
-        Transform::from_xyz(0.0, 0.0, PORTAL_Z_OFFSET),
-        AnimatedSprite {
-            sheet: PORTAL_SHEET.to_string(),
-            frame: 0,
-            frames: sheet.frames,
-            timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-            looping: false,
-        },
-        CrossingPortal,
-    ));
-}
-
 /// Behind the platforms and the decorations of both rooms, in front of the
 /// skylines that carry on past their walls.
 const GAP_Z: f32 = -5.0;
@@ -237,10 +191,3 @@ const GAP_Z: f32 = -5.0;
 const EASING_SLACK: f32 = 1.5;
 /// However short the crossing, it is still a move rather than a cut.
 const SHORTEST_PAN_S: f32 = 0.25;
-/// The clip the portal is drawn from: it opens and closes over its own frames.
-const PORTAL_SHEET: &str = "effect_portal";
-/// How tall the portal stands over a doorway, in H. A door is 1.5 H, and the
-/// swirl needs room to turn around it.
-const PORTAL_SPAN_H: f32 = 2.25;
-/// In front of the door it hangs over, behind the body stepping through it.
-const PORTAL_Z_OFFSET: f32 = 1.0;

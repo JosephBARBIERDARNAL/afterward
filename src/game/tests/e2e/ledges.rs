@@ -27,7 +27,6 @@ platforms:
   - { material: sci_fi_riveted_wall, rect_h: { x: 5, y: 2.7, width: 4, height: 0.5 } }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
-exit: { x_h: 22, y_h: 1 }
 ",
     )
     .expect("the ledge room should parse");

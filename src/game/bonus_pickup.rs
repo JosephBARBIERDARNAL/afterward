@@ -20,14 +20,13 @@ impl BonusPickup {
 /// picked there yet. A room without enemies is cleared the moment it opens, so
 /// its item is simply there from the start. A run is longer than the bonuses
 /// are many: once the pool cannot still offer a choice of two, the room lays
-/// nothing and its door simply opens. Either waits for the win to be played
+/// nothing and its way on simply opens (`drift`). Either waits for the win to be played
 /// out (`room_won`), as its motes land there.
 pub(super) fn spawn_bonus_pickup(
     mut commands: Commands,
     resources: BonusPickupResources,
     sheets: Res<SpriteSheets>,
     pickups: Query<Entity, With<BonusPickup>>,
-    mut doors: Query<&mut Sprite, With<ExitDoor>>,
     winning: Query<(), With<Won>>,
 ) {
     let BonusPickupResources {
@@ -36,17 +35,11 @@ pub(super) fn spawn_bonus_pickup(
         mut sounds,
         ..
     } = resources;
-    if !session.room_cleared || session.door_open || !pickups.is_empty() || !winning.is_empty() {
+    if !session.room_cleared || session.way_open || !pickups.is_empty() || !winning.is_empty() {
         return;
     }
     if !session.has_offers(&data) {
-        for mut sprite in &mut doors {
-            if let Some(atlas) = sprite.texture_atlas.as_mut() {
-                atlas.index = ExitDoor::UNLOCKED_FRAME;
-            }
-        }
-        session.door_open = true;
-        sounds.push(SoundCue::DoorAppear);
+        session.way_open = true;
         return;
     }
     let Some(room) = data.rooms.get(&session.room_id) else {
@@ -167,7 +160,7 @@ pub(super) fn start_the_opening(
     mut pickups: Query<(Entity, &Transform, &mut Sprite), ChosenItem>,
     mut players: Query<&mut PlayerBody>,
 ) {
-    if !session.door_open {
+    if !session.way_open {
         return;
     }
     let Some(open) = sheets.0.get(BonusPickup::OPEN_SHEET) else {

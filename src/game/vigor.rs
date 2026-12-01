@@ -38,7 +38,7 @@ pub(super) fn grow_hardier(
     mut flare: ResMut<FrameFlare>,
     player: Query<(Entity, &Transform), With<PlayerBody>>,
 ) {
-    if *screen.get() != GameScreen::Playing || !session.door_open || session.hardier {
+    if *screen.get() != GameScreen::Playing || !session.way_open || session.hardier {
         return;
     }
     session.hardier = true;

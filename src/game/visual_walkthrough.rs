@@ -63,7 +63,6 @@ impl Plugin for VisualWalkthroughPlugin {
             drive_visual_walkthrough
                 .before(flow::handle_bonus_input)
                 .before(interact::mark_what_is_in_reach)
-                .before(flow::handle_door_touch)
                 .before(flow::update_boss_intro)
                 .before(flow::update_room_transition)
                 .before(room_pan::update_room_pan)
@@ -95,7 +94,7 @@ struct VisualScene {
     room_cleared: bool,
     /// The won fight is still being played out (`room_won`): no item yet.
     winning: bool,
-    door_open: bool,
+    way_open: bool,
     /// Each wave of a room's enemies is a scene of its own: the walkthrough
     /// clears the one standing, and must clear the next when it arrives.
     wave: u8,
@@ -165,7 +164,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         room_id: session.room_id,
         room_cleared: session.room_cleared,
         winning: !winning.is_empty(),
-        door_open: session.door_open,
+        way_open: session.way_open,
         wave: session.wave,
     };
     if walkthrough.active_scene != Some(scene) {
@@ -181,25 +180,21 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     // Stand within reach of whatever the shot is about, so the camera has
     // settled on it, and it wears its key, by the time the screenshot is taken.
     if scene.screen == GameScreen::Playing
-        && (scene.door_open || scene.room_cleared)
+        && scene.room_cleared
+        && !scene.way_open
         && !scene.winning
         && !walkthrough.capture_completed
         && let (Some(room), Ok(mut player)) = (data.rooms.get(&scene.room_id), players.single_mut())
     {
-        let spot = if scene.door_open {
-            room.exit
-        } else {
-            room.bonus
-        };
-        player.translation.x = (spot.x_h - 0.5) * H_WORLD_UNITS;
-        player.translation.y = spot.y_h * H_WORLD_UNITS + H_WORLD_UNITS / 2.0;
+        player.translation.x = (room.bonus.x_h - 0.5) * H_WORLD_UNITS;
+        player.translation.y = room.bonus.y_h * H_WORLD_UNITS + H_WORLD_UNITS / 2.0;
     }
 
     let capture_delay_s = match scene.screen {
         GameScreen::MainMenu | GameScreen::Stats => 0.5,
         // In the thick of the drag, the camera closed on the last body.
         GameScreen::Playing if scene.winning => 0.2,
-        GameScreen::Playing if scene.door_open => 0.35,
+        GameScreen::Playing if scene.way_open => 0.35,
         GameScreen::Playing if scene.room_cleared => 0.35,
         GameScreen::Playing => 0.75,
         GameScreen::Paused
@@ -230,8 +225,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::MainMenu => String::from("main-menu"),
             GameScreen::Stats => String::from("stats"),
             GameScreen::Playing if scene.winning => format!("room_{:03}_clear", scene.room_id),
-            GameScreen::Playing if scene.door_open => {
-                format!("room_{:03}_door", scene.room_id)
+            GameScreen::Playing if scene.way_open => {
+                format!("room_{:03}_moving-on", scene.room_id)
             }
             GameScreen::Playing if scene.room_cleared => {
                 format!("room_{:03}_bonus-item", scene.room_id)
@@ -309,24 +304,15 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // Nobody is holding the keyboard: the walkthrough walks in itself.
         GameScreen::Prologue => next_screen.set(GameScreen::RoomLoading),
         // Once, with the first bonus owned: the window listing the build.
-        GameScreen::Playing if scene.door_open && !walkthrough.build_shown => {
+        GameScreen::Playing if scene.way_open && !walkthrough.build_shown => {
             walkthrough.build_shown = true;
             build.index = 0;
             build.over_the_offers = false;
             next_screen.set(GameScreen::Build);
         }
         GameScreen::Build => next_screen.set(build.opened_from()),
-        GameScreen::Playing if scene.door_open => {
-            if let (Some(room), Ok(mut player)) =
-                (data.rooms.get(&scene.room_id), players.single_mut())
-            {
-                player.translation.x = room.exit.x_h * H_WORLD_UNITS;
-                player.translation.y = room.exit.y_h * H_WORLD_UNITS + H_WORLD_UNITS / 2.0;
-            }
-            keys.release_all();
-            keys.clear();
-            keys.press(KeyCode::KeyE);
-        }
+        // The smoke carries the player on by itself (`drift`).
+        GameScreen::Playing if scene.way_open => {}
         // The win plays itself out; the item stands once it is over.
         GameScreen::Playing if scene.winning => {}
         // The cleared room's bonus item waits to be taken.

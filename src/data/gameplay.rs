@@ -516,17 +516,17 @@ pub struct RoomFlowConfig {
     /// pressed to flare.
     pub bonus_chosen_hold_s: f32,
     pub boss_intro_duration_s: f32,
-    pub room_transition_duration_s: f32,
+    /// How long the screen takes to go black as the run is left.
+    pub run_end_fade_s: f32,
     pub room_intro: RoomIntroConfig,
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
     pub vigor: VigorConfig,
-    pub exit_side: String,
     /// How fast the camera slides from one room into the next, in H a second.
     pub room_pan_speed_h_s: f32,
     /// How wide the dark gap between two rooms is, in H.
     pub room_gap_h: f32,
-    pub exit_door: ExitDoorConfig,
+    pub drift: DriftConfig,
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
     pub bonus_rerolls_per_run: u8,
@@ -693,12 +693,10 @@ pub struct GlowConfig {
     pub pulse_period_s: f32,
     /// How far the light reaches past what it wraps, in H.
     pub health_radius_h: f32,
-    pub door_radius_h: f32,
     /// How bright a health drop's light burns, as a share of `strength`.
     pub health_brightness: f32,
     pub bonus_color: HexColor,
     pub health_color: HexColor,
-    pub door_color: HexColor,
 }
 
 /// The bonus item lying on the room's `bonus` spot once it is cleared.
@@ -723,10 +721,6 @@ pub struct BonusPickupConfig {
 /// What Interact acts on, and the key badge standing over it.
 #[derive(Debug, Deserialize)]
 pub struct InteractConfig {
-    /// How far to either side of the unlocked door, and above or below its
-    /// middle, the player can use it from.
-    pub door_reach_x_h: f32,
-    pub door_reach_y_h: f32,
     /// The prompt naming the key, and what it does, at the bottom of the
     /// screen while something is in reach: its key badge's size, and how far
     /// it stands above the screen's bottom edge, in pixels.
@@ -740,28 +734,26 @@ pub struct InteractConfig {
     pub ease_s: f32,
 }
 
-/// The exit door's sprite sheet: frame 0 locked, 1 unlocked, then the
-/// opening frames.
+/// The hero carried from one room to the next as smoke (`drift.rs`); the
+/// YAML says what each value does.
 #[derive(Debug, Deserialize)]
-pub struct ExitDoorConfig {
-    /// Path under `src/assets/`.
-    pub sheet: String,
-    pub frame_size_px: ImageSizeConfig,
-    pub frames: usize,
-    /// How many of the sheet's pixels make one H: the door is drawn at that
-    /// scale, never resized to a height, so its pixels stay whole.
-    pub px_per_h: f32,
+pub struct DriftConfig {
+    pub wait_s: f32,
+    pub dissolve_s: f32,
+    pub arc_h: f32,
+    pub motes_per_s: f32,
+    pub trail_s: f32,
+    pub head_glow_h: f32,
+    pub colors: Vec<HexColor>,
 }
 
-/// Room entrance timeline: the player walks in, holds idle while the enemies
+/// Room entrance timeline: the player forms on their spawn, holds idle while the enemies
 /// materialize one after another, then the fight starts.
 #[derive(Debug, Deserialize)]
 pub struct RoomIntroConfig {
     /// How long before the camera lands the entrance begins.
     pub early_start_s: f32,
-    pub player_walk_in_s: f32,
-    pub player_walk_in_speed_h_s: f32,
-    pub player_fade_in_s: f32,
+    pub player_form_s: f32,
     pub player_idle_hold_s: f32,
     pub enemy_appear_s: f32,
     pub enemy_appear_spread_s: f32,
@@ -771,7 +763,7 @@ pub struct RoomIntroConfig {
 impl RoomIntroConfig {
     /// Seconds into the intro at which the first enemy starts to appear.
     pub(crate) fn enemies_start_s(&self) -> f32 {
-        self.player_walk_in_s + self.player_idle_hold_s
+        self.player_form_s + self.player_idle_hold_s
     }
 
     pub(crate) fn duration_s(&self) -> f32 {

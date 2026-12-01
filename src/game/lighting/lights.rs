@@ -5,7 +5,7 @@
 use super::*;
 use crate::{
     data::{DeviceKind, LightPreset, Orientation},
-    game::{combat::HealthPickup, devices::Device, entrances::EnemyEntrance, room_pan},
+    game::{combat::HealthPickup, devices::Device, entrances::EnemyEntrance},
 };
 
 /// A light, at its entity, `offset_h` from it. One drawn along a line has a
@@ -84,7 +84,7 @@ pub(super) fn fade_the_flares(
     }
 }
 
-/// Something glowing, and whether it is a health drop (else the door).
+/// Something glowing, and whether it is a health drop (else the smoke between rooms).
 type GlowingThing = (Entity, &'static Glowing, Has<HealthPickup>);
 
 /// A light and what it may be keeping in step with.
@@ -98,7 +98,6 @@ type LitThing = (
         &'static EnemyBody,
         Option<&'static EnemyEntrance>,
     )>,
-    Option<(&'static AnimatedSprite, &'static room_pan::CrossingPortal)>,
 );
 
 /// What carries a light of its own.
@@ -107,7 +106,6 @@ pub(super) struct Shining<'w, 's> {
     enemies: Query<'w, 's, Entity, (With<EnemyBody>, Without<Light>)>,
     glowing: Query<'w, 's, GlowingThing, Without<Light>>,
     flames: Query<'w, 's, (Entity, &'static Flame), Without<Light>>,
-    portals: Query<'w, 's, Entity, (With<room_pan::CrossingPortal>, Without<Light>)>,
     shots: Query<'w, 's, Entity, (With<combat::CombatProjectile>, Without<Light>)>,
 }
 
@@ -130,7 +128,7 @@ pub(super) fn light_the_world(
         let preset = if health {
             &presets.health
         } else {
-            &presets.door
+            &presets.drift
         };
         let mut light = Light::from(preset);
         light.color = LinearRgba::from(glowing.color);
@@ -145,11 +143,6 @@ pub(super) fn light_the_world(
         light.offset_h.x -= light.reach_h.x / 2.0;
         commands.entity(entity).insert(light);
     }
-    for entity in &shining.portals {
-        let mut light = Light::from(&presets.portal);
-        light.intensity = 0.0;
-        commands.entity(entity).insert(light);
-    }
     for entity in &shining.shots {
         commands.entity(entity).insert(Light::from(&presets.bolt));
     }
@@ -160,7 +153,7 @@ pub(super) fn light_the_world(
         LinearRgba::from(Color::from(presets.entrance.color)),
         LinearRgba::from(Color::from(presets.telegraph.color)),
     );
-    for (mut light, base, glowing, flame, enemy, portal) in &mut lit {
+    for (mut light, base, glowing, flame, enemy) in &mut lit {
         if let (Some(glowing), Some(base)) = (glowing, base) {
             light.intensity = base.0 * glowing.brightness;
         } else if let Some(flame) = flame {
@@ -184,10 +177,6 @@ pub(super) fn light_the_world(
                 light.radius_h = presets.telegraph.radius_h;
                 light.intensity = presets.telegraph.intensity * warmth.clamp(0.0, 1.0);
             }
-        } else if let Some((clip, _)) = portal {
-            // A portal lights up as it opens and dies as it closes.
-            let through = clip.frame as f32 / clip.frames.max(1) as f32;
-            light.intensity = presets.portal.intensity * (through * std::f32::consts::PI).sin();
         }
     }
 }

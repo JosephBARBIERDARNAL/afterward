@@ -14,9 +14,9 @@ pub(super) fn update_screen_text(
 ) {
     let message = match screen.get() {
         GameScreen::BossIntro => String::from("CHAPTER ONE\n\nTHE BLACK KNIGHT"),
-        // A room led into by a door says nothing: the camera carries the
-        // player there in the open. The door out of the chapter is the one
-        // worth announcing.
+        // Drifting into another room says nothing: the camera carries the
+        // player there in the open. Leaving the run is the one crossing worth
+        // announcing.
         GameScreen::Transitioning | GameScreen::TransitioningOut => data
             .rooms
             .get(&session.room_id)
@@ -311,7 +311,7 @@ pub(super) fn handle_screen_input(
 }
 
 /// Resets the run to `start_room` and returns the screen that opens it: the
-/// room entrance, like arriving there through a door. Everything the run held
+/// room entrance, like arriving there from another room. Everything the run held
 /// is dropped — only the editor's playtest carries over — so nothing of the run given up, a Last
 /// Stand spent or a trickle of healing included, follows the player in.
 pub(super) fn reset_run(
