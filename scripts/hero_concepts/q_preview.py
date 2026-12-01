@@ -40,6 +40,12 @@ TITLES = {
     "wall_jump": "Wall jump",
     "uppercut": "Uppercut",
     "death": "Death",
+    "walk": "Walk",
+    "grab": "Grab",
+    "grab_whiff": "Grab (whiff)",
+    "ground_slam": "Ground slam",
+    "healing": "Healing",
+    "dissolve": "Dissolve",
 }
 # The afterimages, nearest first: a body-only silhouette, solid, darker the
 # older it is; the nearest is edged in the threads' red.
@@ -109,9 +115,13 @@ def over(dst, src):
 
 
 def render_clip(name):
-    """[(image, emissive, shown)] for each frame of a clip, with what the
-    clip shows on the body itself (flash, shake, afterimages) applied."""
-    frames = clip_frames(name)
+    return render_frames(clip_frames(name))
+
+
+def render_frames(frames):
+    """[(image, emissive, shown)] for each (pose, t, fx, shown), with what
+    is shown on the body itself (flash, shake, afterimages, burning, the
+    mask apart) applied."""
     # while the body burns, what flies off it (embers, bursts) is drawn on a
     # layer above, so the burning does not eat it
     raw = [draw(p, t, Fx(fx.streaks, [], fx.dust, [], fx.rings) if shown.dissolve else fx, mask=shown.mask is None).finish() for p, t, fx, shown in frames]
@@ -127,7 +137,7 @@ def render_clip(name):
                 draw_mask(f, at, t, 0.6 if eye > 0.5 else 0.0, turn, eye)
             if shown.dissolve:
                 fx = frames[i][2]
-                for b in fx.bursts:
+                for b in fx.bursts + fx.glows:
                     burst(f, *b)
                 for at_, heat in fx.motes:
                     f.draw(dots([at_]), cool(1 - heat), group="motes")
@@ -139,9 +149,8 @@ def render_clip(name):
             img[body, :3] = (img[body, :3] * (1 - shown.flash) + FLASH * shown.flash).astype(np.uint8)
         if shown.ghosts:
             base = np.zeros_like(img)
-            for age, (back, px, _) in sorted(enumerate(shown.ghosts), key=lambda g: -g[0]):
-                p, t, _, _ = frames[max(0, i - back)]
-                base = over(base, shift_x(ghost(p, t, age), -int(round(px))))
+            for age, (gp, gt, px) in sorted(enumerate(shown.ghosts), key=lambda g: -g[0]):
+                base = over(base, shift_x(ghost(gp, gt, age), -int(round(px))))
             img = over(base, img)
         if shown.shake:
             img = shift_x(img, shown.shake)

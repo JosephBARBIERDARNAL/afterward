@@ -30,7 +30,7 @@ class Shown:
     advance: float = 0.0  # px moved along the floor since the last frame
     flash: float = 0.0  # 0..1, the body blanched by a blow
     shake: int = 0  # px the sprite is jolted sideways
-    ghosts: list = field(default_factory=list)  # [(frames back, px behind, strength)]
+    ghosts: list = field(default_factory=list)  # [(pose, t, px behind)], nearest first
     slide_x: float = 0.0  # px the body has moved sideways within its stage
     wall: bool = False  # a wall stands before the body (the wall jump)
     mirror: bool = False  # the body turned round (facing away from the wall)
@@ -177,33 +177,84 @@ def jump_height(i):
     return 4 * h * u * (1 - u)
 
 
-# --- the run: a stride of 16 frames, played twice ---------------------------
+# --- gaits: the run and the walk ----------------------------------------------
+# A gait is a leg's joint angles over a stride, the body's height over each
+# half-stride and how the arms swing. The planted foot is pinned to the floor
+# (the knee takes up the difference) for the first `stance` of a stride; a
+# foot in the air never dips through it.
 
-RUN_CYCLE = 16
-RUN_FRAMES = 32
-STANCE = 0.3  # the share of a stride a foot is planted; the rest of each
-# half-stride both feet are off the floor
 
-# A leg over a stride, by joint angle: (phase, thigh, knee), in degrees; the
-# thigh measured from straight down, + forward; the knee's bend.
-RUN_LEG = [
-    (0.00, 30, 14),  # the footfall, reaching ahead
-    (0.10, 16, 32),  # taking the weight
-    (0.20, -8, 24),  # driving under the body
-    (0.30, -36, 10),  # pushing off, the leg straight behind
-    (0.46, -26, 84),  # in the air: the heel kicking up behind
-    (0.66, 22, 116),  # the knee driven through, high
-    (0.84, 52, 66),  # reaching out for the next footfall
-]
-# The body's height over a half-stride, from one footfall to the next:
-# (share of the half-stride, px below the idle's pelvis, unused). The planted foot is
-# held down for the first `STANCE` of a stride, the rest is flight.
-RUN_BOB = [
-    (0.00, 1.0, 0),  # the footfall
-    (0.22, 2.5, 0),  # the leg folding under the weight
-    (0.60, -1.0, 0),  # the push-off
-    (0.80, -4.0, 0),  # the top of the flight
-]
+@dataclass
+class Gait:
+    cycle: int  # frames a stride takes (both legs)
+    stance: float  # the share of a stride a foot is planted
+    leg: list  # [(phase, thigh, knee)], degrees: the thigh from straight down, + forward
+    bob: list  # [(share of a half-stride, px below the idle's pelvis, unused)]
+    lean: tuple  # the chest from the pelvis, px
+    head: tuple  # the head from the chest, px
+    arm_swing: float  # degrees each way the upper arm swings
+    arm_bend: float  # degrees the elbow stays bent
+    arm_forward: float  # degrees the swing is centred ahead of straight down
+    wind_rot: float
+    wind_len: float
+
+
+RUN = Gait(
+    cycle=16,
+    stance=0.3,  # the rest of each half-stride both feet are off the floor
+    leg=[
+        (0.00, 30, 14),  # the footfall, reaching ahead
+        (0.10, 16, 32),  # taking the weight
+        (0.20, -8, 24),  # driving under the body
+        (0.30, -36, 10),  # pushing off, the leg straight behind
+        (0.46, -26, 84),  # in the air: the heel kicking up behind
+        (0.66, 22, 116),  # the knee driven through, high
+        (0.84, 52, 66),  # reaching out for the next footfall
+    ],
+    bob=[
+        (0.00, 1.0, 0),  # the footfall
+        (0.22, 2.5, 0),  # the leg folding under the weight
+        (0.60, -1.0, 0),  # the push-off
+        (0.80, -4.0, 0),  # the top of the flight
+    ],
+    lean=(10, -18),
+    head=(10, -9),
+    arm_swing=42,
+    arm_bend=88,
+    arm_forward=8,
+    wind_rot=0.35,
+    wind_len=1.4,
+)
+# A prowling walk, upright, guard loose: one foot always on the floor,
+# both on it as the weight passes from one to the other.
+WALK = Gait(
+    cycle=24,
+    stance=0.62,
+    leg=[
+        (0.00, 22, 6),  # the heel set down ahead
+        (0.14, 12, 18),  # taking the weight, the knee giving
+        (0.34, -4, 8),  # passing over it
+        (0.56, -20, 12),  # rolling onto the toes behind
+        (0.70, -12, 44),  # lifted, the knee folding
+        (0.86, 12, 40),  # swung through
+    ],
+    bob=[
+        (0.00, 0.5, 0),  # both feet down
+        (0.18, 1.5, 0),  # the knee giving under the weight
+        (0.60, -1.0, 0),  # up over the straight leg
+    ],
+    lean=(6, -19),
+    head=(9, -10),
+    arm_swing=16,
+    arm_bend=62,
+    arm_forward=10,
+    wind_rot=0.15,
+    wind_len=1.05,
+)
+# kept for the preview's footfalls
+RUN_CYCLE = RUN.cycle
+RUN_FRAMES = 2 * RUN.cycle
+WALK_FRAMES = 2 * WALK.cycle
 
 
 def cyclic(keys, p):
@@ -236,29 +287,24 @@ def hint(root, mid, end):
     return (mid[0] - (root[0] + end[0]) / 2, mid[1] - (root[1] + end[1]) / 2)
 
 
-def run_pose(i):
-    pn = (i / RUN_CYCLE) % 1.0
+def gait_pose(g: Gait, i):
+    pn = (i / g.cycle) % 1.0
     pf = (pn + 0.5) % 1.0
     pelvis0 = (66.0, 99.0)
-    lean = (10, -18)
-    tor = Torso(pelvis0, (pelvis0[0] + lean[0], pelvis0[1] + lean[1]))
+    tor = Torso(pelvis0, (pelvis0[0] + g.lean[0], pelvis0[1] + g.lean[1]))
     legs = {}
     for side, p, hip in (("n", pn, tor.at((62, 99))), ("f", pf, tor.at((68, 99)))):
-        a, b = cyclic(RUN_LEG, p)
+        a, b = cyclic(g.leg, p)
         legs[side] = (p, hip, *limb(hip, a, -b, THIGH, SHIN))
-    # the body's height over a half-stride: lowest just after the footfall,
-    # as the planted leg takes the weight, rising through the push-off and
-    # highest in the flight, both feet off the floor
-    h = pn % 0.5
-    dy = cyclic(RUN_BOB, h * 2)[0]
+    dy = cyclic(g.bob, (pn % 0.5) * 2)[0]
     pelvis = (pelvis0[0], pelvis0[1] + dy)
-    chest = (pelvis[0] + lean[0], pelvis[1] + lean[1])
-    head = (chest[0] + 10, chest[1] - 9)
+    chest = (pelvis[0] + g.lean[0], pelvis[1] + g.lean[1])
+    head = (chest[0] + g.head[0], chest[1] + g.head[1])
     tor = Torso(pelvis, chest)
 
     def foot_style(p):
-        if p < STANCE:
-            return "toe" if p > STANCE * 0.72 else "flat"
+        if p < g.stance:
+            return "toe" if p > g.stance * 0.72 else "flat"
         return "toe" if p < 0.8 else "flat"
 
     kw = {}
@@ -267,24 +313,25 @@ def run_pose(i):
         hip, knee, ank = (hip[0], hip[1] + dy), (knee[0], knee[1] + dy), (ank[0], ank[1] + dy)
         style = foot_style(p)
         sole = 4 if style == "flat" else 6  # rows from the ankle to the sole
-        if p < STANCE:
-            # the planted foot is pinned to the floor; the knee takes up
-            # the difference
-            ank = (ank[0], 126 - sole)
-        else:
-            # a foot in the air never dips through the floor
-            ank = (ank[0], min(ank[1], 126 - sole - 1))
+        ank = (ank[0], 126 - sole) if p < g.stance else (ank[0], min(ank[1], 126 - sole - 1))
         kw[f"{side}_ankle"] = ank
         kw[f"{side}_knee"] = hint(hip, knee, ank)
         kw[f"{side}_foot"] = style
     # arms swing opposite the legs from the shoulder, the elbow held bent
     swing = math.cos(math.tau * pn)  # 1: near leg ahead, so near arm behind
     for side, sh, s in (("n", tor.at((63, 81)), -swing), ("f", tor.at((75, 80)), swing)):
-        a = 8 + 42 * s
-        elbow, fist = limb(sh, a, 88, UPPER, FORE)
+        elbow, fist = limb(sh, g.arm_forward + g.arm_swing * s, g.arm_bend, UPPER, FORE)
         kw[f"{side}_fist"] = fist
         kw[f"{side}_elbow"] = hint(sh, elbow, fist)
-    return pose(pelvis=pelvis, chest=chest, head=head, wind_rot=0.35, wind_len=1.4, **kw)
+    return pose(pelvis=pelvis, chest=chest, head=head, wind_rot=g.wind_rot, wind_len=g.wind_len, **kw)
+
+
+def run_pose(i):
+    return gait_pose(RUN, i)
+
+
+def walk_pose(i):
+    return gait_pose(WALK, i)
 
 
 # --- empowered: taking a bonus in ---------------------------------------------
@@ -327,7 +374,7 @@ def empower_fx(i, p):
                     r2 = 30 * (1 - u + 0.07) ** 1.6 + 1
                     fx.motes.append(((heart[0] + r2 * math.cos(a + spin - 0.06), heart[1] + r2 * 0.8 * math.sin(a + spin - 0.06)), 0.15 + 0.5 * u))
     if BURST_AT <= i < BURST_AT + 8:
-        fx.bursts.append((heart, (i - BURST_AT) / 8, 1.8, 0.5))
+        fx.glows.append((heart, (i - BURST_AT) / 8, 1.8, 0.5))
     # the ring sweeping the body from the feet up past the crown
     if BURST_AT <= i < BURST_AT + 12:
         u = (i - BURST_AT) / 12
@@ -482,7 +529,7 @@ def death_fx(i, p):
         fx.bursts.append(((80, 80), (i - 1) / 7, 1.4, 2.2))
     tor = Torso(rint(p.pelvis), rint(p.chest))
     if BURST <= i < BURST + 10:
-        fx.bursts.append((tor.at((68, 86)), (i - BURST) / 10, 2.4, 0.9))
+        fx.glows.append((tor.at((68, 86)), (i - BURST) / 10, 2.4, 0.9))
     # embers rising off the burning body, each from a point of it
     if i >= BURST - 2:
         n, f = fists(p)
@@ -506,6 +553,134 @@ def death_fx(i, p):
     if LANDS <= i < LANDS + 8:  # the mask rings on the floor
         fx.bursts.append(((82, 121), (i - LANDS) / 8, 0.8, 0.2))
         fx.dust.append(((82, 126), (i - LANDS) / 8, 8, 57))
+    return fx
+
+
+# --- grab: the hook thrown and an enemy hauled in --------------------------
+# The hook and its chain are the game's (`combat/grab_hook.rs`); the body
+# swings its lead arm back, throws it out (the hook leaves the hand on frame
+# 4 of 50 a second, `techniques.grab.throw_s`), holds it out while the hook
+# flies, then yanks it back from a crouch. Without anyone to bite
+# (`grab_whiff`) the arm is drawn back empty, reeling the chain in.
+
+GRAB = [
+    (0, G, "linear"),
+    (2, pose(pelvis=(65, 100), chest=(66, 81), head=(74, 70), f_fist=(70, 73), f_elbow=(0, 1), n_fist=(60, 90), wind_len=1.0), "inout"),
+    (4, pose(pelvis=(67, 100), chest=(73, 80), head=(81, 70), f_fist=(103, 80), f_elbow=(0.1, 1), n_fist=(62, 90), f_ankle=(80, 122), f_hot=1.0, wind_len=1.25), "snap"),
+    (10, pose(pelvis=(67.5, 100), chest=(74, 80), head=(82, 70), f_fist=(104, 80), f_elbow=(0.1, 1), n_fist=(62, 90), f_ankle=(80, 122), f_hot=0.7, wind_len=1.2), "linear"),
+    # the yank: dropped into a crouch, the lead fist hauled back to the hip
+    (14, pose(pelvis=(63, 105), chest=(62, 86), head=(70, 76), f_fist=(66, 95), f_elbow=(-1, 0.3), n_fist=(58, 92), n_ankle=(53, 122), f_ankle=(80, 122), f_hot=0.9, wind_rot=0.2, wind_len=1.3), "snap"),
+    (18, pose(pelvis=(64, 104), chest=(64, 85), head=(72, 75), f_fist=(68, 94), f_elbow=(-1, 0.3), n_fist=(58, 92), n_ankle=(53, 122), f_ankle=(79, 122), f_hot=0.4), "linear"),
+    (21, G, "inout"),
+]
+GRAB_FRAMES = 22
+GRAB_WHIFF = GRAB[:4] + [
+    # drawn back empty, hand over hand
+    (14, pose(pelvis=(65, 100.5), chest=(67, 81), head=(75, 70), f_fist=(82, 86), f_elbow=(0, 1), n_fist=(70, 88), f_hot=0.2), "inout"),
+    (17, G, "inout"),
+]
+GRAB_WHIFF_FRAMES = 18
+
+
+# --- the ground slam: a dive from the air, fists first into the floor -------
+
+SLAM = [
+    # gathered in the air, both fists raised over the head
+    (0, pose(pelvis=(66, 98), chest=(70, 79), head=(78, 68), n_ankle=(60, 114), f_ankle=(76, 112), n_foot="toe", f_foot="toe", n_fist=(74, 63), n_elbow=(-1, 0), f_fist=(86, 62), f_elbow=(0, 1), wind_rot=-0.6, wind_len=1.2), "linear"),
+    (3, pose(pelvis=(66, 97), chest=(69, 78), head=(77, 67), n_ankle=(60, 112), f_ankle=(76, 110), n_foot="toe", f_foot="toe", n_fist=(72, 60), n_elbow=(-1, 0), f_fist=(84, 59), f_elbow=(0, 1), wind_rot=-0.8, wind_len=1.3, n_hot=0.6, f_hot=0.6), "out"),
+    # driving down, knees tucked, fists hammering ahead and below
+    (7, pose(pelvis=(66, 97), chest=(72, 82), head=(80, 72), n_ankle=(60, 113), f_ankle=(75, 111), n_foot="toe", f_foot="toe", n_fist=(80, 104), n_elbow=(-1, -0.2), f_fist=(90, 102), f_elbow=(1, -0.2), wind_rot=-1.25, wind_len=1.9, n_hot=1.0, f_hot=1.0), "snap"),
+    (11, pose(pelvis=(66, 98), chest=(72, 83), head=(80, 73), n_ankle=(59, 116), f_ankle=(75, 115), n_foot="toe", f_foot="toe", n_fist=(81, 106), n_elbow=(-1, -0.2), f_fist=(91, 104), f_elbow=(1, -0.2), wind_rot=-1.3, wind_len=2.0, n_hot=1.0, f_hot=1.0), "linear"),
+    # the impact: crouched low over the fists driven into the floor
+    (12, pose(pelvis=(63, 112), chest=(74, 99), head=(83, 91), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(78, 122), n_fist=(80, 121), n_elbow=(-1, -0.4), f_fist=(91, 121), f_elbow=(1, -0.4), wind_rot=0.3, wind_len=1.6, n_hot=1.0, f_hot=1.0), "linear"),
+    (18, pose(pelvis=(63, 111), chest=(73, 98), head=(82, 90), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(78, 122), n_fist=(79, 120), n_elbow=(-1, -0.4), f_fist=(90, 120), f_elbow=(1, -0.4), wind_rot=0.0, wind_len=1.2, n_hot=0.5, f_hot=0.5), "out"),
+    (23, G, "inout"),
+]
+SLAM_FRAMES = 24
+SLAM_HIT = 12
+
+
+# --- healing: the light drawn back into the body ----------------------------
+# The body draws itself up, fists opening low; light motes rise off the floor
+# and into it, the threads calm and shorten, the cracks burn; it settles.
+
+HEAL = [
+    (0, G, "linear"),
+    (8, pose(pelvis=(66, 99), chest=(68, 78), head=(75, 67), n_fist=(56, 98), n_elbow=(-1, 0.3), f_fist=(82, 96), f_elbow=(1, 0.3), wind_rot=-0.4, wind_len=0.75, n_hot=0.7, f_hot=0.7), "inout"),
+    (18, pose(pelvis=(66, 99), chest=(68, 78), head=(75, 67), n_fist=(56, 98), n_elbow=(-1, 0.3), f_fist=(82, 96), f_elbow=(1, 0.3), wind_rot=-0.5, wind_len=0.7, n_hot=1.0, f_hot=1.0), "linear"),
+    (27, G, "inout"),
+]
+HEAL_FRAMES = 28
+
+
+def heal_fx(i, p):
+    """Motes rising off the floor about the feet and into the chest."""
+    fx = Fx()
+    tor = Torso(rint(p.pelvis), rint(p.chest))
+    heart = tor.at((68, 86))
+    for k in range(16):
+        born = (k * 5) % 16
+        u = (i - born) / 12
+        if 0 <= u < 1:
+            x0 = 52 + (k * 9) % 30
+            x = x0 + (heart[0] - x0) * u * u + math.sin(u * 5 + k)
+            y = 126 + (heart[1] - 126) * u
+            fx.motes.append(((x, y), 0.35 + 0.6 * u))
+    return fx
+
+
+# --- dissolve and materialize: through a door -------------------------------
+# Going into a door, the body burns away from the feet up, mask and all, into
+# embers carried up and back; coming out of the next one plays it backwards.
+
+DISSOLVE_FRAMES = 20
+
+
+def dissolve_shown(i):
+    return Shown(dissolve=min(1.0, i / (DISSOLVE_FRAMES - 3)))
+
+
+def dissolve_fx(i, p):
+    fx = Fx()
+    tor = Torso(rint(p.pelvis), rint(p.chest))
+    n, f = fists(p)
+    na, fa = ankles(p)
+    bones = [(tor.at((65.5, 100)), tor.at((69, 80))), (tor.at((69, 80)), rint(p.head)), (tor.at((62, 99)), na), (tor.at((68, 99)), fa), (tor.at((63, 81)), n), (tor.at((75, 80)), f)]
+    for k in range(70):
+        born = (k * 3) % DISSOLVE_FRAMES - 2
+        age = i - born
+        if 0 <= age < 12:
+            a, b = bones[k % len(bones)]
+            v = (k * 0.618) % 1.0
+            # the burn climbs the body: an ember is born where it has got to
+            x0, y0 = a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v
+            if y0 < 126 - 64 * (born / DISSOLVE_FRAMES) - 4:
+                continue
+            x = x0 - age * 0.8 + math.sin(age * 0.5 + k)
+            fx.motes.append(((x, y0 - age * 1.4), max(0.0, 1 - age / 12)))
+    return fx
+
+
+# --- empowered, as the game plays it: from the shatter on --------------------
+# The capsule's charge and its motes are the game's; the body is lifted at
+# once, the light bursting out of its chest, floats, and sinks back.
+
+EMPOWER_GAME = [
+    (0, G, "linear"),
+    (4, EMPOWER[4][1], "out"),
+    (8, EMPOWER[5][1], "inout"),
+    (26, EMPOWER[3][1], "inout"),
+    (34, EMPOWER[6][1], "in"),
+    (40, G, "inout"),
+]
+EMPOWER_GAME_FRAMES = 41
+
+
+def empower_game_fx(i, p):
+    fx = Fx()
+    if 4 <= i < 12:
+        tor = Torso(rint(p.pelvis), rint(p.chest))
+        fx.glows.append((tor.at((68, 85)), (i - 4) / 8, 1.8, 0.5))
     return fx
 
 
@@ -537,69 +712,114 @@ def kick_tip(p: Pose, which):
     return (a[0] + 5, a[1] - 4) if p.n_foot == "high" else (a[0] + 6, a[1])
 
 
-def clip_frames(name):
-    """[(pose, t, fx, shown)] for every frame of a clip."""
-    out = []
+# How many frames each clip has as drawn (at 24 a second, but the grab's at
+# 50 and the slam's at 48); `clip_frame` samples any of them in between.
+LENGTH = {
+    "idle": 64,
+    "walk": WALK_FRAMES,
+    "run": RUN_FRAMES,
+    "punch_1": 16,
+    "punch_2": 20,
+    "punch_3": 24,
+    "uppercut": 20,
+    "dash": 20,
+    "hit": 16,
+    "jump": JUMP_FRAMES,
+    "wall_jump": WALL_FRAMES,
+    "death": DEATH_FRAMES,
+    "empowered": EMPOWER_FRAMES,
+    "empowered_game": EMPOWER_GAME_FRAMES,
+    "grab": GRAB_FRAMES,
+    "grab_whiff": GRAB_WHIFF_FRAMES,
+    "ground_slam": SLAM_FRAMES,
+    "healing": HEAL_FRAMES,
+    "dissolve": DISSOLVE_FRAMES,
+}
+
+
+def clip_frame(name, i):
+    """(pose, t, fx, shown) of a clip at frame `i`, which may fall between
+    two frames."""
+    t = i * TICK
     if name == "idle":
-        for i in range(64):
-            out.append((idle_pose(i), i * TICK, Fx(), Shown()))
-    elif name in ("punch_1", "punch_2"):
-        keys, which, hit, n, size, seed = (JAB, "f", 5, 16, 1.0, 0.4) if name == "punch_1" else (CROSS, "n", 7, 20, 1.4, 1.1)
-        for i in range(n):
-            out.append((keyed(keys, i), i * TICK, strike(keys, i, hit, fist_of, which, size, seed, 12.0), Shown()))
-    elif name == "punch_3":
-        for i in range(24):
-            out.append((keyed(KICK, i), i * TICK, strike(KICK, i, 7, kick_tip, "n", 1.6, 0.7, 16.0), Shown()))
-    elif name == "dash":
-        for i in range(20):
-            fx = Fx()
-            if 3 <= i < 13:
-                fx.dust.append(((60 - (i - 3) * 7, 126), (i - 3) / 10, 9, 3))
-            # afterimages only of frames already flying low
-            ghosts = [(k * 2, sum(DASH_SPEED.get(i - j, 0) for j in range(k * 2)), 1.0) for k in (1, 2, 3, 4) if i - k * 2 >= 4] if i <= 12 else []
-            out.append((keyed(DASH, i), i * TICK, fx, Shown(advance=DASH_SPEED.get(i, 0.0), ghosts=ghosts)))
-    elif name == "hit":
-        for i in range(16):
-            fx = Fx()
-            if 1 <= i < 8:
-                fx.bursts.append(((80, 82), (i - 1) / 7, 1.3, 2.2))
-            flash = {1: 0.7, 2: 0.3}.get(i, 0.0)
-            shake = {1: 2, 2: -2, 3: 1}.get(i, 0)
-            out.append((keyed(HIT, i), i * TICK, fx, Shown(flash=flash, shake=shake)))
-    elif name == "empowered":
-        for i in range(EMPOWER_FRAMES):
-            p = keyed(EMPOWER, i)
-            out.append((p, i * TICK, empower_fx(i, p), Shown(lift=empower_lift(i))))
-    elif name == "wall_jump":
-        for i in range(WALL_FRAMES):
-            out.append((keyed(WALL, i), i * TICK, wall_fx(i), wall_shown(i)))
-    elif name == "uppercut":
-        for i in range(20):
-            fx = strike(UPPERCUT, i, 8, fist_of, "n", 1.4, 1.6, 14.0, tip=(0, -4))
-            out.append((keyed(UPPERCUT, i), i * TICK, fx, Shown()))
-    elif name == "death":
-        for i in range(DEATH_FRAMES):
-            p = keyed(DEATH, i)
-            out.append((p, i * TICK, death_fx(i, p), death_shown(i, p)))
-    elif name == "jump":
-        for i in range(JUMP_FRAMES):
-            h = jump_height(i)
-            fx = Fx()
-            for start, spread in ((6, 10), (31, 14)):
-                age = (i - start) / 10
-                if 0 <= age < 1:
-                    fx.dust.append(((66, 126 + round(h)), age, spread, start))
-            out.append((keyed(JUMP, i), i * TICK, fx, Shown(lift=h)))
-    elif name == "run":
-        for i in range(RUN_FRAMES):
-            fx = Fx()
-            for k in range(4):  # a puff off each footfall, left behind
-                start = k * RUN_CYCLE / 2
-                age = ((i - start) % RUN_FRAMES) / 9
-                if age < 1:
-                    fx.dust.append(((78 - age * 10, 126), age, 5, start))
-            out.append((run_pose(i), i * (2 / RUN_FRAMES), fx, Shown(advance=4.2)))
-    return out
+        return idle_pose(round(i)), (round(i) % 64) * TICK, Fx(), Shown()
+    if name == "walk":
+        return walk_pose(i), i / WALK_FRAMES, Fx(), Shown(advance=1.6)
+    if name == "run":
+        fx = Fx()
+        for k in range(4):  # a puff off each footfall, left behind
+            age = ((i - k * RUN_CYCLE / 2) % RUN_FRAMES) / 9
+            if age < 1:
+                fx.dust.append(((78 - age * 10, 126), age, 5, k))
+        return run_pose(i), i / RUN_FRAMES, fx, Shown(advance=4.2)
+    if name in ("punch_1", "punch_2"):
+        keys, which, hit, size, seed = (JAB, "f", 5, 1.0, 0.4) if name == "punch_1" else (CROSS, "n", 7, 1.4, 1.1)
+        return keyed(keys, i), t, strike(keys, i, hit, fist_of, which, size, seed, 12.0), Shown()
+    if name == "punch_3":
+        return keyed(KICK, i), t, strike(KICK, i, 7, kick_tip, "n", 1.6, 0.7, 16.0), Shown()
+    if name == "uppercut":
+        return keyed(UPPERCUT, i), t, strike(UPPERCUT, i, 8, fist_of, "n", 1.4, 1.6, 14.0, tip=(0, -4)), Shown()
+    if name == "dash":
+        fx = Fx()
+        if 3 <= i < 13:
+            fx.dust.append(((60 - (i - 3) * 7, 126), (i - 3) / 10, 9, 3))
+        k0 = round(i)
+        # afterimages of where it was 2, 4, 6 and 8 frames ago, only once it
+        # flies low, each left behind by the ground it has covered since
+        ghosts = [(keyed(DASH, i - k * 2), (i - k * 2) * TICK, sum(DASH_SPEED.get(k0 - j, 0) for j in range(k * 2))) for k in (1, 2, 3, 4) if i - k * 2 >= 4] if i <= 12 else []
+        return keyed(DASH, i), t, fx, Shown(advance=DASH_SPEED.get(k0, 0.0), ghosts=ghosts)
+    if name == "hit":
+        fx = Fx()
+        if 1 <= i < 8:
+            fx.bursts.append(((80, 82), (i - 1) / 7, 1.3, 2.2))
+        k0 = round(i)
+        return keyed(HIT, i), t, fx, Shown(flash={1: 0.7, 2: 0.3}.get(k0, 0.0), shake={1: 2, 2: -2, 3: 1}.get(k0, 0))
+    if name == "jump":
+        h = jump_height(i)
+        fx = Fx()
+        for start, spread in ((6, 10), (31, 14)):
+            age = (i - start) / 10
+            if 0 <= age < 1:
+                fx.dust.append(((66, 126 + round(h)), age, spread, start))
+        return keyed(JUMP, i), t, fx, Shown(lift=h)
+    if name == "wall_jump":
+        return keyed(WALL, i), t, wall_fx(i), wall_shown(i)
+    if name == "death":
+        p = keyed(DEATH, i)
+        return p, t, death_fx(i, p), death_shown(round(i), p)
+    if name == "empowered":
+        p = keyed(EMPOWER, i)
+        return p, t, empower_fx(i, p), Shown(lift=empower_lift(i))
+    if name == "empowered_game":
+        p = keyed(EMPOWER_GAME, i)
+        return p, t, empower_game_fx(i, p), Shown()
+    if name == "grab":
+        return keyed(GRAB, i), i / 50 * 24 * TICK, strike(GRAB, i, 4, fist_of, "f", 1.0, 0.3, 14.0), Shown()
+    if name == "grab_whiff":
+        return keyed(GRAB_WHIFF, i), i / 50 * 24 * TICK, strike(GRAB_WHIFF, i, 4, fist_of, "f", 1.0, 0.3, 14.0), Shown()
+    if name == "ground_slam":
+        p = keyed(SLAM, i)
+        fx = Fx()
+        if 5 <= i <= SLAM_HIT:  # the fists' smear down
+            for which in ("n", "f"):
+                path = [fist_of(keyed(SLAM, i - k * 0.25), which) for k in range(7)]
+                fx.streaks.append((path, 1.0, 12.0))
+        if SLAM_HIT <= i < SLAM_HIT + 7:
+            fx.bursts.append(((86, 122), (i - SLAM_HIT) / 7, 1.8, 0.2))
+            fx.dust.append(((86, 126), (i - SLAM_HIT) / 7, 16, 12))
+        return p, i / 48 * 24 * TICK, fx, Shown()
+    if name == "healing":
+        p = keyed(HEAL, i)
+        return p, i / 48 * 24 * TICK, heal_fx(i, p), Shown()
+    if name == "dissolve":
+        p = idle_pose(0)
+        return p, i * TICK, dissolve_fx(i, p), dissolve_shown(i)
+    raise KeyError(name)
 
 
-CLIPS = ["idle", "punch_1", "punch_2", "punch_3", "uppercut", "dash", "hit", "jump", "run", "empowered", "wall_jump", "death"]
+def clip_frames(name):
+    """[(pose, t, fx, shown)] for every frame of a clip as drawn."""
+    return [clip_frame(name, i) for i in range(LENGTH[name])]
+
+
+CLIPS = ["idle", "walk", "run", "punch_1", "punch_2", "punch_3", "uppercut", "dash", "hit", "jump", "wall_jump", "grab", "ground_slam", "healing", "dissolve", "empowered", "death"]

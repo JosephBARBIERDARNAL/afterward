@@ -197,7 +197,7 @@ config name it.
 """)
 
 # --- player ------------------------------------------------------------------
-w("## Player\n\nClips of `player/animations.yaml`, drawn in Typst from `art/player/sheets/<sheet>.typ`.\n")
+w("## Player\n\nClips of `player/animations.yaml`, posed on a skeleton and rendered by `scripts/hero_concepts/q_export.py` (`just hero`).\n")
 w(grid([sheet_card(s, s["key"].removeprefix("player_")) for s in sheets if s["key"].startswith("player_")]))
 
 # --- enemies -----------------------------------------------------------------

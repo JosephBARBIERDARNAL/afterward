@@ -786,7 +786,7 @@ moments:
     mote_color: "#FFD27A"
     shake_h: 0.1
     level_up_h: 1.6
-    level_up_offset_h: -0.18
+    level_up_offset_h: 0.0
   # The player's death. The enemies give up the fight at once and walk off
   # the body at `enemies_leave_pace` of their pace, fading out over
   # `enemies_fade_s` from `enemies_fade_from_s`; the shots and the fires go

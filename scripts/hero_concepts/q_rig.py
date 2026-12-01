@@ -239,6 +239,7 @@ class Fx:
     dust: list = field(default_factory=list)  # [(at, age, spread, seed)]
     motes: list = field(default_factory=list)  # [(at, heat)] specks of light
     rings: list = field(default_factory=list)  # [(middle, rx, ry, heat)] about the body
+    glows: list = field(default_factory=list)  # [(at, age, size, seed)] bursts of the body's own light
 
 
 def wisps(f, t, emitters, wr):
@@ -607,7 +608,7 @@ def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: b
         f.draw(capsule(nelb, nfist, 2.4, 2.2), SMOKE_NEAR, group="narm_over")
         fist(f, nelb, nfist, SMOKE_NEAR, pose.n_hot, "narm_over")
 
-    for b in fx.bursts:
+    for b in fx.bursts + fx.glows:
         burst(f, *b)
     for r in fx.rings:
         ring(f, *r, back=False)

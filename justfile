@@ -90,6 +90,20 @@ sci-fi:
 vfx *clips:
     python3 scripts/cut_vfx.py {{clips}}
 
+# Render the hero's sheets (src/assets/player/sheets/) from its rig in
+# scripts/hero_concepts/; the PNGs are committed, so only after a move changes.
+# `just hero preview [clip...]` writes the GIFs and the grid of every move to
+# target/hero-concepts/q/ instead.
+hero *args:
+    #!/usr/bin/env sh
+    set -eu
+    if [ "${1:-}" = preview ]; then
+        shift
+        uv run --with numpy --with pillow python scripts/hero_concepts/q_preview.py "$@"
+    else
+        uv run --with numpy --with pillow python scripts/hero_concepts/q_export.py
+    fi
+
 # Render the Typst pixel art in art/ to PNGs at the same path under src/assets/
 # (art/ui/enemy_shield.typ -> src/assets/ui/enemy_shield.png).
 # Files starting with `_` are shared libraries, not images.

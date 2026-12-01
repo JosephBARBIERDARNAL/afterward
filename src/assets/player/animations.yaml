@@ -1,15 +1,15 @@
-# Player sprite sheets (Craftpix "prototype hero" packs, redrawn as Typst text
-# art in `art/player/sheets/` and rendered into `player/sheets/` by `just art`).
-# Every sheet is a grid of equally sized frames. A clip
-# reads `frames` frames from row `row` (default 0) of its sheet, starting at
-# column `first_frame` (default 0), so several clips may share one sheet: the
-# jump's take-off and its rising loop are both cut out of `jump.png`, and the
-# fall and the landing out of `fall.png`. The character's body is
-# `body_height_px` tall and stands on `feet_row_px` (rows counted from the top
-# of a frame). It is drawn `body_height_h` tall, feet on the collision box's
-# baseline; the collision box itself stays 1 H tall.
-# Every drawn frame is followed by an in-between, so a clip counts two frames
-# for each pose and plays them at twice the pace the poses were drawn for.
+# Player sprite sheets, posed on a skeleton and rendered by
+# `scripts/hero_concepts/q_export.py` (`just hero`), one sheet per clip; the
+# frame counts and paces below are what it prints. Every sheet is a row of
+# equally sized frames. A clip reads `frames` frames from row `row` (default
+# 0) of its sheet, starting at column `first_frame` (default 0), so several
+# clips may share one sheet: the moves not drawn yet borrow the nearest
+# one's. The character's body is `body_height_px` tall and stands on
+# `feet_row_px` (rows counted from the top of a frame). It is drawn
+# `body_height_h` tall, feet on the collision box's baseline; the collision
+# box itself stays 1 H tall. A clip's length is gameplay for the one-shot
+# actions (a blow, a landing, the wall push, the grab, the slam, healing,
+# empowered): the export keeps each to the game's timing.
 frame_size_px: { width: 128, height: 128 }
 body_height_px: 68
 feet_row_px: 128
@@ -20,63 +20,67 @@ jog_speed_fraction: 0.6
 
 clips:
   # Standing still, at ease and breathing.
-  idle: { sheet: player/sheets/idle.png, frames: 4, fps: 3 }
-  walk: { sheet: player/sheets/walk.png, frames: 24, fps: 24 }
-  jog: { sheet: player/sheets/jog.png, frames: 24, fps: 32 }
+  idle: { sheet: player/sheets/idle.png, frames: 64, fps: 24 }
+  walk: { sheet: player/sheets/walk.png, frames: 48, fps: 40 }
+  jog: { sheet: player/sheets/jog.png, frames: 32, fps: 40 }
   # Take-off, then the rising loop until the player starts falling.
   jump: { sheet: player/sheets/jump.png, frames: 12, fps: 48 }
-  ascend: { sheet: player/sheets/jump.png, first_frame: 12, frames: 4, fps: 16 }
-  # Falling, then touching down: both cut out of the landing sheet, whose
-  # first frames are airborne and whose last ones kick up dust.
-  descend: { sheet: player/sheets/fall.png, first_frame: 8, frames: 4, fps: 16 }
-  land: { sheet: player/sheets/fall.png, first_frame: 12, frames: 14, fps: 40 }
+  ascend: { sheet: player/sheets/ascend.png, frames: 16, fps: 24 }
+  # Falling, then touching down.
+  descend: { sheet: player/sheets/descend.png, frames: 16, fps: 24 }
+  land: { sheet: player/sheets/land.png, frames: 17, fps: 48 }
   # Clinging to a wall, then pushing off it.
-  wall_slide: { sheet: player/sheets/wall_jump.png, frames: 4, fps: 12 }
-  wall_jump: { sheet: player/sheets/wall_jump.png, first_frame: 4, frames: 4, fps: 32 }
+  wall_slide: { sheet: player/sheets/wall_slide.png, frames: 12, fps: 24 }
+  wall_jump: { sheet: player/sheets/wall_jump.png, frames: 6, fps: 48 }
   # Wall Runner: the jog turned a quarter turn, the feet on the wall and the
   # head out over the room, running up it.
-  wall_run: { sheet: player/sheets/wall_run.png, frames: 24, fps: 32 }
-  # Climbing a ladder, seen from behind: the hands reach up a rung in turn,
-  # the opposite foot stepping with each. A loop, held on a frame while still.
-  climb: { sheet: player/sheets/climb.png, frames: 8, fps: 18 }
-  # Climbing over the edge of a platform caught in mid-air: a hand on the
-  # top, the knees drawn over, a crouch and up to standing. Played once,
-  # fitted to `player.ledge.climb_s` of `config/gameplay.yaml`.
+  wall_run: { sheet: player/sheets/wall_run.png, frames: 32, fps: 40 }
+  # Climbing a ladder: not drawn yet, it holds the idle's first frames. A
+  # loop, held on a frame while still.
+  climb: { sheet: player/sheets/idle.png, frames: 8, fps: 18 }
+  # Climbing over the edge of a platform caught in mid-air: the wall jump's
+  # landing, from the crouch up to standing. Played once, fitted to
+  # `player.ledge.climb_s` of `config/gameplay.yaml`.
   ledge_climb: { sheet: player/sheets/ledge_climb.png, frames: 10, fps: 40 }
-  hit: { sheet: player/sheets/hit.png, frames: 6, fps: 28 }
-  death: { sheet: player/sheets/death.png, frames: 10, fps: 18 }
+  hit: { sheet: player/sheets/hit.png, frames: 10, fps: 48 }
+  death: { sheet: player/sheets/death.png, frames: 84, fps: 30 }
   # The melee chain, in the order the steps of `player.melee` of
   # `config/gameplay.yaml` call for them, then the moves thrown beside it:
   # the uppercut (Up + Attack), and the blows of the techniques a run earns
   # (Grab's hook, Pounce's landing, the riposte a parry answers with).
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
-  kick: { sheet: player/sheets/kick.png, frames: 10, fps: 36 }
-  uppercut: { sheet: player/sheets/uppercut.png, frames: 12, fps: 36 }
+  kick: { sheet: player/sheets/kick.png, frames: 13, fps: 48 }
+  uppercut: { sheet: player/sheets/uppercut.png, frames: 16, fps: 48 }
   # Grab: the hook swung back and thrown on its chain, then yanked back with
   # the enemy it bit, or (`grab_whiff`, no one in sight) reeled in empty. The
-  # hook leaves the hand on frame 2, `techniques.grab.throw_s` in.
-  grab: { sheet: player/sheets/grab.png, frames: 11, fps: 25 }
-  grab_whiff: { sheet: player/sheets/grab.png, first_frame: 11, frames: 9, fps: 25 }
-  pounce: { sheet: player/sheets/pounce.png, frames: 12, fps: 36 }
-  riposte: { sheet: player/sheets/riposte.png, frames: 12, fps: 32 }
-  # Parry: the guard raised for the window a hit is turned aside in.
-  parry: { sheet: player/sheets/guard.png, frames: 4, fps: 16 }
+  # hook leaves the hand on frame 4, `techniques.grab.throw_s` in. Pounce
+  # borrows the jump, the riposte the second strike.
+  grab: { sheet: player/sheets/grab.png, frames: 22, fps: 50 }
+  grab_whiff: { sheet: player/sheets/grab_whiff.png, frames: 18, fps: 50 }
+  pounce: { sheet: player/sheets/pounce.png, frames: 24, fps: 36 }
+  riposte: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
+  # Parry: the guard held for the window a hit is turned aside in (the idle's
+  # guard, until it is drawn).
+  parry: { sheet: player/sheets/idle.png, frames: 4, fps: 16 }
   # Attack with Down held in mid-air: the drop, then the floor it breaks.
   ground_slam: { sheet: player/sheets/ground_slam.png, frames: 24, fps: 48 }
-  # The dash, on the ground or in mid-air: the roll, played through at
-  # whatever pace fits `player.dash.duration_s`.
-  dash: { sheet: player/sheets/roll.png, frames: 18, fps: 36 }
+  # The dash, on the ground or in mid-air: thrown forward low, afterimages
+  # behind, played through at whatever pace fits `player.dash.duration_s`.
+  dash: { sheet: player/sheets/dash.png, frames: 16, fps: 48 }
   # Healing: the glow of a health drop taken off the floor, or of a bonus that
   # heals a cleared room.
-  healing: { sheet: player/sheets/healing.png, frames: 16, fps: 28 }
-  # Getting up off the floor again, which only Last Stand ever asks for.
-  rise: { sheet: player/sheets/rise.png, frames: 16, fps: 20 }
-  # Planting the decoy that enemies swing at.
+  healing: { sheet: player/sheets/healing.png, frames: 28, fps: 48 }
+  # Getting up off the floor again, which only Last Stand ever asks for (the
+  # landing's recovery, slowed, until it is drawn).
+  rise: { sheet: player/sheets/land.png, frames: 17, fps: 21 }
+  # Planting the decoy that enemies swing at (the dip before the empowered
+  # lift, until it is drawn).
   summon: { sheet: player/sheets/summon.png, frames: 16, fps: 32 }
-  # Going into a door and coming out of the next one.
-  dissolve: { sheet: player/sheets/dissolve.png, frames: 12, fps: 28 }
-  materialize: { sheet: player/sheets/materialize.png, frames: 12, fps: 28 }
+  # Going into a door and coming out of the next one: burnt away from the feet
+  # up into embers, and the same played backwards.
+  dissolve: { sheet: player/sheets/dissolve.png, frames: 20, fps: 48 }
+  materialize: { sheet: player/sheets/materialize.png, frames: 20, fps: 48 }
   # Taking in a bonus as its capsule shatters: lifted off the floor, chest to
-  # the sky, in a rising glow (played by `moments.bonus_opening`).
-  empowered: { sheet: player/sheets/empowered.png, frames: 16, fps: 20 }
+  # the sky, the light bursting out of it (played by `moments.bonus_opening`).
+  empowered: { sheet: player/sheets/empowered.png, frames: 40, fps: 50 }
