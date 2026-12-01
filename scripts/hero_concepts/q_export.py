@@ -49,7 +49,10 @@ class Sheet:
     source: str
     frames: int
     fps: float
-    span: tuple = (0.0, None)  # the source's frames it covers (end exclusive for a loop)
+    span: tuple = (
+        0.0,
+        None,
+    )  # the source's frames it covers (end exclusive for a loop)
     loop: bool = False
     contact: tuple | None = None  # (contact_s, the source frame the blow lands on)
     reverse: bool = False
@@ -116,7 +119,9 @@ def source_frame(spec: Sheet, j: int) -> float:
 
 def body_only(name, fx: Fx, shown: Shown):
     """What of a frame's effects the sheet keeps."""
-    keep = Fx(streaks=fx.streaks, glows=fx.glows, motes=fx.motes if name in BODY_MOTES else [])
+    keep = Fx(
+        streaks=fx.streaks, glows=fx.glows, motes=fx.motes if name in BODY_MOTES else []
+    )
     kept = Shown(ghosts=shown.ghosts, dissolve=shown.dissolve, mask=shown.mask)
     return keep, kept
 
@@ -141,7 +146,9 @@ def main():
     SHEETS.mkdir(parents=True, exist_ok=True)
     rendered = {}
     for name, spec in SPECS.items():
-        frames = [shift_x(img, CENTRE_SHIFT) for img, _, _ in render_frames(frames_of(spec))]
+        frames = [
+            shift_x(img, CENTRE_SHIFT) for img, _, _ in render_frames(frames_of(spec))
+        ]
         rendered[name] = frames
         Image.fromarray(np.concatenate(frames, axis=1)).save(SHEETS / f"{name}.png")
         print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")
