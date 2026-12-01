@@ -523,6 +523,7 @@ pub struct RoomFlowConfig {
     pub untouched: UntouchedConfig,
     pub vigor: VigorConfig,
     pub drift: DriftConfig,
+    pub chapter_crossing: ChapterCrossingConfig,
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
     pub bonus_rerolls_per_run: u8,
@@ -728,6 +729,22 @@ pub struct InteractConfig {
     pub zoom: f32,
     pub pull: f32,
     pub ease_s: f32,
+}
+
+/// The smoke crossing the city into a new chapter (`crossing.rs`); the YAML
+/// says what each value does.
+#[derive(Debug, Deserialize)]
+pub struct ChapterCrossingConfig {
+    pub travel_s: f32,
+    pub open_s: f32,
+    pub close_s: f32,
+    pub pull_back_from: f32,
+    pub arc_h: f32,
+    pub title_px: f32,
+    pub name_px: f32,
+    pub title_fade_s: f32,
+    /// Each chapter's name, by its id, written under its number.
+    pub names: BTreeMap<u8, String>,
 }
 
 /// The hero carried from one room to the next as smoke (`drift.rs`); the

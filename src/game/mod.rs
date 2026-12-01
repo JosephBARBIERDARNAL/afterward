@@ -549,7 +549,12 @@ impl Plugin for GamePlugin {
         .add_systems(Update, crossing::draw_the_iris)
         .add_systems(
             Update,
-            crossing::update_the_crossing.run_if(in_state(GameScreen::Crossing)),
+            (
+                crossing::cross_the_city.after(prologue::drain_the_veil),
+                crossing::update_the_crossing,
+            )
+                .chain()
+                .run_if(in_state(GameScreen::Crossing)),
         )
         .add_systems(
             Update,

@@ -355,6 +355,26 @@ impl GameData {
                 "the drift between rooms needs positive timings, a size and at least one colour",
             ));
         }
+        let chapter = &self.gameplay.room_flow.chapter_crossing;
+        if [
+            chapter.travel_s,
+            chapter.open_s,
+            chapter.close_s,
+            chapter.pull_back_from,
+            chapter.title_px,
+            chapter.name_px,
+            chapter.title_fade_s,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
+            || chapter.open_s + chapter.close_s > chapter.travel_s
+            || !chapter.arc_h.is_finite()
+        {
+            return Err(InvalidGameData::from(
+                "the chapter crossing needs positive timings and sizes, its opening and \
+                 closing within its travel",
+            ));
+        }
         let prologue = &self.gameplay.prologue;
         if prologue.characters_per_s <= 0.0
             || prologue.veil_fade_s <= 0.0

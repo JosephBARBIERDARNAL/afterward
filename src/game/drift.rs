@@ -57,16 +57,17 @@ pub(super) struct Smoke {
 }
 
 impl Smoke {
-    /// Sends the smoke from `from` to `to` (world units) over `travel_s`.
+    /// Sends the smoke from `from` to `to` (world units) over `travel_s`,
+    /// bowing `arc_h` over the straight line.
     pub(super) fn send(
         commands: &mut Commands,
         (from, to): (Vec2, Vec2),
-        travel_s: f32,
+        (travel_s, arc_h): (f32, f32),
         config: &DriftConfig,
     ) {
-        // The curve rises over the gap: its middle pulled `arc_h` above the
+        // The curve rises on the way: its middle pulled `arc_h` above the
         // straight line, so the smoke lifts off and comes down onto the spawn.
-        let bow = (from + to) / 2.0 + Vec2::Y * config.arc_h * H_WORLD_UNITS;
+        let bow = (from + to) / 2.0 + Vec2::Y * arc_h * H_WORLD_UNITS;
         let head = config
             .colors
             .get(1)

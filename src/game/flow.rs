@@ -311,12 +311,16 @@ pub(super) fn update_room_transition(
     time: Res<Time>,
     data: Res<GameData>,
     mut session: ResMut<RunSession>,
+    mut crossing: ResMut<Crossing>,
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
 ) {
     timer.0.tick(time.delta());
     if !timer.0.is_finished() {
         return;
+    }
+    if let Some(room) = data.rooms.get(&session.room_id) {
+        crossing.leave_chapter(room.chapter_id);
     }
     let next_room_id = session.next_room_id();
     if !data.rooms.contains_key(&next_room_id) {

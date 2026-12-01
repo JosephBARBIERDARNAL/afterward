@@ -364,6 +364,25 @@ room_flow:
     trail_s: 0.45
     head_glow_h: 1.4
     colors: ["#8B5CF6", "#C4A8FF", "#FFF4E6", "#FF4D6A"]
+  # Into a new chapter the smoke crosses the city rather than the dark
+  # (`crossing.rs`): once the hero has come apart, the dark opens out from the
+  # smoke over `open_s` onto the skyline (the menus' city, in the new
+  # chapter's mood), the camera pulling back from `pull_back_from` times
+  # nearer; the smoke streaks over it for the whole `travel_s`, bowing
+  # `arc_h`, under the chapter's title (`CHAPTER TWO`, and its name from
+  # `names` when it has one, `title_px` and `name_px` tall, fading in and out
+  # over `title_fade_s`); and the dark closes back on it over `close_s` as it
+  # comes down on the new room's spawn.
+  chapter_crossing:
+    travel_s: 3.4
+    open_s: 0.8
+    close_s: 0.6
+    pull_back_from: 1.6
+    arc_h: 4
+    title_px: 40
+    name_px: 22
+    title_fade_s: 0.5
+    names: {}
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
   # offers three bonuses, each at the rarity it was drawn at. It is the same

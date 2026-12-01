@@ -1,7 +1,11 @@
 use super::*;
 use crate::game::{
-    collision::PlatformSurface, crossing::Iris, drift::Smoke, interface::HealthBarFrame,
+    collision::PlatformSurface,
+    crossing::{ChapterTitle, Iris},
+    drift::Smoke,
+    interface::HealthBarFrame,
     motes::Mote,
+    prologue::Prologue,
 };
 
 /// A room is left as smoke, in the dark, rather than through a door or with
@@ -187,5 +191,76 @@ impl HeadlessGame {
             .query_filtered::<Entity, With<PlayerBody>>()
             .iter(world)
             .count()
+    }
+}
+
+/// Into a new chapter the smoke crosses the city instead of the dark: the
+/// dark opens out from it onto the skyline, the chapter's title stands over
+/// it, and the dark closes back on it before the new room opens.
+#[test]
+fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
+    let mut game = HeadlessGame::new();
+    game.app.insert_resource(StartRoom(10));
+    game.begin_run();
+    assert_eq!(game.session().room_id, 10);
+    game.defeat_enemies();
+    game.take_bonus();
+    game.tap(KeyCode::Digit1);
+    game.wait_for_screen(GameScreen::Crossing, 10.0);
+    assert_eq!(game.session().room_id, 11, "into Chapter 2");
+    let crossing_s = game
+        .app
+        .world()
+        .resource::<PhaseTimer>()
+        .0
+        .duration()
+        .as_secs_f32();
+    game.run_seconds(crossing_s / 2.0);
+    assert_eq!(game.screen(), GameScreen::Crossing);
+    assert_eq!(
+        game.app.world().resource::<Prologue>().veil,
+        1.0,
+        "the city stands over the new room"
+    );
+    assert!(
+        game.iris_radius().is_some_and(|radius| radius > 1.0e3),
+        "with the dark opened out onto it"
+    );
+    assert!(game.smoke_at().is_some(), "the smoke streaking over it");
+    assert_eq!(
+        game.chapter_title(),
+        Some(String::from("CHAPTER TWO")),
+        "under the chapter's title"
+    );
+
+    game.wait_for_screen(GameScreen::RoomIntro, 5.0);
+    assert!(
+        game.iris_radius()
+            .is_some_and(|radius| radius < H_WORLD_UNITS),
+        "the dark closed back on it, and opens out from the hero"
+    );
+    assert_eq!(
+        game.app.world().resource::<Prologue>().veil,
+        0.0,
+        "and the city is gone"
+    );
+    assert_eq!(game.chapter_title(), None, "with the title");
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    assert_eq!(game.iris_radius(), None);
+}
+
+impl HeadlessGame {
+    /// The chapter's title standing over the city, while one does.
+    fn chapter_title(&mut self) -> Option<String> {
+        let world = self.app.world_mut();
+        let children = world
+            .query_filtered::<&Children, With<ChapterTitle>>()
+            .iter(world)
+            .next()?
+            .to_vec();
+        children
+            .first()
+            .and_then(|child| world.get::<Text>(*child))
+            .map(|text| text.0.clone())
     }
 }

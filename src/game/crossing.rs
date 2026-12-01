@@ -5,21 +5,42 @@
 //! next one stood up, the camera already where it opens; the smoke drifts
 //! over the dark to the new room's spawn (`GameScreen::Crossing`), and the
 //! light opens back out from the hero as they form there (`room_intro`).
+//!
+//! Into a new chapter the smoke crosses the city instead
+//! (`room_flow.chapter_crossing`): the dark opens out from it onto the skyline,
+//! the camera pulling back, the chapter's title stands over it as it streaks
+//! across, and the dark closes back on it as it comes down in the new room.
 
 use super::*;
+use crate::game::{fonts::FontRole, prologue::Prologue, skyline::Skyline};
 use bevy::{
     asset::RenderAssetUsages,
     image::ImageSampler,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
+    text::FontSize,
 };
 
 /// What the crossing carries over from the room being left: where the camera
-/// stood over it, and where the smoke sets off from.
+/// stood over it, where the smoke sets off from and the chapter it leaves;
+/// and the chapter it leads into, when that is another.
 #[derive(Resource, Default)]
 pub(super) struct Crossing {
     camera: Vec2,
     smoke_from: Option<Vec2>,
+    from_chapter: u8,
+    pub(super) into_chapter: Option<u8>,
 }
+
+impl Crossing {
+    /// Notes the chapter of the room being left, as it is left.
+    pub(super) fn leave_chapter(&mut self, chapter: u8) {
+        self.from_chapter = chapter;
+    }
+}
+
+/// The title a new chapter is entered under, while the smoke crosses the city.
+#[derive(Component)]
+pub(super) struct ChapterTitle;
 
 /// The dark round a hole of light, closing in on the hero as they leave a
 /// room and opening out from them as they form in the next. The hole is
@@ -292,8 +313,9 @@ pub(super) struct CrossingStart<'w> {
 
 /// `world::spawn_room` has just stood the next room up and the camera where
 /// it opens. What crossed over keeps its place on screen — moved by as much
-/// as the camera was — and the smoke sets off over the dark from where the
-/// hero came apart, on screen, to the new room's spawn.
+/// as the camera was — and the smoke sets off from where the hero came apart,
+/// on screen, to the new room's spawn: over the dark, or over the city into a
+/// new chapter, under its title.
 pub(super) fn start_the_crossing(
     mut commands: Commands,
     start: CrossingStart,
@@ -309,6 +331,7 @@ pub(super) fn start_the_crossing(
         mut next_screen,
     } = start;
     let drift = &data.gameplay.room_flow.drift;
+    let city = &data.gameplay.room_flow.chapter_crossing;
     let moved = camera
         .single()
         .map_or(Vec2::ZERO, |camera| camera.translation.truncate())
@@ -319,25 +342,161 @@ pub(super) fn start_the_crossing(
     for mut iris in &mut irises {
         iris.center += moved;
     }
-    timer.0 = Timer::from_seconds(drift.dark_s, TimerMode::Once);
+    let room = data.rooms.get(&session.room_id);
+    crossing.into_chapter = room
+        .map(|room| room.chapter_id)
+        .filter(|chapter| *chapter != crossing.from_chapter);
+    let (travel_s, arc_h) = match crossing.into_chapter {
+        Some(chapter) => {
+            spawn_the_title(&mut commands, city, chapter);
+            (city.travel_s, city.arc_h)
+        }
+        None => (drift.dark_s, drift.arc_h),
+    };
+    timer.0 = Timer::from_seconds(travel_s, TimerMode::Once);
     next_screen.set(GameScreen::Crossing);
-    if let (Some(from), Some(room)) = (crossing.smoke_from.take(), data.rooms.get(&session.room_id))
-    {
+    if let (Some(from), Some(room)) = (crossing.smoke_from.take(), room) {
         let to = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS;
-        drift::Smoke::send(&mut commands, (from + moved, to), drift.dark_s, drift);
+        drift::Smoke::send(&mut commands, (from + moved, to), (travel_s, arc_h), drift);
     }
 }
 
-/// Waits out the smoke's flight over the dark, then lets the room open.
+/// The chapter's number in words and its name under it, standing over the
+/// upper part of the view, clear until it fades in.
+fn spawn_the_title(
+    commands: &mut Commands,
+    city: &crate::data::ChapterCrossingConfig,
+    chapter: u8,
+) {
+    let number = CHAPTER_WORDS
+        .get(usize::from(chapter))
+        .map_or_else(|| chapter.to_string(), ToString::to_string);
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                width: percent(100),
+                top: percent(18),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: px(10),
+                ..default()
+            },
+            Pickable::IGNORE,
+            ChapterTitle,
+        ))
+        .with_children(|title| {
+            let line = |text: String, size: f32| {
+                (
+                    Text::new(text),
+                    TextFont {
+                        font_size: FontSize::Px(size),
+                        ..default()
+                    },
+                    TextLayout::justify(Justify::Center),
+                    TextColor(Color::WHITE.with_alpha(0.0)),
+                    FontRole::Display,
+                )
+            };
+            title.spawn(line(format!("CHAPTER {number}"), city.title_px));
+            if let Some(name) = city.names.get(&chapter) {
+                title.spawn(line(name.to_uppercase(), city.name_px));
+            }
+        });
+}
+
+/// What crossing the city reads and moves.
+#[derive(SystemParam)]
+pub(super) struct CityCrossing<'w> {
+    data: Res<'w, GameData>,
+    crossing: Res<'w, Crossing>,
+    timer: Res<'w, PhaseTimer>,
+    prologue: ResMut<'w, Prologue>,
+}
+
+/// Into a new chapter: the city stands over the new room, the camera pulling
+/// back from it, while the dark opens out from the smoke and later closes on
+/// it again, and the title fades in and out.
+pub(super) fn cross_the_city(
+    city_crossing: CityCrossing,
+    mut irises: Query<&mut Iris>,
+    smokes: Query<&Transform, (With<drift::Smoke>, Without<Skyline>)>,
+    mut skylines: Query<&mut Transform, With<Skyline>>,
+    camera: Query<&Transform, (With<RoomCamera>, Without<Skyline>)>,
+    mut titles: Query<&mut TextColor>,
+    title_roots: Query<&Children, With<ChapterTitle>>,
+) {
+    let CityCrossing {
+        data,
+        crossing,
+        timer,
+        mut prologue,
+    } = city_crossing;
+    if crossing.into_chapter.is_none() {
+        return;
+    }
+    let city = &data.gameplay.room_flow.chapter_crossing;
+    let elapsed_s = timer.0.elapsed_secs();
+    let left_s = timer.0.remaining_secs();
+    prologue.veil = 1.0;
+    let pulled = (elapsed_s / city.travel_s).clamp(0.0, 1.0);
+    let pulled = 1.0 - (1.0 - pulled) * (1.0 - pulled);
+    for mut skyline in &mut skylines {
+        skyline.scale = Vec3::splat(city.pull_back_from + (1.0 - city.pull_back_from) * pulled);
+    }
+    if let (Ok(mut iris), Ok(smoke)) = (irises.single_mut(), smokes.single()) {
+        let hug = data.gameplay.room_flow.drift.hug_h * H_WORLD_UNITS;
+        let center = smoke.translation.truncate();
+        let camera = camera
+            .single()
+            .map_or(center, |camera| camera.translation.truncate());
+        let wide = wide_open(&data, center, camera);
+        iris.center = center;
+        iris.radius = if elapsed_s < city.open_s {
+            opened(elapsed_s / city.open_s, hug, wide)
+        } else if left_s < city.close_s {
+            opened(left_s / city.close_s, hug, wide)
+        } else {
+            f32::MAX
+        };
+    }
+    let shown = ((elapsed_s - city.open_s) / city.title_fade_s)
+        .min((left_s - city.close_s) / city.title_fade_s)
+        .clamp(0.0, 1.0);
+    for children in &title_roots {
+        for child in children.iter() {
+            if let Ok(mut color) = titles.get_mut(child) {
+                color.0 = color.0.with_alpha(shown);
+            }
+        }
+    }
+}
+
+/// Waits out the smoke's flight, then lets the room open. Out of the city,
+/// the skyline and the title are taken away at once, under the closed dark.
 pub(super) fn update_the_crossing(
+    mut commands: Commands,
     time: Res<Time>,
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
+    (mut crossing, mut prologue): (ResMut<Crossing>, ResMut<Prologue>),
+    mut skylines: Query<&mut Transform, With<Skyline>>,
+    titles: Query<Entity, With<ChapterTitle>>,
 ) {
     timer.0.tick(time.delta());
-    if timer.0.is_finished() {
-        next_screen.set(GameScreen::RoomIntro);
+    if !timer.0.is_finished() {
+        return;
     }
+    if crossing.into_chapter.take().is_some() {
+        prologue.veil = 0.0;
+        for mut skyline in &mut skylines {
+            skyline.scale = Vec3::ONE;
+        }
+        for title in &titles {
+            commands.entity(title).despawn();
+        }
+    }
+    next_screen.set(GameScreen::RoomIntro);
 }
 
 /// Over everything drawn in the room, the hero included, under the smoke and
@@ -352,6 +511,10 @@ const HOLE_EDGE: f32 = 0.5;
 const HOLE_RINGS: f32 = 4.0;
 /// How far the dark reaches past the hole, in world units: well past any view.
 const DARK_REACH: f32 = 1.0e5;
+/// A chapter's number, written out, by its id.
+const CHAPTER_WORDS: [&str; 11] = [
+    "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN",
+];
 /// How far the dark's pieces overlap, in H, so no seam shows between them.
 const SEAM_H: f32 = 0.02;
 /// The share of the opening spent opening to the pool round the hero.
