@@ -258,9 +258,9 @@ w(grid([
     for s in fx
 ]))
 
-# --- pickups, doors, ui ------------------------------------------------------
-w("## Pickups, doors and UI\n")
-misc = [by_key[k] for k in ("bonus_pickup", "bonus_pickup_open", "health_pickup", "exit_door", "enemy_shield")]
+# --- pickups and ui ---------------------------------------------------------
+w("## Pickups and UI\n")
+misc = [by_key[k] for k in ("bonus_pickup", "bonus_pickup_open", "health_pickup", "enemy_shield")]
 cards = [sheet_card(s, s["key"], "where: " + used_in_code(s["path"])) for s in misc]
 for f in sorted((A / "ui").rglob("*.png")):
     rel = str(f.relative_to(A))
