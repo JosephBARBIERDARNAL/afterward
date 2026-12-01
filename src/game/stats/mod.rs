@@ -18,7 +18,7 @@ mod storage;
 mod view;
 
 pub(crate) use record::Stats;
-pub(crate) use record::{Best, Outcome};
+pub(crate) use record::{Best, Named, Outcome};
 use record::{Fight, Pick, RoomRecord, RunRecord};
 pub use report::StatsReport;
 pub(crate) use view::StatsTable;
@@ -293,7 +293,7 @@ pub(super) fn keep_the_stats(
             })
             .collect();
     }
-    // Room 0, the Threshold, is where a run is waited for, not a room of it.
+    // Room 0, the Hub, is where a run is waited for, not a room of it.
     if session.room_id == 0 {
         tallies.clear();
         return;

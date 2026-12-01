@@ -4,7 +4,7 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 use super::{
-    HexColor, ImageSizeConfig, MeleeStrike, RectH,
+    HexColor, ImageSizeConfig, MeleeStrike, RectH, SpawnPosition,
     bonuses::{BonusPath, BonusRarity},
 };
 
@@ -524,7 +524,7 @@ pub struct RoomFlowConfig {
     pub room_intro: RoomIntroConfig,
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
-    pub threshold: ThresholdConfig,
+    pub hub: HubConfig,
     pub vigor: VigorConfig,
     pub drift: DriftConfig,
     pub chapter_crossing: ChapterCrossingConfig,
@@ -535,13 +535,29 @@ pub struct RoomFlowConfig {
     pub fixed_room_places: Vec<u16>,
 }
 
-/// What the Threshold (room 0, where every run begins) offers as the run's
-/// first bonus: one bonus of each of `paths`, at `rarity`, so the first
-/// choice is the direction the build takes.
+/// The Hub (room 0, where every run begins): what it offers as the run's
+/// first bonus — one bonus of each of `paths`, at `rarity`, so the first
+/// choice is the direction the build takes — and what keeps it alive.
 #[derive(Debug, Deserialize)]
-pub struct ThresholdConfig {
+pub struct HubConfig {
     pub paths: Vec<BonusPath>,
     pub rarity: BonusRarity,
+    pub echoes: HubEchoesConfig,
+    pub last_run: Vec<String>,
+    pub first_visit: Vec<String>,
+    /// What `{killer}` says of a fall.
+    pub fell_to: String,
+    pub rumors: Vec<String>,
+}
+
+/// The faint copies of the hero the Hub keeps, one per run that died.
+#[derive(Debug, Deserialize)]
+pub struct HubEchoesConfig {
+    pub spots: Vec<SpawnPosition>,
+    pub opacity: f32,
+    pub breathe_s: f32,
+    /// The shortest and longest an echo stands before it moves.
+    pub linger_s: [f32; 2],
 }
 
 /// How a terminal writes its words out.

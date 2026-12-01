@@ -277,9 +277,7 @@ impl MenuState<'_> {
         }));
         match action {
             MenuAction::BeginRun => row(confirm(key(GameAction::Interact)), "Begin"),
-            MenuAction::ReturnToThreshold => {
-                row(confirm(String::from("ENTER")), "Return to the Threshold")
-            }
+            MenuAction::ReturnToHub => row(confirm(String::from("ENTER")), "Return to the Hub"),
             MenuAction::Continue => row(confirm(String::from("ENTER")), "Continue"),
             MenuAction::Restart => row(letter("R"), "Restart"),
             MenuAction::OpenSettings => row(letter("S"), "Settings"),

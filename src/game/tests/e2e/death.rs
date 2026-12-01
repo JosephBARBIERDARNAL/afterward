@@ -1,4 +1,5 @@
 use super::*;
+use crate::{data::DeviceKind, game::devices::Device};
 
 #[test]
 fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
@@ -81,13 +82,33 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
     assert_eq!(game.layers(AudioClass::Music), 0);
     assert_eq!(game.layers(AudioClass::Ambience), 0);
 
-    // Death leads back to the Threshold, where the next run begins whole,
+    // Death leads back to the Hub, where the next run begins whole,
     // under the music already playing.
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::RoomIntro);
-    assert_eq!(game.session().room_id, RoomConfig::THRESHOLD_ID);
+    assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
     assert!(game.enemies().is_empty(), "the room given up is cleared");
     assert!(game.session().owned_bonuses.is_empty());
     assert_eq!(game.session().health, game.session().max_health);
     assert_eq!(game.layers(AudioClass::IntroMusic), 1);
+
+    // The Hub remembers the run: an echo of the hero stands for it, and a
+    // terminal says where it fell. No terminal is left with a placeholder.
+    game.app.update();
+    let world = game.app.world_mut();
+    assert_eq!(world.query::<&hub::Echo>().iter(world).count(), 1);
+    let said = world
+        .query::<&Device>()
+        .iter(world)
+        .filter_map(|device| match &device.config.kind {
+            DeviceKind::Terminal(terminal) => Some(terminal.text.clone()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(!said.is_empty() && said.iter().all(|text| !text.contains('{')));
+    let fell_in = format!("ROOM {:02}", 1);
+    assert!(
+        said.iter().any(|text| text.contains(&fell_in)),
+        "a terminal says where the run fell: {said:?}"
+    );
 }

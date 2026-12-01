@@ -135,11 +135,11 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
         );
     }
 
-    // Death leads back to the Threshold alone; Escape does nothing there.
+    // Death leads back to the Hub alone; Escape does nothing there.
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Dead);
     game.tap(KeyCode::Enter);
-    assert_eq!(game.session().room_id, RoomConfig::THRESHOLD_ID);
+    assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
 
     // The main menu's Stats screen shows it on one page: a few numbers, and
     // what share of the damage each source dealt and took. The menu is

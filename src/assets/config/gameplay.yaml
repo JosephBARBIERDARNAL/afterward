@@ -342,12 +342,52 @@ room_flow:
   # and so does not count.
   untouched:
     rarer_weight_multiplier: 2
-  # The Threshold, room 0: where a run is begun, from the main menu, and where
-  # death leads back to. Its bonus is the run's first choice: one bonus of
-  # each of `paths`, at `rarity`, so the run opens by picking a direction.
-  threshold:
+  # The Hub, room 0: where a run is begun, from the main menu, and where
+  # death leads back to (`hub.rs`). Its bonus is the run's first choice: one
+  # bonus of each of `paths`, at `rarity`, so the run opens by picking a
+  # direction.
+  hub:
     paths: [fire, shock, body]
     rarity: common
+    # A faint copy of the hero for each of the last runs that died, one per
+    # spot at most (`x_h`, and `y_h` the floor it stands on), the latest
+    # first. Each idles `opacity` opaque, breathing over `breathe_s`, and
+    # after `linger_s` (drawn between the two) comes apart and forms again
+    # on a spot no other stands on.
+    echoes:
+      spots:
+        - { x_h: 6.5, y_h: 2 }
+        - { x_h: 11, y_h: 2 }
+        - { x_h: 13, y_h: 2 }
+        - { x_h: 15.5, y_h: 2 }
+        - { x_h: 19, y_h: 3.5 }
+        - { x_h: 25, y_h: 2 }
+      opacity: 0.45
+      breathe_s: 4
+      linger_s: [7, 16]
+    # A terminal of the Hub whose text is `{last_run}` says one of
+    # `last_run` (or of `first_visit` before any run has died), and one whose
+    # text is `{rumor}` one of `rumors`, a different one each, drawn anew on
+    # every visit. In `last_run`, `{room}` is the room the last run fell in,
+    # `{killer}` what took it (`fell_to` for a fall) and `{deaths}` how many
+    # runs have died.
+    last_run:
+      - "LAST SIGNAL FROM ROOM {room}. {killer} WAS STANDING OVER IT."
+      - "YOU MADE IT TO ROOM {room}. {killer} SAW TO THE REST."
+      - "{deaths} FALLS LOGGED. THE LAST ONE IN ROOM {room}."
+      - "RECOVERED FROM ROOM {room}. CAUSE: {killer}."
+    first_visit:
+      - "NO ONE HAS GONE IN FROM HERE YET."
+      - "THE CITY IS WAITING. TAKE ONE THING IN WITH YOU."
+    fell_to: THE DROP
+    rumors:
+      - "THEY TAKE TURNS. NEVER MORE THAN TWO AT ONCE."
+      - "A DASH GOES THROUGH A SHOT. NOTHING ELSE DOES."
+      - "LEAVE A ROOM UNTOUCHED AND THE CAPSULE LEANS RARER."
+      - "EVERY ROOM CLEARED LEAVES YOU A LITTLE HARDIER."
+      - "THE ARMORED ONES DO NOT FLINCH UNTIL THE LAST SHIELD BREAKS."
+      - "THE THIRD HIT IS THE HEAVY ONE."
+      - "SOMETHING HORNED WAITS IN THE TENTH ROOM."
   # There is no door, and the camera never slides from room to room: the hero
   # is carried on as smoke, in the dark (`drift.rs`, `crossing.rs`). Once the
   # way on is open (the room's bonus taken, or none left to offer) and the

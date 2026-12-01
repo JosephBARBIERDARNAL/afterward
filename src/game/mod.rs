@@ -37,6 +37,7 @@ mod glossary;
 mod glossary_demo;
 #[cfg(debug_assertions)]
 mod hitbox_overlay;
+mod hub;
 mod impact;
 mod interact;
 mod interface;
@@ -313,7 +314,7 @@ impl Plugin for GamePlugin {
             },
             stats::begin_a_run,
         )
-        // Death leads back to the Threshold, where the next run begins. The
+        // Death leads back to the Hub, where the next run begins. The
         // room was taken down as the run ended.
         .add_systems(
             OnTransition {
@@ -323,6 +324,7 @@ impl Plugin for GamePlugin {
             stats::begin_a_run,
         )
         .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
+        .add_systems(Update, (hub::wake_the_hub, hub::stir_the_echoes).chain())
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::list_owned_bonuses)
         .add_systems(

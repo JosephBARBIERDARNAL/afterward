@@ -375,17 +375,34 @@ impl GameData {
                  closing within its travel",
             ));
         }
-        let threshold = &self.gameplay.room_flow.threshold;
-        if threshold.paths.is_empty()
-            || threshold.paths.iter().any(|path| {
-                !self.bonuses.bonuses.iter().any(|bonus| {
-                    bonus.path == *path && bonus.rarities.contains_key(&threshold.rarity)
-                })
+        let hub = &self.gameplay.room_flow.hub;
+        if hub.paths.is_empty()
+            || hub.paths.iter().any(|path| {
+                !self
+                    .bonuses
+                    .bonuses
+                    .iter()
+                    .any(|bonus| bonus.path == *path && bonus.rarities.contains_key(&hub.rarity))
             })
         {
             return Err(InvalidGameData::from(
-                "the Threshold offers one bonus of each of its paths, and each needs one at \
+                "the Hub offers one bonus of each of its paths, and each needs one at \
                  its rarity",
+            ));
+        }
+        let echoes = &hub.echoes;
+        if echoes.spots.is_empty()
+            || !(0.0..=1.0).contains(&echoes.opacity)
+            || echoes.breathe_s <= 0.0
+            || echoes.linger_s[0] <= 0.0
+            || echoes.linger_s[1] < echoes.linger_s[0]
+            || [&hub.last_run, &hub.first_visit, &hub.rumors]
+                .iter()
+                .any(|lines| lines.is_empty() || lines.iter().any(|line| line.trim().is_empty()))
+        {
+            return Err(InvalidGameData::from(
+                "the Hub's echoes need spots, an opacity from 0 to 1 and positive timings, \
+                 and its terminals' lines can be neither missing nor empty",
             ));
         }
         if self.gameplay.terminals.characters_per_s <= 0.0 {

@@ -12,9 +12,9 @@ use super::*;
 pub(in crate::game) enum MenuAction {
     /// Begins a run.
     BeginRun,
-    /// From the screen a run died on, back to the Threshold, where the next
+    /// From the screen a run died on, back to the Hub, where the next
     /// run begins.
-    ReturnToThreshold,
+    ReturnToHub,
     Continue,
     Restart,
     OpenSettings,
@@ -94,9 +94,9 @@ impl MenuAction {
                 .collect(),
             // The way back first, so a press made by mistake keeps the run.
             GameScreen::ConfirmLeave => vec![Self::Back, Self::ConfirmLeave],
-            // Death always leads back to the Threshold: there is no way out
+            // Death always leads back to the Hub: there is no way out
             // to the menu from it.
-            GameScreen::Dead => vec![Self::ReturnToThreshold],
+            GameScreen::Dead => vec![Self::ReturnToHub],
             GameScreen::Complete => vec![Self::Back],
             _ => Vec::new(),
         }
@@ -170,8 +170,8 @@ mod tests {
         );
         assert_eq!(
             MenuAction::of(GameScreen::Dead),
-            vec![MenuAction::ReturnToThreshold],
-            "death always leads back to the Threshold"
+            vec![MenuAction::ReturnToHub],
+            "death always leads back to the Hub"
         );
         assert!(
             MenuAction::of(GameScreen::Playing).is_empty(),

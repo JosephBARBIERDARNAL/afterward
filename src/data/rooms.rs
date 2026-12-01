@@ -62,10 +62,10 @@ impl RoomConfig {
     /// can open, where the build window toggles every bonus and the waves
     /// start over once they are down.
     pub(crate) const TEST_ROOM_ID: u16 = 999;
-    /// The Threshold: the room a run is begun from and that death leads
+    /// The Hub: the room a run is begun from and that death leads
     /// back to. It is not a room of the run, and its bonus is the choice of
-    /// a path (`room_flow.threshold`).
-    pub(crate) const THRESHOLD_ID: u16 = 0;
+    /// a path (`room_flow.hub`).
+    pub(crate) const HUB_ID: u16 = 0;
 
     /// Every room the game loads: the run's, then the test room.
     pub(crate) fn ids() -> impl Iterator<Item = u16> {

@@ -367,12 +367,11 @@ pub(super) fn draw_bonus_offers(
     excluded: &BTreeSet<String>,
 ) -> Vec<BonusPick> {
     let untouched = data.gameplay.room_flow.untouched.rarer_weight_multiplier;
-    // The Threshold offers one bonus of each of its paths, all at its rarity:
+    // The Hub offers one bonus of each of its paths, all at its rarity:
     // the run's first choice is the direction its build takes.
-    let threshold =
-        (session.room_id == RoomConfig::THRESHOLD_ID).then_some(&data.gameplay.room_flow.threshold);
+    let hub = (session.room_id == RoomConfig::HUB_ID).then_some(&data.gameplay.room_flow.hub);
     let mut tickets = eligible_bonuses(data, session, excluded)
-        .filter(|bonus| threshold.is_none_or(|threshold| threshold.paths.contains(&bonus.path)))
+        .filter(|bonus| hub.is_none_or(|hub| hub.paths.contains(&bonus.path)))
         .flat_map(|bonus| {
             // What works with the build weighs heavier, and so does a power
             // the run already holds, so a build can take shape.
@@ -390,9 +389,7 @@ pub(super) fn draw_bonus_offers(
             bonus
                 .rarities
                 .keys()
-                .filter(move |rarity| {
-                    threshold.is_none_or(|threshold| threshold.rarity == **rarity)
-                })
+                .filter(move |rarity| hub.is_none_or(|hub| hub.rarity == **rarity))
                 .map(move |rarity| {
                     let lean = if session.flawless && *rarity != BonusRarity::Common {
                         untouched
@@ -425,9 +422,9 @@ pub(super) fn draw_bonus_offers(
             .unwrap_or(0);
         let ((pick, kind, path), _) = tickets.swap_remove(index);
         // A bonus is offered once, at the one rarity drawn, and at the
-        // Threshold a path once.
+        // Hub a path once.
         tickets.retain(|((_, other, other_path), _)| {
-            *other != kind && (threshold.is_none() || *other_path != path)
+            *other != kind && (hub.is_none() || *other_path != path)
         });
         offers.push(pick);
     }
@@ -488,12 +485,12 @@ mod tests {
     }
 
     #[test]
-    fn the_threshold_offers_one_bonus_of_each_path_at_its_rarity() {
+    fn the_hub_offers_one_bonus_of_each_path_at_its_rarity() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
-        let threshold = &data.gameplay.room_flow.threshold;
+        let hub = &data.gameplay.room_flow.hub;
         let session = RunSession {
-            room_id: RoomConfig::THRESHOLD_ID,
+            room_id: RoomConfig::HUB_ID,
             ..default()
         };
         let mut random = RandomState(3);
@@ -504,8 +501,8 @@ mod tests {
                 .filter_map(|offer| data.bonuses.bonus(&offer.id))
                 .map(|bonus| bonus.path)
                 .collect::<BTreeSet<_>>();
-            assert_eq!(paths, threshold.paths.iter().copied().collect());
-            assert!(offers.iter().all(|offer| offer.rarity == threshold.rarity));
+            assert_eq!(paths, hub.paths.iter().copied().collect());
+            assert!(offers.iter().all(|offer| offer.rarity == hub.rarity));
         }
     }
 

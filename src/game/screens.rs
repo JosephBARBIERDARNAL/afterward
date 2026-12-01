@@ -205,11 +205,11 @@ pub(super) fn handle_screen_input(
                 next_screen.set(reset_run(&mut session, &data, *start_room, &mut random));
                 sounds.push(SoundCue::UiConfirm);
             }
-            // Death leads back to the Threshold, whatever room runs were
+            // Death leads back to the Hub, whatever room runs were
             // started in, and the next run begins there.
-            MenuAction::ReturnToThreshold => {
-                let threshold = StartRoom(RoomConfig::THRESHOLD_ID);
-                next_screen.set(reset_run(&mut session, &data, threshold, &mut random));
+            MenuAction::ReturnToHub => {
+                let hub = StartRoom(RoomConfig::HUB_ID);
+                next_screen.set(reset_run(&mut session, &data, hub, &mut random));
                 sounds.push(SoundCue::UiConfirm);
             }
             MenuAction::Continue => {

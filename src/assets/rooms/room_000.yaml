@@ -73,16 +73,47 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 22, y: 0.25 }
     opacity: 0.90000004
-  - prop: sci_fi_bench
-    position_h: { x: 13, y: 2 }
+  - label: lamp left
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 1.5, y: 6 }
+  - label: lamp right
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 26.5, y: 6 }
+  - label: lamp
+    prop: sci_fi_wall_light_small
+    position_h: { x: 8.5, y: 5 }
+  - label: lamp
+    prop: sci_fi_wall_light_dashes
+    position_h: { x: 20.5, y: 6.5 }
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
-  - kind: terminal
+  - label: last run
+    kind: terminal
     position_h: { x: 8.5, y: 2 }
-    text: THE THRESHOLD. TAKE ONE THING IN WITH YOU. WHAT FALLS OUT THERE WAKES UP HERE.
+    text: "{last_run}"
+  - label: rumor
+    kind: terminal
+    position_h: { x: 2, y: 2 }
+    text: "{rumor}"
+  - label: rumor
+    kind: terminal
+    position_h: { x: 22.75, y: 3.5 }
+    text: "{rumor}"
+  - label: drifting perch
+    kind: hover_platform
+    position_h: { x: 13, y: 5.5 }
+    size: small
+    travel_x_h: 0
+    travel_y_h: 3
+    speed_h_s: 0.5
+  - label: dais glow
+    kind: light_strip
+    position_h: { x: 20.5, y: 2 }
+    orientation: horizontal
+    length_h: 5
 enemy_spawns: []
-# The Threshold's bonus: one of each path, standing from the first frame.
+# The bonus item, laid once every enemy is down.
 bonus:
   x_h: 20.5
   y_h: 3.5
