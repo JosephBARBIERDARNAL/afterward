@@ -363,6 +363,9 @@ pub(super) fn spawn_player(
         },
         PlayerBody::default(),
         RoomEntity,
+        // The hero is drawn in its own colours, over the light: the room's
+        // mood would grade it toward its blue like the rest of the room.
+        Unlit,
     ));
 }
 
