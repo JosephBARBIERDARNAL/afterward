@@ -40,7 +40,7 @@ from q_shedding import (
     line_px,
     tipped,
 )
-from rig import Mat, capsule, dots, ellipse, poly, stamp
+from rig import Mat, capsule, dots, ellipse, poly, pulse, stamp
 
 # The idle's torso frame: the pelvis and the middle of the chest.
 P0 = (65.5, 100.0)
@@ -89,34 +89,8 @@ ddmmll...
 FOOT_AT = {"flat": (4, 3), "toe": (2, 1), "kick": (2, 2), "high": (2, 5)}
 FOOT_ART = {"flat": FOOT, "toe": TOE, "kick": KICK, "high": HIGH}
 
-# The bare face in profile: a swept-back crown, an amber eye under a heavy
-# brow, and copper staples following the cheek toward the jaw.
-BARE_FACE = """
-....ddddd....
-..ddhhhhhd...
-.ddhhhhssld..
-ddhhssslllld.
-.dhsssslllld.
-.dhsssddlld..
-..dhssdaeld..
-..dhssssllld.
-..dhscsllllld
-...dhssslldd.
-...dhscsldd..
-....dhsslld..
-....dhdslld..
-.....dhsld...
-......ddd....
-"""
-BARE_FACE_COLORS = {
-    "d": "#22192d",
-    "h": "#44344f",
-    "s": "#795f77",
-    "l": "#b192a2",
-    "c": "#d68e70",
-    "a": "#aa603b",
-    "e": "#f0c587",
-}
+BARE_EYES = Mat(["#b93853"], emissive=True)
+BARE_EYES_BRIGHT = Mat(["#f37987"], emissive=True)
 
 WHITE = Mat(["#ffffff"], emissive=True)
 DUST = [
@@ -656,10 +630,13 @@ def draw(
         for s in fx.streaks:
             streak(f, *s)
 
-    if not masked:
-        f.paint(*stamp(BARE_FACE, (hx - 7, hy - 7), BARE_FACE_COLORS), group="head")
-    elif not detached_mask:
+    if masked and not detached_mask:
         draw_mask(f, (hx, hy), t, max(flare(t), pose.n_hot, pose.f_hot), eye=pose.eye)
+    elif not masked and not 0.70 <= t % 1.0 < 0.75:
+        # Two red points in the smoke, with a pulse and one blink per loop.
+        eyes = dots([(hx - 1, hy - 2), (hx + 2, hy - 2)])
+        light = BARE_EYES_BRIGHT if pulse(t, 0.28, 0.18) > 0.45 else BARE_EYES
+        f.draw(eyes, light, group="head")
     if pose.n_over > 0.5:  # the arm crossing in front of the face
         f.draw(capsule(nsh, nelb, 3.0, 2.4), SMOKE_NEAR, group="narm_over")
         f.draw(capsule(nelb, nfist, 2.4, 2.2), SMOKE_NEAR, group="narm_over")
