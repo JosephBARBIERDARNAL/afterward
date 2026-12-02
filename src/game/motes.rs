@@ -1,12 +1,15 @@
 //! Motes: specks of light drifting from one spot to another along a curve,
 //! which staged moments are dressed with — the air the bonus item draws in,
 //! the sparks rising off a body that comes apart, the spell rising into a
-//! summoned enemy. Each fades in, travels, and fades out as it arrives.
+//! summoned enemy. Each fades in, travels, and fades out as it arrives: a
+//! fine speck, drawn out along its way the faster it goes, flickering as an
+//! ember does.
 
 use super::*;
 
-/// How big a mote is, in H: about one art pixel of a body.
-const MOTE_SIZE_H: f32 = 0.08;
+/// The least and most a mote measures across, in H: one or two art pixels
+/// of a body. Each draws its own between them.
+const MOTE_SIZE_H: [f32; 2] = [0.022, 0.04];
 /// Above the bodies and the dark between two rooms (`crossing::Iris`),
 /// under the HUD.
 const MOTE_Z: f32 = 9.6;
@@ -24,8 +27,9 @@ pub(crate) struct Mote {
     elapsed_s: f32,
 }
 
-/// A finer mote, `size_h` across: drawn out along its way the faster it
-/// goes, and flickering as an ember does, from `flicker` (radians) on.
+/// How a mote looks: `size_h` across, and flickering from `flicker`
+/// (radians) on. `Mote::send` gives each one its own; inserting another
+/// changes it.
 #[derive(Component)]
 pub(crate) struct Speck {
     size_h: f32,
@@ -71,12 +75,20 @@ impl Mote {
         (delay_s, life_s): (f32, f32),
         color: Color,
     ) -> Entity {
+        // Its size and flicker drawn from where it goes and how long it takes,
+        // so the many sent together differ without a random state to hand.
+        let seed =
+            ((from.x * 12.989 + from.y * 78.233 + to.x * 37.719 + to.y * 4.581 + life_s * 93.989)
+                .sin()
+                * 43_758.547)
+                .fract()
+                .abs();
+        let [least, most] = MOTE_SIZE_H;
+        let size_h = least + (most - least) * seed;
+        let flicker = (seed * 7.0).fract() * std::f32::consts::TAU;
         commands
             .spawn((
-                Sprite::from_color(
-                    color.with_alpha(0.0),
-                    Vec2::splat(MOTE_SIZE_H * H_WORLD_UNITS),
-                ),
+                Sprite::from_color(color.with_alpha(0.0), Vec2::splat(size_h * H_WORLD_UNITS)),
                 Transform::from_translation(from.extend(MOTE_Z)),
                 Unlit,
                 Mote {
@@ -89,6 +101,7 @@ impl Mote {
                     // where it sets off from.
                     elapsed_s: -delay_s.max(0.0),
                 },
+                Speck::new(size_h, flicker),
                 RoomEntity,
             ))
             .id()
@@ -99,15 +112,9 @@ impl Mote {
 pub(super) fn drift_the_motes(
     mut commands: Commands,
     time: Res<Time>,
-    mut motes: Query<(
-        Entity,
-        &mut Mote,
-        &mut Transform,
-        &mut Sprite,
-        Option<&mut Speck>,
-    )>,
+    mut motes: Query<(Entity, &mut Mote, &mut Transform, &mut Sprite, &mut Speck)>,
 ) {
-    for (entity, mut mote, mut transform, mut sprite, speck) in &mut motes {
+    for (entity, mut mote, mut transform, mut sprite, mut speck) in &mut motes {
         mote.elapsed_s += time.delta_secs();
         let t = (mote.elapsed_s / mote.life_s).clamp(0.0, 1.0);
         if t >= 1.0 {
@@ -123,21 +130,20 @@ pub(super) fn drift_the_motes(
             Vec2::from_angle(mote.swirl * along).rotate((mote.from - mote.to) * (1.0 - along));
         let at = mote.to + offset;
         transform.translation = at.extend(MOTE_Z);
-        let mut alpha = (t / 0.15).min((1.0 - t) / 0.35).clamp(0.0, 1.0);
-        if let Some(mut speck) = speck {
-            let size = speck.size_h * H_WORLD_UNITS;
-            let step = speck.last.map_or(Vec2::ZERO, |last| at - last);
-            speck.last = Some(at);
-            let speed = step.length() / time.delta_secs().max(f32::EPSILON);
-            sprite.custom_size = Some(Vec2::new(
-                (size + speed * SPECK_STREAK_S).min(size * 5.0),
-                size,
-            ));
-            if step != Vec2::ZERO {
-                transform.rotation = Quat::from_rotation_z(step.to_angle());
-            }
-            alpha *= 0.65 + 0.35 * (mote.elapsed_s * 31.0 + speck.flicker).sin();
+        // Drawn out along its way the faster it goes, and flickering.
+        let size = speck.size_h * H_WORLD_UNITS;
+        let step = speck.last.map_or(Vec2::ZERO, |last| at - last);
+        speck.last = Some(at);
+        let speed = step.length() / time.delta_secs().max(f32::EPSILON);
+        sprite.custom_size = Some(Vec2::new(
+            (size + speed * SPECK_STREAK_S).min(size * 5.0),
+            size,
+        ));
+        if step != Vec2::ZERO {
+            transform.rotation = Quat::from_rotation_z(step.to_angle());
         }
+        let flicker = 0.65 + 0.35 * (mote.elapsed_s * 31.0 + speck.flicker).sin();
+        let alpha = (t / 0.15).min((1.0 - t) / 0.35).clamp(0.0, 1.0) * flicker;
         sprite.color = sprite.color.with_alpha(alpha);
     }
 }
