@@ -16,6 +16,7 @@ Afterward is an offline, single-player 2D action roguelike platformer made with 
 - Keep room layouts, enemy counts, gameplay tuning, and other game data in [src/assets/](src/assets/). Use [GameData](src/data.rs) to load and validate it. Consult the YAML and code for current values and behavior.
 - Room layouts and assets can change freely within the task. Put new gameplay features in a room where they can be tried. Remove obsolete assets after moves, renames, or replacements.
 - Preserve concurrent changes. Stage only your own edits. Commit finished features and bug fixes with a concise message using the configured Git identity. Omit AI attribution and co-author trailers. Do not push. Keep development instructions out of `README.md`.
+- Do not run `cd DIR` when you're already in the right directory, this is not necessary.
 
 ## Rust conventions
 
