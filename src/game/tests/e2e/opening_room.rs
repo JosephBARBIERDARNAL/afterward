@@ -58,17 +58,27 @@ bonus: { x_h: 8, y_h: 1 }
         "drawn from the bare sheets"
     );
 
-    // Interact is out of reach, and neither combat input works bare-faced.
+    // Interact is out of reach, and neither combat input works bare-faced:
+    // Attack only throws a blow that comes to nothing.
     game.tap(KeyCode::KeyE);
     game.tap(KeyCode::KeyJ);
     game.tap(KeyCode::KeyL);
+    let world = game.app.world_mut();
+    let (body, sprite) = world
+        .query::<(&PlayerBody, &AnimatedSprite)>()
+        .single(world)
+        .expect("the hero stands in the Hub");
+    assert!(body.strike.is_none() && body.dash_s.is_none());
+    assert_eq!(body.action, Some(PlayerAction::Fizzle));
+    assert_eq!(sprite.sheet, "player_fizzle");
+    assert!(!game.session().way_open, "the way on waits for the mask");
+    game.run_seconds(0.6);
     let world = game.app.world_mut();
     let body = world
         .query::<&PlayerBody>()
         .single(world)
         .expect("the hero stands in the Hub");
-    assert!(body.strike.is_none() && body.dash_s.is_none() && body.action.is_none());
-    assert!(!game.session().way_open, "the way on waits for the mask");
+    assert!(body.action.is_none(), "the empty blow passes");
 
     // Walk into reach and come to a stop without picking the mask up.
     game.key(KeyCode::KeyD, ButtonState::Pressed);

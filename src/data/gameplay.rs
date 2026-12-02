@@ -556,6 +556,29 @@ pub struct HubMaskConfig {
     pub reach_h: f32,
     /// How many runs must have died for each of its scars to show, in order.
     pub scars_at_deaths: Vec<u32>,
+    pub call: MaskCallConfig,
+    pub don: DonConfig,
+}
+
+/// The mask's glow calling the hero as they come near.
+#[derive(Debug, Deserialize)]
+pub struct MaskCallConfig {
+    /// How near, in H, the hero must come before it answers.
+    pub reach_h: f32,
+    /// How many times brighter it beats with the hero at its feet.
+    pub boost: f32,
+    /// Its beats a second with the hero at the edge of `reach_h`.
+    pub beat_hz: f32,
+}
+
+/// Putting the mask on: the camera closing in, and the moment the eye
+/// catches.
+#[derive(Debug, Deserialize)]
+pub struct DonConfig {
+    pub zoom: f32,
+    pub pull: f32,
+    pub freeze_s: f32,
+    pub shake_h: f32,
 }
 
 /// The faint copies of the hero the Hub keeps, one per run that died.

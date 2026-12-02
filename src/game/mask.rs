@@ -2,9 +2,11 @@
 //! begins in the Hub bare-faced: the mask was left where the last run fell.
 //! It lies on the Hub's `bonus` spot, carrying a scar for so many of the runs
 //! that died. Standing in reach, the hero puts it on with Interact or a
-//! click on the prompt. The `don` clip plays, the eye catches in a flare,
-//! and the way on opens. Until then the hero is drawn from the bare-faced
-//! sheets and cannot attack or dash.
+//! click on the prompt. The `don` clip plays, the camera closing in; the eye
+//! catches in a flare that holds the game still a moment, and the way on
+//! opens. Until then the hero is drawn from the bare-faced sheets, dark, and
+//! cannot dash; an Attack only plays the `fizzle` clip, a blow coming to
+//! nothing. The mask's glow beats faster and brighter as the hero nears it.
 
 use super::*;
 use crate::game::stats::PlayerStats;
@@ -22,11 +24,12 @@ const MASK_Z: f32 = 3.95;
 #[derive(Component)]
 pub(crate) struct BareFace;
 
-/// The mask lying in the Hub, waiting to be taken up, and the spot its
-/// sprite's feet stand on.
+/// The mask lying in the Hub, waiting to be taken up, the spot its
+/// sprite's feet stand on, and how bright it glows with the hero far off.
 #[derive(Component)]
 pub(super) struct LyingMask {
     spot: Vec2,
+    glow: f32,
 }
 
 /// The hero putting the mask on: how long since they began, where their
@@ -101,7 +104,10 @@ pub(super) fn lay_the_mask(
                 - 0.5,
         )),
         Transform::from_translation((spot + Vec2::Y * H_WORLD_UNITS / 2.0).extend(MASK_Z)),
-        LyingMask { spot },
+        LyingMask {
+            spot,
+            glow: glow.intensity,
+        },
         Interactable {
             reach_h: Vec2::new(data.gameplay.room_flow.hub.mask.reach_h, 0.25),
             verb: "Put on",
@@ -169,17 +175,83 @@ pub(super) fn take_up_the_mask(
     });
 }
 
+/// The mask calling the hero: its glow beats brighter and quicker the nearer
+/// they come (`room_flow.hub.mask.call`).
+pub(super) fn call_the_hero(
+    (time, data): (Res<Time>, Res<GameData>),
+    players: Query<&Transform, BareHanded>,
+    mut masks: Query<(&LyingMask, &mut lighting::Light)>,
+    mut beat: Local<f32>,
+) {
+    let call = &data.gameplay.room_flow.hub.mask.call;
+    let Ok(hero) = players.single() else {
+        return;
+    };
+    for (mask, mut light) in &mut masks {
+        let away_h = (hero.translation.truncate() - mask.spot).length() / H_WORLD_UNITS;
+        let near = (1.0 - away_h / call.reach_h).clamp(0.0, 1.0);
+        *beat = (*beat + time.delta_secs() * call.beat_hz * (1.0 + near)).fract();
+        let swell = 0.5 + 0.5 * (std::f32::consts::TAU * *beat).sin();
+        light.intensity = mask.glow * (1.0 + call.boost * near * near * swell);
+    }
+}
+
+/// Attack with the face bare: the hero still means to strike, and the
+/// `fizzle` clip plays, the fist's smoke coming apart. A blow begun on the
+/// floor stops if the hero leaves it.
+pub(super) fn strike_at_nothing(
+    (data, keys, controls): (
+        Res<GameData>,
+        Res<ButtonInput<KeyCode>>,
+        Res<ControlBindings>,
+    ),
+    mut sounds: ResMut<SoundQueue>,
+    mut players: Query<&mut PlayerBody, BareHanded>,
+) {
+    let Ok(mut player) = players.single_mut() else {
+        return;
+    };
+    let fizzling = player.action == Some(PlayerAction::Fizzle);
+    if fizzling && !player.grounded {
+        player.action = None;
+        return;
+    }
+    let free = player
+        .action
+        .is_none_or(|action| action == PlayerAction::Land);
+    if !controls.just_pressed(GameAction::Attack, &keys)
+        || !player.grounded
+        || !free
+        || player.dying_s.is_some()
+        || player.held_still
+        || player.climbing.is_some()
+    {
+        return;
+    }
+    player.start_action(
+        PlayerAction::Fizzle,
+        data.player_animations.clips.fizzle.duration_s(),
+    );
+    sounds.push(SoundCue::MeleeMiss);
+}
+
 /// Plays the mask going on: the feet slide under it while the hero bends to
-/// it, the eye flares as it meets the face, and once the clip is over the
-/// hero has their face back, is let go, and the way on opens.
+/// it and the camera closes in; the eye flares as it meets the face, the
+/// game holding still a moment; and once the clip is over the hero has
+/// their face back, is let go, and the way on opens.
 pub(super) fn put_on_the_mask(
     mut commands: Commands,
     (time, data): (Res<Time>, Res<GameData>),
-    mut session: ResMut<RunSession>,
+    (mut session, mut focus, mut sounds): (
+        ResMut<RunSession>,
+        ResMut<CameraFocus>,
+        ResMut<SoundQueue>,
+    ),
     mut players: Query<(Entity, &mut PlayerBody, &mut Transform, &mut Donning)>,
 ) {
     let animations = &data.player_animations;
     let clip = &animations.clips.don;
+    let don = &data.gameplay.room_flow.hub.mask.don;
     for (hero, mut player, mut transform, mut donning) in &mut players {
         donning.elapsed_s += time.delta_secs();
         // Over the stoop to it, before the hand closes on it.
@@ -187,8 +259,22 @@ pub(super) fn put_on_the_mask(
         transform.translation.x =
             donning.from_x + (donning.to_x - donning.from_x) * slid * slid * (3.0 - 2.0 * slid);
         let on_face_s = animations.don_mask.on_face_frame as f32 / clip.fps;
+        // Closing in until the mask is on, and held there to the end:
+        // `follow_camera` lets it go once nothing holds it.
+        let closing = (donning.elapsed_s / on_face_s).min(1.0);
+        let eased = closing * closing * (3.0 - 2.0 * closing);
+        focus.hold(
+            transform.translation.truncate() / H_WORLD_UNITS,
+            1.0 + (don.zoom - 1.0) * eased,
+            don.pull * eased,
+        );
         if !donning.lit && donning.elapsed_s >= on_face_s {
             donning.lit = true;
+            commands.spawn(impact::Impact {
+                freeze_s: don.freeze_s,
+                shake_h: don.shake_h,
+            });
+            sounds.push(SoundCue::Empowered);
             // The eye, at the front of the head.
             let eye = transform.translation.truncate()
                 + Vec2::new(player.facing * 0.15, animations.body_height_h - 0.6) * H_WORLD_UNITS;

@@ -217,4 +217,6 @@ pub(crate) enum PlayerAction {
     WallJump,
     /// Taking the mask up off the floor and putting it on (`mask.rs`).
     Don,
+    /// Attack bare-faced: a blow that comes to nothing (`mask.rs`).
+    Fizzle,
 }

@@ -91,9 +91,13 @@ clips:
   # Taking in a bonus as its capsule shatters: lifted off the floor, chest to
   # the sky, the light bursting out of it (played by `moments.bonus_opening`).
   empowered: { sheet: player/sheets/empowered.png, frames: 40, fps: 50 }
-  # Taking the mask up off the floor and putting it on, bare-faced until
-  # then: the eye catches as it meets the face, a little over halfway.
-  don: { sheet: player/sheets/don.png, frames: 24, fps: 30 }
+  # Taking the mask up off the floor and putting it on, bare-faced and dark
+  # until then: the eye catches as it meets the face, halfway, and its light
+  # runs down the body as it draws itself up.
+  don: { sheet: player/sheets/don.png, frames: 30, fps: 30 }
+  # Attack bare-faced: a blow pushed out with nothing behind it, the fist's
+  # smoke coming apart. Only ever drawn bare.
+  fizzle: { sheet: player/sheets/bare/fizzle.png, frames: 14, fps: 30 }
   # The mask lying where the Hub keeps it, eye out, not a clip but its
   # stages: unmarked, then with one more scar each (`room_flow.hub.mask`).
   lying_mask: { sheet: player/sheets/lying_mask.png, frames: 6, fps: 1 }

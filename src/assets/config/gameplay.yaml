@@ -348,10 +348,20 @@ room_flow:
   # a flare (`lighting.lights.mask_on`), and the way on opens. The mask keeps the scars
   # of the runs that died: the first shows once `scars_at_deaths[0]` have,
   # and so on.
+  #
+  # `call`: its glow swells and quickens as the hero comes within `reach_h`,
+  # up to `boost` times brighter at its feet, beating `beat_hz` times a second
+  # far off and twice that close by.
+  # `don`: the camera closes in on the hero over the clip to `zoom` times
+  # nearer, drawn `pull` of the way to them; as the eye catches the game
+  # holds still `freeze_s` and the camera is thrown `shake_h`.
+  # Attack bare-faced plays the `fizzle` clip: a blow coming to nothing.
   hub:
     mask:
       reach_h: 0.4
       scars_at_deaths: [1, 3, 6, 10, 15]
+      call: { reach_h: 6, boost: 2.5, beat_hz: 0.8 }
+      don: { zoom: 1.35, pull: 0.7, freeze_s: 0.12, shake_h: 0.06 }
     # A faint copy of the hero for each run that died, as many as the Hub
     # has `echo_spots` (placed in the editor), each on one of them drawn at
     # random. Each idles `opacity` opaque, breathing over `breathe_s`, and

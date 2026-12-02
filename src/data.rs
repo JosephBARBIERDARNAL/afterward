@@ -393,6 +393,21 @@ impl GameData {
                  order, one for each frame of `lying_mask` after its first",
             ));
         }
+        let (call, don) = (&mask.call, &mask.don);
+        if !(call.reach_h.is_finite() && call.reach_h > 0.0)
+            || !(call.boost.is_finite() && call.boost >= 0.0)
+            || !(call.beat_hz.is_finite() && call.beat_hz > 0.0)
+            || !(don.zoom.is_finite() && don.zoom >= 1.0)
+            || !(0.0..=1.0).contains(&don.pull)
+            || !(don.freeze_s.is_finite() && don.freeze_s >= 0.0)
+            || !(don.shake_h.is_finite() && don.shake_h >= 0.0)
+        {
+            return Err(InvalidGameData::from(
+                "the Hub mask's call needs a positive reach and beat and a nonnegative \
+                 boost, and putting it on a zoom of at least 1, a pull between 0 and 1 \
+                 and a nonnegative freeze and shake",
+            ));
+        }
         let echoes = &hub.echoes;
         if !(0.0..=1.0).contains(&echoes.opacity)
             || echoes.breathe_s <= 0.0

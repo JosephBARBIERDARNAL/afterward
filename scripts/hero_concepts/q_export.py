@@ -23,7 +23,7 @@ dust, hit sparks and hit flash.
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -95,10 +95,13 @@ SPECS = {
     "dissolve": Sheet("dissolve", 20, 48, (0, 19)),
     "materialize": Sheet("dissolve", 20, 48, (0, 19), reverse=True),
     "empowered": Sheet("empowered_game", 40, 50, (0, 40)),
-    "don": Sheet("don", 24, 30, (0, 23)),
+    "don": Sheet("don", 30, 30, (0, 29)),
 }
 # The sheets drawn again with the face bare, for the hero before the mask
 # is on: whatever it can do in the Hub.
+# The clips only the bare-faced hero plays, drawn into `sheets/bare/` alone:
+# a blow thrown without the mask, coming to nothing.
+BARE_ONLY = {"fizzle": Sheet("fizzle", 14, 30, (0, 15))}
 BARE = ["idle", "walk", "jog", "jump", "ascend", "descend", "land", "wall_slide", "wall_jump", "ledge_climb", "hit", "dissolve", "materialize"]
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).
@@ -129,7 +132,11 @@ def source_frame(spec: Sheet, j: int) -> float:
 def body_only(name, fx: Fx, shown: Shown):
     """What of a frame's effects the sheet keeps."""
     keep = Fx(
-        streaks=fx.streaks, glows=fx.glows, motes=fx.motes if name in BODY_MOTES else []
+        streaks=fx.streaks,
+        glows=fx.glows,
+        motes=fx.motes if name in BODY_MOTES | {"don"} else [],
+        rings=fx.rings if name == "don" else [],
+        puffs=fx.puffs,
     )
     kept = Shown(ghosts=shown.ghosts, dissolve=shown.dissolve, mask=shown.mask, face=shown.face)
     return keep, kept
@@ -140,7 +147,10 @@ def frames_of(spec: Sheet, bare: bool = False):
     for j in range(spec.frames):
         if spec.hold is not None:
             # one pose held, its threads streaming through one loop
-            out.append((keyed(JUMP, spec.hold), j / spec.frames, Fx(), Shown(face=not bare)))
+            held = keyed(JUMP, spec.hold)
+            if bare:
+                held = replace(held, power=0.0)
+            out.append((held, j / spec.frames, Fx(), Shown(face=not bare)))
             continue
         s = source_frame(spec, j)
         p, t, fx, shown = clip_frame(spec.source, s)
@@ -148,6 +158,7 @@ def frames_of(spec: Sheet, bare: bool = False):
             t = j / spec.frames  # the threads close their loop with the clip's
         fx, shown = body_only(spec.source, fx, shown)
         if bare:
+            p = replace(p, power=0.0)
             shown.face, shown.mask = False, None
         out.append((p, t, fx, shown))
     return out
@@ -169,13 +180,13 @@ def main():
     Image.fromarray(np.concatenate(turned, axis=1)).save(SHEETS / "wall_run.png")
     print("wall_run: frames 32, fps 40")
     (SHEETS / "bare").mkdir(exist_ok=True)
-    for name in BARE:
+    for name, spec in [(name, SPECS[name]) for name in BARE] + list(BARE_ONLY.items()):
         frames = [
             shift_x(img, CENTRE_SHIFT)
-            for img, _, _ in render_frames(frames_of(SPECS[name], bare=True))
+            for img, _, _ in render_frames(frames_of(spec, bare=True))
         ]
         Image.fromarray(np.concatenate(frames, axis=1)).save(SHEETS / "bare" / f"{name}.png")
-        print(f"bare/{name}: frames {SPECS[name].frames}")
+        print(f"bare/{name}: frames {spec.frames}, fps {spec.fps:g}")
     # The mask lying where the hero takes it up, as the `don` clip has it,
     # without a scar, then with each of `SCARS` in turn.
     lying = []

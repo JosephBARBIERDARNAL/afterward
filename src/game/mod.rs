@@ -463,6 +463,7 @@ impl Plugin for GamePlugin {
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
                 (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
+                (mask::call_the_hero, mask::strike_at_nothing),
                 (
                     (
                         bonus_pickup::update_bonus_pickup,

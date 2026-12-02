@@ -40,7 +40,7 @@ from q_shedding import (
     line_px,
     tipped,
 )
-from rig import Mat, capsule, dots, ellipse, poly, pulse, stamp
+from rig import Mat, capsule, dots, ellipse, poly, stamp
 
 # The idle's torso frame: the pelvis and the middle of the chest.
 P0 = (65.5, 100.0)
@@ -89,8 +89,12 @@ ddmmll...
 FOOT_AT = {"flat": (4, 3), "toe": (2, 1), "kick": (2, 2), "high": (2, 5)}
 FOOT_ART = {"flat": FOOT, "toe": TOE, "kick": KICK, "high": HIGH}
 
-BARE_EYES = Mat(["#b93853"], emissive=True)
-BARE_EYES_BRIGHT = Mat(["#f37987"], emissive=True)
+# Where the mask belongs, with the face bare: a hole in the smoke, darker
+# than anything about it, the smoke curling in at its lip.
+VOID = Mat(["#000000"], line="#000000", rim=False, ambient=1.0, dither=0)
+VOID_LIP = Mat(["#2a2042"], rim=False, ambient=1.0, dither=0)
+# Knuckles with no light in them.
+KNUCKLE_COLD = Mat(["#1d162e"], rim=False, ambient=1.0, dither=0)
 
 WHITE = Mat(["#ffffff"], emissive=True)
 DUST = [
@@ -136,6 +140,9 @@ class Pose:
     n_leg_reach: float = 1.0  # the near leg stretched on a kick's fastest frames
     n_over: float = 0.0  # the near arm passing in front of the mask (above 0.5)
     eye: float = 1.0  # the mask's eye-crack lit (1) or out (0), guttering between
+    # The light the mask gives the body: 1 all of it, 0 none (the face bare);
+    # between, it has run down from the head that far (`lit_to`).
+    power: float = 1.0
 
     def mix(self, other: Pose, k: float) -> Pose:
         """Between this pose (k=0) and `other` (k=1)."""
@@ -244,6 +251,7 @@ class Fx:
     motes: list = field(default_factory=list)  # [(at, heat)] specks of light
     rings: list = field(default_factory=list)  # [(middle, rx, ry, heat)] about the body
     glows: list = field(default_factory=list)  # [(at, age, size, seed)] bursts of the body's own light
+    puffs: list = field(default_factory=list)  # [(at, age, seed)] the body's smoke scattering
 
 
 def wisps(f, t, emitters, wr):
@@ -261,15 +269,17 @@ def wisps(f, t, emitters, wr):
                 f.draw(capsule((x + back[0], y + back[1]), (x, y), r * 0.7, r), mat, lines=False, outline=False)
 
 
-def lick(f, t, base, h, ph, mat, wr, group, spread=1.5):
-    """A tongue of smoke streaming off the body with the wind."""
+def lick(f, t, base, h, ph, mat, wr, group, spread=1.5, glow=True):
+    """A tongue of smoke streaming off the body with the wind, its tip
+    burning with `glow`."""
     lift = 1.0 * math.sin(math.tau * (t * 2 + ph))
     d = rot((-h, -2 + lift + 0.6 * math.sin(math.tau * (t * 4 + ph))), wr)
     tip = (base[0] + d[0], base[1] + d[1])
     a = rot((0.5, -spread), wr)
     b = rot((1.0, spread), wr)
     f.draw(poly([add(base, a), add(base, b), tip], normal=(-0.3, -0.6, 1)), mat, group=group)
-    tipped(f, t, [(base[0] + 0.5, base[1], tip[0], tip[1], ph)])
+    if glow:
+        tipped(f, t, [(base[0] + 0.5, base[1], tip[0], tip[1], ph)])
 
 
 def trail(f, root, t, wr, wl):
@@ -362,9 +372,9 @@ def streamer(f, t, root, length, ang0, ph, droop=0.0, amp=0.8, hot=0.0):
             f.draw(capsule(pts[i], pts[i + 1], 0.5), cool(max(0.0, age)), group="shed")
 
 
-def fist(f, elbow, end, mat, hot, group):
+def fist(f, elbow, end, mat, hot, group, lit=True):
     """A bare fist at the end of a forearm, its knuckle crack facing the way
-    the forearm points, burning with `hot`."""
+    the forearm points, burning with `hot` (cold without `lit`)."""
     dx, dy = end[0] - elbow[0], end[1] - elbow[1]
     d = math.hypot(dx, dy) or 1.0
     ux, uy = dx / d, dy / d
@@ -372,7 +382,7 @@ def fist(f, elbow, end, mat, hot, group):
     f.draw(ellipse(c, 2.8, 2.6, rot=math.atan2(uy, ux)), mat, group=group)
     k = (c[0] + ux * 2.2, c[1] + uy * 2.2)
     knuckles = [(k[0] - uy * s, k[1] + ux * s) for s in (-1, 0, 1)]
-    km = KNUCKLE if hot < 0.3 else KNUCKLE_HOT if hot < 0.75 else WHITE
+    km = KNUCKLE_COLD if not lit else KNUCKLE if hot < 0.3 else KNUCKLE_HOT if hot < 0.75 else WHITE
     f.draw(dots(knuckles), km, group=group)
 
 
@@ -446,6 +456,33 @@ def ring(f, middle, rx, ry, heat, back):
     f.draw(dots(pts), mat, group="ring_back" if back else "ring")
 
 
+PUFF = [
+    Mat(["#4a3d6e", "#6a5a94"], rim=False, ambient=0.7, dither=0),
+    Mat(["#3b2f5c", "#54437e"], rim=False, ambient=0.6, dither=0),
+    Mat(["#2b2244", "#3a2e58"], rim=False, ambient=0.6, dither=0),
+]
+
+
+def puff(f, at, age, seed):
+    """A fist's smoke coming apart with nothing to hold it: specks thrown
+    out a little and rising as they thin away, and a last spark at the
+    knuckles going out."""
+    if age >= 1:
+        return
+    for k in range(8):
+        a = seed + k * math.tau / 8 + 0.4 * math.sin(k * 1.7)
+        r = 1.5 + age * (6 + 2 * (k % 3))
+        x, y = at[0] + math.cos(a) * r, at[1] + math.sin(a) * r * 0.7 - age * 6
+        size = 2.2 * (1 - age) ** 0.7
+        mat = PUFF[min(2, int(age * 3))]
+        if size >= 0.6:
+            f.draw(ellipse((x, y), size, size * 0.8), mat, lines=False, outline=False)
+        elif (k + int(age * 10)) % 2:
+            f.draw(dots([(x, y)]), mat, group="puff")
+    if age < 0.35:
+        f.draw(dots([at]), cool(0.7 + age), group="puff")
+
+
 def dust(f, at, age, spread, seed):
     """Smoke kicked up off the floor, rolling out low to both sides and
     sinking away, with a red ember or two in it."""
@@ -479,6 +516,25 @@ SCARS = [
 SCAR = Mat(["#7a6aa8"], rim=False, ambient=1.0, dither=0)
 
 
+def mask_facets(hx, hy):
+    """The mask's three facets about the head at (hx, hy): brow, front and
+    cheek."""
+    brow = [(hx - 2, hy - 7), (hx + 4, hy - 6), (hx + 7, hy - 2), (hx + 1, hy - 1), (hx - 2, hy - 3)]
+    front = [(hx + 7, hy - 2), (hx + 8, hy + 2), (hx + 6, hy + 7), (hx + 2, hy + 10), (hx + 1, hy + 4), (hx + 1, hy - 1)]
+    cheek = [(hx - 2, hy - 3), (hx + 1, hy - 1), (hx + 1, hy + 4), (hx + 2, hy + 10), (hx - 1, hy + 7), (hx - 3, hy + 1)]
+    return brow, front, cheek
+
+
+def draw_void(f, head):
+    """The face with the mask gone: a hole of its very shape, nothing in it,
+    the smoke lit faintly where it curls in at the brow and down the back."""
+    hx, hy = head
+    for facet in mask_facets(hx, hy):
+        f.draw(poly(facet), VOID, group="void", outline=False)
+    lip = line_px((hx - 2, hy - 8), (hx + 4, hy - 7)) + line_px((hx - 3, hy - 6), (hx - 4, hy + 1))
+    f.draw(dots(lip), VOID_LIP, group="head")
+
+
 def draw_mask(f, head, t, fl, rot=0.0, eye=1.0, scars=0):
     """The cracked obsidian mask over the face at `head`, turned `rot`
     radians (clockwise on screen) about it: its facets, the lit edges and
@@ -498,9 +554,7 @@ def draw_mask(f, head, t, fl, rot=0.0, eye=1.0, scars=0):
     def px(points):
         return [(round(x) + 0.0, round(y) + 0.0) for x, y in pts(points)]
 
-    brow = [(hx - 2, hy - 7), (hx + 4, hy - 6), (hx + 7, hy - 2), (hx + 1, hy - 1), (hx - 2, hy - 3)]
-    front = [(hx + 7, hy - 2), (hx + 8, hy + 2), (hx + 6, hy + 7), (hx + 2, hy + 10), (hx + 1, hy + 4), (hx + 1, hy - 1)]
-    cheek = [(hx - 2, hy - 3), (hx + 1, hy - 1), (hx + 1, hy + 4), (hx + 2, hy + 10), (hx - 1, hy + 7), (hx - 3, hy + 1)]
+    brow, front, cheek = mask_facets(hx, hy)
     f.draw(poly(pts(brow), normal=(-0.4, -0.9, 0.6)), GLASS_HI, group="mask")
     f.draw(poly(pts(cheek), normal=(-0.8, -0.1, 0.7)), GLASS_HI, group="mask")
     f.draw(poly(pts(front), normal=(0.7, 0.3, 0.6)), GLASS, group="mask")
@@ -526,6 +580,13 @@ def draw_mask(f, head, t, fl, rot=0.0, eye=1.0, scars=0):
     f.draw(dots(eye_px), CRACK[2] if fl > 0.12 else Mat(["#ff9aa8"] if eye > 0.5 else ["#8e1a2c"], emissive=True), group="mask")
 
 
+def lit_line(pose: Pose) -> float:
+    """How far down the body (a row of the cell) the mask's light has run:
+    above the crown with no power, below the feet with all of it."""
+    top = pose.head[1] - 12
+    return top + pose.power * (130 - top)
+
+
 def draw(
     pose: Pose,
     t: float,
@@ -537,23 +598,32 @@ def draw(
     """One frame of Q in `pose`; `bare` leaves out everything that is not
     the body (wisps, threads, the trail, a move's effects), for afterimages;
     without `masked` the bare face shows and the mask's ribbon is gone;
-    `detached_mask` leaves the mask to be drawn on a separate layer."""
+    `detached_mask` leaves the mask to be drawn on a separate layer. The
+    body's own light (its threads, burning tips and knuckles, the red of its
+    unravelling edges) shows as far as `pose.power` has run down it."""
     fx = fx or Fx()
-    f = ShedFrame(rim_color="#9c86ff", rim_strength=0.5, outline="#030207")
     wr, wl = pose.wind_rot, pose.wind_len
     pelvis, chest, head = rint(pose.pelvis), rint(pose.chest), rint(pose.head)
     tor = Torso(pelvis, chest)
     at = tor.at
     hx, hy = head
+    lit_to = lit_line(pose)
+
+    def lit(p):
+        return p[1] <= lit_to
+
+    f = ShedFrame(rim_color="#9c86ff", rim_strength=0.3 + 0.2 * pose.power, outline="#030207")
+    f.unravel = min(1.0, pose.power * 2)
     nsh, fsh = add(at((63, 81)), pose.n_shoulder), at((75, 80))
 
     for r in fx.rings:
         ring(f, *r, back=True)
     if not bare:
-        wisps(f, t, [(*at((66, 77)), 2, 0.31, 13), (*at((58, 87)), 2, 0.62, 11), (*at((56, 104)), 2, 0.47, 9)], wr)
+        emitters = [(*at((66, 77)), 2, 0.31, 13), (*at((58, 87)), 2, 0.62, 11), (*at((56, 104)), 2, 0.47, 9)]
+        wisps(f, t, [e for e in emitters if lit(e[:2])], wr)
         for d in fx.dust:
             dust(f, *d)
-        if masked:
+        if masked and lit(head):
             trail(f, (hx - 4, hy - 3), t, wr, wl)
 
     # far (lead) leg
@@ -567,15 +637,16 @@ def draw(
     felb, ffist = ik(fsh, rint(pose.f_fist), UPPER, FORE, pose.f_elbow)
     f.draw(capsule(fsh, felb, 2.7, 2.2), SMOKE_DEEP, group="farm")
     f.draw(capsule(felb, ffist, 2.2, 2.0), SMOKE_DEEP, group="farm")
-    fist(f, felb, ffist, SMOKE_DEEP, pose.f_hot, "farm")
-    lick(f, t, (felb[0] - 1, felb[1] + 2), 5, 0.4, SMOKE_DEEP, wr, "farm")
-    lick(f, t, (fknee[0] - 3, fknee[1] + 2), 4, 0.7, SMOKE_DEEP, wr, "farleg")
+    fist(f, felb, ffist, SMOKE_DEEP, pose.f_hot, "farm", lit(ffist))
+    lick(f, t, (felb[0] - 1, felb[1] + 2), 5, 0.4, SMOKE_DEEP, wr, "farm", glow=lit(felb))
+    lick(f, t, (fknee[0] - 3, fknee[1] + 2), 4, 0.7, SMOKE_DEEP, wr, "farleg", glow=lit(fknee))
 
     # torso
     body = [(62, 79), (77, 77), (79, 83), (76, 90), (70, 95), (71, 102), (60, 102), (62, 95), (60, 90), (60, 84)]
     f.draw(poly([at(v) for v in body], normal=(-0.15, -0.25, 1), bulge=0.9), SMOKE, group="torso")
     for x0, y0, h, ph in ((60, 80, 7, 0.0), (65, 78, 5, 0.3), (58, 88, 5, 0.6), (60, 98, 4, 0.15)):
-        lick(f, t, at((x0 + 1, y0 + 2)), h, ph, SMOKE, wr - 0.25, "torso", spread=2.0)
+        base = at((x0 + 1, y0 + 2))
+        lick(f, t, base, h, ph, SMOKE, wr - 0.25, "torso", spread=2.0, glow=lit(base))
     for k in range(5):
         u = (t * 2 + k / 5) % 1.0
         x = 63 + k * 2.2 + 1.5 * math.sin(math.tau * (u + k * 0.3))
@@ -593,31 +664,26 @@ def draw(
     nelb, nfist = ik(nsh, rint(pose.n_fist), UPPER * pose.n_reach, FORE * pose.n_reach, pose.n_elbow)
     f.draw(capsule(nsh, nelb, 3.0, 2.4), SMOKE_NEAR, group="narm")
     f.draw(capsule(nelb, nfist, 2.4, 2.2), SMOKE_NEAR, group="narm")
-    fist(f, nelb, nfist, SMOKE_NEAR, max(pose.n_hot, 0.5 if flare(t) > 0.5 else 0.0), "narm")
-    lick(f, t, (nelb[0] - 1, nelb[1] + 1), 5, 0.2, SMOKE_NEAR, wr, "narm")
-    lick(f, t, (nknee[0] - 1, nknee[1] + 2), 5, 0.55, SMOKE_NEAR, wr, "nearleg")
-    lick(f, t, (nank[0] - 3, nank[1] - 3), 4, 0.85, SMOKE_NEAR, wr, "nearleg")
+    fist(f, nelb, nfist, SMOKE_NEAR, max(pose.n_hot, 0.5 if flare(t) > 0.5 else 0.0), "narm", lit(nfist))
+    lick(f, t, (nelb[0] - 1, nelb[1] + 1), 5, 0.2, SMOKE_NEAR, wr, "narm", glow=lit(nelb))
+    lick(f, t, (nknee[0] - 1, nknee[1] + 2), 5, 0.55, SMOKE_NEAR, wr, "nearleg", glow=lit(nknee))
+    lick(f, t, (nank[0] - 3, nank[1] - 3), 4, 0.85, SMOKE_NEAR, wr, "nearleg", glow=lit(nank))
 
     # head: a cowl of smoke, flames streaming off the crown
     f.draw(capsule((hx - 3, hy + 4), (hx - 2, hy + 10), 3.0), SMOKE, group="torso")
     f.draw(ellipse((hx - 1.5, hy), 6.0, 6.5), SMOKE, group="head")
     for ox, oy, h, ph in ((-5, -3, 9, 0.1), (-3, -5, 8, 0.45), (-6, 1, 7, 0.75)):
-        lick(f, t, (hx + ox + 1.5, hy + oy), h, ph, SMOKE, wr, "head", spread=2.2)
+        lick(f, t, (hx + ox + 1.5, hy + oy), h, ph, SMOKE, wr, "head", spread=2.2, glow=lit(head))
 
     if not bare:
         # threads of light tearing off the edges
-        shed(
-            f,
-            t,
-            [
-                (at((57, 77)), 1, 0.2, 22, 0.5, 2),
-                (at((54, 88)), 1, 0.55, 20, 0.45, 2),
-                ((nelb[0] - 5, nelb[1] + 1), 1, 0.85, 18, 0.35, 1),
-                ((nknee[0] - 8, nknee[1] + 3), 1, 0.33, 16, 0.4, 1),
-            ],
-            wr,
-            wl,
-        )
+        threads = [
+            (at((57, 77)), 1, 0.2, 22, 0.5, 2),
+            (at((54, 88)), 1, 0.55, 20, 0.45, 2),
+            ((nelb[0] - 5, nelb[1] + 1), 1, 0.85, 18, 0.35, 1),
+            ((nknee[0] - 8, nknee[1] + 3), 1, 0.33, 16, 0.4, 1),
+        ]
+        shed(f, t, [e for e in threads if lit(e[0])], wr, wl)
         for root, length, ang, ph, droop, hot in (
             (at((60, 79)), 26, 2.55, 0.0, -0.1, 0.05),
             (at((65, 78)), 19, 2.15, 0.35, -0.05, -0.15),
@@ -625,23 +691,23 @@ def draw(
             ((nelb[0] - 1, nelb[1] + 1), 18, 2.65, 0.8, 0.0, 0.05),
             ((nknee[0] - 2, nknee[1] + 1), 15, 2.80, 0.45, 0.0, 0.0),
         ):
-            streamer(f, t, root, length * wl, ang + wr, ph, droop=droop * (1 - min(1, abs(wr))), hot=hot)
+            if lit(root):
+                streamer(f, t, root, length * wl, ang + wr, ph, droop=droop * (1 - min(1, abs(wr))), hot=hot)
 
         for s in fx.streaks:
             streak(f, *s)
 
     if masked and not detached_mask:
         draw_mask(f, (hx, hy), t, max(flare(t), pose.n_hot, pose.f_hot), eye=pose.eye)
-    elif not masked and not 0.70 <= t % 1.0 < 0.75:
-        # Two red points in the smoke, with a pulse and one blink per loop.
-        eyes = dots([(hx - 1, hy - 2), (hx + 2, hy - 2)])
-        light = BARE_EYES_BRIGHT if pulse(t, 0.28, 0.18) > 0.45 else BARE_EYES
-        f.draw(eyes, light, group="head")
+    elif not masked:
+        draw_void(f, head)
     if pose.n_over > 0.5:  # the arm crossing in front of the face
         f.draw(capsule(nsh, nelb, 3.0, 2.4), SMOKE_NEAR, group="narm_over")
         f.draw(capsule(nelb, nfist, 2.4, 2.2), SMOKE_NEAR, group="narm_over")
         fist(f, nelb, nfist, SMOKE_NEAR, pose.n_hot, "narm_over")
 
+    for p in fx.puffs:
+        puff(f, *p)
     for b in fx.bursts + fx.glows:
         burst(f, *b)
     for r in fx.rings:

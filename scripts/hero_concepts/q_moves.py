@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 
-from q_rig import FORE, IDLE, SHIN, THIGH, UPPER, Fx, Pose, Torso, ankles, fists, rint
+from q_rig import FORE, IDLE, SHIN, THIGH, UPPER, Fx, Pose, Torso, ankles, fists, lit_line, rint
 from rig import wave
 
 FPS = 24
@@ -634,23 +634,29 @@ def heal_fx(i, p):
 
 
 # --- don: the mask taken up off the floor and put on -------------------------
-# Bare-faced, the body crouches over the mask lying in front of its feet,
-# takes it up in its lead hand, rises with it and sets it on the face: the
-# eye-crack catches and flares, the ribbon off the mask streams again, and
-# the body settles into its stance.
+# Bare-faced and dark, the body crouches over the mask lying in front of its
+# feet, takes it up in its lead hand, rises with it and sets it on the face:
+# the eye-crack catches and flares, and the mask's light runs down the body
+# from the head to the feet, lighting it as it goes (the threads, the burning
+# tips, the knuckles); the body straightens and swells with it, the threads
+# thrown wide, the fists burning, and it settles into its stance.
 
+DARK = {"power": 0.0}
 DON = [
-    (0, G, "linear"),
-    (6, pose(pelvis=(64, 108), chest=(72, 93), head=(80, 85), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 116), f_elbow=(0.3, 1), n_fist=(64, 104), n_elbow=(-0.3, 1), wind_rot=-0.3), "inout"),
-    (8, pose(pelvis=(64, 109), chest=(72, 94), head=(80, 86), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 117), f_elbow=(0.3, 1), n_fist=(64, 105), n_elbow=(-0.3, 1), wind_rot=-0.3), "linear"),
+    (0, pose(**DARK), "linear"),
+    (6, pose(pelvis=(64, 108), chest=(72, 93), head=(80, 85), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 116), f_elbow=(0.3, 1), n_fist=(64, 104), n_elbow=(-0.3, 1), wind_rot=-0.3, **DARK), "inout"),
+    (8, pose(pelvis=(64, 109), chest=(72, 94), head=(80, 86), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 117), f_elbow=(0.3, 1), n_fist=(64, 105), n_elbow=(-0.3, 1), wind_rot=-0.3, **DARK), "linear"),
     # up with it, the hand bringing it to the face
-    (14, pose(pelvis=(65.5, 101), chest=(70, 81), head=(78, 70), f_fist=(86, 73), f_elbow=(0.2, 1), n_fist=(58, 95)), "inout"),
+    (14, pose(pelvis=(65.5, 101), chest=(70, 81), head=(78, 70), f_fist=(86, 73), f_elbow=(0.2, 1), n_fist=(58, 95), **DARK), "inout"),
     # on: the eye out a moment, then catching
-    (15, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(84, 74), f_elbow=(0.2, 1), n_fist=(57, 94), f_hot=1.0, n_hot=1.0, eye=0.0, wind_len=1.3), "snap"),
-    (19, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(86, 80), n_fist=(56, 95), f_hot=0.6, n_hot=0.6, eye=1.0, wind_len=1.4), "out"),
-    (23, G, "inout"),
+    (15, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(84, 74), f_elbow=(0.2, 1), n_fist=(57, 94), f_hot=1.0, n_hot=1.0, eye=0.0, **DARK), "snap"),
+    # the light running down the body, which draws itself up with it
+    (17, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(86, 78), n_fist=(56, 95), f_hot=1.0, n_hot=1.0, eye=1.0, power=0.3, wind_len=1.3), "linear"),
+    (21, pose(pelvis=(65.5, 99), chest=(69.5, 77), head=(77.5, 66), f_fist=(89, 80), n_fist=(53, 93), f_hot=1.0, n_hot=1.0, wind_len=1.8), "out"),
+    (24, pose(pelvis=(65.5, 99.5), chest=(69, 78), head=(77, 67), f_fist=(87, 81), n_fist=(55, 94), f_hot=0.6, n_hot=0.6, wind_len=1.4), "inout"),
+    (29, G, "inout"),
 ]
-DON_FRAMES = 24
+DON_FRAMES = 30
 DON_ON = 15  # the frame the mask meets the face
 # Where the mask lies before it is taken up: in front of the feet, on its
 # side, its eye out (as the death clip leaves it).
@@ -675,11 +681,44 @@ def don_shown(i, p):
 
 
 def don_fx(i, p):
-    """The flare of the eye catching, at the face."""
+    """The flare of the eye catching, at the face, and the ring of light
+    running down the body ahead of what it lights, sparks flying off it."""
     fx = Fx()
     if DON_ON <= i < DON_ON + 6:
         hx, hy = rint(p.head)
         fx.glows.append(((hx + 4, hy - 1), (i - DON_ON) / 6, 1.4, 0.8))
+    if 0.0 < p.power < 1.0:
+        y = lit_line(p)
+        x = 67  # the body's middle, which stands upright here
+        fx.rings.append(((x, y), 9 + 2 * p.power, 2.0, 0.9))
+        for k in range(3):
+            fx.motes.append(((x - 9 + k * 9 + (i % 2), y - 2 - (i + k) % 3), 0.9))
+    return fx
+
+
+# --- fizzle: a blow thrown bare-faced, with nothing behind it ----------------
+# Without the mask the body still means to strike: it winds up and pushes
+# the lead fist out, slower than a jab, but nothing burns in it; half way
+# the fist's smoke comes apart, a last spark at the knuckles going out, and
+# the arm falls, the head with it, before it gathers itself back up.
+
+FIZZLE = [
+    (0, pose(**DARK), "linear"),
+    (3, pose(pelvis=(65, 100.5), chest=(67, 81), head=(75, 70), f_fist=(82, 84), n_fist=(56, 93), **DARK), "inout"),
+    (6, pose(pelvis=(66.5, 100), chest=(71, 80), head=(79, 69), f_fist=(97, 80), f_elbow=(0.2, 1), n_fist=(61, 90), f_ankle=(79, 122), **DARK), "out"),
+    (8, pose(pelvis=(66.5, 100), chest=(71, 80.5), head=(79, 69.5), f_fist=(96, 83), f_elbow=(0.3, 1), n_fist=(61, 91), f_ankle=(79, 122), **DARK), "linear"),
+    (11, pose(pelvis=(65.5, 101.5), chest=(68.5, 83), head=(75.5, 74), f_fist=(80, 102), f_elbow=(0.6, 1), n_fist=(56, 98), **DARK), "inout"),
+    (15, pose(**DARK), "inout"),
+]
+FIZZLE_FRAMES = 16
+FIZZLE_OUT = 6  # the frame the fist's smoke comes apart
+
+
+def fizzle_fx(i):
+    fx = Fx()
+    if FIZZLE_OUT <= i < FIZZLE_OUT + 8:
+        at = fist_of(keyed(FIZZLE, FIZZLE_OUT + 1), "f")
+        fx.puffs.append(((at[0] + 2, at[1]), (i - FIZZLE_OUT) / 8, 0.6))
     return fx
 
 
@@ -789,6 +828,7 @@ LENGTH = {
     "healing": HEAL_FRAMES,
     "dissolve": DISSOLVE_FRAMES,
     "don": DON_FRAMES,
+    "fizzle": FIZZLE_FRAMES,
 }
 
 
@@ -872,6 +912,8 @@ def clip_frame(name, i):
     if name == "don":
         p = keyed(DON, i)
         return p, t, don_fx(i, p), don_shown(round(i), p)
+    if name == "fizzle":
+        return keyed(FIZZLE, i), t, fizzle_fx(i), Shown(face=False)
     if name == "dissolve":
         p = idle_pose(0)
         return p, i * TICK, dissolve_fx(i, p), dissolve_shown(i)
@@ -883,4 +925,4 @@ def clip_frames(name):
     return [clip_frame(name, i) for i in range(LENGTH[name])]
 
 
-CLIPS = ["idle", "walk", "run", "punch_1", "punch_2", "punch_3", "uppercut", "dash", "hit", "jump", "wall_jump", "grab", "ground_slam", "healing", "dissolve", "empowered", "death", "don"]
+CLIPS = ["idle", "walk", "run", "punch_1", "punch_2", "punch_3", "uppercut", "dash", "hit", "jump", "wall_jump", "grab", "ground_slam", "healing", "dissolve", "empowered", "death", "don", "fizzle"]

@@ -160,12 +160,16 @@ UNRAVEL = rgb("#4c1424")
 
 class ShedFrame(Frame):
     """A frame whose back edges (facing left, away from the light) glow a
-    faint dark red, where the smoke comes undone."""
+    faint dark red, where the smoke comes undone; `unravel` scales that red
+    (0 leaves the edges as they are)."""
+
+    unravel = 1.0
 
     def finish(self):
         outside = ~self.alpha
         back = self.alpha & self.shaded & (_shift(outside, 1, 0, True) | _shift(outside, 1, 1, True))
-        self.color[back] = self.color[back] * 0.45 + UNRAVEL * 0.55
+        k = self.unravel
+        self.color[back] = self.color[back] * (0.45 + 0.55 * (1 - k)) + UNRAVEL * (0.55 * k)
         return super().finish()
 
 
