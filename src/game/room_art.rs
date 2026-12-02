@@ -328,7 +328,14 @@ pub(super) fn draw(
         ));
         if let Some(foreground) = silhouette {
             spawned.insert(lighting::Silhouette::placed(
-                middle * H_WORLD_UNITS,
+                middle,
+                (
+                    Vec2::new(room.size.width_h, room.size.height_h),
+                    Vec2::new(
+                        data.gameplay.viewport_width_h(),
+                        data.gameplay.viewport.height_h,
+                    ),
+                ),
                 foreground,
                 placement.opacity,
             ));

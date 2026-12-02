@@ -123,11 +123,12 @@ impl FromWorld for SpeckShapes {
 }
 
 /// A dark shape passing in front of the room, at `home` (its middle, in
-/// world units) while the camera is centred on it, and sliding `parallax`
-/// times as fast as the room past it.
+/// world units) while the camera's middle stands at `rest`, and sliding
+/// `parallax` times as fast as the room past it as the camera moves off.
 #[derive(Component)]
 pub(in crate::game) struct Silhouette {
     home: Vec2,
+    rest: Vec2,
     parallax: f32,
     /// Scattered by the mood: held to the view's top (hanging) or bottom
     /// edge rather than to its own height. Placed by the room: none.
@@ -137,11 +138,22 @@ pub(in crate::game) struct Silhouette {
 }
 
 impl Silhouette {
-    /// A silhouette prop the room places, its middle at `home`, `opacity`
-    /// as faint as its room draws it.
-    pub(in crate::game) fn placed(home: Vec2, foreground: &ForegroundConfig, opacity: f32) -> Self {
+    /// A silhouette prop the room places, its middle at `home_h`, `opacity`
+    /// as faint as its room draws it, in a room `room_h` big seen through a
+    /// view `view_h` big. It stands where it is placed while the camera is
+    /// as near it as the room lets it come, so the room shows it as the
+    /// editor does.
+    pub(in crate::game) fn placed(
+        home_h: Vec2,
+        (room_h, view_h): (Vec2, Vec2),
+        foreground: &ForegroundConfig,
+        opacity: f32,
+    ) -> Self {
+        let half_view = view_h / 2.0;
+        let rest_h = home_h.clamp(half_view, (room_h - half_view).max(half_view));
         Self {
-            home,
+            home: home_h * H_WORLD_UNITS,
+            rest: rest_h * H_WORLD_UNITS,
             parallax: foreground.parallax,
             hangs: None,
             opacity: foreground.opacity * opacity,
@@ -541,6 +553,7 @@ fn lay_the_foreground(
                 .with_scale(Vec3::splat(H_WORLD_UNITS / props.px_per_h)),
             Silhouette {
                 home: Vec2::new(x_h * H_WORLD_UNITS, 0.0),
+                rest: Vec2::new(x_h * H_WORLD_UNITS, 0.0),
                 parallax: foreground.parallax,
                 hangs: Some(piece.hangs),
                 opacity: foreground.opacity,
@@ -724,7 +737,7 @@ pub(super) fn move_the_sky(
             None if editing => 1.0,
             _ => silhouette.parallax,
         };
-        let slid = middle + (silhouette.home - middle) * parallax;
+        let slid = silhouette.home - (middle - silhouette.rest) * (parallax - 1.0);
         let x = slid.x;
         let y = match silhouette.hangs {
             Some(true) => middle.y + view.y / 2.0,

@@ -64,6 +64,19 @@ fn a_room_placing_silhouettes_shows_only_those_sliding_past_faster_than_it() {
     ));
     let (placed, camera) = silhouettes_and_camera(&mut game);
     assert_eq!(placed.len(), 1, "only the placed silhouette is shown");
+    // The camera never moves up or down in a room one view tall, so the lamp
+    // hangs where the room places it: its middle 3.5 H / 2 over its foot.
+    let world = game.app.world_mut();
+    let lamp_y = world
+        .query_filtered::<&Transform, With<lighting::Silhouette>>()
+        .single(world)
+        .expect("the placed lamp")
+        .translation
+        .y;
+    assert!(
+        (lamp_y - 11.75 * H_WORLD_UNITS).abs() < 0.01,
+        "the lamp hangs where it is placed, not slid off the view: {lamp_y}"
+    );
 
     game.key(KeyCode::KeyD, ButtonState::Pressed);
     game.run_seconds(2.0);

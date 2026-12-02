@@ -715,7 +715,15 @@ fn l_places_the_moods_scattered_silhouettes_once_and_undoes() {
             room.size.width_h,
         )
     };
-    // Room 1 leaves its silhouettes to its mood, scattered.
+    // Room 1 is made to leave its silhouettes to its mood, scattered.
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        let data = &mut *data;
+        if let Some(room) = data.rooms.get_mut(&1) {
+            room.props
+                .retain(|placed| !data.props.is_silhouette(&placed.prop));
+        }
+    }
     assert!(silhouettes(&game).0.is_empty());
 
     game.tap(KeyCode::KeyL);
