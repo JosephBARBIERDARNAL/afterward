@@ -295,13 +295,11 @@ statuses:
 room_flow:
   # A room finished makes the player hardier (`vigor.rs`): once its door
   # opens (its bonus taken, or none left to offer) and the room is back on
-  # screen, max health grows by `max_health`. A line of `color` sweeps up the
-  # body over `sweep_s`, `label` (`label_px` tall) lifts `label_rise_h` off
-  # the head over `label_s`, and the health bar's frame flares `color` over
-  # `frame_flash_s`: gold, where healing is green.
+  # screen, max health grows by `max_health`. The `label` (`label_px` tall)
+  # lifts `label_rise_h` off the head over `label_s`, and the health bar's
+  # frame flares over `frame_flash_s`. Both use `color`.
   vigor:
     max_health: 1
-    sweep_s: 0.3
     color: "#FFD36A"
     label: "+1 max"
     label_px: 13

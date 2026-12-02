@@ -499,7 +499,6 @@ pub struct HealthPickupConfig {
 #[derive(Debug, Deserialize)]
 pub struct VigorConfig {
     pub max_health: f32,
-    pub sweep_s: f32,
     pub color: HexColor,
     pub label: String,
     pub label_px: f32,
