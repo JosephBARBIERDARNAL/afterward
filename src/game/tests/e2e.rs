@@ -45,6 +45,7 @@ use std::{
     time::Duration,
 };
 
+mod audio;
 mod bonus;
 mod boss_bar;
 mod camera_follow;

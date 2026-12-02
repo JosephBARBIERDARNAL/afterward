@@ -223,7 +223,6 @@ pub(super) fn update_player(
                 climb.jump_off_impulse_h_s * H_WORLD_UNITS,
             );
             player.jumps_used = 1;
-            sounds.push(SoundCue::Jump);
         } else if direction != 0.0 && !at_top && up_down == 0.0 {
             // Left or Right alone lets go of the ladder that way: the player
             // drops off it already moving.
@@ -399,8 +398,10 @@ pub(super) fn update_player(
                 player.velocity.y = tuning.jump_impulse_h_s * jump_factor * H_WORLD_UNITS;
                 player.jumps_used += 1;
                 player.jump_held = true;
+                if player.grounded {
+                    sounds.push(SoundCue::Jump);
+                }
                 player.grounded = false;
-                sounds.push(SoundCue::Jump);
             }
         }
     }

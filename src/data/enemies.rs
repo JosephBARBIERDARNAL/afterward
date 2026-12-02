@@ -324,6 +324,9 @@ pub struct EnemyAttackConfig {
     pub hitbox_h: Option<RectH>,
     pub projectile_speed_h_s: Option<f32>,
     pub projectile_size_h: Option<SizeH>,
+    /// Play the gunshot cue when this attack fires its projectile.
+    #[serde(default)]
+    pub gunshot: bool,
     pub cooldown_s: f32,
     pub windup_s: f32,
     /// The clip the attack plays, named as the type's sheet is

@@ -158,6 +158,7 @@ types:
     preferred_distance_h: 8
     attack:
       kind: projectile
+      gunshot: true
       damage: 8
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 8
@@ -174,6 +175,7 @@ types:
     preferred_distance_h: 10
     attack:
       kind: charged_projectile
+      gunshot: true
       damage: 14
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 7
@@ -218,6 +220,7 @@ types:
     preferred_distance_h: 8
     attack:
       kind: projectile
+      gunshot: true
       damage: 12
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 10
@@ -233,6 +236,7 @@ types:
     preferred_distance_h: 10
     attack:
       kind: charged_projectile
+      gunshot: true
       damage: 20
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 9
@@ -1096,6 +1100,7 @@ types:
     death_effect: { sheet: effect_sci_fi_explosion, size_h: 2.5 }
     attack:
       kind: projectile
+      gunshot: true
       clip: attack
       strike_frame: 2
       damage: 9
@@ -1143,6 +1148,7 @@ types:
     death_effect: { sheet: effect_sci_fi_explosion, size_h: 2.5 }
     attack:
       kind: projectile
+      gunshot: true
       clip: attack
       strike_frame: 1
       damage: 8
@@ -1444,6 +1450,7 @@ types:
       }
     attack:
       kind: projectile
+      gunshot: true
       clip: attack
       strike_frame: 10
       second_strike_frame: 12
@@ -1471,6 +1478,7 @@ types:
       }
     attacks:
       - kind: projectile
+        gunshot: true
         clip: shoot
         strike_frame: 2
         damage: 8

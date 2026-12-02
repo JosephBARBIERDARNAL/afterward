@@ -552,6 +552,9 @@ pub(in crate::game) fn update_enemy_ai(
                     &enemy.type_id,
                 )));
                 if kind.contains("projectile") {
+                    if attack.gunshot {
+                        sounds.push(SoundCue::EnemyGunshot);
+                    }
                     let direction = if dx >= 0.0 { 1.0 } else { -1.0 };
                     let projectile_size = attack.projectile_size;
                     // A type drawn with a shot of its own (`<type>_shot`)

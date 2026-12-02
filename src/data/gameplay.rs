@@ -115,8 +115,12 @@ pub struct RecordedEffects {
     pub punch_hits: Vec<AudioAsset>,
     /// A blow that reached nobody.
     pub punch_missed: AudioAsset,
+    /// The player jumping from the ground or a wall.
+    pub jump: AudioAsset,
     /// The player touching down.
     pub land: AudioAsset,
+    /// An enemy firing a gun.
+    pub enemy_gunshot: AudioAsset,
     /// A dash setting off along the floor.
     pub dash: AudioAsset,
     /// One step of the player running on the ground, on any surface.

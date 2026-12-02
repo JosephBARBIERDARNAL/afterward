@@ -1,0 +1,143 @@
+use super::*;
+use bevy::audio::AudioPlayer;
+
+fn sound_count(game: &mut HeadlessGame, path: &str) -> usize {
+    let world = game.app.world_mut();
+    world
+        .query::<&AudioPlayer>()
+        .iter(world)
+        .filter(|player| {
+            player
+                .0
+                .path()
+                .is_some_and(|asset| asset.path() == Path::new(path))
+        })
+        .count()
+}
+
+#[test]
+fn ground_and_wall_jumps_play_the_takeoff_sound_and_touchdown_plays_the_landing_sound() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(
+        "
+room_id: 1
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 2.5, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+  - { material: city_plating, rect_h: { x: 4, y: 1, width: 2, height: 9 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+",
+    )
+    .expect("the room should parse");
+    game.start_run();
+    let world = game.app.world_mut();
+    let player = world
+        .query_filtered::<Entity, With<PlayerBody>>()
+        .single(world)
+        .expect("one player should spawn");
+    let clinging = |game: &HeadlessGame| {
+        game.app
+            .world()
+            .get::<PlayerBody>(player)
+            .expect("the player should remain spawned")
+            .wall_cling
+            .is_some()
+    };
+    let jump = "audio/sfx/jump.mp3";
+    let land = "audio/sfx/jump-land.mp3";
+    let before_jump = sound_count(&mut game, jump);
+    let before_land = sound_count(&mut game, land);
+
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.run_seconds(0.5);
+    game.key(KeyCode::Space, ButtonState::Pressed);
+    game.app.update();
+    assert_eq!(sound_count(&mut game, jump), before_jump + 1);
+    assert_eq!(sound_count(&mut game, land), before_land);
+
+    for _ in 0..60 {
+        game.app.update();
+        if clinging(&game) {
+            break;
+        }
+    }
+    assert!(clinging(&game), "the first jump reaches the wall");
+    game.key(KeyCode::Space, ButtonState::Released);
+    game.app.update();
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    game.tap(KeyCode::Space);
+    assert_eq!(sound_count(&mut game, jump), before_jump + 2);
+    assert_eq!(sound_count(&mut game, land), before_land);
+
+    game.run_seconds(1.0);
+    assert!(
+        game.app
+            .world()
+            .get::<PlayerBody>(player)
+            .expect("the player should remain spawned")
+            .grounded
+    );
+    assert_eq!(sound_count(&mut game, land), before_land + 1);
+}
+
+#[test]
+fn enemy_guns_play_the_shotgun_sound_when_the_projectile_leaves() {
+    for (enemy, y, gunshot) in [
+        ("rifle_unit", 1, true),
+        ("sci_fi_drone", 4, true),
+        ("eye_beast", 1, false),
+    ] {
+        let mut game = HeadlessGame::new();
+        *game
+            .app
+            .world_mut()
+            .resource_mut::<GameData>()
+            .rooms
+            .get_mut(&1)
+            .expect("room 1 should exist") = yaml_serde::from_str(&format!(
+            "
+room_id: 1
+chapter_id: 1
+size: {{ width_h: 24, height_h: 13.5 }}
+background_profiles: [city_teal_evening]
+player_spawn: {{ x_h: 3, y_h: 1 }}
+platforms:
+  - {{ material: city_pavement, rect_h: {{ x: 0, y: 0, width: 24, height: 1 }} }}
+enemy_spawns:
+  - {{ type_id: {enemy}, position_h: {{ x: 8, y: {y} }} }}
+bonus: {{ x_h: 20, y_h: 1 }}
+",
+        ))
+        .expect("the room should parse");
+        game.start_run();
+        let mut fired = false;
+        for _ in 0..360 {
+            game.app.update();
+            let world = game.app.world_mut();
+            fired = world
+                .query::<&CombatProjectile>()
+                .iter(world)
+                .next()
+                .is_some();
+            assert_eq!(
+                sound_count(&mut game, "audio/sfx/shotgun.mp3"),
+                usize::from(gunshot && fired),
+                "{enemy} at the first shot",
+            );
+            if fired {
+                break;
+            }
+        }
+        assert!(fired, "{enemy} should have fired");
+    }
+}

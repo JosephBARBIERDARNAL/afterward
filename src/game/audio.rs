@@ -53,6 +53,7 @@ pub(super) enum SoundCue {
     EnemyMovement(EnemySoundStyle),
     EnemyTelegraph(EnemySoundStyle),
     EnemyAttack(EnemySoundStyle),
+    EnemyGunshot,
     BossIntro,
     EnemiesAppear,
     /// Enemies coming in by the `summoning` entrance.
@@ -232,7 +233,9 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::SlowTimeIn, &recorded.slow_time_in),
         (SoundCue::SlowTimeOut, &recorded.slow_time_out),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
+        (SoundCue::Jump, &recorded.jump),
         (SoundCue::Landing, &recorded.land),
+        (SoundCue::EnemyGunshot, &recorded.enemy_gunshot),
         (SoundCue::Dash, &recorded.dash),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
