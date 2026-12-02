@@ -872,6 +872,7 @@ bonus: { x_h: 43, y_h: 1 }
                     size_px: [32, 32],
                     animation: None,
                     solid_px: Vec::new(),
+                    silhouette: false,
                 },
             )]
             .into(),

@@ -16,8 +16,7 @@ and the rest is shown whole.
 
 A loose file counts as used when the main page (`index.md`, written first by
 `scripts/asset_browser.py`) shows it, or the game's Rust or YAML names its
-path, or the YAML gives its name as a value with its folder named too
-(`art: cables` and `foreground/`).
+path, or the YAML gives its name as a value with its folder named too.
 
 Run by `just assets`.
 """

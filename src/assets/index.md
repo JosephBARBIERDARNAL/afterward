@@ -308,6 +308,13 @@ Loose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:32;--h:32;--x:0;--y:0;--n:2;--s:4;background-image:url('props/sci_fi/wall_light_capsule.png');--d:2.000s;"></div></div><code>wall_light_capsule</code><small>props/sci_fi/wall_light_capsule.png · 2 frames</small><small>where: no room</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:32;--h:32;--x:0;--y:0;--n:2;--s:4;background-image:url('props/sci_fi/wall_light_small.png');--d:2.000s;"></div></div><code>wall_light_small</code><small>props/sci_fi/wall_light_small.png · 2 frames</small><small>where: no room</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:32;--h:32;--x:0;--y:0;--n:2;--s:4;background-image:url('props/sci_fi/wall_light_dashes.png');--d:2.000s;"></div></div><code>wall_light_dashes</code><small>props/sci_fi/wall_light_dashes.png · 2 frames</small><small>where: no room</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:224;--h:76;--x:0;--y:0;--n:1;--s:0.893;background-image:url('foreground/cables.png');"></div></div><code>silhouette_cables</code><small>foreground/cables.png</small><small>where: room 4</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:37;--h:112;--x:0;--y:0;--n:1;--s:1;background-image:url('foreground/hanging_lamp.png');"></div></div><code>silhouette_hanging_lamp</code><small>foreground/hanging_lamp.png</small><small>where: room 4</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:80;--h:96;--x:0;--y:0;--n:1;--s:1;background-image:url('foreground/wires.png');"></div></div><code>silhouette_wires</code><small>foreground/wires.png</small><small>where: room 4</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:33;--h:168;--x:0;--y:0;--n:1;--s:0.893;background-image:url('foreground/chain.png');"></div></div><code>silhouette_chain</code><small>foreground/chain.png</small><small>where: room 4</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:104;--h:120;--x:0;--y:0;--n:1;--s:1;background-image:url('foreground/sign.png');"></div></div><code>silhouette_sign</code><small>foreground/sign.png</small><small>where: room 4</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:208;--h:96;--x:0;--y:0;--n:1;--s:0.962;background-image:url('foreground/duct.png');"></div></div><code>silhouette_duct</code><small>foreground/duct.png</small><small>where: room 4</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:112;--h:136;--x:0;--y:0;--n:1;--s:1;background-image:url('foreground/girder.png');"></div></div><code>silhouette_girder</code><small>foreground/girder.png</small><small>where: room 4</small></div>
 </div>
 
 ## Devices
@@ -370,16 +377,13 @@ Loose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx
 
 ## Images the code loads itself
 
-Pictures loaded by name from the code rather than as a sheet: the hanging foreground pieces, the planes in the sky, the grab hook and its chain, the turret's shot.
+Pictures loaded by name from the code rather than as a sheet: the planes in the sky, the grab hook and its chain, the turret's shot.
 
 <div class="ab-grid" markdown="0">
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:8;--h:5;--x:0;--y:0;--n:1;--s:4;background-image:url('effects/grab_chain.png');"></div></div><code>grab_chain</code><small>effects/grab_chain.png</small><small>where: combat/grab_hook.rs</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:15;--h:15;--x:0;--y:0;--n:1;--s:4;background-image:url('effects/grab_hook.png');"></div></div><code>grab_hook</code><small>effects/grab_hook.png</small><small>where: combat/grab_hook.rs</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:64;--h:16;--x:0;--y:0;--n:1;--s:3;background-image:url('effects/sci_fi/shot_red.png');"></div></div><code>shot_red</code><small>effects/sci_fi/shot_red.png</small><small>where: devices/traps.rs</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:20;--h:7;--x:0;--y:0;--n:1;--s:4;background-image:url('sky/plane.png');"></div></div><code>plane</code><small>sky/plane.png</small><small>where: config/gameplay.yaml, lighting/ambience.rs</small></div>
-<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:112;--h:34;--x:0;--y:0;--n:1;--s:1;background-image:url('foreground/cables.png');"></div></div><code>cables</code><small>foreground/cables.png</small><small>where: lighting moods (`foreground:` of `config/gameplay.yaml`)</small></div>
-<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:17;--h:52;--x:0;--y:0;--n:1;--s:2;background-image:url('foreground/hanging_lamp.png');"></div></div><code>hanging_lamp</code><small>foreground/hanging_lamp.png</small><small>where: lighting moods (`foreground:` of `config/gameplay.yaml`)</small></div>
-<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:40;--h:44;--x:0;--y:0;--n:1;--s:3;background-image:url('foreground/wires.png');"></div></div><code>wires</code><small>foreground/wires.png</small><small>where: lighting moods (`foreground:` of `config/gameplay.yaml`)</small></div>
 </div>
 
 ## Audio

@@ -29,6 +29,11 @@ impl PropCatalog {
         })
     }
 
+    /// Whether `prop` is a silhouette passing in front of the room.
+    pub(crate) fn is_silhouette(&self, prop: &PropId) -> bool {
+        self.props.get(prop).is_some_and(|sprite| sprite.silhouette)
+    }
+
     /// Whether bodies stand on `placed` and bump into it: as its room entry
     /// says, else as its sprite is.
     #[cfg(debug_assertions)]
@@ -89,6 +94,11 @@ pub struct PropSprite {
     /// the prop is scenery.
     #[serde(default)]
     pub solid_px: Vec<[u32; 4]>,
+    /// A dark shape passing in front of the room: drawn over everything,
+    /// tinted in its chapter's mood, faded near the player, and sliding
+    /// faster than the room (`lighting.*.foreground` of the gameplay file).
+    #[serde(default)]
+    pub silhouette: bool,
 }
 
 impl PropSprite {

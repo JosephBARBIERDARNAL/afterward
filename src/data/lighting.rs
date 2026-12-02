@@ -179,11 +179,11 @@ pub struct ForegroundConfig {
     pub pieces: Vec<ForegroundPiece>,
 }
 
-/// One shape of `foreground/`, standing on the bottom of the view or
-/// hanging from its top.
+/// One silhouette prop of `props/props.yaml`, standing on the bottom of the
+/// view or hanging from its top.
 #[derive(Debug, Deserialize)]
 pub struct ForegroundPiece {
-    pub art: String,
+    pub prop: PropId,
     #[serde(default)]
     pub hangs: bool,
 }

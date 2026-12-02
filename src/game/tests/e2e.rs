@@ -69,6 +69,7 @@ mod pause;
 mod pickups;
 mod powers;
 mod run;
+mod silhouettes;
 mod stats;
 mod techniques;
 mod tells;
@@ -118,6 +119,7 @@ impl HeadlessGame {
                 "audio",
                 "surfaces",
                 "props",
+                "foreground",
                 "devices",
                 "pickups",
                 "fonts",

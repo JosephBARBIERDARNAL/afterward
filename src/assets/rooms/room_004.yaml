@@ -714,6 +714,28 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 27.25, y: 31 }
     opacity: 0.90000004
+  - label: silhouette, under the ceiling
+    prop: silhouette_hanging_lamp
+    position_h: { x: 5, y: 36.5 }
+  - label: silhouette, under the ceiling
+    prop: silhouette_chain
+    position_h: { x: 11.5, y: 34.75 }
+  - label: silhouette, under the ceiling
+    prop: silhouette_sign
+    position_h: { x: 18, y: 36.25 }
+  - label: silhouette, under the ceiling
+    prop: silhouette_duct
+    position_h: { x: 27, y: 37 }
+  - label: silhouette, from the floor
+    prop: silhouette_girder
+    position_h: { x: 9, y: 0 }
+  - label: silhouette, mid-height
+    prop: silhouette_wires
+    position_h: { x: 24, y: 19 }
+  - label: silhouette, mid-height
+    prop: silhouette_cables
+    position_h: { x: 9, y: 27.5 }
+    mirrored: true
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:

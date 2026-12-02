@@ -270,3 +270,36 @@ props:
     sprite: props/sci_fi/wall_light_dashes.png
     size_px: [32, 32]
     animation: { frames: 2, fps: 1 }
+  # Dark shapes passing in front of the room (`art/foreground/`): drawn over
+  # everything in the chapter mood's `foreground` tint, faded near the player,
+  # and sliding past at its `parallax`. Where the camera is centred on one, it
+  # stands where its room places it. A room that places none gets them
+  # scattered by its mood instead.
+  silhouette_cables:
+    sprite: foreground/cables.png
+    size_px: [224, 76]
+    silhouette: true
+  silhouette_hanging_lamp:
+    sprite: foreground/hanging_lamp.png
+    size_px: [37, 112]
+    silhouette: true
+  silhouette_wires:
+    sprite: foreground/wires.png
+    size_px: [80, 96]
+    silhouette: true
+  silhouette_chain:
+    sprite: foreground/chain.png
+    size_px: [33, 168]
+    silhouette: true
+  silhouette_sign:
+    sprite: foreground/sign.png
+    size_px: [104, 120]
+    silhouette: true
+  silhouette_duct:
+    sprite: foreground/duct.png
+    size_px: [208, 96]
+    silhouette: true
+  silhouette_girder:
+    sprite: foreground/girder.png
+    size_px: [112, 136]
+    silhouette: true

@@ -8,7 +8,8 @@
 //! held on its first frame: the clock is paused, so nobody moves. Three things
 //! differ from what a player sees, since the player only ever sees a 16:9
 //! window of it: the camera takes in the whole room, the backdrop is enlarged
-//! to cover a room taller than it, and there is no HUD.
+//! to cover a room taller than it, and there is no HUD. The room's own
+//! silhouettes stand where it places them, as in the editor.
 
 use super::*;
 use bevy::{
@@ -65,7 +66,7 @@ impl Plugin for RoomShotPlugin {
 }
 
 #[derive(Resource)]
-struct RoomShot {
+pub(super) struct RoomShot {
     grid: bool,
     /// The image the camera draws the room into.
     target: Handle<Image>,

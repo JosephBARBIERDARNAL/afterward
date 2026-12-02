@@ -333,20 +333,18 @@ for pid, p in profiles.items():
 w(grid(cards, wide=True))
 
 # --- images the code loads itself --------------------------------------------
-# Every PNG the Rust names outright and no section above shows, and the
-# foreground pieces, whose paths `lighting/ambience.rs` builds from their name.
+# Every PNG the Rust names outright and no section above shows.
 shown = "".join(out)
 named = sorted({
     m for text in code.values() for m in re.findall(r'"([\w/.-]+\.png)"', text)
     if (A / m).exists() and m not in shown
 })
-named += [str(f.relative_to(A)) for f in sorted((A / "foreground").glob("*.png")) if str(f.relative_to(A)) not in shown]
-w("## Images the code loads itself\n\nPictures loaded by name from the code rather than as a sheet: the hanging foreground pieces, the planes in the sky, the grab hook and its chain, the turret's shot.\n")
+w("## Images the code loads itself\n\nPictures loaded by name from the code rather than as a sheet: the planes in the sky, the grab hook and its chain, the turret's shot.\n")
 cards = []
 for rel in named:
     iw, ih = struct.unpack(">II", (A / rel).read_bytes()[16:24])  # PNG IHDR
     piece = Path(rel).stem
-    where = used_in_code(rel) or ("lighting moods (`foreground:` of `config/gameplay.yaml`)" if rel.startswith("foreground/") else "—")
+    where = used_in_code(rel) or "—"
     cards.append(card(sprite(rel, iw, ih), piece, rel, "where: " + where))
 w(grid(cards))
 

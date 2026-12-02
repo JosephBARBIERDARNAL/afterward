@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::{
-    data::{Backdrop, MoodConfig, ProfileLayer, RoomConfig},
+    data::{Backdrop, ForegroundConfig, MoodConfig, ProfileLayer, PropCatalog, RoomConfig},
     game::random::RandomState,
 };
 use bevy::{
@@ -27,7 +27,7 @@ const SPECK_MARGIN: f32 = 1.15;
 const SPECK_BEHIND_Z: f32 = -9.5;
 const SPECK_AMONG_Z: f32 = 5.5;
 const SPECK_FRONT_Z: f32 = 8.5;
-const SILHOUETTE_Z: f32 = 8.0;
+pub(in crate::game) const SILHOUETTE_Z: f32 = 8.0;
 const BEACON_Z: f32 = 0.01;
 /// How far the sky's pieces move with the camera: little, as the far layers.
 const SEARCHLIGHT_PARALLAX: f32 = 0.08;
@@ -119,14 +119,32 @@ impl FromWorld for SpeckShapes {
     }
 }
 
-/// A dark shape passing in front of the room.
+/// A dark shape passing in front of the room, at `home` (its middle, in
+/// world units) while the camera is centred on it, and sliding `parallax`
+/// times as fast as the room past it.
 #[derive(Component)]
-pub(super) struct Silhouette {
-    home_x: f32,
+pub(in crate::game) struct Silhouette {
+    home: Vec2,
     parallax: f32,
-    hangs: bool,
+    /// Scattered by the mood: held to the view's top (hanging) or bottom
+    /// edge rather than to its own height. Placed by the room: none.
+    hangs: Option<bool>,
     opacity: f32,
     near_player: f32,
+}
+
+impl Silhouette {
+    /// A silhouette prop the room places, its middle at `home`, `opacity`
+    /// as faint as its room draws it.
+    pub(in crate::game) fn placed(home: Vec2, foreground: &ForegroundConfig, opacity: f32) -> Self {
+        Self {
+            home,
+            parallax: foreground.parallax,
+            hangs: None,
+            opacity: foreground.opacity * opacity,
+            near_player: foreground.near_player,
+        }
+    }
 }
 
 /// A searchlight sweeping the sky from behind the city.
@@ -247,14 +265,20 @@ pub(super) fn fill_the_room(
     commands.spawn((Ambience(room_id), RoomEntity));
     lay_the_shafts(&mut commands, mood, size_h, &mut scatter);
     lay_the_specks(&mut commands, mood, view_h, &shapes, &mut scatter);
-    lay_the_foreground(
-        &mut commands,
-        mood,
-        size_h,
-        view_h,
-        &asset_server,
-        &mut scatter,
-    );
+    // A room placing silhouettes of its own shows only those.
+    if !room
+        .props
+        .iter()
+        .any(|placed| data.props.is_silhouette(&placed.prop))
+    {
+        lay_the_foreground(
+            &mut commands,
+            mood,
+            (size_h, view_h),
+            (&data.props, &asset_server),
+            &mut scatter,
+        );
+    }
     let depth = sky_depth(room, &data);
     lay_the_sky(
         &mut commands,
@@ -390,9 +414,8 @@ fn lay_the_specks(
 fn lay_the_foreground(
     commands: &mut Commands,
     mood: &MoodConfig,
-    size_h: Vec2,
-    view_h: Vec2,
-    asset_server: &AssetServer,
+    (size_h, view_h): (Vec2, Vec2),
+    (props, asset_server): (&PropCatalog, &AssetServer),
     scatter: &mut Scatter,
 ) {
     let foreground = &mood.foreground;
@@ -407,18 +430,16 @@ fn lay_the_foreground(
     let last = parallax * (size_h.x - half_view).max(half_view) + half_view + 2.0;
     let mut home = first + scatter.between([0.0, foreground.spacing_h[0]]);
     while home < last {
-        let Some(piece) = foreground
+        let Some((piece, sprite)) = foreground
             .pieces
             .get(scatter.0.index(foreground.pieces.len()))
+            .and_then(|piece| Some((piece, props.props.get(&piece.prop)?)))
         else {
             break;
         };
         commands.spawn((
             Sprite {
-                image: ui_style::load_pixel_art(
-                    asset_server,
-                    format!("foreground/{}.png", piece.art),
-                ),
+                image: ui_style::load_pixel_art(asset_server, sprite.sprite.clone()),
                 color: Color::from(foreground.color).with_alpha(foreground.opacity),
                 flip_x: scatter.0.roll() < 0.5,
                 ..default()
@@ -428,13 +449,14 @@ fn lay_the_foreground(
             } else {
                 Anchor::BOTTOM_CENTER
             },
-            // The art is drawn 16 pixels to the H.
             Transform::from_xyz(0.0, 0.0, SILHOUETTE_Z)
-                .with_scale(Vec3::splat(H_WORLD_UNITS / 16.0)),
+                .with_scale(Vec3::splat(H_WORLD_UNITS / props.px_per_h)),
             Silhouette {
-                home_x: home * H_WORLD_UNITS,
+                // Drawn at `home + camera × (1 − parallax)`, which is where
+                // the camera centred on `home / parallax` sees it.
+                home: Vec2::new(home * H_WORLD_UNITS / parallax, 0.0),
                 parallax,
-                hangs: piece.hangs,
+                hangs: Some(piece.hangs),
                 opacity: foreground.opacity,
                 near_player: foreground.near_player,
             },
@@ -591,6 +613,8 @@ pub(super) fn move_the_sky(
     time: Res<Time>,
     camera: Query<(&GlobalTransform, &Projection), With<RoomCamera>>,
     player: Query<&Transform, PlayerAlone>,
+    #[cfg(debug_assertions)] screen: Res<State<GameScreen>>,
+    shot: Option<Res<room_shot::RoomShot>>,
     mut pieces: SkyPieces,
 ) {
     let Ok((camera, projection)) = camera.single() else {
@@ -604,17 +628,28 @@ pub(super) fn move_the_sky(
         .single()
         .map(|player| player.translation.truncate())
         .ok();
+    // The editor and a room's picture show its own silhouettes where it
+    // places them, whole.
+    #[cfg(debug_assertions)]
+    let editing = shot.is_some() || *screen.get() == GameScreen::Editor;
+    #[cfg(not(debug_assertions))]
+    let editing = shot.is_some();
     for (silhouette, mut transform, mut sprite) in &mut pieces.silhouettes {
-        let x = silhouette.home_x + middle.x * (1.0 - silhouette.parallax);
-        let y = if silhouette.hangs {
-            middle.y + view.y / 2.0
-        } else {
-            middle.y - view.y / 2.0
+        let parallax = match silhouette.hangs {
+            None if editing => 1.0,
+            _ => silhouette.parallax,
+        };
+        let slid = middle + (silhouette.home - middle) * parallax;
+        let x = slid.x;
+        let y = match silhouette.hangs {
+            Some(true) => middle.y + view.y / 2.0,
+            Some(false) => middle.y - view.y / 2.0,
+            None => slid.y,
         };
         transform.translation.x = x;
         transform.translation.y = y;
         // A shape in front of the player fades, so it never hides them.
-        let near = player_at.map_or(1.0, |player| {
+        let near = player_at.filter(|_| !editing).map_or(1.0, |player| {
             let beside = (x - player.x).abs() / (2.5 * H_WORLD_UNITS);
             let below = (y - player.y).abs() / (4.0 * H_WORLD_UNITS);
             beside.max(below).clamp(0.0, 1.0)

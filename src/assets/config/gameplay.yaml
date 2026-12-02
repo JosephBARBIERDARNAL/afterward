@@ -787,9 +787,10 @@ lighting:
         }
     # Dark shapes passing in front of the room, `parallax` times as fast as
     # it, one every `spacing_h` (at random between the two), drawn from
-    # `pieces` (`art/foreground/`, standing on the bottom of the view, or
+    # `pieces` (silhouette props, standing on the bottom of the view, or
     # hanging from its top), tinted `color`, at `opacity`, and fading to
-    # `near_player` of that where they would hide the player.
+    # `near_player` of that where they would hide the player. A room that
+    # places silhouette props shows those instead, tinted and faded alike.
     foreground:
       parallax: 1.35
       spacing_h: [7, 15]
@@ -797,9 +798,13 @@ lighting:
       opacity: 0.85
       near_player: 0.3
       pieces:
-        - { art: cables, hangs: true }
-        - { art: hanging_lamp, hangs: true }
-        - { art: wires, hangs: true }
+        - { prop: silhouette_cables, hangs: true }
+        - { prop: silhouette_hanging_lamp, hangs: true }
+        - { prop: silhouette_wires, hangs: true }
+        - { prop: silhouette_chain, hangs: true }
+        - { prop: silhouette_sign, hangs: true }
+        - { prop: silhouette_duct, hangs: true }
+        - { prop: silhouette_girder }
     # The sky behind the city: searchlights sweeping it, `beacons` blinking
     # on the tips of each skyline layer's tallest spires, and lights crossing
     # it far off (`sky/plane.png`), their fin blinking in `beacon_color`.
@@ -866,9 +871,13 @@ lighting:
         opacity: 0.85
         near_player: 0.3
         pieces:
-          - { art: cables, hangs: true }
-          - { art: hanging_lamp, hangs: true }
-          - { art: wires, hangs: true }
+          - { prop: silhouette_cables, hangs: true }
+          - { prop: silhouette_hanging_lamp, hangs: true }
+          - { prop: silhouette_wires, hangs: true }
+          - { prop: silhouette_chain, hangs: true }
+          - { prop: silhouette_sign, hangs: true }
+          - { prop: silhouette_duct, hangs: true }
+          - { prop: silhouette_girder }
       sky:
         searchlights: 1
         searchlight_color: "#FFD0C0"

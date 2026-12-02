@@ -513,12 +513,14 @@ pub(super) fn refresh_palette(
                 matches!(current, Some(Fill::Material(picked)) if picked == material),
             ),
             PaletteSwatch::Prop(prop) => {
-                let solid = data
-                    .props
-                    .props
-                    .get(prop)
-                    .is_some_and(PropSprite::solid_by_default);
-                let kind = if solid { "solid" } else { "scenery" };
+                let sprite = data.props.props.get(prop);
+                let kind = if sprite.is_some_and(|sprite| sprite.silhouette) {
+                    "silhouette, in front, sliding past"
+                } else if sprite.is_some_and(PropSprite::solid_by_default) {
+                    "solid"
+                } else {
+                    "scenery"
+                };
                 (format!("{prop}  ({kind})"), current_prop == Some(prop))
             }
             PaletteSwatch::Device(tag) => (format!("device: {tag}"), editor.device == *tag),

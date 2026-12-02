@@ -278,9 +278,17 @@ pub(super) fn draw(
         ) else {
             continue;
         };
-        let base_z = match placed.layer {
-            DecorationLayer::Background => BACKGROUND_PROP_Z,
-            DecorationLayer::Foreground => FOREGROUND_PROP_Z,
+        // A silhouette passes in front of everything, in the mood's tint.
+        let silhouette = sprite
+            .silhouette
+            .then(|| &data.gameplay.lighting.mood(room.chapter_id).foreground);
+        let (base_z, tint) = match (silhouette, placed.layer) {
+            (Some(foreground), _) => (
+                lighting::SILHOUETTE_Z,
+                Color::from(foreground.color).with_alpha(foreground.opacity),
+            ),
+            (None, DecorationLayer::Background) => (BACKGROUND_PROP_Z, Color::WHITE),
+            (None, DecorationLayer::Foreground) => (FOREGROUND_PROP_Z, Color::WHITE),
         };
         let middle = Vec2::new(
             placed.position_h.x_h,
@@ -291,7 +299,7 @@ pub(super) fn draw(
             Sprite {
                 custom_size: Some(size_h * H_WORLD_UNITS),
                 flip_x: placement.mirrored,
-                color: Color::WHITE.with_alpha(placement.opacity),
+                color: tint.with_alpha(tint.alpha() * placement.opacity),
                 ..Sprite::from_atlas_image(
                     match &placement.colorway {
                         Some(colorway) => {
@@ -318,6 +326,13 @@ pub(super) fn draw(
             .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians())),
             RoomEntity,
         ));
+        if let Some(foreground) = silhouette {
+            spawned.insert(lighting::Silhouette::placed(
+                middle * H_WORLD_UNITS,
+                foreground,
+                placement.opacity,
+            ));
+        }
         // A lamp lights the room round it, as faint as it is drawn.
         if let Some(preset) = data.gameplay.lighting.props.get(&placed.prop) {
             let mut light = lighting::Light::from(preset);

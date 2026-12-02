@@ -1071,6 +1071,18 @@ impl GameData {
             }
         }
 
+        let lighting = &self.gameplay.lighting;
+        if let Some(piece) = std::iter::once(&lighting.default_mood)
+            .chain(lighting.chapter_moods.values())
+            .flat_map(|mood| &mood.foreground.pieces)
+            .find(|piece| !props.is_silhouette(&piece.prop))
+        {
+            return Err(InvalidGameData::from(format!(
+                "foreground piece {} must be a silhouette prop",
+                piece.prop
+            )));
+        }
+
         let recorded = &self.gameplay.audio.recorded_effects;
         let sounds = [
             &recorded.door_open,
