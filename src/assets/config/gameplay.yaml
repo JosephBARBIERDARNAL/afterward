@@ -662,9 +662,11 @@ lighting:
     health: { color: "#4CF07A", radius_h: 1.8, intensity: 0.55 }
     hazard: { color: "#FF7A30", radius_h: 3.6, intensity: 1.1, shadows: true }
     bolt: { color: "#FF6A2A", radius_h: 2.2, intensity: 0.8 }
-    muzzle: { color: "#FFB070", radius_h: 2.6, intensity: 1.1, duration_s: 0.12 }
+    muzzle:
+      { color: "#FFB070", radius_h: 2.6, intensity: 1.1, duration_s: 0.12 }
     hit: { color: "#FFE9C0", radius_h: 2.6, intensity: 0.7, duration_s: 0.1 }
-    critical: { color: "#FF5A40", radius_h: 7.0, intensity: 1.5, duration_s: 0.3 }
+    critical:
+      { color: "#FF5A40", radius_h: 7.0, intensity: 1.5, duration_s: 0.3 }
     kill: { color: "#FFD9A0", radius_h: 4.5, intensity: 1.0, duration_s: 0.22 }
     # Swells as an enemy winds up, peaking as it strikes.
     telegraph: { color: "#FF9A4A", radius_h: 2.2, intensity: 0.7 }
@@ -675,7 +677,8 @@ lighting:
     # The faint glow of the mask lying in the Hub, and the flare of its eye
     # catching as it goes on.
     mask: { color: "#9C86FF", radius_h: 1.8, intensity: 1.1 }
-    mask_on: { color: "#FF9AA8", radius_h: 4.0, intensity: 1.3, duration_s: 0.45 }
+    mask_on:
+      { color: "#FF9AA8", radius_h: 4.0, intensity: 1.3, duration_s: 0.45 }
     # An arc, a blast, a bolt from the sky: the power's own colour.
     power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
   # The devices that give light, by kind and look.
@@ -697,10 +700,13 @@ lighting:
       default: { color: "#FF4058", radius_h: 1.4, intensity: 0.45 }
   # The props that give light, by name, from the middle of their frame.
   props:
-    sci_fi_ceiling_lamp: { color: "#7FF0E8", radius_h: 4.5, intensity: 0.9, shadows: true }
-    sci_fi_wall_light_capsule: { color: "#4FE6E0", radius_h: 2.6, intensity: 0.7 }
+    sci_fi_ceiling_lamp:
+      { color: "#7FF0E8", radius_h: 4.5, intensity: 0.9, shadows: true }
+    sci_fi_wall_light_capsule:
+      { color: "#4FE6E0", radius_h: 2.6, intensity: 0.7 }
     sci_fi_wall_light_small: { color: "#4FE6E0", radius_h: 2.0, intensity: 0.6 }
-    sci_fi_wall_light_dashes: { color: "#4FE6E0", radius_h: 2.2, intensity: 0.6 }
+    sci_fi_wall_light_dashes:
+      { color: "#4FE6E0", radius_h: 2.2, intensity: 0.6 }
     sci_fi_terminal: { color: "#4FE6E0", radius_h: 2.0, intensity: 0.45 }
   # The mood every room stands in, unless its chapter has its own.
   # `haze` is laid over the backdrop's layers, `haze_far` over the furthest
@@ -736,8 +742,26 @@ lighting:
     # `wander_h_s`, at a depth (parallax) between the two of `depth`; a speck
     # that `glows` is a light of its own, the others only show in one.
     particles:
-      - { count: 60, color: "#C8D4FF", alpha: [0.15, 0.5], size_px: [0.7, 1.2], velocity_h_s: [0.08, -0.05], wander_h_s: 0.12, depth: [0.85, 1.15], twinkle_s: 3.0 }
-      - { count: 5, color: "#C8D4FF", alpha: [0.3, 0.6], size_px: [1, 1.5], velocity_h_s: [0.12, -0.06], wander_h_s: 0.15, depth: [1.3, 1.7], twinkle_s: 4.0 }
+      - {
+          count: 60,
+          color: "#C8D4FF",
+          alpha: [0.15, 0.5],
+          size_px: [0.7, 1.2],
+          velocity_h_s: [0.08, -0.05],
+          wander_h_s: 0.12,
+          depth: [0.85, 1.15],
+          twinkle_s: 3.0,
+        }
+      - {
+          count: 5,
+          color: "#C8D4FF",
+          alpha: [0.3, 0.6],
+          size_px: [1, 1.5],
+          velocity_h_s: [0.12, -0.06],
+          wander_h_s: 0.15,
+          depth: [1.3, 1.7],
+          twinkle_s: 4.0,
+        }
     # Dark shapes passing in front of the room, `parallax` times as fast as
     # it, one every `spacing_h` (at random between the two), drawn from
     # `pieces` (`art/foreground/`, standing on the bottom of the view, or
@@ -791,8 +815,27 @@ lighting:
         angle_deg: -22
         length_h: 16
       particles:
-        - { count: 55, color: "#B8A8B0", alpha: [0.25, 0.6], size_px: [1, 1], velocity_h_s: [0.05, -0.18], wander_h_s: 0.1, depth: [0.85, 1.15], twinkle_s: 3.0 }
-        - { count: 14, color: "#FF8A3A", alpha: [0.6, 1.0], size_px: [1, 1], velocity_h_s: [0.06, 0.22], wander_h_s: 0.2, depth: [0.9, 1.1], glows: true, twinkle_s: 1.2 }
+        - {
+            count: 55,
+            color: "#B8A8B0",
+            alpha: [0.25, 0.6],
+            size_px: [1, 1],
+            velocity_h_s: [0.05, -0.18],
+            wander_h_s: 0.1,
+            depth: [0.85, 1.15],
+            twinkle_s: 3.0,
+          }
+        - {
+            count: 14,
+            color: "#FF8A3A",
+            alpha: [0.6, 1.0],
+            size_px: [1, 1],
+            velocity_h_s: [0.06, 0.22],
+            wander_h_s: 0.2,
+            depth: [0.9, 1.1],
+            glows: true,
+            twinkle_s: 1.2,
+          }
       foreground:
         parallax: 1.35
         spacing_h: [8, 16]
@@ -800,9 +843,9 @@ lighting:
         opacity: 0.85
         near_player: 0.3
         pieces:
-        - { art: cables, hangs: true }
-        - { art: hanging_lamp, hangs: true }
-        - { art: wires, hangs: true }
+          - { art: cables, hangs: true }
+          - { art: hanging_lamp, hangs: true }
+          - { art: wires, hangs: true }
       sky:
         searchlights: 1
         searchlight_color: "#FFD0C0"
@@ -1054,7 +1097,7 @@ audio:
     damage_neutral: { asset: audio/sfx/damage-neutral.wav, gain: 0.45 }
     damage_metal: { asset: audio/sfx/damage-metal.wav, gain: 0.45 }
     damage_metal_armor: { asset: audio/sfx/damage-metal-armor.wav, gain: 0.5 }
-    bonus_chosen: { asset: audio/sfx/bonus-chosen.mp3, gain: 0.22 }
+    bonus_chosen: { asset: audio/sfx/bonus-chosen.mp3, gain: 0.35 }
     # The bonus item taken: the air drawn in, peaking as it gives way
     # (`moments.bonus_opening.duration_s` in).
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
@@ -1084,10 +1127,10 @@ audio:
       - { asset: audio/sfx/punch-3.wav, gain: 0.45 }
     # A hit of the combo, or the uppercut, that reached nobody.
     punch_missed: { asset: audio/sfx/punch-missed.wav, gain: 0.35 }
-    jump: { asset: audio/sfx/jump.mp3, gain: 0.16 }
+    jump: { asset: audio/sfx/jump.mp3, gain: 0.5 }
     # The player touching down, from a jump, a fall or a slam.
-    land: { asset: audio/sfx/jump-land.mp3, gain: 0.06 }
-    enemy_gunshot: { asset: audio/sfx/shotgun.mp3, gain: 0.18 }
+    land: { asset: audio/sfx/jump-land.mp3, gain: 0.10 }
+    enemy_gunshot: { asset: audio/sfx/shotgun.mp3, gain: 0.3 }
     # A dash setting off along the floor (one in mid-air pushes off the air,
     # and is seen rather than heard).
     dash: { asset: audio/sfx/dash.wav, gain: 0.35 }

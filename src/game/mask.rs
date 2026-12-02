@@ -104,7 +104,7 @@ pub(super) fn lay_the_mask(
         LyingMask { spot },
         Interactable {
             reach_h: Vec2::new(data.gameplay.room_flow.hub.mask.reach_h, 0.25),
-            verb: "Put on mask",
+            verb: "Put on",
         },
         glow,
         RoomEntity,

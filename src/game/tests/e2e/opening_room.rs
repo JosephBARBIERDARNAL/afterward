@@ -87,7 +87,7 @@ bonus: { x_h: 8, y_h: 1 }
         .query_filtered::<&Text, With<InteractVerb>>()
         .single(world)
         .expect("the interaction prompt should exist");
-    assert_eq!(prompt.0, "Put on mask");
+    assert_eq!(prompt.0, "Put on");
     let (button, pickable) = world
         .query_filtered::<(Entity, &Pickable), With<interact::InteractButton>>()
         .single(world)
