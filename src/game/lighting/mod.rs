@@ -35,6 +35,8 @@ mod lights;
 #[cfg(test)]
 #[cfg(all(test, debug_assertions))]
 pub(super) use ambience::Speck;
+#[cfg(debug_assertions)]
+pub(super) use ambience::scattered_silhouettes;
 pub(super) use ambience::{SILHOUETTE_Z, Silhouette};
 pub(super) use lights::{Light, flare};
 

@@ -697,3 +697,43 @@ fn the_editor_places_an_echo_spot_saves_it_and_deletes_it() {
     game.tap(KeyCode::Delete);
     assert_eq!(spots(&game).len(), authored);
 }
+
+#[test]
+fn l_places_the_moods_scattered_silhouettes_once_and_undoes() {
+    let mut game = HeadlessGame::with_copied_data();
+    game.tap(KeyCode::KeyD);
+    game.tap(KeyCode::PageDown);
+    let silhouettes = |game: &HeadlessGame| {
+        let data = game.data();
+        let room = data.rooms.get(&1).expect("the room is in the data");
+        (
+            room.props
+                .iter()
+                .filter(|placed| data.props.is_silhouette(&placed.prop))
+                .cloned()
+                .collect::<Vec<_>>(),
+            room.size.width_h,
+        )
+    };
+    // Room 1 leaves its silhouettes to its mood, scattered.
+    assert!(silhouettes(&game).0.is_empty());
+
+    game.tap(KeyCode::KeyL);
+    let (placed, width_h) = silhouettes(&game);
+    assert!(!placed.is_empty(), "L places them as the room's own");
+    assert!(
+        placed
+            .iter()
+            .all(|placed| (0.0..=width_h).contains(&placed.position_h.x_h)),
+        "each inside the room"
+    );
+    game.tap(KeyCode::KeyL);
+    assert_eq!(
+        silhouettes(&game).0,
+        placed,
+        "once the room places some, L does nothing"
+    );
+
+    command_presses(&mut game, KeyCode::KeyZ, "z", 1);
+    assert!(silhouettes(&game).0.is_empty(), "undo takes them back out");
+}

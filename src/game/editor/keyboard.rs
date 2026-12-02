@@ -163,6 +163,8 @@ pub(super) fn handle_editor_keys(
         EditorAction::Add(NewItem::Device)
     } else if letter('k') {
         EditorAction::Add(NewItem::Echo)
+    } else if letter('l') {
+        EditorAction::PlaceSilhouettes
     } else if pressed(KeyCode::Tab) {
         EditorAction::SelectNextOfKind
     } else if pressed(KeyCode::Delete) || pressed(KeyCode::Backspace) {

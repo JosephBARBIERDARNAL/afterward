@@ -454,6 +454,7 @@ fn spawn_help(commands: &mut Commands) {
                     String::from("P / D / E / O / T / K"),
                     "add platform / decoration / enemy / prop / device / echo spot",
                 ),
+                (String::from("L"), "place the mood's scattered silhouettes"),
                 (String::from("Del"), "delete the selection"),
                 (format!("{COMMAND_KEY}+D"), "duplicate"),
                 (
