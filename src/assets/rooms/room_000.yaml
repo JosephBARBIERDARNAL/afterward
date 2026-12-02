@@ -10,8 +10,8 @@ background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
 layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
-  x_h: 3
-  y_h: 6
+  x_h: 2.75
+  y_h: 4
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
