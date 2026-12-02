@@ -420,6 +420,16 @@ impl GameData {
                  least 1, a pull between 0 and 1 and nonnegative everything else",
             ));
         }
+        let audio = &self.gameplay.audio;
+        if !(0.0..=1.0).contains(&audio.mask_waiting_far)
+            || !nonnegative(audio.mask_tension_peak_s)
+            || !positive(audio.energy_hum_fade_s)
+        {
+            return Err(InvalidGameData::from(
+                "the mask's sounds need a far share between 0 and 1, a nonnegative \
+                 tension peak and a positive hum fade",
+            ));
+        }
         let echoes = &hub.echoes;
         if !(0.0..=1.0).contains(&echoes.opacity)
             || echoes.breathe_s <= 0.0

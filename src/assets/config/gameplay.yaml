@@ -1112,6 +1112,10 @@ audio:
   # Blazing Dash's fire (`recorded_effects.fire_trail`) rises over this as a
   # dash lays it, and dies away over it once the last flame is out.
   fire_trail_fade_s: 0.4
+  # The mask's sounds (`recorded_effects.mask_*`, `energy_hum`), see there.
+  mask_waiting_far: 0.25
+  mask_tension_peak_s: 3.2
+  energy_hum_fade_s: 1.5
   # Every sound effect is a recording: a cue listed here plays its file, and a
   # cue with no file here stays silent. Paths are under src/assets/; gain
   # multiplies the sound-effects volume setting.
@@ -1182,6 +1186,19 @@ audio:
     fire_burst:
       - { asset: audio/sfx/fire-burst-1.wav, gain: 0.3 }
       - { asset: audio/sfx/fire-burst-2.wav, gain: 0.3 }
+    # The mask lying in the Hub (`mask.rs`): a loop heard while it waits,
+    # `audio.mask_waiting_far` as loud with the hero far off and all of it
+    # with them at its feet (`room_flow.hub.mask.call.reach_h`).
+    mask_waiting: { asset: audio/sfx/mask-waiting.mp3, gain: 0.6 }
+    # A riser from the mask taken up to its meeting the face: started as far
+    # into the recording that its peak (`audio.mask_tension_peak_s` in)
+    # lands on that moment, and cut by it.
+    mask_tension: { asset: audio/sfx/tension.mp3, gain: 0.5 }
+    # The mask meeting the face, as its specks burst off it.
+    mask_on: { asset: audio/sfx/magic-burst.wav, gain: 0.35 }
+    # The mask's light running down the body: from the mask meeting the face
+    # until the hero is let go, then dying away over `audio.energy_hum_fade_s`.
+    energy_hum: { asset: audio/sfx/energy-hum.mp3, gain: 0.15 }
 
 controls:
   move_left: [KeyA, KeyQ, ArrowLeft]

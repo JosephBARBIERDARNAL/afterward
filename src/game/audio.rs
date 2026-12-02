@@ -4,8 +4,11 @@ use bevy::audio::{
     AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, PlaybackSettings, Volume,
 };
 
+mod mask_sounds;
 mod mixing;
 mod music;
+
+pub(super) use mask_sounds::{score_the_mask, sound_the_waiting_mask};
 
 use mixing::gameplay_effects_muted;
 pub(super) use mixing::{AudioFade, update_audio_volume};
@@ -81,6 +84,8 @@ pub(super) enum SoundCue {
     BonusTaken,
     /// The player taking in what the bonus item held, as it shatters.
     Empowered,
+    /// The mask meeting the face, as the hero puts it back on.
+    MaskOn,
     /// The bonus item's glass shattering.
     BonusShatter,
     /// The fallen body fading away.
@@ -182,6 +187,11 @@ pub(super) struct SoundBank {
     fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The clock ticking while time is slowed.
     slow_time_ticking: Option<(Handle<AudioSource>, f32)>,
+    /// The mask waiting in the Hub, the riser as it is taken up, and the hum
+    /// of its light running down the body.
+    mask_waiting: Option<(Handle<AudioSource>, f32)>,
+    mask_tension: Option<(Handle<AudioSource>, f32)>,
+    energy_hum: Option<(Handle<AudioSource>, f32)>,
 }
 
 /// A looping background layer: the file it plays and how loud it plays it.
@@ -228,6 +238,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BonusSelected, &recorded.bonus_chosen),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
         (SoundCue::Empowered, &recorded.empowered),
+        (SoundCue::MaskOn, &recorded.mask_on),
         (SoundCue::BonusShatter, &recorded.bonus_shatter),
         (SoundCue::DeathVanish, &recorded.death_vanish),
         (SoundCue::SlowTimeIn, &recorded.slow_time_in),
@@ -295,6 +306,12 @@ pub(super) fn initialize_sound_bank(
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
     let ticking = &recorded.slow_time_ticking;
     bank.slow_time_ticking = Some((asset_server.load(ticking.asset.clone()), ticking.gain));
+    let effect = |sound: &crate::data::AudioAsset| {
+        Some((asset_server.load(sound.asset.clone()), sound.gain))
+    };
+    bank.mask_waiting = effect(&recorded.mask_waiting);
+    bank.mask_tension = effect(&recorded.mask_tension);
+    bank.energy_hum = effect(&recorded.energy_hum);
 }
 
 /// The clock heard ticking while time is slowed.
@@ -491,7 +508,7 @@ pub(super) fn fade_out_intro_music(
     mut commands: Commands,
     data: Res<GameData>,
     session: Res<RunSession>,
-    active_audio: Query<(Entity, &ManagedAudio)>,
+    active_audio: Query<(Entity, &ManagedAudio, Option<&AudioFade>)>,
 ) {
     // Only the opening room hands over to a chapter track this way; every
     // other door leads from one chapter track to the same one.
@@ -504,10 +521,12 @@ pub(super) fn fade_out_intro_music(
 fn fade_intro_music_out(
     commands: &mut Commands,
     data: &GameData,
-    active_audio: &Query<(Entity, &ManagedAudio)>,
+    active_audio: &Query<(Entity, &ManagedAudio, Option<&AudioFade>)>,
 ) {
-    for (entity, audio) in active_audio {
-        if audio.class == AudioClass::IntroMusic {
+    for (entity, audio, fade) in active_audio {
+        // Already on its way out (the mask put on in the Hub sent it): left
+        // to finish rather than turned back up to begin again.
+        if audio.class == AudioClass::IntroMusic && !fade.is_some_and(AudioFade::is_going) {
             commands.entity(entity).insert(AudioFade::out_over(
                 data.gameplay.audio.intro_music_fade_out_s,
             ));
@@ -536,37 +555,56 @@ fn next_track(bank: &SoundBank, random: &mut RandomState, last: Option<usize>) -
     }
 }
 
-/// Starts the music of a run, on the first room it enters that belongs to a
-/// chapter. Room 0 is left to the opening music, which bows out as the run
-/// crosses into room 1; later rooms find a track already playing and leave
-/// it alone. A track plays once, then `play_the_next_track` follows it with
-/// another, to the end of the run.
-pub(super) fn start_chapter_music(
-    mut commands: Commands,
-    bank: Res<SoundBank>,
-    data: Res<GameData>,
-    session: Res<RunSession>,
-    settings: Res<PlayerSettings>,
-    mut random: ResMut<RandomState>,
-    active_audio: Query<(Entity, &ManagedAudio)>,
-) {
-    if session.room_id == 0
-        || active_audio
+/// What starting a run's music takes.
+#[derive(SystemParam)]
+pub(super) struct RunMusic<'w, 's> {
+    commands: Commands<'w, 's>,
+    bank: Res<'w, SoundBank>,
+    data: Res<'w, GameData>,
+    settings: Res<'w, PlayerSettings>,
+    random: ResMut<'w, RandomState>,
+    active_audio: Query<'w, 's, (Entity, &'static ManagedAudio, Option<&'static AudioFade>)>,
+}
+
+impl RunMusic<'_, '_> {
+    /// Starts a chapter track, unless one is playing already, and sends the
+    /// opening music away.
+    fn strike_up(&mut self) {
+        if self
+            .active_audio
             .iter()
-            .any(|(_, audio)| audio.class == AudioClass::Music)
-        || bank.music_tracks.is_empty()
-    {
-        return;
-    }
-    let index = next_track(&bank, &mut random, None);
-    let Some(track) = bank.music_tracks.get(index) else {
-        return;
-    };
-    play_layer(&mut commands, track, AudioClass::Music, &settings, None)
+            .any(|(_, audio, _)| audio.class == AudioClass::Music)
+            || self.bank.music_tracks.is_empty()
+        {
+            return;
+        }
+        let index = next_track(&self.bank, &mut self.random, None);
+        let Some(track) = self.bank.music_tracks.get(index) else {
+            return;
+        };
+        play_layer(
+            &mut self.commands,
+            track,
+            AudioClass::Music,
+            &self.settings,
+            None,
+        )
         .insert(ChapterTrack(index));
-    // A run started past the opening room (`--room 7`) never left room 0,
-    // which would have sent the opening music away; it goes now.
-    fade_intro_music_out(&mut commands, &data, &active_audio);
+        fade_intro_music_out(&mut self.commands, &self.data, &self.active_audio);
+    }
+}
+
+/// Starts the music of a run, on the first room it enters that belongs to a
+/// chapter, if putting the mask on in the Hub has not already
+/// (`mask_sounds::score_the_mask`). Room 0 is left to the opening music until
+/// then; later rooms find a track already playing and leave it alone. A
+/// track plays once, then `play_the_next_track` follows it with another, to
+/// the end of the run. A run started past the opening room (`--room 7`)
+/// sends the opening music away here.
+pub(super) fn start_chapter_music(session: Res<RunSession>, mut music: RunMusic) {
+    if session.room_id != RoomConfig::HUB_ID {
+        music.strike_up();
+    }
 }
 
 /// Follows a chapter track that has played to its end with another one.

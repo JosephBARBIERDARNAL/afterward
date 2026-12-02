@@ -29,8 +29,19 @@ pub(crate) struct BareFace;
 /// The mask lying in the Hub, waiting to be taken up, and the spot its
 /// sprite's feet stand on.
 #[derive(Component)]
-pub(super) struct LyingMask {
-    spot: Vec2,
+pub(crate) struct LyingMask {
+    pub(crate) spot: Vec2,
+}
+
+/// A step of the mask going on, for what follows it (`audio.rs` scores it).
+#[derive(Message, Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum MaskMoment {
+    /// Taken up off the floor.
+    TakenUp,
+    /// Meeting the face: the eye catches and its light runs down the body.
+    On,
+    /// The clip over, the hero let go.
+    Settled,
 }
 
 /// A speck of the mask's light on its way into the hero, kept aimed at them.
@@ -135,6 +146,7 @@ pub(super) fn take_up_the_mask(
         Res<InReach>,
     ),
     mut clicks: MessageReader<PointerClick>,
+    mut moments: MessageWriter<MaskMoment>,
     prompt_buttons: Query<(), With<interact::InteractButton>>,
     mut players: Query<(Entity, &mut PlayerBody, &Transform), BareHanded>,
     masks: Query<(Entity, &LyingMask)>,
@@ -169,6 +181,7 @@ pub(super) fn take_up_the_mask(
     let in_front = animations.don_mask.in_front_px * animations.body_height_h * H_WORLD_UNITS
         / animations.body_height_px;
     commands.entity(entity).despawn();
+    moments.write(MaskMoment::TakenUp);
     commands.entity(hero).insert(Donning {
         elapsed_s: 0.0,
         from_x: x,
@@ -316,6 +329,7 @@ pub(super) fn put_on_the_mask(
         ResMut<RandomState>,
     ),
     mut players: Query<(Entity, &mut PlayerBody, &mut Transform, &mut Donning)>,
+    mut moments: MessageWriter<MaskMoment>,
     mut gathering: Local<f32>,
 ) {
     let animations = &data.player_animations;
@@ -384,7 +398,8 @@ pub(super) fn put_on_the_mask(
                 freeze_s: don.freeze_s,
                 shake_h: don.shake_h,
             });
-            sounds.push(SoundCue::Empowered);
+            sounds.push(SoundCue::MaskOn);
+            moments.write(MaskMoment::On);
             lighting::flare(
                 &mut commands,
                 eye,
@@ -395,6 +410,7 @@ pub(super) fn put_on_the_mask(
         if donning.elapsed_s >= clip.duration_s() {
             player.held_still = false;
             commands.entity(hero).remove::<(Donning, BareFace)>();
+            moments.write(MaskMoment::Settled);
             session.way_open = true;
         }
     }

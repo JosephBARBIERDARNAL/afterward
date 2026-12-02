@@ -82,6 +82,13 @@ pub struct AudioConfig {
     /// How long Blazing Dash's fire takes to rise under its lighting, and to
     /// die away once the last of it is out.
     pub fire_trail_fade_s: f32,
+    /// How loud the waiting mask is with the hero far off, as a share of its
+    /// gain.
+    pub mask_waiting_far: f32,
+    /// Where in `recorded_effects.mask_tension` its peak is, in seconds.
+    pub mask_tension_peak_s: f32,
+    /// How long the energy hum takes to die away once the hero is let go.
+    pub energy_hum_fade_s: f32,
     pub recorded_effects: RecordedEffects,
 }
 
@@ -141,6 +148,14 @@ pub struct RecordedEffects {
     pub slow_time_ticking: AudioAsset,
     /// Any other fire going off: one of them at random each time.
     pub fire_burst: Vec<AudioAsset>,
+    /// The mask lying in the Hub, heard louder as the hero nears it.
+    pub mask_waiting: AudioAsset,
+    /// The riser from the mask taken up to its meeting the face.
+    pub mask_tension: AudioAsset,
+    /// The mask meeting the face.
+    pub mask_on: AudioAsset,
+    /// The mask's light running down the body as it goes on.
+    pub energy_hum: AudioAsset,
 }
 
 /// A sound file and how loud it plays relative to its volume setting.

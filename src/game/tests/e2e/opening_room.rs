@@ -139,6 +139,15 @@ bonus: { x_h: 8, y_h: 1 }
         0,
         "the face is back"
     );
+    assert_eq!(
+        world
+            .query::<&ManagedAudio>()
+            .iter(world)
+            .filter(|audio| audio.class == AudioClass::Music)
+            .count(),
+        1,
+        "the run's music strikes up as the mask goes on, still in the Hub"
+    );
     game.run_seconds(0.05);
     let idle = sheet_image(&mut game, "player_idle");
     assert_eq!(hero_image(&mut game), idle, "drawn masked again");

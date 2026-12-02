@@ -195,6 +195,7 @@ impl Plugin for GamePlugin {
         .init_resource::<SlowTime>()
         .init_resource::<vigor::FrameFlare>()
         .add_message::<SlowDown>()
+        .add_message::<mask::MaskMoment>()
         .init_resource::<SkylineVeil>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
@@ -615,6 +616,8 @@ impl Plugin for GamePlugin {
                 audio::play_the_next_track,
                 audio::sound_the_fire_trail,
                 audio::sound_the_ticking,
+                audio::sound_the_waiting_mask,
+                audio::score_the_mask,
             ),
         );
     }
