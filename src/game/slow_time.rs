@@ -134,7 +134,7 @@ pub(super) fn slow_down_time(
         focus.hold(
             player.translation.truncate() / H_WORLD_UNITS,
             1.0 + (config.zoom - 1.0) * depth,
-            0.0,
+            depth,
         );
     }
 }

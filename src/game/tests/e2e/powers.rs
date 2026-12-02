@@ -264,6 +264,27 @@ fn a_critical_hit_deals_twice_its_damage_and_deadeye_slows_time() {
 #[test]
 fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
     let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(
+        "
+room_id: 1
+chapter_id: 1
+size: { width_h: 80, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 40, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 80, height: 1 } }
+enemy_spawns:
+  - { type_id: heavy_unit, position_h: { x_h: 72, y_h: 1 } }
+bonus: { x_h: 76, y_h: 1 }
+",
+    )
+    .expect("the slow-time room should parse");
     game.start_run();
     {
         let mut session = game.app.world_mut().resource_mut::<RunSession>();
@@ -277,6 +298,9 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
             .pace(&game.data().gameplay.moments.slow_time)
     };
     assert_eq!(slow(&mut game), 1.0, "nothing slows time before a wound");
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.run_seconds(0.2);
+    game.key(KeyCode::KeyD, ButtonState::Released);
     game.hit_player(5.0);
     game.run_seconds(0.4);
     let pace = slow(&mut game);
@@ -286,6 +310,28 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
     );
     let zoom = game.app.world().resource::<CameraFocus>().zoom;
     assert!(zoom > 1.0, "and closes the camera in: {zoom}");
+    let centered_on_player = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        let player_h = world
+            .query_filtered::<&Transform, With<PlayerBody>>()
+            .single(world)
+            .expect("the player is in the room")
+            .translation
+            .truncate()
+            / H_WORLD_UNITS;
+        let (camera, room) = world
+            .query::<(&Transform, &RoomCamera)>()
+            .single(world)
+            .expect("one room camera");
+        let expected =
+            room.clamp_center_h_at(player_h, &world.resource::<GameData>().gameplay, zoom);
+        let actual = camera.translation.truncate() / H_WORLD_UNITS;
+        assert!(
+            actual.distance(expected) < 0.1,
+            "the zoom follows the player within the room bounds: {actual} vs {expected}"
+        );
+    };
+    centered_on_player(&mut game);
     assert_eq!(
         game.layers(AudioClass::MomentEffect),
         2,
@@ -309,6 +355,10 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
         (clock - pace).abs() < 0.01,
         "the game's clock runs that slow, the player's with it: {clock}"
     );
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.run_seconds(0.3);
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    centered_on_player(&mut game);
     game.run_seconds(4.0);
     assert_eq!(slow(&mut game), 1.0, "then time runs on again");
     assert_eq!(
