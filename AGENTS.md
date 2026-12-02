@@ -47,3 +47,7 @@ Afterward is an offline, single-player 2D action roguelike platformer made with 
 - For Typst art under `art/`, run `just art-fmt` and `just art`. Commit the source and generated PNG. Use the Typst and typstyle versions pinned in [art.yml](.github/workflows/art.yml). Draw on whole pixels to keep edges crisp.
 - For hero animations, edit the rig or moves under `scripts/hero_concepts/`, inspect `just hero preview`, and regenerate with `just hero`. Update [animations.yaml](src/assets/player/animations.yaml) with the exported frame count and rate. Preserve one-shot gameplay durations and align each strike with its configured contact time.
 - Use recorded audio. Leave cues without recordings silent.
+
+## Misc
+
+- Sometimes requests will be in French. In those cases, answer in French, but implement everything in English.
