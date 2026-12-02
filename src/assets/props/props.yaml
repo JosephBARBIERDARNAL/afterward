@@ -295,11 +295,11 @@ props:
     sprite: foreground/sign.png
     size_px: [104, 120]
     silhouette: true
-  silhouette_duct:
-    sprite: foreground/duct.png
-    size_px: [208, 96]
+  silhouette_bulb:
+    sprite: foreground/bulb.png
+    size_px: [11, 64]
     silhouette: true
-  silhouette_girder:
-    sprite: foreground/girder.png
-    size_px: [112, 136]
+  silhouette_tatters:
+    sprite: foreground/tatters.png
+    size_px: [40, 52]
     silhouette: true

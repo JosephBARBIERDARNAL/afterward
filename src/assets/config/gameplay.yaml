@@ -795,7 +795,7 @@ lighting:
       parallax: 1.35
       spacing_h: [7, 15]
       color: "#DCDEE8"
-      opacity: 0.85
+      opacity: 0.95
       near_player: 0.3
       pieces:
         - { prop: silhouette_cables, hangs: true }
@@ -803,8 +803,8 @@ lighting:
         - { prop: silhouette_wires, hangs: true }
         - { prop: silhouette_chain, hangs: true }
         - { prop: silhouette_sign, hangs: true }
-        - { prop: silhouette_duct, hangs: true }
-        - { prop: silhouette_girder }
+        - { prop: silhouette_bulb, hangs: true }
+        - { prop: silhouette_tatters, hangs: true }
     # The sky behind the city: searchlights sweeping it, `beacons` blinking
     # on the tips of each skyline layer's tallest spires, and lights crossing
     # it far off (`sky/plane.png`), their fin blinking in `beacon_color`.
@@ -868,7 +868,7 @@ lighting:
         parallax: 1.35
         spacing_h: [8, 16]
         color: "#FFD0E0"
-        opacity: 0.85
+        opacity: 0.95
         near_player: 0.3
         pieces:
           - { prop: silhouette_cables, hangs: true }
@@ -876,8 +876,8 @@ lighting:
           - { prop: silhouette_wires, hangs: true }
           - { prop: silhouette_chain, hangs: true }
           - { prop: silhouette_sign, hangs: true }
-          - { prop: silhouette_duct, hangs: true }
-          - { prop: silhouette_girder }
+          - { prop: silhouette_bulb, hangs: true }
+          - { prop: silhouette_tatters, hangs: true }
       sky:
         searchlights: 1
         searchlight_color: "#FFD0C0"
