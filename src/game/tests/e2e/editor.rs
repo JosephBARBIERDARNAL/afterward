@@ -1,5 +1,64 @@
 use super::*;
 use crate::data::{DeviceKind, RoomConfig};
+use bevy::audio::{PlaybackSettings, Volume};
+
+#[test]
+fn the_editor_silences_music_and_effects_and_restores_audio_when_closed() {
+    for from_run in [false, true] {
+        let mut game = HeadlessGame::new();
+        if from_run {
+            *game
+                .app
+                .world_mut()
+                .resource_mut::<GameData>()
+                .rooms
+                .get_mut(&1)
+                .expect("room 1 exists") = yaml_serde::from_str(
+                "
+room_id: 1
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 2.5, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+",
+            )
+            .expect("the room parses");
+            game.start_run();
+            game.tap(KeyCode::Space);
+            game.tap(KeyCode::Escape);
+            assert_eq!(game.screen(), GameScreen::Paused);
+        }
+        game.tap(KeyCode::KeyD);
+        assert_eq!(game.screen(), GameScreen::Editor);
+        for cue in [SoundCue::Jump, SoundCue::SlowTimeIn] {
+            game.app.world_mut().resource_mut::<SoundQueue>().push(cue);
+        }
+        game.app.update();
+        let world = game.app.world_mut();
+        let mut sounds = world.query_filtered::<&PlaybackSettings, With<ManagedAudio>>();
+        assert!(sounds.iter(world).count() > 0, "audio layers are present");
+        assert!(
+            sounds
+                .iter(world)
+                .all(|sound| sound.volume == Volume::Linear(0.0))
+        );
+
+        game.tap(KeyCode::Escape);
+        game.wait_for_screen(GameScreen::MainMenu, 1.0);
+        let world = game.app.world_mut();
+        assert!(
+            world
+                .query::<(&ManagedAudio, &PlaybackSettings)>()
+                .iter(world)
+                .any(|(audio, sound)| audio.class == AudioClass::IntroMusic
+                    && sound.volume != Volume::Linear(0.0))
+        );
+    }
+}
 
 /// Presses Cmd+`letter` as an AZERTY Mac sends it: the key is reported by its
 /// QWERTY position (`code`) and typed as `letter`, and while Cmd is held macOS

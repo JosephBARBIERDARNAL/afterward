@@ -614,7 +614,12 @@ pub(super) fn play_the_next_track(
     settings: Res<PlayerSettings>,
     mut random: ResMut<RandomState>,
     tracks: Query<(Entity, &ChapterTrack, &AudioSink)>,
+    #[cfg(debug_assertions)] screen: Res<State<GameScreen>>,
 ) {
+    #[cfg(debug_assertions)]
+    if *screen.get() == GameScreen::Editor {
+        return;
+    }
     for (entity, ChapterTrack(last), sink) in &tracks {
         if !sink.empty() {
             continue;
@@ -700,6 +705,11 @@ pub(super) fn play_sound_queue(
     // Its own, so picking a recording never shifts the run's random rolls.
     mut random: Local<RandomState>,
 ) {
+    #[cfg(debug_assertions)]
+    if *screen.get() == GameScreen::Editor {
+        queue.0.clear();
+        return;
+    }
     for cue in queue.0.drain(..) {
         let Some(recordings) = bank.cues.get(&cue) else {
             continue;

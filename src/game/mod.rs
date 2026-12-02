@@ -611,14 +611,15 @@ impl Plugin for GamePlugin {
         .add_systems(
             PostUpdate,
             (
-                audio::update_audio_volume,
                 audio::play_sound_queue,
                 audio::play_the_next_track,
                 audio::sound_the_fire_trail,
                 audio::sound_the_ticking,
                 audio::sound_the_waiting_mask,
                 audio::score_the_mask,
-            ),
+                audio::update_audio_volume,
+            )
+                .chain(),
         );
     }
 }

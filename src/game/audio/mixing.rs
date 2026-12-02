@@ -213,7 +213,22 @@ pub fn update_audio_volume(
     inputs: MixInputs,
     mut audio_mix: Local<Option<AudioMix>>,
     mut active_audio: Query<MixedAudio>,
+    mut playback: Query<&mut PlaybackSettings, With<ManagedAudio>>,
 ) {
+    #[cfg(debug_assertions)]
+    if *inputs.screen.get() == GameScreen::Editor {
+        for mut settings in &mut playback {
+            settings.volume = Volume::Linear(0.0);
+        }
+        for (_, _, _, sink) in &mut active_audio {
+            if let Some(mut sink) = sink {
+                sink.set_volume(Volume::Linear(0.0));
+            }
+        }
+        // Recompute the normal mix when leaving the editor.
+        *audio_mix = None;
+        return;
+    }
     let settings = &inputs.settings;
     let slow_time = &inputs.data.gameplay.moments.slow_time;
     let target = AudioMix::target(
@@ -253,11 +268,8 @@ pub fn update_audio_volume(
         stream.set_muffle(next_mix.muffle);
         stream.set_echo(next_mix.echo);
     }
-    for (_, audio, fade, sink) in &mut active_audio {
+    for (entity, audio, fade, sink) in &mut active_audio {
         let level = fade.map_or(1.0, |fade| fade.level);
-        let Some(mut sink) = sink else {
-            continue;
-        };
         let channel_volume = match audio.class {
             AudioClass::IntroMusic | AudioClass::Music | AudioClass::Ambience => {
                 settings.music_volume_percent
@@ -267,9 +279,16 @@ pub fn update_audio_volume(
             | AudioClass::TerminalEffect
             | AudioClass::MomentEffect => settings.sfx_volume_percent,
         };
-        sink.set_volume(Volume::Linear(
+        let volume = Volume::Linear(
             channel_volume as f32 / 100.0 * audio.gain * next_mix.of(audio.class) * level,
-        ));
+        );
+        if let Ok(mut settings) = playback.get_mut(entity) {
+            settings.volume = volume;
+        }
+        let Some(mut sink) = sink else {
+            continue;
+        };
+        sink.set_volume(volume);
         if audio.class == AudioClass::Music {
             sink.set_speed(next_mix.music_speed);
         }
