@@ -74,7 +74,7 @@ clips:
   ground_slam: { sheet: player/sheets/ground_slam.png, frames: 24, fps: 48 }
   # The dash, on the ground or in mid-air: thrown forward low, afterimages
   # behind, played through at whatever pace fits `player.dash.duration_s`.
-  dash: { sheet: player/sheets/dash.png, frames: 16, fps: 48, bare: true }
+  dash: { sheet: player/sheets/dash.png, frames: 16, fps: 48 }
   # Healing: the glow of a health drop taken off the floor, or of a bonus that
   # heals a cleared room.
   healing: { sheet: player/sheets/healing.png, frames: 28, fps: 48 }

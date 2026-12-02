@@ -68,7 +68,7 @@ fn beside(body: Rect, from: Vec2) -> Vec2 {
 pub(in crate::game) fn use_the_techniques(
     mut commands: Commands,
     resources: TechniqueResources,
-    mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
+    mut players: Query<(&mut PlayerBody, &Transform, Has<BareFace>), Without<EnemyBody>>,
     mut enemies: MeleeEnemiesQuery,
     platforms: Query<&PlatformSurface>,
     mut hooks: Query<&mut GrabHook>,
@@ -83,7 +83,7 @@ pub(in crate::game) fn use_the_techniques(
         sheets,
         mut sounds,
     } = resources;
-    let Ok((mut player, transform)) = players.single_mut() else {
+    let Ok((mut player, transform, false)) = players.single_mut() else {
         return;
     };
     let dt = time.delta_secs().min(0.05);

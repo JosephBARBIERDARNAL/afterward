@@ -365,9 +365,8 @@ impl HeadlessGame {
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 
-    /// Shortcut: steps onto the spot the Hub's mask lies on and waits for the
-    /// hero to have put it on. Where it lies is the Hub's business, so the
-    /// scenarios never name the spot.
+    /// Steps onto the Hub's mask, presses Interact, and waits for the hero
+    /// to have put it on. The spot comes from the current Hub layout.
     fn put_on_the_mask(&mut self) {
         let spot = self
             .data()
@@ -385,6 +384,7 @@ impl HeadlessGame {
             body.velocity = Vec2::ZERO;
             body.grounded = true;
         }
+        self.tap(KeyCode::KeyE);
         let mut waited_s = 0.0;
         while !self.session().way_open {
             assert!(waited_s < 3.0, "expected the mask to go on");

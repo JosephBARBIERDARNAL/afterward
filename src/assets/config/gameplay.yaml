@@ -343,8 +343,8 @@ room_flow:
   # The Hub, room 0: where a run is begun, from the main menu, and where
   # death leads back to (`hub.rs`). It offers no bonus: the hero comes in
   # bare-faced, their mask left where they fell, and finds it lying on the
-  # Hub's `bonus` spot (`mask.rs`). Coming within `reach_h` of it, sideways,
-  # standing, takes it up and puts it on (the `don` clip); the eye catches in
+  # Hub's `bonus` spot (`mask.rs`). While standing within `reach_h` of it,
+  # Interact or a click on its prompt starts the `don` clip; the eye catches in
   # a flare (`lighting.lights.mask_on`), and the way on opens. The mask keeps the scars
   # of the runs that died: the first shows once `scars_at_deaths[0]` have,
   # and so on.

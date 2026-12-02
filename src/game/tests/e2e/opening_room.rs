@@ -1,9 +1,10 @@
 use super::*;
 
-/// The Hub, laid out here: a floor, the hero's spawn, and the spot their
-/// mask lies on a few steps to the right.
-fn bare_hub() -> RoomConfig {
-    yaml_serde::from_str::<RoomConfig>(
+/// The bare-faced hero must deliberately take the mask before fighting,
+/// dashing, or leaving the Hub.
+#[test]
+fn the_hub_is_left_once_the_hero_has_put_their_mask_back_on() {
+    let hub = yaml_serde::from_str::<RoomConfig>(
         "
 room_id: 0
 chapter_id: 1
@@ -16,15 +17,7 @@ enemy_spawns: []
 bonus: { x_h: 8, y_h: 1 }
 ",
     )
-    .expect("the Hub should parse")
-}
-
-/// A run opens in the Hub with the hero's face bare and the mask lying on
-/// the floor, no bonus on offer and no fist thrown. Walking into the mask
-/// puts it on, with its own clip; then the face is back and the way on
-/// opens, into room 1.
-#[test]
-fn the_hub_is_left_once_the_hero_has_put_their_mask_back_on() {
+    .expect("the Hub should parse");
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -32,7 +25,7 @@ fn the_hub_is_left_once_the_hero_has_put_their_mask_back_on() {
         .resource_mut::<GameData>()
         .rooms
         .get_mut(&RoomConfig::HUB_ID)
-        .expect("the Hub should exist") = bare_hub();
+        .expect("the Hub should exist") = hub;
     game.begin_run();
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
     game.run_seconds(0.3);
@@ -65,37 +58,61 @@ fn the_hub_is_left_once_the_hero_has_put_their_mask_back_on() {
         "drawn from the bare sheets"
     );
 
-    // Bare-faced, the hero does not fight.
+    // Interact is out of reach, and neither combat input works bare-faced.
+    game.tap(KeyCode::KeyE);
     game.tap(KeyCode::KeyJ);
-    game.run_seconds(0.1);
+    game.tap(KeyCode::KeyL);
     let world = game.app.world_mut();
     let body = world
         .query::<&PlayerBody>()
         .single(world)
         .expect("the hero stands in the Hub");
-    assert!(body.strike.is_none() && body.action.is_none());
+    assert!(body.strike.is_none() && body.dash_s.is_none() && body.action.is_none());
     assert!(!game.session().way_open, "the way on waits for the mask");
 
-    // Walking into the mask takes it up.
+    // Walk into reach and come to a stop without picking the mask up.
     game.key(KeyCode::KeyD, ButtonState::Pressed);
-    let mut donned = false;
-    for _ in 0..240 {
+    let mut waited_s = 0.0;
+    while game.app.world().resource::<InReach>().0.is_none() {
+        assert!(waited_s < 2.0, "the hero should reach the mask");
         game.app.update();
-        let world = game.app.world_mut();
-        let (body, sprite) = world
-            .query::<(&PlayerBody, &AnimatedSprite)>()
-            .single(world)
-            .expect("the hero stands in the Hub");
-        // The clip shows from the frame after the mask is taken up.
-        donned = body.action == Some(PlayerAction::Don) && sprite.sheet == "player_don";
-        if donned {
-            break;
-        }
+        waited_s += FRAME_S;
     }
     game.key(KeyCode::KeyD, ButtonState::Released);
-    assert!(donned, "the mask is put on with its own clip");
+    game.run_seconds(0.3);
     let world = game.app.world_mut();
+    assert_eq!(world.query::<&mask::LyingMask>().iter(world).count(), 1);
+    assert!(!world.resource::<RunSession>().way_open);
+    let prompt = world
+        .query_filtered::<&Text, With<InteractVerb>>()
+        .single(world)
+        .expect("the interaction prompt should exist");
+    assert_eq!(prompt.0, "Put on mask");
+    let (button, pickable) = world
+        .query_filtered::<(Entity, &Pickable), With<interact::InteractButton>>()
+        .single(world)
+        .expect("the prompt should have an interaction button");
+    assert!(pickable.is_hoverable);
+
+    game.click_mouse_on(button, Vec2::new(640.0, 675.0));
+    let world = game.app.world_mut();
+    let (body, sprite) = world
+        .query::<(&PlayerBody, &AnimatedSprite)>()
+        .single(world)
+        .expect("the hero stands in the Hub");
+    assert_eq!(body.action, Some(PlayerAction::Don));
+    assert_eq!(sprite.sheet, "player_don");
     assert_eq!(world.query::<&mask::LyingMask>().iter(world).count(), 0);
+
+    game.tap(KeyCode::KeyJ);
+    game.tap(KeyCode::KeyL);
+    let world = game.app.world_mut();
+    let body = world
+        .query::<&PlayerBody>()
+        .single(world)
+        .expect("the hero is putting on the mask");
+    assert_eq!(body.action, Some(PlayerAction::Don));
+    assert!(body.strike.is_none() && body.dash_s.is_none());
 
     let mut waited_s = 0.0;
     while !game.session().way_open {
@@ -129,6 +146,27 @@ fn the_hub_is_left_once_the_hero_has_put_their_mask_back_on() {
             .count(),
         0,
         "the hero keeps their face in the rooms of the run"
+    );
+    game.run_seconds(0.35);
+    game.tap(KeyCode::KeyJ);
+    let world = game.app.world_mut();
+    assert!(
+        world
+            .query::<&PlayerBody>()
+            .single(world)
+            .expect("the hero has entered room 1")
+            .strike
+            .is_some()
+    );
+    game.tap(KeyCode::KeyL);
+    let world = game.app.world_mut();
+    assert!(
+        world
+            .query::<&PlayerBody>()
+            .single(world)
+            .expect("the hero has entered room 1")
+            .dash_s
+            .is_some()
     );
 }
 

@@ -99,7 +99,7 @@ SPECS = {
 }
 # The sheets drawn again with the face bare, for the hero before the mask
 # is on: whatever it can do in the Hub.
-BARE = ["idle", "walk", "jog", "jump", "ascend", "descend", "land", "wall_slide", "wall_jump", "ledge_climb", "hit", "dash", "dissolve", "materialize"]
+BARE = ["idle", "walk", "jog", "jump", "ascend", "descend", "land", "wall_slide", "wall_jump", "ledge_climb", "hit", "dissolve", "materialize"]
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).
 BORROWED = {

@@ -186,7 +186,12 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         && !walkthrough.capture_completed
         && let (Some(room), Ok(mut player)) = (data.rooms.get(&scene.room_id), players.single_mut())
     {
-        player.translation.x = (room.bonus.x_h - 0.5) * H_WORLD_UNITS;
+        let offset_h = if scene.room_id == RoomConfig::HUB_ID {
+            data.gameplay.room_flow.hub.mask.reach_h / 2.0
+        } else {
+            0.5
+        };
+        player.translation.x = (room.bonus.x_h - offset_h) * H_WORLD_UNITS;
         player.translation.y = room.bonus.y_h * H_WORLD_UNITS + H_WORLD_UNITS / 2.0;
     }
 

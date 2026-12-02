@@ -1,4 +1,4 @@
-//! What the Interact key acts on. The bonus item, buttons and terminals
+//! What the Interact key acts on. The mask, bonus item, buttons and terminals
 //! carry `Interactable`; `mark_what_is_in_reach` names the
 //! nearest one the player stands within reach of, the systems owning those
 //! things act on it when Interact is pressed, and `show_the_interact_prompt`
@@ -25,6 +25,10 @@ pub(super) struct InReach(pub(super) Option<Entity>);
 /// The prompt at the bottom of the screen, shown while something is in reach.
 #[derive(Component)]
 pub(super) struct InteractPrompt;
+
+/// The prompt's key badge, clickable when the mask is in reach.
+#[derive(Component)]
+pub(super) struct InteractButton;
 
 /// The name of the key Interact is bound to, in the prompt's badge.
 #[derive(Component)]
@@ -77,17 +81,19 @@ pub(super) fn spawn_interact_prompt(mut commands: Commands, data: Res<GameData>)
             InteractPrompt,
         ))
         .with_children(|prompt| {
-            prompt.spawn(key_badge(config.prompt_key_px)).with_child((
-                Text::new(""),
-                TextFont {
-                    font_size: FontSize::Px(config.prompt_key_px * 0.5),
-                    weight: FontWeight::BOLD,
-                    ..default()
-                },
-                TextColor(Color::WHITE),
-                Pickable::IGNORE,
-                InteractKey,
-            ));
+            prompt
+                .spawn((key_badge(config.prompt_key_px), InteractButton))
+                .with_child((
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(config.prompt_key_px * 0.5),
+                        weight: FontWeight::BOLD,
+                        ..default()
+                    },
+                    TextColor(Color::WHITE),
+                    Pickable::IGNORE,
+                    InteractKey,
+                ));
             prompt.spawn((
                 Text::new(""),
                 TextFont {
@@ -104,11 +110,10 @@ pub(super) fn spawn_interact_prompt(mut commands: Commands, data: Res<GameData>)
 /// Shows the prompt while something stands in reach during play, naming the
 /// key Interact is bound to (so a rebind shows) and what it does there.
 pub(super) fn show_the_interact_prompt(
-    screen: Res<State<GameScreen>>,
-    controls: Res<ControlBindings>,
-    in_reach: Res<InReach>,
-    things: Query<&Interactable>,
+    (screen, controls, in_reach): (Res<State<GameScreen>>, Res<ControlBindings>, Res<InReach>),
+    things: Query<(&Interactable, Has<mask::LyingMask>)>,
     mut prompts: Query<&mut Visibility, With<InteractPrompt>>,
+    mut buttons: Query<&mut Pickable, With<InteractButton>>,
     mut keys: Query<&mut Text, With<InteractKey>>,
     mut verbs: Query<&mut Text, (With<InteractVerb>, Without<InteractKey>)>,
 ) {
@@ -123,7 +128,14 @@ pub(super) fn show_the_interact_prompt(
             Visibility::Hidden
         });
     }
-    let Some(thing) = thing else {
+    for mut pickable in &mut buttons {
+        pickable.set_if_neq(if thing.is_some_and(|(_, is_mask)| is_mask) {
+            Pickable::default()
+        } else {
+            Pickable::IGNORE
+        });
+    }
+    let Some((thing, _)) = thing else {
         return;
     };
     let label = controls.primary_label(GameAction::Interact);

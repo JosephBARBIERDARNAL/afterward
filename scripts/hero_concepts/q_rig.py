@@ -89,6 +89,35 @@ ddmmll...
 FOOT_AT = {"flat": (4, 3), "toe": (2, 1), "kick": (2, 2), "high": (2, 5)}
 FOOT_ART = {"flat": FOOT, "toe": TOE, "kick": KICK, "high": HIGH}
 
+# The bare face in profile: a swept-back crown, an amber eye under a heavy
+# brow, and copper staples following the cheek toward the jaw.
+BARE_FACE = """
+....ddddd....
+..ddhhhhhd...
+.ddhhhhssld..
+ddhhssslllld.
+.dhsssslllld.
+.dhsssddlld..
+..dhssdaeld..
+..dhssssllld.
+..dhscsllllld
+...dhssslldd.
+...dhscsldd..
+....dhsslld..
+....dhdslld..
+.....dhsld...
+......ddd....
+"""
+BARE_FACE_COLORS = {
+    "d": "#22192d",
+    "h": "#44344f",
+    "s": "#795f77",
+    "l": "#b192a2",
+    "c": "#d68e70",
+    "a": "#aa603b",
+    "e": "#f0c587",
+}
+
 WHITE = Mat(["#ffffff"], emissive=True)
 DUST = [
     Mat(["#4a3d6e", "#5d4f88"], rim=False, ambient=0.6, dither=0),
@@ -523,11 +552,18 @@ def draw_mask(f, head, t, fl, rot=0.0, eye=1.0, scars=0):
     f.draw(dots(eye_px), CRACK[2] if fl > 0.12 else Mat(["#ff9aa8"] if eye > 0.5 else ["#8e1a2c"], emissive=True), group="mask")
 
 
-def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: bool = True, trail_on: bool = True) -> ShedFrame:
+def draw(
+    pose: Pose,
+    t: float,
+    fx: Fx | None = None,
+    bare: bool = False,
+    masked: bool = True,
+    detached_mask: bool = False,
+) -> ShedFrame:
     """One frame of Q in `pose`; `bare` leaves out everything that is not
     the body (wisps, threads, the trail, a move's effects), for afterimages;
-    without `mask` the face is left bare, for a mask drawn on its own; and
-    without `trail_on` the ribbon the mask sheds is gone with it."""
+    without `masked` the bare face shows and the mask's ribbon is gone;
+    `detached_mask` leaves the mask to be drawn on a separate layer."""
     fx = fx or Fx()
     f = ShedFrame(rim_color="#9c86ff", rim_strength=0.5, outline="#030207")
     wr, wl = pose.wind_rot, pose.wind_len
@@ -543,7 +579,7 @@ def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: b
         wisps(f, t, [(*at((66, 77)), 2, 0.31, 13), (*at((58, 87)), 2, 0.62, 11), (*at((56, 104)), 2, 0.47, 9)], wr)
         for d in fx.dust:
             dust(f, *d)
-        if trail_on:
+        if masked:
             trail(f, (hx - 4, hy - 3), t, wr, wl)
 
     # far (lead) leg
@@ -620,7 +656,9 @@ def draw(pose: Pose, t: float, fx: Fx | None = None, bare: bool = False, mask: b
         for s in fx.streaks:
             streak(f, *s)
 
-    if mask:
+    if not masked:
+        f.paint(*stamp(BARE_FACE, (hx - 7, hy - 7), BARE_FACE_COLORS), group="head")
+    elif not detached_mask:
         draw_mask(f, (hx, hy), t, max(flare(t), pose.n_hot, pose.f_hot), eye=pose.eye)
     if pose.n_over > 0.5:  # the arm crossing in front of the face
         f.draw(capsule(nsh, nelb, 3.0, 2.4), SMOKE_NEAR, group="narm_over")

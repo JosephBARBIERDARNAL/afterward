@@ -125,7 +125,16 @@ def render_frames(frames):
     mask apart) applied."""
     # while the body burns, what flies off it (embers, bursts) is drawn on a
     # layer above, so the burning does not eat it
-    raw = [draw(p, t, Fx(fx.streaks, [], fx.dust, [], fx.rings) if shown.dissolve else fx, mask=shown.mask is None and shown.face, trail_on=shown.face).finish() for p, t, fx, shown in frames]
+    raw = [
+        draw(
+            pose,
+            t,
+            Fx(fx.streaks, [], fx.dust, [], fx.rings) if shown.dissolve else fx,
+            masked=shown.face,
+            detached_mask=shown.mask is not None,
+        ).finish()
+        for pose, t, fx, shown in frames
+    ]
     out = []
     for i, ((img, em), (p, t, _, shown)) in enumerate(zip(raw, frames)):
         img, em = img.copy(), em.copy()

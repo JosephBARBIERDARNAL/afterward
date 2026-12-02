@@ -327,7 +327,7 @@ impl Plugin for GamePlugin {
         )
         .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
         .add_systems(Update, (hub::wake_the_hub, hub::stir_the_echoes).chain())
-        .add_systems(Update, mask::lay_the_mask)
+        .add_systems(Update, mask::lay_the_mask.before(player::update_player))
         // Once every clip has been picked for the frame.
         .add_systems(PostUpdate, mask::show_the_face)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
@@ -392,7 +392,7 @@ impl Plugin for GamePlugin {
                 boss_bar::update_boss_bars,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
                 shaders::attach_glows,
-                interact::show_the_interact_prompt,
+                interact::show_the_interact_prompt.after(mask::take_up_the_mask),
                 (skyline::show_the_skyline, skyline::slide_the_skyline),
             ),
         )
@@ -461,8 +461,8 @@ impl Plugin for GamePlugin {
                 )
                     .chain(),
                 bonus_pickup::spawn_bonus_pickup,
-                (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
                 interact::mark_what_is_in_reach,
+                (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
                 (
                     (
                         bonus_pickup::update_bonus_pickup,

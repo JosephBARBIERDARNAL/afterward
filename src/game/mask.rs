@@ -1,9 +1,10 @@
 //! The hero's mask (`room_flow.hub.mask` of `config/gameplay.yaml`). A run
 //! begins in the Hub bare-faced: the mask was left where the last run fell.
 //! It lies on the Hub's `bonus` spot, carrying a scar for so many of the runs
-//! that died. Touching it, standing, the hero takes it up and puts it on (the
-//! `don` clip); the eye catches in a flare, and the way on opens. Until then
-//! the hero is drawn from the bare-faced sheets and Attack does nothing.
+//! that died. Standing in reach, the hero puts it on with Interact or a
+//! click on the prompt. The `don` clip plays, the eye catches in a flare,
+//! and the way on opens. Until then the hero is drawn from the bare-faced
+//! sheets and cannot attack or dash.
 
 use super::*;
 use crate::game::stats::PlayerStats;
@@ -101,6 +102,10 @@ pub(super) fn lay_the_mask(
         )),
         Transform::from_translation((spot + Vec2::Y * H_WORLD_UNITS / 2.0).extend(MASK_Z)),
         LyingMask { spot },
+        Interactable {
+            reach_h: Vec2::new(data.gameplay.room_flow.hub.mask.reach_h, 0.25),
+            verb: "Put on mask",
+        },
         glow,
         RoomEntity,
         Unlit,
@@ -110,15 +115,31 @@ pub(super) fn lay_the_mask(
 /// The hero while their face is bare and the mask not yet in hand.
 type BareHanded = (With<BareFace>, Without<Donning>);
 
-/// Takes the mask up once the hero, standing, comes within `reach_h` of it:
+/// Takes the mask up when the hero stands in reach and uses Interact:
 /// they turn to it and are held still while the `don` clip plays, slid to
 /// where the clip shows it lying.
 pub(super) fn take_up_the_mask(
     mut commands: Commands,
-    data: Res<GameData>,
+    (data, keys, controls, in_reach): (
+        Res<GameData>,
+        Res<ButtonInput<KeyCode>>,
+        Res<ControlBindings>,
+        Res<InReach>,
+    ),
+    mut clicks: MessageReader<PointerClick>,
+    prompt_buttons: Query<(), With<interact::InteractButton>>,
     mut players: Query<(Entity, &mut PlayerBody, &Transform), BareHanded>,
     masks: Query<(Entity, &LyingMask)>,
 ) {
+    let clicked = clicks.read().any(|click| {
+        click.button == PointerButton::Primary && prompt_buttons.contains(click.entity)
+    });
+    if !clicked && !controls.just_pressed(GameAction::Interact, &keys) {
+        return;
+    }
+    let Some((entity, mask)) = in_reach.0.and_then(|entity| masks.get(entity).ok()) else {
+        return;
+    };
     let Ok((hero, mut player, transform)) = players.single_mut() else {
         return;
     };
@@ -129,16 +150,10 @@ pub(super) fn take_up_the_mask(
     if !player.grounded || !free || player.dying_s.is_some() || player.held_still {
         return;
     }
-    let feet = transform.translation.truncate() - Vec2::Y * H_WORLD_UNITS / 2.0;
-    let reach = data.gameplay.room_flow.hub.mask.reach_h * H_WORLD_UNITS;
-    let Some((entity, mask)) = masks.iter().find(|(_, mask)| {
-        (feet.x - mask.spot.x).abs() <= reach && (feet.y - mask.spot.y).abs() <= H_WORLD_UNITS / 4.0
-    }) else {
-        return;
-    };
+    let x = transform.translation.x;
     let animations = &data.player_animations;
-    if (mask.spot.x - feet.x).abs() > f32::EPSILON {
-        player.facing = (mask.spot.x - feet.x).signum();
+    if (mask.spot.x - x).abs() > f32::EPSILON {
+        player.facing = (mask.spot.x - x).signum();
     }
     player.velocity = Vec2::ZERO;
     player.held_still = true;
@@ -148,7 +163,7 @@ pub(super) fn take_up_the_mask(
     commands.entity(entity).despawn();
     commands.entity(hero).insert(Donning {
         elapsed_s: 0.0,
-        from_x: feet.x,
+        from_x: x,
         to_x: mask.spot.x - player.facing * in_front,
         lit: false,
     });
