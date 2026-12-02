@@ -642,41 +642,46 @@ def heal_fx(i, p):
 # thrown wide, the fists burning, and it settles into its stance.
 
 DARK = {"power": 0.0}
+CROUCH = dict(pelvis=(64, 109), chest=(72, 94), head=(80, 86), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 117), f_elbow=(0.3, 1), n_fist=(64, 105), n_elbow=(-0.3, 1), wind_rot=-0.3, **DARK)
 DON = [
     (0, pose(**DARK), "linear"),
-    (6, pose(pelvis=(64, 108), chest=(72, 93), head=(80, 85), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 116), f_elbow=(0.3, 1), n_fist=(64, 104), n_elbow=(-0.3, 1), wind_rot=-0.3, **DARK), "inout"),
-    (8, pose(pelvis=(64, 109), chest=(72, 94), head=(80, 86), n_ankle=(52, 122), n_knee=(0, 1), n_foot="toe", f_ankle=(80, 122), f_knee=(1, -0.4), f_fist=(88, 117), f_elbow=(0.3, 1), n_fist=(64, 105), n_elbow=(-0.3, 1), wind_rot=-0.3, **DARK), "linear"),
+    (10, pose(**{**CROUCH, "pelvis": (64, 108), "chest": (72, 93), "head": (80, 85), "f_fist": (88, 116), "n_fist": (64, 104)}), "inout"),
+    (14, pose(**CROUCH), "linear"),
+    # half up, the mask held before the chest, the head bowed over it
+    (22, pose(pelvis=(65, 103), chest=(70, 86), head=(77, 77), f_fist=(84, 87), f_elbow=(0.3, 1), n_fist=(60, 96), **DARK), "inout"),
+    (34, pose(pelvis=(65, 103.5), chest=(70, 86.5), head=(77, 78), f_fist=(84, 88), f_elbow=(0.3, 1), n_fist=(60, 97), **DARK), "inout"),
     # up with it, the hand bringing it to the face
-    (14, pose(pelvis=(65.5, 101), chest=(70, 81), head=(78, 70), f_fist=(86, 73), f_elbow=(0.2, 1), n_fist=(58, 95), **DARK), "inout"),
+    (40, pose(pelvis=(65.5, 101), chest=(70, 81), head=(78, 70), f_fist=(86, 73), f_elbow=(0.2, 1), n_fist=(58, 95), **DARK), "inout"),
     # on: the eye out a moment, then catching
-    (15, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(84, 74), f_elbow=(0.2, 1), n_fist=(57, 94), f_hot=1.0, n_hot=1.0, eye=0.0, **DARK), "snap"),
+    (42, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(84, 74), f_elbow=(0.2, 1), n_fist=(57, 94), f_hot=1.0, n_hot=1.0, eye=0.0, **DARK), "snap"),
     # the light running down the body, which draws itself up with it
-    (17, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(86, 78), n_fist=(56, 95), f_hot=1.0, n_hot=1.0, eye=1.0, power=0.3, wind_len=1.3), "linear"),
-    (21, pose(pelvis=(65.5, 99), chest=(69.5, 77), head=(77.5, 66), f_fist=(89, 80), n_fist=(53, 93), f_hot=1.0, n_hot=1.0, wind_len=1.8), "out"),
-    (24, pose(pelvis=(65.5, 99.5), chest=(69, 78), head=(77, 67), f_fist=(87, 81), n_fist=(55, 94), f_hot=0.6, n_hot=0.6, wind_len=1.4), "inout"),
-    (29, G, "inout"),
+    (46, pose(pelvis=(65.5, 100), chest=(69, 79), head=(77, 68), f_fist=(86, 78), n_fist=(56, 95), f_hot=1.0, n_hot=1.0, eye=1.0, power=0.3, wind_len=1.3), "linear"),
+    (54, pose(pelvis=(65.5, 99), chest=(69.5, 77), head=(77.5, 66), f_fist=(89, 80), n_fist=(53, 93), f_hot=1.0, n_hot=1.0, wind_len=1.8), "out"),
+    (62, pose(pelvis=(65.5, 99.5), chest=(69, 78), head=(77, 67), f_fist=(87, 81), n_fist=(55, 94), f_hot=0.6, n_hot=0.6, wind_len=1.4), "inout"),
+    (74, G, "inout"),
 ]
-DON_FRAMES = 30
-DON_ON = 15  # the frame the mask meets the face
+DON_FRAMES = 75
+DON_GRASP = 14  # the frame the hand closes on the mask
+DON_ON = 42  # the frame the mask meets the face
 # Where the mask lies before it is taken up: in front of the feet, on its
 # side, its eye out (as the death clip leaves it).
 MASK_LYING = ((86, 118), 1.35)
 
 
 def don_shown(i, p):
-    """The mask on its own until it meets the face: lying, then carried up
-    in the lead hand, turning upright as it comes."""
+    """The mask on its own until it meets the face: lying, then turning
+    upright in the lead hand as it comes up, held there, and brought to the
+    face over the last frames."""
     if i >= DON_ON:
         return Shown()
     at, turn = MASK_LYING
-    if i > 8:
-        u = (i - 8) / (DON_ON - 8)
+    if i > DON_GRASP:
         fist = fist_of(p, "f")
         held = (fist[0] - 1, fist[1] - 2)
         head = rint(p.head)
-        k = u**3
+        k = min(1.0, max(0.0, (i - (DON_ON - 6)) / 6)) ** 2
         at = (held[0] + (head[0] - held[0]) * k, held[1] + (head[1] - held[1]) * k)
-        turn = turn * (1 - u)
+        turn = turn * max(0.0, 1 - (i - DON_GRASP) / 8)
     return Shown(face=False, mask=(at, turn, 0.0))
 
 
@@ -684,9 +689,9 @@ def don_fx(i, p):
     """The flare of the eye catching, at the face, and the ring of light
     running down the body ahead of what it lights, sparks flying off it."""
     fx = Fx()
-    if DON_ON <= i < DON_ON + 6:
+    if DON_ON <= i < DON_ON + 8:
         hx, hy = rint(p.head)
-        fx.glows.append(((hx + 4, hy - 1), (i - DON_ON) / 6, 1.4, 0.8))
+        fx.glows.append(((hx + 4, hy - 1), (i - DON_ON) / 8, 1.6, 0.8))
     if 0.0 < p.power < 1.0:
         y = lit_line(p)
         x = 67  # the body's middle, which stands upright here

@@ -126,7 +126,7 @@ bonus: { x_h: 8, y_h: 1 }
 
     let mut waited_s = 0.0;
     while !game.session().way_open {
-        assert!(waited_s < 2.0, "the mask should go on");
+        assert!(waited_s < 4.0, "the mask should go on");
         game.app.update();
         waited_s += FRAME_S;
     }

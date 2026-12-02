@@ -89,10 +89,6 @@ ddmmll...
 FOOT_AT = {"flat": (4, 3), "toe": (2, 1), "kick": (2, 2), "high": (2, 5)}
 FOOT_ART = {"flat": FOOT, "toe": TOE, "kick": KICK, "high": HIGH}
 
-# Where the mask belongs, with the face bare: a hole in the smoke, darker
-# than anything about it, the smoke curling in at its lip.
-VOID = Mat(["#000000"], line="#000000", rim=False, ambient=1.0, dither=0)
-VOID_LIP = Mat(["#2a2042"], rim=False, ambient=1.0, dither=0)
 # Knuckles with no light in them.
 KNUCKLE_COLD = Mat(["#1d162e"], rim=False, ambient=1.0, dither=0)
 
@@ -525,14 +521,12 @@ def mask_facets(hx, hy):
     return brow, front, cheek
 
 
-def draw_void(f, head):
-    """The face with the mask gone: a hole of its very shape, nothing in it,
-    the smoke lit faintly where it curls in at the brow and down the back."""
+def draw_bare_face(f, head):
+    """The face with the mask gone: the smoke of the head filling the mask's
+    very shape, with nothing on it."""
     hx, hy = head
     for facet in mask_facets(hx, hy):
-        f.draw(poly(facet), VOID, group="void", outline=False)
-    lip = line_px((hx - 2, hy - 8), (hx + 4, hy - 7)) + line_px((hx - 3, hy - 6), (hx - 4, hy + 1))
-    f.draw(dots(lip), VOID_LIP, group="head")
+        f.draw(poly(facet, normal=(0.3, -0.2, 1)), SMOKE, group="head")
 
 
 def draw_mask(f, head, t, fl, rot=0.0, eye=1.0, scars=0):
@@ -700,7 +694,7 @@ def draw(
     if masked and not detached_mask:
         draw_mask(f, (hx, hy), t, max(flare(t), pose.n_hot, pose.f_hot), eye=pose.eye)
     elif not masked:
-        draw_void(f, head)
+        draw_bare_face(f, head)
     if pose.n_over > 0.5:  # the arm crossing in front of the face
         f.draw(capsule(nsh, nelb, 3.0, 2.4), SMOKE_NEAR, group="narm_over")
         f.draw(capsule(nelb, nfist, 2.4, 2.2), SMOKE_NEAR, group="narm_over")

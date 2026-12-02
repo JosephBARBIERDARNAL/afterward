@@ -32,9 +32,15 @@ impl Mote {
         self.to += by;
     }
 
+    /// Sends the mote to `to` instead, still from where it set off: a mote
+    /// drawn into someone moving, aimed at them every frame, keeps after them.
+    pub(crate) fn aim(&mut self, to: Vec2) {
+        self.to = to;
+    }
+
     /// Sends a mote of `color` from `from` to `to` (world units) over
     /// `life_s`, once `delay_s` have passed, turning `swirl` radians about `to`
-    /// on the way.
+    /// on the way. Gives the mote's entity.
     pub(crate) fn send(
         commands: &mut Commands,
         (from, to): (Vec2, Vec2),
@@ -42,26 +48,28 @@ impl Mote {
         gathering: bool,
         (delay_s, life_s): (f32, f32),
         color: Color,
-    ) {
-        commands.spawn((
-            Sprite::from_color(
-                color.with_alpha(0.0),
-                Vec2::splat(MOTE_SIZE_H * H_WORLD_UNITS),
-            ),
-            Transform::from_translation(from.extend(MOTE_Z)),
-            Unlit,
-            Mote {
-                from,
-                to,
-                swirl,
-                gathering,
-                life_s: life_s.max(f32::EPSILON),
-                // Counted up from below zero, it waits out its delay unseen
-                // where it sets off from.
-                elapsed_s: -delay_s.max(0.0),
-            },
-            RoomEntity,
-        ));
+    ) -> Entity {
+        commands
+            .spawn((
+                Sprite::from_color(
+                    color.with_alpha(0.0),
+                    Vec2::splat(MOTE_SIZE_H * H_WORLD_UNITS),
+                ),
+                Transform::from_translation(from.extend(MOTE_Z)),
+                Unlit,
+                Mote {
+                    from,
+                    to,
+                    swirl,
+                    gathering,
+                    life_s: life_s.max(f32::EPSILON),
+                    // Counted up from below zero, it waits out its delay unseen
+                    // where it sets off from.
+                    elapsed_s: -delay_s.max(0.0),
+                },
+                RoomEntity,
+            ))
+            .id()
     }
 }
 

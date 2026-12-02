@@ -20,7 +20,7 @@ body_height_h: 1
 # Where the `don` clip has the mask before it is taken up: lying
 # `in_front_px` in front of the body's middle (the Hub's mask lies there, so
 # the hero is set that far behind it), and on the face from `on_face_frame`.
-don_mask: { in_front_px: 19, on_face_frame: 15 }
+don_mask: { in_front_px: 19, on_face_frame: 35 }
 # Grounded movement switches from the walk to the jog cycle at this fraction of
 # the player's maximum speed.
 jog_speed_fraction: 0.6
@@ -94,7 +94,7 @@ clips:
   # Taking the mask up off the floor and putting it on, bare-faced and dark
   # until then: the eye catches as it meets the face, halfway, and its light
   # runs down the body as it draws itself up.
-  don: { sheet: player/sheets/don.png, frames: 30, fps: 30 }
+  don: { sheet: player/sheets/don.png, frames: 60, fps: 24 }
   # Attack bare-faced: a blow pushed out with nothing behind it, the fist's
   # smoke coming apart. Only ever drawn bare.
   fizzle: { sheet: player/sheets/bare/fizzle.png, frames: 14, fps: 30 }

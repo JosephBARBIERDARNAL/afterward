@@ -95,7 +95,9 @@ SPECS = {
     "dissolve": Sheet("dissolve", 20, 48, (0, 19)),
     "materialize": Sheet("dissolve", 20, 48, (0, 19), reverse=True),
     "empowered": Sheet("empowered_game", 40, 50, (0, 40)),
-    "don": Sheet("don", 30, 30, (0, 29)),
+    # 60 frames keep the sheet within a texture's 8192 px; the source's frame
+    # 42 (the mask meeting the face) falls on the sheet's frame 35.
+    "don": Sheet("don", 60, 24, (0, 70.8)),
 }
 # The sheets drawn again with the face bare, for the hero before the mask
 # is on: whatever it can do in the Hub.

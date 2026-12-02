@@ -556,29 +556,37 @@ pub struct HubMaskConfig {
     pub reach_h: f32,
     /// How many runs must have died for each of its scars to show, in order.
     pub scars_at_deaths: Vec<u32>,
+    /// The colours of the specks of light it calls the hero with.
+    pub mote_colors: Vec<HexColor>,
     pub call: MaskCallConfig,
     pub don: DonConfig,
 }
 
-/// The mask's glow calling the hero as they come near.
+/// The specks of light the mask sends into the hero, thicker and quicker
+/// the nearer they come.
 #[derive(Debug, Deserialize)]
 pub struct MaskCallConfig {
-    /// How near, in H, the hero must come before it answers.
+    /// How far off, in H, the hero is called at the least.
     pub reach_h: f32,
-    /// How many times brighter it beats with the hero at its feet.
-    pub boost: f32,
-    /// Its beats a second with the hero at the edge of `reach_h`.
-    pub beat_hz: f32,
+    /// Specks a second, from the hero at `reach_h` or further to the hero at
+    /// its feet.
+    pub motes_per_s: [f32; 2],
+    /// How long a speck takes to come, the same way round.
+    pub life_s: [f32; 2],
 }
 
-/// Putting the mask on: the camera closing in, and the moment the eye
-/// catches.
+/// Putting the mask on: the camera closing in and specks gathering to the
+/// face, then the moment the eye catches and they burst off it.
 #[derive(Debug, Deserialize)]
 pub struct DonConfig {
     pub zoom: f32,
     pub pull: f32,
     pub freeze_s: f32,
     pub shake_h: f32,
+    pub gather_motes_per_s: f32,
+    pub gather_reach_h: f32,
+    pub burst_motes: usize,
+    pub burst_reach_h: f32,
 }
 
 /// The faint copies of the hero the Hub keeps, one per run that died.

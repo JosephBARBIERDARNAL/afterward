@@ -2,11 +2,13 @@
 //! begins in the Hub bare-faced: the mask was left where the last run fell.
 //! It lies on the Hub's `bonus` spot, carrying a scar for so many of the runs
 //! that died. Standing in reach, the hero puts it on with Interact or a
-//! click on the prompt. The `don` clip plays, the camera closing in; the eye
-//! catches in a flare that holds the game still a moment, and the way on
+//! click on the prompt. The `don` clip plays, the camera closing in and
+//! specks of light gathering to the face; the eye catches in a flare that
+//! holds the game still a moment, the specks burst off it, and the way on
 //! opens. Until then the hero is drawn from the bare-faced sheets, dark, and
 //! cannot dash; an Attack only plays the `fizzle` clip, a blow coming to
-//! nothing. The mask's glow beats faster and brighter as the hero nears it.
+//! nothing. The mask calls the hero: specks of light drift from it into
+//! them, thicker and quicker the nearer they come.
 
 use super::*;
 use crate::game::stats::PlayerStats;
@@ -24,13 +26,16 @@ const MASK_Z: f32 = 3.95;
 #[derive(Component)]
 pub(crate) struct BareFace;
 
-/// The mask lying in the Hub, waiting to be taken up, the spot its
-/// sprite's feet stand on, and how bright it glows with the hero far off.
+/// The mask lying in the Hub, waiting to be taken up, and the spot its
+/// sprite's feet stand on.
 #[derive(Component)]
 pub(super) struct LyingMask {
     spot: Vec2,
-    glow: f32,
 }
+
+/// A speck of the mask's light on its way into the hero, kept aimed at them.
+#[derive(Component)]
+pub(super) struct DrawnIn;
 
 /// The hero putting the mask on: how long since they began, where their
 /// feet slide from and to, under the mask the clip shows lying in front of
@@ -104,10 +109,7 @@ pub(super) fn lay_the_mask(
                 - 0.5,
         )),
         Transform::from_translation((spot + Vec2::Y * H_WORLD_UNITS / 2.0).extend(MASK_Z)),
-        LyingMask {
-            spot,
-            glow: glow.intensity,
-        },
+        LyingMask { spot },
         Interactable {
             reach_h: Vec2::new(data.gameplay.room_flow.hub.mask.reach_h, 0.25),
             verb: "Put on",
@@ -175,24 +177,68 @@ pub(super) fn take_up_the_mask(
     });
 }
 
-/// The mask calling the hero: its glow beats brighter and quicker the nearer
-/// they come (`room_flow.hub.mask.call`).
+/// One of the mask's colours, at random.
+fn mote_color(data: &GameData, random: &mut RandomState) -> Color {
+    let colors = &data.gameplay.room_flow.hub.mask.mote_colors;
+    colors
+        .get(random.index(colors.len()))
+        .map_or(Color::WHITE, |&color| Color::from(color))
+}
+
+/// A swirl of `least` radians and up to `more` beyond, one way or the
+/// other, at random.
+fn swirl(random: &mut RandomState, least: f32, more: f32) -> f32 {
+    let swirl = least + more * random.roll();
+    if random.roll() < 0.5 { -swirl } else { swirl }
+}
+
+/// The mask calling the hero (`room_flow.hub.mask.call`): specks of its light
+/// leave it and drift into them, a few from afar, thicker and quicker the
+/// nearer they come. Each is kept aimed at the hero while it comes, and
+/// those still on their way when the hero takes the mask up go on in.
 pub(super) fn call_the_hero(
+    mut commands: Commands,
     (time, data): (Res<Time>, Res<GameData>),
-    players: Query<&Transform, BareHanded>,
-    mut masks: Query<(&LyingMask, &mut lighting::Light)>,
-    mut beat: Local<f32>,
+    mut random: ResMut<RandomState>,
+    players: Query<&Transform, (With<PlayerBody>, With<BareFace>)>,
+    masks: Query<&LyingMask>,
+    mut drawn_in: Query<&mut motes::Mote, With<DrawnIn>>,
+    mut owed: Local<f32>,
 ) {
-    let call = &data.gameplay.room_flow.hub.mask.call;
     let Ok(hero) = players.single() else {
         return;
     };
-    for (mask, mut light) in &mut masks {
-        let away_h = (hero.translation.truncate() - mask.spot).length() / H_WORLD_UNITS;
-        let near = (1.0 - away_h / call.reach_h).clamp(0.0, 1.0);
-        *beat = (*beat + time.delta_secs() * call.beat_hz * (1.0 + near)).fract();
-        let swell = 0.5 + 0.5 * (std::f32::consts::TAU * *beat).sin();
-        light.intensity = mask.glow * (1.0 + call.boost * near * near * swell);
+    let middle = hero.translation.truncate();
+    for mut mote in &mut drawn_in {
+        mote.aim(middle);
+    }
+    let Ok(mask) = masks.single() else {
+        *owed = 0.0;
+        return;
+    };
+    let call = &data.gameplay.room_flow.hub.mask.call;
+    let away_h = (middle - mask.spot).length() / H_WORLD_UNITS;
+    let near = (1.0 - away_h / call.reach_h).clamp(0.0, 1.0);
+    let near = near * near;
+    let rate = call.motes_per_s[0] + (call.motes_per_s[1] - call.motes_per_s[0]) * near;
+    let life_s = call.life_s[0] + (call.life_s[1] - call.life_s[0]) * near;
+    *owed += rate * time.delta_secs();
+    while *owed >= 1.0 {
+        *owed -= 1.0;
+        // Off the mask lying on the floor, from anywhere along it.
+        let from = mask.spot
+            + Vec2::new(random.roll() - 0.5, 0.05 + 0.2 * random.roll()) * 0.5 * H_WORLD_UNITS;
+        let turn = swirl(&mut random, 0.4, 0.8);
+        let color = mote_color(&data, &mut random);
+        let mote = motes::Mote::send(
+            &mut commands,
+            (from, middle),
+            turn,
+            true,
+            (0.0, life_s * (0.8 + 0.4 * random.roll())),
+            color,
+        );
+        commands.entity(mote).insert(DrawnIn);
     }
 }
 
@@ -242,12 +288,14 @@ pub(super) fn strike_at_nothing(
 pub(super) fn put_on_the_mask(
     mut commands: Commands,
     (time, data): (Res<Time>, Res<GameData>),
-    (mut session, mut focus, mut sounds): (
+    (mut session, mut focus, mut sounds, mut random): (
         ResMut<RunSession>,
         ResMut<CameraFocus>,
         ResMut<SoundQueue>,
+        ResMut<RandomState>,
     ),
     mut players: Query<(Entity, &mut PlayerBody, &mut Transform, &mut Donning)>,
+    mut gathering: Local<f32>,
 ) {
     let animations = &data.player_animations;
     let clip = &animations.clips.don;
@@ -259,6 +307,9 @@ pub(super) fn put_on_the_mask(
         transform.translation.x =
             donning.from_x + (donning.to_x - donning.from_x) * slid * slid * (3.0 - 2.0 * slid);
         let on_face_s = animations.don_mask.on_face_frame as f32 / clip.fps;
+        // The eye, at the front of the head.
+        let eye = transform.translation.truncate()
+            + Vec2::new(player.facing * 0.15, animations.body_height_h - 0.6) * H_WORLD_UNITS;
         // Closing in until the mask is on, and held there to the end:
         // `follow_camera` lets it go once nothing holds it.
         let closing = (donning.elapsed_s / on_face_s).min(1.0);
@@ -268,16 +319,41 @@ pub(super) fn put_on_the_mask(
             1.0 + (don.zoom - 1.0) * eased,
             don.pull * eased,
         );
+        // Specks swirling in to the face, more and more of them, until the
+        // mask is on.
+        if !donning.lit {
+            *gathering += don.gather_motes_per_s * eased * time.delta_secs();
+            let left_s = on_face_s - donning.elapsed_s;
+            while *gathering >= 1.0 {
+                *gathering -= 1.0;
+                let life_s = (0.4 + 0.5 * random.roll()).min(left_s);
+                if life_s < 0.08 {
+                    continue;
+                }
+                let reach = don.gather_reach_h * (0.5 + 0.5 * random.roll()) * H_WORLD_UNITS;
+                let from = eye + Vec2::from_angle(random.roll() * std::f32::consts::TAU) * reach;
+                let turn = swirl(&mut random, 1.0, 1.5);
+                let color = mote_color(&data, &mut random);
+                motes::Mote::send(&mut commands, (from, eye), turn, true, (0.0, life_s), color);
+            }
+        }
         if !donning.lit && donning.elapsed_s >= on_face_s {
             donning.lit = true;
+            *gathering = 0.0;
+            // The consecration: the specks burst off the face.
+            for _ in 0..don.burst_motes {
+                let reach = don.burst_reach_h * (0.3 + 0.7 * random.roll()) * H_WORLD_UNITS;
+                let to = eye + Vec2::from_angle(random.roll() * std::f32::consts::TAU) * reach;
+                let turn = swirl(&mut random, 0.0, 0.3);
+                let life_s = 0.5 + 0.7 * random.roll();
+                let color = mote_color(&data, &mut random);
+                motes::Mote::send(&mut commands, (eye, to), turn, false, (0.0, life_s), color);
+            }
             commands.spawn(impact::Impact {
                 freeze_s: don.freeze_s,
                 shake_h: don.shake_h,
             });
             sounds.push(SoundCue::Empowered);
-            // The eye, at the front of the head.
-            let eye = transform.translation.truncate()
-                + Vec2::new(player.facing * 0.15, animations.body_height_h - 0.6) * H_WORLD_UNITS;
             lighting::flare(
                 &mut commands,
                 eye,
