@@ -794,7 +794,7 @@ lighting:
     foreground:
       parallax: 1.35
       spacing_h: [7, 15]
-      color: "#D0D8FF"
+      color: "#DCDEE8"
       opacity: 0.85
       near_player: 0.3
       pieces:

@@ -6,11 +6,11 @@
 // their right. The game tints them in its chapter's mood.
 
 #let palette = (
-  "#": rgb("#0b0e18"),
-  "-": rgb("#06080f"),
-  "=": rgb("#161c30"),
-  "+": rgb("#2a3452"),
-  "*": rgb("#3c4870"),
+  "#": rgb("#08090c"),
+  "-": rgb("#040506"),
+  "=": rgb("#111318"),
+  "+": rgb("#1f232e"),
+  "*": rgb("#2c3242"),
 )
 
 // The key of a body pixel: the rim where the pixel above is empty (brighter
