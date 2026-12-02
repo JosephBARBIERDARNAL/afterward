@@ -1113,7 +1113,7 @@ audio:
   # dash lays it, and dies away over it once the last flame is out.
   fire_trail_fade_s: 0.4
   # The mask's sounds (`recorded_effects.mask_*`, `energy_hum`), see there.
-  mask_waiting_far: 0.25
+  mask_waiting_far: 0.45
   mask_tension_peak_s: 3.2
   energy_hum_fade_s: 1.5
   # Every sound effect is a recording: a cue listed here plays its file, and a
@@ -1189,7 +1189,7 @@ audio:
     # The mask lying in the Hub (`mask.rs`): a loop heard while it waits,
     # `audio.mask_waiting_far` as loud with the hero far off and all of it
     # with them at its feet (`room_flow.hub.mask.call.reach_h`).
-    mask_waiting: { asset: audio/sfx/mask-waiting.mp3, gain: 0.6 }
+    mask_waiting: { asset: audio/sfx/mask-waiting.mp3, gain: 1.2 }
     # A riser from the mask taken up to its meeting the face: started as far
     # into the recording that its peak (`audio.mask_tension_peak_s` in)
     # lands on that moment, and cut by it.
