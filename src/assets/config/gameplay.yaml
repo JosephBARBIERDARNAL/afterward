@@ -349,7 +349,8 @@ room_flow:
   # of the runs that died: the first shows once `scars_at_deaths[0]` have,
   # and so on.
   #
-  # `call`: specks of light (`mote_colors`) leave the mask and drift into
+  # `call`: specks of light (`mote_colors`, `mote_size_h` across, drawn out
+  # along their way as they speed) leave the mask and drift into
   # the bare-faced hero, `motes_per_s` of them from the hero `reach_h` away
   # or more to the hero at its feet, each taking `life_s` (far, near) to come.
   # `don`: the camera closes in on the hero over the clip to `zoom` times
@@ -363,6 +364,7 @@ room_flow:
       reach_h: 0.4
       scars_at_deaths: [1, 3, 6, 10, 15]
       mote_colors: ["#FFFFFF", "#FFE4E8", "#FFA8B4", "#F05A70", "#C42240"]
+      mote_size_h: [0.022, 0.04]
       call: { reach_h: 10, motes_per_s: [1.5, 40], life_s: [2.2, 0.6] }
       don:
         zoom: 1.35

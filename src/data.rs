@@ -397,6 +397,8 @@ impl GameData {
         let nonnegative = |value: f32| value.is_finite() && value >= 0.0;
         let positive = |value: f32| value.is_finite() && value > 0.0;
         if mask.mote_colors.is_empty()
+            || !mask.mote_size_h.into_iter().all(positive)
+            || mask.mote_size_h[1] < mask.mote_size_h[0]
             || !positive(call.reach_h)
             || !call.motes_per_s.into_iter().all(nonnegative)
             || !call.life_s.into_iter().all(positive)

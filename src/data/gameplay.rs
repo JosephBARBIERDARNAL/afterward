@@ -556,8 +556,10 @@ pub struct HubMaskConfig {
     pub reach_h: f32,
     /// How many runs must have died for each of its scars to show, in order.
     pub scars_at_deaths: Vec<u32>,
-    /// The colours of the specks of light it calls the hero with.
+    /// The colours of the specks of light it calls the hero with, and the
+    /// least and most they measure across, in H.
     pub mote_colors: Vec<HexColor>,
+    pub mote_size_h: [f32; 2],
     pub call: MaskCallConfig,
     pub don: DonConfig,
 }

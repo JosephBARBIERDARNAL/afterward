@@ -185,6 +185,28 @@ fn mote_color(data: &GameData, random: &mut RandomState) -> Color {
         .map_or(Color::WHITE, |&color| Color::from(color))
 }
 
+/// Sends a speck of the mask's light from `from` to `to` (see
+/// `motes::Mote::send`), in one of its colours and of one of its sizes, and
+/// gives its entity.
+fn send_speck(
+    commands: &mut Commands,
+    (data, random): (&GameData, &mut RandomState),
+    way: (Vec2, Vec2),
+    (turn, gathering): (f32, bool),
+    life_s: f32,
+) -> Entity {
+    let mask = &data.gameplay.room_flow.hub.mask;
+    let [least, most] = mask.mote_size_h;
+    let size_h = least + (most - least) * random.roll();
+    let flicker = random.roll() * std::f32::consts::TAU;
+    let color = mote_color(data, random);
+    let speck = motes::Mote::send(commands, way, turn, gathering, (0.0, life_s), color);
+    commands
+        .entity(speck)
+        .insert(motes::Speck::new(size_h, flicker));
+    speck
+}
+
 /// A swirl of `least` radians and up to `more` beyond, one way or the
 /// other, at random.
 fn swirl(random: &mut RandomState, least: f32, more: f32) -> f32 {
@@ -229,16 +251,15 @@ pub(super) fn call_the_hero(
         let from = mask.spot
             + Vec2::new(random.roll() - 0.5, 0.05 + 0.2 * random.roll()) * 0.5 * H_WORLD_UNITS;
         let turn = swirl(&mut random, 0.4, 0.8);
-        let color = mote_color(&data, &mut random);
-        let mote = motes::Mote::send(
+        let life_s = life_s * (0.8 + 0.4 * random.roll());
+        let speck = send_speck(
             &mut commands,
+            (&data, &mut random),
             (from, middle),
-            turn,
-            true,
-            (0.0, life_s * (0.8 + 0.4 * random.roll())),
-            color,
+            (turn, true),
+            life_s,
         );
-        commands.entity(mote).insert(DrawnIn);
+        commands.entity(speck).insert(DrawnIn);
     }
 }
 
@@ -333,8 +354,13 @@ pub(super) fn put_on_the_mask(
                 let reach = don.gather_reach_h * (0.5 + 0.5 * random.roll()) * H_WORLD_UNITS;
                 let from = eye + Vec2::from_angle(random.roll() * std::f32::consts::TAU) * reach;
                 let turn = swirl(&mut random, 1.0, 1.5);
-                let color = mote_color(&data, &mut random);
-                motes::Mote::send(&mut commands, (from, eye), turn, true, (0.0, life_s), color);
+                send_speck(
+                    &mut commands,
+                    (&data, &mut random),
+                    (from, eye),
+                    (turn, true),
+                    life_s,
+                );
             }
         }
         if !donning.lit && donning.elapsed_s >= on_face_s {
@@ -346,8 +372,13 @@ pub(super) fn put_on_the_mask(
                 let to = eye + Vec2::from_angle(random.roll() * std::f32::consts::TAU) * reach;
                 let turn = swirl(&mut random, 0.0, 0.3);
                 let life_s = 0.5 + 0.7 * random.roll();
-                let color = mote_color(&data, &mut random);
-                motes::Mote::send(&mut commands, (eye, to), turn, false, (0.0, life_s), color);
+                send_speck(
+                    &mut commands,
+                    (&data, &mut random),
+                    (eye, to),
+                    (turn, false),
+                    life_s,
+                );
             }
             commands.spawn(impact::Impact {
                 freeze_s: don.freeze_s,
