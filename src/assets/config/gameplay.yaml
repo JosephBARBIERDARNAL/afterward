@@ -788,15 +788,14 @@ lighting:
     # Dark shapes passing in front of the room, `parallax` times as fast as
     # it, one every `spacing_h` (at random between the two), drawn from
     # `pieces` (silhouette props, standing on the bottom of the view, or
-    # hanging from its top), tinted `color`, at `opacity`, and fading to
-    # `near_player` of that where they would hide the player. A room that
-    # places silhouette props shows those instead, tinted and faded alike.
+    # hanging from its top), tinted `color`, at `opacity`, in front of
+    # everything, the player too. A room that places silhouette props shows
+    # those instead, tinted alike.
     foreground:
       parallax: 1.35
       spacing_h: [7, 15]
       color: "#DCDEE8"
       opacity: 0.95
-      near_player: 0.3
       pieces:
         - { prop: silhouette_cables, hangs: true }
         - { prop: silhouette_hanging_lamp, hangs: true }
@@ -869,7 +868,6 @@ lighting:
         spacing_h: [8, 16]
         color: "#FFD0E0"
         opacity: 0.95
-        near_player: 0.3
         pieces:
           - { prop: silhouette_cables, hangs: true }
           - { prop: silhouette_hanging_lamp, hangs: true }

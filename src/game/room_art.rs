@@ -337,7 +337,6 @@ pub(super) fn draw(
                     ),
                 ),
                 foreground,
-                placement.opacity,
             ));
         }
         // A lamp lights the room round it, as faint as it is drawn.

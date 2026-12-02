@@ -175,7 +175,6 @@ pub struct ForegroundConfig {
     pub spacing_h: [f32; 2],
     pub color: HexColor,
     pub opacity: f32,
-    pub near_player: f32,
     pub pieces: Vec<ForegroundPiece>,
 }
 

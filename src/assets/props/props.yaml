@@ -271,8 +271,8 @@ props:
     size_px: [32, 32]
     animation: { frames: 2, fps: 1 }
   # Dark shapes passing in front of the room (`art/foreground/`): drawn over
-  # everything in the chapter mood's `foreground` tint, faded near the player,
-  # and sliding past at its `parallax`. Where the camera is centred on one, it
+  # everything, the player too, in the chapter mood's `foreground` tint, and
+  # sliding past at its `parallax`. Where the camera is centred on one, it
   # stands where its room places it. A room that places none gets them
   # scattered by its mood instead.
   silhouette_cables:

@@ -135,21 +135,17 @@ pub(in crate::game) struct Silhouette {
     /// Scattered by the mood: held to the view's top (hanging) or bottom
     /// edge rather than to its own height. Placed by the room: none.
     hangs: Option<bool>,
-    opacity: f32,
-    near_player: f32,
 }
 
 impl Silhouette {
-    /// A silhouette prop the room places, its middle at `home_h`, `opacity`
-    /// as faint as its room draws it, in a room `room_h` big seen through a
-    /// view `view_h` big. It stands where it is placed while the camera is
+    /// A silhouette prop the room places, its middle at `home_h`, in a room
+    /// `room_h` big seen through a view `view_h` big. It stands where it is placed while the camera is
     /// as near it as the room lets it come, so the room shows it as the
     /// editor does.
     pub(in crate::game) fn placed(
         home_h: Vec2,
         (room_h, view_h): (Vec2, Vec2),
         foreground: &ForegroundConfig,
-        opacity: f32,
     ) -> Self {
         let half_view = view_h / 2.0;
         let rest_h = home_h.clamp(half_view, (room_h - half_view).max(half_view));
@@ -158,8 +154,6 @@ impl Silhouette {
             rest: rest_h * H_WORLD_UNITS,
             parallax: foreground.parallax,
             hangs: None,
-            opacity: foreground.opacity * opacity,
-            near_player: foreground.near_player,
         }
     }
 }
@@ -558,8 +552,6 @@ fn lay_the_foreground(
                 rest: Vec2::new(x_h * H_WORLD_UNITS, 0.0),
                 parallax: foreground.parallax,
                 hangs: Some(piece.hangs),
-                opacity: foreground.opacity,
-                near_player: foreground.near_player,
             },
             RoomEntity,
         ));
@@ -682,21 +674,10 @@ pub(super) fn drift_the_particles(
     }
 }
 
-/// A shape of the foreground: what it is, where it stands, how it looks.
-type MovedSilhouette = (
-    &'static Silhouette,
-    &'static mut Transform,
-    &'static mut Sprite,
-);
+/// A shape of the foreground: what it is and where it stands.
+type MovedSilhouette = (&'static Silhouette, &'static mut Transform);
 /// Neither a shape of the foreground nor a light crossing the sky.
 type NotPassing = (Without<Flyer>, Without<Silhouette>);
-/// The player, apart from everything the sky moves.
-type PlayerAlone = (
-    With<PlayerBody>,
-    Without<Silhouette>,
-    Without<Searchlight>,
-    Without<Flyer>,
-);
 
 /// What the sky's moving pieces need.
 #[derive(SystemParam)]
@@ -712,7 +693,6 @@ pub(super) struct SkyPieces<'w, 's> {
 pub(super) fn move_the_sky(
     time: Res<Time>,
     camera: Query<(&GlobalTransform, &Projection), With<RoomCamera>>,
-    player: Query<&Transform, PlayerAlone>,
     #[cfg(debug_assertions)] screen: Res<State<GameScreen>>,
     shot: Option<Res<room_shot::RoomShot>>,
     mut pieces: SkyPieces,
@@ -724,17 +704,13 @@ pub(super) fn move_the_sky(
         return;
     };
     let now = time.elapsed_secs();
-    let player_at = player
-        .single()
-        .map(|player| player.translation.truncate())
-        .ok();
     // The editor and a room's picture show its own silhouettes where it
     // places them, whole.
     #[cfg(debug_assertions)]
     let editing = shot.is_some() || *screen.get() == GameScreen::Editor;
     #[cfg(not(debug_assertions))]
     let editing = shot.is_some();
-    for (silhouette, mut transform, mut sprite) in &mut pieces.silhouettes {
+    for (silhouette, mut transform) in &mut pieces.silhouettes {
         let parallax = match silhouette.hangs {
             None if editing => 1.0,
             _ => silhouette.parallax,
@@ -748,14 +724,6 @@ pub(super) fn move_the_sky(
         };
         transform.translation.x = x;
         transform.translation.y = y;
-        // A shape in front of the player fades, so it never hides them.
-        let near = player_at.filter(|_| !editing).map_or(1.0, |player| {
-            let beside = (x - player.x).abs() / (2.5 * H_WORLD_UNITS);
-            let below = (y - player.y).abs() / (4.0 * H_WORLD_UNITS);
-            beside.max(below).clamp(0.0, 1.0)
-        });
-        let fade = silhouette.near_player + (1.0 - silhouette.near_player) * near;
-        sprite.color.set_alpha(silhouette.opacity * fade);
     }
     for (searchlight, mut transform) in &mut pieces.searchlights {
         let angle = SEARCHLIGHT_SWING_DEG.to_radians()

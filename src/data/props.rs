@@ -95,7 +95,7 @@ pub struct PropSprite {
     #[serde(default)]
     pub solid_px: Vec<[u32; 4]>,
     /// A dark shape passing in front of the room: drawn over everything,
-    /// tinted in its chapter's mood, faded near the player, and sliding
+    /// the player too, tinted in its chapter's mood, and sliding
     /// faster than the room (`lighting.*.foreground` of the gameplay file).
     #[serde(default)]
     pub silhouette: bool,
