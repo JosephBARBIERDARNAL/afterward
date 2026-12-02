@@ -6,6 +6,10 @@ use super::*;
 use bevy::ecs::{lifecycle::HookContext, world::DeferredWorld};
 use std::fs;
 
+/// Rasterize floating labels above their displayed size so camera zoom and
+/// animated scaling have enough glyph detail. Their transforms undo this scale.
+pub(super) const FLOATING_TEXT_RESOLUTION: f32 = 4.0;
+
 /// The faces a text can ask for instead of the default one.
 #[derive(Component, Clone, Copy, Debug, Eq, PartialEq)]
 #[component(on_insert = FontRole::dress)]

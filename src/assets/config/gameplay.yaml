@@ -302,7 +302,7 @@ room_flow:
     max_health: 1
     color: "#FFD36A"
     label: "+1 max"
-    label_px: 13
+    label_px: 10
     label_rise_h: 0.45
     label_s: 0.75
     frame_flash_s: 0.45
@@ -531,6 +531,12 @@ effects:
     afterimage_s: 0.24
     afterimage_every_s: 0.05
     afterimage_alpha: 0.5
+    # Display sizes of floating damage, healing, and absorbed damage labels.
+    dealt_px: 12
+    taken_px: 15
+    healed_px: 12
+    power_px: 10
+    soaked_px: 9
     # A damage number grows by this much of its size for every 100% a bonus
     # added to the blow, up to `boosted_number_max` times its size.
     boosted_number_growth: 0.9
@@ -544,7 +550,7 @@ effects:
     # `critical_color`, slammed down from `critical_slam` times its size,
     # with a mark after it.
     critical_color: "#FF3B30"
-    critical_px: 30
+    critical_px: 22
     critical_slam: 2.2
     # How far, in H, a damage or healing number may stand to either side of
     # the spot it is for, at random, so numbers landing together do not pile

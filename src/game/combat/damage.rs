@@ -37,33 +37,36 @@ pub(in crate::game) fn spawn_damage_number(
         Number::Dealt { damage, boost } if boost > 1.001 => (
             format!("{damage:.0}"),
             Color::from(tells.boosted_color),
-            16.0 * (1.0 + (boost - 1.0) * tells.boosted_number_growth)
-                .min(tells.boosted_number_max),
+            tells.dealt_px
+                * (1.0 + (boost - 1.0) * tells.boosted_number_growth).min(tells.boosted_number_max),
             Some(FontRole::BoldItalic),
         ),
-        Number::Dealt { damage, .. } => (format!("{damage:.0}"), Color::WHITE, 16.0, None),
-        Number::Power { damage, color } => (format!("{damage:.0}"), color, 13.0, None),
+        Number::Dealt { damage, .. } => {
+            (format!("{damage:.0}"), Color::WHITE, tells.dealt_px, None)
+        }
+        Number::Power { damage, color } => (format!("{damage:.0}"), color, tells.power_px, None),
         Number::Taken { damage, .. } => (
             format!("{damage:.0}"),
             Color::srgb(1.0, 0.15, 0.18),
-            20.0,
+            tells.taken_px,
             None,
         ),
         Number::Healed(healed) => (
             format!("+{healed:.0}"),
             Color::from(tells.healed_color),
-            16.0,
+            tells.healed_px,
             Some(FontRole::BoldItalic),
         ),
     };
     let mut spawned = commands.spawn((
         Text2d::new(text),
         TextFont {
-            font_size: FontSize::Px(font_px),
+            font_size: FontSize::Px(font_px * fonts::FLOATING_TEXT_RESOLUTION),
             ..default()
         },
         TextColor(color),
-        Transform::from_translation(position + Vec3::new(0.0, 34.0, 20.0)),
+        Transform::from_translation(position + Vec3::new(0.0, 34.0, 20.0))
+            .with_scale(Vec3::splat(fonts::FLOATING_TEXT_RESOLUTION.recip())),
         DamageNumber {
             timer: Timer::from_seconds(
                 if matches!(number, Number::Critical(_)) {
@@ -94,12 +97,13 @@ pub(in crate::game) fn spawn_damage_number(
         commands.spawn((
             Text2d::new(format!("-{soaked:.0} soaked")),
             TextFont {
-                font_size: FontSize::Px(12.0),
+                font_size: FontSize::Px(tells.soaked_px * fonts::FLOATING_TEXT_RESOLUTION),
                 ..default()
             },
             TextColor(color),
             FontRole::BoldItalic,
-            Transform::from_translation(position + Vec3::new(0.0, 18.0, 20.0)),
+            Transform::from_translation(position + Vec3::new(0.0, 18.0, 20.0))
+                .with_scale(Vec3::splat(fonts::FLOATING_TEXT_RESOLUTION.recip())),
             DamageNumber {
                 timer: Timer::from_seconds(0.8, TimerMode::Once),
                 color,

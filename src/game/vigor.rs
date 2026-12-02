@@ -53,12 +53,13 @@ pub(super) fn grow_hardier(
     commands.spawn((
         Text2d::new(vigor.label.clone()),
         TextFont {
-            font_size: FontSize::Px(vigor.label_px),
+            font_size: FontSize::Px(vigor.label_px * fonts::FLOATING_TEXT_RESOLUTION),
             ..default()
         },
         TextColor(color),
         FontRole::BoldItalic,
-        Transform::from_translation(above.extend(20.0)),
+        Transform::from_translation(above.extend(20.0))
+            .with_scale(Vec3::splat(fonts::FLOATING_TEXT_RESOLUTION.recip())),
         Lift {
             timer: Timer::from_seconds(vigor.label_s.max(0.01), TimerMode::Once),
             from: above,

@@ -596,6 +596,11 @@ pub struct EffectsConfig {
 /// each value does.
 #[derive(Debug, Deserialize)]
 pub struct TellsConfig {
+    pub dealt_px: f32,
+    pub taken_px: f32,
+    pub healed_px: f32,
+    pub power_px: f32,
+    pub soaked_px: f32,
     pub afterimage_s: f32,
     pub afterimage_every_s: f32,
     pub afterimage_alpha: f32,

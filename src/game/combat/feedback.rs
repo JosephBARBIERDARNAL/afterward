@@ -145,7 +145,9 @@ pub(in crate::game) fn update_damage_numbers(
         // A slammed number lands from its size in its first moment, white
         // hot, and holds there a beat before it rises and fades.
         let landing = (1.0 - progress / SLAM_SHARE).max(0.0);
-        transform.scale = Vec3::splat(1.0 + (number.slam - 1.0) * landing * landing);
+        transform.scale = Vec3::splat(
+            (1.0 + (number.slam - 1.0) * landing * landing) / fonts::FLOATING_TEXT_RESOLUTION,
+        );
         let rise = if number.slam > 1.0 { 18.0 } else { 30.0 };
         transform.translation.y += rise * time.delta_secs();
         let opacity = 1.0 - progress;
