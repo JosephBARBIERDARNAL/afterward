@@ -1078,9 +1078,9 @@ audio:
       - { asset: audio/sfx/punch-3.wav, gain: 0.45 }
     # A hit of the combo, or the uppercut, that reached nobody.
     punch_missed: { asset: audio/sfx/punch-missed.wav, gain: 0.35 }
-    jump: { asset: audio/sfx/jump.mp3, gain: 0.12 }
+    jump: { asset: audio/sfx/jump.mp3, gain: 0.16 }
     # The player touching down, from a jump, a fall or a slam.
-    land: { asset: audio/sfx/jump-land.mp3, gain: 0.14 }
+    land: { asset: audio/sfx/jump-land.mp3, gain: 0.10 }
     enemy_gunshot: { asset: audio/sfx/shotgun.mp3, gain: 0.18 }
     # A dash setting off along the floor (one in mid-air pushes off the air,
     # and is seen rather than heard).
