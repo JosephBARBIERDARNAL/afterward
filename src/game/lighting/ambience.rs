@@ -125,7 +125,9 @@ impl FromWorld for SpeckShapes {
 /// A dark shape passing in front of the room, at `home` (its middle, in
 /// world units) while the camera's middle stands at `rest`, and sliding
 /// `parallax` times as fast as the room past it as the camera moves off.
+/// Drawn over the light, as the hero is, so it passes in front of them.
 #[derive(Component)]
+#[require(Unlit)]
 pub(in crate::game) struct Silhouette {
     home: Vec2,
     rest: Vec2,

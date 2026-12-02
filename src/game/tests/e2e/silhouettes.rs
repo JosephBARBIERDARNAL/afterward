@@ -64,6 +64,17 @@ fn a_room_placing_silhouettes_shows_only_those_sliding_past_faster_than_it() {
     ));
     let (placed, camera) = silhouettes_and_camera(&mut game);
     assert_eq!(placed.len(), 1, "only the placed silhouette is shown");
+    // The hero is drawn over the light, so a silhouette is too, or the
+    // hero would show through it.
+    let world = game.app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<(), (With<lighting::Silhouette>, With<Unlit>)>()
+            .iter(world)
+            .count(),
+        1,
+        "the silhouette is drawn over the light, in front of the hero"
+    );
     // The camera never moves up or down in a room one view tall, so the lamp
     // hangs where the room places it: its middle 3.5 H / 2 over its foot.
     let world = game.app.world_mut();
