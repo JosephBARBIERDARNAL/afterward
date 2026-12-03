@@ -22,10 +22,19 @@ pub(super) struct PlayerUpdateResources<'w, 's> {
     tells: MessageWriter<'w, BonusTell>,
 }
 
+/// The enemies whose bodies stand in the player's way.
+type StandingEnemies<'w, 's> = Query<
+    'w,
+    's,
+    (&'static EnemyBody, &'static Transform),
+    (Without<PlayerBody>, Without<combat::DeadEnemy>),
+>;
+
 pub(super) fn update_player(
     resources: PlayerUpdateResources,
     room_query: Query<&PlatformSurface>,
     ladders: Query<&devices::Ladder>,
+    enemies: StandingEnemies,
     mut player_query: Query<(
         &mut PlayerBody,
         &mut Transform,
@@ -452,6 +461,32 @@ pub(super) fn update_player(
     // is never pushed sideways and a rise over a ledge is never cut short.
     let reach_feet = previous_feet.max(previous_feet + player.velocity.y * dt);
     let x = platforms.blocked_x(previous_x, wanted_x, reach_feet);
+    // Enemies' bodies stop the player as platform sides do; only a dash
+    // carries them through. A body already inside one (landed on it, or left
+    // there by a dash) is only kept from going further in, so it can step out.
+    let x = if player.dash_s.is_some() {
+        x
+    } else {
+        enemies.iter().fold(x, |x, (enemy, enemy_transform)| {
+            let body = enemy.hurtbox(enemy_transform);
+            if enemy.health <= 0.0
+                || previous_feet >= body.max.y
+                || previous_feet + H_WORLD_UNITS <= body.min.y
+            {
+                return x;
+            }
+            let (left, right) = (body.min.x, body.max.x);
+            if previous_x + HALF_BODY_WIDTH <= left {
+                x.min(left - HALF_BODY_WIDTH)
+            } else if previous_x - HALF_BODY_WIDTH >= right {
+                x.max(right + HALF_BODY_WIDTH)
+            } else if previous_x < body.center().x {
+                x.min(previous_x)
+            } else {
+                x.max(previous_x)
+            }
+        })
+    };
     if (x - wanted_x).abs() > f32::EPSILON {
         player.velocity.x = 0.0;
     }

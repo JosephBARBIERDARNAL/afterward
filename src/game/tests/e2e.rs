@@ -46,6 +46,7 @@ use std::{
 };
 
 mod audio;
+mod bodies;
 mod bonus;
 mod boss_bar;
 mod camera_follow;
