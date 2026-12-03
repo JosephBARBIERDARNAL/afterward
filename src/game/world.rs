@@ -253,7 +253,7 @@ pub(super) fn spawn_player(
     );
     let px_per_h = animations.body_height_px / animations.body_height_h;
     let body_center_from_bottom_px = sheet.frame_size.y - animations.feet_row_px + px_per_h / 2.0;
-    commands.spawn((
+    let mut hero = commands.spawn((
         sprite,
         Anchor(Vec2::new(
             0.0,
@@ -277,6 +277,9 @@ pub(super) fn spawn_player(
         // mood would grade it toward its blue like the rest of the room.
         Unlit,
     ));
+    if room.room_id == RoomConfig::HUB_ID {
+        hero.insert(BareFace);
+    }
 }
 
 pub(super) fn spawn_enemies(

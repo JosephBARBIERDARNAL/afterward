@@ -3,6 +3,76 @@ use crate::data::{DeviceKind, RoomConfig};
 use bevy::audio::{PlaybackSettings, Volume};
 
 #[test]
+fn the_editor_keeps_echoes_and_the_mask_in_the_hub() {
+    for from_run in [false, true] {
+        let mut game = HeadlessGame::new();
+        {
+            let mut data = game.app.world_mut().resource_mut::<GameData>();
+            for room_id in [0, 1] {
+                let mut room: RoomConfig = yaml_serde::from_str(
+                    "
+room_id: 0
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [sci_fi_industrial]
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+echo_spots: [{ x_h: 6, y_h: 1 }]
+bonus: { x_h: 8, y_h: 1 }
+",
+                )
+                .expect("the room parses");
+                room.room_id = room_id;
+                data.rooms.insert(room_id, room);
+            }
+        }
+        game.app
+            .world_mut()
+            .resource_mut::<PlayerStats>()
+            .saved
+            .runs
+            .push(yaml_serde::from_str("outcome: died").expect("a dead run parses"));
+        if from_run {
+            game.start_run();
+            game.tap(KeyCode::Space);
+            game.tap(KeyCode::Escape);
+            assert_eq!(game.screen(), GameScreen::Paused);
+        }
+        game.tap(KeyCode::KeyD);
+        assert_eq!(game.screen(), GameScreen::Editor);
+        let first = game.session().room_id;
+        for room_id in [first, 1 - first, first, 1 - first] {
+            game.run_seconds(0.1);
+            let world = game.app.world_mut();
+            let expected = usize::from(room_id == RoomConfig::HUB_ID);
+            assert_eq!(
+                world.query::<&hub::Echo>().iter(world).count(),
+                expected,
+                "echoes belong only in the edited Hub"
+            );
+            assert_eq!(
+                world.query::<&mask::LyingMask>().iter(world).count(),
+                expected,
+                "the mask belongs only in the edited Hub"
+            );
+            assert_eq!(
+                world.query::<&BareFace>().iter(world).count(),
+                expected,
+                "only the Hub's hero is bare-faced"
+            );
+            game.tap(if room_id == RoomConfig::HUB_ID {
+                KeyCode::PageDown
+            } else {
+                KeyCode::PageUp
+            });
+        }
+        assert_eq!(game.session().room_id, first, "browsing preserves the run");
+    }
+}
+
+#[test]
 fn the_editor_silences_music_and_effects_and_restores_audio_when_closed() {
     for from_run in [false, true] {
         let mut game = HeadlessGame::new();

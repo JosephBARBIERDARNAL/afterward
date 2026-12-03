@@ -56,7 +56,6 @@ const ECHO_TINT: (f32, f32, f32) = (0.78, 0.74, 1.0);
 #[derive(SystemParam)]
 pub(super) struct HubParts<'w> {
     data: Res<'w, GameData>,
-    session: Res<'w, RunSession>,
     stats: Res<'w, PlayerStats>,
     sheets: Res<'w, SpriteSheets>,
     random: ResMut<'w, RandomState>,
@@ -67,17 +66,16 @@ pub(super) struct HubParts<'w> {
 pub(super) fn wake_the_hub(
     mut commands: Commands,
     parts: HubParts,
-    opened: Query<(), Added<PlayerBody>>,
+    opened: Query<(), (Added<PlayerBody>, With<BareFace>)>,
     mut devices: Query<&mut Device>,
 ) {
     let HubParts {
         data,
-        session,
         stats,
         sheets,
         mut random,
     } = parts;
-    if opened.is_empty() || session.room_id != RoomConfig::HUB_ID {
+    if opened.is_empty() {
         return;
     }
     let hub = &data.gameplay.room_flow.hub;

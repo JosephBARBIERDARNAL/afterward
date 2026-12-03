@@ -64,21 +64,12 @@ pub(super) struct Donning {
 /// runs that died have earned it.
 pub(super) fn lay_the_mask(
     mut commands: Commands,
-    (data, session, stats, sheets): (
-        Res<GameData>,
-        Res<RunSession>,
-        Res<PlayerStats>,
-        Res<SpriteSheets>,
-    ),
-    opened: Query<Entity, Added<PlayerBody>>,
+    (data, stats, sheets): (Res<GameData>, Res<PlayerStats>, Res<SpriteSheets>),
+    opened: Query<(), (Added<PlayerBody>, With<BareFace>)>,
 ) {
-    let Ok(hero) = opened.single() else {
-        return;
-    };
-    if session.room_id != RoomConfig::HUB_ID {
+    if opened.is_empty() {
         return;
     }
-    commands.entity(hero).insert(BareFace);
     let (Some(room), Some(sheet)) = (data.rooms.get(&RoomConfig::HUB_ID), sheets.0.get(LYING))
     else {
         return;

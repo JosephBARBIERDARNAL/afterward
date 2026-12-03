@@ -67,7 +67,9 @@ impl Plugin for EditorPlugin {
                         palette::handle_palette,
                         actions::run_actions,
                         pointer::handle_pointer,
-                        draw::refresh_room_view,
+                        draw::refresh_room_view
+                            .before(hub::wake_the_hub)
+                            .before(mask::lay_the_mask),
                         light_the_edited_room,
                         // Places the redrawn background layers on the camera
                         // before the frame renders, so an edit doesn't flash
