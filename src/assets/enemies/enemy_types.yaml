@@ -1204,10 +1204,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 50,
       }
-    # The frames of its walk where a foot comes down.
-    # What its walk does to the floor: a low puff of dust under the foot that
-    # comes down, and a jolt small enough to be felt rather than watched.
-    # `boss_step` of `recorded_effects` is heard with it.
+    # What its walk does to the floor, on the frames of it a foot comes
+    # down: a low puff of dust under that foot, and
+    # a jolt small enough to be felt rather than watched. `boss_step` of
+    # `recorded_effects` is heard with it.
     footsteps:
       frames: [1, 9]
       effect: { sheet: vfx_dust_land, size_h: 0.55 }
