@@ -550,6 +550,18 @@ pub struct PhaseTransitionConfig {
     pub shove_s: f32,
     /// Worn standing on its feet from the burst on, looping.
     pub aura: EffectConfig,
+    /// What else it wears from the burst on: arcs struck at points of its
+    /// body, now and then. Left out, it only wears its aura.
+    pub arcs: Option<PhaseArcsConfig>,
+}
+
+/// The charge a turned boss carries: `effect` struck somewhere inside its
+/// body between `apart_s` (the shortest, then the longest) apart, so the
+/// thing reads as live rather than merely angrier.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PhaseArcsConfig {
+    pub effect: EffectConfig,
+    pub apart_s: [f32; 2],
 }
 
 /// The clip a boss turning strikes its pose in, and the frame of it it

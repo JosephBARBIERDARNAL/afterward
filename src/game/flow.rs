@@ -289,24 +289,6 @@ fn eligible_bonuses<'a>(
         .filter(|bonus| !excluded.contains(&bonus.id))
 }
 
-pub(super) fn start_boss_intro(data: Res<GameData>, mut timer: ResMut<PhaseTimer>) {
-    timer.0 = Timer::from_seconds(
-        data.gameplay.room_flow.boss_intro_duration_s,
-        TimerMode::Once,
-    );
-}
-
-pub(super) fn update_boss_intro(
-    time: Res<Time>,
-    mut timer: ResMut<PhaseTimer>,
-    mut next_screen: ResMut<NextState<GameScreen>>,
-) {
-    timer.0.tick(time.delta());
-    if timer.0.is_finished() {
-        next_screen.set(GameScreen::Playing);
-    }
-}
-
 pub(super) fn update_room_transition(
     time: Res<Time>,
     data: Res<GameData>,

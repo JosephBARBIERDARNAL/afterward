@@ -175,22 +175,22 @@ bonus: { x_h: 43, y_h: 1 }
     );
 }
 
-/// Room 10 stands its side ledges 4 H over the floor, which is well past the
-/// 2.25 H every other enemy leaps: without a leap of its own the Foreman
-/// could not follow anyone up, and each ledge would be a place to wait the
+/// Its pound is thrown from across the floor, and the leap it is thrown with
+/// is its own: well past the 2.25 H every other enemy manages. Without it,
+/// anything a room gave the player to stand on would be a place to wait the
 /// fight out.
 #[test]
-fn its_leap_follows_the_player_onto_a_ledge_of_room_tens_height() {
+fn its_leap_follows_the_player_onto_a_ledge_no_other_enemy_could_reach() {
     let mut app = a_fight(
         "
 room_id: 1
 chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
 background_profiles: [city_teal_evening]
-player_spawn: { x_h: 20, y_h: 5 }
+player_spawn: { x_h: 20, y_h: 4 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
-  - { material: city_pavement, rect_h: { x: 16, y: 4, width: 10, height: 1 } }
+  - { material: city_pavement, rect_h: { x: 16, y: 3, width: 10, height: 1 } }
 enemy_spawns:
   - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
 bonus: { x_h: 43, y_h: 1 }
@@ -204,7 +204,7 @@ bonus: { x_h: 43, y_h: 1 }
         let world = app.world_mut();
         let mut bodies = world.query::<(&EnemyBody, &Transform)>();
         let (_, transform) = bodies.single(world).expect("the Foreman should remain");
-        reached_the_ledge |= transform.translation.y > 4.5 * H_WORLD_UNITS;
+        reached_the_ledge |= transform.translation.y > 3.5 * H_WORLD_UNITS;
         if world.resource::<RunSession>().health < 100.0 {
             break;
         }
@@ -455,18 +455,33 @@ fn it_throws_its_attacks_in_the_order_its_type_writes_down() {
     );
 }
 
-/// It turns twice, not once, and the move its third phase adds is only in
-/// the order from the second turn on.
+/// It turns once, at half, and the move the turn adds is in the order from
+/// then on and not before it.
 #[test]
-fn it_turns_twice_and_only_vents_once_it_has_turned_the_second_time() {
+fn it_turns_once_and_only_discharges_after_it_has_turned() {
     let mut app = the_fight();
     engage(&mut app);
 
-    let wound_down_to = |app: &mut App, fraction: f32| {
-        let world = app.world_mut();
-        let mut bodies = world.query::<&mut EnemyBody>();
-        let mut foreman = bodies.single_mut(world).expect("the Foreman should remain");
-        foreman.health = foreman.max_health * fraction;
+    // The fight has to run long enough to come round the order twice, which
+    // is longer than anyone standing still survives: the player is kept on
+    // their feet so that what is being watched is the order and nothing else.
+    let thrown = |app: &mut App, label: &str, frames: usize| {
+        let mut seen = false;
+        for _ in 0..frames {
+            app.update();
+            app.world_mut().resource_mut::<RunSession>().health = 100.0;
+            let world = app.world_mut();
+            let mut bodies = world.query::<&EnemyBody>();
+            let Ok(foreman) = bodies.single(world) else {
+                break;
+            };
+            let (winding, active) = (foreman.windup_remaining > 0.0, foreman.active_attack);
+            seen |= winding && label_at(app, active) == label;
+            if seen {
+                break;
+            }
+        }
+        seen
     };
     let announced = |app: &mut App| {
         let world = app.world_mut();
@@ -477,37 +492,27 @@ fn it_turns_twice_and_only_vents_once_it_has_turned_the_second_time() {
             .phases_announced
     };
 
-    // Just under two thirds: the first turn, and no more than the first.
-    wound_down_to(&mut app, 0.6);
-    for _ in 0..400 {
-        app.update();
-    }
-    assert_eq!(announced(&mut app), 1, "it should have turned once");
+    assert!(
+        !thrown(&mut app, "discharge", 1200),
+        "its first phase has no discharge in its order"
+    );
+    assert_eq!(announced(&mut app), 0, "and it should not have turned yet");
 
-    // Just under a third: the second.
-    wound_down_to(&mut app, 0.3);
-    let mut vented = false;
-    for _ in 0..1600 {
-        app.update();
+    // Under half, which is the one threshold it has.
+    {
         let world = app.world_mut();
-        let mut bodies = world.query::<&EnemyBody>();
-        let Ok(foreman) = bodies.single(world) else {
-            break;
-        };
-        let (winding, active) = (foreman.windup_remaining > 0.0, foreman.active_attack);
-        vented |= winding && label_at(&app, active) == "vent";
-        if vented {
-            break;
-        }
+        let mut bodies = world.query::<&mut EnemyBody>();
+        let mut foreman = bodies.single_mut(world).expect("the Foreman should remain");
+        foreman.health = foreman.max_health * 0.4;
     }
+    assert!(
+        thrown(&mut app, "discharge", 1600),
+        "its second phase should throw the discharge"
+    );
     assert_eq!(
         announced(&mut app),
-        2,
-        "it should have turned a second time"
-    );
-    assert!(
-        vented,
-        "and its third phase should throw the vent its first two never do"
+        1,
+        "and it should have turned exactly once"
     );
 }
 

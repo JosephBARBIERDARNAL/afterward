@@ -311,7 +311,6 @@ room_flow:
   # thrown on the box that was pressed plays out, and the box flares
   # (`effects.bonus_pick`), before the room comes back.
   bonus_chosen_hold_s: 0.6
-  boss_intro_duration_s: 0.9
   # The screen going black as the run is left (after room 100).
   run_end_fade_s: 0.4
   # Room entrance, played every time a room opens: the hero forms out of smoke
@@ -1119,6 +1118,7 @@ audio:
   # Blazing Dash's fire (`recorded_effects.fire_trail`) rises over this as a
   # dash lays it, and dies away over it once the last flame is out.
   fire_trail_fade_s: 0.4
+  boss_charge_fade_s: 0.8
   # The mask's sounds (`recorded_effects.mask_*`, `energy_hum`), see there.
   mask_waiting_far: 0.45
   mask_tension_peak_s: 3.2
@@ -1183,6 +1183,14 @@ audio:
       - { asset: audio/sfx/electricity-1.wav, gain: 0.3 }
       - { asset: audio/sfx/electricity-2.wav, gain: 0.3 }
       - { asset: audio/sfx/electricity-3.wav, gain: 0.3 }
+    # A boss turning into its next phase: the burst it lets go in.
+    boss_phase: { asset: audio/sfx/electric-shock.wav, gain: 0.5 }
+    # One step of a heavy type's walk, on the frames its `footsteps` names.
+    # Kept low: it repeats for as long as the thing is walking.
+    boss_step: { asset: audio/sfx/boss-1-walk.wav, gain: 0.3 }
+    # The charge a boss wears once it has turned (`boss_charge_fade_s`): a
+    # loop kept well under the fight, there to be felt rather than heard.
+    boss_charge: { asset: audio/ambience/ambiant-elec.mp3, gain: 0.15 }
     # Blazing Dash: the fire catching as a dash lays its first flames, then
     # the fire on the floor, a loop heard for as long as any of it burns.
     # Kept low, under the fight, but there to be heard.

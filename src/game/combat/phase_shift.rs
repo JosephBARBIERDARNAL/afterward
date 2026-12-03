@@ -240,6 +240,7 @@ impl Burst<'_> {
 pub(in crate::game) fn shake_the_floor(
     mut commands: Commands,
     (data, sheets): (Res<GameData>, Res<SpriteSheets>),
+    mut sounds: ResMut<SoundQueue>,
     enemies: Query<(Entity, &EnemyBody, &Transform, &AnimatedSprite), Without<DeadEnemy>>,
     mut last_frames: Local<BTreeMap<Entity, usize>>,
 ) {
@@ -275,6 +276,65 @@ pub(in crate::game) fn shake_the_floor(
             freeze_s: 0.0,
             shake_h: steps.shake_h,
         });
+        sounds.push(SoundCue::BossStep);
     }
     *last_frames = seen;
+}
+
+/// The charge a boss carries once it has turned: an arc struck somewhere
+/// inside its body every so often (`arcs` of the phase it turned into), so
+/// that a turned boss reads as live rather than merely angrier. The waits
+/// are drawn one at a time, so no two of them fall into step.
+pub(in crate::game) fn arc_over_a_turned_boss(
+    mut commands: Commands,
+    (data, sheets, time): (Res<GameData>, Res<SpriteSheets>, Res<Time>),
+    mut random: ResMut<RandomState>,
+    enemies: Query<(Entity, &EnemyBody, &Transform), Without<DeadEnemy>>,
+    mut due_in_s: Local<BTreeMap<Entity, f32>>,
+) {
+    let dt = time.delta_secs();
+    let mut live = BTreeMap::new();
+    for (entity, enemy, transform) in &enemies {
+        let Some(arcs) = data
+            .enemies
+            .types
+            .get(&enemy.type_id)
+            .and_then(|profile| profile.phases.get(enemy.phases_announced.checked_sub(1)?))
+            .and_then(|phase| phase.transition.as_ref())
+            .and_then(|turn| turn.arcs.as_ref())
+        else {
+            continue;
+        };
+        // It wears them from the burst on, not from the moment it turned.
+        if enemy
+            .phase_shift_s
+            .is_some_and(|elapsed_s| elapsed_s < arcs.apart_s[0])
+        {
+            continue;
+        }
+        let [soonest, latest] = arcs.apart_s;
+        let left_s = due_in_s.get(&entity).copied().unwrap_or(0.0) - dt;
+        if left_s > 0.0 {
+            live.insert(entity, left_s);
+            continue;
+        }
+        let body = enemy.hurtbox(transform);
+        let at = Vec2::new(
+            body.min.x + random.roll() * body.width(),
+            body.min.y + random.roll() * body.height(),
+        );
+        play_effect(
+            &mut commands,
+            &sheets,
+            &arcs.effect.sheet,
+            at.extend(6.0),
+            arcs.effect.size_h,
+            random.roll() < 0.5,
+        );
+        live.insert(
+            entity,
+            soonest + random.roll() * (latest - soonest).max(0.0),
+        );
+    }
+    *due_in_s = live;
 }

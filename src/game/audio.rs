@@ -57,7 +57,6 @@ pub(super) enum SoundCue {
     EnemyTelegraph(EnemySoundStyle),
     EnemyAttack(EnemySoundStyle),
     EnemyGunshot,
-    BossIntro,
     EnemiesAppear,
     /// Enemies coming in by the `summoning` entrance.
     EnemiesSummoned,
@@ -71,6 +70,8 @@ pub(super) enum SoundCue {
     FireBurst,
     EnemyDeath(EnemySoundStyle),
     BossPhase,
+    /// One step of a heavy type's walk.
+    BossStep,
     RoomClear,
     /// The bonus item landing on a cleared room's bonus spot.
     BonusAppear,
@@ -185,6 +186,8 @@ pub(super) struct SoundBank {
     typing: Option<(Handle<AudioSource>, f32)>,
     /// Blazing Dash's fire burning on the floor.
     fire_trail: Option<(Handle<AudioSource>, f32)>,
+    /// The charge a boss wears once it has turned.
+    boss_charge: Option<(Handle<AudioSource>, f32)>,
     /// The clock ticking while time is slowed.
     slow_time_ticking: Option<(Handle<AudioSource>, f32)>,
     /// The mask waiting in the Hub, the riser as it is taken up, and the hum
@@ -248,6 +251,8 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Landing, &recorded.land),
         (SoundCue::EnemyGunshot, &recorded.enemy_gunshot),
         (SoundCue::Dash, &recorded.dash),
+        (SoundCue::BossPhase, &recorded.boss_phase),
+        (SoundCue::BossStep, &recorded.boss_step),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
@@ -304,6 +309,8 @@ pub(super) fn initialize_sound_bank(
     bank.typing = Some((asset_server.load(typing.asset.clone()), typing.gain));
     let fire = &recorded.fire_trail;
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
+    let charge = &recorded.boss_charge;
+    bank.boss_charge = Some((asset_server.load(charge.asset.clone()), charge.gain));
     let ticking = &recorded.slow_time_ticking;
     bank.slow_time_ticking = Some((asset_server.load(ticking.asset.clone()), ticking.gain));
     let effect = |sound: &crate::data::AudioAsset| {
@@ -394,6 +401,50 @@ pub(super) fn sound_the_fire_trail(
                 },
                 AudioFade::in_over(fade_s),
                 FireTrailSound,
+            ));
+        }
+        _ => {}
+    }
+}
+
+/// The charge a boss carries once it has turned, heard under the fight.
+#[derive(Component)]
+pub(super) struct BossChargeSound;
+
+/// Keeps that charge heard for as long as a turned boss is standing: the
+/// loop rises over `audio.boss_charge_fade_s` as it turns, and dies away
+/// over as long once the thing is down or the room is left.
+pub(super) fn sound_the_boss_charge(
+    mut commands: Commands,
+    bank: Res<SoundBank>,
+    data: Res<GameData>,
+    screen: Res<State<GameScreen>>,
+    bosses: Query<&combat::EnemyBody, Without<combat::DeadEnemy>>,
+    mut sounds: Query<(Entity, Option<&mut AudioFade>), With<BossChargeSound>>,
+) {
+    let fade_s = data.gameplay.audio.boss_charge_fade_s;
+    let charged = screen.get().shows_the_hud()
+        && bosses
+            .iter()
+            .any(|enemy| enemy.behavior == "boss" && enemy.phases_announced > 0);
+    match (charged, sounds.single_mut()) {
+        (true, Ok((_, Some(mut fade)))) if fade.bowing_out() => fade.rise_again(fade_s),
+        (false, Ok((entity, fade))) if !fade.as_ref().is_some_and(|fade| fade.bowing_out()) => {
+            commands.entity(entity).insert(AudioFade::out_over(fade_s));
+        }
+        (true, Err(_)) => {
+            let Some((source, gain)) = bank.boss_charge.as_ref() else {
+                return;
+            };
+            commands.spawn((
+                AudioPlayer::new(source.clone()),
+                PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
+                ManagedAudio {
+                    class: AudioClass::GameplayEffect,
+                    gain: *gain,
+                },
+                AudioFade::in_over(fade_s),
+                BossChargeSound,
             ));
         }
         _ => {}
@@ -536,10 +587,6 @@ fn fade_intro_music_out(
 
 pub(super) fn queue_victory_cue(mut queue: ResMut<SoundQueue>) {
     queue.push(SoundCue::Victory);
-}
-
-pub(super) fn queue_boss_intro(mut queue: ResMut<SoundQueue>) {
-    queue.push(SoundCue::BossIntro);
 }
 
 /// The chapter track playing: which of `audio.music_tracks` it is.

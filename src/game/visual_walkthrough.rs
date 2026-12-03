@@ -63,7 +63,6 @@ impl Plugin for VisualWalkthroughPlugin {
             drive_visual_walkthrough
                 .before(flow::handle_bonus_input)
                 .before(interact::mark_what_is_in_reach)
-                .before(flow::update_boss_intro)
                 .before(flow::update_room_transition)
                 .before(crossing::update_the_crossing)
                 .before(flow::update_room_transition_fade_out),
@@ -207,7 +206,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         | GameScreen::Settings
         | GameScreen::Controls => 0.35,
         GameScreen::Bonus | GameScreen::Build => 0.5,
-        GameScreen::BossIntro => 0.35,
         GameScreen::Transitioning | GameScreen::TransitioningOut => 0.15,
         // Halfway over the dark, the smoke on its way. How long the crossing
         // takes is the crossing's own business, so this asks it.
@@ -240,7 +238,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 format!("room_{:03}_bonus-build", scene.room_id)
             }
             GameScreen::Build => String::from("build"),
-            GameScreen::BossIntro => format!("room_{:03}_boss-intro", scene.room_id),
             GameScreen::Transitioning => format!("room_{:03}_transition", scene.room_id),
             GameScreen::Crossing => format!("room_{:03}_crossing", scene.room_id),
             GameScreen::TransitioningOut => {

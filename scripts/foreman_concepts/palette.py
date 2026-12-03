@@ -68,6 +68,17 @@ VISOR_RED = Mat(["#ff5a2a"], emissive=True)
 VOID = Mat(["#040310"], rim=False, ambient=1.0, dither=0)
 GRILLE = Mat(["#0a0818"], rim=False, ambient=1.0, dither=0)
 
+# What the Foreman turned out to run on. The concepts above were drawn as a
+# furnace and are kept in those colours, because they are the record of a
+# choice made in them; the body that was chosen runs on electricity instead,
+# and everything it gives off is cold. The hazard paint stays warm, so the
+# charge and the paint never read as the same thing.
+ARC = Mat(["#17306f", "#2f7fd0", "#7fd8ff", "#eaf8ff"], emissive=True)
+ARC_DIM = Mat(["#1e3f8f", "#3a7fd0"], emissive=True)
+SPARK = Mat(["#bfeaff"], emissive=True)
+# A slot or a visor lit by that charge: flat, one colour, as the ambers are.
+SLOT = Mat(["#7fd8ff"], emissive=True)
+
 # The furnace's own smoke and embers, shared by the concepts and the rig.
 SMOKE = [
     Mat(["#1a1b33", "#23253f"], rim=False, ambient=0.7, dither=0),

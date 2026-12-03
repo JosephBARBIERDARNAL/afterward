@@ -129,10 +129,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             (spawn_test_room, room_intro::start_room_intro).chain(),
         )
         .add_systems(
-            OnEnter(GameScreen::BossIntro),
-            (spawn_test_room, flow::start_boss_intro).chain(),
-        )
-        .add_systems(
             Update,
             (
                 |screen: Res<State<GameScreen>>,
@@ -339,10 +335,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .add_systems(
             Update,
             room_intro::update_room_intro.run_if(in_state(GameScreen::RoomIntro)),
-        )
-        .add_systems(
-            Update,
-            flow::update_boss_intro.run_if(in_state(GameScreen::BossIntro)),
         );
 
     assert_eq!(
@@ -353,7 +345,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
 
     let mut bonus_rooms = BTreeSet::new();
     let mut cleared_rosters = BTreeMap::new();
-    let mut saw_boss_intro = false;
     let mut intro_rooms = BTreeSet::new();
     let mut enemy_bodies = app.world_mut().query::<&EnemyBody>();
     let mut targets = app.world_mut().query::<(&EnemyBody, &Transform)>();
@@ -453,7 +444,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         if screen == GameScreen::Bonus {
             bonus_rooms.insert(room_id);
         }
-        saw_boss_intro |= screen == GameScreen::BossIntro;
         if screen == GameScreen::RoomIntro {
             intro_rooms.insert(room_id);
         }
@@ -525,7 +515,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             .resource::<ControlBindings>()
             .binding_label(GameAction::Interact),
     );
-    assert!(saw_boss_intro, "the run should show the room 10 boss intro");
     assert_eq!(
         intro_rooms,
         (0..=10).collect(),

@@ -327,7 +327,6 @@ impl GameData {
             || self.gameplay.effects.bonus_pick.ring_px < 0.0
             || self.gameplay.effects.bonus_pick.pulse_scale.is_nan()
             || self.gameplay.effects.bonus_pick.pulse_scale <= 0.0
-            || self.gameplay.room_flow.boss_intro_duration_s <= 0.0
             || self.gameplay.room_flow.run_end_fade_s <= 0.0
             || self
                 .gameplay

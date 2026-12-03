@@ -12,7 +12,6 @@ pub(super) fn update_screen_text(
     mut labels: Query<&mut Text, With<ScreenLabel>>,
 ) {
     let message = match screen.get() {
-        GameScreen::BossIntro => String::from("CHAPTER ONE\n\nTHE BLACK KNIGHT"),
         // Drifting into another room says nothing: the camera carries the
         // player there in the open. Leaving the run is the one crossing worth
         // announcing.

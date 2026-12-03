@@ -53,11 +53,7 @@ pub(super) fn update_room_intro(
         sounds.push(SoundCue::enemies_appear(&data, room.chapter_id));
     }
     if timer.0.is_finished() {
-        next_screen.set(if session.room_id == 10 {
-            GameScreen::BossIntro
-        } else {
-            GameScreen::Playing
-        });
+        next_screen.set(GameScreen::Playing);
     }
 }
 

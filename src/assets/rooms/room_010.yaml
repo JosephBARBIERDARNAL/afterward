@@ -14,20 +14,6 @@ player_spawn:
   y_h: 1
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
-#
-# Three tiers, and every one of them reachable with nothing but a jump: the
-# floor at 1, two side ledges at 5 and a catwalk at 8 between them. A 2.925 H
-# jump puts the feet at 3.925 and a lip up to 1.4 H over them is climbed, so
-# anything up to 5.325 is reached from the floor; each gap is 1.5 H, inside
-# what a rising jump carries. Nothing here asks for a technique.
-#
-# The side ledges are a slab and no more, so that the 3 H under them clears
-# the Foreman's 2.35 H head: a boss that cannot stand where it fights has
-# nowhere to fight. The catwalk keeps its underside, which is 5.5 H up.
-#
-# The ledges are the answer to the volley and the ram, and the Foreman's own
-# leap is the answer to the ledges: there is no tier it cannot follow the
-# player onto, so none of them is a place to wait the fight out.
 platforms:
   - label: the floor's base
     material: sci_fi_dark_rivets
@@ -47,39 +33,6 @@ platforms:
   - label: the right wall's face
     material: sci_fi_trim_wall_left
     rect_h: { x: 23, y: 1, width: 0.5, height: 12.5 }
-  - label: the left ledge, trim
-    material: sci_fi_green_edge
-    rect_h: { x: 1, y: 4.5, width: 6, height: 0.5 }
-  - label: the left ledge, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 1, y: 4, width: 6, height: 0.5 }
-  - label: the left ledge, face
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 7, y: 4, width: 0.5, height: 1 }
-  - label: the right ledge, trim
-    material: sci_fi_green_edge
-    rect_h: { x: 17, y: 4.5, width: 6, height: 0.5 }
-  - label: the right ledge, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 17, y: 4, width: 6, height: 0.5 }
-  - label: the right ledge, face
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 16.5, y: 4, width: 0.5, height: 1 }
-  - label: the catwalk, trim
-    material: sci_fi_green_edge
-    rect_h: { x: 9, y: 7.5, width: 6, height: 0.5 }
-  - label: the catwalk, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 9, y: 7, width: 6, height: 0.5 }
-  - label: the catwalk, underside
-    material: sci_fi_trim_ceiling
-    rect_h: { x: 9, y: 6.5, width: 6, height: 0.5 }
-  - label: the catwalk, left face
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 8.5, y: 6.5, width: 0.5, height: 1.5 }
-  - label: the catwalk, right face
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 15, y: 6.5, width: 0.5, height: 1.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -90,45 +43,12 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 7.25, y: 4 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 7.25, y: 4 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 7.25, y: 5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 16.75, y: 4 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 16.75, y: 4 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 16.75, y: 5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 8.75, y: 6.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 8.75, y: 7.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 15.25, y: 6.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 15.25, y: 7.5 }
-  - prop: sci_fi_framed_fan
-    position_h: { x: 12, y: 10.5 }
-    opacity: 0.9
 enemy_spawns:
   - label: the Foreman
     type_id: foreman
-    position_h: { x: 14, y: 1 }
+    position_h: { x: 17.5, y: 1 }
     facing: left
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 12
+  x_h: 20.5
   y_h: 1

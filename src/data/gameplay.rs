@@ -82,6 +82,9 @@ pub struct AudioConfig {
     /// How long Blazing Dash's fire takes to rise under its lighting, and to
     /// die away once the last of it is out.
     pub fire_trail_fade_s: f32,
+    /// How long the charge a turned boss wears takes to rise, and to die
+    /// away once it is down.
+    pub boss_charge_fade_s: f32,
     /// How loud the waiting mask is with the hero far off, as a share of its
     /// gain.
     pub mask_waiting_far: f32,
@@ -138,6 +141,13 @@ pub struct RecordedEffects {
     pub enemies_materialized: AudioAsset,
     /// Electricity going off: one of them at random each time.
     pub electricity: Vec<AudioAsset>,
+    /// A boss turning into its next phase, heard as it lets go.
+    pub boss_phase: AudioAsset,
+    /// One step of a heavy type's walk, on the frames its `footsteps` names.
+    pub boss_step: AudioAsset,
+    /// The charge a boss wears once it has turned: a loop under the fight,
+    /// rising as it turns and dying away as it falls.
+    pub boss_charge: AudioAsset,
     /// Blazing Dash catching fire, as a dash lays its first flames.
     pub fire_trail_lit: AudioAsset,
     /// Blazing Dash's fire burning on the floor: a loop heard for as long as
@@ -533,7 +543,6 @@ pub struct RoomFlowConfig {
     /// How long the bonus screen holds after a choice, for the box that was
     /// pressed to flare.
     pub bonus_chosen_hold_s: f32,
-    pub boss_intro_duration_s: f32,
     /// How long the screen takes to go black as the run is left.
     pub run_end_fade_s: f32,
     pub room_intro: RoomIntroConfig,

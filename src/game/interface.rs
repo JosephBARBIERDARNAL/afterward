@@ -54,7 +54,6 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
         },
         BackgroundColor(Color::srgba(0.02, 0.025, 0.05, 0.0)),
         Visibility::Hidden,
-        BossIntroOverlay,
         Pickable::IGNORE,
     ));
 
@@ -307,24 +306,6 @@ pub(super) fn update_hud(
     }
 }
 
-pub(super) fn update_boss_intro_overlay(
-    screen: Res<State<GameScreen>>,
-    timer: Res<PhaseTimer>,
-    mut overlay: Query<(&mut BackgroundColor, &mut Visibility), With<BossIntroOverlay>>,
-) {
-    for (mut color, mut visibility) in &mut overlay {
-        if *screen.get() == GameScreen::BossIntro {
-            let progress = timer.0.fraction();
-            let fade_in = (progress / 0.25).clamp(0.0, 1.0);
-            let fade_out = ((1.0 - progress) / 0.75).clamp(0.0, 1.0);
-            color.0 = Color::srgba(0.02, 0.025, 0.05, 0.72 * fade_in.min(fade_out));
-            *visibility = Visibility::Visible;
-        } else {
-            *visibility = Visibility::Hidden;
-        }
-    }
-}
-
 pub(super) fn update_room_transition_overlay(
     screen: Res<State<GameScreen>>,
     timer: Res<PhaseTimer>,
@@ -369,9 +350,6 @@ pub(crate) struct HealthBarFrame;
 /// The rooms of the run cleared so far, at the top right.
 #[derive(Component)]
 pub(crate) struct RoomCounter;
-
-#[derive(Component)]
-pub(crate) struct BossIntroOverlay;
 
 #[derive(Component)]
 pub(crate) struct RoomTransitionOverlay;

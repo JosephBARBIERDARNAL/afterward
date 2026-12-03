@@ -59,7 +59,7 @@ pub(super) use hitboxes::blow_area as melee_blow_area;
 pub(super) use hitboxes::player_hurtbox;
 use mark::Mark;
 pub(super) use mind::{EnemyMind, deal_the_turns};
-pub(super) use phase_shift::{shake_the_floor, shift_the_boss_phase};
+pub(super) use phase_shift::{arc_over_a_turned_boss, shake_the_floor, shift_the_boss_phase};
 pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::{Bolt, dress_the_bolts, update_projectiles};

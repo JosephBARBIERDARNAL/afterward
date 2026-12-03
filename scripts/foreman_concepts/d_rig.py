@@ -2,9 +2,9 @@
 
 A `Pose` places the hip block, the furnace barrel's middle, the cowl, both
 knees and ankles and both elbows and wrists. The barrel's own frame runs from
-the hips to its middle: everything that rides it — the firebox, the grate,
+the hips to its middle: everything that rides it — the arc chamber, the grate,
 the hazard band, the stacks, the shoulders — is authored in the idle's frame
-and carried into the pose's, so tipping the body forward takes the fire with
+and carried into the pose's, so tipping the body forward takes the charge with
 it. The limbs are rigid segments between the joints the pose gives: a machine
 needs no IK.
 
@@ -23,20 +23,20 @@ import math
 from dataclasses import dataclass, field, fields, replace
 
 from palette import (
-    EMBER,
+    ARC,
+    ARC_DIM,
     GREEN_LIT,
     GRILLE,
     HAZARD,
-    LAMP,
-    LAMP_DIM,
     OUTLINE,
     PISTON,
     PLATE,
     RIM,
     SMOKE,
+    SLOT,
+    SPARK,
     STEEL,
     STEEL_DEEP,
-    VISOR_RED,
     VOID,
 )
 from rig import Frame, capsule, dots, ellipse, poly
@@ -83,7 +83,7 @@ class Pose:
     n_wrist: tuple = (142.0, 152.0)
     f_toe: float = 16.0  # how far the toe reaches past the ankle
     n_toe: float = 18.0
-    burn: float = 0.55  # the firebox's fire, 0 out to 1 roaring
+    charge: float = 0.55  # what the chamber is holding, 0 dead to 1 full
     claw: float = 0.0  # the claw's jaws, 0 slack to 1 thrown wide
     cowl: float = 0.0  # the cowl turned on its mount, radians
     f_over: float = 0.0  # the claw arm reaching across in front of the body
@@ -177,23 +177,23 @@ def _stacks(f: Frame, b: Barrel, t: float, fx: Fx):
             )
 
 
-def _firebox(f: Frame, b: Barrel, pose: Pose, t: float, fx: Fx, torso_mask):
-    """The open firebox, its fire, the grate over it, and what rises out."""
-    burn = max(0.0, pose.burn * (1.0 - pose.fade))
+def _core(f: Frame, b: Barrel, pose: Pose, t: float, fx: Fx, torso_mask):
+    """The open arc chamber, its charge, the grate over it, and what rises out."""
+    charge = max(0.0, pose.charge * (1.0 - pose.fade))
     box = poly(b.box([(84, 100), (122, 96), (124, 132), (86, 136)]))
     f.draw(box, VOID, group="torso", clip=torso_mask, lines=False)
-    if burn > 0.02:
+    if charge > 0.02:
         heart = b.at((104, 116))
         f.draw(
-            ellipse(heart, 13.0 + 7 * burn, 12.0 + 7 * burn),
-            LAMP if burn > 0.45 else LAMP_DIM,
+            ellipse(heart, 13.0 + 7 * charge, 12.0 + 7 * charge),
+            ARC if charge > 0.45 else ARC_DIM,
             group="torso",
             clip=box.mask,
             lines=False,
         )
         f.draw(
-            ellipse((heart[0], heart[1] + 2), 5.0 + 6 * burn, 4.5 + 6 * burn),
-            VISOR_RED,
+            ellipse((heart[0], heart[1] + 2), 5.0 + 6 * charge, 4.5 + 6 * charge),
+            SLOT,
             group="torso",
             clip=box.mask,
             lines=False,
@@ -205,9 +205,9 @@ def _firebox(f: Frame, b: Barrel, pose: Pose, t: float, fx: Fx, torso_mask):
     f.draw(capsule(b.at((82, 118)), b.at((126, 114)), 1.3), STEEL_DEEP, group="torso", clip=box.mask, lines=False)
     for k, (x0, ph) in enumerate(((96, 0.1), (110, 0.55), (103, 0.8))):
         u = (t * 2 + ph) % 1.0
-        if fx.embers * burn > 0.25 and 0.1 < u < 0.9:
+        if fx.embers * charge > 0.25 and 0.1 < u < 0.9:
             p = b.at((x0 + 3 * math.sin(math.tau * u), 94 - u * 26))
-            f.draw(dots([p]), EMBER, group=f"ember{k}")
+            f.draw(dots([p]), SPARK, group=f"spark{k}")
 
 
 def draw(pose: Pose, t: float, fx: Fx | None = None) -> Frame:
@@ -249,9 +249,9 @@ def draw(pose: Pose, t: float, fx: Fx | None = None) -> Frame:
     torso = ellipse(pose.core, 30.0, 32.0, rot=0.12 + b.turn)
     f.draw(torso, steel, group="torso")
     f.draw(poly(b.box([(72, 142), (128, 138), (128, 145), (72, 149)])), HAZARD, group="torso", clip=torso.mask, lines=False)
-    _firebox(f, b, pose, t, fx, torso.mask)
+    _core(f, b, pose, t, fx, torso.mask)
 
-    # pauldrons, then the cowl pulled down over the fire
+    # pauldrons, then the cowl pulled down over the charge
     f.draw(ellipse(b.at((78, 94)), 14.0, 11.5, rot=-0.3 + b.turn), STEEL_DEEP, group="far_pauldron")
     f.draw(ellipse(b.at((120, 92)), 15.5, 13.0, rot=0.25 + b.turn), plate, group="near_pauldron")
     hx, hy = pose.head
@@ -265,7 +265,7 @@ def draw(pose: Pose, t: float, fx: Fx | None = None) -> Frame:
     f.draw(poly(slot), VOID, group="head", lines=False)
     if pose.fade < 0.6:
         lit = [(hx + d[0], hy + d[1]) for d in (rot(p, turn) for p in ((1, 1), (13, -1), (13, 5), (1, 6)))]
-        f.draw(poly(lit), VISOR_RED, group="head", lines=False)
+        f.draw(poly(lit), SLOT, group="head", lines=False)
     brow = [(hx + d[0], hy + d[1]) for d in (rot(p, turn) for p in ((-15, -3), (1, -9), (2, -4), (-14, 2)))]
     f.draw(poly(brow), HAZARD, group="head", lines=False)
 
@@ -296,7 +296,7 @@ def draw(pose: Pose, t: float, fx: Fx | None = None) -> Frame:
     f.draw(ellipse(head, 13.0, 4.0, rot=math.atan2(-uy, ux)), PISTON if not dim else STEEL, group="ram")
     if fx.flash:
         fxx, fxy, size = fx.flash
-        f.draw(ellipse((fxx, fxy), size, size * 0.8), LAMP, group="flash", lines=False, outline=False)
+        f.draw(ellipse((fxx, fxy), size, size * 0.8), ARC, group="flash", lines=False, outline=False)
 
     # --- what the move throws off -------------------------------------------
     for x, y, age in fx.dust:
@@ -308,5 +308,5 @@ def draw(pose: Pose, t: float, fx: Fx | None = None) -> Frame:
             outline=False,
         )
     if fx.sparks:
-        f.draw(dots(fx.sparks), EMBER, group="sparks")
+        f.draw(dots(fx.sparks), SPARK, group="sparks")
     return f

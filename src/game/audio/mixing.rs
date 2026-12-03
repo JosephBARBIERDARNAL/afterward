@@ -50,9 +50,7 @@ impl AudioMix {
             music: hush
                 * match screen {
                     _ if over_a_paused_run => audio.paused_music_volume_multiplier,
-                    GameScreen::Bonus | GameScreen::BossIntro => {
-                        audio.room_clear_music_volume_multiplier
-                    }
+                    GameScreen::Bonus => audio.room_clear_music_volume_multiplier,
                     GameScreen::Playing if room_cleared => audio.room_clear_music_volume_multiplier,
                     _ => 1.0,
                 },
@@ -71,7 +69,7 @@ impl AudioMix {
                 _ => 0.0,
             },
             music_speed: match screen {
-                GameScreen::Bonus | GameScreen::BossIntro => audio.room_clear_music_speed,
+                GameScreen::Bonus => audio.room_clear_music_speed,
                 // Time dragging drags the music with it.
                 _ => 1.0 - (1.0 - slow_time.music_speed) * slowed,
             },
@@ -334,7 +332,6 @@ mod tests {
             GameScreen::RoomIntro,
             GameScreen::Playing,
             GameScreen::Bonus,
-            GameScreen::BossIntro,
             GameScreen::Transitioning,
             GameScreen::Crossing,
             GameScreen::RoomLoading,
@@ -366,11 +363,15 @@ mod tests {
             ambience: sound(),
             ambience_fade_in_s: 2.0,
             fire_trail_fade_s: 0.4,
+            boss_charge_fade_s: 0.8,
             mask_waiting_far: 0.25,
             mask_tension_peak_s: 3.2,
             energy_hum_fade_s: 1.5,
             recorded_effects: RecordedEffects {
                 door_open: sound(),
+                boss_phase: sound(),
+                boss_step: sound(),
+                boss_charge: sound(),
                 bonus_chosen: sound(),
                 bonus_taken: sound(),
                 empowered: sound(),
@@ -567,20 +568,25 @@ mod tests {
             (0.0, &slowing()),
         );
 
-        for screen in [GameScreen::Bonus, GameScreen::BossIntro] {
-            let cleared = AudioMix::target(screen, over_a_run, false, &audio, (0.0, &slowing()));
-
-            assert!(cleared.music < playing.music, "{screen:?} lowers the music");
-            assert!(cleared.music > 0.0, "{screen:?} keeps the music playing");
-            assert!(
-                cleared.music_speed < playing.music_speed,
-                "{screen:?} slows the music down"
-            );
-            assert!(
-                cleared.music_speed > 0.0,
-                "{screen:?} does not stall the music"
-            );
-        }
+        // The bonus screen is the one screen a run passes through with the
+        // music still playing, held down and slowed under it.
+        let cleared = AudioMix::target(
+            GameScreen::Bonus,
+            over_a_run,
+            false,
+            &audio,
+            (0.0, &slowing()),
+        );
+        assert!(cleared.music < playing.music, "the bonus lowers the music");
+        assert!(cleared.music > 0.0, "the bonus keeps the music playing");
+        assert!(
+            cleared.music_speed < playing.music_speed,
+            "the bonus slows the music down"
+        );
+        assert!(
+            cleared.music_speed > 0.0,
+            "the bonus does not stall the music"
+        );
 
         assert!(
             (playing.music_speed - 1.0).abs() < 0.0001,

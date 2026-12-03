@@ -304,7 +304,6 @@ pub(super) fn keep_the_stats(
         screen.get(),
         GameScreen::RoomIntro
             | GameScreen::Playing
-            | GameScreen::BossIntro
             | GameScreen::Transitioning
             | GameScreen::RoomLoading
             | GameScreen::Crossing

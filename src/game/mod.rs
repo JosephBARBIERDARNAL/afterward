@@ -260,10 +260,6 @@ impl Plugin for GamePlugin {
             ),
         )
         .add_systems(
-            OnEnter(GameScreen::BossIntro),
-            (flow::start_boss_intro, audio::queue_boss_intro),
-        )
-        .add_systems(
             OnEnter(GameScreen::RoomLoading),
             (
                 crossing::leave_the_room,
@@ -384,7 +380,6 @@ impl Plugin for GamePlugin {
                     ),
                 )
                     .chain(),
-                interface::update_boss_intro_overlay,
                 interface::update_room_transition_overlay,
                 interface::update_menu_modal,
                 bonus_screen::update_bonus_screen,
@@ -447,6 +442,7 @@ impl Plugin for GamePlugin {
                     combat::update_dead_enemies,
                     combat::update_impact_effects,
                     combat::shake_the_floor,
+                    combat::arc_over_a_turned_boss,
                     combat::update_health_bars,
                     combat::update_enemy_shields,
                     combat::drop_health_pickups,
@@ -542,10 +538,6 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            flow::update_boss_intro.run_if(in_state(GameScreen::BossIntro)),
-        )
-        .add_systems(
-            Update,
             flow::update_room_transition.run_if(in_state(GameScreen::Transitioning)),
         )
         .add_systems(
@@ -614,6 +606,7 @@ impl Plugin for GamePlugin {
                 audio::play_sound_queue,
                 audio::play_the_next_track,
                 audio::sound_the_fire_trail,
+                audio::sound_the_boss_charge,
                 audio::sound_the_ticking,
                 audio::sound_the_waiting_mask,
                 audio::score_the_mask,
@@ -639,7 +632,6 @@ enum GameScreen {
     /// Every bonus the run owns and what each is doing, over the paused
     /// room: `GameAction::ShowBuild` opens and closes it.
     Build,
-    BossIntro,
     Transitioning,
     RoomLoading,
     /// In the dark between two rooms, the smoke carrying the hero across.
