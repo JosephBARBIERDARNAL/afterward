@@ -312,6 +312,8 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 11, y: 14.25 }
     opacity: 0.90000004
+  - prop: silhouette_wires
+    position_h: { x: 23, y: 13 }
 enemy_spawns:
   - type_id: blade_unit
     position_h: { x: 4, y: 10 }

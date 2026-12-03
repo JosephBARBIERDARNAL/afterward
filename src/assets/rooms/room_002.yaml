@@ -23,7 +23,7 @@ platforms:
     rect_h: { x: 9, y: 1.5, width: 6, height: 0.5 }
   - label: the ledge the whole room stands on, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 1, y: 0, width: 14, height: 1.5 }
+    rect_h: { x: 1, y: 0, width: 23, height: 1.5 }
   - label: the ledge the whole room stands on, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 47, y: 1, width: 0.5, height: 15 }
@@ -99,9 +99,6 @@ platforms:
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 15.5, y: 1.5, width: 8.5, height: 2 }
-  - label: base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 15, y: 0, width: 9, height: 1.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 5, y: 10.5, width: 0.5, height: 0.5 }
