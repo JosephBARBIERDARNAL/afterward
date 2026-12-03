@@ -414,10 +414,6 @@ enemy_spawns:
     position_h: { x: 23.5, y: 1 }
     facing: left
     wave: 3
-  - type_id: dark_rifle_unit
-    position_h: { x: 28, y: 1 }
-    facing: left
-    wave: 3
   - type_id: blade_unit
     position_h: { x: 20, y: 8 }
     facing: left
@@ -450,8 +446,12 @@ enemy_spawns:
     position_h: { x: 25.25, y: 22 }
     facing: left
     wave: 1
-  - type_id: dark_rifle_unit
-    position_h: { x: 20, y: 1 }
+  - type_id: rifle_unit
+    position_h: { x: 18, y: 1 }
+    facing: left
+    wave: 3
+  - type_id: rifle_unit
+    position_h: { x: 27.75, y: 1 }
     facing: left
     wave: 3
 # The bonus item, laid once every enemy is down.
