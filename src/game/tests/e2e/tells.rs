@@ -71,6 +71,12 @@ bonus: { x_h: 20, y_h: 1 }
     let healed = Color::from(game.data().gameplay.effects.tells.healed_color);
     check_number(&mut game, healed, 12.0);
 
+    // The hall stands where the chapter's boss room does.
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .room_order
+        .swap(1, usize::from(RoomConfig::CHAPTER_ROOMS));
     game.defeat_enemies();
     game.take_bonus();
     game.tap(KeyCode::Digit1);
@@ -80,7 +86,7 @@ bonus: { x_h: 20, y_h: 1 }
     let (font, transform) = world
         .query_filtered::<(&TextFont, &Transform), With<Lift>>()
         .single(world)
-        .expect("clearing the room shows the max health increase");
+        .expect("finishing the chapter shows the max health increase");
     let raster_size = match font.font_size {
         FontSize::Px(size) => size,
         _ => 0.0,

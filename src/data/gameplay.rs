@@ -514,7 +514,7 @@ pub struct HealthPickupConfig {
     pub size_h: f32,
 }
 
-/// What a finished room adds to the player's max health, and how it shows.
+/// What a finished chapter adds to the player's max health, and how it shows.
 #[derive(Debug, Deserialize)]
 pub struct VigorConfig {
     pub max_health: f32,

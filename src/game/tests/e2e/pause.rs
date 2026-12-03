@@ -43,7 +43,7 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
     game.tap(KeyCode::KeyR);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, 0, "back in the opening room");
-    // Room 0's door made the run hardier; the new one starts over.
+    // The new run starts over at the starting max health.
     let starting = game.data().gameplay.player.max_health;
     assert_eq!(game.session().max_health, starting);
     assert_eq!(game.session().health, starting);

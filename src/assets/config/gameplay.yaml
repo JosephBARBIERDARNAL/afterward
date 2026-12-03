@@ -293,15 +293,15 @@ statuses:
     burn: "#FF9A5C"
 
 room_flow:
-  # A room finished makes the player hardier (`vigor.rs`): once its door
-  # opens (its bonus taken, or none left to offer) and the room is back on
-  # screen, max health grows by `max_health`. The `label` (`label_px` tall)
+  # A chapter finished makes the player hardier (`vigor.rs`): once its boss
+  # room's door opens (its bonus taken, or none left to offer) and the room is
+  # back on screen, max health grows by `max_health`. The `label` (`label_px` tall)
   # lifts `label_rise_h` off the head over `label_s`, and the health bar's
   # frame flares over `frame_flash_s`. Both use `color`.
   vigor:
-    max_health: 1
+    max_health: 10
     color: "#FFD36A"
-    label: "+1 max"
+    label: "+10 max"
     label_px: 10
     label_rise_h: 0.45
     label_s: 0.75

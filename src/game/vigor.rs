@@ -1,8 +1,8 @@
-//! A room finished makes the player hardier (`room_flow.vigor` of
-//! `config/gameplay.yaml`): once its door opens — its bonus taken, or none
-//! left to offer — and the room is back on screen, max health grows. It is
-//! shown in gold: a small label lifts off the head and the health bar's
-//! frame flares.
+//! A chapter finished makes the player hardier (`room_flow.vigor` of
+//! `config/gameplay.yaml`): once its boss room's door opens — its bonus
+//! taken, or none left to offer — and the room is back on screen, max health
+//! grows. It is shown in gold: a small label lifts off the head and the
+//! health bar's frame flares.
 
 use super::*;
 use bevy::text::FontSize;
@@ -34,6 +34,9 @@ pub(super) fn grow_hardier(
         return;
     }
     session.hardier = true;
+    if !session.in_a_boss_room() {
+        return;
+    }
     let vigor = &data.gameplay.room_flow.vigor;
     session.max_health += vigor.max_health;
     session.health += vigor.max_health;

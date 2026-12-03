@@ -484,38 +484,50 @@ fn a_boss_offers_its_techniques_in_a_row_with_nothing_to_reroll() {
 }
 
 #[test]
-fn a_room_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
+fn only_a_chapter_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
     let mut game = HeadlessGame::new();
     game.start_run();
     let starting = game.data().gameplay.player.max_health;
     let more = game.data().gameplay.room_flow.vigor.max_health;
-    assert_eq!(
-        game.session().max_health,
-        starting + more,
-        "room 0 was finished on the way in"
-    );
+    assert_eq!(game.session().max_health, starting, "the Hub adds nothing");
+    // Room 1 stands where the chapter's boss room does.
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .room_order
+        .swap(1, usize::from(RoomConfig::CHAPTER_ROOMS));
     game.defeat_enemies();
     game.take_bonus();
     assert_eq!(
         game.session().max_health,
-        starting + more,
-        "nothing more until the bonus is chosen"
+        starting,
+        "nothing until the bonus is chosen"
     );
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(0.1);
-    assert_eq!(game.session().max_health, starting + 2.0 * more);
+    assert_eq!(game.session().max_health, starting + more);
     assert_eq!(
         game.session().health,
         game.session().max_health,
-        "and the point is filled"
+        "and the points are filled"
     );
     game.run_seconds(1.0);
-    assert_eq!(
-        game.session().max_health,
-        starting + 2.0 * more,
-        "once a room"
-    );
+    assert_eq!(game.session().max_health, starting + more, "once a chapter");
+}
+
+#[test]
+fn a_room_inside_a_chapter_leaves_max_health_alone() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    let starting = game.data().gameplay.player.max_health;
+    game.defeat_enemies();
+    game.take_bonus();
+    game.tap(KeyCode::Digit1);
+    game.wait_for_screen(GameScreen::Playing, 2.0);
+    game.run_seconds(1.0);
+    assert!(game.session().way_open);
+    assert_eq!(game.session().max_health, starting);
 }
 
 /// What the prompt at the bottom of the screen says Interact does, while it

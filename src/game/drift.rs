@@ -1,7 +1,7 @@
 //! The hero carried from one room into the next as smoke, in place of a door
 //! (`room_flow.drift` of `config/gameplay.yaml`). Once the way on is open —
-//! the room's bonus taken, or none left to offer — and the room has made the
-//! player hardier, they are let be for `wait_s`; then they come apart where
+//! the room's bonus taken, or none left to offer — and `vigor.rs` has settled
+//! it (a chapter's end makes the player hardier), they are let be for `wait_s`; then they come apart where
 //! they stand (`GameScreen::Transitioning`) while the dark closes in on them,
 //! the smoke drifts over the dark to the next room's spawn (`crossing`), and
 //! the hero forms out of it there (`room_intro`), the last of it gathering
