@@ -397,3 +397,17 @@ class Frame:
         img[..., :3] = np.clip(col, 0, 255).astype(np.uint8)
         img[..., 3] = np.where(alpha, 255, 0)
         return img, self.emissive & a
+
+
+def resize(w: int, h: int, ground: float | None = None):
+    """Draw on a `w` x `h` cell instead of the hero's 128 x 128, the feet on
+    `ground` (its bottom row by default). A boss is drawn at the hero's own
+    68 px to the H and so needs the room: `scripts/foreman_concepts/` calls
+    this before it builds a shape. Everything above reads these as globals,
+    so nothing of the hero's changes while it is left alone.
+    """
+    global W, H, GROUND, _YY, _XX, BAYER_FULL
+    W, H = w, h
+    GROUND = (h - 0.5) if ground is None else ground
+    _YY, _XX = np.mgrid[0:H, 0:W].astype(np.float64) + 0.5
+    BAYER_FULL = np.tile(BAYER, (-(-H // 4), -(-W // 4)))[:H, :W]

@@ -104,6 +104,24 @@ hero *args:
         uv run --with numpy --with pillow python scripts/hero_concepts/q_export.py
     fi
 
+# Render the Foreman concepts (room 10's boss) from scripts/foreman_concepts/
+# to target/foreman-concepts/: a GIF and a still of each, a lineup, and
+# in_room.png, which stands them all on room 10's floor beside the hero at the
+# size they are played. `just foreman a_dockhand` renders one.
+foreman *names:
+    uv run --with numpy --with pillow python scripts/foreman_concepts/preview.py {{names}}
+
+# Look at the Stoker's moves: a GIF and a grid of every frame of each clip in
+# target/foreman-concepts/moves/. `just foreman-moves ram pull` does some.
+foreman-moves *clips:
+    uv run --with numpy --with pillow python scripts/foreman_concepts/d_preview.py {{clips}}
+
+# Render the Stoker's sheets (src/assets/enemies/foreman/) from its rig in
+# scripts/foreman_concepts/; the PNGs are committed, so only after a move
+# changes. It prints the frames and pace boss_sheets.rs must give.
+foreman-export:
+    uv run --with numpy --with pillow python scripts/foreman_concepts/d_export.py
+
 # Render the Typst pixel art in art/ to PNGs at the same path under src/assets/
 # (art/ui/enemy_shield.typ -> src/assets/ui/enemy_shield.png).
 # Files starting with `_` are shared libraries, not images.

@@ -10,6 +10,7 @@ mod enemy_shield;
 mod enemy_tactics;
 mod enemy_vision;
 mod falling;
+mod foreman;
 mod gameplay_controls;
 mod horned_brute;
 mod melee_combo;

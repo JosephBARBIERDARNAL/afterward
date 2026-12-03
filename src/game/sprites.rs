@@ -105,6 +105,7 @@ impl EnemyTypeId {
             "sci_fi_walker" => "sci_fi_walker_idle",
             "sci_fi_orb" => "sci_fi_orb_idle",
             "sci_fi_drone" => "sci_fi_drone_idle",
+            "foreman" => "foreman_idle",
             "horned_brute" => "horned_brute_idle",
             "wetlands_boss" => "wetlands_boss_idle",
             "hallokin" => "hallokin_idle",
