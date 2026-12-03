@@ -23,6 +23,14 @@ pub(super) const SELECTED_COLOR: Color = Color::srgb(1.0, 0.9, 0.2);
 const PLAYER_HURTBOX_COLOR: Color = Color::srgb(0.3, 1.0, 0.45);
 const ENEMY_HURTBOX_COLOR: Color = Color::srgb(1.0, 0.9, 0.2);
 const STRIKE_COLOR: Color = Color::srgb(1.0, 0.2, 0.3);
+/// How large, in pixels, the wave number is written over an enemy.
+const WAVE_LABEL_PX: f32 = 22.0;
+/// The wave number is drawn over the room's foreground.
+const WAVE_LABEL_Z: f32 = 30.0;
+
+/// The number of the wave an enemy joins, written over its head.
+#[derive(Component)]
+pub(super) struct WaveLabel;
 
 /// Redraws the edited room after a change, as the game draws it, and
 /// re-validates the data so the panel can flag a broken room right away.
@@ -47,6 +55,40 @@ pub(super) fn refresh_room_view(
     let sheets = &*art.sheets;
     world::spawn_player(&mut commands, room, &data, sheets);
     world::spawn_enemies(&mut commands, room, &data, sheets, None);
+    for spawn in &room.enemy_spawns {
+        let height_h = data
+            .enemies
+            .types
+            .get(&spawn.type_id)
+            .map_or(1.0, |enemy| enemy.hurtbox_h.height);
+        let above = Vec2::new(spawn.position_h.x_h, spawn.position_h.y_h + height_h + 0.35);
+        commands.spawn((
+            Text2d::new(spawn.wave.to_string()),
+            TextFont {
+                font_size: FontSize::Px(WAVE_LABEL_PX * fonts::FLOATING_TEXT_RESOLUTION),
+                ..default()
+            },
+            // The color of the wave number; waves past 4 take the last one.
+            TextColor(match spawn.wave {
+                0 => Color::WHITE,
+                1 => Color::srgb(1.0, 0.92, 0.2),
+                2 => Color::srgb(1.0, 0.6, 0.15),
+                3 => Color::srgb(1.0, 0.18, 0.18),
+                _ => Color::srgb(0.75, 0.32, 0.02),
+            }),
+            FontRole::BoldItalic,
+            Transform::from_translation((above * H_WORLD_UNITS).extend(WAVE_LABEL_Z))
+                .with_scale(Vec3::splat(fonts::FLOATING_TEXT_RESOLUTION.recip())),
+            if editor.overlays.clean {
+                Visibility::Hidden
+            } else {
+                Visibility::Inherited
+            },
+            lighting::Unlit,
+            WaveLabel,
+            RoomEntity,
+        ));
+    }
     if editor
         .selected
         .iter()
@@ -55,6 +97,21 @@ pub(super) fn refresh_room_view(
         editor.select(None);
     }
     editor.problem = data.validate().err().map(|problem| problem.to_string());
+}
+
+/// Hides the wave numbers in the clean view, as the outlines are.
+pub(super) fn show_wave_labels(
+    editor: Res<RoomEditor>,
+    mut labels: Query<&mut Visibility, With<WaveLabel>>,
+) {
+    let shown = if editor.overlays.clean {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    };
+    for mut visibility in &mut labels {
+        visibility.set_if_neq(shown);
+    }
 }
 
 pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Res<GameData>) {

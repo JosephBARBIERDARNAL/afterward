@@ -76,6 +76,7 @@ impl Plugin for EditorPlugin {
                         // them at y = 0.
                         camera::update_background_parallax,
                         draw::draw_overlay,
+                        draw::show_wave_labels,
                         overlays::draw_overlays,
                     )
                         .chain(),
