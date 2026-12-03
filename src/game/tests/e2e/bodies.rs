@@ -2,7 +2,8 @@ use super::*;
 use crate::data::RoomConfig;
 
 /// An enemy's body stands in the player's way: walking into it stops them
-/// against it, and only a dash carries them through to its far side.
+/// against it, still walking in place, and only a dash carries them through
+/// to its far side.
 #[test]
 fn enemies_stop_the_player_unless_they_dash_through() {
     let mut game = HeadlessGame::new();
@@ -53,7 +54,18 @@ bonus: { x_h: 20, y_h: 1 }
             player < enemy.center().x,
             "walking never carries the player into the enemy"
         );
-        touched |= player + collision::HALF_BODY_WIDTH >= enemy.min.x - 1.0;
+        let against = player + collision::HALF_BODY_WIDTH >= enemy.min.x - 1.0;
+        touched |= against;
+        let world = game.app.world_mut();
+        let sheet = &world
+            .query_filtered::<&AnimatedSprite, With<PlayerBody>>()
+            .single(world)
+            .expect("the player keeps its animation")
+            .sheet;
+        assert!(
+            !(against && sheet == "player_idle"),
+            "pushing against the enemy keeps the player walking"
+        );
     }
     assert!(touched, "the player walks up against the enemy");
 

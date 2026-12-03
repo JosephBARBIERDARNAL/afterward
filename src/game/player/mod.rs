@@ -461,9 +461,14 @@ pub(super) fn update_player(
     // is never pushed sideways and a rise over a ledge is never cut short.
     let reach_feet = previous_feet.max(previous_feet + player.velocity.y * dt);
     let x = platforms.blocked_x(previous_x, wanted_x, reach_feet);
+    if (x - wanted_x).abs() > f32::EPSILON {
+        player.velocity.x = 0.0;
+    }
     // Enemies' bodies stop the player as platform sides do; only a dash
     // carries them through. A body already inside one (landed on it, or left
     // there by a dash) is only kept from going further in, so it can step out.
+    // Pushing against one keeps the player's pace, so they keep walking in
+    // place rather than freezing as if stuck.
     let x = if player.dash_s.is_some() {
         x
     } else {
@@ -487,9 +492,6 @@ pub(super) fn update_player(
             }
         })
     };
-    if (x - wanted_x).abs() > f32::EPSILON {
-        player.velocity.x = 0.0;
-    }
     // A dash run into a wall (or the room's edge) ends there and hands the
     // player back at once, rather than holding them against it until its
     // clip has played out.
