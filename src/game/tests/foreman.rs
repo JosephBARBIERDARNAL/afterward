@@ -61,6 +61,11 @@ fn a_fight(layout: &str, keep: &str) -> App {
         .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
+        .init_resource::<CameraFocus>()
+        .init_resource::<ControlBindings>()
+        .insert_resource(PreferencesDir(None))
+        .init_resource::<ButtonInput<KeyCode>>()
+        .add_systems(Startup, controls::initialize_control_bindings)
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
@@ -73,6 +78,7 @@ fn a_fight(layout: &str, keep: &str) -> App {
         .add_systems(
             Update,
             (
+                player::update_player,
                 combat::update_enemy_ai,
                 combat::update_enemy_platform_physics,
                 combat::update_projectiles,
@@ -81,6 +87,25 @@ fn a_fight(layout: &str, keep: &str) -> App {
         );
     app
 }
+
+/// Where the player's body sits while standing on a floor whose top is 1 H
+/// up: the collision box is centred half an H over the feet.
+const STANDING_Y: f32 = 1.5 * H_WORLD_UNITS;
+
+/// A hall with the floor the magnet reaches along, the Foreman six H from
+/// the player and facing them.
+const A_FLOOR_APART: &str = "
+room_id: 1
+chapter_id: 1
+size: { width_h: 48, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 16, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+enemy_spawns:
+  - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
+bonus: { x_h: 43, y_h: 1 }
+";
 
 /// Wakes the Foreman, as the room's fight would, and hands back its body.
 fn engage(app: &mut App) {
@@ -182,5 +207,84 @@ bonus: { x_h: 43, y_h: 1 }
     assert!(
         app.world().resource::<RunSession>().health < 100.0,
         "and come down on them once it was there"
+    );
+}
+
+/// The magnet is the Foreman's one move that moves the player rather than
+/// hurting them: the clamp shuts and whoever it caught is dragged in, set
+/// down inside the reach of whatever it throws next.
+#[test]
+fn the_magnet_hauls_a_player_standing_on_the_floor_in() {
+    let mut app = a_fight(A_FLOOR_APART, "pull");
+    engage(&mut app);
+    let mut players = app.world_mut().query::<(&PlayerBody, &Transform)>();
+    let start_x = players
+        .single(app.world())
+        .expect("the player should spawn")
+        .1
+        .translation
+        .x;
+    let mut hauled_h = 0.0_f32;
+    for _ in 0..900 {
+        app.update();
+        let (_, transform) = players
+            .single(app.world())
+            .expect("the player should remain");
+        hauled_h = hauled_h.max((start_x - transform.translation.x) / H_WORLD_UNITS);
+        if hauled_h > 3.0 {
+            break;
+        }
+    }
+    assert!(
+        hauled_h > 3.0,
+        "the clamp should have hauled the player in, but they moved {hauled_h} H"
+    );
+    assert!(
+        app.world().resource::<RunSession>().health < 100.0,
+        "and the clamp itself should have cost them something"
+    );
+}
+
+/// And the whole of the answer to it: be off the floor when it shuts. The
+/// player is pinned exactly where the test above has them and only marked
+/// airborne, so nothing but that decides it — stepping out of the clamp's
+/// box would pass for the wrong reason.
+#[test]
+fn the_magnet_catches_nobody_who_is_off_the_floor() {
+    let mut app = a_fight(A_FLOOR_APART, "pull");
+    engage(&mut app);
+    app.add_systems(
+        Update,
+        (|mut players: Query<(&mut PlayerBody, &mut Transform)>| {
+            for (mut player, mut transform) in &mut players {
+                player.grounded = false;
+                player.velocity.y = 0.0;
+                transform.translation.y = STANDING_Y;
+            }
+        })
+        .after(player::update_player)
+        .before(combat::update_enemy_ai),
+    );
+    let mut players = app.world_mut().query::<(&PlayerBody, &Transform)>();
+    let start_x = players
+        .single(app.world())
+        .expect("the player should spawn")
+        .1
+        .translation
+        .x;
+    for _ in 0..900 {
+        app.update();
+    }
+    let (_, transform) = players
+        .single(app.world())
+        .expect("the player should remain");
+    assert!(
+        (transform.translation.x - start_x).abs() < 0.5 * H_WORLD_UNITS,
+        "a player in the air should not be hauled anywhere"
+    );
+    assert_eq!(
+        app.world().resource::<RunSession>().health,
+        100.0,
+        "nor touched by a clamp that shut on air"
     );
 }

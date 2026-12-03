@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::data::{
-    BossPhase, EffectConfig, EnemyGuardConfig, HazardConfig, ShockwaveConfig, ShotArt,
+    BossPhase, EffectConfig, EnemyGuardConfig, HazardConfig, MagnetConfig, ShockwaveConfig, ShotArt,
 };
 
 #[derive(Component)]
@@ -188,6 +188,7 @@ pub(crate) struct EnemyAttack {
     pub(crate) min_range_h: f32,
     pub(crate) shockwave: Option<ShockwaveConfig>,
     pub(crate) hazard: Option<HazardConfig>,
+    pub(crate) magnet: Option<MagnetConfig>,
     /// The frame of its clip the second of its `hits` lands on.
     pub(crate) second_strike_frame: Option<usize>,
     pub(crate) impact_effect: Option<EffectConfig>,
@@ -224,6 +225,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             min_range_h: config.min_range_h,
             shockwave: config.shockwave.clone(),
             hazard: config.hazard.clone(),
+            magnet: config.magnet,
             second_strike_frame: config.second_strike_frame,
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),

@@ -349,6 +349,8 @@ pub struct EnemyAttackConfig {
     pub shockwave: Option<ShockwaveConfig>,
     /// The patch of floor a `hazard` sets alight under its mark.
     pub hazard: Option<HazardConfig>,
+    /// What a `magnet` hauls in.
+    pub magnet: Option<MagnetConfig>,
     /// The frame of its clip a `hits` attack's second blow or shot lands on;
     /// left out, it comes a quarter second after the first.
     pub second_strike_frame: Option<usize>,
@@ -405,6 +407,21 @@ pub struct WaveArt {
     pub sheet: String,
     pub size_h: f32,
     pub every_h: f32,
+}
+
+/// The haul a `magnet` attack ends in. Whom it closes on is its `hitbox_h`,
+/// as for any other strike, so its reach is authored the way every reach is
+/// and a player standing a floor above it is outside the box. Those it
+/// catches are dragged `distance_h` toward it over `duration_s`, with
+/// steering and drag both off them, and set down no nearer than
+/// `clearance_h`, so it never hauls anyone through its own legs. A player in
+/// the air is not caught at all, whatever the box says: that is the whole of
+/// the answer to it.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct MagnetConfig {
+    pub distance_h: f32,
+    pub duration_s: f32,
+    pub clearance_h: f32,
 }
 
 /// The patch a `hazard` attack lays under its mark's feet: it warns for

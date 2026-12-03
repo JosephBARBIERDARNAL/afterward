@@ -513,6 +513,52 @@ pub(in crate::game) fn update_enemy_ai(
                     }
                     continue;
                 }
+                if let Some(magnet) = attack.magnet.filter(|_| kind == "magnet") {
+                    // The clamp's field shuts on whoever is standing on a
+                    // floor within reach: they are hauled in, steering and
+                    // drag both off them, and set down just inside its own
+                    // reach, where whatever it throws next will find them.
+                    // A player in the air is not caught at all — being off
+                    // the floor when it shuts is the whole of the answer.
+                    sounds.push(SoundCue::EnemyAttack(audio::EnemySoundStyle::from(
+                        &enemy.type_id,
+                    )));
+                    attack.show_the_strike(&mut commands, &sheets, feet, enemy.facing);
+                    let gap_h = (mark.feet.x - feet.x).abs() / H_WORLD_UNITS;
+                    if mark.grounded && attack.hits(feet, dx, mark.hurtbox) {
+                        mark.strike(
+                            PlayerDamageResources {
+                                commands: &mut commands,
+                                data: &data,
+                                session: &mut session,
+                                sounds: &mut sounds,
+                            },
+                            PlayerDamageTarget {
+                                player: &mut player,
+                                transform: player_transform,
+                            },
+                            attack.damage,
+                            (entity, &mut *enemy),
+                        );
+                        let haul_h = magnet.distance_h.min(gap_h - magnet.clearance_h).max(0.0);
+                        player.velocity.x = (feet.x - mark.feet.x).signum() * haul_h
+                            / magnet.duration_s
+                            * H_WORLD_UNITS;
+                        // The lock the push off a wall uses: no steering and
+                        // no drag while it runs, so the haul carries exactly
+                        // as far as it says. A dash clears it, which leaves
+                        // the player one way out at the price of the dash.
+                        player.wall_control_lock_s = magnet.duration_s;
+                    }
+                    if attack.strike_frame.is_some() {
+                        enemy.stance = Some((
+                            Stance::Clip,
+                            animation.frames.saturating_sub(animation.frame + 1) as f32
+                                * animation.timer.duration().as_secs_f32(),
+                        ));
+                    }
+                    continue;
+                }
                 if kind == "jump_slam" {
                     // Leap at the player; the slam resolves on touchdown.
                     let jump_height = enemy.jump_height_h * H_WORLD_UNITS;

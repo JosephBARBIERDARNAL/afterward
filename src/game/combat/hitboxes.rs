@@ -114,6 +114,7 @@ mod tests {
             min_range_h: 0.0,
             shockwave: None,
             hazard: None,
+            magnet: None,
             second_strike_frame: None,
             impact_effect: None,
             strike_effect: None,
