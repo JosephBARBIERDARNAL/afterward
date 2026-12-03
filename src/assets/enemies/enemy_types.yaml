@@ -1212,7 +1212,11 @@ types:
       frames: [1, 9]
       effect: { sheet: vfx_dust_land, size_h: 0.55 }
       shake_h: 0.04
-    death_effect: { sheet: vfx_mech_explosion, size_h: 5 }
+    # It does not blow up: the chamber ruptures and everything it was
+    # holding goes out of it at once, then scatters and dies. A machine
+    # that gave off nothing warm while it lived gives off nothing warm as
+    # it stops.
+    death_effect: { sheet: vfx_static_burst, size_h: 5 }
     # The order it throws them in, phase by phase. Nothing here is a cycle
     # the player has to count: each line is read as a sentence. The magnet
     # stands before the ram so a haul is always answered by one, and every
@@ -1305,7 +1309,7 @@ types:
         cooldown_s: 2.2
         windup_s: 0.65
         recovery_s: 0.8
-        impact_effect: { sheet: vfx_static_burst, size_h: 1.8, lands_on_frame: 2 }
+        impact_effect: { sheet: vfx_arc_discharge, size_h: 1.7, lands_on_frame: 2 }
         shockwave:
           damage: 12
           speed_h_s: 9
