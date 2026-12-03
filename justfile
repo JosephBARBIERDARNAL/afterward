@@ -116,6 +116,26 @@ foreman *names:
 foreman-moves *clips:
     uv run --with numpy --with pillow python scripts/foreman_concepts/d_preview.py {{clips}}
 
+# Render the monster concepts (the horror pack's four, redrawn at the hero's
+# own 68 px to the H) from scripts/monster_concepts/ to
+# target/monster-concepts/: a GIF and a still of each, a lineup standing
+# beside the hero, and beside_old.png, which puts each next to the pack's
+# sheet it replaces. `just monster-concepts catto` renders one.
+monster-concepts *names:
+    uv run --with numpy --with pillow python scripts/monster_concepts/preview.py {{names}}
+
+# Look at the monsters' moves: a GIF and a grid of every frame of each clip
+# in target/monster-concepts/moves/. `just monster-moves catto attack` does
+# some; a bare name takes every clip of that monster.
+monster-moves *args:
+    uv run --with numpy --with pillow python scripts/monster_concepts/clips.py {{args}}
+
+# Render the monsters' sheets (src/assets/enemies/<monster>/) from their rigs
+# in scripts/monster_concepts/; the PNGs are committed, so only after a move
+# changes. It prints the lines monster_sheets.rs and enemy_types.yaml need.
+monster-export *names:
+    uv run --with numpy --with pillow python scripts/monster_concepts/export.py {{names}}
+
 # Render the Stoker's sheets (src/assets/enemies/foreman/) from its rig in
 # scripts/foreman_concepts/; the PNGs are committed, so only after a move
 # changes. It prints the frames and pace boss_sheets.rs must give.

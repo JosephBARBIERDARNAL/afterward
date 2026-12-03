@@ -5,13 +5,92 @@ use super::super::{SpriteSheetSpec, UVec2};
 /// `enemies/enemy_types.yaml` names the one it plays. All of them are drawn
 /// facing right.
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
+    // The four monsters of chapter 2 and up, drawn by the rigs in
+    // `scripts/monster_concepts/` and written out by `just monster-export`,
+    // which prints exactly the lines below. Each is one sheet per clip, a
+    // row of cells with the body standing on the middle of each, at the
+    // hero's own 68 px to the H. A clip's cell is only as wide as that clip
+    // needs — the sprite is anchored on the middle of its frame, so the
+    // abomination's lash may have 352 px to reach across while its idle
+    // keeps to 80 — but every clip of a monster is the same height, because
+    // the game reads a type's padding off its idle sheet when it spawns and
+    // never looks again.
+    let drawn = [
+        (
+            "abomination",
+            105,
+            [
+                ("idle", 80, 24, 8.0),
+                ("walk", 84, 16, 9.0),
+                ("attack", 352, 20, 20.0),
+                ("hurt", 80, 3, 24.0),
+                ("dead", 82, 18, 18.0),
+            ]
+            .as_slice(),
+        ),
+        (
+            "mage",
+            79,
+            [
+                ("idle", 54, 24, 10.0),
+                ("walk", 60, 16, 12.0),
+                ("attack", 98, 14, 24.0),
+                ("hurt", 52, 3, 24.0),
+                ("dead", 78, 18, 20.0),
+            ]
+            .as_slice(),
+        ),
+        (
+            "catto",
+            57,
+            [
+                ("idle", 68, 24, 10.0),
+                ("walk", 60, 16, 16.0),
+                ("attack", 94, 12, 24.0),
+                // The leap it opens with, and the air it spends. The wind-up
+                // is all `pounce` is: `update_enemy_ai` throws it into
+                // `jump` the instant the telegraph ends.
+                ("pounce", 78, 6, 24.0),
+                ("jump", 76, 4, 18.0),
+                ("fall", 68, 4, 18.0),
+                ("hurt", 74, 3, 24.0),
+                ("dead", 72, 18, 20.0),
+            ]
+            .as_slice(),
+        ),
+        (
+            "mad_ghost",
+            96,
+            [
+                ("idle", 56, 24, 12.0),
+                ("walk", 70, 16, 14.0),
+                ("attack", 102, 20, 24.0),
+                ("hurt", 48, 3, 24.0),
+                ("dead", 64, 18, 20.0),
+            ]
+            .as_slice(),
+        ),
+    ]
+    .into_iter()
+    .flat_map(|(monster, height, clips)| {
+        clips
+            .iter()
+            .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                key: format!("{monster}_{clip}"),
+                path: format!("enemies/{monster}/{clip}.png"),
+                frame_width: width,
+                frame_height: height,
+                frames,
+                fps,
+                first_cell: UVec2::ZERO,
+            })
+    });
     // The horror pack (`enemies/horror/`, its ReadMe beside them) ships one
     // row of frames per monster, every clip after the other: each clip here
-    // is its name, the cell it starts on, its frames and its pace. The
-    // abomination's frames are the pack's 112 px widened by 64 px on the
-    // left, so its body stands in the middle and it turns around on the spot.
-    // Left uncut: the cat's stare, stand up, turn and sit down (cells 0-2 and
-    // 7-13).
+    // is its name, the cell it starts on, its frames and its pace. Only the
+    // three recoloured palettes are still read off it — the black monsters
+    // above replaced the pack's own, and `scripts/recolour_monsters.py`
+    // swaps two flat colours, which a drawn body with a ramp has not got.
     let horror = [
         (
             "abomination",
@@ -62,12 +141,11 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     ]
     .into_iter()
     .flat_map(|(monster, frame, clips)| {
-        // Each is drawn four times over: as the pack ships it, and in the
-        // three palettes scripts/recolour_monsters.py writes beside it, which
-        // are the types `<monster>_rust`, `<monster>_gold` and
+        // Each is drawn three times over, in the palettes
+        // scripts/recolour_monsters.py writes beside the pack's own sheets:
+        // the types `<monster>_rust`, `<monster>_gold` and
         // `<monster>_purple`.
         [
-            ("", ""),
             ("_rust", "rust/"),
             ("_gold", "gold/"),
             ("_purple", "purple/"),
@@ -463,5 +541,10 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 first_cell: UVec2::ZERO,
             }),
         );
-    horror.chain(eye_beast).chain(sci_fi).chain(packs).collect()
+    drawn
+        .chain(horror)
+        .chain(eye_beast)
+        .chain(sci_fi)
+        .chain(packs)
+        .collect()
 }

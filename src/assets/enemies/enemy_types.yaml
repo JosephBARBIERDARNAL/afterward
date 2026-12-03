@@ -360,7 +360,7 @@ types:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
     material: polymer
-    head_px: { x: 68, y: 2, size: 44 }
+    head_px: { x: 12, y: 22, size: 56 }
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
     berserk:
@@ -371,15 +371,15 @@ types:
       effect: { sheet: vfx_dark_wisp_hit, size_h: 1.8 }
     sprite:
       {
-        scale: 1.4,
+        scale: 0.7058824,
         top_padding_px: 0,
         bottom_padding_px: 0,
-        origin_above_feet_px: 24,
+        origin_above_feet_px: 52,
       }
     attack:
       kind: melee
       clip: attack
-      strike_frame: 4
+      strike_frame: 7
       damage: 14
       hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
       cooldown_s: 2.4
@@ -400,15 +400,15 @@ types:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
     material: polymer
-    head_px: { x: 49, y: 16, size: 14 }
+    head_px: { x: 13, y: 10, size: 30 }
     movement_speed_h_s: 1.6
     behavior: ranged_keep_distance
     sprite:
       {
-        scale: 1.4,
-        top_padding_px: 17,
+        scale: 0.7058824,
+        top_padding_px: 0,
         bottom_padding_px: 0,
-        origin_above_feet_px: 15,
+        origin_above_feet_px: 39,
       }
     preferred_distance_h: 7.5
     backs_away_within_h: 3.5
@@ -447,7 +447,7 @@ types:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
     material: polymer
-    head_px: { x: 22, y: 15, size: 11 }
+    head_px: { x: 38, y: 23, size: 24 }
     movement_speed_h_s: 4
     behavior: melee_pursuit
     dodge:
@@ -460,15 +460,17 @@ types:
       }
     sprite:
       {
-        scale: 1.4,
-        top_padding_px: 15,
+        scale: 0.7058824,
+        top_padding_px: 0,
         bottom_padding_px: 0,
-        origin_above_feet_px: 7,
+        origin_above_feet_px: 28,
       }
     attacks:
+      # The coil is the whole of `pounce`: the leap itself is played by the
+      # `jump` sheet, which `update_enemy_ai` swaps in as the wind-up ends.
       - kind: jump_slam
-        clip: attack
-        strike_frame: 2
+        clip: pounce
+        strike_frame: 5
         damage: 9
         hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
         start_range_h: 4
@@ -478,7 +480,7 @@ types:
         windup_s: 0.45
       - kind: melee
         clip: attack
-        strike_frame: 3
+        strike_frame: 4
         damage: 6
         hitbox_h: { x: 0, y: 0, width: 0.59, height: 0.84 }
         cooldown_s: 0.9
@@ -491,7 +493,7 @@ types:
     hurtbox_h: { width: 0.56, height: 1.01 }
     health: 120
     material: polymer
-    head_px: { x: 29, y: 26, size: 16 }
+    head_px: { x: 15, y: 44, size: 30 }
     movement_speed_h_s: 2.8
     behavior: melee_pursuit
     dodge:
@@ -502,12 +504,14 @@ types:
         height_h: 0.4,
         cooldown_s: 3,
       }
+    # It never stands: `bottom_padding_px` is the gap it hangs above the
+    # floor on, drawn into the sheet.
     sprite:
       {
-        scale: 1.4,
-        top_padding_px: 27,
-        bottom_padding_px: 0,
-        origin_above_feet_px: 18,
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 5,
+        origin_above_feet_px: 45,
       }
     attacks:
       - kind: blink
@@ -519,7 +523,7 @@ types:
         windup_s: 0.6
       - kind: melee
         clip: attack
-        strike_frame: 5
+        strike_frame: 7
         damage: 12
         hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
         strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
@@ -1188,11 +1192,6 @@ types:
     material: metal
     head_px: { x: 92, y: 56, size: 84 }
     movement_speed_h_s: 1.4
-    # Higher than the 2.25 H every other enemy leaps: its pound is thrown
-    # from across the floor and the arc has to be tall enough to be read on
-    # the way up, as well as to follow anyone onto whatever a room gives
-    # them to stand on.
-    jump_height_h: 3.5
     behavior: boss
     # origin_above_feet_px is half an H up rather than mid-body: a shot
     # leaves the origin and flies level, so any higher and the volley would
@@ -1216,35 +1215,15 @@ types:
     # holding goes out of it at once, then scatters and dies. A machine
     # that gave off nothing warm while it lived gives off nothing warm as
     # it stops.
-    death_effect: { sheet: vfx_static_burst, size_h: 5 }
+    death_effect: { sheet: vfx_static_burst, size_h: 3.6 }
     # The order it throws them in, phase by phase. Nothing here is a cycle
-    # the player has to count: each line is read as a sentence. The magnet
-    # stands before the ram so a haul is always answered by one, and every
-    # phase keeps the whole of the phase before it and adds a single move.
+    # the player has to count: each line is read as a sentence. The volley
+    # comes round twice to the ram's once, because the gun is what it fights
+    # a room this size with and the ram is what it answers anyone who closes.
     sequences:
-      one: [magnet, ram, volley, pound]
-      two: [magnet, ram_split, discharge, volley, pound]
+      one: [volley, ram, volley]
+      two: [volley, ram_split, volley, discharge]
     attacks:
-      # The magnet: from across the floor the clamp swings up at its back,
-      # the green light travelling with it, and shuts. Anyone standing on a
-      # floor is hauled in and set down inside the ram's reach — and the ram
-      # follows it in every one of the sequences above. The answer is to be
-      # off the floor when it shuts: a player in the air is not caught at all.
-      - label: magnet
-        kind: magnet
-        clip: pull
-        strike_frame: 10
-        damage: 8
-        # Its reach is the box, as for any strike: nine H of floor, and only
-        # as tall as a body standing on that floor, so a player up on a ledge
-        # is outside it and the ledges stay worth climbing to.
-        hitbox_h: { x: 0, y: 0, width: 9, height: 1.6 }
-        start_range_h: 9
-        min_range_h: 4
-        cooldown_s: 4
-        windup_s: 0.9
-        recovery_s: 0.6
-        magnet: { distance_h: 6, duration_s: 0.35, clearance_h: 1.6 }
       # The ram: wound up over its shoulder, then driven into the floor in
       # front of it. Dashed through, or simply not stood in front of. Its
       # `recovery_s` is the point of it: the arm is buried in the floor for
@@ -1258,7 +1237,10 @@ types:
         cooldown_s: 2.2
         windup_s: 0.7
         recovery_s: 0.9
-        impact_effect: { sheet: vfx_ground_slam, size_h: 1.6, lands_on_frame: 2 }
+        # It is heard as `boss_blow` and throws whoever took it off the spot
+        # they took it on, which is what the drum's weight should feel like.
+        heavy: { distance_h: 1.8, duration_s: 0.2 }
+        impact_effect: { sheet: vfx_ground_slam, size_h: 0.9, lands_on_frame: 2 }
       # The rivet volley, fired from the hip at a standing player: dashed
       # through, or answered from a ledge. `start_range_h` is what keeps it a
       # ranged move — without one it would close to arm's length before
@@ -1280,24 +1262,10 @@ types:
           burst: vfx_plasma_impact
           light: "#7FD8FF"
         start_range_h: 9
-        min_range_h: 4
-        cooldown_s: 2
+        min_range_h: 3
+        cooldown_s: 1.5
         windup_s: 0.55
         recovery_s: 0.35
-      # The pound: from across the floor it leaps at where the player stands
-      # and comes down on the ram, which is what `land` plays out. A slam
-      # resolves on touchdown rather than on a strike frame, so its opening
-      # is that clip's own length and no `recovery_s` would be read.
-      - label: pound
-        kind: jump_slam
-        clip: jump
-        strike_frame: 5
-        damage: 20
-        hitbox_h: { x: -1.4, y: -0.4, width: 2.8, height: 1.8 }
-        start_range_h: 6
-        min_range_h: 3
-        cooldown_s: 3
-        windup_s: 0.6
       # What its second phase trades the ram for: the same swing, and the
       # floor split where the drum lands, the crack running on ahead of it.
       - label: ram_split
@@ -1309,7 +1277,8 @@ types:
         cooldown_s: 2.2
         windup_s: 0.65
         recovery_s: 0.8
-        impact_effect: { sheet: vfx_arc_discharge, size_h: 1.7, lands_on_frame: 2 }
+        heavy: { distance_h: 2.2, duration_s: 0.2 }
+        impact_effect: { sheet: vfx_arc_discharge, size_h: 1.2, lands_on_frame: 2 }
         shockwave:
           damage: 12
           speed_h_s: 9
@@ -1360,12 +1329,12 @@ types:
           tint: "#7FD8FF"
           # Arcs drawn into a point, which is the frame it bursts on. The
           # implosion every other boss gathers in glows amber at its edge.
-          gather: { sheet: vfx_lightning_cast, size_h: 4.5, lands_on_frame: 9 }
+          gather: { sheet: vfx_lightning_cast, size_h: 3.2, lands_on_frame: 9 }
           motes: 40
           mote_color: "#BFEAFF"
           # One, and only one: a second laid over it reads as two bangs.
           burst:
-            - { sheet: vfx_emp_pulse, size_h: 5 }
+            - { sheet: vfx_emp_pulse, size_h: 3.6 }
           flash: "#CFEFFF"
           flash_opacity: 0.55
           flash_s: 0.7
@@ -1380,6 +1349,7 @@ types:
           arcs:
             effect: { sheet: vfx_arc_discharge, size_h: 0.65 }
             apart_s: [0.7, 2]
+            tilt_deg: 30
   # The character packs cut by scripts/cut_enemy_packs.py (`just
   # enemy-packs`) into enemies/<type>/, listed clip by clip in
   # assets/monster_sheets.rs. Every number here is a first guess, read off the
