@@ -1185,6 +1185,11 @@ audio:
       - { asset: audio/sfx/electricity-3.wav, gain: 0.3 }
     # A boss turning into its next phase: the burst it lets go in.
     boss_phase: { asset: audio/sfx/electric-shock.wav, gain: 0.5 }
+    # A boss coming apart: the same charge going off a second time, and
+    # harder, since this one is the last of it.
+    boss_death: { asset: audio/sfx/electric-burst-2.wav, gain: 0.6 }
+    # A boss's heavy blow landing on the player, which throws them back.
+    boss_blow: { asset: audio/sfx/punch-boss-1.wav, gain: 0.55 }
     # One step of a heavy type's walk, on the frames its `footsteps` names.
     # Kept low: it repeats for as long as the thing is walking.
     boss_step: { asset: audio/sfx/boss-1-walk.wav, gain: 0.3 }

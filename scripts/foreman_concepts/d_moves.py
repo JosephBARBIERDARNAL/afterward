@@ -191,8 +191,8 @@ LAND = [
 ]
 
 # --- hurt: a blow rocks it back and the charge gutters ------------------------
-# Not exported: a boss is never interrupted, so nothing plays this. It waits
-# here against the day one is.
+# Not exported, as `pull` and `land` are not: a boss is never interrupted,
+# so nothing plays this. It waits here against the day one is.
 
 HURT = [
     (0, G, "linear"),

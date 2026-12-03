@@ -143,6 +143,11 @@ pub struct RecordedEffects {
     pub electricity: Vec<AudioAsset>,
     /// A boss turning into its next phase, heard as it lets go.
     pub boss_phase: AudioAsset,
+    /// A boss coming apart, which is the second time in a fight the same
+    /// thing goes off and the louder of the two.
+    pub boss_death: AudioAsset,
+    /// A boss's heavy blow landing on the player (an attack with a `heavy`).
+    pub boss_blow: AudioAsset,
     /// One step of a heavy type's walk, on the frames its `footsteps` names.
     pub boss_step: AudioAsset,
     /// The charge a boss wears once it has turned: a loop under the fight,

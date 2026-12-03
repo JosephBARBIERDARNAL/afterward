@@ -1169,10 +1169,11 @@ types:
   #
   # Its fire is the telegraph: `burn` rises through every wind-up and peaks on
   # the frame the blow lands, so the chest says what is coming before the arm
-  # has moved. Each of its moves asks for a different answer: the magnet is
-  # jumped (and only jumped), the ram is dashed through, the volley is dashed
-  # through too, the pound is not stood under, and the discharge is walked
-  # out of.
+  # has moved. It fights a flat room with two things and no more: the gun it
+  # keeps a player at arm's length with, and the arm it answers anyone who
+  # closes with — dashed through, or not stood in front of. Its turn gives
+  # the arm a crack that runs along the floor, and the discharge, which is
+  # walked out of.
   #
   # Everything it gives off is electricity and nothing else is: the chamber,
   # the arcs it wears once it has turned, the crack its heavy blow opens, the

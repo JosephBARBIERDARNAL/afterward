@@ -57,12 +57,10 @@ fn foreman() -> Vec<SpriteSheetSpec> {
         ("idle", 24, 12.0),
         ("walk", 16, 14.0),
         ("ram", 18, 24.0),
-        ("pull", 20, 24.0),
         ("volley", 14, 24.0),
         ("discharge", 17, 24.0),
         ("jump", 12, 20.0),
         ("fall", 6, 14.0),
-        ("land", 10, 24.0),
         ("buff", 14, 20.0),
         ("dead", 24, 14.0),
     ]

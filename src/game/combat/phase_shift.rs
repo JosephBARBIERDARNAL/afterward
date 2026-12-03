@@ -318,19 +318,42 @@ pub(in crate::game) fn arc_over_a_turned_boss(
             live.insert(entity, left_s);
             continue;
         }
+        // Drawn `size_h` tall and as wide as its sheet is, turned up to
+        // `tilt_deg`. The box it is struck in is pulled in by some of that
+        // reach: all of it, and the box ends up narrower than the sprite and
+        // every arc lands on the same spot; none of it, and the far end of
+        // one hangs off in the room rather than on the thing.
+        const KEPT_ON: f32 = 0.5;
+        let drawn_h = arcs.effect.size_h * H_WORLD_UNITS;
+        let reach = sheets.0.get(&arcs.effect.sheet).map_or(drawn_h, |sheet| {
+            drawn_h * (sheet.frame_size.x / sheet.frame_size.y).max(1.0)
+        }) * KEPT_ON
+            / 2.0;
         let body = enemy.hurtbox(transform);
+        let mut inside = |low: f32, high: f32| {
+            let middle = (low + high) / 2.0;
+            let room = ((high - low) / 2.0 - reach).max(0.0);
+            middle + (random.roll() * 2.0 - 1.0) * room
+        };
         let at = Vec2::new(
-            body.min.x + random.roll() * body.width(),
-            body.min.y + random.roll() * body.height(),
+            inside(body.min.x, body.max.x),
+            inside(body.min.y, body.max.y),
         );
-        play_effect(
+        drop(inside);
+        let tilt = (random.roll() * 2.0 - 1.0) * arcs.tilt_deg.to_radians();
+        if let Some(struck) = play_effect(
             &mut commands,
             &sheets,
             &arcs.effect.sheet,
             at.extend(6.0),
             arcs.effect.size_h,
             random.roll() < 0.5,
-        );
+        ) {
+            commands.entity(struck).insert(
+                Transform::from_translation(at.extend(6.0))
+                    .with_rotation(Quat::from_rotation_z(tilt)),
+            );
+        }
         live.insert(
             entity,
             soonest + random.roll() * (latest - soonest).max(0.0),

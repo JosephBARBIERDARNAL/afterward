@@ -348,7 +348,12 @@ pub(crate) fn land_the_blow(
         } else {
             killed = true;
             commands.write_message(Tally::Kill((*enemy.type_id).to_owned()));
-            sounds.push(SoundCue::EnemyDeath(style));
+            // A boss goes off rather than falling quiet.
+            sounds.push(if enemy.behavior == "boss" {
+                SoundCue::BossDeath
+            } else {
+                SoundCue::EnemyDeath(style)
+            });
             set_enemy_animation(&mut sprite, &mut animation, sheets, &enemy.type_id, "dead");
             commands.entity(entity).insert(DeadEnemy {
                 timer: Timer::from_seconds(0.9, TimerMode::Once),

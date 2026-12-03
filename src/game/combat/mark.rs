@@ -12,31 +12,31 @@ pub(super) struct Mark {
 }
 
 impl Mark {
-    /// Hurts the player with a blow `attacker` threw. A blow a parry turned
-    /// aside stuns the one who threw it (`parry.stun_s`), unless its armor is
-    /// up or it is a boss, and the riposte answers it.
+    /// Hurts the player with a blow `attacker` threw, and says what became
+    /// of it. A blow a parry turned aside stuns the one who threw it
+    /// (`parry.stun_s`), unless its armor is up or it is a boss, and the
+    /// riposte answers it.
     pub(super) fn strike(
         &self,
         resources: PlayerDamageResources<'_, '_, '_>,
         target: PlayerDamageTarget<'_>,
         damage: f32,
         (attacker, enemy): (Entity, &mut EnemyBody),
-    ) {
+    ) -> Hurt {
         let stun_s = resources.data.gameplay.player.techniques.parry.stun_s;
-        if apply_player_damage(
+        let hurt = apply_player_damage(
             resources,
             target,
             damage,
             (Some(attacker), Cause::enemy(&enemy.type_id)),
-        ) == Hurt::Parried
-            && enemy.armor == 0
-            && enemy.behavior != "boss"
-        {
+        );
+        if hurt == Hurt::Parried && enemy.armor == 0 && enemy.behavior != "boss" {
             enemy.hurt_timer = stun_s;
             enemy.windup_remaining = 0.0;
             enemy.combo_hit_pending = None;
             enemy.stance = None;
             enemy.countering = false;
         }
+        hurt
     }
 }

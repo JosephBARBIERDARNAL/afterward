@@ -362,8 +362,8 @@ pub struct EnemyAttackConfig {
     pub shockwave: Option<ShockwaveConfig>,
     /// The patch of floor a `hazard` sets alight under its mark.
     pub hazard: Option<HazardConfig>,
-    /// What a `magnet` hauls in.
-    pub magnet: Option<MagnetConfig>,
+    /// What this blow does beyond its damage when it lands.
+    pub heavy: Option<HeavyBlowConfig>,
     /// The frame of its clip a `hits` attack's second blow or shot lands on;
     /// left out, it comes a quarter second after the first.
     pub second_strike_frame: Option<usize>,
@@ -454,19 +454,14 @@ pub struct WaveArt {
     pub every_h: f32,
 }
 
-/// The haul a `magnet` attack ends in. Whom it closes on is its `hitbox_h`,
-/// as for any other strike, so its reach is authored the way every reach is
-/// and a player standing a floor above it is outside the box. Those it
-/// catches are dragged `distance_h` toward it over `duration_s`, with
-/// steering and drag both off them, and set down no nearer than
-/// `clearance_h`, so it never hauls anyone through its own legs. A player in
-/// the air is not caught at all, whatever the box says: that is the whole of
-/// the answer to it.
+/// What a blow that lands heavily does on top of its damage: whoever it
+/// catches is thrown `distance_h` back from it over `duration_s`, out of
+/// their own control, and it is heard as `boss_blow` rather than as the
+/// blow of a lesser thing.
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub struct MagnetConfig {
+pub struct HeavyBlowConfig {
     pub distance_h: f32,
     pub duration_s: f32,
-    pub clearance_h: f32,
 }
 
 /// The patch a `hazard` attack lays under its mark's feet: it warns for
@@ -561,13 +556,17 @@ pub struct PhaseTransitionConfig {
     pub arcs: Option<PhaseArcsConfig>,
 }
 
-/// The charge a turned boss carries: `effect` struck somewhere inside its
-/// body between `apart_s` (the shortest, then the longest) apart, so the
-/// thing reads as live rather than merely angrier.
+/// The charge a turned boss carries: `effect` struck somewhere on its body
+/// between `apart_s` (the shortest, then the longest) apart, so the thing
+/// reads as live rather than merely angrier. Each is turned up to `tilt_deg`
+/// either way, since a row of level arcs reads as a pattern rather than as
+/// electricity, and each is placed so that the whole of it lands inside the
+/// body: an arc is as wide as its sheet, which is wider than it is tall.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PhaseArcsConfig {
     pub effect: EffectConfig,
     pub apart_s: [f32; 2],
+    pub tilt_deg: f32,
 }
 
 /// The clip a boss turning strikes its pose in, and the frame of it it

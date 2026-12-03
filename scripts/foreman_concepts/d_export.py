@@ -12,12 +12,12 @@ attack's `strike_frame` over its `windup_s`, so a wind-up stretches to
 whatever `enemies/enemy_types.yaml` asks of it and the blow still lands on
 the frame it is drawn landing on.
 
-`hurt` is left out, because the game could never show it: every path that
-sets a flinch (`combat/blows.rs`, `combat/mark.rs`, `combat/techniques.rs`)
-skips `behavior: boss`, so the Foreman takes its wounds and carries on with
-what it was doing. Its keyframes wait in `d_moves.py` against the day a boss
-does flinch.
-"""
+Three clips are left out, because nothing would play them. `hurt`: every
+path that sets a flinch (`combat/blows.rs`, `combat/mark.rs`,
+`combat/techniques.rs`) skips `behavior: boss`, so the Foreman takes its
+wounds and carries on. `pull`: it no longer grabs. `land`: it no longer
+leaps, and only a slam's touchdown plays that. All three are keyed in
+`d_moves.py` and cost nothing while they wait.
 
 from __future__ import annotations
 
@@ -49,12 +49,10 @@ SHEETS_SPEC = {
     "idle": (24, 12.0, True),
     "walk": (16, 14.0, True),
     "ram": (18, 24.0, False),
-    "pull": (20, 24.0, False),
     "volley": (14, 24.0, False),
     "discharge": (17, 24.0, False),
     "jump": (12, 20.0, False),
     "fall": (6, 14.0, True),
-    "land": (10, 24.0, False),
     "buff": (14, 20.0, False),
     "dead": (24, 14.0, False),
 }

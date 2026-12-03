@@ -97,25 +97,6 @@ fn a_fight(layout: &str, keep: &str) -> App {
     app
 }
 
-/// Where the player's body sits while standing on a floor whose top is 1 H
-/// up: the collision box is centred half an H over the feet.
-const STANDING_Y: f32 = 1.5 * H_WORLD_UNITS;
-
-/// A hall with the floor the magnet reaches along, the Foreman six H from
-/// the player and facing them.
-const A_FLOOR_APART: &str = "
-room_id: 1
-chapter_id: 1
-size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
-player_spawn: { x_h: 16, y_h: 1 }
-platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
-enemy_spawns:
-  - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
-bonus: { x_h: 43, y_h: 1 }
-";
-
 /// Wakes the Foreman, as the room's fight would, and hands back its body.
 fn engage(app: &mut App) {
     app.update();
@@ -175,132 +156,8 @@ bonus: { x_h: 43, y_h: 1 }
     );
 }
 
-/// Its pound is thrown from across the floor, and the leap it is thrown with
-/// is its own: well past the 2.25 H every other enemy manages. Without it,
-/// anything a room gave the player to stand on would be a place to wait the
-/// fight out.
-#[test]
-fn its_leap_follows_the_player_onto_a_ledge_no_other_enemy_could_reach() {
-    let mut app = a_fight(
-        "
-room_id: 1
-chapter_id: 1
-size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
-player_spawn: { x_h: 20, y_h: 4 }
-platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
-  - { material: city_pavement, rect_h: { x: 16, y: 3, width: 10, height: 1 } }
-enemy_spawns:
-  - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
-bonus: { x_h: 43, y_h: 1 }
-",
-        "pound",
-    );
-    engage(&mut app);
-    let mut reached_the_ledge = false;
-    for _ in 0..900 {
-        app.update();
-        let world = app.world_mut();
-        let mut bodies = world.query::<(&EnemyBody, &Transform)>();
-        let (_, transform) = bodies.single(world).expect("the Foreman should remain");
-        reached_the_ledge |= transform.translation.y > 3.5 * H_WORLD_UNITS;
-        if world.resource::<RunSession>().health < 100.0 {
-            break;
-        }
-    }
-    assert!(
-        reached_the_ledge,
-        "the Foreman should have leapt up to the ledge the player stands on"
-    );
-    assert!(
-        app.world().resource::<RunSession>().health < 100.0,
-        "and come down on them once it was there"
-    );
-}
-
-/// The magnet is the Foreman's one move that moves the player rather than
-/// hurting them: the clamp shuts and whoever it caught is dragged in, set
-/// down inside the reach of whatever it throws next.
-#[test]
-fn the_magnet_hauls_a_player_standing_on_the_floor_in() {
-    let mut app = a_fight(A_FLOOR_APART, "magnet");
-    engage(&mut app);
-    let mut players = app.world_mut().query::<(&PlayerBody, &Transform)>();
-    let start_x = players
-        .single(app.world())
-        .expect("the player should spawn")
-        .1
-        .translation
-        .x;
-    let mut hauled_h = 0.0_f32;
-    for _ in 0..900 {
-        app.update();
-        let (_, transform) = players
-            .single(app.world())
-            .expect("the player should remain");
-        hauled_h = hauled_h.max((start_x - transform.translation.x) / H_WORLD_UNITS);
-        if hauled_h > 3.0 {
-            break;
-        }
-    }
-    assert!(
-        hauled_h > 3.0,
-        "the clamp should have hauled the player in, but they moved {hauled_h} H"
-    );
-    assert!(
-        app.world().resource::<RunSession>().health < 100.0,
-        "and the clamp itself should have cost them something"
-    );
-}
-
-/// And the whole of the answer to it: be off the floor when it shuts. The
-/// player is pinned exactly where the test above has them and only marked
-/// airborne, so nothing but that decides it — stepping out of the clamp's
-/// box would pass for the wrong reason.
-#[test]
-fn the_magnet_catches_nobody_who_is_off_the_floor() {
-    let mut app = a_fight(A_FLOOR_APART, "magnet");
-    engage(&mut app);
-    app.add_systems(
-        Update,
-        (|mut players: Query<(&mut PlayerBody, &mut Transform)>| {
-            for (mut player, mut transform) in &mut players {
-                player.grounded = false;
-                player.velocity.y = 0.0;
-                transform.translation.y = STANDING_Y;
-            }
-        })
-        .after(player::update_player)
-        .before(combat::update_enemy_ai),
-    );
-    let mut players = app.world_mut().query::<(&PlayerBody, &Transform)>();
-    let start_x = players
-        .single(app.world())
-        .expect("the player should spawn")
-        .1
-        .translation
-        .x;
-    for _ in 0..900 {
-        app.update();
-    }
-    let (_, transform) = players
-        .single(app.world())
-        .expect("the player should remain");
-    assert!(
-        (transform.translation.x - start_x).abs() < 0.5 * H_WORLD_UNITS,
-        "a player in the air should not be hauled anywhere"
-    );
-    assert_eq!(
-        app.world().resource::<RunSession>().health,
-        100.0,
-        "nor touched by a clamp that shut on air"
-    );
-}
-
 /// A hall with every one of its attacks left to it and the player standing
-/// six H off, which is far enough for the whole of its first phase's order to
-/// be legal.
+/// six H off, which is far enough for the whole of its order to be legal.
 const THE_WHOLE_FIGHT: &str = "
 room_id: 1
 chapter_id: 1
@@ -418,8 +275,8 @@ fn label_at(app: &App, index: usize) -> String {
 
 /// The order a boss throws its attacks in is a thing its type writes down
 /// (`sequences`), not a thing that falls out of the order they happen to be
-/// listed in. The Foreman's first line opens with the magnet and answers it
-/// with the ram, which is the pairing the whole move exists for.
+/// listed in. The Foreman's first line names the volley twice to the ram's
+/// once, and that is what it throws.
 #[test]
 fn it_throws_its_attacks_in_the_order_its_type_writes_down() {
     let mut app = the_fight();
@@ -444,14 +301,9 @@ fn it_throws_its_attacks_in_the_order_its_type_writes_down() {
         }
     }
     assert_eq!(
-        thrown.first().map(String::as_str),
-        Some("magnet"),
-        "its first phase opens on the magnet, but it threw {thrown:?}"
-    );
-    assert_eq!(
-        thrown.get(1).map(String::as_str),
-        Some("ram"),
-        "and answers the haul with the ram, but it threw {thrown:?}"
+        thrown.iter().map(String::as_str).collect::<Vec<_>>(),
+        ["volley", "ram", "volley"],
+        "its first phase's order is the gun, the arm and the gun again"
     );
 }
 
@@ -564,5 +416,67 @@ bonus: { x_h: 43, y_h: 1 }
     assert!(
         longest >= asked - 0.05,
         "the ram should have left the {asked} s opening it asks for, but the longest was {longest} s"
+    );
+}
+
+/// The arm is the one blow in the fight that moves the player: it is heard
+/// as `boss_blow` and throws whoever took it clear of the thing that threw
+/// it, so being hit by it costs ground as well as health.
+#[test]
+fn its_arm_throws_whoever_it_lands_on_back() {
+    let mut app = a_fight(
+        "
+room_id: 1
+chapter_id: 1
+size: { width_h: 48, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 12, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+enemy_spawns:
+  - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
+bonus: { x_h: 43, y_h: 1 }
+",
+        "ram",
+    );
+    let thrown_h = app
+        .world()
+        .resource::<GameData>()
+        .enemies
+        .types
+        .get("foreman")
+        .expect("the Foreman is in the data")
+        .attacks
+        .iter()
+        .find(|attack| attack.label.as_deref() == Some("ram"))
+        .and_then(|attack| attack.heavy)
+        .expect("the ram should land heavily")
+        .distance_h;
+    engage(&mut app);
+    let mut players = app.world_mut().query::<(&PlayerBody, &Transform)>();
+    let start_x = players
+        .single(app.world())
+        .expect("the player should spawn")
+        .1
+        .translation
+        .x;
+    let mut away_h = 0.0_f32;
+    for _ in 0..900 {
+        app.update();
+        let (_, transform) = players
+            .single(app.world())
+            .expect("the player should remain");
+        away_h = away_h.max((transform.translation.x - start_x) / H_WORLD_UNITS);
+        if away_h > thrown_h * 0.75 {
+            break;
+        }
+    }
+    assert!(
+        away_h > thrown_h * 0.75,
+        "the arm should have thrown the player most of the {thrown_h} H it asks for, but they moved {away_h} H"
+    );
+    assert!(
+        app.world().resource::<RunSession>().health < 100.0,
+        "and it should have hurt them on the way"
     );
 }

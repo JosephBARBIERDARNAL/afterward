@@ -72,6 +72,10 @@ pub(super) enum SoundCue {
     BossPhase,
     /// One step of a heavy type's walk.
     BossStep,
+    /// A boss coming apart.
+    BossDeath,
+    /// A boss's heavy blow landing on the player.
+    BossBlow,
     RoomClear,
     /// The bonus item landing on a cleared room's bonus spot.
     BonusAppear,
@@ -253,6 +257,8 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Dash, &recorded.dash),
         (SoundCue::BossPhase, &recorded.boss_phase),
         (SoundCue::BossStep, &recorded.boss_step),
+        (SoundCue::BossDeath, &recorded.boss_death),
+        (SoundCue::BossBlow, &recorded.boss_blow),
         (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),

@@ -370,6 +370,8 @@ mod tests {
             recorded_effects: RecordedEffects {
                 door_open: sound(),
                 boss_phase: sound(),
+                boss_death: sound(),
+                boss_blow: sound(),
                 boss_step: sound(),
                 boss_charge: sound(),
                 bonus_chosen: sound(),
