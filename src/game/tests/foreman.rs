@@ -19,14 +19,23 @@ fn a_fight(layout: &str, keep: &str) -> App {
         .types
         .get_mut("foreman")
         .expect("the Foreman is in the data");
+    let clip = foreman
+        .attacks
+        .iter()
+        .find(|attack| attack.label.as_deref() == Some(keep))
+        .and_then(|attack| attack.clip.clone())
+        .expect("the attack kept should be one of its own, and name a clip");
     foreman
         .attacks
-        .retain(|attack| attack.clip.as_deref() == Some(keep));
+        .retain(|attack| attack.label.as_deref() == Some(keep));
     assert_eq!(
         foreman.attacks.len(),
         1,
         "exactly one attack should be left"
     );
+    // Its written order names attacks this test has taken away, so the order
+    // goes with them and what is left falls back to the attacks themselves.
+    foreman.sequences.clear();
     let sheet = |frames| SpriteSheet {
         image: Handle::default(),
         layout: Handle::default(),
@@ -38,7 +47,7 @@ fn a_fight(layout: &str, keep: &str) -> App {
         (String::from("player_idle"), sheet(1)),
         (String::from("foreman_idle"), sheet(4)),
         (String::from("foreman_walk"), sheet(4)),
-        (format!("foreman_{keep}"), sheet(30)),
+        (format!("foreman_{clip}"), sheet(30)),
         (String::from("foreman_land"), sheet(10)),
     ]);
     let mut app = App::new();
@@ -186,7 +195,7 @@ enemy_spawns:
   - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
 bonus: { x_h: 43, y_h: 1 }
 ",
-        "jump",
+        "pound",
     );
     engage(&mut app);
     let mut reached_the_ledge = false;
@@ -215,7 +224,7 @@ bonus: { x_h: 43, y_h: 1 }
 /// down inside the reach of whatever it throws next.
 #[test]
 fn the_magnet_hauls_a_player_standing_on_the_floor_in() {
-    let mut app = a_fight(A_FLOOR_APART, "pull");
+    let mut app = a_fight(A_FLOOR_APART, "magnet");
     engage(&mut app);
     let mut players = app.world_mut().query::<(&PlayerBody, &Transform)>();
     let start_x = players
@@ -251,7 +260,7 @@ fn the_magnet_hauls_a_player_standing_on_the_floor_in() {
 /// box would pass for the wrong reason.
 #[test]
 fn the_magnet_catches_nobody_who_is_off_the_floor() {
-    let mut app = a_fight(A_FLOOR_APART, "pull");
+    let mut app = a_fight(A_FLOOR_APART, "magnet");
     engage(&mut app);
     app.add_systems(
         Update,
@@ -286,5 +295,269 @@ fn the_magnet_catches_nobody_who_is_off_the_floor() {
         app.world().resource::<RunSession>().health,
         100.0,
         "nor touched by a clamp that shut on air"
+    );
+}
+
+/// A hall with every one of its attacks left to it and the player standing
+/// six H off, which is far enough for the whole of its first phase's order to
+/// be legal.
+const THE_WHOLE_FIGHT: &str = "
+room_id: 1
+chapter_id: 1
+size: { width_h: 48, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 16, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+enemy_spawns:
+  - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
+bonus: { x_h: 43, y_h: 1 }
+";
+
+/// The whole fight, with nothing taken away: the Foreman as room 10 spawns it.
+fn the_fight() -> App {
+    let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+    let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    *data.rooms.get_mut(&1).expect("room 1 should exist") =
+        yaml_serde::from_str(THE_WHOLE_FIGHT).expect("the test layout should parse");
+    let clips = data
+        .enemies
+        .types
+        .get("foreman")
+        .expect("the Foreman is in the data")
+        .attacks
+        .iter()
+        .filter_map(|attack| attack.clip.clone())
+        .collect::<Vec<_>>();
+    let sheet = |frames| SpriteSheet {
+        image: Handle::default(),
+        layout: Handle::default(),
+        frame_size: Vec2::new(224.0, 224.0),
+        frames,
+        fps: 12.0,
+    };
+    let sheets = BTreeMap::from_iter(
+        [
+            (String::from("player_idle"), sheet(1)),
+            (String::from("foreman_idle"), sheet(4)),
+            (String::from("foreman_walk"), sheet(4)),
+            (String::from("foreman_land"), sheet(10)),
+            (String::from("foreman_buff"), sheet(14)),
+        ]
+        .into_iter()
+        .chain(
+            clips
+                .into_iter()
+                .map(|clip| (format!("foreman_{clip}"), sheet(30))),
+        ),
+    );
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, StatesPlugin))
+        .insert_state(GameScreen::Playing)
+        .insert_resource(data)
+        .insert_resource(SpriteSheets(sheets))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            20,
+        )))
+        .insert_resource(RunSession {
+            room_id: 1,
+            health: 100.0,
+            max_health: 100.0,
+            ..default()
+        })
+        .insert_resource(RandomState(0x666f_7265_6d61_6e32))
+        .init_resource::<SoundQueue>()
+        .add_message::<BonusTell>()
+        .add_message::<Tally>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
+        .init_resource::<CameraFocus>()
+        .init_resource::<ControlBindings>()
+        .insert_resource(PreferencesDir(None))
+        .init_resource::<ButtonInput<KeyCode>>()
+        .add_systems(Startup, controls::initialize_control_bindings)
+        .add_systems(
+            Startup,
+            |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
+                let room = data.rooms.get(&1).expect("the room is in the data");
+                world::spawn_room_platforms(&mut commands, room, &data);
+                world::spawn_player(&mut commands, room, &data, &sheets);
+                world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+            },
+        )
+        .add_systems(
+            Update,
+            (
+                player::update_player,
+                combat::update_enemy_ai,
+                combat::shift_the_boss_phase,
+                combat::update_enemy_platform_physics,
+                combat::update_projectiles,
+                combat::update_hazards,
+            )
+                .chain(),
+        );
+    app
+}
+
+/// What label stands at `index` of the Foreman's attacks, which is the place
+/// `EnemyBody::active_attack` names: `world::spawn_enemies` builds its
+/// attacks in the order its type writes them.
+fn label_at(app: &App, index: usize) -> String {
+    app.world()
+        .resource::<GameData>()
+        .enemies
+        .types
+        .get("foreman")
+        .expect("the Foreman is in the data")
+        .attacks
+        .get(index)
+        .and_then(|attack| attack.label.clone())
+        .unwrap_or_default()
+}
+
+/// The order a boss throws its attacks in is a thing its type writes down
+/// (`sequences`), not a thing that falls out of the order they happen to be
+/// listed in. The Foreman's first line opens with the magnet and answers it
+/// with the ram, which is the pairing the whole move exists for.
+#[test]
+fn it_throws_its_attacks_in_the_order_its_type_writes_down() {
+    let mut app = the_fight();
+    engage(&mut app);
+    let mut thrown: Vec<String> = Vec::new();
+    for _ in 0..1200 {
+        app.update();
+        let world = app.world_mut();
+        let mut bodies = world.query::<&EnemyBody>();
+        let Ok(foreman) = bodies.single(world) else {
+            break;
+        };
+        let (winding, active) = (foreman.windup_remaining > 0.0, foreman.active_attack);
+        if winding {
+            let label = label_at(&app, active);
+            if thrown.last() != Some(&label) {
+                thrown.push(label);
+            }
+        }
+        if thrown.len() >= 3 {
+            break;
+        }
+    }
+    assert_eq!(
+        thrown.first().map(String::as_str),
+        Some("magnet"),
+        "its first phase opens on the magnet, but it threw {thrown:?}"
+    );
+    assert_eq!(
+        thrown.get(1).map(String::as_str),
+        Some("ram"),
+        "and answers the haul with the ram, but it threw {thrown:?}"
+    );
+}
+
+/// It turns twice, not once, and the move its third phase adds is only in
+/// the order from the second turn on.
+#[test]
+fn it_turns_twice_and_only_vents_once_it_has_turned_the_second_time() {
+    let mut app = the_fight();
+    engage(&mut app);
+
+    let wound_down_to = |app: &mut App, fraction: f32| {
+        let world = app.world_mut();
+        let mut bodies = world.query::<&mut EnemyBody>();
+        let mut foreman = bodies.single_mut(world).expect("the Foreman should remain");
+        foreman.health = foreman.max_health * fraction;
+    };
+    let announced = |app: &mut App| {
+        let world = app.world_mut();
+        let mut bodies = world.query::<&EnemyBody>();
+        bodies
+            .single(world)
+            .expect("the Foreman should remain")
+            .phases_announced
+    };
+
+    // Just under two thirds: the first turn, and no more than the first.
+    wound_down_to(&mut app, 0.6);
+    for _ in 0..400 {
+        app.update();
+    }
+    assert_eq!(announced(&mut app), 1, "it should have turned once");
+
+    // Just under a third: the second.
+    wound_down_to(&mut app, 0.3);
+    let mut vented = false;
+    for _ in 0..1600 {
+        app.update();
+        let world = app.world_mut();
+        let mut bodies = world.query::<&EnemyBody>();
+        let Ok(foreman) = bodies.single(world) else {
+            break;
+        };
+        let (winding, active) = (foreman.windup_remaining > 0.0, foreman.active_attack);
+        vented |= winding && label_at(&app, active) == "vent";
+        if vented {
+            break;
+        }
+    }
+    assert_eq!(
+        announced(&mut app),
+        2,
+        "it should have turned a second time"
+    );
+    assert!(
+        vented,
+        "and its third phase should throw the vent its first two never do"
+    );
+}
+
+/// `recovery_s` is the opening an attack leaves on purpose. The ram's clip
+/// has about a third of a second of frames left once the blow lands; the ram
+/// asks for nine tenths, and that is what the enemy has to stand rooted for.
+#[test]
+fn a_stated_recovery_roots_it_for_longer_than_its_clip_would() {
+    let mut app = a_fight(
+        "
+room_id: 1
+chapter_id: 1
+size: { width_h: 48, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 12, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+enemy_spawns:
+  - { type_id: foreman, position_h: { x: 10, y: 1 }, facing: right }
+bonus: { x_h: 43, y_h: 1 }
+",
+        "ram",
+    );
+    let asked = app
+        .world()
+        .resource::<GameData>()
+        .enemies
+        .types
+        .get("foreman")
+        .expect("the Foreman is in the data")
+        .attacks
+        .iter()
+        .find(|attack| attack.label.as_deref() == Some("ram"))
+        .and_then(|attack| attack.recovery_s)
+        .expect("the ram should ask for a recovery");
+    engage(&mut app);
+    let mut longest = 0.0_f32;
+    for _ in 0..900 {
+        app.update();
+        let world = app.world_mut();
+        let mut bodies = world.query::<&EnemyBody>();
+        let Ok(foreman) = bodies.single(world) else {
+            break;
+        };
+        if let Some((_, left_s)) = foreman.stance {
+            longest = longest.max(left_s);
+        }
+    }
+    assert!(
+        longest >= asked - 0.05,
+        "the ram should have left the {asked} s opening it asks for, but the longest was {longest} s"
     );
 }

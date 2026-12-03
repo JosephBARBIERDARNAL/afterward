@@ -242,10 +242,10 @@ mod tests {
                     .iter()
                     .map(|steps| steps.effect.sheet.clone()),
             );
-            if let Some(turn) = enemy
-                .phase_two
-                .as_ref()
-                .and_then(|phase| phase.transition.as_ref())
+            for turn in enemy
+                .phases
+                .iter()
+                .filter_map(|phase| phase.transition.as_ref())
             {
                 named.extend(
                     [&turn.gather, &turn.aura]

@@ -200,6 +200,21 @@ HURT = [
     (5, G, "out"),
 ]
 
+# --- vent: it folds over and empties the firebox onto the floor -------------
+# Its third phase's move. The grate is pointed at the ground ahead of it and
+# the fire comes out: the floor it drops burns for a while, so the answer is
+# the one answer it has not asked for yet — keep moving.
+
+VENT = [
+    (0, G, "linear"),
+    # it draws breath: the fire swells while the body coils over it
+    (4, pose(hips=(94, 154), core=(98, 120), head=(106, 82), n_elbow=(132, 134), n_wrist=(140, 158), f_elbow=(58, 138), f_wrist=(54, 166), burn=0.9, cowl=0.14), "inout"),
+    # folded right over, the grate facing the floor in front of its feet
+    (8, pose(hips=(96, 158), core=(106, 128), head=(118, 96), n_elbow=(140, 142), n_wrist=(152, 166), f_elbow=(64, 146), f_wrist=(60, 174), n_ankle=(120, 210), f_ankle=(84, 210), burn=1.0, cowl=0.32), "snap"),
+    (11, pose(hips=(96, 158), core=(105, 128), head=(117, 96), n_elbow=(139, 142), n_wrist=(150, 166), f_elbow=(64, 146), f_wrist=(60, 174), n_ankle=(120, 210), f_ankle=(84, 210), burn=0.95, cowl=0.3), "linear"),
+    (16, G, "inout"),
+]
+
 # --- buff: it rears, the furnace roars, and it comes back down harder -------
 
 BUFF = [
@@ -223,6 +238,7 @@ CLIPS = {
     "ram": RAM,
     "pull": PULL,
     "volley": VOLLEY,
+    "vent": VENT,
     "jump": JUMP,
     "fall": FALL,
     "land": LAND,
@@ -259,6 +275,15 @@ def clip_frame(name: str, s: float) -> tuple[Pose, float, Fx]:
     if name == "ram" and 9 <= s <= 13:
         age = (s - 9) / 4
         fx = replace(fx, sparks=[(162 + k * 5, 170 + k * 3 - age * 14) for k in range(3)])
+    if name == "vent" and 8 <= s <= 14:
+        # what it empties out: embers pouring, and the floor smoking where
+        # they land, a little ahead of its feet
+        age = min(1.0, (s - 8) / 6)
+        fx = replace(
+            fx,
+            embers=2.0,
+            dust=[(126 + k * 18, 214, min(1.0, age + k * 0.12)) for k in range(3)],
+        )
     if name == "dead":
         fx = replace(fx, smoke=s < 14, embers=max(0.0, 1 - s / 10))
     return p, t, fx

@@ -1,4 +1,5 @@
 use super::*;
+use crate::data::BossPhase;
 use crate::data::{Backdrop, EnemySpawnConfig, EnemySplitConfig, ProfileLayer, RoomConfig};
 use bevy::{image::ImageLoaderSettings, sprite::Anchor};
 
@@ -353,27 +354,52 @@ pub(super) fn spawn_enemy(
             (None, "heavy_unit" | "dark_heavy_unit") => (51.0, 0.0, sheet.frame_size.y / 2.0),
             (None, _) => (0.0, 0.0, sheet.frame_size.y / 2.0),
         };
-    let attacks = if profile.attacks.is_empty() {
-        profile
-            .attack
-            .iter()
-            .map(EnemyAttack::from)
-            .collect::<Vec<_>>()
+    let written = if profile.attacks.is_empty() {
+        profile.attack.iter().collect::<Vec<_>>()
     } else {
-        profile
-            .attacks
-            .iter()
-            .map(EnemyAttack::from)
-            .collect::<Vec<_>>()
+        profile.attacks.iter().collect::<Vec<_>>()
     };
+    let attacks = written
+        .iter()
+        .map(|config| EnemyAttack::from(*config))
+        .collect::<Vec<_>>();
     // One born of another's fall has its share of the health, and does not
     // come apart again.
     let health = profile.health * born_of_a_split.map_or(1.0, |split| split.health_fraction);
     let armor = spawn.armor_layers + profile.armor_layers;
-    let phase_two = profile
-        .phase_two
-        .as_ref()
-        .map(|phase| (phase.health_fraction_at_or_below, phase.cooldown_multiplier));
+    let phases = profile
+        .phases
+        .iter()
+        .map(|phase| (phase.health_fraction_at_or_below, phase.cooldown_multiplier))
+        .collect::<Vec<_>>();
+    // The order it throws its attacks in, one line per phase: the line its
+    // type wrote for that phase, or else every attack the phase allows, in
+    // the order they are written.
+    let cycles = (0..=phases.len())
+        .map(|index| {
+            let phase = BossPhase::at(index);
+            profile.sequences.get(&phase).map_or_else(
+                || {
+                    written
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, attack)| attack.phase.is_none_or(|only| only == phase))
+                        .map(|(place, _)| place)
+                        .collect()
+                },
+                |order| {
+                    order
+                        .iter()
+                        .filter_map(|label| {
+                            written
+                                .iter()
+                                .position(|attack| attack.label.as_deref() == Some(label.as_str()))
+                        })
+                        .collect()
+                },
+            )
+        })
+        .collect::<Vec<Vec<usize>>>();
     let feet_offset = origin_above_feet_px * scale;
     let visible_top_offset = (sheet.frame_size.y
         - frame_top_padding_px
@@ -449,8 +475,9 @@ pub(super) fn spawn_enemy(
                 hurt_timer: 0.0,
                 flash_s: 0.0,
                 knockback_velocity: 0.0,
-                phase_two,
-                phase_two_announced: false,
+                phases,
+                phases_announced: 0,
+                cycles,
                 phase_shift_s: None,
                 statuses: combat::Statuses::default(),
                 hauled: None,

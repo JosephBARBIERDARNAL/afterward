@@ -29,8 +29,8 @@ bonus: { x_h: 43, y_h: 1 }
         .types
         .get("horned_brute")
         .expect("the type is in the data")
-        .phase_two
-        .as_ref()
+        .phases
+        .first()
         .expect("the brute should have a second phase");
     let threshold = phase.health_fraction_at_or_below;
     let turn = phase
@@ -154,7 +154,7 @@ bonus: { x_h: 43, y_h: 1 }
         .single(app.world())
         .expect("the player should remain");
     assert!(
-        brute.phase_two_announced && brute.phase_shift_s.is_none(),
+        brute.phases_announced == 1 && brute.phase_shift_s.is_none(),
         "the turn should be over"
     );
     assert!(!player.held_still, "the player should be let go");

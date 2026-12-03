@@ -35,6 +35,18 @@ pub(in crate::game) struct EnemyAiResources<'w> {
     random: ResMut<'w, RandomState>,
 }
 
+/// How long an enemy stands open once its blow has landed: the `recovery_s`
+/// its attack asks for, or else however many frames its clip has left to
+/// play. A stated recovery replaces those leftovers rather than adding to
+/// them, so the opening is the one its type asked for and not the one its
+/// art happened to leave.
+fn opening_s(attack: &EnemyAttack, animation: &AnimatedSprite) -> f32 {
+    attack.recovery_s.unwrap_or_else(|| {
+        animation.frames.saturating_sub(animation.frame + 1) as f32
+            * animation.timer.duration().as_secs_f32()
+    })
+}
+
 pub(in crate::game) fn update_enemy_ai(
     mut commands: Commands,
     resources: EnemyAiResources,
@@ -250,20 +262,22 @@ pub(in crate::game) fn update_enemy_ai(
             enemy.play_out("land", &mut sprite, &mut animation, &sheets);
         }
 
-        // The second phase is announced on its feet, and a boss drawn with a
-        // flare for it drops whatever it was doing, a flinch included, to
-        // stand in it.
-        if !enemy.phase_two_announced && enemy.in_phase_two() {
-            enemy.phase_two_announced = true;
+        // Every phase past the first is announced on its feet, and a boss
+        // drawn with a flare for it drops whatever it was doing, a flinch
+        // included, to stand in it. A blow big enough to carry it past two
+        // thresholds at once turns it through both as one.
+        let reached = enemy.phases_reached();
+        if reached > enemy.phases_announced {
+            enemy.phases_announced = reached;
             sounds.push(SoundCue::BossPhase);
             enemy.stance = None;
-            // A type with a transition stops the fight for it
+            // A phase with a transition stops the fight for it
             // (`phase_shift.rs`); the others flare their `buff` clip.
             let staged = data
                 .enemies
                 .types
                 .get(&enemy.type_id)
-                .and_then(|profile| profile.phase_two.as_ref())
+                .and_then(|profile| profile.phases.get(reached - 1))
                 .is_some_and(|phase| phase.transition.is_some());
             if staged {
                 enemy.phase_shift_s = Some(0.0);
@@ -505,11 +519,7 @@ pub(in crate::game) fn update_enemy_ai(
                     };
                     patch.lay_as(&mut commands, &sheets, hazard.art.as_ref());
                     if attack.strike_frame.is_some() {
-                        enemy.stance = Some((
-                            Stance::Clip,
-                            animation.frames.saturating_sub(animation.frame + 1) as f32
-                                * animation.timer.duration().as_secs_f32(),
-                        ));
+                        enemy.stance = Some((Stance::Clip, opening_s(&attack, &animation)));
                     }
                     continue;
                 }
@@ -551,11 +561,7 @@ pub(in crate::game) fn update_enemy_ai(
                         player.wall_control_lock_s = magnet.duration_s;
                     }
                     if attack.strike_frame.is_some() {
-                        enemy.stance = Some((
-                            Stance::Clip,
-                            animation.frames.saturating_sub(animation.frame + 1) as f32
-                                * animation.timer.duration().as_secs_f32(),
-                        ));
+                        enemy.stance = Some((Stance::Clip, opening_s(&attack, &animation)));
                     }
                     continue;
                 }
@@ -805,11 +811,7 @@ pub(in crate::game) fn update_enemy_ai(
                 // plays them out before the enemy moves again: its
                 // follow-through is the opening it leaves.
                 if attack.strike_frame.is_some() && enemy.combo_hit_pending.is_none() {
-                    enemy.stance = Some((
-                        Stance::Clip,
-                        animation.frames.saturating_sub(animation.frame + 1) as f32
-                            * animation.timer.duration().as_secs_f32(),
-                    ));
+                    enemy.stance = Some((Stance::Clip, opening_s(&attack, &animation)));
                 }
             }
             continue;
@@ -819,7 +821,8 @@ pub(in crate::game) fn update_enemy_ai(
         // send enemies scrambling for platforms.
         let rise = mark.feet.y - feet.y;
         let on_another_floor = mark.grounded && rise.abs() > level_change_threshold;
-        let chosen = enemy.choose_attack(distance_h, on_another_floor);
+        let (place, chosen) = enemy.choose_attack(distance_h, on_another_floor);
+        let cycle_len = enemy.cycle().len().max(1);
         let Some(attack) = enemy.attacks.get(chosen).cloned() else {
             continue;
         };
@@ -992,14 +995,10 @@ pub(in crate::game) fn update_enemy_ai(
             if enemy.attack_cooldown <= 0.0 && !other_level && in_reach && !waits_its_turn {
                 enemy.movement_sound_timer = 0.0;
                 enemy.active_attack = chosen;
-                enemy.next_attack = (chosen + 1) % enemy.attacks.len();
+                enemy.next_attack = (place + 1) % cycle_len;
                 enemy.windup_remaining = attack.windup_s;
-                let phase_multiplier = enemy
-                    .phase_two
-                    .filter(|(threshold, _)| enemy.health / enemy.max_health <= *threshold)
-                    .map_or(1.0, |(_, multiplier)| multiplier);
                 enemy.attack_cooldown = attack.cooldown_s
-                    * phase_multiplier
+                    * enemy.cooldown_multiplier()
                     * reactions::cooldown_multiplier(&data, &enemy, &mind);
                 sounds.push(SoundCue::EnemyTelegraph(audio::EnemySoundStyle::from(
                     &enemy.type_id,

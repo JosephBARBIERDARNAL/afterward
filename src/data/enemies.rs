@@ -189,7 +189,17 @@ pub struct EnemyTypeConfig {
     pub armor_layers: u8,
     /// What it leaves where it dies.
     pub death_blast: Option<DeathBlastConfig>,
-    pub phase_two: Option<BossPhaseConfig>,
+    /// The phases it fights past its first, in the order it turns through
+    /// them: each at `health_fraction_at_or_below` of its health, so they
+    /// are written from the highest fraction down. Only a boss has any.
+    #[serde(default)]
+    pub phases: Vec<BossPhaseConfig>,
+    /// The order it throws its attacks in, phase by phase, naming them by
+    /// their `label`. A phase with no line here works through `attacks` in
+    /// turn, as every other type does; a line may name an attack twice, to
+    /// throw it twice a cycle.
+    #[serde(default)]
+    pub sequences: BTreeMap<BossPhase, Vec<String>>,
     /// What its steps do to the floor; left out, nothing.
     pub footsteps: Option<FootstepsConfig>,
     /// How the type's sheets are drawn; the older types have theirs in
@@ -314,6 +324,9 @@ pub struct ProceduralMovementConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct EnemyAttackConfig {
+    /// What a `sequences` line calls this attack; two attacks of a type
+    /// never share one.
+    pub label: Option<String>,
     pub kind: String,
     pub damage: Option<f32>,
     pub damage_per_hit: Option<f32>,
@@ -366,16 +379,43 @@ pub struct EnemyAttackConfig {
     /// What a shot is drawn as, in place of the type's own `<type>_shot` or a
     /// plain bolt.
     pub shot: Option<ShotArt>,
-    /// The one phase of its type it is thrown in; left out, both.
+    /// The one phase of its type it is thrown in; left out, every one.
     pub phase: Option<BossPhase>,
+    /// How long the enemy stands in its follow-through once the blow has
+    /// landed, in place of whatever its clip has left to play: the opening
+    /// it leaves on purpose, rather than the one its art happens to leave.
+    pub recovery_s: Option<f32>,
 }
 
-/// One of the two phases of a type with a `phase_two`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+/// One of the phases a boss fights through. Every fight starts in `One`;
+/// the rest are the `phases` its type lists, in the order it turns through
+/// them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BossPhase {
     One,
     Two,
+    Three,
+}
+
+impl BossPhase {
+    /// Its place in the fight, counting the first as 0.
+    pub(crate) fn index(self) -> usize {
+        match self {
+            Self::One => 0,
+            Self::Two => 1,
+            Self::Three => 2,
+        }
+    }
+
+    /// The phase `index` turns into, the last one over that.
+    pub(crate) fn at(index: usize) -> Self {
+        match index {
+            0 => Self::One,
+            1 => Self::Two,
+            _ => Self::Three,
+        }
+    }
 }
 
 /// A shot drawn as the looping `sheet`, `size_h` tall: `start` plays where it

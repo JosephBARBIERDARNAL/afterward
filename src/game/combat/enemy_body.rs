@@ -47,9 +47,15 @@ pub(crate) struct EnemyBody {
     /// What is left of the flare a blow that wounded it left on its sprite.
     pub(crate) flash_s: f32,
     pub(crate) knockback_velocity: f32,
-    pub(crate) phase_two: Option<(f32, f32)>,
-    pub(crate) phase_two_announced: bool,
-    /// How far through its turn into the second phase it is, while that
+    /// The threshold and cooldown multiplier of each phase past its first,
+    /// in the order it turns through them.
+    pub(crate) phases: Vec<(f32, f32)>,
+    /// How many of those turns it has already made and announced.
+    pub(crate) phases_announced: usize,
+    /// The order it throws its attacks in, one line per phase and its first
+    /// phase's first: each names places in `attacks`.
+    pub(crate) cycles: Vec<Vec<usize>>,
+    /// How far through its turn into its next phase it is, while that
     /// lasts (`phase_shift.rs`): nothing else moves it or hurts it meanwhile.
     pub(crate) phase_shift_s: Option<f32>,
     /// What it carries of the four powers (`statuses.rs`).
@@ -107,34 +113,68 @@ impl EnemyBody {
     /// mark stands nearer than that one is thrown from, in which case the
     /// turn passes on. A mark on another floor is only reached by a blink,
     /// so a type that has one goes for it whatever the turn.
-    pub(super) fn choose_attack(&self, distance_h: f32, other_level: bool) -> usize {
-        // An attack kept for one phase is only thrown in it.
-        let phase = if self.in_phase_two() {
-            BossPhase::Two
-        } else {
-            BossPhase::One
-        };
-        let turns = (0..self.attacks.len())
-            .map(|step| (self.next_attack + step) % self.attacks.len())
-            .filter_map(|index| self.attacks.get(index).map(|attack| (index, attack)))
-            .filter(|(_, attack)| attack.phase.is_none_or(|only| only == phase))
+    /// Where in this phase's order it throws next: the place in the cycle,
+    /// and the attack standing there. An attack whose range rules it out is
+    /// passed over for the next in the cycle, and the cycle picks up from
+    /// wherever it was left.
+    pub(super) fn choose_attack(&self, distance_h: f32, other_level: bool) -> (usize, usize) {
+        let cycle = self.cycle();
+        if cycle.is_empty() {
+            return (self.next_attack, self.active_attack);
+        }
+        let turns = (0..cycle.len())
+            .map(|step| (self.next_attack + step) % cycle.len())
+            .filter_map(|place| {
+                cycle
+                    .get(place)
+                    .and_then(|&index| self.attacks.get(index).map(|attack| (place, index, attack)))
+            })
             .collect::<Vec<_>>();
+        // A blink is how it reaches another floor, so it comes before the
+        // order when the player is standing on one.
         turns
             .iter()
-            .find(|(_, attack)| other_level && attack.kind == "blink")
+            .find(|(_, _, attack)| other_level && attack.kind == "blink")
             .or_else(|| {
                 turns
                     .iter()
-                    .find(|(_, attack)| distance_h >= attack.min_range_h)
+                    .find(|(_, _, attack)| distance_h >= attack.min_range_h)
             })
             .or(turns.first())
-            .map_or(self.next_attack, |(index, _)| *index)
+            .map_or(
+                (self.next_attack, self.active_attack),
+                |(place, index, _)| (*place, *index),
+            )
     }
 
-    /// Whether it has come down far enough to fight its second phase.
-    pub(crate) fn in_phase_two(&self) -> bool {
-        self.phase_two
-            .is_some_and(|(threshold, _)| self.health / self.max_health <= threshold)
+    /// The order it throws its attacks in, in the phase it is fighting.
+    pub(super) fn cycle(&self) -> &[usize] {
+        self.cycles
+            .get(self.phase().index())
+            .or_else(|| self.cycles.first())
+            .map_or(&[][..], Vec::as_slice)
+    }
+
+    /// How many phases past its first its health has taken it into.
+    pub(crate) fn phases_reached(&self) -> usize {
+        let fraction = self.health / self.max_health;
+        self.phases
+            .iter()
+            .take_while(|(threshold, _)| fraction <= *threshold)
+            .count()
+    }
+
+    /// The phase it is fighting.
+    pub(crate) fn phase(&self) -> BossPhase {
+        BossPhase::at(self.phases_reached())
+    }
+
+    /// What the phase it is fighting does to the wait between its attacks.
+    pub(crate) fn cooldown_multiplier(&self) -> f32 {
+        self.phases_reached()
+            .checked_sub(1)
+            .and_then(|last| self.phases.get(last))
+            .map_or(1.0, |(_, multiplier)| *multiplier)
     }
 }
 
@@ -195,7 +235,9 @@ pub(crate) struct EnemyAttack {
     pub(crate) strike_effect: Option<EffectConfig>,
     pub(crate) trail_effect: Option<EffectConfig>,
     pub(crate) shot: Option<ShotArt>,
-    pub(crate) phase: Option<BossPhase>,
+    /// The opening it leaves once the blow has landed, in place of its
+    /// clip's own leftover frames.
+    pub(crate) recovery_s: Option<f32>,
 }
 
 impl From<&EnemyAttackConfig> for EnemyAttack {
@@ -231,7 +273,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             strike_effect: config.strike_effect.clone(),
             trail_effect: config.trail_effect.clone(),
             shot: config.shot.clone(),
-            phase: config.phase,
+            recovery_s: config.recovery_s,
         }
     }
 }

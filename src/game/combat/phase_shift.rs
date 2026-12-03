@@ -1,7 +1,8 @@
-//! A boss turning into its second phase, staged rather than cut to
-//! (`phase_two.transition` of its type in `enemies/enemy_types.yaml`): the
-//! fight stops, it gathers itself while the camera closes on it, then lets go
-//! in a burst that shoves the player away, and wears its rage from then on.
+//! A boss turning into its next phase, staged rather than cut to (the
+//! `transition` of the phase it is turning into, in
+//! `enemies/enemy_types.yaml`): the fight stops, it gathers itself while the
+//! camera closes on it, then lets go in a burst that shoves the player away,
+//! and wears its rage from then on.
 //! `EnemyBody::phase_shift_s` is the whole state: `update_enemy_ai` sets it
 //! and leaves the body alone while it lasts, and `blows.rs` lets nothing
 //! reach it.
@@ -38,7 +39,7 @@ pub(in crate::game) fn shift_the_boss_phase(
             .enemies
             .types
             .get(&enemy.type_id)
-            .and_then(|profile| profile.phase_two.as_ref())
+            .and_then(|profile| profile.phases.get(enemy.phases_announced.saturating_sub(1)))
             .and_then(|phase| phase.transition.as_ref())
         else {
             enemy.phase_shift_s = None;

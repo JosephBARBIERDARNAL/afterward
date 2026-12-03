@@ -48,8 +48,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
 /// on the middle of each. `combat::set_enemy_animation` asks for `idle`,
 /// `walk`, `jump`, `fall`, `land`, `dead` and `buff` by those names — not
 /// `hurt`, since every path that sets a flinch skips a boss — and
-/// `enemies/enemy_types.yaml` names `ram`, `pull` and `volley` on its
-/// attacks;
+/// `enemies/enemy_types.yaml` names `ram`, `pull`, `volley` and `vent` on
+/// its attacks;
 /// the frames before an attack's `strike_frame` are spread over its wind-up,
 /// so the blow lands on the frame it is drawn landing on.
 fn foreman() -> Vec<SpriteSheetSpec> {
@@ -59,6 +59,7 @@ fn foreman() -> Vec<SpriteSheetSpec> {
         ("ram", 18, 24.0),
         ("pull", 20, 24.0),
         ("volley", 14, 24.0),
+        ("vent", 17, 24.0),
         ("jump", 12, 20.0),
         ("fall", 6, 14.0),
         ("land", 10, 24.0),

@@ -28,7 +28,7 @@ pub use rooms::*;
 pub use surfaces::*;
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     error::Error,
     fmt::{self, Display, Formatter},
     fs,
@@ -573,7 +573,64 @@ impl GameData {
                 }
             }
         }
-        for enemy in self.enemies.types.values() {
+        for (type_id, enemy) in &self.enemies.types {
+            // Two attacks of a type never answer to one name, or a sequence
+            // could not say which of them it meant.
+            let mut labels = BTreeSet::new();
+            for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                if let Some(label) = &attack.label
+                    && !labels.insert(label.as_str())
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} gives two attacks the label {label}"
+                    )));
+                }
+                if attack
+                    .recovery_s
+                    .is_some_and(|recovery_s| !recovery_s.is_finite() || recovery_s < 0.0)
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} attack {} needs a recovery of no less than nothing",
+                        attack.kind
+                    )));
+                }
+            }
+            // Its phases are written from the highest health fraction down,
+            // because that is the order it falls through them.
+            let mut above = f32::INFINITY;
+            for phase in &enemy.phases {
+                let threshold = phase.health_fraction_at_or_below;
+                if !(threshold > 0.0 && threshold <= 1.0)
+                    || threshold >= above
+                    || !phase.cooldown_multiplier.is_finite()
+                    || phase.cooldown_multiplier <= 0.0
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} needs its phases written from the highest health fraction down, each one of (0, 1] and cooling down faster than nothing"
+                    )));
+                }
+                above = threshold;
+            }
+            for (phase, order) in &enemy.sequences {
+                if phase.index() > enemy.phases.len() {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} writes an order for a phase it never reaches"
+                    )));
+                }
+                match order.iter().find(|label| !labels.contains(label.as_str())) {
+                    Some(unknown) => {
+                        return Err(InvalidGameData::from(format!(
+                            "enemy {type_id} calls for {unknown}, which is not one of its attacks"
+                        )));
+                    }
+                    None if order.is_empty() => {
+                        return Err(InvalidGameData::from(format!(
+                            "enemy {type_id} leaves one of its phases with nothing to throw"
+                        )));
+                    }
+                    None => {}
+                }
+            }
             if enemy.roll.as_ref().is_some_and(|roll| {
                 roll.after_wounds == 0
                     || !roll.distance_h.is_finite()

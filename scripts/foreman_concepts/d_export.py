@@ -51,6 +51,7 @@ SHEETS_SPEC = {
     "ram": (18, 24.0, False),
     "pull": (20, 24.0, False),
     "volley": (14, 24.0, False),
+    "vent": (17, 24.0, False),
     "jump": (12, 20.0, False),
     "fall": (6, 14.0, True),
     "land": (10, 24.0, False),

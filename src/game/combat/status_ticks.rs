@@ -218,9 +218,9 @@ pub(in crate::game) fn dress_the_statuses(
             .enemies
             .types
             .get(&enemy.type_id)
-            .and_then(|profile| profile.phase_two.as_ref())
+            .and_then(|profile| profile.phases.get(enemy.phases_announced.saturating_sub(1)))
             .and_then(|phase| phase.transition.as_ref())
-            && enemy.phase_two_announced
+            && enemy.phases_announced > 0
             && enemy
                 .phase_shift_s
                 .is_none_or(|elapsed_s| elapsed_s >= turn.burst_at_s)
