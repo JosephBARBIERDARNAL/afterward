@@ -135,6 +135,10 @@ props:
     position_h: { x: 25.75, y: 4 }
   - prop: sci_fi_green_slab
     position_h: { x: 2.75, y: 11.25 }
+  - label: silhouette
+    prop: silhouette_bulb
+    position_h: { x: 21.5, y: 14 }
+    mirrored: true
 enemy_spawns: []
 # The bonus item, laid once every enemy is down.
 bonus:
