@@ -64,6 +64,26 @@ CLIPS = {
     "lightning_arc": (AW, aw("04_Spells/Lightning_Arc"), 90, 36, 18, range(18)),
     "lightning_strike": (AW, aw("04_Spells/Lightning_Strike"), 40, 96, 15, range(15)),
     "electric_burst": (AW, aw("01_Explosions/Explosion_Electric"), 64, 64, 18, range(18)),
+    # The Foreman's charge (`enemies/enemy_types.yaml`). The three above are
+    # the Shock power's and read warm, which is the one thing the Foreman
+    # must not: everything it gives off is cut from PVFX's lightning and
+    # sci-fi families instead, which are cold and sharper at this size.
+    # The turn: the chamber drawing it all in, then letting go of it at once
+    # as a ring thrown out and breaking up.
+    "lightning_cast": (PVFX, pvfx("lightning/lightning-cast"), 64, 64, 8, range(15)),
+    "emp_pulse": (PVFX, pvfx("scifi/emp-pulse"), 120, 120, 8, range(14)),
+    # What it wears from the turn on: one small arc struck somewhere on the
+    # body, now and then.
+    "arc_discharge": (PVFX, pvfx("lightning/arc-discharge"), 100, 66, 8, range(14)),
+    # Its volley: the bolt in flight, the flash it leaves, and what it comes
+    # apart into where it lands.
+    "ball_lightning": (PVFX, pvfx("lightning/ball-lightning"), 96, 48, 8, range(20)),
+    "static_burst": (PVFX, pvfx("lightning/static-burst"), 112, 112, 8, range(13)),
+    "plasma_impact": (PVFX, pvfx("scifi/plasma-impact"), 88, 64, 8, range(18)),
+    # Its heavy ram: the crack it opens runs along the floor as these.
+    "thunderclap": (PVFX, pvfx("lightning/thunderclap"), 128, 112, 8, range(11)),
+    # Its discharge: the floor it empties the chamber into, left live.
+    "storm_field": (PVFX, pvfx("lightning/storm-field"), 124, 129, 8, range(24)),
     # Fire (`combat/statuses.rs`, `combat/powers.rs`): what a burning body
     # wears, a spinning column of flame; a burning enemy killed blowing
     # apart (Combustion); flames bursting out of the floor round a body

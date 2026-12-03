@@ -426,6 +426,11 @@ pub struct ShotArt {
     pub size_h: f32,
     pub start: Option<String>,
     pub burst: Option<String>,
+    /// What the muzzle flares and the shot carries along its way; left out,
+    /// the warm `bolt` and `muzzle` every other shot lights by. A shot drawn
+    /// as something of its own usually wants to be lit as something of its
+    /// own too, or the light gives the lie to the sprite.
+    pub light: Option<HexColor>,
 }
 
 /// A low wave a strike sends along the floor the way the enemy faces, hurting
@@ -548,8 +553,9 @@ pub struct PhaseTransitionConfig {
     pub shove_h_s: f32,
     pub shove_hop_h_s: f32,
     pub shove_s: f32,
-    /// Worn standing on its feet from the burst on, looping.
-    pub aura: EffectConfig,
+    /// Worn standing on its feet from the burst on, looping. Left out, it
+    /// wears nothing and whatever `arcs` gives it is all it carries.
+    pub aura: Option<EffectConfig>,
     /// What else it wears from the burst on: arcs struck at points of its
     /// body, now and then. Left out, it only wears its aura.
     pub arcs: Option<PhaseArcsConfig>,

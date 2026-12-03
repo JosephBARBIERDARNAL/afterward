@@ -38,7 +38,7 @@ pub(super) use ambience::Speck;
 #[cfg(debug_assertions)]
 pub(super) use ambience::scattered_silhouettes;
 pub(super) use ambience::{SILHOUETTE_Z, Silhouette};
-pub(super) use lights::{Light, flare};
+pub(super) use lights::{Light, flare, tinted};
 
 pub(super) const SHADER_PATH: &str = "shaders/lighting.wgsl";
 /// An effect played this far forward or further stands over the bodies, and

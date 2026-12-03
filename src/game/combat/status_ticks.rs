@@ -212,8 +212,9 @@ pub(in crate::game) fn dress_the_statuses(
                 -0.1,
             );
         }
-        // A boss that has turned into its second phase wears its rage from
-        // the moment it burst (`phase_shift.rs`), standing on its feet.
+        // A boss that has turned wears whatever its phase gives it to wear
+        // from the moment it burst (`phase_shift.rs`), standing on its feet.
+        // One given nothing carries only what it arcs with.
         if let Some(turn) = data
             .enemies
             .types
@@ -224,12 +225,13 @@ pub(in crate::game) fn dress_the_statuses(
             && enemy
                 .phase_shift_s
                 .is_none_or(|elapsed_s| elapsed_s >= turn.burst_at_s)
+            && let Some(aura) = turn.aura.as_ref()
         {
             let feet = Vec2::new(body.center().x, body.min.y);
             wear(
-                &turn.aura.sheet,
-                turn.aura.size_h,
-                feet + Vec2::Y * turn.aura.size_h * H_WORLD_UNITS / 2.0,
+                &aura.sheet,
+                aura.size_h,
+                feet + Vec2::Y * aura.size_h * H_WORLD_UNITS / 2.0,
                 -0.2,
             );
         }

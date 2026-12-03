@@ -1267,6 +1267,14 @@ types:
         damage: 12
         projectile_size_h: { width: 0.35, height: 0.2 }
         projectile_speed_h_s: 9
+        # Without this it fires the plain warm bolt every shot in the game
+        # falls back to, which is the one thing this machine never throws.
+        shot:
+          sheet: vfx_ball_lightning
+          size_h: 0.7
+          start: vfx_static_burst
+          burst: vfx_plasma_impact
+          light: "#7FD8FF"
         start_range_h: 9
         min_range_h: 4
         cooldown_s: 2
@@ -1297,13 +1305,13 @@ types:
         cooldown_s: 2.2
         windup_s: 0.65
         recovery_s: 0.8
-        impact_effect: { sheet: vfx_crater_impact, size_h: 2, lands_on_frame: 2 }
+        impact_effect: { sheet: vfx_static_burst, size_h: 1.8, lands_on_frame: 2 }
         shockwave:
           damage: 12
           speed_h_s: 9
           range_h: 7
           size_h: { width: 0.6, height: 0.5 }
-          art: { sheet: vfx_electric_burst, size_h: 1.1, every_h: 0.7 }
+          art: { sheet: vfx_thunderclap, size_h: 1.3, every_h: 0.8 }
       # What its turn adds besides the heavier ram: it folds over and empties
       # the chamber into the floor in front of it, which stays live for a
       # while afterwards. The one answer it has not asked for is this one —
@@ -1329,7 +1337,7 @@ types:
           # Drawn as the charge it is, rather than as the fire a patch is
           # drawn as by default: the frames before `rise_frame` are the
           # warning and the rest are the floor live.
-          art: { sheet: vfx_electric_burst, rise_frame: 6 }
+          art: { sheet: vfx_storm_field, rise_frame: 7 }
     # One turn, at half. What it does is let go of everything the chamber is
     # holding at once: the air is drawn into it, then the charge goes out of
     # it as an explosion that throws the player clear, and from then on it
@@ -1346,12 +1354,14 @@ types:
           # down on frame 8 as it lets go.
           pose: { clip: buff, burst_frame: 8 }
           tint: "#7FD8FF"
-          gather: { sheet: vfx_implosion, size_h: 5, lands_on_frame: 14 }
+          # Arcs drawn into a point, which is the frame it bursts on. The
+          # implosion every other boss gathers in glows amber at its edge.
+          gather: { sheet: vfx_lightning_cast, size_h: 4.5, lands_on_frame: 9 }
           motes: 40
           mote_color: "#BFEAFF"
+          # One, and only one: a second laid over it reads as two bangs.
           burst:
-            - { sheet: vfx_electric_burst, size_h: 4.5 }
-            - { sheet: vfx_air_burst, size_h: 3.4 }
+            - { sheet: vfx_emp_pulse, size_h: 5 }
           flash: "#CFEFFF"
           flash_opacity: 0.55
           flash_s: 0.7
@@ -1360,10 +1370,12 @@ types:
           shove_h_s: 11
           shove_hop_h_s: 7
           shove_s: 0.45
-          aura: { sheet: vfx_electric_burst, size_h: 2.6 }
+          # No aura: a field worn all the time reads as a costume. What it
+          # carries is the arcing, and that is kept small and irregular — a
+          # spark somewhere on the chassis every second or two, no more.
           arcs:
-            effect: { sheet: vfx_lightning_arc, size_h: 1 }
-            apart_s: [0.3, 0.9]
+            effect: { sheet: vfx_arc_discharge, size_h: 0.65 }
+            apart_s: [0.7, 2]
   # The character packs cut by scripts/cut_enemy_packs.py (`just
   # enemy-packs`) into enemies/<type>/, listed clip by clip in
   # assets/monster_sheets.rs. Every number here is a first guess, read off the

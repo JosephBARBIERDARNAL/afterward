@@ -53,6 +53,16 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("lightning_arc", UVec2::new(90, 36), 18, 40.0),
             ("lightning_strike", UVec2::new(40, 96), 15, 30.0),
             ("electric_burst", UVec2::splat(64), 18, 30.0),
+            // The Foreman's charge, cut from PVFX's lightning and sci-fi
+            // families: cold where the three above read warm.
+            ("lightning_cast", UVec2::splat(64), 15, 18.0),
+            ("emp_pulse", UVec2::splat(120), 14, 20.0),
+            ("arc_discharge", UVec2::new(100, 66), 14, 22.0),
+            ("ball_lightning", UVec2::new(96, 48), 20, 20.0),
+            ("static_burst", UVec2::splat(112), 13, 24.0),
+            ("plasma_impact", UVec2::new(88, 64), 18, 24.0),
+            ("thunderclap", UVec2::new(128, 112), 11, 18.0),
+            ("storm_field", UVec2::new(124, 129), 24, 16.0),
             ("fire_tornado", UVec2::new(48, 75), 16, 14.0),
             ("mech_explosion", UVec2::new(120, 120), 19, 14.0),
             ("lava_burst", UVec2::new(64, 63), 23, 14.0),

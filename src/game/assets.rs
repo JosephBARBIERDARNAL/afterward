@@ -248,9 +248,11 @@ mod tests {
                 .filter_map(|phase| phase.transition.as_ref())
             {
                 named.extend(
-                    [&turn.gather, &turn.aura]
+                    [Some(&turn.gather), turn.aura.as_ref()]
                         .into_iter()
+                        .flatten()
                         .chain(&turn.burst)
+                        .chain(turn.arcs.as_ref().map(|arcs| &arcs.effect))
                         .map(|effect| effect.sheet.clone()),
                 );
             }

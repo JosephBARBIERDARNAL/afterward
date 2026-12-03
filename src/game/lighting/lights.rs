@@ -48,6 +48,18 @@ pub(super) struct Flare {
 }
 
 /// Lights `at` for a moment, as `preset` gives, in `color` when given.
+/// `preset` lit in `color` instead of its own, where something lights by a
+/// colour of its own: the same reach and strength, a different light.
+pub(in crate::game) fn tinted(
+    preset: &LightPreset,
+    color: Option<crate::data::HexColor>,
+) -> LightPreset {
+    LightPreset {
+        color: color.unwrap_or(preset.color),
+        ..*preset
+    }
+}
+
 pub(in crate::game) fn flare(
     commands: &mut Commands,
     at: Vec2,

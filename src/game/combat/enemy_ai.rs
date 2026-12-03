@@ -635,10 +635,14 @@ pub(in crate::game) fn update_enemy_ai(
                             direction < 0.0,
                         );
                     }
+                    // A shot with a colour of its own lights by it, at the
+                    // muzzle and all the way along.
+                    let tint = attack.shot.as_ref().and_then(|art| art.light);
+                    let lights = &data.gameplay.lighting.lights;
                     lighting::flare(
                         &mut commands,
                         muzzle.truncate(),
-                        &data.gameplay.lighting.lights.muzzle,
+                        &lighting::tinted(&lights.muzzle, tint),
                         None,
                     );
                     let projectile = commands.spawn((
@@ -655,6 +659,13 @@ pub(in crate::game) fn update_enemy_ai(
                         RoomEntity,
                     ));
                     let projectile = projectile.id();
+                    if let Some(color) = tint {
+                        // Inserted here so `lighting::lights` leaves it be:
+                        // it only lights the shots that carry none.
+                        commands.entity(projectile).insert(lighting::Light::from(
+                            &lighting::tinted(&lights.bolt, Some(color)),
+                        ));
+                    }
                     if let Some(art) = &attack.shot {
                         attack_art::draw_the_shot(
                             &mut commands,
