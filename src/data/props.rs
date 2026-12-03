@@ -29,11 +29,6 @@ impl PropCatalog {
         })
     }
 
-    /// Whether `prop` is a silhouette passing in front of the room.
-    pub(crate) fn is_silhouette(&self, prop: &PropId) -> bool {
-        self.props.get(prop).is_some_and(|sprite| sprite.silhouette)
-    }
-
     /// Whether bodies stand on `placed` and bump into it: as its room entry
     /// says, else as its sprite is.
     #[cfg(debug_assertions)]

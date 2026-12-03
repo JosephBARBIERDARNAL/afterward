@@ -168,23 +168,12 @@ pub struct ParticlesConfig {
     pub twinkle_s: f32,
 }
 
-/// The dark shapes passing in front of the room.
+/// How the silhouette props a room places pass in front of it.
 #[derive(Debug, Deserialize)]
 pub struct ForegroundConfig {
     pub parallax: f32,
-    pub spacing_h: [f32; 2],
     pub color: HexColor,
     pub opacity: f32,
-    pub pieces: Vec<ForegroundPiece>,
-}
-
-/// One silhouette prop of `props/props.yaml`, standing on the bottom of the
-/// view or hanging from its top.
-#[derive(Debug, Deserialize)]
-pub struct ForegroundPiece {
-    pub prop: PropId,
-    #[serde(default)]
-    pub hangs: bool,
 }
 
 /// What lives in the sky behind the city.

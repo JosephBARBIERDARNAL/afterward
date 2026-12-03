@@ -7,10 +7,6 @@
 //! (`layer_opacity` of the room file), and the `<` and `>` under them set it
 //! drifting on its own, leftwards or rightwards, a hundredth of an H per
 //! second at a time (`layer_drift` of the room file).
-//!
-//! Over them, "Place scattered" (L) turns the silhouettes the room's mood
-//! scatters into props the room places, to move, mirror, fade or delete;
-//! it is offered while the room places none.
 
 use super::*;
 use crate::data::{Backdrop, BackgroundLayerRef, ProfileLayer};
@@ -77,21 +73,6 @@ pub(super) fn update_layers_card(
             card.spawn(Node {
                 justify_content: JustifyContent::SpaceBetween,
                 align_items: AlignItems::Center,
-                ..default()
-            })
-            .with_children(|header| {
-                header.spawn(heading("Silhouettes"));
-                button(
-                    header,
-                    "Place scattered",
-                    "L",
-                    EditorAction::PlaceSilhouettes,
-                );
-            });
-            card.spawn(Node {
-                justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::Center,
-                margin: UiRect::top(px(6)),
                 ..default()
             })
             .with_children(|header| {

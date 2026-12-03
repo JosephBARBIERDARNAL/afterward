@@ -1,6 +1,6 @@
 //! What a chapter's mood lays in a room beyond its lights: beams of light
 //! falling slantwise through it, specks drifting in the air, dark shapes
-//! passing in front of it, and a sky that is never quite still behind the
+//! passing in front of it (the silhouette props the room places), and a sky that is never quite still behind the
 //! city — searchlights sweeping it, beacons blinking on the spires, lights
 //! crossing it far off.
 //!
@@ -9,17 +9,13 @@
 
 use super::*;
 use crate::{
-    data::{
-        Backdrop, ForegroundConfig, ForegroundPiece, MoodConfig, ProfileLayer, PropCatalog,
-        RoomConfig,
-    },
+    data::{Backdrop, ForegroundConfig, MoodConfig, ProfileLayer, RoomConfig},
     game::random::RandomState,
 };
 use bevy::{
     asset::RenderAssetUsages,
     image::ImageSampler,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
-    sprite::Anchor,
 };
 
 /// How far the specks spread round the view, so none pops in at its edge.
@@ -132,9 +128,6 @@ pub(in crate::game) struct Silhouette {
     home: Vec2,
     rest: Vec2,
     parallax: f32,
-    /// Scattered by the mood: held to the view's top (hanging) or bottom
-    /// edge rather than to its own height. Placed by the room: none.
-    hangs: Option<bool>,
 }
 
 impl Silhouette {
@@ -153,7 +146,6 @@ impl Silhouette {
             home: home_h * H_WORLD_UNITS,
             rest: rest_h * H_WORLD_UNITS,
             parallax: foreground.parallax,
-            hangs: None,
         }
     }
 }
@@ -276,20 +268,6 @@ pub(super) fn fill_the_room(
     commands.spawn((Ambience(room_id), RoomEntity));
     lay_the_shafts(&mut commands, mood, size_h, &mut scatter);
     lay_the_specks(&mut commands, mood, view_h, &shapes, &mut scatter);
-    // A room placing silhouettes of its own shows only those.
-    if !room
-        .props
-        .iter()
-        .any(|placed| data.props.is_silhouette(&placed.prop))
-    {
-        lay_the_foreground(
-            &mut commands,
-            mood,
-            (size_h, view_h),
-            (&data.props, &asset_server),
-            room_id,
-        );
-    }
     let depth = sky_depth(room, &data);
     lay_the_sky(
         &mut commands,
@@ -419,142 +397,6 @@ fn lay_the_specks(
                 RoomEntity,
             ));
         }
-    }
-}
-
-/// A silhouette the mood scatters: which, how far along the room (in H) the
-/// camera stands when it sees it at the middle of the view, and whether it is
-/// mirrored.
-struct Scattered<'a> {
-    piece: &'a ForegroundPiece,
-    x_h: f32,
-    mirrored: bool,
-}
-
-/// The silhouettes `foreground` scatters across a room `size_h` big, seen
-/// through a view `view_h` big: enough of them to pass the whole room,
-/// wherever the camera stands in it. Laid out the same way for a room every
-/// time, apart from the rest of its mood, so the editor can place them.
-fn scatter_the_foreground(
-    foreground: &ForegroundConfig,
-    (size_h, view_h): (Vec2, Vec2),
-    room_id: u16,
-) -> Vec<Scattered<'_>> {
-    let mut scatter = Scatter::of_room(room_id);
-    // A shape at `home` is drawn at `home + camera × (1 − parallax)`.
-    let parallax = foreground.parallax;
-    let half_view = view_h.x / 2.0;
-    let first = parallax * half_view - half_view - 2.0;
-    let last = parallax * (size_h.x - half_view).max(half_view) + half_view + 2.0;
-    let mut home = first + scatter.between([0.0, foreground.spacing_h[0]]);
-    let mut scattered = Vec::new();
-    while home < last {
-        let Some(piece) = foreground
-            .pieces
-            .get(scatter.0.index(foreground.pieces.len()))
-        else {
-            break;
-        };
-        scattered.push(Scattered {
-            piece,
-            // Where the camera centred on `home / parallax` sees it.
-            x_h: home / parallax,
-            mirrored: scatter.0.roll() < 0.5,
-        });
-        home += scatter.between(foreground.spacing_h);
-    }
-    scattered
-}
-
-/// The silhouettes `room`'s mood scatters across it, as props the room
-/// places: each where the camera centred on it sees it, a hanging one
-/// hanging from the room's top, a standing one standing on its bottom. Only
-/// those whose middle is in the room.
-#[cfg(debug_assertions)]
-pub(in crate::game) fn scattered_silhouettes(
-    room: &RoomConfig,
-    data: &GameData,
-) -> Vec<crate::data::PropConfig> {
-    use crate::data::{DecorationLayer, Placement, PropConfig, SpawnPosition};
-
-    let mood = data.gameplay.lighting.mood(room.chapter_id);
-    let size_h = Vec2::new(room.size.width_h, room.size.height_h);
-    let view_h = Vec2::new(
-        data.gameplay.viewport_width_h(),
-        data.gameplay.viewport.height_h,
-    );
-    scatter_the_foreground(&mood.foreground, (size_h, view_h), room.room_id)
-        .into_iter()
-        .filter(|scattered| (0.0..=size_h.x).contains(&scattered.x_h))
-        .filter_map(
-            |Scattered {
-                 piece,
-                 x_h,
-                 mirrored,
-             }| {
-                let height_h = data.props.size_h(&piece.prop)?.y;
-                Some(PropConfig {
-                    label: Some(String::from("silhouette")),
-                    prop: piece.prop.clone(),
-                    position_h: SpawnPosition {
-                        x_h: (x_h * 4.0).round() / 4.0,
-                        y_h: if piece.hangs {
-                            size_h.y - height_h
-                        } else {
-                            0.0
-                        },
-                    },
-                    layer: DecorationLayer::default(),
-                    solid: None,
-                    placement: Placement {
-                        mirrored,
-                        ..Placement::default()
-                    },
-                })
-            },
-        )
-        .collect()
-}
-
-fn lay_the_foreground(
-    commands: &mut Commands,
-    mood: &MoodConfig,
-    (size_h, view_h): (Vec2, Vec2),
-    (props, asset_server): (&PropCatalog, &AssetServer),
-    room_id: u16,
-) {
-    let foreground = &mood.foreground;
-    for Scattered {
-        piece,
-        x_h,
-        mirrored,
-    } in scatter_the_foreground(foreground, (size_h, view_h), room_id)
-    {
-        let Some(sprite) = props.props.get(&piece.prop) else {
-            continue;
-        };
-        commands.spawn((
-            Sprite {
-                image: ui_style::load_pixel_art(asset_server, sprite.sprite.clone()),
-                color: Color::from(foreground.color).with_alpha(foreground.opacity),
-                flip_x: mirrored,
-                ..default()
-            },
-            if piece.hangs {
-                Anchor::TOP_CENTER
-            } else {
-                Anchor::BOTTOM_CENTER
-            },
-            Transform::from_xyz(0.0, 0.0, SILHOUETTE_Z)
-                .with_scale(Vec3::splat(H_WORLD_UNITS / props.px_per_h)),
-            Silhouette {
-                home: Vec2::new(x_h * H_WORLD_UNITS, 0.0),
-                rest: Vec2::new(x_h * H_WORLD_UNITS, 0.0),
-                parallax: foreground.parallax,
-                hangs: Some(piece.hangs),
-            },
-            RoomEntity,
-        ));
     }
 }
 
@@ -711,19 +553,10 @@ pub(super) fn move_the_sky(
     #[cfg(not(debug_assertions))]
     let editing = shot.is_some();
     for (silhouette, mut transform) in &mut pieces.silhouettes {
-        let parallax = match silhouette.hangs {
-            None if editing => 1.0,
-            _ => silhouette.parallax,
-        };
+        let parallax = if editing { 1.0 } else { silhouette.parallax };
         let slid = silhouette.home - (middle - silhouette.rest) * (parallax - 1.0);
-        let x = slid.x;
-        let y = match silhouette.hangs {
-            Some(true) => middle.y + view.y / 2.0,
-            Some(false) => middle.y - view.y / 2.0,
-            None => slid.y,
-        };
-        transform.translation.x = x;
-        transform.translation.y = y;
+        transform.translation.x = slid.x;
+        transform.translation.y = slid.y;
     }
     for (searchlight, mut transform) in &mut pieces.searchlights {
         let angle = SEARCHLIGHT_SWING_DEG.to_radians()

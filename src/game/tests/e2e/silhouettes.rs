@@ -53,11 +53,11 @@ fn play_in(room: RoomConfig) -> HeadlessGame {
 }
 
 #[test]
-fn a_room_placing_silhouettes_shows_only_those_sliding_past_faster_than_it() {
-    // Placing none, the mood scatters its own across the room.
+fn a_room_shows_only_the_silhouettes_it_places_sliding_past_faster_than_it() {
+    // Placing none, it shows none: the mood adds none of its own.
     let mut game = play_in(hall("[]"));
-    let (scattered, _) = silhouettes_and_camera(&mut game);
-    assert!(scattered.len() > 1, "the mood scatters silhouettes");
+    let (none, _) = silhouettes_and_camera(&mut game);
+    assert!(none.is_empty(), "a room placing no silhouettes shows none");
 
     let mut game = play_in(hall(
         "[{ prop: silhouette_hanging_lamp, position_h: { x: 34, y: 10 } }]",

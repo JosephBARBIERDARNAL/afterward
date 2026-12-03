@@ -73,9 +73,6 @@ pub(super) enum EditorAction {
     DriftLayer(BackgroundLayerRef, i8),
     /// Shows every background layer of the room again.
     ShowAllLayers,
-    /// Places the silhouettes the room's mood scatters as props of its own,
-    /// to edit; only while the room places none.
-    PlaceSilhouettes,
     /// Moves the playtest settings' focus up (-1) or down (1).
     PlaytestMove(isize),
     /// Focuses a playtest setting and changes it, one way or the other.
@@ -110,15 +107,6 @@ impl EditorAction {
                     .get(&editor.room_id)
                     .is_some_and(|room| !room.hidden_background_layers.is_empty());
                 (false, hidden)
-            }
-            Self::PlaceSilhouettes => {
-                let scattered = data.rooms.get(&editor.room_id).is_some_and(|room| {
-                    !room
-                        .props
-                        .iter()
-                        .any(|placed| data.props.is_silhouette(&placed.prop))
-                });
-                (false, scattered)
             }
             _ => (false, true),
         }
@@ -386,20 +374,6 @@ pub(super) fn run_actions(resources: EditorActionResources) {
             }
             EditorAction::ShowAllLayers => {
                 editor.edit(&mut data, |room| room.hidden_background_layers.clear());
-            }
-            EditorAction::PlaceSilhouettes => {
-                let Some(room) = data.rooms.get(&editor.room_id) else {
-                    continue;
-                };
-                if room
-                    .props
-                    .iter()
-                    .any(|placed| data.props.is_silhouette(&placed.prop))
-                {
-                    continue;
-                }
-                let scattered = lighting::scattered_silhouettes(room, &data);
-                editor.edit(&mut data, |room| room.props.extend(scattered));
             }
             EditorAction::FadeLayer(layer, way) => {
                 let (layer, step) = (layer.clone(), f32::from(*way) / 10.0);

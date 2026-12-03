@@ -273,8 +273,7 @@ props:
   # Dark shapes passing in front of the room (`art/foreground/`): drawn over
   # everything, the player too, in the chapter mood's `foreground` tint, and
   # sliding past at its `parallax`. Where the camera is centred on one, it
-  # stands where its room places it. A room that places none gets them
-  # scattered by its mood instead.
+  # stands where its room places it, like any other prop.
   silhouette_cables:
     sprite: foreground/cables.png
     size_px: [224, 76]
