@@ -7,8 +7,12 @@ the height of the hero's waist. The rig is a `Pose` of a handful of numbers;
 game plays.
 
 Its telegraph is the saw and the eye: winding up, the saw is drawn back and
-up, spins until its teeth blur into a bright ring, and the eye swells red.
-The blow lands on the frame the saw is driven forward.
+up, spins until its teeth blur into a ring of charge crackling with arcs,
+and the eye swells red. The blow lands on the frame the saw is driven
+forward, in a spray of sparks and arcs. At rest an arc now and then jumps
+from the guard to the disc. Killed, it shorts out: it jerks, white-eyed, in
+a cage of arcs, the overload goes off in its shell, and it folds onto its
+saw, the last of its charge crackling.
 """
 
 from __future__ import annotations
@@ -17,6 +21,8 @@ import math
 from dataclasses import dataclass, replace
 
 from palette import (
+    ARC,
+    ARC_HALO,
     EYE_DIM,
     HAZARD,
     OUTLINE,
@@ -29,7 +35,7 @@ from palette import (
     VOID,
     eye,
 )
-from parts import Body, arm, ease, fold, keyed, leg, step
+from parts import DEATH_FRAMES, Body, arm, burst, crackle, death_beats, ease, fold, fry, keyed, leg, residue, step, zap
 from rig import Frame, capsule, dots, ease_wave, ellipse, poly, wave
 
 TITLE = "the Cutter"
@@ -49,7 +55,7 @@ CLIPS = {
     "jump": (4, 16.0, False),
     "fall": (4, 16.0, True),
     "hurt": (5, 24.0, False),
-    "dead": (16, 20.0, False),
+    "dead": (DEATH_FRAMES, 24.0, False),
 }
 # The frame each attack's blow lands on: the frames before it are spread over
 # the attack's wind-up.
@@ -78,6 +84,11 @@ class Pose:
     far: tuple = FAR_ANKLE
     near: tuple = NEAR_ANKLE
     out: float = 0.0  # 1 once the eye has gone out
+    zap: float = 0.0  # 1 on a frame an arc jumps from the guard to the disc
+    fry: float = 0.0  # the arcs over a body shorting out, 0 to 1
+    burst: float = -1.0  # the age of the overload going off; < 0 none
+    residue: float = -1.0  # the age of the charge left in the heap; < 0 none
+    seed: int = 0  # which arcs a frame strikes
 
 
 G = Pose()
@@ -131,12 +142,22 @@ def draw(p: Pose) -> Frame:
             notch = ellipse((c[0] + 10.2 * math.cos(a), c[1] + 10.2 * math.sin(a)), 1.6, 1.6)
             f.draw(notch, VOID, group="disc", lines=False, outline=False, clip=f.alpha.copy())
     else:
-        f.draw(ellipse(c, 10.5, 10.5), SPARK, group="blur", clip=~ellipse(c, 9.5, 9.5).mask)
+        # a ring of charge, crackling once it is wound up
+        f.draw(ellipse(c, 11.0, 11.0), ARC_HALO, group="blur", clip=~ellipse(c, 9.5, 9.5).mask)
+        f.draw(ellipse(c, 10.4, 10.4), ARC, group="blur", clip=~ellipse(c, 9.7, 9.7).mask)
     f.draw(ellipse(c, 6.0, 6.0), PISTON, group="disc", lines=False, light_bias=-0.15)
     f.draw(ellipse(c, 2.4, 2.4), STEEL_DEEP, group="disc")
     # a guard over the disc's back, so the sparks fly forward
     f.draw(poly([(c[0] - 10, c[1] + 2), (c[0] - 9, c[1] - 7), (c[0] - 2, c[1] - 12), (c[0] - 1, c[1] - 9), (c[0] - 6, c[1] - 4)], bulge=0.6), STEEL, group="guard")
     f.draw(poly([(c[0] - 9, c[1] - 6), (c[0] - 5, c[1] - 10), (c[0] - 4, c[1] - 8), (c[0] - 7, c[1] - 4)]), HAZARD, group="guard", lines=False)
+    if p.blur >= 0.5 and p.hot > 0.6 and p.sparks < 0:
+        crackle(f, c, 15, p.seed, n=2)
+    if p.zap > 0:
+        g = (c[0] - 4, c[1] - 9)
+        zap(f, g, (c[0] + 6, c[1] - 6), p.seed, jag=1.5, segs=3, faint=True)
+    if 0 <= p.sparks < 0.6:
+        # the blow's discharge, thrown forward off the teeth
+        crackle(f, (c[0] + 8, c[1] + 2), 13 * (1 - p.sparks) + 4, p.seed + 7, n=3, faint=p.sparks > 0.3)
     if 0 <= p.sparks <= 1:
         for k in range(5):
             a = -0.5 + k * 0.25 + 0.15 * math.sin(k * 2.3)
@@ -144,6 +165,13 @@ def draw(p: Pose) -> Frame:
             s0 = (c[0] + r * math.cos(a), c[1] + r * math.sin(a) + 6 * p.sparks**2)
             s1 = (s0[0] + 2 * math.cos(a), s0[1] + 2 * math.sin(a))
             f.draw(capsule(s0, s1, 0.5), SPARK, group="sparks")
+    if p.fry > 0:
+        body = [b(80, 104), b(70, 112), b(92, 116), (hx + 3, hy), b(76, 126), wr, c, b(97, 126 - p.elbow), p.far, p.near]
+        fry(f, body, 0.45 * p.fry, p.seed)
+    if 0 <= p.burst <= 1:
+        burst(f, b(80, 112), p.burst, 22, p.seed)
+    if 0 <= p.residue <= 1:
+        residue(f, b(80, 112), p.residue, p.seed)
     return f
 
 
@@ -204,14 +232,19 @@ HURT = [
     (4, G, "out"),
 ]
 
-# The eye goes out, the knees fold, and it pitches forward onto its saw.
+# It shorts out: thrown back, it jerks to and fro in its arcs, the overload
+# blows it back once more, and it pitches forward onto its saw.
 DEAD = [
     (0, G, "linear"),
-    (3, replace(G, tip=-0.15, shift=-3, head=(-2, -1), wrist=(-3, -4), out=0.4, sparks=0), "snap"),
-    (8, replace(G, crouch=11, tip=0.22, shift=2, wrist=(6, 10), out=1, sparks=1, far=(66, 152), near=(84, 152)), "in"),
+    (1, replace(G, tip=-0.16, shift=-3, head=(-2, -1), wrist=(-3, -6), elbow=3), "snap"),
+    (3, replace(G, tip=0.07, shift=-1, crouch=2, head=(1, -2), wrist=(2, -9), elbow=5), "snap"),
+    (5, replace(G, tip=-0.11, shift=-2, crouch=1, head=(-2, 0), wrist=(-4, -2)), "snap"),
+    (7, replace(G, tip=0.08, crouch=4, head=(1, -1), wrist=(4, -6), elbow=4), "snap"),
+    (9, replace(G, tip=-0.08, shift=-2, crouch=5, head=(-1, 0), wrist=(-1, -3)), "snap"),
     # the disc comes to rest on the floor in front of it
-    (12, replace(G, crouch=14, tip=0.36, shift=3, wrist=(2, 4), out=1, far=(64, 152), near=(86, 152)), "in"),
-    (15, replace(G, crouch=15, tip=0.4, shift=3, wrist=(0, 2), out=1, far=(64, 152), near=(86, 152)), "out"),
+    (14, replace(G, crouch=13, tip=0.34, shift=2, wrist=(4, 6), far=(64, 152), near=(86, 152)), "in"),
+    (17, replace(G, crouch=15, tip=0.4, shift=3, wrist=(0, 2), far=(64, 152), near=(86, 152)), "out"),
+    (19, replace(G, crouch=15, tip=0.4, shift=3, wrist=(0, 2), far=(64, 152), near=(86, 152)), "linear"),
 ]
 
 # In the air: legs tucked, the saw carried high and spinning.
@@ -223,9 +256,9 @@ def pose_at(clip: str, i: int) -> Pose:
     frames = CLIPS[clip][0]
     t = i / frames
     if clip == "idle":
-        return _idle(t)
+        return replace(_idle(t), zap=float(i in (5, 6, 17)), seed=i)
     if clip == "walk":
-        return _walk(t)
+        return replace(_walk(t), zap=float(i == 7), seed=i)
     if clip in ("jump", "fall"):
         base = JUMP if clip == "jump" else FALL
         if clip == "jump":
@@ -234,7 +267,10 @@ def pose_at(clip: str, i: int) -> Pose:
             base = replace(base, crouch=base.crouch * k, far=(73, 152 - 6 * k), near=(82, 152 - 7 * k))
         return replace(base, head=(0.0, 0.6 * wave(t, 1)), spin=math.tau * 0.4 * i)
     keys = {"attack": ATTACK, "lunge": LUNGE, "hurt": HURT, "dead": DEAD}[clip]
-    p = keyed(keys, i)
+    p = replace(keyed(keys, i), seed=i)
+    if clip == "dead":
+        fried, blast, left, hot, out = death_beats(i)
+        p = replace(p, fry=fried, burst=blast, residue=left, hot=hot, out=out, blur=float(fried > 0.5))
     # the disc spins up with the charge and never runs backwards
     return replace(p, spin=math.tau * sum(0.06 + 0.12 * keyed(keys, k).hot for k in range(i)))
 

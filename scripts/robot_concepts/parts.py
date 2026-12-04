@@ -9,10 +9,11 @@ that carry it and the frames between are worked out.
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import fields, replace
 
-from palette import PISTON, STEEL, STEEL_DEEP
-from rig import Frame, capsule, ellipse, poly
+from palette import ARC, ARC_HALO, FLASH, PISTON, SPARK, STEEL, STEEL_DEEP
+from rig import Frame, capsule, dots, ellipse, poly
 
 
 def knee(hip, ankle, thigh, shin, forward=True):
@@ -145,3 +146,103 @@ def arm(f: Frame, shoulder, elbow, wrist, group, near=True, w=(4.2, 3.4, 3.0)):
     f.draw(capsule(shoulder, elbow, w[0], w[1]), mat, group=group)
     f.draw(ellipse(elbow, w[1] + 0.6, w[1] + 0.6), PISTON if near else STEEL, group=group)
     f.draw(capsule(elbow, wrist, w[1], w[2]), PISTON if near else STEEL, group=group)
+
+
+# --- the charge ----------------------------------------------------------------
+
+
+def _jagged(a, b, rng, jag, segs):
+    """The points of an arc from `a` to `b`, kinked `jag` px either side."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = max(1e-6, math.hypot(dx, dy))
+    nx, ny = -dy / length, dx / length
+    pts = [a]
+    for i in range(1, segs):
+        k, o = i / segs, rng.uniform(-jag, jag)
+        pts.append((a[0] + dx * k + nx * o, a[1] + dy * k + ny * o))
+    return pts + [b]
+
+
+def zap(f: Frame, a, b, seed, jag=2.0, segs=4, halo=True, faint=False, group="arc"):
+    """An arc struck from `a` to `b`: a blue halo round a yellow-hot core, or
+    (`faint`) a thin blue thread, kinked the way `seed` says."""
+    pts = _jagged(a, b, random.Random(seed), jag, segs)
+    for p, q in zip(pts, pts[1:]):
+        if faint:
+            f.draw(capsule(p, q, 0.5), ARC_HALO, group=group)
+            continue
+        if halo:
+            f.draw(capsule(p, q, 1.1), ARC_HALO, group=group)
+        f.draw(capsule(p, q, 0.55), ARC, group=group)
+
+
+def crackle(f: Frame, c, r, seed, n=3, faint=False, group="arc"):
+    """`n` short arcs thrown out of `c`, up to `r` long."""
+    rng = random.Random(seed)
+    for k in range(n):
+        a = rng.uniform(0, math.tau)
+        d = r * rng.uniform(0.6, 1.0)
+        zap(f, c, (c[0] + d * math.cos(a), c[1] + d * math.sin(a)), seed * 31 + k, jag=max(1.0, d * 0.25), segs=3, faint=faint, group=group)
+
+
+def fry(f: Frame, points, k, seed, group="arc"):
+    """A body shorting out: `k` (0 to 1) of the arcs between neighbouring
+    `points` struck at once, and new ones every frame (`seed`)."""
+    rng = random.Random(seed)
+    n = round(k * len(points))
+    for j in range(n):
+        # each arc jumps to one of the nearest points, so they crawl over
+        # the body rather than string across it
+        a = rng.choice(points)
+        b = rng.choice(sorted((q for q in points if q != a), key=lambda q: math.dist(a, q))[:3])
+        zap(f, a, b, seed * 17 + j, jag=2.5, segs=4, faint=k < 0.4, group=group)
+
+
+def burst(f: Frame, c, age, r, seed, group="burst"):
+    """The overload going off at `c`: a flash, then arcs thrown out to `r`
+    that break up and go blue as it ages (0 to 1), and sparks falling."""
+    rng = random.Random(seed)
+    if age < 0.3:
+        s = r * 0.45 * (1 - age / 0.3) + 2
+        f.draw(ellipse(c, s + 1.5, s + 1.5), ARC_HALO, group=group)
+        f.draw(ellipse(c, s, s), FLASH, group=group)
+    rays = 7
+    for k in range(rays):
+        a = k * math.tau / rays + rng.uniform(-0.3, 0.3)
+        r0 = r * (0.15 + 0.55 * age)
+        r1 = r * (0.5 + 0.5 * age) * rng.uniform(0.75, 1.0)
+        p = (c[0] + r0 * math.cos(a), c[1] + r0 * math.sin(a))
+        q = (c[0] + r1 * math.cos(a), c[1] + r1 * math.sin(a))
+        if age < 0.55:
+            zap(f, p, q, seed * 13 + k, jag=2.0, segs=3, group=group)
+        elif age < 0.9 and k % 2 == 0:
+            zap(f, p, q, seed * 13 + k, jag=2.0, segs=3, faint=True, group=group)
+    for k in range(9):
+        a = rng.uniform(-math.pi, 0.2)
+        v = r * rng.uniform(0.5, 1.2)
+        x = c[0] + v * age * math.cos(a)
+        y = c[1] + v * age * math.sin(a) + 18 * age * age
+        f.draw(dots([(x, y)]), SPARK if age < 0.6 else ARC_HALO, group=group)
+
+
+def residue(f: Frame, c, age, seed, group="arc"):
+    """The charge left in a heap (`age` 0 to 1): a faint arc spat out of it
+    every other frame, shorter as it dies away."""
+    if seed % 2 and age < 0.85:
+        crackle(f, c, 9 - 5 * age, seed, n=2, faint=True, group=group)
+
+
+# A death's beats, the same for every robot over its 20 frames: shocked
+# white-eyed (1, 2), shorting out and jerking (to 8), the overload going off
+# (8 to 13), then the last of the charge crackling in the heap it falls into.
+DEATH_FRAMES = 20
+
+
+def death_beats(i: int):
+    """(fry, burst age, residue age, lens hot, lens out) at frame `i`."""
+    fried = 1.0 if 1 <= i <= 8 else max(0.0, 1 - (i - 8) / 4) if i > 8 else 0.0
+    blast = (i - 8) / 5 if 8 <= i <= 13 else -1.0
+    left = (i - 11) / 8 if i >= 11 else -1.0
+    hot = 1.0 if i in (1, 2) else 0.0
+    out = 0.0 if i <= 2 else (0.5 if i % 2 else 0.0) if i < 8 else 1.0
+    return fried, blast, left, hot, out

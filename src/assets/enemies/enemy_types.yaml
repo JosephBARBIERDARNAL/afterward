@@ -129,8 +129,12 @@ types:
   # lines. Each attack names the clip it plays and the frame its blow lands
   # on, so the wind-up the rig draws lasts exactly windup_s.
   #
+  # They run on electricity, blue with yellow-hot cores: their blows and
+  # shots are discharges (the vfx_robot_ sheets), and each shorts out as it
+  # dies, the overload going off over it.
+  #
   # The Cutter: a hunched scrapper with a cut-off saw. Its eye swells red and
-  # the saw spins to a blur as it winds up.
+  # the saw spins to a crackling ring of charge as it winds up.
   blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
     # Fodder: the chain's first two blows (18 and 20) put it down, so a
@@ -145,6 +149,7 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 32,
       }
+    death_effect: { sheet: vfx_robot_overload, size_h: 2.2 }
     movement_speed_h_s: 2.5
     behavior: melee_pursuit
     # From a couple of H away it winds up longer and darts in behind its
@@ -155,6 +160,8 @@ types:
         strike_frame: 5
         damage: 10
         hitbox_h: { x: -0.3, y: 0, width: 0.8, height: 0.95 }
+        strike_effect: { sheet: vfx_robot_arc, size_h: 0.9 }
+        trail_effect: { sheet: vfx_robot_dash, size_h: 0.8 }
         start_range_h: 1.9
         min_range_h: 1.2
         cooldown_s: 1.6
@@ -164,6 +171,7 @@ types:
         strike_frame: 4
         damage: 8
         hitbox_h: { x: -0.3, y: 0, width: 0.8, height: 0.95 }
+        strike_effect: { sheet: vfx_robot_arc, size_h: 0.9 }
         cooldown_s: 1.2
         windup_s: 0.35
   # The Riveter: an upright frame with a camera lens for a head and a rivet
@@ -174,7 +182,7 @@ types:
     # The shooter: frail once reached, three blows of the chain.
     health: 60
     material: metal
-    head_px: { x: 35, y: 0, size: 22 }
+    head_px: { x: 35, y: 1, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
     # its shot leaves from.
     sprite:
@@ -184,6 +192,7 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
+    death_effect: { sheet: vfx_robot_overload, size_h: 2.5 }
     movement_speed_h_s: 1.5
     behavior: ranged_keep_distance
     preferred_distance_h: 8
@@ -195,6 +204,9 @@ types:
       damage: 8
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 8
+      # A charged rivet, cracking through the air, bursting into arcs.
+      shot:
+        { sheet: vfx_robot_bolt, size_h: 0.47, burst: vfx_robot_bolt_hit, light: "#8FB4FF" }
       cooldown_s: 1.5
       windup_s: 0.4
   # The Hauler: a four-legged pack walker with a coil mortar on its back.
@@ -204,7 +216,7 @@ types:
     # The tough one of a wave: two full chains, or a charged blow and one.
     health: 140
     material: metal
-    head_px: { x: 65, y: 20, size: 24 }
+    head_px: { x: 65, y: 24, size: 24 }
     # The origin sits just under the mortar's mouth as it fires, which is
     # where its shot leaves from.
     sprite:
@@ -214,6 +226,7 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
+    death_effect: { sheet: vfx_robot_overload, size_h: 2.9 }
     movement_speed_h_s: 0.8
     behavior: ranged_keep_distance
     preferred_distance_h: 10
@@ -225,6 +238,9 @@ types:
       damage: 14
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 7
+      # A ball of the coils' charge, bursting into arcs.
+      shot:
+        { sheet: vfx_robot_plasma, size_h: 0.42, burst: vfx_robot_bolt_hit, light: "#7FB0FF" }
       cooldown_s: 2.2
       windup_s: 0.7
   # The dark robots: the three chassis above, rebuilt heavier. Each takes
@@ -244,6 +260,7 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 32,
       }
+    death_effect: { sheet: vfx_robot_overload, size_h: 2.2 }
     movement_speed_h_s: 3.2
     behavior: melee_pursuit
     # The elite does not walk up: from across the floor it leaps at where
@@ -254,6 +271,7 @@ types:
       - kind: jump_slam
         damage: 16
         hitbox_h: { x: -0.6, y: 0, width: 1.2, height: 0.95 }
+        strike_effect: { sheet: vfx_robot_arc, size_h: 1.1 }
         start_range_h: 4.5
         min_range_h: 2.2
         cooldown_s: 1.8
@@ -263,13 +281,14 @@ types:
         strike_frame: 4
         damage: 14
         hitbox_h: { x: -0.3, y: 0, width: 0.8, height: 0.95 }
+        strike_effect: { sheet: vfx_robot_arc, size_h: 0.9 }
         cooldown_s: 0.9
         windup_s: 0.3
   dark_rifle_unit:
     hurtbox_h: { width: 0.6, height: 1 }
     health: 250
     material: metal
-    head_px: { x: 35, y: 0, size: 22 }
+    head_px: { x: 35, y: 1, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
     # its shot leaves from.
     sprite:
@@ -279,6 +298,7 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
+    death_effect: { sheet: vfx_robot_overload, size_h: 2.5 }
     movement_speed_h_s: 2
     behavior: ranged_keep_distance
     preferred_distance_h: 8
@@ -290,13 +310,15 @@ types:
       damage: 12
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 10
+      shot:
+        { sheet: vfx_robot_bolt, size_h: 0.47, burst: vfx_robot_bolt_hit, light: "#8FB4FF" }
       cooldown_s: 1.1
       windup_s: 0.35
   dark_heavy_unit:
     hurtbox_h: { width: 1.0, height: 0.9 }
     health: 250
     material: metal
-    head_px: { x: 65, y: 20, size: 24 }
+    head_px: { x: 65, y: 24, size: 24 }
     # The origin sits just under the mortar's mouth as it fires, which is
     # where its shot leaves from.
     sprite:
@@ -306,6 +328,7 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
+    death_effect: { sheet: vfx_robot_overload, size_h: 2.9 }
     movement_speed_h_s: 1.1
     behavior: ranged_keep_distance
     preferred_distance_h: 10
@@ -317,6 +340,8 @@ types:
       damage: 20
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 9
+      shot:
+        { sheet: vfx_robot_plasma, size_h: 0.42, burst: vfx_robot_bolt_hit, light: "#7FB0FF" }
       cooldown_s: 1.8
       windup_s: 0.6
   # The Black Knight: the one boss, drawn from its own pack

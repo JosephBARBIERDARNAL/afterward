@@ -7,8 +7,11 @@ rivet gun carried at the hip. `draw` puts it together from a `Pose`;
 
 Its telegraph is the lens and the muzzle: winding up, it brings the gun up to
 eye height, an iris of steel closes round the lens as it turns red, a rivet
-drops into the gun, and the muzzle lights where the shot will leave. The shot
-throws the gun back, and it overshoots a pixel coming home.
+drops into the gun, the coils on the barrel light and the muzzle crackles
+and goes red where the shot will leave. The shot, a charged rivet, leaves in
+a discharge that throws the gun back, and it overshoots a pixel coming home.
+At rest an arc now and then runs down the barrel. Killed, it shorts out,
+jerking in its arcs, and the overload throws its rivets out of the hopper.
 """
 
 from __future__ import annotations
@@ -17,9 +20,12 @@ import math
 from dataclasses import dataclass, replace
 
 from palette import (
+    ARC_HALO,
     BRASS,
+    COIL,
+    COIL_DIM,
     EYE_DIM,
-    FLAME_CORE,
+    FLASH,
     GRILLE,
     HAZARD,
     OUTLINE,
@@ -31,7 +37,7 @@ from palette import (
     VOID,
     eye,
 )
-from parts import Body, arm, fold, keyed, leg, step
+from parts import DEATH_FRAMES, Body, arm, burst, crackle, death_beats, fold, fry, keyed, leg, residue, step, zap
 from rig import Frame, capsule, dots, ease_wave, ellipse, poly, pulse, wave
 
 TITLE = "the Riveter"
@@ -46,7 +52,7 @@ CLIPS = {
     "walk": (16, 20.0, True),
     "attack": (12, 24.0, False),
     "hurt": (5, 24.0, False),
-    "dead": (16, 20.0, False),
+    "dead": (DEATH_FRAMES, 24.0, False),
 }
 STRIKE_FRAMES = {"attack": 6}
 
@@ -74,6 +80,11 @@ class Pose:
     far: tuple = FAR_ANKLE
     near: tuple = NEAR_ANKLE
     out: float = 0.0
+    zap: float = 0.0  # 1 on a frame an arc runs down the barrel
+    fry: float = 0.0  # the arcs over a body shorting out, 0 to 1
+    burst: float = -1.0  # the age of the overload going off; < 0 none
+    residue: float = -1.0  # the age of the charge left in the heap; < 0 none
+    seed: int = 0  # which arcs a frame strikes
 
 
 G = Pose()
@@ -142,18 +153,45 @@ def draw(p: Pose) -> Frame:
     tip = b(115 + k, gy - 2)
     f.draw(capsule(b(106 + k, gy - 1), tip, 2.2, 2.0), PISTON, group="barrel")
     f.draw(ellipse(tip, 1.0, 1.6), VOID, group="barrel", lines=False)
+    # two coils round the barrel, lit by the charge
+    coils = [b(109 + k, gy - 1.5), b(112 + k, gy - 1.7)]
+    for n, cc in enumerate(coils):
+        lit = p.hot > 0.3 + 0.3 * n and p.out < 0.3
+        f.draw(ellipse(cc, 1.0, 2.8), COIL if lit else COIL_DIM, group=f"coil{n}")
+    if p.zap > 0:
+        zap(f, coils[0], tip, p.seed, jag=1.2, segs=2, faint=True)
+    if p.hot > 0.5 and p.flash < 0:
+        crackle(f, tip, 3 + 4 * p.hot, p.seed, n=2, faint=p.hot < 0.8)
     if p.hot > 0.3:
         # the muzzle lights with the lens: where the shot will come from
         f.draw(ellipse(tip, 1.6, 1.6), eye(p.hot), group="muzzle_light")
     f.draw(poly([b(100 + k, gy - 4), b(103 + k, gy - 4), b(103 + k, gy + 2), b(100 + k, gy + 2)]), HAZARD, group="gun", lines=False)
     if 0 <= p.flash < 1:
+        # the discharge: a flash at the muzzle and arcs thrown after the shot
         r = 4.0 * (1 - p.flash) + 1.0
-        f.draw(ellipse((tip[0] + 3 + 3 * p.flash, tip[1]), r, r * 0.7), FLAME_CORE, group="flash")
+        fc = (tip[0] + 3 + 3 * p.flash, tip[1])
+        f.draw(ellipse(fc, r + 1.2, r * 0.7 + 1.2), ARC_HALO, group="flash")
+        f.draw(ellipse(fc, r, r * 0.7), FLASH, group="flash")
+        crackle(f, fc, 9 - 4 * p.flash, p.seed + 5, n=3, faint=p.flash > 0.4)
     # the near hand grips the magazine
     sh, el, wr = b(83, 105), b(86, 119 - lift), b(96 + k, gy + 2)
     f.draw(capsule(sh, el, 3.6, 3.0), STEEL, group="near_arm")
     f.draw(ellipse(el, 3.6, 3.6), PISTON, group="near_arm")
     f.draw(capsule(el, wr, 3.0, 2.8), STEEL, group="near_arm")
+    if p.fry > 0:
+        body = [(hx + 4, hy), b(70, 102), b(87, 102), b(71, 124), b(86, 124), q(60, 108), tip, b(80, 140), p.far, p.near]
+        fry(f, body, 0.45 * p.fry, p.seed)
+    if 0 <= p.burst <= 1:
+        burst(f, b(78, 112), p.burst, 20, p.seed)
+        # the rivets blown out of the hopper, tumbling down
+        for n in range(6):
+            a = -2.6 + n * 0.32
+            v = 14 + 3 * (n % 3)
+            rx = q(64, 106)[0] + v * p.burst * math.cos(a)
+            ry = q(64, 106)[1] + v * p.burst * math.sin(a) + 26 * p.burst**2
+            f.draw(dots([(rx, ry), (rx + 1, ry)]), BRASS, group="rivets", lines=False)
+    if 0 <= p.residue <= 1:
+        residue(f, b(78, 116), p.residue, p.seed)
     return f
 
 
@@ -207,24 +245,33 @@ HURT = [
     (4, G, "out"),
 ]
 
-# The lens goes out and it rocks back, then the knees go and it folds forward
-# over its gun, the muzzle coming to rest on the floor.
+# It shorts out: thrown back, it jerks to and fro in its arcs, the overload
+# rocks it once more, then the knees go and it folds forward over its gun,
+# the muzzle coming to rest on the floor.
 DEAD = [
     (0, G, "linear"),
-    (3, replace(G, tip=-0.12, shift=-2, head=(-1, -1), lift=-4, kick=-3, lag=-2, out=0.5), "snap"),
-    (8, replace(G, crouch=8, tip=0.12, shift=1, lift=-6, kick=0, out=1, head=(1, 1), lag=1, far=(70, 153), near=(84, 153)), "in"),
-    (12, replace(G, crouch=15, tip=0.3, shift=2, lift=-8, kick=1, out=1, head=(1, 2), lag=2, far=(68, 153), near=(86, 153)), "in"),
-    (15, replace(G, crouch=16, tip=0.33, shift=2, lift=-9, kick=1, out=1, head=(1, 2), lag=0, far=(68, 153), near=(86, 153)), "out"),
+    (1, replace(G, tip=-0.13, shift=-2, head=(-1, -2), lift=4, kick=-3, lag=-3), "snap"),
+    (3, replace(G, tip=0.05, crouch=1, head=(1, 0), lift=-3, kick=1, lag=2), "snap"),
+    (5, replace(G, tip=-0.09, shift=-1, head=(-1, -1), lift=3, kick=-2, lag=-2), "snap"),
+    (7, replace(G, tip=0.06, crouch=2, head=(1, 1), lift=-4, kick=1, lag=2), "snap"),
+    (9, replace(G, tip=-0.08, shift=-2, crouch=3, head=(-1, -1), lift=-2, kick=-2, lag=-2), "snap"),
+    (14, replace(G, crouch=14, tip=0.28, shift=2, lift=-8, kick=1, head=(1, 2), lag=2, far=(68, 153), near=(86, 153)), "in"),
+    (17, replace(G, crouch=16, tip=0.33, shift=2, lift=-9, kick=1, head=(1, 2), lag=0, far=(68, 153), near=(86, 153)), "out"),
+    (19, replace(G, crouch=16, tip=0.33, shift=2, lift=-9, kick=1, head=(1, 2), lag=0, far=(68, 153), near=(86, 153)), "linear"),
 ]
 
 
 def pose_at(clip: str, i: int) -> Pose:
     t = i / CLIPS[clip][0]
     if clip == "idle":
-        return _idle(t)
+        return replace(_idle(t), zap=float(i in (9, 10, 21)), seed=i)
     if clip == "walk":
-        return _walk(t)
-    return keyed({"attack": ATTACK, "hurt": HURT, "dead": DEAD}[clip], i)
+        return replace(_walk(t), zap=float(i == 11), seed=i)
+    p = replace(keyed({"attack": ATTACK, "hurt": HURT, "dead": DEAD}[clip], i), seed=i)
+    if clip == "dead":
+        fried, blast, left, hot, out = death_beats(i)
+        p = replace(p, fry=fried, burst=blast, residue=left, hot=hot, out=out)
+    return p
 
 
 FRAMES, FPS = CLIPS["idle"][0], CLIPS["idle"][1]

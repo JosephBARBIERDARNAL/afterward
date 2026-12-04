@@ -7,10 +7,11 @@ the robots' cell.
 The robots are built from the same steel as the Foreman and the rooms they
 stand in, so their materials are the Foreman's (`scripts/foreman_concepts/
 palette.py`), loaded from there rather than copied. What is theirs is the
-lights. A robot at rest shows the chapter's green; a robot winding up shows
-red. Everything else they give off (the Cutter's flame, the Hauler's coils)
-stays cold and pale, so it never reads as the Foreman's blue charge or its
-warm hazard paint, and the red lens is the one thing a player has to watch.
+lights and the charge they run on. A robot at rest shows the chapter's
+green; a robot winding up shows red. They are electric: a thin arc now and
+then crawls over a working part, their blows and shots are discharges, and
+dying, they short out. That charge is electric blue round a yellow-hot core, and
+the red lens stays the one thing a player has to watch.
 """
 
 from __future__ import annotations
@@ -60,12 +61,18 @@ EYE = Mat(["#88d660"], emissive=True)
 EYE_DIM = Mat(["#2d814f"], emissive=True)
 EYE_HOT = Mat(["#ff3a2a"], emissive=True)
 EYE_WHITE = Mat(["#ffd8cc"], emissive=True)
-# A cold, pale working light: the torch's flame and the coils' charge.
+# The charge: the coils' glow, and the arcs it throws, a pale core in a
+# darker halo, white at their hottest.
+COIL_DIM = Mat(["#1d2f5c"], emissive=True)
+COIL = Mat(["#4f8cf0", "#ffef9a"], emissive=True)
+SPARK = Mat(["#fff4b0"], emissive=True)
+ARC = Mat(["#fff0a0"], emissive=True)
+ARC_HALO = Mat(["#3f7dff"], emissive=True)
+ARC_FAINT = Mat(["#1f3a8a"], emissive=True)
+FLASH = Mat(["#9fd0ff", "#fff8d0"], emissive=True)
+# The cold torch flame the concepts (a_ to f_) were drawn with.
 FLAME = Mat(["#2f7a55", "#8fdcaa", "#d8ffe6"], emissive=True)
 FLAME_CORE = Mat(["#e8fff0"], emissive=True)
-COIL_DIM = Mat(["#1f4a44"], emissive=True)
-COIL = Mat(["#56af96", "#bff5dd"], emissive=True)
-SPARK = Mat(["#effff6"], emissive=True)
 
 
 def eye(hot: float):
