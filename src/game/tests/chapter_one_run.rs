@@ -212,10 +212,26 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                                 KeyCode::KeyA
                             });
                         }
-                        // Dash through a nearby attack as its windup ends.
+                        // Dash through a nearby attack as its windup ends,
+                        // unless that would carry it off its ledge: a dash
+                        // on the ground runs off an edge, where one in
+                        // mid-air holds the player level.
+                        let dash = &data.gameplay.player.dash;
+                        let landing_h = (player_transform.translation.x
+                            + dx.signum() * dash.speed_h_s * dash.duration_s * H_WORLD_UNITS)
+                            / H_WORLD_UNITS;
+                        let feet_h = player_transform.translation.y / H_WORLD_UNITS - 0.5;
+                        let dash_keeps_footing = !player.grounded
+                            || data.rooms.get(&session.room_id).is_some_and(|room| {
+                                room.platforms.iter().map(|block| block.rect_h).any(|rect| {
+                                    (rect.x..=rect.right()).contains(&landing_h)
+                                        && (rect.top() - feet_h).abs() <= 0.01
+                                })
+                            });
                         if enemy.windup_remaining > 0.0
                             && enemy.windup_remaining <= 0.2
                             && dx.abs() < H_WORLD_UNITS * 3.0
+                            && dash_keeps_footing
                         {
                             keys.press(if dx >= 0.0 {
                                 KeyCode::KeyD
