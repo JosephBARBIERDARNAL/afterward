@@ -551,8 +551,9 @@ pub struct RoomFlowConfig {
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
     pub bonus_rerolls_per_run: u8,
-    /// The places of a chapter (1 to 10) whose room is never shuffled.
-    pub fixed_room_places: Vec<u16>,
+    /// How many of a chapter's rooms a run plays, drawn at random among
+    /// them as the run starts; the last one drawn is the chapter's end.
+    pub chapter_rooms_played: u16,
 }
 
 /// The Hub (room 0, where every run begins): the mask the hero puts back on

@@ -2,7 +2,7 @@
 # give each block's lower-left corner and size; player, enemy, and bonus y
 # values mark the feet baseline on a platform top.
 room_id: 30
-chapter_id: 3
+chapter_id: 2
 size:
   width_h: 24
   height_h: 13.5

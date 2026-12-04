@@ -67,7 +67,7 @@ impl GameData {
         let devices = read_yaml(&asset_root.join("devices/devices.yaml"))?;
         let mut rooms = BTreeMap::new();
 
-        // Room 0 is the run's empty opening room; the ten chapters are 1..=100.
+        // Room 0 is the run's empty opening room; the ten chapters are 1..=150.
         for room_id in RoomConfig::ids() {
             let room: RoomConfig = read_yaml(&RoomConfig::file_path(asset_root, room_id))?;
             rooms.insert(room.room_id, room);
@@ -324,16 +324,12 @@ impl GameData {
             || self.gameplay.effects.bonus_pick.pulse_scale.is_nan()
             || self.gameplay.effects.bonus_pick.pulse_scale <= 0.0
             || self.gameplay.room_flow.run_end_fade_s <= 0.0
-            || self
-                .gameplay
-                .room_flow
-                .fixed_room_places
-                .iter()
-                .any(|place| !(1..=RoomConfig::CHAPTER_ROOMS).contains(place))
+            || !(1..=RoomConfig::CHAPTER_ROOMS)
+                .contains(&self.gameplay.room_flow.chapter_rooms_played)
         {
             return Err(InvalidGameData::from(
-                "Chapter 1 room flow requires a positive clear animation and fixed room \
-                 places within a chapter",
+                "Chapter 1 room flow requires a positive clear animation and a run playing \
+                 at least one of a chapter's rooms, and no more than it holds",
             ));
         }
         let drift = &self.gameplay.room_flow.drift;
@@ -1211,7 +1207,7 @@ mod tests {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
 
-        assert_eq!(data.rooms.len(), 102);
+        assert_eq!(data.rooms.len(), 152);
         assert_eq!(
             data.surfaces.materials.len(),
             8,

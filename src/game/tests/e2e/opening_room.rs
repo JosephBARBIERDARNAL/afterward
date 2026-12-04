@@ -155,7 +155,11 @@ bonus: { x_h: 8, y_h: 1 }
     // There is no door to find: the room carries the player on by itself.
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
-    assert_eq!(game.session().room_id, 1);
+    assert_eq!(
+        Some(&game.session().room_id),
+        game.session().room_order.get(1),
+        "the first room the run drew"
+    );
     assert!(game.session().owned_bonuses.is_empty());
     let world = game.app.world_mut();
     assert_eq!(
@@ -247,7 +251,11 @@ fn the_opening_music_gives_way_to_a_chapter_track_on_the_way_into_room_one() {
     game.put_on_the_mask();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 15.0);
-    assert_eq!(game.session().room_id, 1);
+    assert_eq!(
+        Some(&game.session().room_id),
+        game.session().room_order.get(1),
+        "the first room the run drew"
+    );
     assert_eq!(
         game.layers(AudioClass::Music),
         1,

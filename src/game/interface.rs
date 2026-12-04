@@ -1,5 +1,5 @@
 use super::*;
-use crate::{data::RoomConfig, game::ui_style::load_pixel_art};
+use crate::game::ui_style::load_pixel_art;
 use bevy::{camera::Viewport, text::FontSize, window::PrimaryWindow};
 
 /// Blur behind the bonus screen and the menus, so their cards stand out.
@@ -285,7 +285,7 @@ pub(super) fn update_hud(
             format!(
                 "{} / {} rooms",
                 session.rooms_cleared(),
-                RoomConfig::LAST_ID
+                session.rooms_in_the_run()
             )
         };
     }

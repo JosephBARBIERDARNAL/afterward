@@ -72,11 +72,12 @@ bonus: { x_h: 20, y_h: 1 }
     check_number(&mut game, healed, 12.0);
 
     // The hall stands where the chapter's boss room does.
+    let boss_place = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
     game.app
         .world_mut()
         .resource_mut::<RunSession>()
         .room_order
-        .swap(1, usize::from(RoomConfig::CHAPTER_ROOMS));
+        .swap(1, boss_place);
     game.defeat_enemies();
     game.take_bonus();
     game.tap(KeyCode::Digit1);

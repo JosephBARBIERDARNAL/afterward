@@ -478,10 +478,9 @@ room_flow:
     pull: 0.3
     ease_s: 0.35
   bonus_rerolls_per_run: 3
-  # A run plays each chapter's ten rooms in an order drawn as it starts: the
-  # rooms at these places of a chapter (its first, its middle and its boss)
-  # stay where they are, and the others are shuffled among themselves.
-  fixed_room_places: [1, 5, 10]
+  # A run plays this many of each chapter's fifteen rooms, drawn at random and
+  # in a random order as it starts; the last one drawn ends the chapter.
+  chapter_rooms_played: 10
 
 # A terminal's words (`devices/terminals.rs`): how fast they are typed out
 # in its bubble, and the typing heard until the last one stands.

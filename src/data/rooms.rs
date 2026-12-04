@@ -58,11 +58,14 @@ pub struct RoomConfig {
 }
 
 impl RoomConfig {
-    /// The last room of a run: ten chapters of ten rooms after the opening
-    /// room 0.
-    pub(crate) const LAST_ID: u16 = 100;
-    /// How many rooms a chapter holds, its boss last.
-    pub(crate) const CHAPTER_ROOMS: u16 = 10;
+    /// How many chapters a run crosses.
+    pub(crate) const CHAPTERS: u16 = 10;
+    /// How many rooms a chapter holds; a run plays only
+    /// `room_flow.chapter_rooms_played` of them.
+    pub(crate) const CHAPTER_ROOMS: u16 = 15;
+    /// The last room of the game: ten chapters of fifteen rooms after the
+    /// opening room 0.
+    pub(crate) const LAST_ID: u16 = Self::CHAPTERS * Self::CHAPTER_ROOMS;
     /// The test room, outside the run: a sandbox the debug editor's playtest
     /// can open, where the build window toggles every bonus and the waves
     /// start over once they are down.
@@ -161,6 +164,12 @@ impl RoomConfig {
         self.hidden_background_layers.retain(drawn);
         self.layer_opacity.retain(|layer, _| drawn(layer));
         self.layer_drift.retain(|layer, _| drawn(layer));
+    }
+
+    /// The chapter room `room_id` stands in, counted from 0; the Hub is
+    /// counted with the first.
+    pub(crate) fn chapter_index(room_id: u16) -> u16 {
+        room_id.saturating_sub(1) / Self::CHAPTER_ROOMS
     }
 
     /// Where room `room_id` is stored under the asset root.

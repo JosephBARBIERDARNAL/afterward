@@ -44,15 +44,23 @@ fn the_hero_crosses_the_dark_as_smoke_and_the_light_opens_out_from_them() {
         Some(0.0),
         "the screen is dark but for the smoke"
     );
+    let first = *game
+        .session()
+        .room_order
+        .get(1)
+        .expect("the run orders its rooms");
     assert_eq!(
         game.session().room_id,
-        1,
+        first,
         "the next room stands in the dark"
     );
     assert_eq!(
         game.platform_colliders(),
         PlatformSurface::of_room(
-            game.data().rooms.get(&1).expect("the room is in the data"),
+            game.data()
+                .rooms
+                .get(&first)
+                .expect("the room is in the data"),
             game.data()
         )
         .len(),
@@ -202,7 +210,13 @@ fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
     game.take_bonus();
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Crossing, 10.0);
-    assert_eq!(game.session().room_id, 11, "into Chapter 2");
+    let next = usize::from(game.data().gameplay.room_flow.chapter_rooms_played) + 1;
+    assert_eq!(
+        Some(&game.session().room_id),
+        game.session().room_order.get(next),
+        "into the first room drawn of Chapter 2"
+    );
+    assert_eq!(RoomConfig::chapter_index(game.session().room_id), 1);
     let crossing_s = game
         .app
         .world()

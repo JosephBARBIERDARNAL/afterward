@@ -440,7 +440,9 @@ mod tests {
             !seen.contains("fire_techniques"),
             "a power on the techniques waits for one"
         );
+        // Room 10 drawn to stand at the chapter's last place.
         session.room_id = 10;
+        session.draw_room_order(&data, &mut random);
         for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {
             let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
             assert_eq!(

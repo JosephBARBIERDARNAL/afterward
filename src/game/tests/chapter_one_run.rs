@@ -29,6 +29,7 @@ type TestPilotEnemies<'w, 's> =
 fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
     // Room 0 is empty: its bonus is taken, but no roster is ever cleared.
     let expected_rosters = data
         .rooms
@@ -448,8 +449,8 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             intro_rooms.insert(room_id);
         }
         // The run goes on into the later chapters: this one ends where
-        // Chapter 1 does, as room 10 lets go.
-        if room_id > 10 {
+        // Chapter 1 does, as its last room drawn lets go.
+        if RoomConfig::chapter_index(room_id) > 0 {
             break;
         }
     }
@@ -493,10 +494,18 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .collect::<Vec<_>>();
     let session = app.world().resource::<RunSession>();
     let owned_bonuses = session.owned_bonuses.iter().collect::<BTreeSet<_>>();
+    // The rooms the run drew for Chapter 1, room 0 first.
+    let chapter_one = session
+        .room_order
+        .get(..=chapter_rooms_played)
+        .expect("the run orders its rooms")
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>();
     assert_eq!(
-        session.room_id,
-        11,
-        "the input-driven run should leave Chapter 1 from room 10; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
+        Some(&session.room_id),
+        session.room_order.get(chapter_one.len()),
+        "the input-driven run should leave Chapter 1 from its last room; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
         session.room_id,
         session.health,
         session.owned_bonuses,
@@ -516,14 +525,19 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             .binding_label(GameAction::Interact),
     );
     assert_eq!(
-        intro_rooms,
-        (0..=10).collect(),
+        intro_rooms, chapter_one,
         "every room should open on its entrance animation"
     );
-    assert_eq!(bonus_rooms, (0..=10).collect());
-    assert_eq!(session.owned_bonuses.len(), 11);
+    assert_eq!(bonus_rooms, chapter_one);
+    assert_eq!(session.owned_bonuses.len(), chapter_one.len());
     assert_eq!(owned_bonuses.len(), session.owned_bonuses.len());
-    assert_eq!(cleared_rosters, expected_rosters);
+    assert_eq!(
+        cleared_rosters,
+        expected_rosters
+            .into_iter()
+            .filter(|(room_id, _)| chapter_one.contains(room_id))
+            .collect()
+    );
 }
 
 fn spawn_test_room(

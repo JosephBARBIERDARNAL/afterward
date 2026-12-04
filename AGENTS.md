@@ -1,10 +1,10 @@
 # Afterward
 
-Afterward is an offline, single-player 2D action roguelike platformer made with Rust and Bevy. It targets macOS, Windows, and Linux. Chapter 1 (rooms 1–10) is the current focus. Work on later chapters only when requested.
+Afterward is an offline, single-player 2D action roguelike platformer made with Rust and Bevy. It targets macOS, Windows, and Linux. Chapter 1 (rooms 1–15) is the current focus. Work on later chapters only when requested.
 
 ## Game design
 
-- A run spans 100 hand-authored rooms in ten chapters. Each chapter shuffles its rooms around fixed positions and ends in a boss fight. A normal run opens in the Hub (room 0), where the bare-faced hero puts their mask back on. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build. Local stats carry over and have no effect on play.
+- A run spans 100 rooms in ten chapters. Each chapter holds 15 hand-authored rooms, and a run draws 10 of them in a random order. The last room drawn ends the chapter and counts as its boss room. A normal run opens in the Hub (room 0), where the bare-faced hero puts their mask back on. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build. Local stats carry over and have no effect on play.
 - Rooms are multilevel arenas. Platforms are solid on all sides and stop shots. Mix short wave fights, gauntlets, and elite duels. Enemies telegraph attacks and deal damage through attack hitboxes and projectiles. Each armor layer absorbs one hit.
 - The player fights in melee and closes distance with jumps and dashes. Techniques change the player's moves. Fire, Shock, and Body bonuses shape the run's build. Boss rooms offer techniques or upgrades. Give player actions a dedicated animation and make bonuses visibly show when they take effect.
 - Clearing the last wave restores health and makes the room's bonus available. Clearing without taking damage favors rarer offers. Interact opens the bonus choice. Health drops are picked up on contact. When the way opens, the hero crosses automatically as smoke. Finishing a chapter's boss room increases max health.
