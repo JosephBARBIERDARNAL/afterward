@@ -10,9 +10,9 @@ to lift the barrel, the three coils light one after another, and a lamp at
 the mortar's mouth goes red with the head's, arcs jumping from coil to coil
 and crackling at the mouth. The shot, a ball of charge, leaves in a
 discharge that shoves it back, and it comes down onto its forelegs again.
-At rest an arc now and then jumps along the coils. Killed, it shorts out:
-the coils flare and stutter, it jerks in its arcs, and the overload goes
-off in the mortar before it noses into the floor.
+At rest an arc now and then jumps along the coils. Killed, it shorts out,
+the coils stuttering as it jerks, and comes apart into scrap (`export.py`
+cuts the pieces the game throws).
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ from palette import (
     VOID,
     eye,
 )
-from parts import DEATH_FRAMES, Body, burst, crackle, death_beats, fold, fry, keyed, leg, residue, step, zap
+from parts import BREAK_FRAME, DEATH_FRAMES, Body, crackle, death_beats, fold, fry, keyed, leg, remains, step, zap
 from rig import Frame, capsule, dots, ease_wave, ellipse, poly, wave
 
 TITLE = "the Hauler"
@@ -82,16 +82,21 @@ class Pose:
     ankles: tuple = REST_ANKLES  # far hind, far fore, near hind, near fore
     out: float = 0.0
     zap: float = 0.0  # 1 on a frame an arc jumps along the coils
-    fry: float = 0.0  # the arcs over a body shorting out, 0 to 1
-    burst: float = -1.0  # the age of the overload going off; < 0 none
-    residue: float = -1.0  # the age of the charge left in the heap; < 0 none
+    fry: float = 0.0  # the threads of charge over a body shorting out, 0 to 1
     seed: int = 0  # which arcs a frame strikes
+    gone: bool = False  # come apart: only `remains` is drawn
 
 
 G = Pose()
 
 
+# Where its body is, for the crackle left once it has come apart.
+CORE = (82.0, 118.0)
+
+
 def draw(p: Pose) -> Frame:
+    if p.gone:
+        return remains(CORE, p.seed)
     f = Frame(rim_color=RIM, rim_strength=0.42, outline=OUTLINE)
     b = Body(PIVOT, p.shift, p.crouch, -p.rear)
 
@@ -125,7 +130,7 @@ def draw(p: Pose) -> Frame:
     lit = []
     for i, c in enumerate(coils):
         # shorting out, the coils flare and stutter
-        on = (p.hot > (i + 1) / 3.2 and p.out < 0.3) or (p.fry > 0.5 and (p.seed + i) % 2 == 0)
+        on = (p.hot > (i + 1) / 3.2 and p.out < 0.3) or (p.fry > 0 and (p.seed + i) % 2 == 0)
         lit.append(on)
         f.draw(ellipse(c, 2.4, 6.2, rot=-angle), BRASS, group=f"coil{i}")
         f.draw(ellipse(c, 1.2, 5.0, rot=-angle), COIL if on else COIL_DIM, group=f"coil{i}")
@@ -174,11 +179,7 @@ def draw(p: Pose) -> Frame:
     limb("near_fore", near_fore)
     if p.fry > 0:
         points = [*coils, end, b(56, 116), b(106, 116), b(80, 126), (hx + 3, hy), *p.ankles]
-        fry(f, points, 0.4 * p.fry, p.seed)
-    if 0 <= p.burst <= 1:
-        burst(f, along(0.4), p.burst, 26, p.seed)
-    if 0 <= p.residue <= 1:
-        residue(f, b(80, 116), p.residue, p.seed)
+        fry(f, points, p.fry, p.seed)
     return f
 
 
@@ -228,19 +229,13 @@ HURT = [
     (4, G, "out"),
 ]
 
-# It shorts out: it rears, jerks to and fro in its arcs, the overload goes
-# off in the mortar, then the forelegs go first and it noses into the floor,
-# the hind legs fold under it and the mortar sags.
+# It shorts out: struck, jerked back and forth, a last shudder, and then it
+# comes apart.
 DEAD = [
     (0, G, "linear"),
-    (1, replace(G, rear=0.1, shift=-2, head=(-2, -3), aim=0.1), "snap"),
-    (3, replace(G, rear=-0.03, crouch=1, head=(1, 1), aim=-0.05), "snap"),
-    (5, replace(G, rear=0.07, shift=-1, head=(-2, -2), aim=0.08), "snap"),
-    (7, replace(G, rear=-0.02, crouch=2, head=(1, 2), aim=-0.04), "snap"),
-    (9, replace(G, rear=0.12, shift=-3, head=(-2, -2), aim=0.12), "snap"),
-    (13, replace(G, rear=-0.14, crouch=7, shift=1, head=(1, 4), aim=-0.1), "in"),
-    (17, replace(G, rear=-0.04, crouch=13, shift=1, head=(1, 4), aim=-0.18), "in"),
-    (19, replace(G, rear=-0.05, crouch=14, shift=1, head=(1, 4), aim=-0.2), "out"),
+    (1, replace(G, rear=0.09, shift=-2, head=(-2, -3), aim=0.08), "snap"),
+    (2, replace(G, rear=-0.03, crouch=1, head=(1, 1), aim=-0.05), "snap"),
+    (3, replace(G, rear=0.04, shift=-1, crouch=1, head=(-1, -1), aim=0.03), "snap"),
 ]
 
 
@@ -252,8 +247,10 @@ def pose_at(clip: str, i: int) -> Pose:
         return replace(_walk(t), zap=float(i == 5), seed=i)
     p = replace(keyed({"attack": ATTACK, "hurt": HURT, "dead": DEAD}[clip], i), seed=i)
     if clip == "dead":
-        fried, blast, left, hot, out = death_beats(i)
-        p = replace(p, fry=fried, burst=blast, residue=left, hot=hot, out=out)
+        if i >= BREAK_FRAME:
+            return replace(p, gone=True)
+        fried, hot, out = death_beats(i)
+        p = replace(p, fry=fried, hot=hot, out=out)
     return p
 
 

@@ -11,7 +11,8 @@ drops into the gun, the coils on the barrel light and the muzzle crackles
 and goes red where the shot will leave. The shot, a charged rivet, leaves in
 a discharge that throws the gun back, and it overshoots a pixel coming home.
 At rest an arc now and then runs down the barrel. Killed, it shorts out,
-jerking in its arcs, and the overload throws its rivets out of the hopper.
+jerking with a thread of charge on it, and comes apart into scrap
+(`export.py` cuts the pieces the game throws).
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from palette import (
     VOID,
     eye,
 )
-from parts import DEATH_FRAMES, Body, arm, burst, crackle, death_beats, fold, fry, keyed, leg, residue, step, zap
+from parts import BREAK_FRAME, DEATH_FRAMES, Body, arm, crackle, death_beats, fold, fry, keyed, leg, remains, step, zap
 from rig import Frame, capsule, dots, ease_wave, ellipse, poly, pulse, wave
 
 TITLE = "the Riveter"
@@ -81,16 +82,21 @@ class Pose:
     near: tuple = NEAR_ANKLE
     out: float = 0.0
     zap: float = 0.0  # 1 on a frame an arc runs down the barrel
-    fry: float = 0.0  # the arcs over a body shorting out, 0 to 1
-    burst: float = -1.0  # the age of the overload going off; < 0 none
-    residue: float = -1.0  # the age of the charge left in the heap; < 0 none
+    fry: float = 0.0  # the threads of charge over a body shorting out, 0 to 1
     seed: int = 0  # which arcs a frame strikes
+    gone: bool = False  # come apart: only `remains` is drawn
 
 
 G = Pose()
 
 
+# Where its body is, for the crackle left once it has come apart.
+CORE = (78.0, 114.0)
+
+
 def draw(p: Pose) -> Frame:
+    if p.gone:
+        return remains(CORE, p.seed)
     f = Frame(rim_color=RIM, rim_strength=0.42, outline=OUTLINE)
     b = Body(HIPS, p.shift, p.crouch, p.tip)
 
@@ -180,18 +186,7 @@ def draw(p: Pose) -> Frame:
     f.draw(capsule(el, wr, 3.0, 2.8), STEEL, group="near_arm")
     if p.fry > 0:
         body = [(hx + 4, hy), b(70, 102), b(87, 102), b(71, 124), b(86, 124), q(60, 108), tip, b(80, 140), p.far, p.near]
-        fry(f, body, 0.45 * p.fry, p.seed)
-    if 0 <= p.burst <= 1:
-        burst(f, b(78, 112), p.burst, 20, p.seed)
-        # the rivets blown out of the hopper, tumbling down
-        for n in range(6):
-            a = -2.6 + n * 0.32
-            v = 14 + 3 * (n % 3)
-            rx = q(64, 106)[0] + v * p.burst * math.cos(a)
-            ry = q(64, 106)[1] + v * p.burst * math.sin(a) + 26 * p.burst**2
-            f.draw(dots([(rx, ry), (rx + 1, ry)]), BRASS, group="rivets", lines=False)
-    if 0 <= p.residue <= 1:
-        residue(f, b(78, 116), p.residue, p.seed)
+        fry(f, body, p.fry, p.seed)
     return f
 
 
@@ -245,19 +240,13 @@ HURT = [
     (4, G, "out"),
 ]
 
-# It shorts out: thrown back, it jerks to and fro in its arcs, the overload
-# rocks it once more, then the knees go and it folds forward over its gun,
-# the muzzle coming to rest on the floor.
+# It shorts out: struck, jerked back and forth, a last shudder, and then it
+# comes apart.
 DEAD = [
     (0, G, "linear"),
-    (1, replace(G, tip=-0.13, shift=-2, head=(-1, -2), lift=4, kick=-3, lag=-3), "snap"),
-    (3, replace(G, tip=0.05, crouch=1, head=(1, 0), lift=-3, kick=1, lag=2), "snap"),
-    (5, replace(G, tip=-0.09, shift=-1, head=(-1, -1), lift=3, kick=-2, lag=-2), "snap"),
-    (7, replace(G, tip=0.06, crouch=2, head=(1, 1), lift=-4, kick=1, lag=2), "snap"),
-    (9, replace(G, tip=-0.08, shift=-2, crouch=3, head=(-1, -1), lift=-2, kick=-2, lag=-2), "snap"),
-    (14, replace(G, crouch=14, tip=0.28, shift=2, lift=-8, kick=1, head=(1, 2), lag=2, far=(68, 153), near=(86, 153)), "in"),
-    (17, replace(G, crouch=16, tip=0.33, shift=2, lift=-9, kick=1, head=(1, 2), lag=0, far=(68, 153), near=(86, 153)), "out"),
-    (19, replace(G, crouch=16, tip=0.33, shift=2, lift=-9, kick=1, head=(1, 2), lag=0, far=(68, 153), near=(86, 153)), "linear"),
+    (1, replace(G, tip=-0.12, shift=-2, head=(-1, -2), lift=4, kick=-3, lag=-3), "snap"),
+    (2, replace(G, tip=0.05, crouch=1, head=(1, 0), lift=-3, kick=1, lag=2), "snap"),
+    (3, replace(G, tip=-0.04, shift=-1, crouch=1, head=(0, -1), lift=1, kick=-1, lag=-1), "snap"),
 ]
 
 
@@ -269,8 +258,10 @@ def pose_at(clip: str, i: int) -> Pose:
         return replace(_walk(t), zap=float(i == 11), seed=i)
     p = replace(keyed({"attack": ATTACK, "hurt": HURT, "dead": DEAD}[clip], i), seed=i)
     if clip == "dead":
-        fried, blast, left, hot, out = death_beats(i)
-        p = replace(p, fry=fried, burst=blast, residue=left, hot=hot, out=out)
+        if i >= BREAK_FRAME:
+            return replace(p, gone=True)
+        fried, hot, out = death_beats(i)
+        p = replace(p, fry=fried, hot=hot, out=out)
     return p
 
 

@@ -86,14 +86,13 @@ CLIPS = {
     "storm_field": (PVFX, pvfx("lightning/storm-field"), 124, 129, 8, range(24)),
     # The chapter 1 robots' charge (`enemies/enemy_types.yaml`), blue with
     # yellow-hot cores (`YELLOW_CORE`): the Riveter's charged rivet in
-    # flight and where it bursts, the Hauler's ball of charge, the Cutter's
-    # lunge and the arcs off its saw, and a robot shorting out as it dies.
+    # flight and where it bursts, the Hauler's ball of charge, and the
+    # Cutter's lunge and the arcs off its saw.
     "robot_bolt": (PVFX, pvfx("projectiles/lightning-bolt-flight"), 72, 32, 8, range(10)),
     "robot_bolt_hit": (PVFX, pvfx("projectiles/lightning-bolt-impact"), 64, 64, 8, range(10)),
     "robot_plasma": (PVFX, pvfx("scifi/plasma-bolt-flight"), 72, 28, 8, range(8)),
     "robot_dash": (PVFX, pvfx("lightning/lightning-dash"), 126, 60, 8, range(11)),
     "robot_arc": (PVFX, pvfx("lightning/arc-discharge"), 100, 66, 8, range(14)),
-    "robot_overload": (PVFX, pvfx("lightning/static-burst"), 112, 112, 8, range(13)),
     # Fire (`combat/statuses.rs`, `combat/powers.rs`): what a burning body
     # wears, a spinning column of flame; a burning enemy killed blowing
     # apart (Combustion); flames bursting out of the floor round a body
@@ -205,7 +204,7 @@ RECOLOUR = {
 
 # Clips whose white-hot pixels are turned a pale yellow after they are cut,
 # so the charge reads blue and yellow.
-YELLOW_CORE = {"robot_bolt", "robot_bolt_hit", "robot_plasma", "robot_dash", "robot_arc", "robot_overload"}
+YELLOW_CORE = {"robot_bolt", "robot_bolt_hit", "robot_plasma", "robot_dash", "robot_arc"}
 
 
 def main(names):

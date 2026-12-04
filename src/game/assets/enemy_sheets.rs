@@ -35,7 +35,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("jump", 90, 4, 16.0),
                 ("fall", 98, 4, 16.0),
                 ("hurt", 96, 5, 24.0),
-                ("dead", 106, 20, 24.0),
+                ("dead", 100, 8, 24.0),
             ]
             .as_slice(),
         ),
@@ -47,7 +47,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("walk", 80, 16, 20.0),
                 ("attack", 88, 12, 24.0),
                 ("hurt", 80, 5, 24.0),
-                ("dead", 92, 20, 24.0),
+                ("dead", 84, 8, 24.0),
             ]
             .as_slice(),
         ),
@@ -59,11 +59,29 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("walk", 86, 16, 12.0),
                 ("attack", 90, 16, 24.0),
                 ("hurt", 86, 5, 24.0),
-                ("dead", 90, 20, 24.0),
+                ("dead", 88, 8, 24.0),
             ]
             .as_slice(),
         ),
     ];
+    // What each robot breaks into as it dies, one piece a square cell, cut
+    // out of its body by the same export: (robot, cell, pieces).
+    let pieces = [
+        ("blade_unit", 28, 12),
+        ("rifle_unit", 32, 13),
+        ("heavy_unit", 38, 16),
+    ];
+    sheets.extend(pieces.into_iter().flat_map(|(robot, side, count)| {
+        ["", "dark_"].map(|variant| SpriteSheetSpec {
+            key: format!("{variant}{robot}_pieces"),
+            path: format!("enemies/{variant}{robot}/pieces.png"),
+            frame_width: side,
+            frame_height: side,
+            frames: count,
+            fps: 1.0,
+            first_cell: UVec2::ZERO,
+        })
+    }));
     sheets.extend(robots.into_iter().flat_map(|(robot, height, clips)| {
         ["", "dark_"].into_iter().flat_map(move |variant| {
             clips

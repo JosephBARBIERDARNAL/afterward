@@ -29,6 +29,7 @@ mod techniques;
 mod traps;
 mod vision;
 mod waves;
+mod wreckage;
 
 use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
@@ -70,6 +71,9 @@ pub(super) use statuses::{PowerKind, Statuses};
 pub(super) use techniques::{power_the_dash, use_the_techniques};
 pub(super) use traps::{Hurts, hurt_by_devices};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
+#[cfg(test)]
+pub(super) use wreckage::Wreck;
+pub(super) use wreckage::{break_up_the_dead, tumble_the_wreckage};
 
 struct PlayerDamageResources<'a, 'w, 's> {
     commands: &'a mut Commands<'w, 's>,

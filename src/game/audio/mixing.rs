@@ -389,6 +389,7 @@ mod tests {
                 jump: sound(),
                 land: sound(),
                 enemy_gunshot: sound(),
+                wreckage: sound(),
                 dash: sound(),
                 footstep: sound(),
                 enemies_summoned: sound(),

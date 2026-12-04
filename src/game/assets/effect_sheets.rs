@@ -69,7 +69,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("robot_plasma", UVec2::new(72, 28), 8, 16.0),
             ("robot_dash", UVec2::new(126, 60), 11, 24.0),
             ("robot_arc", UVec2::new(100, 66), 14, 24.0),
-            ("robot_overload", UVec2::splat(112), 13, 22.0),
             ("fire_tornado", UVec2::new(48, 75), 16, 14.0),
             ("mech_explosion", UVec2::new(120, 120), 19, 14.0),
             ("lava_burst", UVec2::new(64, 63), 23, 14.0),

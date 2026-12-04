@@ -19,6 +19,8 @@ pub struct EnemyTypes {
     pub jumping: EnemyJumpingConfig,
     pub tactics: EnemyTacticsConfig,
     pub idle_life: IdleLifeConfig,
+    /// How the pieces a body comes apart into fly, land and go.
+    pub wreckage: WreckageMotionConfig,
     pub types: BTreeMap<EnemyTypeId, EnemyTypeConfig>,
 }
 
@@ -213,6 +215,8 @@ pub struct EnemyTypeConfig {
     pub death_effect: Option<EffectConfig>,
     /// What it comes apart into as it falls; left out, it simply dies.
     pub split: Option<EnemySplitConfig>,
+    /// The pieces its body breaks into as it dies; left out, it stays whole.
+    pub wreckage: Option<WreckageConfig>,
     /// How far it walks up and down its floor before it notices anyone, in
     /// place of `idle_life.patrol_h`: 0 stands it still.
     pub patrol_h: Option<f32>,
@@ -223,6 +227,38 @@ pub struct EnemyTypeConfig {
     /// A ranged type steps back from a player nearer than this, rather than
     /// holding its ground.
     pub backs_away_within_h: Option<f32>,
+}
+
+/// A body breaking into pieces as it dies: one a frame of `sheet`, thrown on
+/// `break_frame` of its dead clip (which draws nothing from then on) from
+/// where each sat on the body. `pieces_px` is the middle of each piece's
+/// frame there, in the body's source pixels: across from its middle the way
+/// it faces, and up from its feet.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WreckageConfig {
+    pub sheet: String,
+    pub break_frame: usize,
+    pub pieces_px: Vec<[f32; 2]>,
+}
+
+/// How the pieces of a broken body fly, whatever body they came from: thrown
+/// out from where they sat at up to `spread_h_s` and up at up to `lift_h_s`,
+/// spinning up to `spin_turns_s` turns a second, falling under
+/// `gravity_h_s2`. Landing keeps `bounce` of the speed it fell at and `slide`
+/// of its speed along the floor and its spin; one that would bounce up slower
+/// than `settle_h_s` lies where it landed. Each lies `last_s` after it was
+/// thrown, fading over the last `fade_s`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct WreckageMotionConfig {
+    pub spread_h_s: f32,
+    pub lift_h_s: f32,
+    pub spin_turns_s: f32,
+    pub gravity_h_s2: f32,
+    pub bounce: f32,
+    pub slide: f32,
+    pub settle_h_s: f32,
+    pub last_s: f32,
+    pub fade_s: f32,
 }
 
 /// A player starting a blow within `within_h` of it is hopped away from,

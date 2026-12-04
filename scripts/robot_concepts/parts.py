@@ -12,8 +12,8 @@ import math
 import random
 from dataclasses import fields, replace
 
-from palette import ARC, ARC_HALO, FLASH, PISTON, SPARK, STEEL, STEEL_DEEP
-from rig import Frame, capsule, dots, ellipse, poly
+from palette import ARC, ARC_HALO, OUTLINE, PISTON, RIM, STEEL, STEEL_DEEP
+from rig import Frame, capsule, ellipse, poly
 
 
 def knee(hip, ankle, thigh, shin, forward=True):
@@ -198,51 +198,25 @@ def fry(f: Frame, points, k, seed, group="arc"):
         zap(f, a, b, seed * 17 + j, jag=2.5, segs=4, faint=k < 0.4, group=group)
 
 
-def burst(f: Frame, c, age, r, seed, group="burst"):
-    """The overload going off at `c`: a flash, then arcs thrown out to `r`
-    that break up and go blue as it ages (0 to 1), and sparks falling."""
-    rng = random.Random(seed)
-    if age < 0.3:
-        s = r * 0.45 * (1 - age / 0.3) + 2
-        f.draw(ellipse(c, s + 1.5, s + 1.5), ARC_HALO, group=group)
-        f.draw(ellipse(c, s, s), FLASH, group=group)
-    rays = 7
-    for k in range(rays):
-        a = k * math.tau / rays + rng.uniform(-0.3, 0.3)
-        r0 = r * (0.15 + 0.55 * age)
-        r1 = r * (0.5 + 0.5 * age) * rng.uniform(0.75, 1.0)
-        p = (c[0] + r0 * math.cos(a), c[1] + r0 * math.sin(a))
-        q = (c[0] + r1 * math.cos(a), c[1] + r1 * math.sin(a))
-        if age < 0.55:
-            zap(f, p, q, seed * 13 + k, jag=2.0, segs=3, group=group)
-        elif age < 0.9 and k % 2 == 0:
-            zap(f, p, q, seed * 13 + k, jag=2.0, segs=3, faint=True, group=group)
-    for k in range(9):
-        a = rng.uniform(-math.pi, 0.2)
-        v = r * rng.uniform(0.5, 1.2)
-        x = c[0] + v * age * math.cos(a)
-        y = c[1] + v * age * math.sin(a) + 18 * age * age
-        f.draw(dots([(x, y)]), SPARK if age < 0.6 else ARC_HALO, group=group)
-
-
-def residue(f: Frame, c, age, seed, group="arc"):
-    """The charge left in a heap (`age` 0 to 1): a faint arc spat out of it
-    every other frame, shorter as it dies away."""
-    if seed % 2 and age < 0.85:
-        crackle(f, c, 9 - 5 * age, seed, n=2, faint=True, group=group)
-
-
-# A death's beats, the same for every robot over its 20 frames: shocked
-# white-eyed (1, 2), shorting out and jerking (to 8), the overload going off
-# (8 to 13), then the last of the charge crackling in the heap it falls into.
-DEATH_FRAMES = 20
+# A death's beats, the same for every robot: struck white-eyed (0), jerked
+# back and forth with a thread of charge or two on it (1, 2), a last shudder
+# (3), and then it comes apart (BREAK_FRAME): the game throws the pieces
+# `export.py` cuts out of that last shudder, and the sheet keeps only a
+# faint crackle where it stood.
+DEATH_FRAMES = 8
+BREAK_FRAME = 4
 
 
 def death_beats(i: int):
-    """(fry, burst age, residue age, lens hot, lens out) at frame `i`."""
-    fried = 1.0 if 1 <= i <= 8 else max(0.0, 1 - (i - 8) / 4) if i > 8 else 0.0
-    blast = (i - 8) / 5 if 8 <= i <= 13 else -1.0
-    left = (i - 11) / 8 if i >= 11 else -1.0
-    hot = 1.0 if i in (1, 2) else 0.0
-    out = 0.0 if i <= 2 else (0.5 if i % 2 else 0.0) if i < 8 else 1.0
-    return fried, blast, left, hot, out
+    """(fry, lens hot, lens out) at frame `i`, before it comes apart."""
+    return (0.2 if i in (1, 2) else 0.0, 1.0 if i == 0 else 0.0, 0.5 if i == 2 else 1.0 if i == 3 else 0.0)
+
+
+def remains(core, i: int) -> Frame:
+    """What the sheet shows once the body has come apart: a faint crackle
+    at its `core` for a frame or two, then nothing."""
+    f = Frame(rim_color=RIM, rim_strength=0.42, outline=OUTLINE)
+    left = BREAK_FRAME + 2 - i
+    if left > 0:
+        crackle(f, core, 3 + 3 * left, i, n=left, faint=True)
+    return f

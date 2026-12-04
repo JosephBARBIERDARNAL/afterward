@@ -439,6 +439,8 @@ impl Plugin for GamePlugin {
                 (
                     combat::scatter_the_numbers,
                     combat::update_damage_numbers,
+                    combat::break_up_the_dead,
+                    combat::tumble_the_wreckage,
                     combat::update_dead_enemies,
                     combat::update_impact_effects,
                     combat::shake_the_floor,

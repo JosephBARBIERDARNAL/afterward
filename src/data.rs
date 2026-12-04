@@ -1136,6 +1136,7 @@ impl GameData {
             &recorded.jump,
             &recorded.land,
             &recorded.enemy_gunshot,
+            &recorded.wreckage,
             &recorded.footstep,
             &recorded.fire_trail_lit,
             &recorded.fire_trail,

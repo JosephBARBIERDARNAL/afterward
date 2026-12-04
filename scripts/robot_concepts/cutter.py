@@ -10,9 +10,9 @@ Its telegraph is the saw and the eye: winding up, the saw is drawn back and
 up, spins until its teeth blur into a ring of charge crackling with arcs,
 and the eye swells red. The blow lands on the frame the saw is driven
 forward, in a spray of sparks and arcs. At rest an arc now and then jumps
-from the guard to the disc. Killed, it shorts out: it jerks, white-eyed, in
-a cage of arcs, the overload goes off in its shell, and it folds onto its
-saw, the last of its charge crackling.
+from the guard to the disc. Killed, it shorts out, jerking white-eyed
+with a thread of charge on it, and comes apart into scrap (`export.py` cuts
+the pieces the game throws).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from palette import (
     VOID,
     eye,
 )
-from parts import DEATH_FRAMES, Body, arm, burst, crackle, death_beats, ease, fold, fry, keyed, leg, residue, step, zap
+from parts import BREAK_FRAME, DEATH_FRAMES, Body, arm, crackle, death_beats, ease, fold, fry, keyed, leg, remains, step, zap
 from rig import Frame, capsule, dots, ease_wave, ellipse, poly, wave
 
 TITLE = "the Cutter"
@@ -85,16 +85,21 @@ class Pose:
     near: tuple = NEAR_ANKLE
     out: float = 0.0  # 1 once the eye has gone out
     zap: float = 0.0  # 1 on a frame an arc jumps from the guard to the disc
-    fry: float = 0.0  # the arcs over a body shorting out, 0 to 1
-    burst: float = -1.0  # the age of the overload going off; < 0 none
-    residue: float = -1.0  # the age of the charge left in the heap; < 0 none
+    fry: float = 0.0  # the threads of charge over a body shorting out, 0 to 1
     seed: int = 0  # which arcs a frame strikes
+    gone: bool = False  # come apart: only `remains` is drawn
 
 
 G = Pose()
 
 
+# Where its body is, for the crackle left once it has come apart.
+CORE = (80.0, 114.0)
+
+
 def draw(p: Pose) -> Frame:
+    if p.gone:
+        return remains(CORE, p.seed)
     f = Frame(rim_color=RIM, rim_strength=0.42, outline=OUTLINE)
     b = Body(HIPS, p.shift, p.crouch, p.tip)
 
@@ -167,11 +172,7 @@ def draw(p: Pose) -> Frame:
             f.draw(capsule(s0, s1, 0.5), SPARK, group="sparks")
     if p.fry > 0:
         body = [b(80, 104), b(70, 112), b(92, 116), (hx + 3, hy), b(76, 126), wr, c, b(97, 126 - p.elbow), p.far, p.near]
-        fry(f, body, 0.45 * p.fry, p.seed)
-    if 0 <= p.burst <= 1:
-        burst(f, b(80, 112), p.burst, 22, p.seed)
-    if 0 <= p.residue <= 1:
-        residue(f, b(80, 112), p.residue, p.seed)
+        fry(f, body, p.fry, p.seed)
     return f
 
 
@@ -232,19 +233,13 @@ HURT = [
     (4, G, "out"),
 ]
 
-# It shorts out: thrown back, it jerks to and fro in its arcs, the overload
-# blows it back once more, and it pitches forward onto its saw.
+# It shorts out: struck, jerked back and forth, a last shudder, and then it
+# comes apart.
 DEAD = [
     (0, G, "linear"),
-    (1, replace(G, tip=-0.16, shift=-3, head=(-2, -1), wrist=(-3, -6), elbow=3), "snap"),
-    (3, replace(G, tip=0.07, shift=-1, crouch=2, head=(1, -2), wrist=(2, -9), elbow=5), "snap"),
-    (5, replace(G, tip=-0.11, shift=-2, crouch=1, head=(-2, 0), wrist=(-4, -2)), "snap"),
-    (7, replace(G, tip=0.08, crouch=4, head=(1, -1), wrist=(4, -6), elbow=4), "snap"),
-    (9, replace(G, tip=-0.08, shift=-2, crouch=5, head=(-1, 0), wrist=(-1, -3)), "snap"),
-    # the disc comes to rest on the floor in front of it
-    (14, replace(G, crouch=13, tip=0.34, shift=2, wrist=(4, 6), far=(64, 152), near=(86, 152)), "in"),
-    (17, replace(G, crouch=15, tip=0.4, shift=3, wrist=(0, 2), far=(64, 152), near=(86, 152)), "out"),
-    (19, replace(G, crouch=15, tip=0.4, shift=3, wrist=(0, 2), far=(64, 152), near=(86, 152)), "linear"),
+    (1, replace(G, tip=-0.14, shift=-3, head=(-2, -1), wrist=(-3, -6), elbow=3), "snap"),
+    (2, replace(G, tip=0.07, shift=-1, crouch=2, head=(1, -2), wrist=(2, -8), elbow=5), "snap"),
+    (3, replace(G, tip=-0.04, shift=-2, crouch=2, head=(-1, 0), wrist=(-1, -4), elbow=2), "snap"),
 ]
 
 # In the air: legs tucked, the saw carried high and spinning.
@@ -269,8 +264,10 @@ def pose_at(clip: str, i: int) -> Pose:
     keys = {"attack": ATTACK, "lunge": LUNGE, "hurt": HURT, "dead": DEAD}[clip]
     p = replace(keyed(keys, i), seed=i)
     if clip == "dead":
-        fried, blast, left, hot, out = death_beats(i)
-        p = replace(p, fry=fried, burst=blast, residue=left, hot=hot, out=out, blur=float(fried > 0.5))
+        if i >= BREAK_FRAME:
+            return replace(p, gone=True)
+        fried, hot, out = death_beats(i)
+        p = replace(p, fry=fried, hot=hot, out=out)
     # the disc spins up with the charge and never runs backwards
     return replace(p, spin=math.tau * sum(0.06 + 0.12 * keyed(keys, k).hot for k in range(i)))
 

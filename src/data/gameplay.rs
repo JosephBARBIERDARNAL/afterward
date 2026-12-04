@@ -131,6 +131,8 @@ pub struct RecordedEffects {
     pub land: AudioAsset,
     /// An enemy firing a gun.
     pub enemy_gunshot: AudioAsset,
+    /// A body breaking into pieces as it dies (a type's `wreckage`).
+    pub wreckage: AudioAsset,
     /// A dash setting off along the floor.
     pub dash: AudioAsset,
     /// One step of the player running on the ground, on any surface.

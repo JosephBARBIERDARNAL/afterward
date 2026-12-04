@@ -78,6 +78,8 @@ pub(super) enum SoundCue {
     /// Any other fire going off: a fire power's blast, a patch erupting.
     FireBurst,
     EnemyDeath(EnemySoundStyle),
+    /// A body breaking into pieces as it dies.
+    Wreckage,
     BossPhase,
     /// One step of a heavy type's walk.
     BossStep,
@@ -263,6 +265,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Jump, &recorded.jump),
         (SoundCue::Landing, &recorded.land),
         (SoundCue::EnemyGunshot, &recorded.enemy_gunshot),
+        (SoundCue::Wreckage, &recorded.wreckage),
         (SoundCue::Dash, &recorded.dash),
         (SoundCue::BossPhase, &recorded.boss_phase),
         (SoundCue::BossStep, &recorded.boss_step),

@@ -43,6 +43,19 @@ jumping:
   # start over the others, so it never paces between two about as quick.
   leap_cost_s: 0.15
   route_commitment_s: 0.3
+# What a body that breaks as it dies (a type's `wreckage`) comes apart into:
+# its pieces thrown out from where each sat on it, spinning, bouncing on the
+# floors until they settle, then fading where they lie.
+wreckage:
+  spread_h_s: 4
+  lift_h_s: 7
+  spin_turns_s: 2.5
+  gravity_h_s2: 34
+  bounce: 0.35
+  slide: 0.55
+  settle_h_s: 1.2
+  last_s: 1.8
+  fade_s: 0.6
 # How a fight is shared out. Of the engaged enemies that strike up close
 # (melee_pursuit, not flying), only the max_attackers nearest have their turn
 # at once; the others wait theirs, spread to both sides of the player,
@@ -130,8 +143,8 @@ types:
   # on, so the wind-up the rig draws lasts exactly windup_s.
   #
   # They run on electricity, blue with yellow-hot cores: their blows and
-  # shots are discharges (the vfx_robot_ sheets), and each shorts out as it
-  # dies, the overload going off over it.
+  # shots are discharges (the vfx_robot_ sheets). Each shorts out as it
+  # dies and comes apart into the `wreckage` the export cuts out of it.
   #
   # The Cutter: a hunched scrapper with a cut-off saw. Its eye swells red and
   # the saw spins to a crackling ring of charge as it winds up.
@@ -149,7 +162,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 32,
       }
-    death_effect: { sheet: vfx_robot_overload, size_h: 2.2 }
+    wreckage:
+      sheet: blade_unit_pieces
+      break_frame: 4
+      pieces_px: [[8, 48], [-11, 10], [36, 42], [2, 24], [-9, 30], [-10, 49], [20, 39], [3, 7], [29, 50], [-5, 46], [0, 49], [5, 52]]
     movement_speed_h_s: 2.5
     behavior: melee_pursuit
     # From a couple of H away it winds up longer and darts in behind its
@@ -192,7 +208,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
-    death_effect: { sheet: vfx_robot_overload, size_h: 2.5 }
+    wreckage:
+      sheet: rifle_unit_pieces
+      break_frame: 4
+      pieces_px: [[8, 39], [-4, 8], [3, 71], [-18, 49], [28, 45], [-10, 27], [4, 14], [-5, 54], [7, 67], [6, 56], [-7, 46], [-2, 49], [3, 52]]
     movement_speed_h_s: 1.5
     behavior: ranged_keep_distance
     preferred_distance_h: 8
@@ -226,7 +245,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
-    death_effect: { sheet: vfx_robot_overload, size_h: 2.9 }
+    wreckage:
+      sheet: heavy_unit_pieces
+      break_frame: 4
+      pieces_px: [[-27, 21], [32, 44], [16, 9], [-9, 55], [7, 32], [-13, 9], [3, 5], [-24, 42], [12, 60], [19, 22], [-16, 31], [15, 45], [-26, 6], [-7, 42], [-2, 45], [3, 48]]
     movement_speed_h_s: 0.8
     behavior: ranged_keep_distance
     preferred_distance_h: 10
@@ -260,7 +282,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 32,
       }
-    death_effect: { sheet: vfx_robot_overload, size_h: 2.2 }
+    wreckage:
+      sheet: dark_blade_unit_pieces
+      break_frame: 4
+      pieces_px: [[8, 48], [-11, 10], [36, 42], [2, 24], [-9, 30], [-10, 49], [20, 39], [3, 7], [29, 50], [-5, 46], [0, 49], [5, 52]]
     movement_speed_h_s: 3.2
     behavior: melee_pursuit
     # The elite does not walk up: from across the floor it leaps at where
@@ -298,7 +323,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
-    death_effect: { sheet: vfx_robot_overload, size_h: 2.5 }
+    wreckage:
+      sheet: dark_rifle_unit_pieces
+      break_frame: 4
+      pieces_px: [[8, 39], [-4, 8], [3, 71], [-18, 49], [28, 45], [-10, 27], [4, 14], [-5, 54], [7, 67], [6, 56], [-7, 46], [-2, 49], [3, 52]]
     movement_speed_h_s: 2
     behavior: ranged_keep_distance
     preferred_distance_h: 8
@@ -328,7 +356,10 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 60,
       }
-    death_effect: { sheet: vfx_robot_overload, size_h: 2.9 }
+    wreckage:
+      sheet: dark_heavy_unit_pieces
+      break_frame: 4
+      pieces_px: [[-27, 21], [32, 44], [16, 9], [-9, 55], [7, 32], [-13, 9], [3, 5], [-24, 42], [12, 60], [19, 22], [-16, 31], [15, 45], [-26, 6], [-7, 42], [-2, 45], [3, 48]]
     movement_speed_h_s: 1.1
     behavior: ranged_keep_distance
     preferred_distance_h: 10
