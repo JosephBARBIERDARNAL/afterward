@@ -362,18 +362,14 @@ impl HeadlessGame {
     /// From the main menu, starts a run and plays it to room 1: a run opens
     /// in the Hub, where the hero puts their mask on, which opens the way on.
     /// Room 1 is put first among the rooms the run drew, so a scenario's
-    /// inline room 1 is the one played.
+    /// inline room 1 is the one played, even when it is not marked playable.
     fn start_run(&mut self) {
         self.begin_run();
         assert_eq!(self.session().room_id, RoomConfig::HUB_ID);
         let mut session = self.app.world_mut().resource_mut::<RunSession>();
         match session.room_order.iter().position(|id| *id == 1) {
             Some(at) => session.room_order.swap(at, 1),
-            None => {
-                if let Some(first) = session.room_order.get_mut(1) {
-                    *first = 1;
-                }
-            }
+            None => session.room_order.insert(1, 1),
         }
         self.put_on_the_mask();
         self.drift_on();

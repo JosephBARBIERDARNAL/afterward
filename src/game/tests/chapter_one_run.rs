@@ -483,9 +483,9 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         if screen == GameScreen::RoomIntro {
             intro_rooms.insert(room_id);
         }
-        // The run goes on into the later chapters: this one ends where
-        // Chapter 1 does, as its last room drawn lets go.
-        if RoomConfig::chapter_index(room_id) > 0 && screen == GameScreen::RoomLoading {
+        // Only Chapter 1 has playable rooms: the run ends as its last room
+        // drawn lets go.
+        if screen == GameScreen::TransitioningOut {
             break;
         }
     }
@@ -539,8 +539,8 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .collect::<BTreeSet<_>>();
     assert_eq!(
         Some(&session.room_id),
-        session.room_order.get(chapter_one.len()),
-        "the input-driven run should leave Chapter 1 from its last room; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
+        session.room_order.last(),
+        "the input-driven run should end from Chapter 1's last room; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
         session.room_id,
         session.health,
         session.owned_bonuses,

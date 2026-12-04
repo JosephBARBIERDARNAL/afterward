@@ -16,6 +16,10 @@ use super::{
 pub struct RoomConfig {
     pub room_id: u16,
     pub chapter_id: u8,
+    /// Whether runs may draw the room: one left out is never played, so a
+    /// chapter's unfinished rooms stay out of the run.
+    #[serde(default)]
+    pub playable: bool,
     pub size: RoomSizeConfig,
     /// The background profiles mixed into the room's backdrop: their skies
     /// blended, their layers dealt together from the furthest to the nearest.

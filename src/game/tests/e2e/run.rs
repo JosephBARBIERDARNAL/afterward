@@ -15,7 +15,13 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     };
     game.start_run();
     assert_eq!(game.session().room_id, 1);
-    assert_eq!(counter(&mut game), "0 / 100 rooms", "room 0 is not counted");
+    // Only Chapter 1 has playable rooms: the run is that chapter's rooms.
+    let played = game.data().gameplay.room_flow.chapter_rooms_played;
+    assert_eq!(
+        counter(&mut game),
+        format!("0 / {played} rooms"),
+        "room 0 is not counted"
+    );
     let roster = game
         .data()
         .rooms
@@ -42,7 +48,7 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     game.app.update();
     assert_eq!(
         counter(&mut game),
-        "1 / 100 rooms",
+        format!("1 / {played} rooms"),
         "clearing it bumps the count"
     );
     game.take_bonus();
@@ -82,7 +88,7 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
         .get(2)
         .expect("the run orders its rooms");
     assert_eq!(game.session().room_id, second);
-    assert_eq!(counter(&mut game), "1 / 100 rooms");
+    assert_eq!(counter(&mut game), format!("1 / {played} rooms"));
     assert_eq!(
         game.session().owned_bonuses,
         [carried, offers.get(2..).expect("three offers").to_vec()].concat(),

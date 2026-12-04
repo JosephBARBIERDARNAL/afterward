@@ -316,10 +316,11 @@ pub(super) fn update_room_transition_overlay(
     // A crossing into another room is made in the dark of its own
     // (`crossing::Iris`), round the smoke; only leaving the run, after its
     // last room, blacks the whole screen out.
-    let leads_onward = data
-        .rooms
-        .get(&session.room_id)
-        .is_some_and(|_| data.rooms.contains_key(&session.next_room_id()));
+    let leads_onward = data.rooms.get(&session.room_id).is_some_and(|_| {
+        session
+            .next_room_id()
+            .is_some_and(|next| data.rooms.contains_key(&next))
+    });
     let opacity = match screen.get() {
         GameScreen::Transitioning if !leads_onward => Some(timer.0.fraction()),
         GameScreen::TransitioningOut => Some(1.0 - timer.0.fraction()),

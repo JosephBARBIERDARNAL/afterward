@@ -492,10 +492,11 @@ room_flow:
     pull: 0.3
     ease_s: 0.35
   bonus_rerolls_per_run: 3
-  # A run plays this many of each chapter's fifteen rooms: the others drawn at
-  # random and in a random order as it starts, then the chapter's boss room,
-  # which is always played and always last. `chapter_boss_room` is its number
-  # within the chapter: room 10 for Chapter 1, room 25 for Chapter 2.
+  # A run plays up to this many of each chapter's fifteen rooms: the others
+  # drawn at random and in a random order among the rooms marked `playable`
+  # as it starts, then the chapter's boss room, played last when playable.
+  # `chapter_boss_room` is its number within the chapter: room 10 for
+  # Chapter 1, room 25 for Chapter 2.
   chapter_rooms_played: 10
   chapter_boss_room: 10
 

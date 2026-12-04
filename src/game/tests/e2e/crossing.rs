@@ -203,6 +203,18 @@ impl HeadlessGame {
 #[test]
 fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
     let mut game = HeadlessGame::new();
+    // Chapter 2's rooms are made playable, so the run goes on past room 10.
+    for room in game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .values_mut()
+    {
+        if RoomConfig::chapter_index(room.room_id) == 1 {
+            room.playable = true;
+        }
+    }
     game.app.insert_resource(StartRoom(10));
     game.begin_run();
     assert_eq!(game.session().room_id, 10);

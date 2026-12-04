@@ -306,12 +306,14 @@ pub(super) fn update_room_transition(
     if let Some(room) = data.rooms.get(&session.room_id) {
         crossing.leave_chapter(room.chapter_id);
     }
-    let next_room_id = session.next_room_id();
-    if !data.rooms.contains_key(&next_room_id) {
+    let Some(next_room_id) = session
+        .next_room_id()
+        .filter(|next| data.rooms.contains_key(next))
+    else {
         timer.0 = Timer::from_seconds(data.gameplay.room_flow.run_end_fade_s, TimerMode::Once);
         next_screen.set(GameScreen::TransitioningOut);
         return;
-    }
+    };
     session.world_loaded = false;
     session.way_open = false;
     session.hardier = false;

@@ -183,8 +183,20 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     };
     let original = width(&game);
     let (step, edited) = (KeyCode::ArrowRight, original + 0.5);
+    let playable = |game: &HeadlessGame| {
+        game.data()
+            .rooms
+            .get(&1)
+            .expect("the room is in the data")
+            .playable
+    };
+    assert!(playable(&game), "room 1 is played in runs");
 
-    // Room fields: Down selects the width, then two edits.
+    // Room fields: Down selects Playable, and Right takes the room out of
+    // runs; Down again selects the width, then two edits.
+    game.tap(KeyCode::ArrowDown);
+    game.tap(step);
+    assert!(!playable(&game), "the editor marks the room unplayable");
     game.tap(KeyCode::ArrowDown);
     game.tap(step);
     assert_eq!(width(&game), edited);
@@ -202,6 +214,7 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     // Cmd+Z, typed with AZERTY's Z key (QWERTY's W), undoes both edits.
     command_presses(&mut game, KeyCode::KeyW, "z", 2);
     assert_eq!(width(&game), original, "two Cmd+Z presses undo both edits");
+    assert!(!playable(&game), "and leave the earlier one");
     assert_ne!(
         game.data()
             .rooms
@@ -222,6 +235,7 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     )
     .expect("the saved room is valid YAML");
     assert_eq!(saved.size.width_h, edited);
+    assert!(!saved.playable, "the room is saved unplayable");
 
     // Cmd+R asks how the room should be played, and Enter plays it.
     command_presses(&mut game, KeyCode::KeyR, "r", 1);

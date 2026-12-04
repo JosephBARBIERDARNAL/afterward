@@ -18,7 +18,11 @@ pub(super) fn update_screen_text(
         GameScreen::Transitioning | GameScreen::TransitioningOut => data
             .rooms
             .get(&session.room_id)
-            .filter(|_| data.rooms.contains_key(&session.next_room_id()))
+            .filter(|_| {
+                session
+                    .next_room_id()
+                    .is_some_and(|next| data.rooms.contains_key(&next))
+            })
             .map_or_else(|| String::from("CHAPTER ONE COMPLETE"), |_| String::new()),
         // Menus are drawn as cards by `menus::update_menu`.
         GameScreen::MainMenu

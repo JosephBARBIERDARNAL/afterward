@@ -25,6 +25,8 @@ const MAX_WAVE: u8 = 9;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Field {
     Room,
+    /// Whether runs may draw the room.
+    Playable,
     RoomWidth,
     RoomHeight,
     Background,
@@ -112,6 +114,7 @@ impl Field {
         match item {
             None => &[
                 Self::Room,
+                Self::Playable,
                 Self::RoomWidth,
                 Self::RoomHeight,
                 Self::Background,
@@ -187,6 +190,7 @@ impl Field {
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::Room => "Room",
+            Self::Playable => "Playable",
             Self::RoomWidth => "Room width",
             Self::RoomHeight => "Room height",
             Self::Background => "Background 1",
@@ -462,6 +466,7 @@ impl Field {
         let defaults = spawn.and_then(|spawn| data.enemies.types.get(&spawn.type_id));
         match self {
             Self::Room => format!("{:02}", room.room_id),
+            Self::Playable => String::from(if room.playable { "yes" } else { "no" }),
             Self::RoomWidth => room.size.width_h.to_string(),
             Self::RoomHeight => room.size.height_h.to_string(),
             Self::Background => room
@@ -569,6 +574,7 @@ impl Field {
             options.get(next.cast_unsigned()).cloned()
         };
         match self {
+            Self::Playable => room.playable = !room.playable,
             // Both sides keep at least one viewport, so the view never
             // shows past the room.
             Self::RoomWidth => {

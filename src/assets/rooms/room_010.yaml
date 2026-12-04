@@ -3,6 +3,7 @@
 # values mark the feet baseline on a platform top.
 room_id: 10
 chapter_id: 1
+playable: true
 size:
   width_h: 24
   height_h: 13.5
