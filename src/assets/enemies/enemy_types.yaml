@@ -360,7 +360,7 @@ types:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
     material: polymer
-    head_px: { x: 12, y: 22, size: 56 }
+    head_px: { x: 27, y: 43, size: 56 }
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
     berserk:
@@ -374,12 +374,12 @@ types:
         scale: 0.7058824,
         top_padding_px: 0,
         bottom_padding_px: 0,
-        origin_above_feet_px: 52,
+        origin_above_feet_px: 62,
       }
     attack:
       kind: melee
       clip: attack
-      strike_frame: 7
+      strike_frame: 12
       damage: 14
       hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
       cooldown_s: 2.4
