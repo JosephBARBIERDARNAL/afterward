@@ -234,7 +234,7 @@ pub(in crate::game) fn update_enemy_ai(
                 "fall"
             };
             set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, action);
-            if enemy.type_id != "black_knight" {
+            if !matches!(animation.sheet.rsplit_once('_'), Some((_, "jump" | "fall"))) {
                 // Without jump art, hold the current walk frame in the air.
                 animation.timer.reset();
             }

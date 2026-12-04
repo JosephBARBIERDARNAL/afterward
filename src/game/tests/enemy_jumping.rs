@@ -228,3 +228,103 @@ bonus: { x_h: 44, y_h: 1 }
         "the first hit should be the 18-damage slam landing"
     );
 }
+
+#[test]
+fn a_monster_with_leap_art_plays_it_through_the_air() {
+    let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+    let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    // A flat hall with the cat a pounce away from the player.
+    *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(
+        "
+room_id: 1
+chapter_id: 1
+size: { width_h: 48, height_h: 13.5 }
+background_profiles: [city_teal_evening]
+player_spawn: { x_h: 10, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+enemy_spawns:
+  - { type_id: catto, position_h: { x: 13, y: 1 } }
+bonus: { x_h: 43, y_h: 1 }
+",
+    )
+    .expect("the test layout should parse");
+    let sheet = |frames, fps| SpriteSheet {
+        image: Handle::default(),
+        layout: Handle::default(),
+        frame_size: Vec2::new(64.0, 64.0),
+        frames,
+        fps,
+    };
+    let mut sheets = BTreeMap::from([(String::from("player_idle"), sheet(1, 1.0))]);
+    for type_id in data.enemies.types.keys() {
+        sheets.insert(type_id.idle_sheet().to_string(), sheet(1, 1.0));
+    }
+    for (clip, frames, fps) in [
+        ("walk", 12, 24.0),
+        ("attack", 16, 24.0),
+        ("pounce", 10, 24.0),
+        ("jump", 8, 24.0),
+        ("fall", 6, 18.0),
+    ] {
+        sheets.insert(format!("catto_{clip}"), sheet(frames, fps));
+    }
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, StatesPlugin))
+        .insert_resource(data)
+        .insert_resource(SpriteSheets(sheets))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            20,
+        )))
+        .init_state::<GameScreen>()
+        .insert_resource(RunSession {
+            room_id: 1,
+            ..default()
+        })
+        .insert_resource(RandomState(0x6361_7474_6f21_2121))
+        .init_resource::<SoundQueue>()
+        .add_message::<BonusTell>()
+        .add_message::<Tally>()
+        .init_resource::<SlowTime>()
+        .add_message::<SlowDown>()
+        .add_systems(
+            Startup,
+            |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {
+                let room = data.rooms.get(&1).expect("the room is in the data");
+                world::spawn_room_platforms(&mut commands, room, &data);
+                world::spawn_player(&mut commands, room, &data, &sheets);
+                world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+            },
+        )
+        .add_systems(
+            Update,
+            (
+                combat::update_enemy_ai,
+                combat::update_enemy_platform_physics,
+                assets::animate_sprites,
+            )
+                .chain(),
+        );
+    app.update();
+
+    let mut airborne_frames = BTreeSet::new();
+    let mut enemies = app.world_mut().query::<(&EnemyBody, &AnimatedSprite)>();
+    for _ in 0..150 {
+        app.update();
+        let (enemy, animation) = enemies
+            .single(app.world())
+            .expect("the layout should spawn one cat");
+        if !enemy.grounded && animation.sheet == "catto_jump" {
+            airborne_frames.insert(animation.frame);
+        }
+    }
+    assert!(
+        !airborne_frames.is_empty(),
+        "the cat should leap at a player a pounce away"
+    );
+    assert!(
+        airborne_frames.len() > 1,
+        "the cat's leap should play through its frames, not hold {airborne_frames:?}"
+    );
+}
