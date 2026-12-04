@@ -108,27 +108,34 @@ impl RunSession {
     }
 
     /// Draws the order the run plays its rooms in: room 0, then from each
-    /// chapter `chapter_rooms_played` of its rooms, drawn at random and in a
-    /// random order. A run started further in (`--room 7`, the editor's
-    /// playtest) has its start room at that room's own place in its chapter
-    /// (or the chapter's last, for a room past it), so it goes on from there
-    /// as a run reaching it would.
+    /// chapter `chapter_rooms_played` of its rooms, its boss room last and
+    /// the others drawn at random and in a random order. A run started
+    /// further in (`--room 7`, the editor's playtest) has its start room at
+    /// that room's own place in its chapter (or the last before the boss's,
+    /// for a room past it), so it goes on from there as a run reaching it
+    /// would.
     pub(crate) fn draw_room_order(&mut self, data: &GameData, random: &mut RandomState) {
-        let played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
+        let flow = &data.gameplay.room_flow;
         let mut order = vec![RoomConfig::HUB_ID];
         for first in (1..=RoomConfig::LAST_ID).step_by(usize::from(RoomConfig::CHAPTER_ROOMS)) {
-            let mut rooms = (first..first + RoomConfig::CHAPTER_ROOMS).collect::<Vec<_>>();
-            if !self.playtest.authored_order {
-                for place in 0..played {
-                    let pick = place + random.index(rooms.len() - place);
-                    rooms.swap(place, pick);
-                }
-                rooms.truncate(played);
+            let chapter = first..first + RoomConfig::CHAPTER_ROOMS;
+            if self.playtest.authored_order {
+                order.extend(chapter);
+                continue;
             }
+            let boss = first + flow.chapter_boss_room - 1;
+            let mut rooms = chapter.filter(|id| *id != boss).collect::<Vec<_>>();
+            let drawn = usize::from(flow.chapter_rooms_played - 1);
+            for place in 0..drawn {
+                let pick = place + random.index(rooms.len() - place);
+                rooms.swap(place, pick);
+            }
+            rooms.truncate(drawn);
             if RoomConfig::chapter_index(self.room_id) == RoomConfig::chapter_index(first)
-                && self.room_id != RoomConfig::HUB_ID
+                && ![RoomConfig::HUB_ID, boss].contains(&self.room_id)
+                && let Some(last) = rooms.len().checked_sub(1)
             {
-                let own = usize::from(self.room_id - first).min(rooms.len() - 1);
+                let own = usize::from(self.room_id - first).min(last);
                 match rooms.iter().position(|id| *id == self.room_id) {
                     Some(at) => rooms.swap(at, own),
                     None => {
@@ -138,6 +145,7 @@ impl RunSession {
                     }
                 }
             }
+            rooms.push(boss);
             order.extend(rooms);
         }
         self.room_order = order;
@@ -209,7 +217,8 @@ impl RunSession {
     }
 
     /// Whether the room being played is the last the run plays of its
-    /// chapter, its boss's, whose item offers a technique.
+    /// chapter, its boss's (`chapter_boss_room`), whose item offers a
+    /// technique.
     pub(crate) fn in_a_boss_room(&self) -> bool {
         self.room_place() > 0
             && !self.in_the_test_room()
@@ -416,13 +425,14 @@ mod tests {
     }
 
     #[test]
-    fn a_run_draws_ten_rooms_of_each_chapter_and_ends_each_on_its_last() {
+    fn a_run_draws_ten_rooms_of_each_chapter_and_ends_each_on_its_boss_room() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let played = data.gameplay.room_flow.chapter_rooms_played;
+        let boss = data.gameplay.room_flow.chapter_boss_room;
         let mut random = RandomState(987);
         let mut drawn = BTreeSet::new();
-        for start in [0, 1, 7, 13] {
+        for start in [0, 1, 7, 10, 13] {
             let mut session = RunSession {
                 room_id: start,
                 ..default()
@@ -447,8 +457,12 @@ mod tests {
             assert!(!order.contains(&RoomConfig::TEST_ROOM_ID));
             assert_eq!(
                 session.room_place(),
-                start.min(played),
-                "a run opens on its start room's own place, or its chapter's last"
+                if start == boss {
+                    played
+                } else {
+                    start.min(played - 1)
+                },
+                "a run opens on its start room's own place, before its boss's"
             );
             for (place, id) in order.iter().enumerate().skip(1) {
                 assert_eq!(
@@ -456,12 +470,14 @@ mod tests {
                     (place as u16 - 1) / played,
                     "a chapter plays only its own rooms"
                 );
-                session.room_id = *id;
+                let last = (place as u16).is_multiple_of(played);
                 assert_eq!(
-                    session.in_a_boss_room(),
-                    (place as u16).is_multiple_of(played),
-                    "the last room drawn of a chapter is its boss's"
+                    (*id - 1) % RoomConfig::CHAPTER_ROOMS + 1 == boss,
+                    last,
+                    "a chapter's boss room is always played, and last"
                 );
+                session.room_id = *id;
+                assert_eq!(session.in_a_boss_room(), last);
             }
             drawn.extend(order);
         }

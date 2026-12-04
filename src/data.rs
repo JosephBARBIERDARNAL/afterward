@@ -326,10 +326,12 @@ impl GameData {
             || self.gameplay.room_flow.run_end_fade_s <= 0.0
             || !(1..=RoomConfig::CHAPTER_ROOMS)
                 .contains(&self.gameplay.room_flow.chapter_rooms_played)
+            || !(1..=RoomConfig::CHAPTER_ROOMS).contains(&self.gameplay.room_flow.chapter_boss_room)
         {
             return Err(InvalidGameData::from(
-                "Chapter 1 room flow requires a positive clear animation and a run playing \
-                 at least one of a chapter's rooms, and no more than it holds",
+                "Chapter 1 room flow requires a positive clear animation, a run playing \
+                 at least one of a chapter's rooms and no more than it holds, and a boss \
+                 room within the chapter",
             ));
         }
         let drift = &self.gameplay.room_flow.drift;

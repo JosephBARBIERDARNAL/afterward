@@ -551,9 +551,12 @@ pub struct RoomFlowConfig {
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
     pub bonus_rerolls_per_run: u8,
-    /// How many of a chapter's rooms a run plays, drawn at random among
-    /// them as the run starts; the last one drawn is the chapter's end.
+    /// How many of a chapter's rooms a run plays: its boss room last, after
+    /// the others drawn at random among them as the run starts.
     pub chapter_rooms_played: u16,
+    /// The room of each chapter, by its number within it (1 to 15), that
+    /// holds its boss.
+    pub chapter_boss_room: u16,
 }
 
 /// The Hub (room 0, where every run begins): the mask the hero puts back on
