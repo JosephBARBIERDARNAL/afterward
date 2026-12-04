@@ -360,7 +360,7 @@ types:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
     material: polymer
-    head_px: { x: 27, y: 43, size: 56 }
+    head_px: { x: 37, y: 21, size: 56 }
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
     berserk:
@@ -374,7 +374,7 @@ types:
         scale: 0.7058824,
         top_padding_px: 0,
         bottom_padding_px: 0,
-        origin_above_feet_px: 62,
+        origin_above_feet_px: 50,
       }
     attack:
       kind: melee

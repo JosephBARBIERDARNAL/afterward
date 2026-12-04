@@ -11,19 +11,19 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     // row of cells with the body standing on the middle of each, at the
     // hero's own 68 px to the H. A clip's cell is only as wide as that clip
     // needs — the sprite is anchored on the middle of its frame, so the
-    // abomination's lash may have 340 px to reach across while its idle
-    // keeps to 110 — but every clip of a monster is the same height, because
+    // abomination's lash may have 348 px to reach across while its idle
+    // keeps to 130 — but every clip of a monster is the same height, because
     // the game reads a type's padding off its idle sheet when it spawns and
     // never looks again.
     let drawn = [
         (
             "abomination",
-            124,
+            102,
             [
-                ("idle", 110, 32, 12.0),
-                ("walk", 144, 10, 16.0),
-                ("attack", 340, 28, 20.0),
-                ("hurt", 110, 6, 24.0),
+                ("idle", 130, 32, 12.0),
+                ("walk", 174, 12, 16.0),
+                ("attack", 348, 28, 20.0),
+                ("hurt", 130, 6, 24.0),
                 ("dead", 170, 24, 18.0),
             ]
             .as_slice(),

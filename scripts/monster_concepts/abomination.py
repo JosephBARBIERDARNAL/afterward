@@ -54,7 +54,7 @@ CELL = 352
 
 CLIPS = {
     "idle": (32, 12.0, True),
-    "walk": (10, 16.0, True),
+    "walk": (12, 16.0, True),
     "attack": (28, 20.0, False),
     "hurt": (6, 24.0, False),
     "dead": (24, 18.0, False),
@@ -150,16 +150,16 @@ EYE_SHAPES = (
 # The great eye, as an offset from the core: on the face it turns on the
 # player, where the scatter is thickest.
 GREAT_EYE = (12.0, -2.0)
-# The scatter, as offsets from the core: never a pattern, and none close
-# enough to the great eye to crowd it. The third number picks the shape, the
+# The scatter, as offsets from the core: never a pattern, none close enough
+# to the great eye to crowd it, and few enough that each survives being drawn
+# at play size; every one that burns has a core two pixels across. The third number picks the shape, the
 # fourth whether it is one of the ones that burns.
 EYES = tuple(
     e
     for e in (
-        (-14, -12, 0, 1), (-7, -16, 2, 0), (0, -13, 1, 1), (7, -15, 4, 0), (14, -12, 3, 1),
-        (-16, -4, 2, 0), (-9, -6, 5, 1), (-1, -4, 4, 0), (4, -8, 0, 1), (21, -8, 2, 0),
-        (-13, 4, 1, 1), (-5, 2, 4, 0), (2, 6, 5, 1), (8, 7, 2, 0),
-        (18, 7, 0, 1), (-8, 11, 4, 0), (1, 13, 3, 1), (11, 13, 2, 0),
+        (-14, -12, 1, 1), (-6, -16, 2, 0), (2, -13, 3, 1), (-16, -3, 2, 0),
+        (-8, -6, 5, 1), (-1, -3, 4, 0), (-12, 5, 3, 1), (-3, 4, 2, 0),
+        (3, 9, 5, 1), (-6, 12, 4, 0), (12, 10, 1, 1),
     )
     if math.hypot(e[0] - GREAT_EYE[0], e[1] - GREAT_EYE[1]) > 8.0
 )
@@ -171,12 +171,12 @@ EYE_OUT = tuple((k * 0.618034) % 1.0 for k in range(len(EYES)))
 # a near one, and where in the walk it plants. They are put down near back,
 # near front, far back, far front, a walk's lateral sequence.
 LEGS = (
-    (-10.0, 8.0, -40.0, False, 0.5),
-    (12.0, 8.0, 42.0, False, 0.75),
-    (-15.0, 12.0, -36.0, True, 0.0),
-    (15.0, 12.0, 46.0, True, 0.25),
+    (-16.0, 8.0, -38.0, False, 0.5),
+    (18.0, 8.0, 42.0, False, 0.75),
+    (-15.0, 16.0, -50.0, True, 0.0),
+    (15.0, 16.0, 56.0, True, 0.25),
 )
-THIGH, SHIN = 30.0, 54.0
+THIGH, SHIN = 31.0, 59.0
 # The share of a stride a foot is planted for, and so the length of a stride.
 STANCE = 0.62
 
@@ -199,7 +199,7 @@ class Pose:
     lash: float = 0.0  # and thrown out, 0..1
     sag: float = 0.0  # the crown going limp, toward the floor
     flinch: float = 0.0  # the crown pulled in from a blow
-    gape: float = 0.3  # the great eye: 0 shut, 1 open; past 1 it burns
+    gape: float = 0.6  # the great eye: 0 shut, 1 open; past 1 it burns
     glow: float = 0.0  # the lash's tips lit as it gathers
     eyes: float = 1.0  # 0 all out, 1 open; past 1 they burn
     # Each foot as (from the middle of the cell, lift off the floor).
@@ -284,6 +284,13 @@ def _ik(hip, foot, out):
     return max((a, b), key=lambda k: -k[1] + 0.15 * out * k[0])
 
 
+def _forward(angle):
+    """How much a tendril leaving the mass at `angle` is one of the ones it
+    strikes with: all of it straight ahead, none of it past about 57° off.
+    A soft falloff would leave a half-thrown tendril pointing at the sky."""
+    return smooth((math.cos(angle) - 0.55) / 0.45)
+
+
 def _targets(p: Pose, j: int):
     """Where tendril `j` wants its links to point, and how long each is. A
     forward one is also what the thing hits with: `coil` gathers it up and
@@ -291,24 +298,30 @@ def _targets(p: Pose, j: int):
     much of either it takes is how far forward it points to begin with."""
     angle, length, _, curl, _ = TENDRILS[j]
     a = (angle + math.pi) % math.tau - math.pi  # -pi..pi, 0 dead ahead
-    forward = max(0.0, math.cos(a)) ** 1.5
+    forward = _forward(angle)
     base = a * (1 - p.coil * forward) + (2.1 + a * 0.3) * (p.coil * forward)
     # The thrown ones converge, fanned a little: a fan of spokes reads as a
     # sun, and this has to read as whips.
     aim = a * 0.28 - 0.16 + (0.07 if j % 2 else -0.05)
     base = base * (1 - p.lash * forward) + aim * (p.lash * forward)
-    base += p.flinch * (math.pi / 2 - base) * 0.35
+    base += p.flinch * (math.pi / 2 - base) * 0.6
     base -= p.rot
     bend = curl * 1.1 + p.coil * forward * 1.3 + p.flinch * 0.9 * (1 if curl >= 0 else -1)
     bend += p.lash * forward * 0.22 * (1 if j % 2 else -1)
     swim = 0.34 * (1 - p.lash * forward) * (1 - min(1.0, p.sag))
-    reach = length + (LASH_REACH - length) * p.lash * forward
+    # The length follows the arc rather than leading it: a whip overhead is
+    # still short, and it pays out on the way down, which is the crack. The
+    # gathered ones are drawn out a little, so the coil reads.
+    # A limp one falls to the side it hangs on and lies fanned on the floor,
+    # where it can still be seen, rather than straight down behind the mass.
+    floor = -0.35 if math.cos(angle) > 0 else math.pi + 0.35
+    reach = length + (LASH_REACH - length) * forward * p.lash**2.5 + 12.0 * p.coil * forward
     out = []
     for k in range(LINKS):
         s = (k + 0.5) / LINKS
         phi = base + bend * s
         phi += swim * s * math.sin(math.tau * p.writhe + angle * 2.1 - s * 2.6)
-        down = (-math.pi / 2 - phi + math.pi) % math.tau - math.pi
+        down = (floor - phi + math.pi) % math.tau - math.pi
         phi += p.sag * down * (0.3 + 0.6 * s)
         out.append(phi)
     return out, reach / LINKS
@@ -320,8 +333,7 @@ def draw(p: Pose) -> Frame:
 
     def tendril(j, mat, group):
         angle, length, width, _, _ = TENDRILS[j]
-        a = (angle + math.pi) % math.tau - math.pi
-        forward = max(0.0, math.cos(a)) ** 1.5
+        forward = _forward(angle)
         _, link = _targets(p, j)
         # It grows out of the edge of the mass, clear of the face.
         edge = _edge(angle) - 4.0
@@ -333,13 +345,17 @@ def draw(p: Pose) -> Frame:
             # that reaches it lies along it and is dragged.
             y = min(FLOOR - 2, y)
             pts.append((x, y))
-        root = width * (1.0 + p.lash * forward * 0.6) * (1.0 + 0.2 * p.flinch)
+        root = width * (1.0 + p.lash * forward * 0.6 + 0.4 * p.coil * forward) * (1.0 + 0.2 * p.flinch)
         widths = [max(0.9, 1.25 * root * (1 - k / LINKS) ** 0.7) for k in range(LINKS + 1)]
         f.draw(ribbon(pts, widths), mat, group=f"{group}{j}")
         if p.glow > 0.05 and forward > 0.25:
-            tip = pts[-1]
-            f.draw(dots([tip, pts[-2]]), EYE if p.glow > 0.6 else EYE_DIM, group="eyes", lines=False)
-            f.glows.append((tip[0], tip[1], 0.35 * p.glow, 5.0))
+            # The gathering whips light up from the tip down: a red edge
+            # running along them while the great eye opens.
+            lit = pts[-4:]
+            f.draw(dots(lit[1:]), EYE_DIM, group="eyes", lines=False)
+            f.draw(dots(lit[-2:]), EYE if p.glow > 0.6 else EYE_DIM, group="eyes", lines=False)
+            for x, y in lit[1:]:
+                f.glows.append((x, y, 0.55 * p.glow, 5.0))
 
     def leg(spec, foot, mat):
         hip_dx, hip_dy, rest, near, _ = spec
@@ -349,7 +365,7 @@ def draw(p: Pose) -> Frame:
         knee = _ik(hip, ankle, out)
         toe = (ankle[0] + out * 5.5, min(FLOOR - 1.0, ankle[1] + 2.0))
         group = f"leg{rest}"
-        f.draw(capsule(hip, knee, 5.6 if near else 4.8, 3.6), mat, group=group)
+        f.draw(capsule(hip, knee, 4.6, 3.4), mat, group=group)
         f.draw(ellipse(knee, 3.8, 3.6), mat, group=group)
         f.draw(capsule(knee, ankle, 3.4, 1.6), mat, group=group)
         f.draw(capsule(ankle, toe, 2.0, 0.7), mat, group=group)
@@ -384,18 +400,18 @@ def draw(p: Pose) -> Frame:
     # --- the great eye -------------------------------------------------------
     ex, ey = _on_body(p, *GREAT_EYE)
     # A heavy brow over it, which is what the lid slides under.
-    f.draw(ellipse((ex - 0.4, ey - 2.2), 8.2, 4.6 * p.squash), BROW, group="brow", clip=flesh)
+    f.draw(ellipse((ex - 0.4, ey - 2.2), 9.2, 4.8 * p.squash), BROW, group="brow", clip=flesh)
     gape = min(max(p.gape, 0.0), 1.35)
     lid = 4.6 * min(gape, 1.0) * p.squash
     if lid < 0.9:
-        f.draw(capsule((ex - 5.6, ey + 0.4), (ex + 5.6, ey + 0.4), 0.7), VOID, group="eye")
+        f.draw(capsule((ex - 6.6, ey + 0.4), (ex + 6.6, ey + 0.4), 0.7), VOID, group="eye")
         f.glows.append((ex, ey + 1, 0.12, 6.0))
     else:
-        socket = ellipse((ex, ey), 6.4, lid)
+        socket = ellipse((ex, ey), 7.5, lid)
         f.draw(socket, VOID, group="eye")
         look = ex + 1.3
-        f.draw(ellipse((look, ey), 4.0, 4.0), EYE_DIM, group="eye", clip=socket.mask)
-        f.draw(ellipse((look, ey), 2.7, 2.7), EYE_HOT if gape > 1.0 else EYE, group="eye", clip=socket.mask)
+        f.draw(ellipse((look, ey), 4.6, 4.6), EYE_DIM, group="eye", clip=socket.mask)
+        f.draw(ellipse((look, ey), 3.2, 3.2), EYE_HOT if gape > 1.0 else EYE, group="eye", clip=socket.mask)
         slit = 0.55 if gape > 1.0 else 0.95
         if lid > 2.6:
             f.draw(capsule((look, ey - 3.5), (look, ey + 3.5), slit), VOID, group="pupil", clip=socket.mask, lines=False)
@@ -421,17 +437,17 @@ def draw(p: Pose) -> Frame:
 # floor: a long opening, which is the price of the reach.
 ATTACK = (
     (0, dict()),
-    (2, dict(sink=3.0, rot=0.05, squash=0.94, coil=-0.15, gape=0.45, eyes=1.1)),
+    (2, dict(sink=3.0, rot=0.05, squash=0.94, coil=-0.15, gape=0.7, eyes=1.1)),
     (8, dict(sink=-3.5, rot=-0.24, mid=-4, squash=1.07, coil=1.0, gape=1.0, glow=0.8, eyes=1.4)),
     (10, dict(sink=-4.0, rot=-0.25, mid=-4, squash=1.08, coil=1.0, gape=1.1, glow=1.0, eyes=1.45)),
     (11, dict(sink=1.0, rot=0.08, mid=4, squash=0.93, coil=0.25, lash=0.55, gape=1.2, glow=1.0, eyes=1.5)),
     (12, dict(sink=4.0, rot=0.2, mid=8, squash=0.85, lash=1.0, gape=1.3, glow=0.6, eyes=1.7)),
     (14, dict(sink=3.2, rot=0.16, mid=7, squash=0.9, lash=0.95, sag=0.55, gape=1.1, glow=0.2, eyes=1.5)),
     (17, dict(sink=2.5, rot=0.1, mid=5, squash=0.96, lash=0.85, sag=0.8, gape=0.8, eyes=1.2)),
-    (23, dict(sink=1.4, rot=0.02, mid=1, squash=1.01, lash=0.1, sag=0.3, gape=0.4)),
+    (23, dict(sink=1.4, rot=0.02, mid=1, squash=1.01, lash=0.1, sag=0.3, gape=0.6)),
     (27, dict()),
 )
-REST = dict(sink=1.0, rot=0.0, mid=0.0, squash=1.0, coil=0.0, lash=0.0, sag=0.0, gape=0.3, glow=0.0, eyes=1.0)
+REST = dict(sink=1.0, rot=0.0, mid=0.0, squash=1.0, coil=0.0, lash=0.0, sag=0.0, gape=0.6, glow=0.0, eyes=1.0)
 
 
 def _keyed(keys, x):
@@ -472,7 +488,7 @@ def key(clip: str, x: float) -> Pose:
             squash=1.0 - 0.022 * breath,
             wobble=0.12 * wave(t, 2),
             writhe=2 * t,
-            gape=0.3 * (1.0 - smooth(blink * 1.6)),
+            gape=0.6 * (1.0 - smooth(blink * 1.6)),
         )
     if clip == "walk":
         # Every foot that lands sends a jolt up into the mass, which dips,
@@ -481,7 +497,7 @@ def key(clip: str, x: float) -> Pose:
         dip = 0.0
         for *_, at in LEGS:
             since = ((t - at) % 1.0) * period
-            dip += math.exp(-since / 0.07) * math.cos(math.tau * since / 0.17)
+            dip += 0.5 * math.exp(-since / 0.11) * math.cos(math.tau * since / 0.24)
         return Pose(
             sink=1.4 + 1.3 * dip,
             rot=0.05 + 0.015 * wave(t, 2),
@@ -511,21 +527,23 @@ def key(clip: str, x: float) -> Pose:
         )
     if clip == "hurt":
         k = x / (frames - 1)
-        r = math.exp(-3.0 * k) * math.cos(3.2 * k)
+        # The blow lands at full strength and is held a beat before it eases.
+        r = math.exp(-3.0 * k) * math.cos(3.2 * k) * (1 + 0.3 * max(0.0, 1 - x))
         return Pose(
             mid=MID - 5.0 * r,
             sink=1.0 + 3.0 * r,
             rot=-0.14 * r,
             squash=1.0 - 0.12 * r,
-            wobble=0.7 * r,
+            wobble=1.0 * r,
             flinch=max(0.0, r),
-            gape=0.0 if k < 0.6 else 0.3 * (k - 0.6) / 0.4,
+            gape=0.0 if k < 0.6 else 0.6 * (k - 0.6) / 0.4,
             eyes=1.0 - 0.75 * max(0.0, r),
         )
-    # Dead: it staggers, the crown goes slack, the feet skid out so the legs
-    # lie splayed flat, the mass drops onto the floor, flattens
-    # and bounces once, and the eyes go out a few at a time, the great one
-    # last.
+    # Dead: it staggers, the crown goes slack and falls fanned out along the
+    # floor, the feet skid out and the knees fold up like a dead spider's,
+    # near ones first, the mass drops onto the floor, flattens and bounces
+    # once, and the eyes go out a few at a time, two of the scatter lingering
+    # after the great one has shut.
     stagger = smooth(x / 3) * (1 - smooth((x - 3) / 4))
     fall = smooth((x - 3) / 7)
     after = x - 10
@@ -533,7 +551,13 @@ def key(clip: str, x: float) -> Pose:
     squash = 1.0 - 0.4 * fall**2 if after <= 0 else 0.7 - 0.1 * bounce
     rest_core = FLOOR - 1.5 - MASS_RY * squash
     core = CORE_Y + (rest_core - 1.0 - CORE_Y) * fall if after <= 0 else rest_core - 1.0
-    eyes = max(0.0, 1.3 - max(0.0, x - 4) / 14 * 1.3)
+    eyes = max(0.1 if x < 22 else 0.0, 1.3 - max(0.0, x - 4) / 14 * 1.3)
+    feet = []
+    for _, _, rest, near, _ in LEGS:
+        curl = smooth((x - 4 - (0.0 if near else 2.5)) / 7)
+        # The feet skid out as the body drops onto its hips, just far enough
+        # that each knee is thrown up beside it rather than across it.
+        feet.append((rest + (20.0 if rest > 0 else -20.0) * curl, 0.0))
     return Pose(
         mid=MID - 4.0 * smooth(x / 4),
         core=core,
@@ -546,8 +570,7 @@ def key(clip: str, x: float) -> Pose:
         flinch=0.6 * stagger,
         gape=0.9 * (1 - smooth((x - 12) / 8)),
         eyes=eyes,
-        # The feet skid out from under it, so the legs lie splayed flat.
-        feet=tuple((rest + (30.0 if rest > 0 else -30.0) * fall, 0.0) for _, _, rest, _, _ in LEGS),
+        feet=tuple(feet),
     )
 
 
@@ -571,7 +594,7 @@ def _clip(clip: str) -> tuple[Pose, ...]:
     vel = np.zeros_like(phi)
     s = (np.arange(LINKS) + 0.5) / LINKS
     omega = OMEGA_ROOT * (OMEGA_TIP / OMEGA_ROOT) ** s
-    forward = np.array([max(0.0, math.cos((a + math.pi) % math.tau - math.pi)) ** 1.5 for a, *_ in TENDRILS])
+    forward = np.array([_forward(a) for a, *_ in TENDRILS])
 
     def run(p, seconds):
         nonlocal phi, vel
