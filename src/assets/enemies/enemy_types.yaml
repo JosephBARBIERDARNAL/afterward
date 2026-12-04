@@ -502,7 +502,7 @@ types:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
     material: polymer
-    head_px: { x: 13, y: 10, size: 30 }
+    head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
     behavior: ranged_keep_distance
     sprite:
@@ -510,14 +510,18 @@ types:
         scale: 0.7058824,
         top_padding_px: 0,
         bottom_padding_px: 0,
-        origin_above_feet_px: 39,
+        origin_above_feet_px: 36,
       }
     preferred_distance_h: 7.5
     backs_away_within_h: 3.5
+    # It hangs off the floor in its sheet. Each attack has a cast of its own,
+    # so the wind-up says which is coming: `summon` raises the hands over
+    # the hood and drags them down at the floor, `throw` gathers an orb at
+    # its hip and shoves it out.
     attacks:
       - kind: hazard
-        clip: attack
-        strike_frame: 5
+        clip: summon
+        strike_frame: 16
         damage: 14
         cooldown_s: 3.2
         windup_s: 0.8
@@ -528,8 +532,8 @@ types:
           art: { sheet: vfx_dark_pillar, rise_frame: 7 }
       # From further off it lets a skull wisp go.
       - kind: projectile
-        clip: attack
-        strike_frame: 5
+        clip: throw
+        strike_frame: 14
         damage: 8
         projectile_size_h: { width: 0.4, height: 0.4 }
         projectile_speed_h_s: 5

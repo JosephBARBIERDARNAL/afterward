@@ -30,13 +30,16 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         ),
         (
             "mage",
-            79,
+            74,
             [
-                ("idle", 54, 24, 10.0),
-                ("walk", 60, 16, 12.0),
-                ("attack", 98, 14, 24.0),
-                ("hurt", 52, 3, 24.0),
-                ("dead", 78, 18, 20.0),
+                ("idle", 48, 48, 24.0),
+                ("walk", 54, 32, 24.0),
+                // One cast for each attack: the pillar is summoned overhead
+                // and dragged down at the floor, the wisp is shoved out.
+                ("summon", 58, 25, 24.0),
+                ("throw", 68, 23, 24.0),
+                ("hurt", 48, 6, 24.0),
+                ("dead", 64, 20, 24.0),
             ]
             .as_slice(),
         ),

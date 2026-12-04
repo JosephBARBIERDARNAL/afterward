@@ -58,7 +58,8 @@ def grid(path: Path, shots, mod, clip):
     scale = 2
     cells = []
     for i, (img, em) in enumerate(shots):
-        back = MARK if (clip in ("attack", "pounce") and i == strike) else BG
+        marked = clip in ("attack", "pounce") or clip in getattr(mod, "STRIKE_FRAMES", {})
+        back = MARK if (marked and i == strike) else BG
         cells.append(bloom_over(img, em, np.broadcast_to(back, (mod.CELL * scale,) * 2 + (3,)), scale))
     Image.fromarray(np.concatenate(cells, axis=1)).save(path)
 
