@@ -10,7 +10,7 @@ use bevy::{
     time::TimeUpdateStrategy,
 };
 
-const TEST_PILOT_COMBAT_DISTANCE_H: f32 = 4.0;
+const TEST_PILOT_COMBAT_DISTANCE_H: f32 = 0.65;
 
 type TestPilotPlayers<'w, 's> = Query<
     'w,
@@ -30,7 +30,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
-    // Room 0 is empty: its bonus is taken, but no roster is ever cleared.
+    // The Hub has neither an enemy roster nor a bonus: the mask opens its way.
     let expected_rosters = data
         .rooms
         .iter()
@@ -46,6 +46,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     };
     let mut sheets = BTreeMap::from([
         (String::from("player_idle"), placeholder_sheet.clone()),
+        (String::from("player_lying_mask"), placeholder_sheet.clone()),
         (
             bonus_pickup::BonusPickup::SHEET.to_string(),
             placeholder_sheet.clone(),
@@ -68,12 +69,19 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .init_state::<GameScreen>()
         .init_resource::<RunSession>()
         .init_resource::<Crossing>()
+        .init_resource::<skyline::SkylineVeil>()
         .init_resource::<drift::Drift>()
         .init_resource::<vigor::FrameFlare>()
         .init_resource::<CameraFocus>()
         .init_resource::<InReach>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
+        .init_resource::<SettingsReturn>()
+        .init_resource::<PendingLeave>()
+        .init_resource::<build_window::BuildFocus>()
+        .init_resource::<menus::MenuFocus>()
+        .init_resource::<UiScale>()
+        .init_resource::<stats::PlayerStats>()
         .insert_resource(RandomState(0x4a75_6572_6e65_7974))
         .insert_resource(PhaseTimer(Timer::from_seconds(1.0, TimerMode::Once)))
         .init_resource::<SoundQueue>()
@@ -81,6 +89,10 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .add_message::<Tally>()
         .init_resource::<SlowTime>()
         .add_message::<SlowDown>()
+        .add_message::<mask::MaskMoment>()
+        .add_message::<menus::MenuPressed>()
+        .add_message::<touch::Touch>()
+        .add_message::<combat::Power>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()
@@ -111,6 +123,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                     keys.clear();
                     keys.press(KeyCode::KeyE);
                 },
+                menus::navigate_menus,
                 screens::handle_screen_input,
             )
                 .chain()
@@ -155,7 +168,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                     let Ok((player_transform, player)) = players.single() else {
                         return;
                     };
-                    if let Some((_, enemy_transform)) = enemies
+                    if let Some((enemy, enemy_transform)) = enemies
                         .iter()
                         .filter(|(enemy, _)| enemy.health > 0.0)
                         .min_by(|(_, first), (_, second)| {
@@ -174,21 +187,12 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                         let dx = enemy_transform.translation.x - player_transform.translation.x;
                         let enemy_above_player = enemy_transform.translation.y
                             > player_transform.translation.y + H_WORLD_UNITS * 0.5;
-                        // Shoot up diagonally at an enemy above, from about as
-                        // far to the side as it is high.
-                        let rise_h = (enemy_transform.translation.y
-                            - player_transform.translation.y)
-                            / H_WORLD_UNITS;
-                        let combat_distance_h = if enemy_above_player {
-                            rise_h.clamp(1.0, 3.0)
-                        } else {
-                            TEST_PILOT_COMBAT_DISTANCE_H
-                        };
+                        // Close to melee range and uppercut an enemy above.
+                        let combat_distance_h = TEST_PILOT_COMBAT_DISTANCE_H;
                         if enemy_above_player {
                             keys.press(KeyCode::KeyW);
                         }
-                        // Bullets stop at the platform under an enemy well
-                        // below: walk off the ledge toward it (on, in the
+                        // Walk off the ledge toward an enemy well below (on, in the
                         // facing direction, when it is right below).
                         let step_off_ledge = enemy_transform.translation.y
                             < player_transform.translation.y - H_WORLD_UNITS * 1.5
@@ -207,6 +211,18 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                             } else {
                                 KeyCode::KeyA
                             });
+                        }
+                        // Dash through a nearby attack as its windup ends.
+                        if enemy.windup_remaining > 0.0
+                            && enemy.windup_remaining <= 0.2
+                            && dx.abs() < H_WORLD_UNITS * 3.0
+                        {
+                            keys.press(if dx >= 0.0 {
+                                KeyCode::KeyD
+                            } else {
+                                KeyCode::KeyA
+                            });
+                            keys.press(KeyCode::KeyL);
                         }
                         // An enemy right below a plank: drop through it.
                         let enemy_below = enemy_transform.translation.y
@@ -254,15 +270,30 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                         }
                     }
                 },
+                mask::lay_the_mask,
                 player::update_player,
                 combat::player_melee,
-                combat::update_enemy_ai,
+                (
+                    combat::release_the_powers,
+                    combat::run_the_statuses,
+                    combat::deal_the_turns,
+                    combat::update_enemy_ai,
+                    combat::shift_the_boss_phase,
+                )
+                    .chain(),
                 combat::update_enemy_platform_physics,
                 combat::update_projectiles,
                 combat::update_health_pickups,
                 death::stage_the_death,
+                (
+                    combat::send_in_the_next_wave,
+                    combat::raise_the_arriving,
+                    impact::let_go_of_the_held,
+                )
+                    .chain(),
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
+                (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
                 bonus_pickup::update_bonus_pickup,
                 bonus_pickup::start_the_opening,
                 bonus_pickup::open_the_bonus,
@@ -287,12 +318,12 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                     keys.clear();
                     if *screen.get() == GameScreen::Bonus {
                         let preferred_bonus = [
-                            "room_ward",
-                            "steadfast",
                             "thick_skin",
-                            "vampiric_rounds",
-                            "last_round",
-                            "rhythm_training",
+                            "heavy_hands",
+                            "quick_hands",
+                            "second_wind",
+                            "vitality",
+                            "fire_fists",
                         ]
                         .into_iter()
                         .find(|preferred| {
@@ -352,7 +383,9 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     let mut player_bodies = app.world_mut().query::<(&mut Transform, &mut PlayerBody)>();
     let mut last_progress = None;
     let mut frames_without_progress = 0;
-    for _ in 0..10_000 {
+    // Melee fights through successive waves need more time than the old
+    // ranged pilot, including the shortcuts between distant platforms.
+    for _ in 0..30_000 {
         app.update();
         let screen = *app.world().resource::<State<GameScreen>>().get();
         let room_id = app.world().resource::<RunSession>().room_id;
@@ -418,6 +451,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             }
         }
         if app.world().resource::<RunSession>().room_cleared
+            && expected_rosters.contains_key(&room_id)
             && !cleared_rosters.contains_key(&room_id)
         {
             let (enemy_count, living_enemies) = {
@@ -434,7 +468,8 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 enemy_count,
                 *expected_rosters
                     .get(&room_id)
-                    .expect("every room has a roster")
+                    .expect("every combat room has a roster"),
+                "room {room_id} should spawn its complete roster"
             );
             assert_eq!(
                 living_enemies, 0,
@@ -450,7 +485,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         }
         // The run goes on into the later chapters: this one ends where
         // Chapter 1 does, as its last room drawn lets go.
-        if RoomConfig::chapter_index(room_id) > 0 {
+        if RoomConfig::chapter_index(room_id) > 0 && screen == GameScreen::RoomLoading {
             break;
         }
     }
@@ -528,8 +563,15 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         intro_rooms, chapter_one,
         "every room should open on its entrance animation"
     );
-    assert_eq!(bonus_rooms, chapter_one);
-    assert_eq!(session.owned_bonuses.len(), chapter_one.len());
+    assert_eq!(
+        bonus_rooms,
+        chapter_one
+            .iter()
+            .copied()
+            .filter(|room_id| *room_id != RoomConfig::HUB_ID)
+            .collect()
+    );
+    assert_eq!(session.owned_bonuses.len(), chapter_rooms_played);
     assert_eq!(owned_bonuses.len(), session.owned_bonuses.len());
     assert_eq!(
         cleared_rosters,
@@ -555,6 +597,10 @@ fn spawn_test_room(
         .expect("the room is in the data");
     world::spawn_room_platforms(&mut commands, room, &data);
     world::spawn_player(&mut commands, room, &data, &sheets);
-    world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+    session.wave = 0;
+    session.untouched = true;
+    session.flawless = false;
+    session.wave_wait_s = 0.0;
+    world::spawn_enemies(&mut commands, room, &data, &sheets, Some(0));
     session.world_loaded = true;
 }
