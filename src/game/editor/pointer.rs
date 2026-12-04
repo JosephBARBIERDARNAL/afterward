@@ -14,6 +14,8 @@ use bevy::{
 
 /// How close to a selected block's edge, in H at 1x zoom, a press resizes it.
 const EDGE_GRAB_H: f32 = 0.2;
+/// The largest share of a block's size that one edge's grab reaches inside it.
+const EDGE_GRAB_SHARE: f32 = 0.25;
 /// Zoom change per wheel line.
 const ZOOM_PER_LINE: f32 = 1.12;
 /// Wheel lines of zoom per unit of pinch (its magnification change).
@@ -145,12 +147,17 @@ pub(super) fn handle_pointer(resources: EditorPointerResources) {
             .and_then(|item| item.bounds(room, catalogs).map(|rect| (item, rect)))
             .and_then(|(item, rect)| {
                 let reach = Rect::new(rect.x, rect.y, rect.right(), rect.top()).inflate(grab_h);
-                let near = |edge: f32, at: f32| (edge - at).abs() <= grab_h;
+                // Inside the block, an edge reaches at most a quarter of its
+                // size, so pressing the middle half always moves it.
+                let (inner_x, inner_y) = (
+                    grab_h.min(rect.width * EDGE_GRAB_SHARE),
+                    grab_h.min(rect.height * EDGE_GRAB_SHARE),
+                );
                 let edges = Edges {
-                    left: near(rect.x, cursor_h.x),
-                    right: near(rect.right(), cursor_h.x) && !near(rect.x, cursor_h.x),
-                    bottom: near(rect.y, cursor_h.y),
-                    top: near(rect.top(), cursor_h.y) && !near(rect.y, cursor_h.y),
+                    left: cursor_h.x <= rect.x + inner_x,
+                    right: cursor_h.x >= rect.right() - inner_x,
+                    bottom: cursor_h.y <= rect.y + inner_y,
+                    top: cursor_h.y >= rect.top() - inner_y,
                 };
                 (reach.contains(cursor_h) && edges != Edges::default()).then_some((item, edges))
             });
