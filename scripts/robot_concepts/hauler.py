@@ -38,7 +38,7 @@ from palette import (
     VOID,
     eye,
 )
-from parts import BREAK_FRAME, DEATH_FRAMES, Body, crackle, death_beats, fold, fry, keyed, leg, remains, step, zap
+from parts import DEATH_FRAMES, Body, crackle, fold, fry, keyed, leg, remains, step, zap
 from rig import Frame, capsule, dots, ease_wave, ellipse, poly, wave
 
 TITLE = "the Hauler"
@@ -229,28 +229,17 @@ HURT = [
     (4, G, "out"),
 ]
 
-# It shorts out: struck, jerked back and forth, a last shudder, and then it
-# comes apart.
-DEAD = [
-    (0, G, "linear"),
-    (1, replace(G, rear=0.09, shift=-2, head=(-2, -3), aim=0.08), "snap"),
-    (2, replace(G, rear=-0.03, crouch=1, head=(1, 1), aim=-0.05), "snap"),
-    (3, replace(G, rear=0.04, shift=-1, crouch=1, head=(-1, -1), aim=0.03), "snap"),
-]
-
 
 def pose_at(clip: str, i: int) -> Pose:
     t = i / CLIPS[clip][0]
+    if clip == "dead":
+        # it came apart on the blow: only its remains are drawn
+        return replace(G, gone=True, seed=i)
     if clip == "idle":
         return replace(_idle(t), zap=float(i in (7, 8, 19)), seed=i)
     if clip == "walk":
         return replace(_walk(t), zap=float(i == 5), seed=i)
-    p = replace(keyed({"attack": ATTACK, "hurt": HURT, "dead": DEAD}[clip], i), seed=i)
-    if clip == "dead":
-        if i >= BREAK_FRAME:
-            return replace(p, gone=True)
-        fried, hot, out = death_beats(i)
-        p = replace(p, fry=fried, hot=hot, out=out)
+    p = replace(keyed({"attack": ATTACK, "hurt": HURT}[clip], i), seed=i)
     return p
 
 

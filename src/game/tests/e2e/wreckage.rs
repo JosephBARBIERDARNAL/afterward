@@ -1,8 +1,11 @@
 use super::*;
-use crate::{data::RoomConfig, game::combat::Wreck};
+use crate::{
+    data::RoomConfig,
+    game::combat::{DeadEnemy, Wreck},
+};
 use bevy::audio::AudioPlayer;
 
-/// A robot downed by the player's blow comes apart: its pieces are thrown
+/// A robot downed by the player's blow comes apart at once: its pieces are thrown
 /// with a crack of metal, fall and settle on the floor, and fade away.
 #[test]
 fn a_downed_robot_breaks_into_pieces_that_settle_on_the_floor_and_fade() {
@@ -68,21 +71,26 @@ bonus: { x_h: 30, y_h: 1 }
     };
 
     game.tap(KeyCode::KeyJ);
-    let mut broke_after_s = None;
-    for frame in 0..40 {
+    let mut downed = false;
+    for _ in 0..40 {
         game.run_seconds(FRAME_S);
-        if !wrecks(&mut game).is_empty() {
-            broke_after_s = Some(frame as f32 * FRAME_S);
+        let world = game.app.world_mut();
+        downed = world
+            .query_filtered::<(), With<DeadEnemy>>()
+            .iter(world)
+            .next()
+            .is_some();
+        if downed {
             break;
         }
     }
-    let broke_after_s = broke_after_s.expect("the downed robot should break");
-    assert!(
-        broke_after_s > 0.05,
-        "it shudders a moment before it comes apart"
-    );
+    assert!(downed, "the blow should down the robot");
     let thrown = wrecks(&mut game);
-    assert_eq!(thrown.len(), pieces, "every piece is thrown");
+    assert_eq!(
+        thrown.len(),
+        pieces,
+        "every piece is thrown on the frame the blow downs it"
+    );
     assert_eq!(cracks(&mut game), 1, "with one crack of metal");
     let middle = thrown.iter().sum::<Vec2>() / thrown.len() as f32;
     assert!(

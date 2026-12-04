@@ -35,7 +35,7 @@ from palette import (
     VOID,
     eye,
 )
-from parts import BREAK_FRAME, DEATH_FRAMES, Body, arm, crackle, death_beats, ease, fold, fry, keyed, leg, remains, step, zap
+from parts import DEATH_FRAMES, Body, arm, crackle, ease, fold, fry, keyed, leg, remains, step, zap
 from rig import Frame, capsule, dots, ease_wave, ellipse, poly, wave
 
 TITLE = "the Cutter"
@@ -233,15 +233,6 @@ HURT = [
     (4, G, "out"),
 ]
 
-# It shorts out: struck, jerked back and forth, a last shudder, and then it
-# comes apart.
-DEAD = [
-    (0, G, "linear"),
-    (1, replace(G, tip=-0.14, shift=-3, head=(-2, -1), wrist=(-3, -6), elbow=3), "snap"),
-    (2, replace(G, tip=0.07, shift=-1, crouch=2, head=(1, -2), wrist=(2, -8), elbow=5), "snap"),
-    (3, replace(G, tip=-0.04, shift=-2, crouch=2, head=(-1, 0), wrist=(-1, -4), elbow=2), "snap"),
-]
-
 # In the air: legs tucked, the saw carried high and spinning.
 JUMP = replace(G, crouch=-2, far=(73, 146), near=(82, 145), wrist=(-3, -8), elbow=4)
 FALL = replace(G, crouch=-1, far=(70, 153), near=(80, 153), wrist=(1, -10), elbow=5)
@@ -250,6 +241,9 @@ FALL = replace(G, crouch=-1, far=(70, 153), near=(80, 153), wrist=(1, -10), elbo
 def pose_at(clip: str, i: int) -> Pose:
     frames = CLIPS[clip][0]
     t = i / frames
+    if clip == "dead":
+        # it came apart on the blow: only its remains are drawn
+        return replace(G, gone=True, seed=i)
     if clip == "idle":
         return replace(_idle(t), zap=float(i in (5, 6, 17)), seed=i)
     if clip == "walk":
@@ -261,13 +255,8 @@ def pose_at(clip: str, i: int) -> Pose:
             k = ease("out", (i + 1) / frames)
             base = replace(base, crouch=base.crouch * k, far=(73, 152 - 6 * k), near=(82, 152 - 7 * k))
         return replace(base, head=(0.0, 0.6 * wave(t, 1)), spin=math.tau * 0.4 * i)
-    keys = {"attack": ATTACK, "lunge": LUNGE, "hurt": HURT, "dead": DEAD}[clip]
+    keys = {"attack": ATTACK, "lunge": LUNGE, "hurt": HURT}[clip]
     p = replace(keyed(keys, i), seed=i)
-    if clip == "dead":
-        if i >= BREAK_FRAME:
-            return replace(p, gone=True)
-        fried, hot, out = death_beats(i)
-        p = replace(p, fry=fried, hot=hot, out=out)
     # the disc spins up with the charge and never runs backwards
     return replace(p, spin=math.tau * sum(0.06 + 0.12 * keyed(keys, k).hot for k in range(i)))
 

@@ -1,6 +1,5 @@
-//! A body that breaks as it dies (`wreckage` of its type): on the frame its
-//! dead clip stops drawing it, its pieces are thrown from where each sat on
-//! it, spin, bounce on the floors until they settle, and fade where they lie.
+//! A body that breaks as it dies (`wreckage` of its type): on the blow that
+//! kills it, its pieces are thrown from where each sat on it, spin, bounce on the floors until they settle, and fade where they lie.
 //! Tuned from `wreckage` of `enemies/enemy_types.yaml`.
 
 use super::*;
@@ -46,8 +45,7 @@ type Unbroken<'w, 's> = Query<
     (With<DeadEnemy>, Without<Broken>),
 >;
 
-/// Throws the pieces of every dead body whose dead clip has come to the frame
-/// it breaks on.
+/// Throws the pieces of every body that has just been downed.
 pub(in crate::game) fn break_up_the_dead(
     (mut commands, data, sheets): (Commands, Res<GameData>, Res<SpriteSheets>),
     (mut random, mut sounds): (ResMut<RandomState>, ResMut<SoundQueue>),
@@ -63,9 +61,7 @@ pub(in crate::game) fn break_up_the_dead(
         else {
             continue;
         };
-        if animation.sheet != format!("{}_dead", enemy.type_id)
-            || animation.frame < wreckage.break_frame
-        {
+        if animation.sheet != format!("{}_dead", enemy.type_id) {
             continue;
         }
         commands.entity(entity).insert(Broken);

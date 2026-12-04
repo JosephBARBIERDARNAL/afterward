@@ -229,15 +229,14 @@ pub struct EnemyTypeConfig {
     pub backs_away_within_h: Option<f32>,
 }
 
-/// A body breaking into pieces as it dies: one a frame of `sheet`, thrown on
-/// `break_frame` of its dead clip (which draws nothing from then on) from
-/// where each sat on the body. `pieces_px` is the middle of each piece's
+/// A body breaking into pieces on the blow that kills it: one a frame of
+/// `sheet`, thrown as its dead clip starts (which draws only a faint crackle)
+/// from where each sat on the body. `pieces_px` is the middle of each piece's
 /// frame there, in the body's source pixels: across from its middle the way
 /// it faces, and up from its feet.
 #[derive(Debug, Clone, Deserialize)]
 pub struct WreckageConfig {
     pub sheet: String,
-    pub break_frame: usize,
     pub pieces_px: Vec<[f32; 2]>,
 }
 

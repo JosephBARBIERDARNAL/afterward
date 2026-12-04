@@ -198,25 +198,17 @@ def fry(f: Frame, points, k, seed, group="arc"):
         zap(f, a, b, seed * 17 + j, jag=2.5, segs=4, faint=k < 0.4, group=group)
 
 
-# A death's beats, the same for every robot: struck white-eyed (0), jerked
-# back and forth with a thread of charge or two on it (1, 2), a last shudder
-# (3), and then it comes apart (BREAK_FRAME): the game throws the pieces
-# `export.py` cuts out of that last shudder, and the sheet keeps only a
-# faint crackle where it stood.
+# A death is instant: the blow that kills a robot breaks it apart, the game
+# throwing the pieces `export.py` cuts out of its standing body, and the
+# dead clip keeps only a faint crackle where it stood.
 DEATH_FRAMES = 8
-BREAK_FRAME = 4
-
-
-def death_beats(i: int):
-    """(fry, lens hot, lens out) at frame `i`, before it comes apart."""
-    return (0.2 if i in (1, 2) else 0.0, 1.0 if i == 0 else 0.0, 0.5 if i == 2 else 1.0 if i == 3 else 0.0)
 
 
 def remains(core, i: int) -> Frame:
     """What the sheet shows once the body has come apart: a faint crackle
     at its `core` for a frame or two, then nothing."""
     f = Frame(rim_color=RIM, rim_strength=0.42, outline=OUTLINE)
-    left = BREAK_FRAME + 2 - i
+    left = 2 - i
     if left > 0:
         crackle(f, core, 3 + 3 * left, i, n=left, faint=True)
     return f

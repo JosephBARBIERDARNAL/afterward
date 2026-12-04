@@ -14,9 +14,8 @@ when it spawns and never looks again; widths are per clip, because the
 sprite is anchored on the middle of its frame and so may be as wide as that
 clip needs.
 
-A robot comes apart as it dies, and its pieces are cut out of the body
-itself: the dead clip's last frame before it breaks is split into cracked
-shards (seeds spread over the body, each pixel going to the nearest, the
+A robot comes apart on the blow that kills it, and its pieces are cut out
+of its standing body: split into cracked shards (seeds spread over the body, each pixel going to the nearest, the
 cracks between them jagged and lined), and a few loose bolts are added.
 `pieces.png` holds one piece a cell, and the offsets printed with it put
 each piece back where it was on the body, so the game throws them from
@@ -42,7 +41,6 @@ from PIL import Image
 
 import palette
 from palette import OUTLINE, PISTON, PX_PER_H
-from parts import BREAK_FRAME
 from rig import rgb
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,7 +92,7 @@ def shards(mod, name):
     """The pieces the body breaks into: (rgba, x, y) for each, its pixels
     and where its top left sat in the cell."""
     palette.use_cell(mod.CELL)
-    img, _ = mod.draw(replace(mod.pose_at("dead", BREAK_FRAME - 1), fry=0.0)).finish()
+    img, _ = mod.draw(mod.G).finish()
     ink = img[..., 3] > 0
     ys, xs = np.nonzero(ink)
     rng = random.Random(name)
@@ -235,7 +233,7 @@ def main(names):
         )
         print(f"    head_px: {{ x: {hx - (mid - idle_half)}, y: {hy - top}, size: {hs} }}")
         print(f'                ("{kind}", {side}, {len(pieces)}),')
-        print(f"    wreckage: {{ sheet: {kind}_pieces, break_frame: {BREAK_FRAME}, pieces_px: [{', '.join(at)}] }}")
+        print(f"    wreckage: {{ sheet: {kind}_pieces, pieces_px: [{', '.join(at)}] }}")
         print()
 
 
