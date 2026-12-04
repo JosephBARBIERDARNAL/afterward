@@ -14,3 +14,7 @@ target
 # The asset browser's pages of what this machine holds unused.
 /src/assets/unused/
 __pycache__/
+
+.claude
+.codex
+*cache*
