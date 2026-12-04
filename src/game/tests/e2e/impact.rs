@@ -52,10 +52,9 @@ bonus: { x_h: 20, y_h: 1 }
 ";
 
 /// A punch that lands squashes the body it hits along the blow, holds the
-/// player and that body a beat, and bursts a spark where it lands; then the
-/// body springs back to its own shape.
+/// player and that body a beat; then the body springs back to its own shape.
 #[test]
-fn a_landed_punch_squashes_the_body_holds_the_fighters_and_sparks() {
+fn a_landed_punch_squashes_the_body_and_holds_the_fighters() {
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -82,7 +81,7 @@ fn a_landed_punch_squashes_the_body_holds_the_fighters_and_sparks() {
     let at_rest = enemy_scale(&mut game);
 
     game.key(KeyCode::KeyJ, ButtonState::Pressed);
-    let (mut squashed, mut held, mut sparked) = (false, false, false);
+    let (mut squashed, mut held) = (false, false);
     for _ in 0..30 {
         game.app.update();
         game.key(KeyCode::KeyJ, ButtonState::Released);
@@ -94,14 +93,9 @@ fn a_landed_punch_squashes_the_body_holds_the_fighters_and_sparks() {
             .iter(world)
             .next()
             .is_some();
-        sparked |= world
-            .query::<&AnimatedSprite>()
-            .iter(world)
-            .any(|animation| animation.sheet == "effect_hit_spark");
     }
     assert!(squashed, "the body gives along the blow");
     assert!(held, "the player is held a beat");
-    assert!(sparked, "a spark bursts where it lands");
 
     game.run_seconds(1.0);
     let world = game.app.world_mut();

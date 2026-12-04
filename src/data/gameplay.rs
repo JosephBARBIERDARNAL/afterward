@@ -357,8 +357,6 @@ pub struct ImpactConfig {
     /// How long the player and the body they hit stay still after the room
     /// moves on.
     pub hold_s: f32,
-    /// How tall the spark bursting where a blow lands is drawn, in H.
-    pub spark_size_h: f32,
     /// How far a hit's sound is pitched up or down at random, and up for
     /// each hit further into the combo.
     pub pitch_jitter: f32,

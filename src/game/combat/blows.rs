@@ -165,8 +165,7 @@ pub(crate) fn land_the_blow(
     let crit_multiplier = critical.damage_multiplier
         * session.bonus_multiplier(data, "brutality", "crit_damage_multiplier");
     let mut crit_landed = false;
-    // Every body it lands on, where, and the way it went: they give along
-    // it, and a spark bursts there.
+    // Every body it lands on, and the way it went: they give along it.
     let mut landed = Vec::new();
     let uppercut = matches!(
         player.strike,
@@ -205,7 +204,6 @@ pub(crate) fn land_the_blow(
             continue;
         }
         connected = true;
-        let hurtbox = enemy.hurtbox(&enemy_transform);
         let along = match blow.source {
             BlowSource::Slam => Vec2::NEG_Y,
             BlowSource::Attack { .. } if uppercut => Vec2::Y,
@@ -219,7 +217,7 @@ pub(crate) fn land_the_blow(
                     }
             }
         };
-        landed.push((entity, hurtbox.intersect(blow.area).center(), along));
+        landed.push((entity, along));
         if data.enemies.damage_triggers_combat {
             enemy.engaged = true;
             struck.push(enemy.hurtbox(&enemy_transform).center());
@@ -575,9 +573,8 @@ pub(crate) fn land_the_blow(
     .max(if crit_landed { critical.freeze_s } else { 0.0 });
     // Each body it landed on gives along it and trembles while the moment
     // holds, and it and the player stay still a beat after the room moves
-    // on. A spark bursts where an ordinary blow lands, pointed the way it
-    // went; a critical hit's flare is burst below instead.
-    for &(entity, contact, along) in &landed {
+    // on.
+    for &(entity, along) in &landed {
         commands.entity(entity).insert((
             impact::Struck {
                 along,
@@ -587,21 +584,6 @@ pub(crate) fn land_the_blow(
                 left_s: melee.impact.hold_s,
             },
         ));
-        if !crit_landed
-            && let Some(spark) = play_effect(
-                commands,
-                sheets,
-                "effect_hit_spark",
-                contact.extend(6.1),
-                melee.impact.spark_size_h,
-                false,
-            )
-        {
-            commands.entity(spark).insert(
-                Transform::from_translation(contact.extend(6.1))
-                    .with_rotation(Quat::from_rotation_z(along.to_angle())),
-            );
-        }
     }
     commands.spawn(impact::Impact {
         freeze_s,
@@ -611,7 +593,7 @@ pub(crate) fn land_the_blow(
             melee.impact.shake_h
         }
         .max(if crit_landed { critical.shake_h } else { 0.0 }),
-        along: landed.first().map_or(Vec2::ZERO, |&(_, _, along)| along),
+        along: landed.first().map_or(Vec2::ZERO, |&(_, along)| along),
         hold_s: melee.impact.hold_s,
     });
     if crit_landed {
