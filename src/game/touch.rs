@@ -10,7 +10,7 @@ use super::*;
 
 /// Above the menus, so brackets and sparks fall over the card touched.
 const TOUCH_Z: i32 = 2;
-/// The sheet a press throws: the spark of a landed blow.
+/// The sheet a press throws: a spark.
 const STRIKE_SHEET: &str = "effect_hit_spark";
 
 /// Asks for a button to show it was touched.

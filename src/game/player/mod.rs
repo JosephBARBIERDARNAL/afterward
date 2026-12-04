@@ -9,8 +9,7 @@ pub(super) use body::{LedgeClimb, PlayerAction, PlayerBody, PounceLeap, Strike, 
 pub(super) use feel::feel_the_weight;
 
 #[derive(SystemParam)]
-pub(super) struct PlayerUpdateResources<'w, 's> {
-    commands: Commands<'w, 's>,
+pub(super) struct PlayerUpdateResources<'w> {
     time: Res<'w, Time>,
     screen: Res<'w, State<GameScreen>>,
     keys: Res<'w, ButtonInput<KeyCode>>,
@@ -44,7 +43,6 @@ pub(super) fn update_player(
     )>,
 ) {
     let PlayerUpdateResources {
-        mut commands,
         time,
         screen,
         keys,
@@ -274,15 +272,6 @@ pub(super) fn update_player(
     {
         if !player.grounded {
             player.air_dashes_used += 1;
-            // A dash in mid-air shows the air it pushed off.
-            combat::play_effect(
-                &mut commands,
-                &sheets,
-                "vfx_air_burst",
-                transform.translation.with_z(6.5),
-                0.8,
-                false,
-            );
         }
         let way = if direction != 0.0 {
             direction.signum()
@@ -292,9 +281,7 @@ pub(super) fn update_player(
         player.facing = way;
         player.dash_direction = way;
         player.dash_s = Some(0.0);
-        if player.grounded {
-            sounds.push(SoundCue::Dash);
-        }
+        sounds.push(SoundCue::Dash);
         player.dashed_through.clear();
         player.trail_run = 0.0;
         player.trail_lit = false;

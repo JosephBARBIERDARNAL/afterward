@@ -132,10 +132,6 @@ player:
       damage: 34
       hitbox_h: { x: 0, y: 0, width: 1.6, height: 0.6 }
       drop_speed_h_s: 22
-    # The sparks played where a blow lands, thrown the way it went, and how
-    # tall they are drawn. Their sheet and frame rate are in
-    # `src/game/assets/effect_sheets.rs`.
-    hit_effect: { spark_size_h: 0.9 }
     # Any of the player's own blows (not a power's) lands as a critical hit
     # `chance` of the time (Precision adds to it), dealing `damage_multiplier`
     # times its damage (Brutality more). It is felt harder: the game holds
@@ -617,7 +613,7 @@ effects:
   # snaps four corner brackets onto it from `snap_px` outside its corners to
   # `gap_px` outside them over `snap_s`, and they fade out over the last
   # `fade_s` of `lock_s` (a new touch takes them off the last button at once);
-  # pressing it throws the spark a landed blow throws (`effect_hit_spark`
+  # pressing it throws a spark (`effect_hit_spark`
   # from frame `strike_first_frame`), `strike_px` across, where the mouse
   # pressed or in the middle of the button a key pressed.
   touch:

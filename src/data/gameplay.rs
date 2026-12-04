@@ -318,8 +318,6 @@ pub struct MeleeConfig {
     pub steps: Vec<MeleeComboStep>,
     pub uppercut: MeleeComboStep,
     pub slam: SlamConfig,
-    /// The effect played where a blow lands.
-    pub hit_effect: HitEffectConfig,
     pub critical: CriticalConfig,
 }
 
@@ -504,13 +502,6 @@ pub struct WallConfig {
     pub control_lock_s: f32,
     /// How fast Wall Runner carries the player up a wall.
     pub run_speed_h_s: f32,
-}
-
-/// How tall the effect a landed blow plays is drawn, by what the blow was:
-/// an ordinary one, a heavy one, and one that kills.
-#[derive(Debug, Deserialize)]
-pub struct HitEffectConfig {
-    pub spark_size_h: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -729,7 +720,7 @@ pub struct BonusPickConfig {
 }
 
 /// What touching a button shows: corner brackets snapping onto one hovered or
-/// reached with an arrow, and a blow's spark where one is pressed.
+/// reached with an arrow, and a spark where one is pressed.
 #[derive(Debug, Deserialize)]
 pub struct TouchConfig {
     /// The brackets' colour, how long each arm is and how thick, in pixels.

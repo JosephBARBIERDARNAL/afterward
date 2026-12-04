@@ -151,13 +151,9 @@ impl GameData {
             ));
         }
         let melee = &player.melee;
-        if melee.steps.is_empty()
-            || melee.combo_window_s <= 0.0
-            || !(melee.hit_effect.spark_size_h.is_finite() && melee.hit_effect.spark_size_h > 0.0)
-        {
+        if melee.steps.is_empty() || melee.combo_window_s <= 0.0 {
             return Err(InvalidGameData::from(
-                "the melee combo needs at least one hit, a positive combo window, \
-                 and a positive hit spark size",
+                "the melee combo needs at least one hit and a positive combo window",
             ));
         }
         let techniques = &player.techniques;

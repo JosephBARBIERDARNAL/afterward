@@ -6,7 +6,8 @@ use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateSt
 
 /// Attack with Down held in mid-air drives the player at the floor and breaks
 /// it to both sides, and Dash carries them through anything that would hit,
-/// on the ground and once in mid-air, ending early against a wall.
+/// on the ground and once in mid-air (sounding the same in both), ending
+/// early against a wall.
 #[test]
 fn the_slam_breaks_the_floor_and_the_dash_carries_the_player_through_a_shot() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
@@ -267,7 +268,15 @@ bonus: { x_h: 20, y_h: 1 }
     for _ in 0..4 {
         step(&mut app, &[KeyCode::Space]);
     }
+    app.world_mut().resource_mut::<SoundQueue>().0.clear();
     step(&mut app, &[KeyCode::KeyL]);
+    assert!(
+        app.world()
+            .resource::<SoundQueue>()
+            .0
+            .contains(&SoundCue::Dash),
+        "a dash in mid-air sounds like one on the ground"
+    );
     {
         let body = app
             .world()

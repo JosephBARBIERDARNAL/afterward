@@ -566,15 +566,6 @@ pub(crate) fn land_the_blow(
             commands.write_message(SlowDown(session.bonus_effect(data, "deadeye", "slow_s")));
         }
     }
-    // What is seen where it landed: sparks thrown the way the blow went.
-    play_effect(
-        commands,
-        sheets,
-        "effect_hit_spark",
-        blow.area.center().extend(6.0),
-        melee.hit_effect.spark_size_h,
-        player.facing < 0.0,
-    );
     // And the room is lit by it for a moment: a kill, and a critical hit
     // above all, light up more of it.
     let lights = &data.gameplay.lighting.lights;
