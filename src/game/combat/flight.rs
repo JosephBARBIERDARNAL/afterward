@@ -162,8 +162,8 @@ pub(super) fn fly(world: FlightWorld, flyer: Flyer, mark: &Mark) {
             if enemy.windup_remaining == 0.0 {
                 sprite.color = Color::WHITE;
                 enemy.attack_cooldown = attack.cooldown_s;
-                if attack.gunshot {
-                    sounds.push(SoundCue::EnemyGunshot);
+                if let Some(sound) = attack.shot_sound {
+                    sounds.push(sound.into());
                 }
                 drop_shot(commands, data, sheets, enemy, &attack, middle);
             }

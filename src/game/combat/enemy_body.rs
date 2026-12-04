@@ -3,7 +3,7 @@
 use super::*;
 use crate::data::{
     BossPhase, EffectConfig, EnemyGuardConfig, HazardConfig, HeavyBlowConfig, ShockwaveConfig,
-    ShotArt,
+    ShotArt, ShotSound,
 };
 
 #[derive(Component)]
@@ -216,7 +216,7 @@ pub(crate) struct EnemyAttack {
     pub(crate) projectile_speed_h_s: f32,
     /// The projectile's size in world units.
     pub(crate) projectile_size: Vec2,
-    pub(crate) gunshot: bool,
+    pub(crate) shot_sound: Option<ShotSound>,
     pub(crate) cooldown_s: f32,
     pub(crate) windup_s: f32,
     pub(crate) clip: Option<String>,
@@ -258,7 +258,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             projectile_size: config.projectile_size_h.map_or(Vec2::ZERO, |size| {
                 Vec2::new(size.width, size.height) * H_WORLD_UNITS
             }),
-            gunshot: config.gunshot,
+            shot_sound: config.shot_sound,
             cooldown_s: config.cooldown_s,
             windup_s: config.windup_s,
             clip: config.clip.clone(),

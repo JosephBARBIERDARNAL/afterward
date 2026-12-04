@@ -104,7 +104,7 @@ mod tests {
             hitbox: Some(Rect::new(-0.5, 0.0, 2.0, 1.0)),
             projectile_speed_h_s: 0.0,
             projectile_size: Vec2::ZERO,
-            gunshot: false,
+            shot_sound: None,
             cooldown_s: 1.0,
             windup_s: 0.1,
             clip: None,

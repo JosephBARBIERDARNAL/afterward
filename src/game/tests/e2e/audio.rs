@@ -91,11 +91,13 @@ bonus: { x_h: 20, y_h: 1 }
 }
 
 #[test]
-fn enemy_guns_play_the_shotgun_sound_when_the_projectile_leaves() {
-    for (enemy, y, gunshot) in [
-        ("rifle_unit", 1, true),
-        ("sci_fi_drone", 4, true),
-        ("eye_beast", 1, false),
+fn enemy_shots_play_their_own_sound_when_the_projectile_leaves() {
+    // (type, its height off the floor, a gunshot, a discharge): a robot's
+    // shot crackles, a gun goes off, and a beast spits in silence.
+    for (enemy, y, gunshot, discharge) in [
+        ("rifle_unit", 1, false, true),
+        ("sci_fi_drone", 4, true, false),
+        ("eye_beast", 1, false, false),
     ] {
         let mut game = HeadlessGame::new();
         *game
@@ -132,7 +134,14 @@ bonus: {{ x_h: 20, y_h: 1 }}
             assert_eq!(
                 sound_count(&mut game, "audio/sfx/shotgun.mp3"),
                 usize::from(gunshot && fired),
-                "{enemy} at the first shot",
+                "{enemy}'s gunshot at the first shot",
+            );
+            assert_eq!(
+                sound_count(&mut game, "audio/sfx/electricity-1.wav")
+                    + sound_count(&mut game, "audio/sfx/electricity-2.wav")
+                    + sound_count(&mut game, "audio/sfx/electricity-3.wav"),
+                usize::from(discharge && fired),
+                "{enemy}'s discharge at the first shot",
             );
             if fired {
                 break;

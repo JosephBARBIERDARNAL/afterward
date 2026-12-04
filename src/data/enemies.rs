@@ -337,9 +337,8 @@ pub struct EnemyAttackConfig {
     pub hitbox_h: Option<RectH>,
     pub projectile_speed_h_s: Option<f32>,
     pub projectile_size_h: Option<SizeH>,
-    /// Play the gunshot cue when this attack fires its projectile.
-    #[serde(default)]
-    pub gunshot: bool,
+    /// The cue played as this attack fires its projectile; left out, none.
+    pub shot_sound: Option<ShotSound>,
     pub cooldown_s: f32,
     pub windup_s: f32,
     /// The clip the attack plays, named as the type's sheet is
@@ -385,6 +384,14 @@ pub struct EnemyAttackConfig {
     /// landed, in place of whatever its clip has left to play: the opening
     /// it leaves on purpose, rather than the one its art happens to leave.
     pub recovery_s: Option<f32>,
+}
+
+/// What a shot sounds like as it leaves: a gun going off, or a discharge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShotSound {
+    Gunshot,
+    Electricity,
 }
 
 /// One of the phases a boss fights through. Every fight starts in `One`;

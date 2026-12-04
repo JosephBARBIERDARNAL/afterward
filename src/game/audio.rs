@@ -1,5 +1,5 @@
 use super::*;
-use crate::data::{EnemyMaterial, EntranceStyle, FootstepSound};
+use crate::data::{EnemyMaterial, EntranceStyle, FootstepSound, ShotSound};
 use bevy::audio::{
     AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, PlaybackSettings, Volume,
 };
@@ -14,6 +14,15 @@ use mixing::gameplay_effects_muted;
 pub(super) use mixing::{AudioFade, update_audio_volume};
 use music::MusicStreamSettings;
 pub(super) use music::{MusicStream, MusicStreamLoader};
+
+impl From<ShotSound> for SoundCue {
+    fn from(sound: ShotSound) -> Self {
+        match sound {
+            ShotSound::Gunshot => Self::EnemyGunshot,
+            ShotSound::Electricity => Self::Electricity,
+        }
+    }
+}
 
 #[derive(Resource, Default)]
 pub(super) struct SoundQueue(pub(super) Vec<SoundCue>);

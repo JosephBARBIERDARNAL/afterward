@@ -568,8 +568,8 @@ pub(in crate::game) fn update_enemy_ai(
                     &enemy.type_id,
                 )));
                 if kind.contains("projectile") {
-                    if attack.gunshot {
-                        sounds.push(SoundCue::EnemyGunshot);
+                    if let Some(sound) = attack.shot_sound {
+                        sounds.push(sound.into());
                     }
                     let direction = if dx >= 0.0 { 1.0 } else { -1.0 };
                     let projectile_size = attack.projectile_size;
