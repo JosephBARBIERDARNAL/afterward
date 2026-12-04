@@ -338,25 +338,23 @@ pub(super) fn spawn_enemy(
     let profile = data.enemies.types.get(&spawn.type_id)?;
     let key = spawn.type_id.idle_sheet();
     let sheet = sheets.0.get(key)?;
-    let scale = match (&profile.sprite, &*spawn.type_id) {
-        (Some(sprite), _) => sprite.scale,
-        (None, _) => ENEMY_SPRITE_SCALE,
-    };
+    let scale = profile
+        .sprite
+        .as_ref()
+        .map_or(ENEMY_SPRITE_SCALE, |sprite| sprite.scale);
     // Source pixels: empty rows above and below the figure, and the height
     // of the entity origin above the feet. Combat and AI measure from that
     // origin, so it sits mid-body rather than mid-frame for padded sheets.
-    let (frame_top_padding_px, frame_bottom_padding_px, origin_above_feet_px) =
-        match (&profile.sprite, &*spawn.type_id) {
-            (Some(sprite), _) => (
+    let (frame_top_padding_px, frame_bottom_padding_px, origin_above_feet_px) = profile
+        .sprite
+        .as_ref()
+        .map_or((0.0, 0.0, sheet.frame_size.y / 2.0), |sprite| {
+            (
                 sprite.top_padding_px,
                 sprite.bottom_padding_px,
                 sprite.origin_above_feet_px,
-            ),
-            (None, "blade_unit" | "dark_blade_unit") => (61.0, 0.0, sheet.frame_size.y / 2.0),
-            (None, "rifle_unit" | "dark_rifle_unit") => (56.0, 0.0, sheet.frame_size.y / 2.0),
-            (None, "heavy_unit" | "dark_heavy_unit") => (51.0, 0.0, sheet.frame_size.y / 2.0),
-            (None, _) => (0.0, 0.0, sheet.frame_size.y / 2.0),
-        };
+            )
+        });
     let written = if profile.attacks.is_empty() {
         profile.attack.iter().collect::<Vec<_>>()
     } else {

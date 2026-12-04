@@ -202,23 +202,18 @@ w(grid([sheet_card(s, s["key"].removeprefix("player_")) for s in sheets if s["ke
 
 # --- enemies -----------------------------------------------------------------
 types = yaml.safe_load((A / "enemies/enemy_types.yaml").read_text())["types"]
-robots = {
-    "enemy_swordsman": "blade_unit", "enemy_infantry": "rifle_unit", "enemy_destroyer": "heavy_unit",
-    "enemy_dark_swordsman": "dark_blade_unit", "enemy_dark_infantry": "dark_rifle_unit",
-    "enemy_dark_destroyer": "dark_heavy_unit",
-}
 clips = defaultdict(list)
 for s in sheets:
     k = s["key"]
-    owner = next((t for p, t in robots.items() if k.startswith(p + "_")), None)
-    if owner is None:
-        owner = max((t for t in types if k.startswith(t + "_")), key=len, default=None)
+    owner = max((t for t in types if k.startswith(t + "_")), key=len, default=None)
     if owner:
-        prefix = next((p for p, t in robots.items() if t == owner), owner)
-        clips[owner].append((k.removeprefix(prefix + "_"), s))
+        clips[owner].append((k.removeprefix(owner + "_"), s))
+
+# The chapter 1 robots' sheets, one folder per type.
+ROBOTS = [f"{dark}{kind}_unit" for dark in ("", "dark_") for kind in ("blade", "rifle", "heavy")]
 
 families = [
-    ("Chapter 1 robots", lambda t, p: "type1" in p),
+    ("Chapter 1 robots", lambda t, p: any(f"enemies/{r}/" in p for r in ROBOTS)),
     ("Chapter 2 monsters (horror pack and its palettes)", lambda t, p: "horror/" in p),
     ("The Black Knight", lambda t, p: "black_knight" in p),
     ("Eye beast", lambda t, p: "eye_beast" in p),

@@ -46,7 +46,7 @@ synergy: { color: "#F2C14E", weight_multiplier: 3 }
 # (`src/game/glossary_demo.rs`), made of sprite sheets the game already plays:
 # `loop_s` long, every layer drawn at `scale` panel pixels to a sheet pixel
 # unless it gives its own. A layer names a `sheet` (a key of the game's sprite
-# sheets: `player_kick`, `enemy_swordsman_hurt`, `vfx_fire_tornado`...), stands
+# sheets: `player_kick`, `blade_unit_hurt`, `vfx_fire_tornado`...), stands
 # the middle of its frame's bottom edge `at_px` from the middle of the floor
 # (the panel is 270 by 96, its floor 14 above its bottom; up is positive), and
 # is on from `from_s` for `for_s` (to the loop's end when left out), moving
@@ -66,11 +66,11 @@ glossary:
         - { sheet: player_strike_2, at_px: [-40, 0], from_s: 0.65, for_s: 0.4, once: true }
         - { sheet: player_kick, at_px: [-40, 0], from_s: 1.05, for_s: 0.45, once: true }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 1.5 }
-        - { sheet: enemy_swordsman_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
-        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.35, once: true, mirrored: true }
-        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.85, for_s: 0.35, once: true, mirrored: true }
-        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 1.2, for_s: 0.4, once: true, mirrored: true }
-        - { sheet: enemy_swordsman_idle, at_px: [14, 0], from_s: 1.6, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
+        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.35, once: true, mirrored: true }
+        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.85, for_s: 0.35, once: true, mirrored: true }
+        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 1.2, for_s: 0.4, once: true, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [14, 0], from_s: 1.6, mirrored: true }
         - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.5, for_s: 0.2, once: true }
         - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.85, for_s: 0.2, once: true }
         - { sheet: effect_hit_spark, at_px: [0, 18], scale: 1.5, from_s: 1.2, for_s: 0.2, once: true }
@@ -84,9 +84,9 @@ glossary:
         - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
         - { sheet: player_kick, at_px: [-40, 0], from_s: 0.3, for_s: 0.5, once: true }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 0.8 }
-        - { sheet: enemy_swordsman_idle, at_px: [14, 0], for_s: 0.45, mirrored: true }
-        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.45, for_s: 0.45, once: true, mirrored: true }
-        - { sheet: enemy_swordsman_idle, at_px: [14, 0], from_s: 0.9, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [14, 0], for_s: 0.45, mirrored: true }
+        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.45, for_s: 0.45, once: true, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [14, 0], from_s: 0.9, mirrored: true }
         - { sheet: effect_hit_spark, at_px: [0, 18], scale: 1.5, from_s: 0.45, for_s: 0.2, once: true }
   - term: Dash
     words: [dash, dashes, dashing]
@@ -109,9 +109,9 @@ glossary:
         - { sheet: player_idle, at_px: [-95, 0], for_s: 0.4 }
         - { sheet: player_pounce, at_px: [-95, 0], move_px: [95, 0], from_s: 0.4, for_s: 0.4, once: true }
         - { sheet: player_idle, at_px: [0, 0], from_s: 0.8 }
-        - { sheet: enemy_swordsman_idle, at_px: [45, 0], for_s: 0.7, mirrored: true }
-        - { sheet: enemy_swordsman_hurt, at_px: [45, 0], from_s: 0.7, for_s: 0.45, once: true, mirrored: true }
-        - { sheet: enemy_swordsman_idle, at_px: [45, 0], from_s: 1.15, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [45, 0], for_s: 0.7, mirrored: true }
+        - { sheet: blade_unit_hurt, at_px: [45, 0], from_s: 0.7, for_s: 0.45, once: true, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [45, 0], from_s: 1.15, mirrored: true }
         - { sheet: effect_hit_spark, at_px: [32, 18], scale: 1.5, from_s: 0.7, for_s: 0.2, once: true }
   - term: Burn
     words: [burn, burns, burning, fire, ablaze]
@@ -120,7 +120,7 @@ glossary:
       loop_s: 1.2
       scale: 1
       layers:
-        - { sheet: enemy_swordsman_idle, mirrored: true, tint: "#FFB080" }
+        - { sheet: blade_unit_idle, mirrored: true, tint: "#FFB080" }
         - { sheet: vfx_fire_tornado, at_px: [-4, 0], scale: 0.9 }
   - term: Shock
     words: [shock, arc, arcs, lightning, shocked]
@@ -129,9 +129,9 @@ glossary:
       loop_s: 1.4
       scale: 0.8
       layers:
-        - { sheet: enemy_swordsman_idle, at_px: [-85, 0], mirrored: true }
-        - { sheet: enemy_swordsman_idle, at_px: [0, 0], mirrored: true }
-        - { sheet: enemy_swordsman_idle, at_px: [85, 0], mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [-85, 0], mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [0, 0], mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [85, 0], mirrored: true }
         - { sheet: vfx_lightning_arc, at_px: [-45, 12], from_s: 0.1, for_s: 0.45, once: true }
         - { sheet: vfx_lightning_arc, at_px: [40, 12], from_s: 0.4, for_s: 0.45, once: true }
   - term: Armor
@@ -144,7 +144,7 @@ glossary:
         - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
         - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.4, once: true }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 0.7 }
-        - { sheet: enemy_swordsman_idle, at_px: [14, 0], mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [14, 0], mirrored: true }
         - { sheet: enemy_shield, at_px: [20, 66], scale: 2, for_s: 0.5, frame: 0 }
         - { sheet: enemy_shield, at_px: [20, 66], scale: 2, from_s: 0.5, for_s: 0.4, once: true }
         - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.5, for_s: 0.2, once: true }
@@ -161,9 +161,9 @@ glossary:
         - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
         - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.4, once: true }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 0.7 }
-        - { sheet: enemy_swordsman_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
-        - { sheet: enemy_swordsman_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.5, once: true, mirrored: true }
-        - { sheet: enemy_swordsman_idle, at_px: [14, 0], from_s: 1.0, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
+        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.5, once: true, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [14, 0], from_s: 1.0, mirrored: true }
         - { sheet: effect_hit_spark, at_px: [4, 10], scale: 2, from_s: 0.5, for_s: 0.2, once: true, tint: "#FF4040" }
   - term: Slow time
     words: [slows time, time slows]

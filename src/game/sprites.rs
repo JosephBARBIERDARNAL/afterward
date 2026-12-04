@@ -76,12 +76,12 @@ pub(crate) fn set_animation(
 impl EnemyTypeId {
     pub(crate) fn idle_sheet(&self) -> &'static str {
         match &**self {
-            "blade_unit" => "enemy_swordsman_idle",
-            "rifle_unit" => "enemy_infantry_idle",
-            "heavy_unit" => "enemy_destroyer_idle",
-            "dark_blade_unit" => "enemy_dark_swordsman_idle",
-            "dark_rifle_unit" => "enemy_dark_infantry_idle",
-            "dark_heavy_unit" => "enemy_dark_destroyer_idle",
+            "blade_unit" => "blade_unit_idle",
+            "rifle_unit" => "rifle_unit_idle",
+            "heavy_unit" => "heavy_unit_idle",
+            "dark_blade_unit" => "dark_blade_unit_idle",
+            "dark_rifle_unit" => "dark_rifle_unit_idle",
+            "dark_heavy_unit" => "dark_heavy_unit_idle",
             // How it stands before it has noticed anyone, its sword not yet
             // drawn; once it has, it idles in `black_knight_idle`.
             "black_knight" => "black_knight_unarmed_idle",
@@ -119,7 +119,7 @@ impl EnemyTypeId {
             "jade_swordsman" => "jade_swordsman_unarmed_idle",
             "shadeflit" => "shadeflit_idle",
             "hooded_warden" => "hooded_warden_idle",
-            _ => "enemy_swordsman_idle",
+            _ => "blade_unit_idle",
         }
     }
 }

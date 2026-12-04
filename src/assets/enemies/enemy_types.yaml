@@ -123,19 +123,36 @@ idle_life:
 # frames after it are played out before the enemy moves again — its
 # follow-through is the opening it leaves.
 types:
+  # The chapter 1 robots, drawn on the rigs in scripts/robot_concepts/
+  # (cutter.py, riveter.py, hauler.py) at the hero's 68 px to the H and
+  # written out by `just robot-export`, which prints their sprite and head_px
+  # lines. Each attack names the clip it plays and the frame its blow lands
+  # on, so the wind-up the rig draws lasts exactly windup_s.
+  #
+  # The Cutter: a hunched scrapper with a cut-off saw. Its eye swells red and
+  # the saw spins to a blur as it winds up.
   blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
     # Fodder: the chain's first two blows (18 and 20) put it down, so a
     # crowd of them is what makes the player feel strong.
     health: 50
     material: metal
-    head_px: { x: 37, y: 56, size: 30 }
+    head_px: { x: 54, y: 5, size: 22 }
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 32,
+      }
     movement_speed_h_s: 2.5
     behavior: melee_pursuit
     # From a couple of H away it winds up longer and darts in behind its
     # blade: stepped back from, or rolled through. Up close it just slashes.
     attacks:
       - kind: lunge
+        clip: lunge
+        strike_frame: 5
         damage: 10
         hitbox_h: { x: -0.3, y: 0, width: 0.8, height: 0.95 }
         start_range_h: 1.9
@@ -143,38 +160,67 @@ types:
         cooldown_s: 1.6
         windup_s: 0.5
       - kind: melee
+        clip: attack
+        strike_frame: 4
         damage: 8
         hitbox_h: { x: -0.3, y: 0, width: 0.8, height: 0.95 }
         cooldown_s: 1.2
         windup_s: 0.35
+  # The Riveter: an upright frame with a camera lens for a head and a rivet
+  # gun. It brings the gun up to eye height, an iris closes round the red
+  # lens and the muzzle lights before it fires.
   rifle_unit:
     hurtbox_h: { width: 0.6, height: 1 }
     # The shooter: frail once reached, three blows of the chain.
     health: 60
     material: metal
-    head_px: { x: 47, y: 54, size: 26 }
+    head_px: { x: 35, y: 0, size: 22 }
+    # The origin sits at the height the gun is levelled at, which is where
+    # its shot leaves from.
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 60,
+      }
     movement_speed_h_s: 1.5
     behavior: ranged_keep_distance
     preferred_distance_h: 8
     attack:
       kind: projectile
+      clip: attack
+      strike_frame: 6
       gunshot: true
       damage: 8
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 8
       cooldown_s: 1.5
       windup_s: 0.4
+  # The Hauler: a four-legged pack walker with a coil mortar on its back.
+  # It rears to lift the barrel while the coils light one by one.
   heavy_unit:
-    hurtbox_h: { width: 0.6, height: 1 }
+    hurtbox_h: { width: 1.0, height: 0.9 }
     # The tough one of a wave: two full chains, or a charged blow and one.
     health: 140
     material: metal
-    head_px: { x: 55, y: 50, size: 22 }
+    head_px: { x: 65, y: 20, size: 24 }
+    # The origin sits just under the mortar's mouth as it fires, which is
+    # where its shot leaves from.
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 60,
+      }
     movement_speed_h_s: 0.8
     behavior: ranged_keep_distance
     preferred_distance_h: 10
     attack:
       kind: charged_projectile
+      clip: attack
+      strike_frame: 9
       gunshot: true
       damage: 14
       projectile_size_h: { width: 0.3, height: 0.17 }
@@ -183,14 +229,21 @@ types:
       windup_s: 0.7
   # The dark robots: the three chassis above, rebuilt heavier. Each takes
   # more, hits harder, moves faster and winds up sooner than the one it is
-  # drawn from, and their sheets are those robots' recoloured
-  # (scripts/darken_robots.py). They are meant to be met one or two to a room,
+  # drawn from, and their sheets are those robots' recoloured by
+  # `just robot-export`. They are meant to be met one or two to a room,
   # under a few layers of armor given by their room spawn.
   dark_blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
     health: 250
     material: metal
-    head_px: { x: 37, y: 56, size: 30 }
+    head_px: { x: 54, y: 5, size: 22 }
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 32,
+      }
     movement_speed_h_s: 3.2
     behavior: melee_pursuit
     # The elite does not walk up: from across the floor it leaps at where
@@ -206,6 +259,8 @@ types:
         cooldown_s: 1.8
         windup_s: 0.5
       - kind: melee
+        clip: attack
+        strike_frame: 4
         damage: 14
         hitbox_h: { x: -0.3, y: 0, width: 0.8, height: 0.95 }
         cooldown_s: 0.9
@@ -214,12 +269,23 @@ types:
     hurtbox_h: { width: 0.6, height: 1 }
     health: 250
     material: metal
-    head_px: { x: 47, y: 54, size: 26 }
+    head_px: { x: 35, y: 0, size: 22 }
+    # The origin sits at the height the gun is levelled at, which is where
+    # its shot leaves from.
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 60,
+      }
     movement_speed_h_s: 2
     behavior: ranged_keep_distance
     preferred_distance_h: 8
     attack:
       kind: projectile
+      clip: attack
+      strike_frame: 6
       gunshot: true
       damage: 12
       projectile_size_h: { width: 0.3, height: 0.17 }
@@ -227,15 +293,26 @@ types:
       cooldown_s: 1.1
       windup_s: 0.35
   dark_heavy_unit:
-    hurtbox_h: { width: 0.6, height: 1 }
+    hurtbox_h: { width: 1.0, height: 0.9 }
     health: 250
     material: metal
-    head_px: { x: 55, y: 50, size: 22 }
+    head_px: { x: 65, y: 20, size: 24 }
+    # The origin sits just under the mortar's mouth as it fires, which is
+    # where its shot leaves from.
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 60,
+      }
     movement_speed_h_s: 1.1
     behavior: ranged_keep_distance
     preferred_distance_h: 10
     attack:
       kind: charged_projectile
+      clip: attack
+      strike_frame: 9
       gunshot: true
       damage: 20
       projectile_size_h: { width: 0.3, height: 0.17 }

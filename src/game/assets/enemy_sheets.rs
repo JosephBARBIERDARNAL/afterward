@@ -13,159 +13,71 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps: 30.0,
             first_cell: UVec2::ZERO,
         },
-        // Every robot clip has an in-between made after each frame of the
-        // pack's (after the last too, for a loop), played that much faster so
-        // the clip lasts as long as it did.
-        SpriteSheetSpec {
-            key: "enemy_swordsman_idle".into(),
-            path: "enemies/type1/Swordsman/Idle.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 10,
-            fps: 10.0,
-            first_cell: UVec2::ZERO,
-        },
-        // Not the pack's: its legs cut from the idle and turned at hip and knee
-        // through a stride timed on the Infantryman's walk.
-        SpriteSheetSpec {
-            key: "enemy_swordsman_walk".into(),
-            path: "enemies/type1/Swordsman/Walk.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 8,
-            fps: 12.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_swordsman_attack".into(),
-            path: "enemies/type1/Swordsman/Attack_1.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 7,
-            fps: 21.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_swordsman_hurt".into(),
-            path: "enemies/type1/Swordsman/Hurt.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 5,
-            fps: 20.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_swordsman_dead".into(),
-            path: "enemies/type1/Swordsman/Dead.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 7,
-            fps: 14.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_infantry_idle".into(),
-            path: "enemies/type1/Infantryman/Idle.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 12,
-            fps: 10.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_infantry_walk".into(),
-            path: "enemies/type1/Infantryman/Walk.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 12,
-            fps: 16.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_infantry_attack".into(),
-            path: "enemies/type1/Infantryman/Shot_1.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 21,
-            fps: 22.9,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_infantry_hurt".into(),
-            path: "enemies/type1/Infantryman/Hurt.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 7,
-            fps: 21.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_infantry_dead".into(),
-            path: "enemies/type1/Infantryman/Dead.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 9,
-            fps: 14.4,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_destroyer_idle".into(),
-            path: "enemies/type1/Destroyer/Idle.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 10,
-            fps: 10.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_destroyer_walk".into(),
-            path: "enemies/type1/Destroyer/Walk.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 16,
-            fps: 14.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_destroyer_attack".into(),
-            path: "enemies/type1/Destroyer/Shot_1.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 15,
-            fps: 18.75,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_destroyer_hurt".into(),
-            path: "enemies/type1/Destroyer/Hurt.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 5,
-            fps: 20.0,
-            first_cell: UVec2::ZERO,
-        },
-        SpriteSheetSpec {
-            key: "enemy_destroyer_dead".into(),
-            path: "enemies/type1/Destroyer/Dead.png".into(),
-            frame_width: 128,
-            frame_height: 128,
-            frames: 13,
-            fps: 14.86,
-            first_cell: UVec2::ZERO,
-        },
     ];
-    // The dark robots play the ordinary robots' clips, recoloured frame for
-    // frame by scripts/darken_robots.py into `enemies/type1_dark/`, so each of
-    // their sheets is its ordinary one under a `dark_` key.
-    let dark_robots = sheets
-        .iter()
-        .filter(|sheet| sheet.path.starts_with("enemies/type1/"))
-        .map(|sheet| SpriteSheetSpec {
-            key: sheet.key.replacen("enemy_", "enemy_dark_", 1),
-            path: sheet.path.replacen("type1", "type1_dark", 1),
-            ..*sheet
+    // The chapter 1 robots, drawn by the rigs in `scripts/robot_concepts/`
+    // (`cutter.py`, `riveter.py`, `hauler.py`) and written out by
+    // `just robot-export`, which prints exactly the lines below. Each is one
+    // sheet per clip named `<type>_<clip>`, a row of cells with the body
+    // standing on the middle of each, at the hero's own 68 px to the H. A
+    // clip's cell is only as wide as that clip needs, but every clip of a
+    // robot is the same height, because the game reads a type's padding off
+    // its idle sheet when it spawns. The dark robots are the same bodies
+    // recoloured, so they share their ordinary robot's cells.
+    let robots = [
+        (
+            "blade_unit",
+            65,
+            [
+                ("idle", 96, 24, 12.0),
+                ("walk", 102, 12, 20.0),
+                ("attack", 138, 10, 24.0),
+                ("lunge", 150, 12, 24.0),
+                ("jump", 90, 4, 16.0),
+                ("fall", 98, 4, 16.0),
+                ("hurt", 96, 5, 24.0),
+                ("dead", 136, 16, 20.0),
+            ]
+            .as_slice(),
+        ),
+        (
+            "rifle_unit",
+            78,
+            [
+                ("idle", 80, 24, 12.0),
+                ("walk", 80, 16, 20.0),
+                ("attack", 82, 12, 24.0),
+                ("hurt", 80, 5, 24.0),
+                ("dead", 86, 16, 20.0),
+            ]
+            .as_slice(),
+        ),
+        (
+            "heavy_unit",
+            74,
+            [
+                ("idle", 86, 24, 12.0),
+                ("walk", 86, 16, 12.0),
+                ("attack", 90, 16, 24.0),
+                ("hurt", 86, 5, 24.0),
+                ("dead", 90, 18, 18.0),
+            ]
+            .as_slice(),
+        ),
+    ];
+    sheets.extend(robots.into_iter().flat_map(|(robot, height, clips)| {
+        ["", "dark_"].into_iter().flat_map(move |variant| {
+            clips
+                .iter()
+                .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                    key: format!("{variant}{robot}_{clip}"),
+                    path: format!("enemies/{variant}{robot}/{clip}.png"),
+                    frame_width: width,
+                    frame_height: height,
+                    frames,
+                    fps,
+                    first_cell: UVec2::ZERO,
+                })
         })
-        .collect::<Vec<_>>();
-    sheets.extend(dark_robots);
+    }));
     sheets
 }

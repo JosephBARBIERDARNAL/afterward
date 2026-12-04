@@ -19,15 +19,13 @@ pub(super) fn load_sprites(
     let mut sheets = BTreeMap::new();
     for spec in sheet_specs(&data) {
         // Sheets under `ui/`, `pickups/`, `effects/` and `props/`
-        // are pixel art drawn near 1:1, and every enemy but the robots of
-        // `enemies/type1*/` is pixel art drawn larger than its sheets, so they
-        // keep their hard pixel edges; the robots' sheets are scaled down and
-        // look better with the default filtering.
+        // are pixel art drawn near 1:1, and every enemy is pixel art drawn
+        // larger than its sheets, so they keep their hard pixel edges.
         let image = if spec.path.starts_with("ui/")
             || spec.path.starts_with("pickups/")
             || spec.path.starts_with("effects/")
             || spec.path.starts_with("props/")
-            || (spec.path.starts_with("enemies/") && !spec.path.starts_with("enemies/type1"))
+            || spec.path.starts_with("enemies/")
         {
             crate::game::ui_style::load_pixel_art(&asset_server, spec.path)
         } else {

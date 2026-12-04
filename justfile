@@ -55,11 +55,6 @@ test filter="":
 art-fmt:
     typstyle -i art
 
-# Recolour the robots' sheets into the dark robots' (enemies/type1_dark/).
-# Needs ImageMagick; the PNGs are committed, so only after a source sheet changes.
-dark-robots:
-    python3 scripts/darken_robots.py
-
 # Recolour the horror pack's monsters into their other palettes
 # (enemies/horror/rust/, gold/ and purple/). Needs ImageMagick; the PNGs
 # are committed, so only after a source sheet or a palette changes.
@@ -123,6 +118,26 @@ foreman-moves *clips:
 # sheet it replaces. `just monster-concepts catto` renders one.
 monster-concepts *names:
     uv run --with numpy --with pillow python scripts/monster_concepts/preview.py {{names}}
+
+# Render the chapter 1 robot concepts from scripts/robot_concepts/ to
+# target/robot-concepts/: a GIF and a still of each, a lineup beside the hero
+# and the pack robots they replace, and the same at the size they are played.
+# `just robot-concepts a_cutter_torch` renders one.
+robot-concepts *names:
+    uv run --with numpy --with pillow python scripts/robot_concepts/preview.py {{names}}
+
+# Render the chapter 1 robots' sheets (src/assets/enemies/<type>/, the dark
+# ones too) from their rigs in scripts/robot_concepts/; the PNGs are
+# committed, so only after a move changes. It prints the lines
+# enemy_sheets.rs and enemy_types.yaml need.
+robot-export *names:
+    uv run --with numpy --with pillow python scripts/robot_concepts/export.py {{names}}
+
+# Look at the robots' moves: a GIF and a row of every frame of each clip in
+# target/robot-concepts/moves/. `just robot-moves cutter attack` does some; a
+# bare name takes every clip of that robot.
+robot-moves *args:
+    uv run --with numpy --with pillow python scripts/robot_concepts/moves.py {{args}}
 
 # Look at the monsters' moves: a GIF and a grid of every frame of each clip
 # in target/monster-concepts/moves/. `just monster-moves catto attack` does
