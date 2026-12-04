@@ -286,7 +286,7 @@ fn status_hint(editor: &RoomEditor, room: &RoomConfig) -> (String, Color) {
         )
     } else {
         format!(
-            "Drag to move (Alt: fine grid), drag an edge to resize, Del deletes, {COMMAND_KEY}+D duplicates."
+            "Drag to move (Alt: fine grid), drag a corner to resize, Del deletes, {COMMAND_KEY}+D duplicates."
         )
     };
     (hint, MUTED)

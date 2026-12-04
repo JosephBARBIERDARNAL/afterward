@@ -263,7 +263,7 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
             );
         }
         if selected && editor.selected.len() == 1 && !item.is_turned(room) {
-            // Corner handles mark the edges a drag resizes.
+            // Corner handles mark where a drag resizes.
             let handle_h = 0.16;
             for corner in item
                 .corners(room, Catalogs::from(&*data))

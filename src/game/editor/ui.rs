@@ -441,7 +441,7 @@ fn spawn_help(commands: &mut Commands) {
                 (String::from("Click"), "select (Shift: add or remove)"),
                 (String::from("Drag empty space"), "box-select"),
                 (String::from("Drag selection"), "move it (Alt: fine grid)"),
-                (String::from("Drag an edge"), "resize the selected block"),
+                (String::from("Drag a corner"), "resize the selected block"),
                 (String::from("Tab"), "next item of the same kind"),
                 (format!("{COMMAND_KEY}+A"), "select all"),
                 (String::from("Esc"), "deselect, then leave"),
