@@ -123,7 +123,8 @@ fn bonus_pickup_sheets(gameplay: &GameplayConfig) -> [SpriteSheetSpec; 2] {
 
 pub(super) fn animate_sprites(
     time: Res<Time>,
-    mut query: Query<(&mut Sprite, &mut AnimatedSprite)>,
+    // A fighter held after a blow stands on the frame it was struck on.
+    mut query: Query<(&mut Sprite, &mut AnimatedSprite), Without<impact::Held>>,
 ) {
     for (mut sprite, mut animation) in &mut query {
         animation.timer.tick(time.delta());

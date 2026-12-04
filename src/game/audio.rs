@@ -755,6 +755,7 @@ pub(super) fn play_sound_queue(
     bank: Res<SoundBank>,
     settings: Res<PlayerSettings>,
     screen: Res<State<GameScreen>>,
+    data: Res<GameData>,
     // Its own, so picking a recording never shifts the run's random rolls.
     mut random: Local<RandomState>,
 ) {
@@ -782,11 +783,23 @@ pub(super) fn play_sound_queue(
         if class == AudioClass::GameplayEffect && gameplay_effects_muted(*screen.get()) {
             continue;
         }
+        // A hit is pitched a little up or down, never twice the same, and
+        // higher the further into the combo it lands.
+        let speed = match cue {
+            SoundCue::MeleeHit(punch) => {
+                let impact = &data.gameplay.player.melee.impact;
+                1.0 + impact.pitch_step * punch as f32
+                    + impact.pitch_jitter * (random.roll() * 2.0 - 1.0)
+            }
+            _ => 1.0,
+        };
         commands.spawn((
             AudioPlayer::new(source.clone()),
-            PlaybackSettings::DESPAWN.with_volume(Volume::Linear(
-                settings.sfx_volume_percent as f32 / 100.0 * gain,
-            )),
+            PlaybackSettings::DESPAWN
+                .with_volume(Volume::Linear(
+                    settings.sfx_volume_percent as f32 / 100.0 * gain,
+                ))
+                .with_speed(speed),
             ManagedAudio { class, gain: *gain },
         ));
     }

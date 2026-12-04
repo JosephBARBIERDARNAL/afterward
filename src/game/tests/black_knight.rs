@@ -108,6 +108,7 @@ bonus: { x_h: 43, y_h: 1 }
                 combat::player_melee,
                 combat::update_enemy_ai,
                 combat::update_enemy_platform_physics,
+                impact::let_go_of_the_held,
             )
                 .chain(),
         );
@@ -245,6 +246,7 @@ bonus: { x_h: 43, y_h: 1 }
                 combat::player_melee,
                 combat::update_enemy_ai,
                 combat::update_enemy_platform_physics,
+                impact::let_go_of_the_held,
             )
                 .chain(),
         );
@@ -428,6 +430,7 @@ bonus: { x_h: 43, y_h: 1 }
                 combat::player_melee,
                 combat::update_enemy_ai,
                 combat::update_enemy_platform_physics,
+                impact::let_go_of_the_held,
             )
                 .chain(),
         );

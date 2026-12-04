@@ -21,6 +21,7 @@ type EnemyAiEnemiesQuery<'w, 's> = Query<
         &'static mut Sprite,
         &'static mut AnimatedSprite,
         &'static mut EnemyMind,
+        Has<impact::Held>,
     ),
     (Without<PlayerBody>, Without<DeadEnemy>),
 >;
@@ -93,17 +94,22 @@ pub(in crate::game) fn update_enemy_ai(
     };
     player.invulnerability_timer = (player.invulnerability_timer - dt).max(0.0);
 
-    for (entity, mut enemy, mut transform, mut sprite, mut animation, mut mind) in &mut enemies {
-        // The flare a wound left goes out by itself, on the dead as well.
+    let impact = &data.gameplay.player.melee.impact;
+    for (entity, mut enemy, mut transform, mut sprite, mut animation, mut mind, held) in
+        &mut enemies
+    {
+        // The flare a wound left fades out by itself, on the dead as well.
         if enemy.flash_s > 0.0 {
             enemy.flash_s = (enemy.flash_s - dt).max(0.0);
-            if enemy.flash_s == 0.0 {
-                sprite.color = Color::WHITE;
-            }
+            let glow = 1.0
+                + (impact.flash_brightness - 1.0) * enemy.flash_s
+                    / impact.flash_s.max(f32::EPSILON);
+            sprite.color = Color::srgb(glow, glow, glow);
         }
         // The player fallen, the fight is over: `death::leave_the_fallen`
-        // walks the living off instead.
-        if enemy.health <= 0.0 || player.dying_s.is_some() || enemy.hauled.is_some() {
+        // walks the living off instead. A body held after a blow stands
+        // still for its beat, shove and all.
+        if enemy.health <= 0.0 || player.dying_s.is_some() || enemy.hauled.is_some() || held {
             continue;
         }
         let blow_started = player.strike.is_some() && !mind.saw_a_blow;

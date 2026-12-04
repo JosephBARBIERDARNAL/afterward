@@ -263,6 +263,8 @@ pub(super) fn open_the_bonus(
                 commands.spawn(impact::Impact {
                     freeze_s: 0.0,
                     shake_h: config.shake_h,
+                    along: Vec2::ZERO,
+                    hold_s: 0.0,
                 });
                 // What it held goes into the player, lifting them off the
                 // floor, chest to the sky: the `empowered` clip is all of it.

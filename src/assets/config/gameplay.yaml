@@ -91,7 +91,16 @@ player:
     # `freeze_s` (`kill_freeze_s` when the blow kills), the camera is thrown
     # `shake_h` off its mark (`heavy_shake_h` for the combo's 3rd hit, the
     # uppercut, a technique's blow and any kill) and settles over `shake_s`, and the
-    # body that was hit flares `flash_brightness` times brighter for `flash_s`.
+    # body that was hit flares `flash_brightness` times brighter for `flash_s`,
+    # fading as it goes. The camera is thrown along the blow before it
+    # trembles. The body gives along the blow, squashed by `squash` and
+    # widened across by 0.6 of that, and springs back at `spring_per_s`; it
+    # trembles `tremble_h` side to side while the moment holds, and it and the
+    # player's clip stay still `hold_s` longer than the rest of the room. A
+    # blow that is not critical bursts a spark (`effect_hit_spark`)
+    # `spark_size_h` tall where it lands. Its sound is pitched up or down by
+    # up to `pitch_jitter` at random, and `pitch_step` higher for each hit
+    # further into the combo.
     impact:
       freeze_s: 0.05
       kill_freeze_s: 0.11
@@ -100,6 +109,13 @@ player:
       shake_s: 0.18
       flash_s: 0.07
       flash_brightness: 3
+      squash: 0.18
+      spring_per_s: 18
+      tremble_h: 0.04
+      hold_s: 0.035
+      spark_size_h: 0.6
+      pitch_jitter: 0.05
+      pitch_step: 0.05
     steps:
       - strike: strike_1
         damage: 18

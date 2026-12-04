@@ -8,7 +8,10 @@ use super::{
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
 };
-use crate::data::{EnemySpawnConfig, Facing, SpawnPosition};
+use crate::{
+    data::{EnemySpawnConfig, Facing, SpawnPosition},
+    game::player::{Strike, Thrown},
+};
 
 pub(crate) type MeleeEnemiesQuery<'w, 's> = Query<
     'w,
@@ -162,6 +165,16 @@ pub(crate) fn land_the_blow(
     let crit_multiplier = critical.damage_multiplier
         * session.bonus_multiplier(data, "brutality", "crit_damage_multiplier");
     let mut crit_landed = false;
+    // Every body it lands on, where, and the way it went: they give along
+    // it, and a spark bursts there.
+    let mut landed = Vec::new();
+    let uppercut = matches!(
+        player.strike,
+        Some(Strike {
+            thrown: Thrown::Uppercut,
+            ..
+        })
+    );
 
     for (entity, mut enemy, enemy_transform, mut sprite, mut animation) in enemies.iter_mut() {
         if enemy.health <= 0.0
@@ -192,6 +205,21 @@ pub(crate) fn land_the_blow(
             continue;
         }
         connected = true;
+        let hurtbox = enemy.hurtbox(&enemy_transform);
+        let along = match blow.source {
+            BlowSource::Slam => Vec2::NEG_Y,
+            BlowSource::Attack { .. } if uppercut => Vec2::Y,
+            _ => {
+                let from_the_blow = enemy_transform.translation.x - blow.from_x;
+                Vec2::X
+                    * if from_the_blow.abs() < f32::EPSILON {
+                        player.facing
+                    } else {
+                        from_the_blow.signum()
+                    }
+            }
+        };
+        landed.push((entity, hurtbox.intersect(blow.area).center(), along));
         if data.enemies.damage_triggers_combat {
             enemy.engaged = true;
             struck.push(enemy.hurtbox(&enemy_transform).center());
@@ -335,6 +363,7 @@ pub(crate) fn land_the_blow(
                 // A wound flares on the body that survives it;
                 // `update_enemy_ai` puts the flare out.
                 enemy.flash_s = melee.impact.flash_s;
+                // `update_enemy_ai` fades it back from here.
                 sprite.color = Color::srgb(
                     melee.impact.flash_brightness,
                     melee.impact.flash_brightness,
@@ -538,19 +567,52 @@ pub(crate) fn land_the_blow(
     // The moment holds and the camera is thrown: longer for a kill, harder
     // for a heavy blow or a kill. A blow soaked by armor is felt too.
     // A critical hit holds it longer and throws it harder still.
-    commands.spawn(impact::Impact {
-        freeze_s: if killed {
-            melee.impact.kill_freeze_s
-        } else {
-            melee.impact.freeze_s
+    let freeze_s = if killed {
+        melee.impact.kill_freeze_s
+    } else {
+        melee.impact.freeze_s
+    }
+    .max(if crit_landed { critical.freeze_s } else { 0.0 });
+    // Each body it landed on gives along it and trembles while the moment
+    // holds, and it and the player stay still a beat after the room moves
+    // on. A spark bursts where an ordinary blow lands, pointed the way it
+    // went; a critical hit's flare is burst below instead.
+    for &(entity, contact, along) in &landed {
+        commands.entity(entity).insert((
+            impact::Struck {
+                along,
+                tremble_s: freeze_s,
+            },
+            impact::Held {
+                left_s: melee.impact.hold_s,
+            },
+        ));
+        if !crit_landed
+            && let Some(spark) = play_effect(
+                commands,
+                sheets,
+                "effect_hit_spark",
+                contact.extend(6.1),
+                melee.impact.spark_size_h,
+                false,
+            )
+        {
+            commands.entity(spark).insert(
+                Transform::from_translation(contact.extend(6.1))
+                    .with_rotation(Quat::from_rotation_z(along.to_angle())),
+            );
         }
-        .max(if crit_landed { critical.freeze_s } else { 0.0 }),
+    }
+    commands.spawn(impact::Impact {
+        freeze_s,
         shake_h: if killed || blow.source.heavy() {
             melee.impact.heavy_shake_h
         } else {
             melee.impact.shake_h
         }
         .max(if crit_landed { critical.shake_h } else { 0.0 }),
+        along: landed.first().map_or(Vec2::ZERO, |&(_, _, along)| along),
+        hold_s: melee.impact.hold_s,
     });
     if crit_landed {
         play_effect(

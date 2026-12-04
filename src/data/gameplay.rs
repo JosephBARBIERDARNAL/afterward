@@ -348,6 +348,21 @@ pub struct ImpactConfig {
     /// How long the body that was hit flares, and how much brighter.
     pub flash_s: f32,
     pub flash_brightness: f32,
+    /// How far the body that was hit is squashed along the blow, and how
+    /// fast it springs back.
+    pub squash: f32,
+    pub spring_per_s: f32,
+    /// How far the body that was hit trembles while the moment holds, in H.
+    pub tremble_h: f32,
+    /// How long the player and the body they hit stay still after the room
+    /// moves on.
+    pub hold_s: f32,
+    /// How tall the spark bursting where a blow lands is drawn, in H.
+    pub spark_size_h: f32,
+    /// How far a hit's sound is pitched up or down at random, and up for
+    /// each hit further into the combo.
+    pub pitch_jitter: f32,
+    pub pitch_step: f32,
 }
 
 /// Slam, a technique: Attack with Down held in mid-air drives the player at

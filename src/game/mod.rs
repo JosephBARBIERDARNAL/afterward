@@ -455,6 +455,8 @@ impl Plugin for GamePlugin {
                     combat::send_in_the_next_wave,
                     combat::raise_the_arriving,
                     entrances::dress_the_entrances,
+                    impact::give_under_blows,
+                    impact::let_go_of_the_held,
                 )
                     .chain(),
                 bonus_pickup::spawn_bonus_pickup,

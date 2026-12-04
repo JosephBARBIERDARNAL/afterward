@@ -89,6 +89,8 @@ pub(super) fn room_clear_check(
     commands.spawn(Impact {
         freeze_s: won.freeze_s,
         shake_h: won.shake_h,
+        along: Vec2::ZERO,
+        hold_s: 0.0,
     });
     sounds.push(SoundCue::RoomClear);
 }

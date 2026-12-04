@@ -388,6 +388,8 @@ pub(super) fn put_on_the_mask(
             commands.spawn(impact::Impact {
                 freeze_s: don.freeze_s,
                 shake_h: don.shake_h,
+                along: Vec2::ZERO,
+                hold_s: 0.0,
             });
             sounds.push(SoundCue::MaskOn);
             moments.write(MaskMoment::On);

@@ -98,6 +98,8 @@ pub(in crate::game) fn shift_the_boss_phase(
             commands.spawn(impact::Impact {
                 freeze_s: 0.0,
                 shake_h: turn.shake_h * 0.25 * gathered,
+                along: Vec2::ZERO,
+                hold_s: 0.0,
             });
         }
         if crossed(turn.burst_at_s) {
@@ -215,6 +217,8 @@ impl Burst<'_> {
         commands.spawn(impact::Impact {
             freeze_s: turn.freeze_s,
             shake_h: turn.shake_h,
+            along: Vec2::ZERO,
+            hold_s: 0.0,
         });
         lighting::flare(commands, self.middle, self.light, None);
         let color = Color::from(turn.mote_color);
@@ -275,6 +279,8 @@ pub(in crate::game) fn shake_the_floor(
         commands.spawn(impact::Impact {
             freeze_s: 0.0,
             shake_h: steps.shake_h,
+            along: Vec2::ZERO,
+            hold_s: 0.0,
         });
         sounds.push(SoundCue::BossStep);
     }
