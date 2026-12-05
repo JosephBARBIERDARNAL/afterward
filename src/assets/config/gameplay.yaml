@@ -1179,6 +1179,9 @@ audio:
       - { asset: audio/sfx/electricity-3.wav, gain: 0.3 }
     # A boss turning into its next phase: the burst it lets go in.
     boss_phase: { asset: audio/sfx/electric-shock.wav, gain: 0.5 }
+    # The burst a staged turn lets go in (`transition.burst`), after it
+    # has gathered itself.
+    boss_phase_burst: { asset: audio/sfx/electricity-blast-2.wav, gain: 0.5 }
     # A boss coming apart: the same charge going off a second time, and
     # harder, since this one is the last of it.
     boss_death: { asset: audio/sfx/electric-burst-2.wav, gain: 0.6 }

@@ -81,6 +81,8 @@ pub(super) enum SoundCue {
     /// A body breaking into pieces as it dies.
     Wreckage,
     BossPhase,
+    /// A staged phase turn letting go in its burst.
+    BossPhaseBurst,
     /// One step of a heavy type's walk.
     BossStep,
     /// A boss coming apart.
@@ -268,6 +270,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Wreckage, &recorded.wreckage),
         (SoundCue::Dash, &recorded.dash),
         (SoundCue::BossPhase, &recorded.boss_phase),
+        (SoundCue::BossPhaseBurst, &recorded.boss_phase_burst),
         (SoundCue::BossStep, &recorded.boss_step),
         (SoundCue::BossDeath, &recorded.boss_death),
         (SoundCue::BossBlow, &recorded.boss_blow),

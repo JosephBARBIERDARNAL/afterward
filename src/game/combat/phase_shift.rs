@@ -19,6 +19,7 @@ pub(in crate::game) fn shift_the_boss_phase(
     mut commands: Commands,
     (time, data, sheets): (Res<Time>, Res<GameData>, Res<SpriteSheets>),
     (mut focus, mut random): (ResMut<CameraFocus>, ResMut<RandomState>),
+    mut sounds: ResMut<SoundQueue>,
     mut enemies: Query<
         (&mut EnemyBody, &Transform, &mut Sprite, &mut AnimatedSprite),
         Without<PlayerBody>,
@@ -126,6 +127,7 @@ pub(in crate::game) fn shift_the_boss_phase(
                 light: &data.gameplay.lighting.lights.kill,
             };
             burst.go_off(&mut commands, &sheets, &mut random);
+            sounds.push(SoundCue::BossPhaseBurst);
         }
         if now >= turn.duration_s {
             enemy.phase_shift_s = None;

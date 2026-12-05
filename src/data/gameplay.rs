@@ -145,6 +145,8 @@ pub struct RecordedEffects {
     pub electricity: Vec<AudioAsset>,
     /// A boss turning into its next phase, heard as it lets go.
     pub boss_phase: AudioAsset,
+    /// A turning boss letting go, heard with the burst that ends its turn.
+    pub boss_phase_burst: AudioAsset,
     /// A boss coming apart, which is the second time in a fight the same
     /// thing goes off and the louder of the two.
     pub boss_death: AudioAsset,
