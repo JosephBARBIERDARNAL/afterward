@@ -444,43 +444,35 @@ fn a_legendary_on_offer_breathes_in_a_halo() {
 }
 
 #[test]
-fn a_boss_offers_its_techniques_in_a_row_with_nothing_to_reroll() {
+fn a_boss_room_offers_regular_bonuses_and_pays_a_cell_the_first_time() {
     let mut game = HeadlessGame::new();
     game.start_run();
-    game.defeat_enemies();
-    game.take_bonus();
+    // Room 1 stands where the chapter's boss room does.
+    let boss_place = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
     game.app
         .world_mut()
         .resource_mut::<RunSession>()
-        .offered_bonuses = vec![
-        BonusPick::new("grab", BonusRarity::Epic),
-        BonusPick::new("parry", BonusRarity::Epic),
-    ];
+        .room_order
+        .swap(1, boss_place);
+    assert_eq!(game.save().slot().cells, 0, "nothing earned yet");
+
+    // The chapter is cleared the moment its boss goes down, and pays a cell.
+    game.defeat_enemies();
     game.run_seconds(0.2);
-    let world = game.app.world_mut();
-    let shown = world
-        .query::<(&BonusChoice, &Node)>()
-        .iter(world)
-        .filter(|(_, node)| node.display != Display::None)
-        .map(|(choice, _)| *choice)
-        .collect::<Vec<_>>();
-    assert_eq!(shown.len(), 2, "two techniques, no third box and no reroll");
-    assert!(shown.contains(&BonusChoice::Offer(0)) && shown.contains(&BonusChoice::Offer(1)));
-    let rerolls = game.session().rerolls;
-    game.tap(KeyCode::KeyR);
-    assert_eq!(
-        game.session().rerolls,
-        rerolls,
-        "a choice of techniques is not rerolled"
-    );
-    game.tap(KeyCode::ArrowRight);
-    assert_eq!(game.session().selected_choice, BonusChoice::Offer(1));
-    game.tap(KeyCode::ArrowRight);
-    assert_eq!(
-        game.session().selected_choice,
-        BonusChoice::Offer(1),
-        "the focus stops at the last technique"
-    );
+    assert_eq!(game.save().slot().cells, 1);
+    assert!(game.save().slot().chapters_cleared.contains(&1));
+    game.run_seconds(1.0);
+    assert_eq!(game.save().slot().cells, 1, "a chapter pays once");
+
+    // Its item offers bonuses like any other room's: three of them, and no
+    // technique, which is the merchant's to sell.
+    game.take_bonus();
+    let offered = game.session().offered_bonuses.clone();
+    assert_eq!(offered.len(), 3, "three offers, as in any room");
+    for offer in &offered {
+        let bonus = game.data().bonuses.bonus(&offer.id).expect("in the pool");
+        assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
+    }
 }
 
 #[test]
@@ -504,7 +496,15 @@ fn only_a_chapter_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
         starting,
         "nothing until the bonus is chosen"
     );
-    game.tap(KeyCode::Digit1);
+    // Vitality raises max health itself, so choose any other offer.
+    let key = game
+        .session()
+        .offered_bonuses
+        .iter()
+        .zip([KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3])
+        .find_map(|(offer, key)| (offer.id != "vitality").then_some(key))
+        .expect("one offer besides Vitality");
+    game.tap(key);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(0.1);
     assert_eq!(game.session().max_health, starting + more);

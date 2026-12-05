@@ -5,10 +5,6 @@ impl HeadlessGame {
     fn stats(&self) -> &PlayerStats {
         self.app.world().resource::<PlayerStats>()
     }
-
-    fn save(&self) -> &PlayerSave {
-        self.app.world().resource::<PlayerSave>()
-    }
 }
 
 #[test]

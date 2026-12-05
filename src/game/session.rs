@@ -231,46 +231,23 @@ impl RunSession {
             })
     }
 
-    /// Whether the room's item offers techniques rather than powers: a
-    /// boss's room, while a technique (or the upgrade of one) is left.
-    pub(crate) fn offers_techniques(&self, data: &GameData) -> bool {
-        self.in_a_boss_room()
-            && data
-                .bonuses
-                .bonuses
-                .iter()
-                .any(|bonus| bonus.path == BonusPath::Technique && self.may_be_offered(data, bonus))
+    /// Whether a bonus is of a room's offer: any but a technique, which is
+    /// the Hub merchant's to sell and is held from one run to the next.
+    pub(crate) fn offered_here(bonus: &BonusConfig) -> bool {
+        bonus.path != BonusPath::Technique
     }
 
-    /// Whether the offers on the bonus screen are techniques: a boss's
-    /// gift, laid out apart from the bonuses and never drawn again.
-    pub(crate) fn choosing_techniques(&self, data: &GameData) -> bool {
-        self.offered_bonuses
-            .first()
-            .and_then(|offer| data.bonuses.bonus(&offer.id))
-            .is_some_and(|bonus| bonus.path == BonusPath::Technique)
-    }
-
-    /// Whether a bonus is of the room's offer: a technique in a boss's room,
-    /// else any bonus but a technique, every path mixed.
-    pub(crate) fn offered_here(&self, data: &GameData, bonus: &BonusConfig) -> bool {
-        (bonus.path == BonusPath::Technique) == self.offers_techniques(data)
-    }
-
-    /// Whether the pool can still offer a choice: a technique in a boss's
-    /// room, else two bonuses. A run is longer than the bonuses are many:
-    /// once it cannot, a cleared room lays no bonus and its door simply
-    /// opens.
+    /// Whether the pool can still offer a choice: two bonuses. A run is
+    /// longer than the bonuses are many: once it cannot, a cleared room lays
+    /// no bonus and its door simply opens.
     pub(crate) fn has_offers(&self, data: &GameData) -> bool {
-        self.offers_techniques(data)
-            || data
-                .bonuses
-                .bonuses
-                .iter()
-                .filter(|bonus| bonus.path != BonusPath::Technique)
-                .filter(|bonus| self.may_be_offered(data, bonus))
-                .count()
-                >= 2
+        data.bonuses
+            .bonuses
+            .iter()
+            .filter(|bonus| Self::offered_here(bonus))
+            .filter(|bonus| self.may_be_offered(data, bonus))
+            .count()
+            >= 2
     }
 
     /// Takes a bonus at the rarity it was drawn at, and pays out what it

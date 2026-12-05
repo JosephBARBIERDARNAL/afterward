@@ -316,6 +316,12 @@ room_flow:
     label_rise_h: 0.45
     label_s: 0.75
     frame_flash_s: 0.45
+  # A chapter finished - its boss down - pays one cell the first time it is,
+  # to spend at the Hub's merchant. The label lifts off the head like the
+  # vigor's, in `color`.
+  cell:
+    label: "+1 CELL"
+    color: "#F2C14E"
   bonus_reroll_animation_s: 0.8
   # How long the bonus screen stays up after a bonus is chosen, so the spark
   # thrown on the box that was pressed plays out, and the box flares
@@ -621,11 +627,6 @@ effects:
     # its rarity shimmer white.
     glow_period_s: 1.1
     spark_lap_s: 2.8
-    # A boss's choice of techniques is laid out in a row of cards drawn in
-    # the technique path's colour over `technique_background`, each at least
-    # `technique_card_px` tall and haloed in gold.
-    technique_background: "#1C1408"
-    technique_card_px: 260
   # What touching a button shows: hovering it or reaching it with an arrow
   # snaps four corner brackets onto it from `snap_px` outside its corners to
   # `gap_px` outside them over `snap_s`, and they fade out over the last

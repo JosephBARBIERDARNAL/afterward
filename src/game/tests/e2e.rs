@@ -200,6 +200,10 @@ impl HeadlessGame {
         self.app.world().resource::<GameData>()
     }
 
+    fn save(&self) -> &PlayerSave {
+        self.app.world().resource::<PlayerSave>()
+    }
+
     fn run_seconds(&mut self, seconds: f32) {
         for _ in 0..usize::try_from((seconds / FRAME_S).ceil() as i64).unwrap_or(0) {
             self.app.update();

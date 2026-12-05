@@ -489,7 +489,15 @@ impl Plugin for GamePlugin {
             Update,
             impact::feel_the_impacts.before(camera::follow_camera),
         )
-        .add_systems(Update, (vigor::grow_hardier, vigor::show_the_vigor).chain())
+        .add_systems(
+            Update,
+            (
+                vigor::earn_the_chapter_cell,
+                vigor::grow_hardier,
+                vigor::show_the_vigor,
+            )
+                .chain(),
+        )
         .add_systems(
             Update,
             (

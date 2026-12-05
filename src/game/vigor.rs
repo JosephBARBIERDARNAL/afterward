@@ -1,10 +1,15 @@
-//! A chapter finished makes the player hardier (`room_flow.vigor` of
-//! `config/gameplay.yaml`): once its boss room's door opens — its bonus
-//! taken, or none left to offer — and the room is back on screen, max health
-//! grows. It is shown in gold: a small label lifts off the head and the
-//! health bar's frame flares.
+//! What a chapter finished pays. Its boss down, the chapter is cleared: the
+//! first time it ever is, the saved game is paid one cell
+//! (`room_flow.cell` of `config/gameplay.yaml`), to spend at the Hub's
+//! merchant. Then, once the boss room's door opens — its bonus taken, or
+//! none left to offer — and the room is back on screen, max health grows
+//! (`room_flow.vigor`).
+//!
+//! Both are shown in gold: a small label lifts off the head, and the vigor
+//! flares the health bar's frame as well.
 
 use super::*;
+use crate::game::session::Playtest;
 use bevy::text::FontSize;
 
 /// The label lifting off the head and fading.
@@ -47,14 +52,66 @@ pub(super) fn grow_hardier(
     let Ok(transform) = player.single() else {
         return;
     };
-    let color = Color::from(vigor.color);
+    lift_label(
+        &mut commands,
+        &data,
+        transform,
+        &vigor.label,
+        Color::from(vigor.color),
+    );
+}
+
+/// A chapter cleared for the first time — its boss down — pays the saved
+/// game one cell, and says so over the hero's head.
+pub(super) fn earn_the_chapter_cell(
+    mut commands: Commands,
+    data: Res<GameData>,
+    preferences: Res<PreferencesDir>,
+    screen: Res<State<GameScreen>>,
+    session: Res<RunSession>,
+    mut save: ResMut<PlayerSave>,
+    player: Query<&Transform, With<PlayerBody>>,
+) {
+    if *screen.get() != GameScreen::Playing
+        || !session.room_cleared
+        || !session.in_a_boss_room()
+        || session.playtest != Playtest::default()
+    {
+        return;
+    }
+    let chapter = RoomConfig::chapter_index(session.room_id) + 1;
+    // A chapter pays once, whatever the run: the insert says it is the first
+    // time this game has cleared it.
+    if !save.slot_mut().chapters_cleared.insert(chapter) {
+        return;
+    }
+    save.slot_mut().cells += 1;
+    save.write(&preferences);
+    let cell = &data.gameplay.room_flow.cell;
+    let (label, color) = (cell.label.clone(), Color::from(cell.color));
+    let Ok(transform) = player.single() else {
+        return;
+    };
+    lift_label(&mut commands, &data, transform, &label, color);
+}
+
+/// Lifts a word off the hero's head and fades it, the way a chapter's
+/// rewards are shown.
+fn lift_label(
+    commands: &mut Commands,
+    data: &GameData,
+    transform: &Transform,
+    label: &str,
+    color: Color,
+) {
+    let vigor = &data.gameplay.room_flow.vigor;
     // The body stands `body_height_h` tall on its feet, half an H below its
     // middle.
     let feet = -H_WORLD_UNITS / 2.0;
     let head = feet + data.player_animations.body_height_h * H_WORLD_UNITS;
     let above = transform.translation.truncate() + Vec2::Y * (head + 0.15 * H_WORLD_UNITS);
     commands.spawn((
-        Text2d::new(vigor.label.clone()),
+        Text2d::new(label.to_owned()),
         TextFont {
             font_size: FontSize::Px(vigor.label_px * fonts::FLOATING_TEXT_RESOLUTION),
             ..default()

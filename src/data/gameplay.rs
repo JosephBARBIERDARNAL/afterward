@@ -550,6 +550,13 @@ pub struct VigorConfig {
     pub frame_flash_s: f32,
 }
 
+/// What a chapter finished for the first time pays, and how it shows.
+#[derive(Debug, Deserialize)]
+pub struct CellConfig {
+    pub label: String,
+    pub color: HexColor,
+}
+
 /// The room flow's timings and tuning; the YAML says what each value does.
 #[derive(Debug, Deserialize)]
 pub struct RoomFlowConfig {
@@ -564,6 +571,7 @@ pub struct RoomFlowConfig {
     pub untouched: UntouchedConfig,
     pub hub: HubConfig,
     pub vigor: VigorConfig,
+    pub cell: CellConfig,
     pub drift: DriftConfig,
     pub chapter_crossing: ChapterCrossingConfig,
     pub bonus_pickup: BonusPickupConfig,
@@ -735,10 +743,6 @@ pub struct BonusPickConfig {
     /// the sparks round it to run a lap.
     pub glow_period_s: f32,
     pub spark_lap_s: f32,
-    /// What a boss's choice of techniques is drawn over, and how tall each
-    /// card stands at least, in pixels.
-    pub technique_background: HexColor,
-    pub technique_card_px: f32,
 }
 
 /// What touching a button shows: corner brackets snapping onto one hovered or

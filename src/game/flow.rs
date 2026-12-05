@@ -164,20 +164,14 @@ pub(super) fn handle_bonus_input(
     }
 
     let can_reroll = reroll_available(&session, &data);
-    let techniques = session.choosing_techniques(&data);
     let previous_choice = session.selected_choice;
     if let Some((_, choice, _)) =
         hovered.filter(|(_, choice, _)| *choice != BonusChoice::Reroll || can_reroll)
     {
         session.selected_choice = choice;
-    } else if controls.just_pressed(GameAction::NavigateUp, &keys)
-        // A choice of techniques stands in a row.
-        || (techniques && controls.just_pressed(GameAction::MoveLeft, &keys))
-    {
+    } else if controls.just_pressed(GameAction::NavigateUp, &keys) {
         session.selected_choice = previous_choice.previous();
-    } else if controls.just_pressed(GameAction::NavigateDown, &keys)
-        || (techniques && controls.just_pressed(GameAction::MoveRight, &keys))
-    {
+    } else if controls.just_pressed(GameAction::NavigateDown, &keys) {
         session.selected_choice = previous_choice.next(can_reroll);
     }
     // Fewer than three left to offer: the focus stops at the last.
@@ -262,12 +256,9 @@ pub(super) fn handle_bonus_input(
     }
 }
 
-/// Whether the offers may be drawn again: never a choice of techniques,
-/// which is the boss's to give.
+/// Whether the offers may be drawn again.
 pub(super) fn reroll_available(session: &RunSession, data: &GameData) -> bool {
-    !session.choosing_techniques(data)
-        && session.rerolls > 0
-        && eligible_bonuses(data, session, &session.previous_offers).count() >= 2
+    session.rerolls > 0 && eligible_bonuses(data, session, &session.previous_offers).count() >= 2
 }
 
 /// The bonuses the player may still be offered in the room: not already
@@ -280,7 +271,7 @@ fn eligible_bonuses<'a>(
     data.bonuses
         .bonuses
         .iter()
-        .filter(|bonus| session.offered_here(data, bonus))
+        .filter(|bonus| RunSession::offered_here(bonus))
         .filter(|bonus| session.may_be_offered(data, bonus))
         .filter(|bonus| !excluded.contains(&bonus.id))
 }
@@ -362,8 +353,11 @@ pub(super) fn draw_bonus_offers(
             } else {
                 1
             };
+            // A boss's room, and a room cleared untouched, lean on the
+            // rarer versions.
+            let rarer = session.flawless || session.in_a_boss_room();
             bonus.rarities.keys().map(move |rarity| {
-                let lean = if session.flawless && *rarity != BonusRarity::Common {
+                let lean = if rarer && *rarity != BonusRarity::Common {
                     untouched
                 } else {
                     1
@@ -405,7 +399,7 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn a_room_mixes_every_path_and_only_a_boss_room_offers_techniques() {
+    fn a_room_mixes_every_path_and_never_offers_a_technique() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let mut session = RunSession {
@@ -438,16 +432,14 @@ mod tests {
             !seen.contains("fire_techniques"),
             "a power on the techniques waits for one"
         );
-        // Room 10 drawn to stand at the chapter's last place.
+        // Room 10 drawn to stand at the chapter's last place: a boss's room
+        // offers bonuses like any other, techniques being the merchant's.
         session.room_id = 10;
         session.draw_room_order(&data, &mut random);
+        assert!(session.in_a_boss_room());
         for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {
             let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
-            assert_eq!(
-                bonus.path,
-                BonusPath::Technique,
-                "a boss's room offers techniques"
-            );
+            assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
         }
     }
 
