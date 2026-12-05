@@ -71,7 +71,6 @@ pub(super) struct MenuView {
     title: &'static str,
     subtitle: Option<String>,
     rows: Vec<MenuRow>,
-    hints: Vec<MenuHint>,
     /// Long lists (the controls) are laid out in two columns of compact rows.
     two_columns: bool,
     /// Numbers laid out above the buttons: the stats, and a run summed up on
@@ -86,6 +85,7 @@ pub(super) struct MenuView {
 pub(super) struct MenuRow {
     /// The heading of the section this row opens, drawn above it.
     section: Option<&'static str>,
+    /// The key a controls row is bound to, on its badge.
     key: Option<String>,
     label: String,
     /// Volume rows draw a bar, whose level is dressed on separately.
@@ -96,13 +96,11 @@ pub(super) struct MenuRow {
 }
 
 impl MenuRow {
-    /// A row with a letter or key on its badge, which presses it from anywhere
-    /// on the screen; none when nothing at hand does (a letter, while the pad
-    /// is in use).
-    fn action(key: Option<String>, label: impl Into<String>, action: MenuAction) -> Self {
+    /// A button that says what it does.
+    fn action(label: impl Into<String>, action: MenuAction) -> Self {
         Self {
             section: None,
-            key,
+            key: None,
             label: label.into(),
             slider: None,
             switch: false,
@@ -145,12 +143,6 @@ impl MenuRow {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub(super) struct MenuHint {
-    key: String,
-    label: &'static str,
-}
-
 #[derive(SystemParam)]
 pub(super) struct MenuState<'w> {
     screen: Res<'w, State<GameScreen>>,
@@ -164,9 +156,6 @@ pub(super) struct MenuState<'w> {
 impl MenuState<'_> {
     fn view(&self) -> Option<MenuView> {
         let screen = *self.screen.get();
-        let key = |action| self.controls.primary_label(action);
-        let pair = |first, second| format!("{}/{}", key(first), key(second));
-        let hint = |key, label| MenuHint { key, label };
         // The buttons, their order and their look all come from one list, so
         // what is drawn and what the arrows walk can never disagree.
         let rows = || {
@@ -178,7 +167,6 @@ impl MenuState<'_> {
             title,
             subtitle,
             rows: rows().collect(),
-            hints: Vec::new(),
             two_columns: false,
             table: None,
             corner: false,
@@ -201,49 +189,17 @@ impl MenuState<'_> {
                 },
                 Some(String::from("Your current run will be lost.")),
             ),
-            GameScreen::Settings => MenuView {
-                title: "SETTINGS",
-                subtitle: None,
-                rows: rows().collect(),
-                hints: vec![
-                    hint(
-                        pair(GameAction::NavigateUp, GameAction::NavigateDown),
-                        "Select",
-                    ),
-                    hint(pair(GameAction::MoveLeft, GameAction::MoveRight), "Adjust"),
-                ],
-                two_columns: false,
-                table: None,
-                corner: false,
+            GameScreen::Settings => plain("SETTINGS", None),
+            GameScreen::Controls => MenuView {
+                two_columns: true,
+                ..plain(
+                    "CONTROLS",
+                    self.controls
+                        .rebinding
+                        .is_some()
+                        .then(|| String::from("PRESS A KEY TO BIND")),
+                )
             },
-            GameScreen::Controls => {
-                let (subtitle, hints) = if self.controls.rebinding.is_some() {
-                    (
-                        Some(String::from("PRESS A KEY TO BIND")),
-                        vec![hint(String::from("ESCAPE"), "Cancel")],
-                    )
-                } else {
-                    (
-                        None,
-                        vec![
-                            hint(
-                                pair(GameAction::NavigateUp, GameAction::NavigateDown),
-                                "Select",
-                            ),
-                            hint(key(GameAction::Interact), "Remap"),
-                        ],
-                    )
-                };
-                MenuView {
-                    title: "CONTROLS",
-                    subtitle,
-                    rows: rows().collect(),
-                    hints,
-                    two_columns: true,
-                    table: None,
-                    corner: false,
-                }
-            }
             GameScreen::Dead => MenuView {
                 table: ended(),
                 ..plain(
@@ -260,41 +216,23 @@ impl MenuState<'_> {
         Some(view)
     }
 
-    /// How one button is drawn: the key that presses it from anywhere on the
-    /// screen, and what it says.
+    /// How one button is drawn: what it says, and for a controls row the key
+    /// it is bound to.
     fn row(&self, action: MenuAction) -> MenuRow {
-        let key = |action| self.controls.primary_label(action);
-        let row = |badge: Option<String>, label: &str| MenuRow::action(badge, label, action);
-        // A pad has no letters: while it is in use, a row pressed by a letter
-        // shows no badge, the rows the confirm key presses name the pad's
-        // confirm button, and the way back names its back button.
-        let pad = self.controls.pad_in_use;
-        let letter = |letter: &str| (!pad).then(|| letter.to_owned());
-        let confirm = |keyboard: String| {
-            Some(if pad {
-                key(GameAction::Confirm)
-            } else {
-                keyboard
-            })
-        };
-        let back = Some(key(if pad {
-            GameAction::Back
-        } else {
-            GameAction::Pause
-        }));
+        let row = |label: &str| MenuRow::action(label, action);
         match action {
-            MenuAction::BeginRun => row(confirm(key(GameAction::Interact)), "Begin"),
-            MenuAction::ReturnToHub => row(confirm(String::from("ENTER")), "Continue"),
-            MenuAction::Continue => row(confirm(String::from("ENTER")), "Continue"),
-            MenuAction::Restart => row(letter("R"), "Restart"),
-            MenuAction::OpenSettings => row(letter("S"), "Settings"),
-            MenuAction::OpenEditor => row(letter("D"), "Debug editor"),
-            MenuAction::LeaveRun => row(letter("M"), "Main menu"),
+            MenuAction::BeginRun => row("Begin"),
+            MenuAction::ReturnToHub => row("Continue"),
+            MenuAction::Continue => row("Continue"),
+            MenuAction::Restart => row("Restart"),
+            MenuAction::OpenSettings => row("Settings"),
+            MenuAction::OpenEditor => row("Debug editor"),
+            MenuAction::LeaveRun => row("Main menu"),
             MenuAction::ConfirmLeave => match self.pending_leave.0 {
-                Some(MenuAction::Restart) => row(letter("R"), "Restart"),
-                _ => row(letter("M"), "Main menu"),
+                Some(MenuAction::Restart) => row("Restart"),
+                _ => row("Main menu"),
             },
-            MenuAction::Quit => row(letter("Q"), "Quit"),
+            MenuAction::Quit => row("Quit"),
             MenuAction::Volume(VolumeChannel::Music) => {
                 MenuRow::volume("Music", VolumeChannel::Music).opening("AUDIO")
             }
@@ -304,12 +242,8 @@ impl MenuState<'_> {
             MenuAction::ToggleEnemyMarkers => {
                 MenuRow::switch("Enemy markers", action).opening("GAMEPLAY")
             }
-            MenuAction::OpenControls => row(letter("C"), "Controls").opening("SYSTEM"),
-            // The pad has no button for it.
-            MenuAction::ToggleFullscreen => row(
-                (!pad).then(|| key(GameAction::ToggleFullscreen)),
-                "Fullscreen",
-            ),
+            MenuAction::OpenControls => row("Controls").opening("SYSTEM"),
+            MenuAction::ToggleFullscreen => row("Fullscreen"),
             MenuAction::Rebind(bound) => MenuRow {
                 key: Some(if self.controls.rebinding == Some(bound) {
                     String::from("...")
@@ -322,12 +256,12 @@ impl MenuState<'_> {
                 switch: false,
                 action,
             },
-            MenuAction::RestoreDefaultBindings => row(letter("R"), "Restore defaults"),
+            MenuAction::RestoreDefaultBindings => row("Restore defaults"),
             // A won run has nowhere to go back to but the menu.
             MenuAction::Back => match self.screen.get() {
-                GameScreen::Complete => row(confirm(String::from("ENTER")), "Return to menu"),
-                GameScreen::ConfirmLeave => row(back, "Keep playing"),
-                _ => row(back, "Back"),
+                GameScreen::Complete => row("Return to menu"),
+                GameScreen::ConfirmLeave => row("Keep playing"),
+                _ => row("Back"),
             },
         }
     }
@@ -521,42 +455,6 @@ impl MenuView {
                             row.spawn(rows, index, compact, scale);
                         }
                     });
-                if !self.hints.is_empty() {
-                    panel
-                        .spawn((
-                            Node {
-                                flex_direction: FlexDirection::Row,
-                                flex_wrap: FlexWrap::Wrap,
-                                justify_content: JustifyContent::Center,
-                                column_gap: px(24),
-                                row_gap: px(8),
-                                margin: UiRect::top(px(8)),
-                                ..default()
-                            },
-                            Pickable::IGNORE,
-                        ))
-                        .with_children(|hints| {
-                            for hint in &self.hints {
-                                hints
-                                    .spawn((
-                                        Node {
-                                            align_items: AlignItems::Center,
-                                            column_gap: px(8),
-                                            ..default()
-                                        },
-                                        Pickable::IGNORE,
-                                    ))
-                                    .with_children(|hint_node| {
-                                        hint_node.spawn(key_badge(28.0)).with_child(text(
-                                            hint.key.clone(),
-                                            14.0,
-                                            Color::WHITE,
-                                        ));
-                                        hint_node.spawn(text(hint.label, 16.0, DESCRIPTION_COLOR));
-                                    });
-                            }
-                        });
-                }
             });
     }
 }

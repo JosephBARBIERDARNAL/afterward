@@ -4,7 +4,7 @@ use crate::game::{
     build_window::BuildFocus,
     ui_style::{
         ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED,
-        focus_ring, key_badge, overlay_root,
+        focus_ring, overlay_root,
     },
 };
 use bevy::{picking::hover::Hovered, text::FontSize};
@@ -46,11 +46,9 @@ impl BonusChoice {
     }
 }
 
-#[derive(Component, Clone, Copy)]
-pub(super) enum BonusLabel {
-    Key(GameAction),
-    Reroll,
-}
+/// The words on the reroll button.
+#[derive(Component)]
+pub(super) struct RerollLabel;
 
 #[derive(Component)]
 pub(super) struct BonusSpan {
@@ -122,7 +120,7 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                         ..default()
                     },));
                     offers.with_children(|parent| {
-                        for (index, action) in BonusChoice::KEYS.into_iter().enumerate() {
+                        for index in 0..BonusChoice::KEYS.len() {
                             // Each offer stands inside a halo, clear but for
                             // a legendary, whose halo breathes round it.
                             let mut halo = parent.spawn((
@@ -172,16 +170,6 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                         BonusChoice::Offer(index),
                                     ))
                                     .with_children(|parent| {
-                                        parent.spawn(key_badge(56.0)).with_child((
-                                            Text::default(),
-                                            TextFont {
-                                                font_size: FontSize::Px(30.0),
-                                                ..default()
-                                            },
-                                            TextColor(Color::WHITE),
-                                            BonusLabel::Key(action),
-                                            Pickable::IGNORE,
-                                        ));
                                         parent
                                             .spawn((
                                                 Node {
@@ -251,16 +239,6 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                             BonusChoice::Reroll,
                         ))
                         .with_children(|parent| {
-                            parent.spawn(key_badge(40.0)).with_child((
-                                Text::default(),
-                                TextFont {
-                                    font_size: FontSize::Px(22.0),
-                                    ..default()
-                                },
-                                TextColor(Color::WHITE),
-                                BonusLabel::Key(GameAction::RerollBonus),
-                                Pickable::IGNORE,
-                            ));
                             parent.spawn((
                                 Text::default(),
                                 TextFont {
@@ -269,45 +247,25 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                 },
                                 TextLayout::justify(Justify::Left),
                                 TextColor(Color::WHITE),
-                                BonusLabel::Reroll,
+                                RerollLabel,
                                 Pickable::IGNORE,
                             ));
                         });
-                    // The build is only shown here, its key beside it: the
-                    // key (or a click on one of them) opens the build window
-                    // over the offers, where each is described in full.
-                    parent
-                        .spawn(Node {
+                    // The build is only shown here: its key (or a click on
+                    // one of them) opens the build window over the offers,
+                    // where each is described in full.
+                    parent.spawn((
+                        Node {
                             flex_direction: FlexDirection::Row,
+                            flex_wrap: FlexWrap::Wrap,
                             align_items: AlignItems::Center,
-                            column_gap: px(10),
+                            column_gap: px(6),
+                            row_gap: px(6),
                             margin: UiRect::top(px(10)),
                             ..default()
-                        })
-                        .with_children(|row| {
-                            row.spawn(key_badge(28.0)).with_child((
-                                Text::default(),
-                                TextFont {
-                                    font_size: FontSize::Px(13.0),
-                                    ..default()
-                                },
-                                TextColor(Color::WHITE),
-                                BonusLabel::Key(GameAction::ShowBuild),
-                                Pickable::IGNORE,
-                            ));
-                            row.spawn((
-                                Node {
-                                    flex_grow: 1.0,
-                                    flex_direction: FlexDirection::Row,
-                                    flex_wrap: FlexWrap::Wrap,
-                                    align_items: AlignItems::Center,
-                                    column_gap: px(6),
-                                    row_gap: px(6),
-                                    ..default()
-                                },
-                                OwnedBonuses,
-                            ));
-                        });
+                        },
+                        OwnedBonuses,
+                    ));
                 });
         });
 }
@@ -417,7 +375,6 @@ pub(super) struct BonusScreenResources<'w> {
     screen: Res<'w, State<GameScreen>>,
     session: Res<'w, RunSession>,
     data: Res<'w, GameData>,
-    controls: Res<'w, ControlBindings>,
 }
 
 /// What the screen redraws of each box.
@@ -475,15 +432,14 @@ pub(super) fn update_bonus_screen(
     mut layout: BonusScreenLayout,
     mut roots: Query<&mut Visibility, (With<BonusScreenRoot>, Without<LegendarySpark>)>,
     mut boxes: Query<OfferBox>,
-    mut labels: Query<(&BonusLabel, &mut Text, &mut TextColor)>,
-    mut spans: Query<(&BonusSpan, &mut TextSpan, &mut TextColor), Without<BonusLabel>>,
+    mut labels: Query<(&mut Text, &mut TextColor), With<RerollLabel>>,
+    mut spans: Query<(&BonusSpan, &mut TextSpan, &mut TextColor), Without<RerollLabel>>,
     mut descriptions: Query<(&OfferDescription, &mut Description, &mut Node), DescriptionsOnly>,
 ) {
     let BonusScreenResources {
         screen,
         session,
         data,
-        controls,
     } = resources;
     let visible = *screen.get() == GameScreen::Bonus;
     for mut visibility in &mut roots {
@@ -642,28 +598,22 @@ pub(super) fn update_bonus_screen(
             .mix(&Color::WHITE, 0.5 * twinkle)
             .with_alpha(twinkle);
     }
-    for (label, mut text, mut color) in &mut labels {
-        let (content, label_color) = match label {
-            BonusLabel::Key(GameAction::RerollBonus) => (
-                controls.primary_label(GameAction::RerollBonus),
-                if can_reroll { Color::WHITE } else { MUTED },
-            ),
-            BonusLabel::Key(action) => (controls.primary_label(*action), Color::WHITE),
-            BonusLabel::Reroll if rerolling => {
-                let dots =
-                    usize::try_from((session.bonus_reroll_animation_remaining_s * 12.0) as i64)
-                        .unwrap_or(0)
-                        % 4;
-                (format!("REROLLING{}", ".".repeat(dots)), Color::WHITE)
-            }
-            BonusLabel::Reroll if can_reroll => (
+    for (mut text, mut color) in &mut labels {
+        let (content, label_color) = if rerolling {
+            let dots = usize::try_from((session.bonus_reroll_animation_remaining_s * 12.0) as i64)
+                .unwrap_or(0)
+                % 4;
+            (format!("REROLLING{}", ".".repeat(dots)), Color::WHITE)
+        } else if can_reroll {
+            (
                 format!("REROLL   @ {} remaining", session.rerolls),
                 Color::WHITE,
-            ),
-            BonusLabel::Reroll => (
+            )
+        } else {
+            (
                 format!("REROLL UNAVAILABLE   @ {} remaining", session.rerolls),
                 MUTED,
-            ),
+            )
         };
         text.0 = content;
         color.0 = label_color;

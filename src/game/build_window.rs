@@ -19,7 +19,7 @@ use crate::game::{
     tells::{Line, lines},
     ui_style::{
         CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED, focus_ring,
-        key_badge, overlay_root, title,
+        overlay_root, title,
     },
 };
 use bevy::text::FontSize;
@@ -86,14 +86,6 @@ pub(super) enum DetailSpan {
 pub(super) struct DetailDescription;
 
 const DESCRIPTION_FONT_PX: f32 = 16.0;
-
-/// The key that closes the window, on its badge.
-#[derive(Component)]
-pub(super) struct BuildKeyLabel;
-
-/// What closing the window goes back to, beside that key.
-#[derive(Component)]
-pub(super) struct BuildCloseLabel;
 
 const CHIP_FONT_PX: f32 = 15.0;
 
@@ -182,36 +174,6 @@ pub(super) fn spawn_build_window(mut commands: Commands) {
                             DetailSpan::State,
                             15.0,
                             FontRole::BoldItalic,
-                        ));
-                    });
-                panel
-                    .spawn(Node {
-                        flex_direction: FlexDirection::Row,
-                        align_items: AlignItems::Center,
-                        align_self: AlignSelf::End,
-                        column_gap: px(10),
-                        ..default()
-                    })
-                    .with_children(|row| {
-                        row.spawn(key_badge(32.0)).with_child((
-                            Text::default(),
-                            TextFont {
-                                font_size: FontSize::Px(16.0),
-                                ..default()
-                            },
-                            TextColor(Color::WHITE),
-                            BuildKeyLabel,
-                            Pickable::IGNORE,
-                        ));
-                        row.spawn((
-                            Text::default(),
-                            BuildCloseLabel,
-                            TextFont {
-                                font_size: FontSize::Px(16.0),
-                                ..default()
-                            },
-                            TextColor(MUTED),
-                            Pickable::IGNORE,
                         ));
                     });
             });
@@ -446,7 +408,6 @@ pub(super) struct BuildWindowResources<'w, 's> {
     data: Res<'w, GameData>,
     session: Res<'w, RunSession>,
     focus: Res<'w, BuildFocus>,
-    controls: Res<'w, ControlBindings>,
     players: Query<'w, 's, &'static PlayerBody>,
     names: Query<'w, 's, (&'static ChipName, &'static mut TextColor), Without<DetailSpan>>,
 }
@@ -475,15 +436,12 @@ pub(super) fn update_build_window(
     )>,
     mut spans: Query<(&DetailSpan, &mut TextSpan, &mut TextColor)>,
     mut descriptions: Query<&mut Description, With<DetailDescription>>,
-    mut key_labels: Query<&mut Text, (With<BuildKeyLabel>, Without<BuildCloseLabel>)>,
-    mut close_labels: Query<&mut Text, With<BuildCloseLabel>>,
 ) {
     let BuildWindowResources {
         screen,
         data,
         session,
         focus,
-        controls,
         players,
         mut names,
     } = resources;
@@ -583,21 +541,5 @@ pub(super) fn update_build_window(
             except: except.clone(),
             font_px: DESCRIPTION_FONT_PX,
         });
-    }
-    for mut label in &mut key_labels {
-        let key = controls.primary_label(GameAction::ShowBuild);
-        if label.0 != key {
-            label.0 = key;
-        }
-    }
-    let close = if focus.over_the_offers {
-        "BACK TO THE CHOICE"
-    } else {
-        "CLOSE"
-    };
-    for mut label in &mut close_labels {
-        if label.0 != close {
-            label.0 = close.to_owned();
-        }
     }
 }

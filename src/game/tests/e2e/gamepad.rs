@@ -76,26 +76,9 @@ fn a_gamepad_walks_the_menus_moves_the_player_and_pauses() {
         "letting the stick go stops the walk"
     );
 
-    // Options pauses, and the pause menu's badges name the pad's buttons: no
-    // letter, which the pad cannot press.
+    // Options pauses.
     press(&mut game, GamepadButton::Start);
     assert_eq!(game.screen(), GameScreen::Paused);
-    let world = game.app.world_mut();
-    let written = world
-        .query::<&Text>()
-        .iter(world)
-        .map(|text| text.0.clone())
-        .collect::<Vec<_>>();
-    assert!(
-        written.iter().any(|text| text == "CROSS"),
-        "Continue's badge"
-    );
-    for letter in ["S", "R", "M"] {
-        assert!(
-            !written.iter().any(|text| text == letter),
-            "no {letter:?} badge while the pad is in use"
-        );
-    }
     // Circle resumes.
     press(&mut game, GamepadButton::East);
     assert_eq!(game.screen(), GameScreen::Playing);

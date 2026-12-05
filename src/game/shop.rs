@@ -20,7 +20,7 @@ use crate::{
         devices::Device,
         ui_style::{
             ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED,
-            focus_ring, key_badge, load_pixel_art, overlay_root,
+            focus_ring, load_pixel_art, overlay_root,
         },
     },
 };
@@ -130,8 +130,6 @@ pub(super) struct ShopWare(pub(super) usize);
 pub(super) enum ShopWords {
     /// The shards in hand, at the end of the tabs' row.
     Shards,
-    /// The key that closes the shelves.
-    Key,
     /// A shelf's name, by its place in `shop.tabs`.
     Tab(usize),
     /// A ware's name, and its price or what stands in its place.
@@ -253,35 +251,6 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                         },
                         ShopDescription,
                     ));
-                panel
-                    .spawn(Node {
-                        flex_direction: FlexDirection::Row,
-                        align_items: AlignItems::Center,
-                        align_self: AlignSelf::End,
-                        column_gap: px(10),
-                        ..default()
-                    })
-                    .with_children(|row| {
-                        row.spawn(key_badge(32.0)).with_child((
-                            Text::default(),
-                            TextFont {
-                                font_size: FontSize::Px(16.0),
-                                ..default()
-                            },
-                            TextColor(Color::WHITE),
-                            ShopWords::Key,
-                            Pickable::IGNORE,
-                        ));
-                        row.spawn((
-                            Text::new("Leave"),
-                            TextFont {
-                                font_size: FontSize::Px(16.0),
-                                ..default()
-                            },
-                            TextColor(MUTED),
-                            Pickable::IGNORE,
-                        ));
-                    });
             });
         });
 }
@@ -559,8 +528,12 @@ pub(super) struct ShopParts<'w, 's> {
 /// Redraws the shelves: what is on show, what each ware costs, and what the
 /// one under the focus does.
 pub(super) fn update_the_shop(
-    (screen, data, save): (Res<State<GameScreen>>, Res<GameData>, Res<PlayerSave>),
-    (controls, focus): (Res<ControlBindings>, Res<ShopFocus>),
+    (screen, data, save, focus): (
+        Res<State<GameScreen>>,
+        Res<GameData>,
+        Res<PlayerSave>,
+        Res<ShopFocus>,
+    ),
     parts: ShopParts,
 ) {
     let ShopParts {
@@ -596,7 +569,6 @@ pub(super) fn update_the_shop(
     for (said, mut text, mut color) in &mut words {
         let (written, shade) = match *said {
             ShopWords::Shards => (save.slot().shards.to_string(), Color::WHITE),
-            ShopWords::Key => (controls.primary_label(GameAction::Back), Color::WHITE),
             ShopWords::Tab(index) => (
                 shop.tabs.get(index).cloned().unwrap_or_default(),
                 if index == focus.tab {
