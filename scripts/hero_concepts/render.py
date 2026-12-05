@@ -30,6 +30,9 @@ ROUNDS = {
     "2": ["f_glass_saint", "g_comet", "h_starglass", "i_threadbare", "j_shade"],
     "3": ["k_vermilion", "l_ivory", "m_crimson", "n_glassmask", "o_marble"],
     "4": ["p_currents", "q_shedding", "r_ember", "s_tall", "t_broken"],
+    "5": ["u_swarm", "v_shroud", "w_driftash"],
+    "6": ["w2_cowl", "w2_mantle", "w2_peak"],
+    "7": ["w3_lean", "w3_heroic", "w3_onepiece"],
 }
 BG = np.array([18, 20, 36], dtype=np.float64)
 
@@ -68,6 +71,29 @@ def render(name: str):
         f = mod.frame(i / mod.FRAMES)
         frames.append(f.finish())
     return mod, frames
+
+
+def render_bare(mod):
+    """The idle with the face bare, from a design's `frame_bare(t)`."""
+    return [mod.frame_bare(i / mod.FRAMES).finish() for i in range(mod.FRAMES)]
+
+
+def pair_gif(name, mod, frames, bare):
+    """The bare idle beside the masked one, 4x, on the room's dark."""
+    both = bare + frames
+    y0, y1, x0, x1 = crop_box(both)
+    y0, x0 = max(0, y0 - 8), max(0, x0 - 8)
+    y1, x1 = min(128, y1 + 2), min(128, x1 + 8)
+    scale = 4
+    bg = np.broadcast_to(BG, ((y1 - y0) * scale, (x1 - x0) * scale, 3))
+    gap = np.broadcast_to(BG, ((y1 - y0) * scale, 8 * scale, 3)).astype(np.uint8)
+    out = []
+    for (b, be), (m, me) in zip(bare, frames):
+        left = bloom_over(b[y0:y1, x0:x1], be[y0:y1, x0:x1], bg, scale)
+        right = bloom_over(m[y0:y1, x0:x1], me[y0:y1, x0:x1], bg, scale)
+        out.append(np.concatenate([left, gap, right], axis=1))
+    save_gif(OUT / f"{name}_pair.gif", out, mod.FPS)
+    print(OUT / f"{name}_pair.gif")
 
 
 def save_gif(path: Path, images: list[np.ndarray], fps: float):
@@ -120,6 +146,12 @@ def main(names):
         )
         Image.fromarray(still).save(OUT / f"{name}_still.png")
         print(OUT / f"{name}.gif")
+        if hasattr(mod, "frame_bare"):
+            bare = render_bare(mod)
+            Image.fromarray(np.concatenate([img for img, _ in bare], axis=1)).save(
+                OUT / f"{name}_bare_sheet.png"
+            )
+            pair_gif(name, mod, frames, bare)
     for key, designs in ROUNDS.items():
         if set(names) == set(designs):
             lineup(rendered, designs, key)
