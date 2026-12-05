@@ -497,6 +497,11 @@ pub(in crate::game) fn update_enemy_ai(
                         transform.translation.y = enemy.home_y;
                     }
                     sprite.color = Color::WHITE;
+                    // A clip with frames after the one it goes on is it
+                    // coming back together, played out before it moves.
+                    if attack.strike_frame.is_some() {
+                        enemy.stance = Some((Stance::Clip, opening_s(&attack, &animation)));
+                    }
                     continue;
                 }
                 if let Some(hazard) = attack.hazard.as_ref().filter(|_| kind == "hazard") {

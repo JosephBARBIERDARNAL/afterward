@@ -66,13 +66,16 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         ),
         (
             "mad_ghost",
-            96,
+            93,
             [
-                ("idle", 56, 24, 12.0),
-                ("walk", 70, 16, 14.0),
-                ("attack", 102, 20, 24.0),
-                ("hurt", 48, 3, 24.0),
-                ("dead", 64, 18, 20.0),
+                ("idle", 56, 32, 16.0),
+                ("walk", 74, 20, 16.0),
+                ("attack", 110, 24, 24.0),
+                // The blink's wind-up twists it into threads; the frames
+                // after its last are it winding back together where it lands.
+                ("blink", 56, 20, 24.0),
+                ("hurt", 52, 6, 24.0),
+                ("dead", 76, 24, 20.0),
             ]
             .as_slice(),
         ),
