@@ -128,7 +128,7 @@ pub(super) struct ShopWare(pub(super) usize);
 /// another over `Text`.
 #[derive(Component, Clone, Copy)]
 pub(super) enum ShopWords {
-    /// The shards in hand, at the top of the panel.
+    /// The shards in hand, at the end of the tabs' row.
     Shards,
     /// The key that closes the shelves.
     Key,
@@ -167,45 +167,18 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                 BorderColor::all(MUTED),
             ))
             .with_children(|panel| {
-                // What is in hand, at the right.
+                // The shelves' tabs, with what is in hand at the right of
+                // the same row.
                 panel
                     .spawn(Node {
                         flex_direction: FlexDirection::Row,
                         align_items: AlignItems::Center,
-                        justify_content: JustifyContent::FlexEnd,
-                        ..default()
-                    })
-                    .with_children(|row| {
-                        row.spawn(Node {
-                            flex_direction: FlexDirection::Row,
-                            align_items: AlignItems::Center,
-                            column_gap: px(8),
-                            ..default()
-                        })
-                        .with_children(|in_hand| {
-                            in_hand.spawn(shard_icon(&asset_server));
-                            in_hand.spawn((
-                                Text::default(),
-                                TextFont {
-                                    font_size: FontSize::Px(18.0),
-                                    ..default()
-                                },
-                                TextColor(Color::WHITE),
-                                FontRole::Display,
-                                ShopWords::Shards,
-                                Pickable::IGNORE,
-                            ));
-                        });
-                    });
-                panel
-                    .spawn(Node {
-                        flex_direction: FlexDirection::Row,
                         column_gap: px(8),
                         ..default()
                     })
-                    .with_children(|tabs| {
+                    .with_children(|row| {
                         for index in 0..2 {
-                            tabs.spawn((
+                            row.spawn((
                                 Node {
                                     padding: UiRect::axes(px(14), px(7)),
                                     border: UiRect::bottom(px(2)),
@@ -226,6 +199,27 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                                 Pickable::IGNORE,
                             ));
                         }
+                        row.spawn(Node {
+                            flex_direction: FlexDirection::Row,
+                            align_items: AlignItems::Center,
+                            column_gap: px(8),
+                            margin: UiRect::left(Val::Auto),
+                            ..default()
+                        })
+                        .with_children(|in_hand| {
+                            in_hand.spawn(shard_icon(&asset_server));
+                            in_hand.spawn((
+                                Text::default(),
+                                TextFont {
+                                    font_size: FontSize::Px(18.0),
+                                    ..default()
+                                },
+                                TextColor(Color::WHITE),
+                                FontRole::Display,
+                                ShopWords::Shards,
+                                Pickable::IGNORE,
+                            ));
+                        });
                     });
                 panel.spawn((
                     Node {
