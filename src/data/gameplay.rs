@@ -541,7 +541,7 @@ pub struct VigorConfig {
 /// The Hub's merchant and what they sell (`shop.rs`).
 #[derive(Debug, Deserialize)]
 pub struct ShopConfig {
-    /// What anything on the shelves costs, in cells.
+    /// What anything on the shelves costs, in shards.
     pub price: u32,
     /// How many chapters must have been cleared before an upgrade is sold.
     pub upgrades_after_chapters: usize,
@@ -555,7 +555,7 @@ pub struct ShopConfig {
 
 /// What a chapter finished for the first time pays, and how it shows.
 #[derive(Debug, Deserialize)]
-pub struct CellConfig {
+pub struct ShardConfig {
     pub label: String,
     pub color: HexColor,
 }
@@ -574,7 +574,7 @@ pub struct RoomFlowConfig {
     pub untouched: UntouchedConfig,
     pub hub: HubConfig,
     pub vigor: VigorConfig,
-    pub cell: CellConfig,
+    pub shard: ShardConfig,
     pub drift: DriftConfig,
     pub chapter_crossing: ChapterCrossingConfig,
     pub bonus_pickup: BonusPickupConfig,

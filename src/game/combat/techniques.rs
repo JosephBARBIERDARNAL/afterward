@@ -62,7 +62,7 @@ fn beside(body: Rect, from: Vec2) -> Vec2 {
 }
 
 /// Reads the techniques' keys and carries out what they started: a Grab's
-/// haul, and a Pounce's landing (and Ricochet's next leap).
+/// haul, and a Pounce's landing (and Pounce+'s next leap).
 pub(in crate::game) fn use_the_techniques(
     mut commands: Commands,
     resources: TechniqueResources,
@@ -179,7 +179,7 @@ pub(in crate::game) fn use_the_techniques(
     }
 
     // A Pounce reached its enemy: the player lands on the floor beside it,
-    // the blow lands on it, and Ricochet carries the leap on to the next.
+    // the blow lands on it, and Pounce+ carries the leap on to the next.
     if let Some(leap) = player.pounce_landed.take() {
         let landed_on = leap
             .target
@@ -217,7 +217,7 @@ pub(in crate::game) fn use_the_techniques(
             })
             .flatten();
         if let Some((target, body)) = next {
-            // Ricochet: the floor pushed off as the leap carries on.
+            // Pounce+: the floor pushed off as the leap carries on.
             commands.write_message(BonusTell {
                 at: TellAt::Player,
                 effect: TellEffect::new("air_burst", 0.8).at_the_feet(),

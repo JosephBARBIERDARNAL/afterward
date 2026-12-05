@@ -151,7 +151,7 @@ pub(crate) enum Thrown {
 }
 
 /// A Pounce's leap: from where the player's feet set off to where they land
-/// beside the enemy leapt at, and how many more bodies Ricochet carries it on to.
+/// beside the enemy leapt at, and how many more bodies Pounce+ carries it on to.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct PounceLeap {
     pub(crate) from: Vec2,

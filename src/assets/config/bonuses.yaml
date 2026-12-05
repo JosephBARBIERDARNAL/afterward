@@ -500,7 +500,7 @@ bonuses:
       epic: { slow_s: 2 }
       legendary: { slow_s: 2.5 }
 
-  # Techniques, bought from the Hub's merchant with the cells a chapter's
+  # Techniques, bought from the Hub's merchant with the shards a chapter's
   # first clear pays, and the upgrade of each, which waits until the game has
   # been played far enough. What is bought is held by every run that
   # follows.
@@ -509,6 +509,32 @@ bonuses:
     path: technique
     description: Attack with Down held in mid-air drives you into the floor, which breaks to both sides of you.
     rarities: { epic: {} }
+    # The jump, the drop, and the floor breaking under both enemies; the
+    # landing steps through the second half of the slam's frames.
+    demo:
+      loop_s: 2.4
+      scale: 0.75
+      layers:
+        - { sheet: player_idle, for_s: 0.3 }
+        - { sheet: player_jump, from_s: 0.3, for_s: 0.25, move_px: [0, 28], once: true }
+        - { sheet: player_descend, at_px: [0, 28], from_s: 0.55, for_s: 0.15, frame: 0 }
+        - { sheet: player_ground_slam, at_px: [0, 28], from_s: 0.7, for_s: 0.25, move_px: [0, -28], once: true }
+        - { sheet: player_ground_slam, from_s: 0.95, for_s: 0.05, frame: 12 }
+        - { sheet: player_ground_slam, from_s: 1.0, for_s: 0.05, frame: 14 }
+        - { sheet: player_ground_slam, from_s: 1.05, for_s: 0.05, frame: 16 }
+        - { sheet: player_ground_slam, from_s: 1.1, for_s: 0.05, frame: 18 }
+        - { sheet: player_ground_slam, from_s: 1.15, for_s: 0.05, frame: 20 }
+        - { sheet: player_ground_slam, from_s: 1.2, for_s: 0.05, frame: 22 }
+        - { sheet: player_idle, from_s: 1.25 }
+        - { sheet: blade_unit_idle, at_px: [-80, 0], for_s: 0.95 }
+        - { sheet: blade_unit_hurt, at_px: [-80, 0], from_s: 0.95, for_s: 0.45, once: true }
+        - { sheet: blade_unit_idle, at_px: [-80, 0], from_s: 1.4 }
+        - { sheet: blade_unit_idle, at_px: [80, 0], for_s: 0.95, mirrored: true }
+        - { sheet: blade_unit_hurt, at_px: [80, 0], from_s: 0.95, for_s: 0.45, once: true, mirrored: true }
+        - { sheet: blade_unit_idle, at_px: [80, 0], from_s: 1.4, mirrored: true }
+        - { sheet: vfx_ground_slam, from_s: 0.95, for_s: 1.2, once: true, scale: 1 }
+        - { sheet: effect_hit_spark, at_px: [-72, 16], from_s: 1.0, for_s: 0.2, once: true, scale: 1.2 }
+        - { sheet: effect_hit_spark, at_px: [72, 16], from_s: 1.0, for_s: 0.2, once: true, scale: 1.2 }
   - id: grab
     name: Grab
     path: technique
@@ -531,35 +557,35 @@ bonuses:
     effects: { extra_midair_jumps: 1, extra_jump_impulse_factor: 1 }
     rarities: { epic: {} }
   - id: seismic_slam
-    name: Seismic Slam
+    name: Slam+
     path: technique
     requires: [slam]
     description: "Upgrade: Slam breaks the floor {slam_width_multiplier:+%} further to both sides, and stuns what it hits."
     effects: { slam_width_multiplier: 1.75, stun_s: 0.5 }
     rarities: { legendary: {} }
   - id: double_grab
-    name: Double Grab
+    name: Grab+
     path: technique
     requires: [grab]
     description: "Upgrade: Grab hauls in the {grabbed} nearest enemies at once, and is ready again {grab_cooldown_multiplier:-%} sooner."
     effects: { grabbed: 2, grab_cooldown_multiplier: 0.8 }
     rarities: { legendary: {} }
   - id: ricochet
-    name: Ricochet
+    name: Pounce+
     path: technique
     requires: [pounce]
     description: "Upgrade: Pounce leaps on from the enemy it lands beside to the next nearest one, {bounces} more times."
     effects: { bounces: 1 }
     rarities: { legendary: {} }
   - id: triple_jump
-    name: Triple Jump
+    name: Double Jump+
     path: technique
     requires: [double_jump]
     description: "Upgrade: jump twice more in mid-air rather than once."
     effects: { extra_midair_jumps: 2, extra_jump_impulse_factor: 1 }
     rarities: { legendary: {} }
   - id: relentless
-    name: Relentless
+    name: Dash Strike+
     path: technique
     requires: [dash_strike]
     description: "Upgrade: Dash Strike deals {dash_strike_damage_multiplier:+%} more damage, and a kill with it gives your dash back at once."

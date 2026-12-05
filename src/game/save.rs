@@ -3,7 +3,7 @@
 //!
 //! The file holds slots, a game each, so several people can play on one
 //! machine; only the first is reachable for now. A slot holds what a run
-//! leaves behind: the cells paid by a chapter's boss the first time it goes
+//! leaves behind: the shards paid by a chapter's boss the first time it goes
 //! down, what they bought with at the Hub's merchant, and how the runs ended,
 //! which the Hub is laid out from (`hub.rs`). A run in progress is never
 //! saved: a run is played in one sitting.
@@ -45,10 +45,12 @@ impl Default for SaveFile {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Slot {
-    /// Cells in hand, to spend at the Hub's merchant.
-    pub(crate) cells: u32,
+    /// Shards in hand, to spend at the Hub's merchant (`cells` in a game
+    /// saved before they were named so).
+    #[serde(alias = "cells")]
+    pub(crate) shards: u32,
     /// The chapters whose boss has gone down, counted from 1. Each pays a
-    /// cell the first time, and how many there are is how far the game has
+    /// shard the first time, and how many there are is how far the game has
     /// been played, which the merchant's upgrades wait on.
     pub(crate) chapters_cleared: BTreeSet<u16>,
     /// What was bought from the merchant: the ids of its bonuses.
@@ -61,7 +63,7 @@ pub(crate) struct Slot {
 
 impl Slot {
     const EMPTY: Self = Self {
-        cells: 0,
+        shards: 0,
         chapters_cleared: BTreeSet::new(),
         bought: BTreeSet::new(),
         deaths: 0,
@@ -191,7 +193,7 @@ mod tests {
 
         let mut save = PlayerSave::default();
         let slot = save.slot_mut();
-        slot.cells = 2;
+        slot.shards = 2;
         slot.chapters_cleared.insert(1);
         slot.bought.insert(String::from("grab"));
         slot.deaths = 3;
@@ -205,12 +207,25 @@ mod tests {
             file: PlayerSave::read(&preferences),
             slot: 0,
         };
-        assert_eq!(loaded.slot().cells, 2);
+        assert_eq!(loaded.slot().shards, 2);
         assert!(loaded.slot().bought.contains("grab"));
         assert_eq!(loaded.slot().deaths, 3);
         assert_eq!(
             loaded.slot().last_death.as_ref().map(|death| death.room),
             Some(7)
+        );
+
+        // A game saved before the shards were named so counted them as cells.
+        let older = fs::read_to_string(folder.join(FILE))
+            .expect("written")
+            .replace("shards:", "cells:");
+        fs::write(folder.join(FILE), older).expect("written");
+        assert_eq!(
+            PlayerSave::read(&preferences)
+                .slots
+                .first()
+                .map(|slot| slot.shards),
+            Some(2)
         );
 
         fs::write(folder.join(FILE), "version: [").expect("written");

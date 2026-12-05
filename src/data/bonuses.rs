@@ -389,6 +389,10 @@ pub struct BonusConfig {
     /// heavier in the draw, and the bonus screen names the ones owned.
     #[serde(default)]
     pub synergies: Vec<String>,
+    /// The little scene played at the bottom right while the bonus is
+    /// under the focus, or named by the one that is, showing what it does.
+    #[serde(default)]
+    pub demo: Option<GlossaryDemo>,
 }
 
 impl BonusConfig {

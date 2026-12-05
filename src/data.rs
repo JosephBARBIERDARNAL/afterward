@@ -716,8 +716,21 @@ impl GameData {
             ));
         }
         let positive = |value: f32| value.is_finite() && value > 0.0;
-        if let Some(term) = self.bonuses.glossary.iter().find(|term| {
-            term.demo.as_ref().is_some_and(|demo| {
+        // The demos of the glossary's terms and of the bonuses, by whose
+        // they are.
+        let mut demos = self
+            .bonuses
+            .glossary
+            .iter()
+            .map(|term| (&term.term, &term.demo))
+            .chain(
+                self.bonuses
+                    .bonuses
+                    .iter()
+                    .map(|bonus| (&bonus.name, &bonus.demo)),
+            );
+        if let Some((name, _)) = demos.find(|(_, demo)| {
+            demo.as_ref().is_some_and(|demo| {
                 !positive(demo.loop_s)
                     || !positive(demo.scale)
                     || demo.layers.iter().any(|layer| {
@@ -728,9 +741,8 @@ impl GameData {
             })
         }) {
             return Err(InvalidGameData::from(format!(
-                "the demo of the glossary term {} needs a positive loop and scales, \
+                "the demo of {name} needs a positive loop and scales, \
                  and every layer coming on within the loop for a positive time",
-                term.term
             )));
         }
         if self.bonuses.synergy.weight_multiplier == 0 {

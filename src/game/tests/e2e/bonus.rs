@@ -454,15 +454,15 @@ fn a_boss_room_offers_regular_bonuses_and_pays_a_cell_the_first_time() {
         .resource_mut::<RunSession>()
         .room_order
         .swap(1, boss_place);
-    assert_eq!(game.save().slot().cells, 0, "nothing earned yet");
+    assert_eq!(game.save().slot().shards, 0, "nothing earned yet");
 
-    // The chapter is cleared the moment its boss goes down, and pays a cell.
+    // The chapter is cleared the moment its boss goes down, and pays a shard.
     game.defeat_enemies();
     game.run_seconds(0.2);
-    assert_eq!(game.save().slot().cells, 1);
+    assert_eq!(game.save().slot().shards, 1);
     assert!(game.save().slot().chapters_cleared.contains(&1));
     game.run_seconds(1.0);
-    assert_eq!(game.save().slot().cells, 1, "a chapter pays once");
+    assert_eq!(game.save().slot().shards, 1, "a chapter pays once");
 
     // Its item offers bonuses like any other room's: three of them, and no
     // technique, which is the merchant's to sell.

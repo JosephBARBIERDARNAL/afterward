@@ -504,7 +504,7 @@ pub(crate) fn land_the_blow(
             // What a kill sets off: the powers that go off as a body dies.
             let statuses = enemy.statuses.clone();
             release_the_dying(commands, data, session, (entity, middle), &statuses);
-            // Relentless: a kill with Dash Strike gives the dash back.
+            // Dash Strike+: a kill with Dash Strike gives the dash back.
             if blow.source == BlowSource::DashStrike && session.has_bonus("relentless") {
                 player.dash_cooldown_s = 0.0;
                 player.air_dashes_used = 0;

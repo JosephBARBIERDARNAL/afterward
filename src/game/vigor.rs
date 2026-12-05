@@ -1,6 +1,6 @@
 //! What a chapter finished pays. Its boss down, the chapter is cleared: the
-//! first time it ever is, the saved game is paid one cell
-//! (`room_flow.cell` of `config/gameplay.yaml`), to spend at the Hub's
+//! first time it ever is, the saved game is paid one shard
+//! (`room_flow.shard` of `config/gameplay.yaml`), to spend at the Hub's
 //! merchant. Then, once the boss room's door opens — its bonus taken, or
 //! none left to offer — and the room is back on screen, max health grows
 //! (`room_flow.vigor`).
@@ -62,8 +62,8 @@ pub(super) fn grow_hardier(
 }
 
 /// A chapter cleared for the first time — its boss down — pays the saved
-/// game one cell, and says so over the hero's head.
-pub(super) fn earn_the_chapter_cell(
+/// game one shard, and says so over the hero's head.
+pub(super) fn earn_the_chapter_shard(
     mut commands: Commands,
     data: Res<GameData>,
     preferences: Res<PreferencesDir>,
@@ -85,10 +85,10 @@ pub(super) fn earn_the_chapter_cell(
     if !save.slot_mut().chapters_cleared.insert(chapter) {
         return;
     }
-    save.slot_mut().cells += 1;
+    save.slot_mut().shards += 1;
     save.write(&preferences);
-    let cell = &data.gameplay.room_flow.cell;
-    let (label, color) = (cell.label.clone(), Color::from(cell.color));
+    let shard = &data.gameplay.room_flow.shard;
+    let (label, color) = (shard.label.clone(), Color::from(shard.color));
     let Ok(transform) = player.single() else {
         return;
     };

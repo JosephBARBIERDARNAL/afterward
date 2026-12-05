@@ -37,32 +37,41 @@ pub(super) struct DevicesPlugin;
 
 impl Plugin for DevicesPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<terminals::Reading>().add_systems(
-            Update,
-            (
-                // Before the player moves: what carries or holds them up
-                // must stand where it is this frame.
+        app.init_resource::<terminals::Reading>()
+            .add_systems(
+                Update,
                 (
-                    platforms::move_platforms,
-                    platforms::carry_riders,
-                    platforms::fold_platforms,
-                    doors::open_doors,
+                    // Before the player moves: what carries or holds them up
+                    // must stand where it is this frame.
+                    (
+                        platforms::move_platforms,
+                        platforms::carry_riders,
+                        platforms::fold_platforms,
+                        doors::open_doors,
+                    )
+                        .chain()
+                        .before(player::update_player),
+                    (
+                        traps::run_cycles,
+                        traps::run_turrets,
+                        platforms::run_conveyors,
+                        terminals::type_terminal_text,
+                    )
+                        .chain()
+                        .after(player::update_player),
                 )
-                    .chain()
-                    .before(player::update_player),
-                (
-                    traps::run_cycles,
-                    traps::run_turrets,
-                    platforms::run_conveyors,
-                    terminals::type_terminal_text,
-                    loop_idles,
-                    show_frames,
-                )
-                    .chain()
-                    .after(player::update_player),
+                    .run_if(in_state(GameScreen::Playing)),
             )
-                .run_if(in_state(GameScreen::Playing)),
-        );
+            .add_systems(
+                Update,
+                // The merchant goes on idling, and watching the hero, behind
+                // their own shelves.
+                (loop_idles, face_the_player, show_frames)
+                    .chain()
+                    .after(terminals::type_terminal_text)
+                    .after(player::update_player)
+                    .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::Shop))),
+            );
     }
 }
 
@@ -615,6 +624,31 @@ fn loop_idles(time: Res<Time>, mut devices: Query<&mut Device>) {
         device.elapsed_s = (device.elapsed_s + dt).rem_euclid(loop_s);
         device.frame = usize::try_from((device.elapsed_s * device.fps) as i64).unwrap_or(0)
             % device.frames.max(1);
+    }
+}
+
+/// Turns the merchant to the hero: drawn looking left, they are mirrored
+/// while the hero stands to their right.
+fn face_the_player(
+    players: Query<&Transform, With<PlayerBody>>,
+    devices: Query<(&Device, &GlobalTransform, &Children)>,
+    mut sprites: Query<&mut Sprite, With<DevicePiece>>,
+) {
+    let Ok(player) = players.single() else {
+        return;
+    };
+    for (device, at, children) in &devices {
+        if device.config.kind != DeviceKind::Merchant {
+            continue;
+        }
+        let to_the_right = player.translation.x > at.translation().x;
+        for child in children {
+            if let Ok(mut sprite) = sprites.get_mut(*child)
+                && sprite.flip_x != to_the_right
+            {
+                sprite.flip_x = to_the_right;
+            }
+        }
     }
 }
 

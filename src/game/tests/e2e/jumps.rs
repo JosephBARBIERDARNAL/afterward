@@ -13,7 +13,7 @@ enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
 ";
 
-/// Double Jump gives one leap in mid-air and Triple Jump two in its place,
+/// Double Jump gives one leap in mid-air and Double Jump+ two in its place,
 /// the upgrade standing in for the bonus rather than adding to it.
 #[test]
 fn triple_jump_gives_two_leaps_in_mid_air_where_double_jump_gives_one() {
@@ -58,6 +58,6 @@ fn triple_jump_gives_two_leaps_in_mid_air_where_double_jump_gives_one() {
     assert_eq!(
         leaps(vec!["double_jump", "triple_jump"]),
         takeoff + 2,
-        "Triple Jump stands in its place with two"
+        "Double Jump+ stands in its place with two"
     );
 }

@@ -299,11 +299,11 @@ room_flow:
     label_rise_h: 0.45
     label_s: 0.75
     frame_flash_s: 0.45
-  # A chapter finished - its boss down - pays one cell the first time it is,
+  # A chapter finished - its boss down - pays one shard the first time it is,
   # to spend at the Hub's merchant. The label lifts off the head like the
   # vigor's, in `color`.
-  cell:
-    label: "+1 CELL"
+  shard:
+    label: "+1 SHARD"
     color: "#F2C14E"
   bonus_reroll_animation_s: 0.8
   # How long the bonus screen stays up after a bonus is chosen, so the spark
@@ -490,7 +490,7 @@ room_flow:
   chapter_boss_room: 10
 
 # The Hub's merchant and what they sell (`shop.rs`). Everything costs
-# `price` cells, which a chapter's first clear pays. The upgrade of a
+# `price` shards, which a chapter's first clear pays. The upgrade of a
 # technique is only sold once `upgrades_after_chapters` chapters have ever
 # been cleared, and until then stands greyed, saying `locked`. The tabs are
 # the merchant's shelves, in the order they stand.

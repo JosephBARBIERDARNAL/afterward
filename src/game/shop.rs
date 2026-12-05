@@ -1,17 +1,17 @@
 //! The Hub's merchant and their shelves (`GameScreen::Shop`): Interact on
 //! the merchant opens them over the paused Hub, the room still in sight
-//! behind, and Interact on a ware already under the focus buys it.
+//! behind, darkened, and Interact on a ware already under the focus buys it.
 //!
 //! What is bought is the saved game's, not the run's: a technique bought
 //! here is held by every run that follows
-//! (`RunSession::grant_bought_bonuses`). It is paid for in cells, which a
-//! chapter's first clear gives (`vigor::earn_the_chapter_cell`).
+//! (`RunSession::grant_bought_bonuses`). It is paid for in shards, which a
+//! chapter's first clear gives (`vigor::earn_the_chapter_shard`).
 //!
 //! The shelves are tabs, walked with Left and Right: the first holds the
-//! simpler wares and stands empty for now, the second the techniques, each
-//! with its upgrade under it. An upgrade is only sold once enough chapters
-//! have been cleared (`shop.upgrades_after_chapters`), and stands greyed
-//! until then.
+//! simpler wares and stands empty for now, the second the techniques, then
+//! their upgrades, and last what is already bought. An upgrade is only sold
+//! once enough chapters have been cleared (`shop.upgrades_after_chapters`),
+//! and stands greyed until then.
 
 use super::*;
 use crate::{
@@ -21,7 +21,7 @@ use crate::{
         devices::Device,
         ui_style::{
             ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED,
-            focus_ring, key_badge, overlay_root, title,
+            focus_ring, key_badge, load_pixel_art, overlay_root, title,
         },
     },
 };
@@ -29,10 +29,29 @@ use bevy::text::FontSize;
 
 const DESCRIPTION_FONT_PX: f32 = 16.0;
 const WARE_FONT_PX: f32 = 17.0;
+/// The shard, drawn at twice its pixels beside a count of them.
+const SHARD_IMAGE: &str = "ui/shard.png";
+const SHARD_SCALE: f32 = 2.0;
+/// How far below the window's top the panel stands, whatever shelf is on
+/// show, so its top never moves between them.
+const PANEL_TOP_PX: f32 = 72.0;
 
-/// A number of cells, named as the player reads it: one CELL, two CELLS.
-fn cells(count: u32) -> String {
-    format!("{count} CELL{}", if count == 1 { "" } else { "S" })
+/// A number of shards, named as the player reads it: one SHARD, two SHARDS.
+fn shards(count: u32) -> String {
+    format!("{count} SHARD{}", if count == 1 { "" } else { "S" })
+}
+
+/// The shard's icon, beside a count of them.
+fn shard_icon(asset_server: &AssetServer) -> impl Bundle {
+    (
+        Node {
+            width: px(9.0 * SHARD_SCALE),
+            height: px(13.0 * SHARD_SCALE),
+            ..default()
+        },
+        ImageNode::new(load_pixel_art(asset_server, SHARD_IMAGE)),
+        Pickable::IGNORE,
+    )
 }
 
 /// Which shelf is on show, and which of its wares the focus stands on.
@@ -51,25 +70,23 @@ impl ShopFocus {
     }
 }
 
-/// What the merchant sells on the techniques shelf: every technique, each
-/// followed by the upgrade that builds on it.
-fn techniques_on_sale(data: &GameData) -> Vec<String> {
-    let techniques = || {
-        data.bonuses
-            .bonuses
-            .iter()
-            .filter(|bonus| bonus.path == BonusPath::Technique)
-    };
-    techniques()
-        .filter(|bonus| bonus.requires.is_empty())
-        .flat_map(|bonus| {
-            [bonus.id.clone()].into_iter().chain(
-                techniques()
-                    .filter(|upgrade| upgrade.requires.contains(&bonus.id))
-                    .map(|upgrade| upgrade.id.clone()),
-            )
-        })
-        .collect()
+/// What the merchant sells on the techniques shelf: every technique, then
+/// every upgrade, and last whatever of them is already bought.
+fn techniques_on_sale(data: &GameData, save: &PlayerSave) -> Vec<String> {
+    let mut wares = data
+        .bonuses
+        .bonuses
+        .iter()
+        .filter(|bonus| bonus.path == BonusPath::Technique)
+        .collect::<Vec<_>>();
+    // A stable sort keeps the order the YAML gives within each group.
+    wares.sort_by_key(|bonus| {
+        (
+            save.slot().bought.contains(&bonus.id),
+            !bonus.requires.is_empty(),
+        )
+    });
+    wares.into_iter().map(|bonus| bonus.id.clone()).collect()
 }
 
 /// What a ware costs and whether it may be bought.
@@ -98,7 +115,7 @@ impl WareState {
             return Self::Locked;
         }
         Self::OnSale {
-            affordable: slot.cells >= shop.price
+            affordable: slot.shards >= shop.price
                 && bonus.requires.iter().all(|id| slot.bought.contains(id)),
         }
     }
@@ -126,8 +143,8 @@ pub(super) struct ShopWare(pub(super) usize);
 /// another over `Text`.
 #[derive(Component, Clone, Copy)]
 pub(super) enum ShopWords {
-    /// The cells in hand, beside the title.
-    Cells,
+    /// The shards in hand, beside the title.
+    Shards,
     /// The key that closes the shelves.
     Key,
     /// A shelf's name, by its place in `shop.tabs`.
@@ -137,13 +154,35 @@ pub(super) enum ShopWords {
     Price(usize),
 }
 
+/// The shard before a ware's price, by its place in `ShopFocus::wares`:
+/// shown only while it is on sale.
+#[derive(Component)]
+pub(super) struct ShopPriceShard(usize);
+
 /// The description of the ware under the focus.
 #[derive(Component)]
 pub(super) struct ShopDescription;
 
-pub(super) fn spawn_the_shop(mut commands: Commands) {
+pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands
-        .spawn((overlay_root(), ShopRoot))
+        .spawn(overlay_root())
+        // Hung from the top rather than centred, so a taller shelf grows the
+        // panel downwards and its top stays put.
+        .insert((
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(0),
+                right: px(0),
+                top: px(0),
+                bottom: px(0),
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::Start,
+                align_items: AlignItems::Center,
+                padding: UiRect::top(px(PANEL_TOP_PX)),
+                ..default()
+            },
+            ShopRoot,
+        ))
         .with_children(|root| {
             root.spawn((
                 Node {
@@ -172,17 +211,26 @@ pub(super) fn spawn_the_shop(mut commands: Commands) {
                     })
                     .with_children(|row| {
                         row.spawn(title("MERCHANT"));
-                        row.spawn((
-                            Text::default(),
-                            TextFont {
-                                font_size: FontSize::Px(18.0),
-                                ..default()
-                            },
-                            TextColor(Color::WHITE),
-                            FontRole::Display,
-                            ShopWords::Cells,
-                            Pickable::IGNORE,
-                        ));
+                        row.spawn(Node {
+                            flex_direction: FlexDirection::Row,
+                            align_items: AlignItems::Center,
+                            column_gap: px(8),
+                            ..default()
+                        })
+                        .with_children(|in_hand| {
+                            in_hand.spawn(shard_icon(&asset_server));
+                            in_hand.spawn((
+                                Text::default(),
+                                TextFont {
+                                    font_size: FontSize::Px(18.0),
+                                    ..default()
+                                },
+                                TextColor(Color::WHITE),
+                                FontRole::Display,
+                                ShopWords::Shards,
+                                Pickable::IGNORE,
+                            ));
+                        });
                     });
                 panel
                     .spawn(Node {
@@ -309,12 +357,12 @@ pub(super) fn open_the_shop_at_the_merchant(
 /// Lays the wares of the shelf on show out, afresh.
 pub(super) fn open_the_shelf(
     mut commands: Commands,
-    data: Res<GameData>,
+    (data, save, asset_server): (Res<GameData>, Res<PlayerSave>, Res<AssetServer>),
     mut focus: ResMut<ShopFocus>,
     shelves: Query<Entity, With<ShopShelf>>,
 ) {
     focus.wares = match focus.tab {
-        1 => techniques_on_sale(&data),
+        1 => techniques_on_sale(&data, &save),
         // The first shelf holds the simpler wares, and nothing yet.
         _ => Vec::new(),
     };
@@ -334,14 +382,7 @@ pub(super) fn open_the_shelf(
                 TextColor(MUTED),
             ));
         }
-        for (index, id) in focus.wares.iter().enumerate() {
-            let Some(bonus) = data.bonuses.bonus(id) else {
-                continue;
-            };
-            // An upgrade stands indented under the technique it builds on,
-            // on its own padding: a margin would leave it a negative width
-            // where the panel has none to give.
-            let indent = if bonus.requires.is_empty() { 0.0 } else { 22.0 };
+        for index in 0..focus.wares.len() {
             shelf
                 .spawn((
                     Node {
@@ -349,7 +390,7 @@ pub(super) fn open_the_shelf(
                         align_items: AlignItems::Center,
                         justify_content: JustifyContent::SpaceBetween,
                         column_gap: px(16),
-                        padding: UiRect::new(px(12.0 + indent), px(12), px(7), px(7)),
+                        padding: UiRect::axes(px(12), px(7)),
                         border: UiRect::all(px(2)),
                         border_radius: BorderRadius::all(px(6)),
                         ..default()
@@ -370,23 +411,33 @@ pub(super) fn open_the_shelf(
                         ShopWords::Name(index),
                         Pickable::IGNORE,
                     ));
-                    ware.spawn((
-                        Text::default(),
-                        TextFont {
-                            font_size: FontSize::Px(15.0),
-                            ..default()
-                        },
-                        TextColor(MUTED),
-                        FontRole::BoldItalic,
-                        ShopWords::Price(index),
-                        Pickable::IGNORE,
-                    ));
+                    ware.spawn(Node {
+                        flex_direction: FlexDirection::Row,
+                        align_items: AlignItems::Center,
+                        column_gap: px(6),
+                        ..default()
+                    })
+                    .with_children(|price| {
+                        price.spawn((shard_icon(&asset_server), ShopPriceShard(index)));
+                        price.spawn((
+                            Text::default(),
+                            TextFont {
+                                font_size: FontSize::Px(15.0),
+                                ..default()
+                            },
+                            TextColor(MUTED),
+                            FontRole::BoldItalic,
+                            ShopWords::Price(index),
+                            Pickable::IGNORE,
+                        ));
+                    });
                 });
         }
     });
 }
 
-/// A shelf was opened: its wares are laid out afresh.
+/// A shelf was opened, or a ware on it bought: its wares are laid out
+/// afresh.
 #[derive(Message)]
 pub(super) struct ShelfOpened;
 
@@ -485,16 +536,19 @@ pub(super) fn shop_at_the_merchant(
     }
     let id = bonus.id.clone();
     let slot = save.slot_mut();
-    slot.cells = slot.cells.saturating_sub(data.gameplay.shop.price);
+    slot.shards = slot.shards.saturating_sub(data.gameplay.shop.price);
     slot.bought.insert(id);
     save.write(&preferences);
+    // What is bought goes to the end of the shelf, and the focus stays where
+    // it was, on the ware that took its place.
+    opened.write(ShelfOpened);
     sounds.push(SoundCue::UiConfirm);
 }
 
-/// Lays a shelf out again once another was opened.
+/// Lays the shelf out again once another was opened, or a ware bought.
 pub(super) fn lay_out_an_opened_shelf(
     commands: Commands,
-    data: Res<GameData>,
+    resources: (Res<GameData>, Res<PlayerSave>, Res<AssetServer>),
     focus: ResMut<ShopFocus>,
     shelves: Query<Entity, With<ShopShelf>>,
     mut opened: MessageReader<ShelfOpened>,
@@ -502,7 +556,7 @@ pub(super) fn lay_out_an_opened_shelf(
     if opened.read().count() == 0 {
         return;
     }
-    open_the_shelf(commands, data, focus, shelves);
+    open_the_shelf(commands, resources, focus, shelves);
 }
 
 /// Everything the shop redraws.
@@ -531,6 +585,15 @@ pub(super) struct ShopParts<'w, 's> {
         ),
         Without<ShopTab>,
     >,
+    price_shards: Query<
+        'w,
+        's,
+        (
+            &'static ShopPriceShard,
+            &'static mut Node,
+            &'static mut ImageNode,
+        ),
+    >,
     descriptions: Query<'w, 's, &'static mut Description, With<ShopDescription>>,
 }
 
@@ -546,6 +609,7 @@ pub(super) fn update_the_shop(
         mut words,
         mut tabs,
         mut ware_boxes,
+        mut price_shards,
         mut descriptions,
     } = parts;
     let visible = *screen.get() == GameScreen::Shop;
@@ -572,7 +636,7 @@ pub(super) fn update_the_shop(
     };
     for (said, mut text, mut color) in &mut words {
         let (written, shade) = match *said {
-            ShopWords::Cells => (cells(save.slot().cells), Color::WHITE),
+            ShopWords::Shards => (shards(save.slot().shards), Color::WHITE),
             ShopWords::Key => (controls.primary_label(GameAction::Back), Color::WHITE),
             ShopWords::Tab(index) => (
                 shop.tabs.get(index).cloned().unwrap_or_default(),
@@ -598,7 +662,7 @@ pub(super) fn update_the_shop(
                 Some(WareState::Bought) => (String::from("BOUGHT"), gold),
                 Some(WareState::Locked) => (shop.locked.clone(), MUTED),
                 Some(WareState::OnSale { affordable }) => (
-                    cells(shop.price),
+                    shop.price.to_string(),
                     if affordable { Color::WHITE } else { MUTED },
                 ),
                 None => (String::new(), MUTED),
@@ -606,6 +670,20 @@ pub(super) fn update_the_shop(
         };
         text.0 = written;
         color.0 = shade;
+    }
+    // The shard shows beside a price only, and dims with it when what is
+    // in hand does not cover it.
+    for (shard, mut node, mut image) in &mut price_shards {
+        let (display, alpha) = match state(shard.0).map(|(_, ware)| ware) {
+            Some(WareState::OnSale { affordable }) => {
+                (Display::Flex, if affordable { 1.0 } else { 0.45 })
+            }
+            _ => (Display::None, 1.0),
+        };
+        if node.display != display {
+            node.display = display;
+        }
+        image.color = Color::WHITE.with_alpha(alpha);
     }
     for (tab, mut border) in &mut tabs {
         *border = BorderColor::all(if tab.0 == focus.tab {

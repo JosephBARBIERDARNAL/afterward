@@ -11,6 +11,8 @@ const MODAL_BLUR_RADIUS_PX: f32 = 18.0;
 const HEALTH_FRAME_IMAGE: &str = "ui/health_frame.png";
 const HEALTH_FRAME_BORDER_PX: f32 = 3.0;
 const HEALTH_FRAME_SCALE: f32 = 2.0;
+/// How dark the room goes behind the merchant's shelves.
+const SHOP_VEIL_ALPHA: f32 = 0.8;
 
 pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn((
@@ -209,9 +211,16 @@ pub(super) fn update_menu_modal(
         && !matches!(screen.get(), GameScreen::Build | GameScreen::Shop)
         && !settings_return.over_the_skyline(*screen.get());
 
+    // The merchant's shelves darken the Hub further, so the wares stand
+    // out against it while it goes on moving behind them.
+    let veil_alpha = if *screen.get() == GameScreen::Shop {
+        SHOP_VEIL_ALPHA
+    } else {
+        0.36
+    };
     for (mut color, mut visibility) in &mut backdrop {
         if is_veiled {
-            color.0 = Color::srgba(0.015, 0.02, 0.04, 0.36);
+            color.0 = Color::srgba(0.015, 0.02, 0.04, veil_alpha);
             *visibility = Visibility::Visible;
         } else {
             *visibility = Visibility::Hidden;

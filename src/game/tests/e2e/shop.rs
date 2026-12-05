@@ -1,7 +1,10 @@
 use super::*;
 use crate::{
     data::{DeviceConfig, DeviceKind, Placement, SpawnPosition},
-    game::shop::{ShopFocus, ShopWare},
+    game::{
+        devices::Device,
+        shop::{ShopFocus, ShopWare},
+    },
 };
 
 /// Where this scenario stands the merchant, whatever the Hub's authored
@@ -59,17 +62,56 @@ impl HeadlessGame {
     }
 }
 
+/// Whether the merchant is drawn mirrored, looking right.
+fn merchant_looks_right(game: &mut HeadlessGame) -> bool {
+    let world = game.app.world_mut();
+    let merchants = world
+        .query::<(&Device, &Children)>()
+        .iter(world)
+        .filter(|(device, _)| device.config.kind == DeviceKind::Merchant)
+        .flat_map(|(_, children)| children.iter().collect::<Vec<_>>())
+        .collect::<Vec<_>>();
+    merchants
+        .into_iter()
+        .filter_map(|child| world.get::<Sprite>(child))
+        .any(|sprite| sprite.flip_x)
+}
+
+#[test]
+fn the_merchant_turns_to_look_at_the_hero() {
+    let mut game = HeadlessGame::new();
+    game.stand_the_merchant_in_the_hub();
+    game.begin_run();
+    for (side, looks_right) in [(-3.0, false), (3.0, true), (-2.0, false)] {
+        let world = game.app.world_mut();
+        for (mut transform, mut body) in world
+            .query::<(&mut Transform, &mut PlayerBody)>()
+            .iter_mut(world)
+        {
+            transform.translation.x = (MERCHANT_AT.x_h + side) * H_WORLD_UNITS;
+            body.velocity = Vec2::ZERO;
+        }
+        game.run_seconds(0.1);
+        assert_eq!(
+            merchant_looks_right(&mut game),
+            looks_right,
+            "the hero {side} H to the merchant's side"
+        );
+    }
+}
+
 #[test]
 fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     let mut game = HeadlessGame::new();
     game.stand_the_merchant_in_the_hub();
     game.begin_run();
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
-    // Two chapters cleared, so two cells were paid and no upgrade is sold yet.
+    // Two chapters cleared, so two shards were paid and no upgrade is sold
+    // yet.
     {
         let mut save = game.app.world_mut().resource_mut::<PlayerSave>();
         let slot = save.slot_mut();
-        slot.cells = 2;
+        slot.shards = 2;
         slot.chapters_cleared.extend([1, 2]);
     }
     game.step_up_to_the_merchant();
@@ -83,16 +125,22 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     let empty = game.data().gameplay.shop.empty.clone();
     assert!(game.shop_words().contains(&empty));
 
-    // Right walks to the techniques, each with its upgrade under it.
+    // Right walks to the techniques, and their upgrades after them all.
     game.tap(KeyCode::ArrowRight);
     game.run_seconds(0.1);
     assert_eq!(game.shop_focus().tab, 1);
     let wares = game.shop_focus().wares.clone();
     assert!(wares.contains(&String::from("grab")));
-    let place = |id: &str| wares.iter().position(|ware| ware == id);
+    let is_upgrade = |id: &String| {
+        game.data()
+            .bonuses
+            .bonus(id)
+            .is_some_and(|bonus| !bonus.requires.is_empty())
+    };
+    let first_upgrade = wares.iter().position(is_upgrade).expect("an upgrade");
     assert!(
-        place("grab") < place("double_grab"),
-        "an upgrade stands under the technique it builds on: {wares:?}"
+        wares.iter().skip(first_upgrade).all(is_upgrade),
+        "the upgrades stand after every technique: {wares:?}"
     );
     let world = game.app.world_mut();
     assert_eq!(
@@ -106,14 +154,20 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     let locked = game.data().gameplay.shop.locked.clone();
     assert!(game.shop_words().contains(&locked));
 
-    // Interact buys what the focus stands on, and the cells are paid.
+    // Interact buys what the focus stands on, and the shards are paid.
     let bought = wares.first().cloned().expect("a technique on sale");
     game.tap(KeyCode::KeyE);
     game.run_seconds(0.1);
     let slot = game.save().slot();
-    assert_eq!(slot.cells, 1, "one cell paid");
+    assert_eq!(slot.shards, 1, "one shard paid");
     assert!(slot.bought.contains(&bought));
     assert!(game.shop_words().contains(&String::from("BOUGHT")));
+    // What is bought goes to the end of the shelf, and the focus stays where
+    // it was, on the next ware.
+    let shelf = &game.shop_focus().wares;
+    assert_eq!(shelf.last(), Some(&bought), "bought goes last: {shelf:?}");
+    assert_eq!(shelf.first(), wares.get(1));
+    assert_eq!(game.shop_focus().index, 0);
 
     // The run being played is not given it: what is bought is held from the
     // next run on.

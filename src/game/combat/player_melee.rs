@@ -84,7 +84,7 @@ pub(in crate::game) fn player_melee(
     let facing = player.facing;
     let chain = &melee.steps;
     // The slam has reached the floor: it breaks to both sides of the player,
-    // wider with Seismic Slam.
+    // wider with Slam+.
     if player.slam_landed {
         player.slam_landed = false;
         let seismic = session.has_bonus("seismic_slam");

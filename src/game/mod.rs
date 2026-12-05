@@ -502,7 +502,7 @@ impl Plugin for GamePlugin {
         .add_systems(
             Update,
             (
-                vigor::earn_the_chapter_cell,
+                vigor::earn_the_chapter_shard,
                 vigor::grow_hardier,
                 vigor::show_the_vigor,
             )
@@ -621,7 +621,9 @@ impl Plugin for GamePlugin {
                         .or_else(in_state(GameScreen::RoomIntro))
                         .or_else(in_state(GameScreen::Transitioning))
                         .or_else(in_state(GameScreen::Crossing))
-                        .or_else(in_state(GameScreen::Bonus)),
+                        .or_else(in_state(GameScreen::Bonus))
+                        // The Hub goes on moving behind the merchant's shelves.
+                        .or_else(in_state(GameScreen::Shop)),
                 ),
         )
         .add_systems(

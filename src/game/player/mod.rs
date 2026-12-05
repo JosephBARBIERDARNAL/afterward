@@ -367,7 +367,7 @@ pub(super) fn update_player(
             player.start_action(PlayerAction::WallJump, clips.wall_jump.duration_s());
             sounds.push(SoundCue::Jump);
         } else {
-            // Double Jump adds one jump in mid-air, Triple Jump two in its
+            // Double Jump adds one jump in mid-air, Double Jump+ two in its
             // place: the most any bonus held allows.
             let extra_jump =
                 u8::try_from(session.best_effect(&data, "extra_midair_jumps") as i64).unwrap_or(0);

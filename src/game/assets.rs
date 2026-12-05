@@ -197,13 +197,23 @@ mod tests {
             .into_iter()
             .map(|sheet| (sheet.key, sheet.frames))
             .collect::<BTreeMap<_, _>>();
-        for term in &data.bonuses.glossary {
-            for layer in term.demo.iter().flat_map(|demo| &demo.layers) {
+        let demos = data
+            .bonuses
+            .glossary
+            .iter()
+            .map(|term| (&term.term, &term.demo))
+            .chain(
+                data.bonuses
+                    .bonuses
+                    .iter()
+                    .map(|bonus| (&bonus.name, &bonus.demo)),
+            );
+        for (name, demo) in demos {
+            for layer in demo.iter().flat_map(|demo| &demo.layers) {
                 let length = frames.get(&layer.sheet).copied();
                 assert!(
                     length.is_some_and(|length| layer.frame.unwrap_or(0) < length),
-                    "the demo of {} plays `{}`, which is not a sheet with a frame {:?}",
-                    term.term,
+                    "the demo of {name} plays `{}`, which is not a sheet with a frame {:?}",
                     layer.sheet,
                     layer.frame
                 );
