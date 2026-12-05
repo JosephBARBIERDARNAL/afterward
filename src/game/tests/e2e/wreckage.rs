@@ -62,10 +62,13 @@ bonus: { x_h: 30, y_h: 1 }
             .query::<&AudioPlayer>()
             .iter(world)
             .filter(|player| {
-                player
-                    .0
-                    .path()
-                    .is_some_and(|asset| asset.path() == Path::new("audio/sfx/metal-crack.wav"))
+                player.0.path().is_some_and(|asset| {
+                    [
+                        Path::new("audio/sfx/metal-crack.wav"),
+                        Path::new("audio/sfx/metal-explode.wav"),
+                    ]
+                    .contains(&asset.path())
+                })
             })
             .count()
     };

@@ -267,7 +267,6 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Jump, &recorded.jump),
         (SoundCue::Landing, &recorded.land),
         (SoundCue::EnemyGunshot, &recorded.enemy_gunshot),
-        (SoundCue::Wreckage, &recorded.wreckage),
         (SoundCue::Dash, &recorded.dash),
         (SoundCue::BossPhase, &recorded.boss_phase),
         (SoundCue::BossPhaseBurst, &recorded.boss_phase_burst),
@@ -296,6 +295,12 @@ pub(super) fn initialize_sound_bank(
             .electricity
             .iter()
             .map(|effect| (SoundCue::Electricity, effect)),
+    )
+    .chain(
+        recorded
+            .wreckage
+            .iter()
+            .map(|effect| (SoundCue::Wreckage, effect)),
     )
     .chain(
         recorded

@@ -1157,8 +1157,11 @@ audio:
     # The player touching down, from a jump, a fall or a slam.
     land: { asset: audio/sfx/jump-land.mp3, gain: 0.10 }
     enemy_gunshot: { asset: audio/sfx/shotgun.mp3, gain: 0.6 }
-    # A robot breaking into scrap as it dies, as its pieces are thrown.
-    wreckage: { asset: audio/sfx/metal-crack.wav, gain: 0.5 }
+    # A robot breaking into scrap as it dies, as its pieces are thrown: one
+    # of these at random each time.
+    wreckage:
+      - { asset: audio/sfx/metal-crack.wav, gain: 0.5 }
+      - { asset: audio/sfx/metal-explode.wav, gain: 0.5 }
     # A dash setting off along the floor (one in mid-air pushes off the air,
     # and is seen rather than heard).
     dash: { asset: audio/sfx/dash.wav, gain: 0.35 }

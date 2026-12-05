@@ -390,7 +390,7 @@ mod tests {
                 jump: sound(),
                 land: sound(),
                 enemy_gunshot: sound(),
-                wreckage: sound(),
+                wreckage: Vec::new(),
                 dash: sound(),
                 footstep: sound(),
                 enemies_summoned: sound(),
