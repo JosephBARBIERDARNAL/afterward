@@ -1,24 +1,25 @@
 use super::*;
-use crate::game::stats::{Best, Outcome, Tally};
+use crate::game::stats::Tally;
 
 impl HeadlessGame {
     fn stats(&self) -> &PlayerStats {
         self.app.world().resource::<PlayerStats>()
     }
+
+    fn save(&self) -> &PlayerSave {
+        self.app.world().resource::<PlayerSave>()
+    }
 }
 
 #[test]
-fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
+fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.give_up_every_bonus();
-    let room = game.session().room_id;
-    let stats = &game.stats().saved;
-    assert_eq!(stats.lifetime.runs, 1, "the run is counted as it opens");
-    assert_eq!(stats.runs.len(), 1);
-    assert!(
-        stats.runs.iter().all(|run| run.rooms.is_empty()) && stats.rooms.is_empty(),
-        "room 0 is not a room of the stats"
+    assert_eq!(
+        game.stats().run().map(|run| run.rooms_cleared),
+        Some(0),
+        "the run is counted from the moment it opens, room 0 aside"
     );
 
     // What the game says happens is added up as the room is played.
@@ -39,59 +40,20 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
         .write_message(Tally::Kill(String::from("blade_unit")));
     game.defeat_enemies();
     game.run_seconds(0.2);
-    let run = game.stats().saved.runs.first().expect("the run is kept");
-    assert_eq!(run.rooms.len(), 1, "the cleared room is added to the run");
-    let cleared = run.rooms.first().expect("the cleared room");
-    assert_eq!(cleared.room, room);
-    assert_eq!(cleared.kills, 1);
-    assert_eq!(cleared.dealt, 18.0);
-    assert_eq!(cleared.taken, 5.0);
-    assert!(!cleared.untouched, "the player was hit");
+    let run = game.stats().run().expect("the run is counted").clone();
+    assert_eq!(run.rooms_cleared, 1, "the cleared room is added to the run");
+    assert_eq!(run.fight.kill_count(), 1);
+    assert_eq!(run.fight.dealt_total(), 18.0);
+    assert_eq!(run.fight.taken_total(), 5.0);
     assert_eq!(run.fight.criticals, 1);
     assert_eq!((run.fight.swings, run.fight.misses), (3, 1));
     assert_eq!(run.fight.best_streak, 2);
     assert!(run.time_s > 0.0, "the run's time runs");
-    let lifetime = &game.stats().saved.lifetime;
-    assert_eq!(lifetime.rooms_cleared, 1);
-    assert_eq!(
-        game.stats()
-            .saved
-            .rooms
-            .get(&room)
-            .expect("the stats keep the room")
-            .cleared,
-        1
-    );
-
-    // The bonuses put on offer, and the one chosen, are counted.
-    game.take_bonus();
-    let offered = game.session().offered_bonuses.clone();
-    game.tap(KeyCode::Digit1);
-    game.app.update();
-    let stats = &game.stats().saved;
-    assert_eq!(
-        stats
-            .runs
-            .first()
-            .and_then(|run| run.rooms.first())
-            .and_then(|cleared| cleared.picked.as_ref())
-            .map(|pick| &pick.id),
-        offered.first().map(|offer| &offer.id),
-        "the room remembers the bonus it gave"
-    );
-    let picked = offered.first().expect("three offers");
-    assert_eq!(
-        stats.bonuses.get(&picked.id).map(|bonus| bonus.picked),
-        Some(1)
-    );
-    assert!(
-        offered
-            .iter()
-            .all(|offer| stats.bonuses.get(&offer.id).map(|bonus| bonus.offered) == Some(1))
-    );
 
     // A death ends the run, and the screen it ends on sums it up. A won
     // room puts its shots out, so the shot is fired in the next one.
+    game.take_bonus();
+    game.tap(KeyCode::Digit1);
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     let world = game.app.world_mut();
@@ -113,14 +75,19 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
         },
     ));
     game.wait_for_screen(GameScreen::Dead, 10.0);
-    let (run, bests) = game.stats().ended.clone().expect("the run is summed up");
-    assert_eq!(run.outcome, Outcome::Died);
-    assert_eq!(run.killed_by.as_deref(), Some("rifle_unit"));
-    assert!(bests.contains(&Best::Rooms), "a first run sets records");
-    let saved = &game.stats().saved;
-    assert_eq!(saved.lifetime.deaths, 1);
-    assert_eq!(saved.lifetime.killed_by.get("rifle_unit"), Some(&1));
-    assert_eq!(saved.bests.rooms, 1);
+    let ended = game.stats().ended.clone().expect("the run is summed up");
+    assert_eq!(ended.killed_by.as_deref(), Some("rifle_unit"));
+    assert_eq!(ended.rooms_cleared, 1);
+
+    // The saved game keeps the death: the Hub stands an echo for it and a
+    // terminal tells how it ended.
+    let slot = game.save().slot();
+    assert_eq!(slot.deaths, 1);
+    assert_eq!(
+        slot.last_death.as_ref().map(|death| death.killer.as_str()),
+        Some("rifle_unit")
+    );
+
     game.app.update();
     let world = game.app.world_mut();
     let written = world
@@ -128,7 +95,7 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
         .iter(world)
         .map(|text| text.0.clone())
         .collect::<Vec<_>>();
-    for line in ["THIS RUN", "NEW RECORDS", "Rifle unit"] {
+    for line in ["THIS RUN", "Rifle unit"] {
         assert!(
             written.iter().any(|text| text == line),
             "the end of the run shows {line:?}"
@@ -140,78 +107,43 @@ fn a_run_is_counted_room_by_room_and_summed_up_where_it_ends() {
     assert_eq!(game.screen(), GameScreen::Dead);
     game.tap(KeyCode::Enter);
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
-
-    // The main menu's Stats screen shows it on one page: a few numbers, and
-    // what share of the damage each source dealt and took. The menu is
-    // reached by giving the new run up from the pause menu.
-    game.wait_for_screen(GameScreen::Playing, 5.0);
-    game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyM);
-    game.tap(KeyCode::KeyM);
-    assert_eq!(game.screen(), GameScreen::MainMenu);
-    game.tap(KeyCode::KeyT);
-    assert_eq!(game.screen(), GameScreen::Stats);
-    let world = game.app.world_mut();
-    let written = world
-        .query::<&Text>()
-        .iter(world)
-        .map(|text| text.0.clone())
-        .collect::<Vec<_>>();
-    for line in ["RUNS", "DAMAGE DEALT", "DAMAGE TAKEN", "Rifle unit"] {
-        assert!(
-            written.iter().any(|text| text == line),
-            "the stats show {line:?}"
-        );
-    }
-    assert!(
-        written.iter().any(|text| text.ends_with('%')),
-        "the damage is shared out in percentages: {written:?}"
-    );
-    game.tap(KeyCode::Escape);
-    assert_eq!(game.screen(), GameScreen::MainMenu);
 }
 
 #[test]
-fn a_run_left_is_given_up() {
+fn a_run_left_is_given_up_and_the_next_one_starts_over() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.defeat_enemies();
     game.take_bonus();
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Playing, 3.0);
-    let build = game.session().owned_bonuses.clone();
-    assert_eq!(build.len(), 1, "room 1's bonus");
+    assert_eq!(game.session().owned_bonuses.len(), 1, "room 1's bonus");
 
-    // Restarted, the run given up keeps its own build, not the new run's.
+    // Restarted, the run given up makes way for a new one, which starts
+    // over with nothing of its own yet.
     game.tap(KeyCode::Escape);
     game.tap(KeyCode::KeyR);
     game.tap(KeyCode::KeyR);
     game.wait_for_screen(GameScreen::Playing, 10.0);
-    let stats = &game.stats().saved;
-    assert_eq!(stats.runs.len(), 2);
-    let given_up = stats.runs.first().expect("the run given up");
-    let new = stats.runs.get(1).expect("the new run");
-    assert_eq!(given_up.outcome, Outcome::GaveUp);
     assert_eq!(
-        given_up
-            .build
-            .iter()
-            .map(|pick| &pick.id)
-            .collect::<Vec<_>>(),
-        build.iter().map(|pick| &pick.id).collect::<Vec<_>>()
+        game.stats().run().map(|run| run.rooms_cleared),
+        Some(0),
+        "the new run starts over"
     );
-    assert_eq!(new.outcome, Outcome::Unfinished, "the new run");
+    assert!(
+        game.stats().ended.is_none(),
+        "the run being played is not a run that ended"
+    );
+    assert_eq!(game.save().slot().deaths, 0, "giving up is not dying");
 
     // Left for the main menu, it is given up too.
     game.tap(KeyCode::Escape);
     game.tap(KeyCode::KeyM);
     game.tap(KeyCode::KeyM);
     assert_eq!(game.screen(), GameScreen::MainMenu);
-    let stats = &game.stats().saved;
-    assert_eq!(stats.lifetime.runs, 2);
-    assert_eq!(
-        stats.runs.get(1).map(|run| &run.outcome),
-        Some(&Outcome::GaveUp)
+    assert!(
+        game.stats().ended.is_some(),
+        "the run left is summed up where it ended"
     );
-    assert!(game.stats().ended.is_some());
+    assert!(game.stats().run().is_none(), "no run is being counted");
 }

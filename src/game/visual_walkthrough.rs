@@ -195,7 +195,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     }
 
     let capture_delay_s = match scene.screen {
-        GameScreen::MainMenu | GameScreen::Stats => 0.5,
+        GameScreen::MainMenu => 0.5,
         // In the thick of the drag, the camera closed on the last body.
         GameScreen::Playing if scene.winning => 0.2,
         GameScreen::Playing if scene.way_open => 0.35,
@@ -216,7 +216,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     if !walkthrough.capture_requested && walkthrough.elapsed_s >= capture_delay_s {
         let screenshot_name = match scene.screen {
             GameScreen::MainMenu => String::from("main-menu"),
-            GameScreen::Stats => String::from("stats"),
             GameScreen::Playing if scene.winning => format!("room_{:03}_clear", scene.room_id),
             GameScreen::Playing if scene.way_open => {
                 format!("room_{:03}_moving-on", scene.room_id)
@@ -284,11 +283,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
 
     walkthrough.action_started = true;
     match scene.screen {
-        // The stats, on the way from the main menu to the run.
-        GameScreen::MainMenu => next_screen.set(GameScreen::Stats),
         // The run opens holding what `--bonuses` asked for, as a real one
         // begun from the main menu would.
-        GameScreen::Stats => {
+        GameScreen::MainMenu => {
             session.grant_starting_bonuses(&data, &mut random);
             next_screen.set(GameScreen::Playing);
         }

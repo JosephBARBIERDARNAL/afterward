@@ -11,7 +11,6 @@
 //! them, thicker and quicker the nearer they come.
 
 use super::*;
-use crate::game::stats::PlayerStats;
 use bevy::sprite::Anchor;
 
 /// What a clip's key starts with in `SpriteSheets` when it is drawn with the
@@ -64,7 +63,7 @@ pub(super) struct Donning {
 /// runs that died have earned it.
 pub(super) fn lay_the_mask(
     mut commands: Commands,
-    (data, stats, sheets): (Res<GameData>, Res<PlayerStats>, Res<SpriteSheets>),
+    (data, save, sheets): (Res<GameData>, Res<PlayerSave>, Res<SpriteSheets>),
     opened: Query<(), (Added<PlayerBody>, With<BareFace>)>,
 ) {
     if opened.is_empty() {
@@ -74,7 +73,7 @@ pub(super) fn lay_the_mask(
     else {
         return;
     };
-    let deaths = stats.saved.lifetime.deaths;
+    let deaths = save.slot().deaths;
     let scars = data
         .gameplay
         .room_flow

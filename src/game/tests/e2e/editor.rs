@@ -30,10 +30,9 @@ bonus: { x_h: 8, y_h: 1 }
         }
         game.app
             .world_mut()
-            .resource_mut::<PlayerStats>()
-            .saved
-            .runs
-            .push(yaml_serde::from_str("outcome: died").expect("a dead run parses"));
+            .resource_mut::<PlayerSave>()
+            .slot_mut()
+            .deaths = 1;
         if from_run {
             game.start_run();
             game.tap(KeyCode::Space);

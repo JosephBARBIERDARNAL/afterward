@@ -15,11 +15,6 @@ use data::{GameData, WindowStartMode};
 
 fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let arguments = std::env::args().collect::<Vec<_>>();
-    // The player's own stats, read off `stats.yaml` and printed.
-    if arguments.iter().any(|argument| argument == "--stats") {
-        print!("{}", game::StatsReport::load());
-        return Ok(());
-    }
     let visual_walkthrough = arguments
         .iter()
         .position(|argument| argument == "--visual-walkthrough")

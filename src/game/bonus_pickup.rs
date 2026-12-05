@@ -143,9 +143,6 @@ pub(super) fn update_bonus_pickup(
             .iter()
             .map(|offer| offer.id.clone())
             .collect();
-        commands.write_message(Tally::Offered(
-            session.previous_offers.iter().cloned().collect(),
-        ));
         session.selected_choice = bonus_screen::BonusChoice::Offer(0);
         next_screen.set(GameScreen::Bonus);
         return;

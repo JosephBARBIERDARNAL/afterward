@@ -171,12 +171,7 @@ impl MenuState<'_> {
             table: None,
         };
         // The run that just ended, summed up, when it was counted.
-        let ended = || {
-            self.stats
-                .ended
-                .as_ref()
-                .map(|(run, bests)| StatsTable::of_run(run, bests))
-        };
+        let ended = || self.stats.ended.as_ref().map(StatsTable::of_run);
         let view = match screen {
             GameScreen::MainMenu => plain("AFTERWARD", None),
             GameScreen::Paused => plain("PAUSED", None),
@@ -201,14 +196,6 @@ impl MenuState<'_> {
                 ],
                 two_columns: false,
                 table: None,
-            },
-            GameScreen::Stats => MenuView {
-                title: "STATS",
-                subtitle: None,
-                rows: rows().collect(),
-                hints: Vec::new(),
-                two_columns: false,
-                table: Some(StatsTable::of_lifetime(&self.stats)),
             },
             GameScreen::Controls => {
                 let (subtitle, hints) = if self.controls.rebinding.is_some() {
@@ -281,7 +268,6 @@ impl MenuState<'_> {
             MenuAction::Continue => row(confirm(String::from("ENTER")), "Continue"),
             MenuAction::Restart => row(letter("R"), "Restart"),
             MenuAction::OpenSettings => row(letter("S"), "Settings"),
-            MenuAction::OpenStats => row(letter("T"), "Stats"),
             MenuAction::OpenEditor => row(letter("D"), "Debug editor"),
             MenuAction::LeaveRun => row(letter("M"), "Main menu"),
             MenuAction::ConfirmLeave => match self.pending_leave.0 {

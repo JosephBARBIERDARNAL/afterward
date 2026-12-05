@@ -30,7 +30,6 @@ pub(super) fn update_screen_text(
         | GameScreen::ConfirmLeave
         | GameScreen::Settings
         | GameScreen::Controls
-        | GameScreen::Stats
         | GameScreen::Dead
         | GameScreen::Complete
         | GameScreen::RoomIntro
@@ -147,7 +146,6 @@ pub(super) fn handle_screen_input(
     let letter = |letter| typed.contains(letter);
     let shortcut = match screen {
         GameScreen::MainMenu | GameScreen::Paused if letter('s') => Some(MenuAction::OpenSettings),
-        GameScreen::MainMenu if letter('t') => Some(MenuAction::OpenStats),
         #[cfg(debug_assertions)]
         GameScreen::MainMenu | GameScreen::Paused if letter('q') => Some(MenuAction::Quit),
         #[cfg(debug_assertions)]
@@ -166,12 +164,7 @@ pub(super) fn handle_screen_input(
             Some(MenuAction::ToggleFullscreen)
         }
         GameScreen::Controls if letter('r') => Some(MenuAction::RestoreDefaultBindings),
-        GameScreen::Settings
-        | GameScreen::Controls
-        | GameScreen::ConfirmLeave
-        | GameScreen::Stats
-            if leaving =>
-        {
+        GameScreen::Settings | GameScreen::Controls | GameScreen::ConfirmLeave if leaving => {
             Some(MenuAction::Back)
         }
         GameScreen::Complete if controls.just_pressed(GameAction::Back, &keys) => {
@@ -233,10 +226,6 @@ pub(super) fn handle_screen_input(
             }
             MenuAction::OpenControls => {
                 next_screen.set(GameScreen::Controls);
-                sounds.push(SoundCue::UiConfirm);
-            }
-            MenuAction::OpenStats => {
-                next_screen.set(GameScreen::Stats);
                 sounds.push(SoundCue::UiConfirm);
             }
             #[cfg(debug_assertions)]

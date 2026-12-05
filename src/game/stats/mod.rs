@@ -1,29 +1,25 @@
-//! The player's statistics, kept from one game to the next in `stats.yaml`
-//! (`storage.rs`), and shown on the main menu's Stats screen and the screen a
-//! run ends on (`view.rs`).
+//! What a run adds up to while it is played, and the table the screen it
+//! ends on shows (`view.rs`). Nothing here is saved: what outlives a run is
+//! kept in the saved game (`save.rs`).
 //!
 //! The game says what happens as it happens, with a [`Tally`] message: a
-//! blow landed or missed, a kill, a wound, a parry, the bonuses offered and
-//! the one chosen. [`keep_the_stats`] adds them up room by room, and each
-//! cleared room is added to the run and to the lifetime totals and saved.
-//! Room 0 is not counted, nor is a run the editor's playtest or a debug flag
-//! changed (`Playtest`), nor the test room.
+//! blow landed or missed, a kill, a wound. [`keep_the_stats`] adds them up
+//! room by room and adds each cleared room to the run. Room 0 is not
+//! counted, nor is a run the editor's playtest or a debug flag changed
+//! (`Playtest`), nor the test room.
 
 use super::*;
-use crate::game::session::Playtest;
+use crate::game::{save::Death, session::Playtest};
 
 mod record;
-mod report;
-mod storage;
 mod view;
 
-pub(crate) use record::Stats;
-pub(crate) use record::{Best, Named, Outcome};
-use record::{Fight, Pick, RoomRecord, RunRecord};
-pub use report::StatsReport;
+use record::Fight;
+pub(crate) use record::{Named, RunSummary};
 pub(crate) use view::StatsTable;
 
-/// Something that happened that the stats count, written where it happens.
+/// Something that happened that the run's numbers count, written where it
+/// happens.
 #[derive(Message, Clone, Debug)]
 pub(crate) enum Tally {
     /// Health a blow took off an enemy, and what threw it
@@ -35,22 +31,11 @@ pub(crate) enum Tally {
     },
     /// One of the player's own blows, reaching someone or not; `combo` for a
     /// hit of the combo, which accuracy counts.
-    Blow {
-        landed: bool,
-        combo: bool,
-    },
+    Blow { landed: bool, combo: bool },
     /// An enemy of this type went down.
     Kill(String),
     /// Health the player lost, and to what.
-    Taken {
-        damage: f32,
-        cause: Cause,
-    },
-    /// A raised guard turned a hit aside.
-    Parried,
-    /// The bonuses the bonus screen put on offer, drawn or drawn again.
-    Offered(Vec<String>),
-    Picked(BonusPick),
+    Taken { damage: f32, cause: Cause },
 }
 
 /// What hurt the player: an enemy's type (`blade_unit`), a device
@@ -68,35 +53,29 @@ impl Cause {
     }
 }
 
-/// The stats as saved, and the run being added up.
+/// The run being added up, and the one that last ended.
 #[derive(Resource, Default)]
 pub(crate) struct PlayerStats {
-    pub(crate) saved: Stats,
-    /// The run being played, while it is counted. Its record is the last of
-    /// `saved.runs`.
+    /// The run being played, while it is counted.
     tracking: Option<Tracker>,
-    /// The run that last ended, and the records it set: what the screen it
-    /// ends on sums up. `None` for a run that was not counted.
-    pub(crate) ended: Option<(RunRecord, Vec<Best>)>,
+    /// The run that last ended: what the screen it ends on sums up. `None`
+    /// for a run that was not counted.
+    pub(crate) ended: Option<RunSummary>,
 }
 
-/// What the run being played has added up since it was last saved.
+/// What the run being played has added up.
 #[derive(Default)]
 struct Tracker {
     room_id: u16,
     /// The room's fighting, added to the run once it is cleared or the run
     /// ends in it.
     fight: Fight,
-    /// Seconds played since the run was last saved.
-    time_s: f32,
+    /// The run so far.
+    run: RunSummary,
     /// Blows landed since the player was last hurt.
     streak: u32,
     /// The last thing that hurt the player, which is what killed them.
     last_cause: Option<String>,
-    /// The bonuses the run holds. A run restarted from the pause menu ends
-    /// once the session has already been reset for the next, so it keeps
-    /// its own copy.
-    build: Vec<Pick>,
     dashing: bool,
     /// The room was cleared a frame ago: what the blow that cleared it set
     /// off has been counted, so it can be added to the run.
@@ -105,162 +84,106 @@ struct Tracker {
 }
 
 impl PlayerStats {
-    /// Adds what the room being played has added up to the run and to the
-    /// lifetime totals.
-    fn commit(&mut self, cleared: Option<bool>) {
+    /// The run being played, as it has added up so far.
+    #[cfg(test)]
+    pub(crate) fn run(&self) -> Option<&RunSummary> {
+        self.tracking.as_ref().map(|tracker| &tracker.run)
+    }
+
+    /// Adds what the room being played has added up to the run.
+    fn commit(&mut self, cleared: bool) {
         let Some(tracker) = self.tracking.as_mut() else {
             return;
         };
         let fight = tracker.fight.clone();
         tracker.fight = Fight::default();
-        let time_s = tracker.time_s;
-        tracker.time_s = 0.0;
-        let room_id = tracker.room_id;
-        let saved = &mut self.saved;
-        saved.lifetime.fight.add(&fight);
-        saved.lifetime.time_s += time_s;
-        let totals = saved.rooms.entry(room_id).or_default();
-        totals.kills += fight.kill_count();
-        totals.dealt += fight.dealt_total();
-        totals.taken += fight.taken_total();
-        if let Some(untouched) = cleared {
-            totals.cleared += 1;
-            totals.untouched += u32::from(untouched);
-            saved.lifetime.rooms_cleared += 1;
-            saved.lifetime.untouched_rooms += u32::from(untouched);
-        }
-        let Some(run) = saved.runs.last_mut() else {
-            return;
-        };
-        run.time_s += time_s;
-        if let Some(untouched) = cleared {
-            run.rooms.push(RoomRecord {
-                room: room_id,
-                kills: fight.kill_count(),
-                dealt: fight.dealt_total(),
-                taken: fight.taken_total(),
-                untouched,
-                picked: None,
-            });
-        }
-        run.fight.add(&fight);
+        tracker.run.fight.add(&fight);
+        tracker.run.rooms_cleared += u16::from(cleared);
     }
 
     /// Starts counting a run, ending the one before it if it was still on.
-    fn begin(&mut self, session: &RunSession, start_room: StartRoom) {
-        self.end(Outcome::GaveUp);
+    fn begin(&mut self, session: &RunSession) {
+        self.end(false);
         self.ended = None;
         if session.playtest != Playtest::default() || session.in_the_test_room() {
             return;
         }
-        self.saved.lifetime.runs += 1;
-        self.saved.runs.push(RunRecord {
-            started: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |since| since.as_secs()),
-            from_room: start_room.0,
-            ..default()
-        });
-        self.saved.trim();
         self.tracking = Some(Tracker {
             room_id: session.room_id,
             ..default()
         });
     }
 
-    /// Ends the run being counted, as `outcome` says it ended.
-    fn end(&mut self, outcome: Outcome) {
+    /// Ends the run being counted and sums it up. Nothing is summed up for
+    /// a run that was not counted.
+    fn end(&mut self, died: bool) -> bool {
         let Some(room_id) = self.tracking.as_ref().map(|tracker| tracker.room_id) else {
-            return;
+            return false;
         };
         if room_id != 0 {
-            self.commit(None);
+            self.commit(false);
         }
         let Some(tracker) = self.tracking.take() else {
-            return;
+            return false;
         };
-        let killed_by = tracker.last_cause.filter(|_| outcome == Outcome::Died);
-        let saved = &mut self.saved;
-        match outcome {
-            Outcome::Died => {
-                saved.lifetime.deaths += 1;
-                if room_id != 0 {
-                    saved.rooms.entry(room_id).or_default().deaths += 1;
-                }
-                if let Some(cause) = &killed_by {
-                    *saved.lifetime.killed_by.entry(cause.clone()).or_default() += 1;
-                }
-            }
-            Outcome::Won => saved.lifetime.wins += 1,
-            _ => {}
-        }
-        let Some(run) = saved.runs.last_mut() else {
-            return;
-        };
-        run.outcome = outcome;
-        if outcome == Outcome::Died {
-            run.killed_by = killed_by;
+        let mut run = tracker.run;
+        if died {
             run.died_in = Some(room_id);
+            run.killed_by = tracker.last_cause;
         }
-        run.build = tracker.build;
-        for pick in &run.build {
-            let bonus = saved.bonuses.entry(pick.id.clone()).or_default();
-            bonus.runs += 1;
-            bonus.wins += u32::from(outcome == Outcome::Won);
-        }
-        let run = run.clone();
-        let bests = saved.bests.beat_with(&run);
-        self.ended = Some((run, bests));
+        self.ended = Some(run);
+        true
     }
 }
 
-pub(super) fn load_the_stats(preferences: Res<PreferencesDir>, mut stats: ResMut<PlayerStats>) {
-    stats.saved = Stats::load(&preferences);
-}
-
 /// A run opens: from the main menu, or restarted from the pause menu.
-pub(super) fn begin_a_run(
-    session: Res<RunSession>,
-    start_room: Res<StartRoom>,
-    preferences: Res<PreferencesDir>,
-    mut stats: ResMut<PlayerStats>,
-) {
-    stats.begin(&session, *start_room);
-    stats.saved.save(&preferences);
+pub(super) fn begin_a_run(session: Res<RunSession>, mut stats: ResMut<PlayerStats>) {
+    stats.begin(&session);
 }
 
 pub(super) fn end_in_death(
     preferences: Res<PreferencesDir>,
     players: Query<&PlayerBody>,
     mut stats: ResMut<PlayerStats>,
+    mut save: ResMut<PlayerSave>,
 ) {
     // No death scene plays for a fall: the room's edge took the player.
     let fell = players.iter().all(|player| player.dying_s.is_none());
     if fell && let Some(tracker) = stats.tracking.as_mut() {
         tracker.last_cause = Some(String::from("fall"));
     }
-    stats.end(Outcome::Died);
-    stats.saved.save(&preferences);
+    if !stats.end(true) {
+        return;
+    }
+    let Some(run) = stats.ended.as_ref() else {
+        return;
+    };
+    let death = Death {
+        room: run.died_in.unwrap_or_default(),
+        killer: run
+            .killed_by
+            .clone()
+            .unwrap_or_else(|| String::from("fall")),
+    };
+    let slot = save.slot_mut();
+    slot.deaths += 1;
+    slot.last_death = Some(death);
+    save.write(&preferences);
 }
 
-pub(super) fn end_in_victory(preferences: Res<PreferencesDir>, mut stats: ResMut<PlayerStats>) {
-    stats.end(Outcome::Won);
-    stats.saved.save(&preferences);
+pub(super) fn end_in_victory(mut stats: ResMut<PlayerStats>) {
+    stats.end(false);
 }
 
 /// The run was left: for the main menu, or for the editor.
-pub(super) fn end_given_up(preferences: Res<PreferencesDir>, mut stats: ResMut<PlayerStats>) {
-    if stats.tracking.is_some() {
-        stats.end(Outcome::GaveUp);
-        stats.saved.save(&preferences);
-    }
+pub(super) fn end_given_up(mut stats: ResMut<PlayerStats>) {
+    stats.end(false);
 }
 
 /// Adds up what the game said happened, clocks the run, and adds each room
 /// to the run once it is cleared.
 pub(super) fn keep_the_stats(
     (screen, session, time): (Res<State<GameScreen>>, Res<RunSession>, Res<Time<Real>>),
-    preferences: Res<PreferencesDir>,
     mut tallies: MessageReader<Tally>,
     players: Query<&PlayerBody>,
     mut stats: ResMut<PlayerStats>,
@@ -283,16 +206,6 @@ pub(super) fn keep_the_stats(
         tracker.clear_seen = false;
         tracker.committed = false;
     }
-    if tracker.build.len() != session.owned_bonuses.len() {
-        tracker.build = session
-            .owned_bonuses
-            .iter()
-            .map(|pick| Pick {
-                id: pick.id.clone(),
-                rarity: pick.rarity,
-            })
-            .collect();
-    }
     // Room 0, the Hub, is where a run is waited for, not a room of it.
     if session.room_id == 0 {
         tallies.clear();
@@ -309,15 +222,13 @@ pub(super) fn keep_the_stats(
             | GameScreen::Crossing
             | GameScreen::TransitioningOut
     ) {
-        tracker.time_s += time.delta_secs();
+        tracker.run.time_s += time.delta_secs();
     }
     let dashing = players.iter().any(|player| player.dash_s.is_some());
     if dashing && !tracker.dashing {
         tracker.fight.dashes += 1;
     }
     tracker.dashing = dashing;
-    let mut picked = None;
-    let mut offered = Vec::new();
     for tally in tallies.read() {
         let fight = &mut tracker.fight;
         match tally {
@@ -345,9 +256,6 @@ pub(super) fn keep_the_stats(
                 tracker.streak = 0;
                 tracker.last_cause = Some(cause.0.clone());
             }
-            Tally::Parried => fight.parries += 1,
-            Tally::Offered(ids) => offered.extend(ids.iter().cloned()),
-            Tally::Picked(pick) => picked = Some(pick.clone()),
         }
     }
     // The blow that clears a room is counted the frame after it lands, so
@@ -359,33 +267,6 @@ pub(super) fn keep_the_stats(
     };
     if clear {
         tracker.committed = true;
-    }
-    for id in offered {
-        stats.saved.bonuses.entry(id).or_default().offered += 1;
-    }
-    if let Some(pick) = picked {
-        stats
-            .saved
-            .bonuses
-            .entry(pick.id.clone())
-            .or_default()
-            .picked += 1;
-        if let Some(room) = stats
-            .saved
-            .runs
-            .last_mut()
-            .and_then(|run| run.rooms.last_mut())
-            .filter(|room| room.room == session.room_id)
-        {
-            room.picked = Some(Pick {
-                id: pick.id,
-                rarity: pick.rarity,
-            });
-        }
-        stats.saved.save(&preferences);
-    }
-    if clear {
-        stats.commit(Some(session.flawless));
-        stats.saved.save(&preferences);
+        stats.commit(true);
     }
 }

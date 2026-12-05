@@ -17,11 +17,6 @@ boss:
 walkthrough what *args:
     cargo run -- --visual-walkthrough {{what}} {{args}}
 
-# Print the stats this machine has kept of its runs (stats.yaml in the
-# preferences folder): every room's averages, the bonuses, what hurt.
-stats:
-    cargo run -- --stats
-
 # Take a picture of whole rooms into target/room-shots, with no window:
 # `just shot 3`, `just shot --grid 3 4` (ruled in H), `just shot` for every room.
 shot *args:

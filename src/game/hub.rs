@@ -8,10 +8,7 @@
 use super::*;
 use crate::{
     data::{DeviceKind, SpawnPosition},
-    game::{
-        devices::Device,
-        stats::{Named, Outcome},
-    },
+    game::{devices::Device, stats::Named},
 };
 use bevy::sprite::Anchor;
 
@@ -56,7 +53,7 @@ const ECHO_TINT: (f32, f32, f32) = (0.78, 0.74, 1.0);
 #[derive(SystemParam)]
 pub(super) struct HubParts<'w> {
     data: Res<'w, GameData>,
-    stats: Res<'w, PlayerStats>,
+    save: Res<'w, PlayerSave>,
     sheets: Res<'w, SpriteSheets>,
     random: ResMut<'w, RandomState>,
 }
@@ -71,7 +68,7 @@ pub(super) fn wake_the_hub(
 ) {
     let HubParts {
         data,
-        stats,
+        save,
         sheets,
         mut random,
     } = parts;
@@ -79,13 +76,7 @@ pub(super) fn wake_the_hub(
         return;
     }
     let hub = &data.gameplay.room_flow.hub;
-    let died = stats
-        .saved
-        .runs
-        .iter()
-        .rev()
-        .filter(|run| run.outcome == Outcome::Died)
-        .collect::<Vec<_>>();
+    let slot = save.slot();
 
     let mut pick = |lines: &[String]| {
         lines
@@ -93,16 +84,16 @@ pub(super) fn wake_the_hub(
             .cloned()
             .unwrap_or_default()
     };
-    let last_run = match died.first() {
-        Some(run) => {
-            let killer = match run.killed_by.as_deref() {
-                Some("fall") | None => hub.fell_to.clone(),
-                Some(cause) => Named(cause).to_string().to_uppercase(),
+    let last_run = match &slot.last_death {
+        Some(death) => {
+            let killer = match death.killer.as_str() {
+                "fall" => hub.fell_to.clone(),
+                cause => Named(cause).to_string().to_uppercase(),
             };
             pick(&hub.last_run)
-                .replace("{room}", &format!("{:02}", run.died_in.unwrap_or_default()))
+                .replace("{room}", &format!("{:02}", death.room))
                 .replace("{killer}", &killer)
-                .replace("{deaths}", &stats.saved.lifetime.deaths.to_string())
+                .replace("{deaths}", &slot.deaths.to_string())
         }
         None => pick(&hub.first_visit),
     };
@@ -138,8 +129,9 @@ pub(super) fn wake_the_hub(
         .map_or(&[][..], |room| &room.echo_spots);
     // One echo for each run that died, as long as there are spots for them,
     // each on one drawn at random among those still free.
+    let deaths = usize::try_from(slot.deaths).unwrap_or(usize::MAX);
     let mut free = (0..spots.len()).collect::<Vec<_>>();
-    for _ in 0..died.len().min(spots.len()) {
+    for _ in 0..deaths.min(spots.len()) {
         let spot = free.swap_remove(random.index(free.len()));
         let Some(&at) = spots.get(spot) else {
             continue;

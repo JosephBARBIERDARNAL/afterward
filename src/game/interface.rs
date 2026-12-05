@@ -193,7 +193,6 @@ pub(super) fn update_menu_modal(
             | GameScreen::ConfirmLeave
             | GameScreen::Settings
             | GameScreen::Controls
-            | GameScreen::Stats
             | GameScreen::Dead
             | GameScreen::Complete
     );

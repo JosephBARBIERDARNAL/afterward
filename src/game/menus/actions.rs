@@ -19,8 +19,6 @@ pub(in crate::game) enum MenuAction {
     Restart,
     OpenSettings,
     OpenControls,
-    /// Opens the player's statistics.
-    OpenStats,
     /// Debug builds only; the editor is compiled out of release builds.
     OpenEditor,
     LeaveRun,
@@ -65,7 +63,7 @@ impl MenuAction {
                 .flatten()
         };
         match screen {
-            GameScreen::MainMenu => [Self::BeginRun, Self::OpenStats, Self::OpenSettings]
+            GameScreen::MainMenu => [Self::BeginRun, Self::OpenSettings]
                 .into_iter()
                 .chain(debug())
                 .collect(),
@@ -86,7 +84,6 @@ impl MenuAction {
                 Self::ToggleFullscreen,
                 Self::Back,
             ],
-            GameScreen::Stats => vec![Self::Back],
             GameScreen::Controls => GameAction::ALL
                 .iter()
                 .map(|action| Self::Rebind(*action))

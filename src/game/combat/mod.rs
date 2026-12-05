@@ -136,7 +136,6 @@ fn apply_player_damage(
         player.riposte = attacker;
         player.invulnerability_timer = tuning.damage_invulnerability_s;
         sounds.push(SoundCue::Deflect);
-        commands.write_message(Tally::Parried);
         commands.write_message(BonusTell {
             at: TellAt::Player,
             effect: TellEffect::new("parry", 0.9),

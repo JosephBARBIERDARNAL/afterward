@@ -52,6 +52,7 @@ mod room_art;
 mod room_intro;
 mod room_shot;
 mod room_won;
+mod save;
 mod screens;
 mod session;
 mod settings;
@@ -69,7 +70,6 @@ mod wash;
 mod world;
 
 pub use room_shot::RoomShotPlugin;
-pub use stats::StatsReport;
 pub use visual_walkthrough::{VisualWalkthroughPlugin, WalkthroughScope};
 
 #[cfg(test)]
@@ -93,6 +93,7 @@ use mask::BareFace;
 use menus::{MenuAction, MenuFocus, PendingLeave, VolumeChannel};
 use player::{PlayerAction, PlayerBody, Strike};
 use random::RandomState;
+use save::PlayerSave;
 use session::{BonusPick, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
@@ -208,6 +209,7 @@ impl Plugin for GamePlugin {
         .add_message::<menus::MenuPressed>()
         .add_message::<Tally>()
         .init_resource::<PlayerStats>()
+        .init_resource::<PlayerSave>()
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
         .init_resource::<ControlBindings>()
@@ -236,7 +238,7 @@ impl Plugin for GamePlugin {
                 assets::load_sprites,
                 colorways::paint_colorways,
                 settings::initialize_settings,
-                stats::load_the_stats,
+                save::load_the_save,
                 controls::initialize_control_bindings,
                 (audio::initialize_sound_bank, audio::start_intro_music).chain(),
             ),
@@ -643,8 +645,6 @@ enum GameScreen {
     TransitioningOut,
     Settings,
     Controls,
-    /// The player's statistics, from the main menu.
-    Stats,
     Dead,
     Complete,
     /// Debug room editor (debug builds only).
