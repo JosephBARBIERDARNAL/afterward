@@ -9,10 +9,8 @@
 //!
 //! The shelves are tabs, walked with Left and Right: the first holds the
 //! simpler wares and stands empty for now, the second the techniques, then
-//! their upgrades, and last what is already owned. An upgrade only shows
-//! once the technique it builds on is owned, and is only sold once enough
-//! chapters have been cleared (`shop.upgrades_after_chapters`), standing
-//! greyed until then.
+//! their upgrades, and last what is already owned. An upgrade shows, and is
+//! sold, once the technique it builds on is owned.
 
 use super::*;
 use crate::{
@@ -22,7 +20,7 @@ use crate::{
         devices::Device,
         ui_style::{
             ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED,
-            focus_ring, key_badge, load_pixel_art, overlay_root, title,
+            focus_ring, key_badge, load_pixel_art, overlay_root,
         },
     },
 };
@@ -38,11 +36,6 @@ const SHARD_SCALE: f32 = 2.0;
 /// narrow enough to stay clear of the glossary's column at the bottom right.
 const PANEL_WIDTH_PX: f32 = 860.0;
 const PANEL_HEIGHT_PX: f32 = 780.0;
-
-/// A number of shards, named as the player reads it: one SHARD, two SHARDS.
-fn shards(count: u32) -> String {
-    format!("{count} SHARD{}", if count == 1 { "" } else { "S" })
-}
 
 /// The shard's icon, beside a count of them.
 fn shard_icon(asset_server: &AssetServer) -> impl Bundle {
@@ -99,8 +92,6 @@ enum WareState {
     OnSale {
         affordable: bool,
     },
-    /// Not sold yet: the game has to be played further.
-    Locked,
 }
 
 impl WareState {
@@ -109,15 +100,8 @@ impl WareState {
         if slot.bought.contains(&bonus.id) {
             return Self::Bought;
         }
-        let shop = &data.gameplay.shop;
-        // An upgrade, shown once the technique it builds on is owned, waits
-        // for the chapters to be cleared.
-        if !bonus.requires.is_empty() && slot.chapters_cleared.len() < shop.upgrades_after_chapters
-        {
-            return Self::Locked;
-        }
         Self::OnSale {
-            affordable: slot.shards >= shop.price,
+            affordable: slot.shards >= data.gameplay.shop.price,
         }
     }
 }
@@ -144,7 +128,7 @@ pub(super) struct ShopWare(pub(super) usize);
 /// another over `Text`.
 #[derive(Component, Clone, Copy)]
 pub(super) enum ShopWords {
-    /// The shards in hand, beside the title.
+    /// The shards in hand, at the top of the panel.
     Shards,
     /// The key that closes the shelves.
     Key,
@@ -183,16 +167,15 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                 BorderColor::all(MUTED),
             ))
             .with_children(|panel| {
-                // The title, with what is in hand at the other end.
+                // What is in hand, at the right.
                 panel
                     .spawn(Node {
                         flex_direction: FlexDirection::Row,
                         align_items: AlignItems::Center,
-                        justify_content: JustifyContent::SpaceBetween,
+                        justify_content: JustifyContent::FlexEnd,
                         ..default()
                     })
                     .with_children(|row| {
-                        row.spawn(title("MERCHANT"));
                         row.spawn(Node {
                             flex_direction: FlexDirection::Row,
                             align_items: AlignItems::Center,
@@ -618,7 +601,7 @@ pub(super) fn update_the_shop(
     };
     for (said, mut text, mut color) in &mut words {
         let (written, shade) = match *said {
-            ShopWords::Shards => (shards(save.slot().shards), Color::WHITE),
+            ShopWords::Shards => (save.slot().shards.to_string(), Color::WHITE),
             ShopWords::Key => (controls.primary_label(GameAction::Back), Color::WHITE),
             ShopWords::Tab(index) => (
                 shop.tabs.get(index).cloned().unwrap_or_default(),
@@ -633,7 +616,6 @@ pub(super) fn update_the_shop(
                     bonus.name.clone(),
                     match ware {
                         WareState::Bought => gold,
-                        WareState::Locked => MUTED,
                         WareState::OnSale { .. } if index == focus.index => Color::WHITE,
                         WareState::OnSale { .. } => MUTED,
                     },
@@ -642,7 +624,6 @@ pub(super) fn update_the_shop(
             },
             ShopWords::Price(index) => match state(index).map(|(_, ware)| ware) {
                 Some(WareState::Bought) => (String::from("OWNED"), gold),
-                Some(WareState::Locked) => (shop.locked.clone(), MUTED),
                 Some(WareState::OnSale { affordable }) => (
                     shop.price.to_string(),
                     if affordable { Color::WHITE } else { MUTED },

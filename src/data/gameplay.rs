@@ -543,10 +543,6 @@ pub struct VigorConfig {
 pub struct ShopConfig {
     /// What anything on the shelves costs, in shards.
     pub price: u32,
-    /// How many chapters must have been cleared before an upgrade is sold.
-    pub upgrades_after_chapters: usize,
-    /// What a ware not sold yet says in place of its price.
-    pub locked: String,
     /// What a shelf with nothing on it says.
     pub empty: String,
     /// The shelves' names, in the order they stand.

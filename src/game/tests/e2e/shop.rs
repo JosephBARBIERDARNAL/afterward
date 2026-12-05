@@ -106,14 +106,12 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     game.stand_the_merchant_in_the_hub();
     game.begin_run();
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
-    // Two chapters cleared, so two shards were paid and no upgrade is sold
-    // yet.
-    {
-        let mut save = game.app.world_mut().resource_mut::<PlayerSave>();
-        let slot = save.slot_mut();
-        slot.shards = 2;
-        slot.chapters_cleared.extend([1, 2]);
-    }
+    // Two shards in hand, and nothing bought yet.
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .slot_mut()
+        .shards = 2;
     game.step_up_to_the_merchant();
 
     // Interact opens the shelves on the first one, which holds nothing yet.
@@ -175,10 +173,17 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
         matches!(on_shelf.as_slice(), [(id, of)] if **of == bought && shelf.get(shelf.len() - 2) == Some(*id)),
         "the owned technique's upgrade, before the owned: {shelf:?}"
     );
-    // An upgrade is not sold until the game has been played further, and
-    // says so in place of its price.
-    let locked = game.data().gameplay.shop.locked.clone();
-    assert!(game.shop_words().contains(&locked));
+    // It is on sale at once: Up twice wraps past the owned technique to it,
+    // and Interact buys it with the last shard.
+    let upgrade = shelf.get(shelf.len() - 2).cloned().expect("the upgrade");
+    game.tap(KeyCode::ArrowUp);
+    game.tap(KeyCode::ArrowUp);
+    game.run_seconds(0.1);
+    game.tap(KeyCode::KeyE);
+    game.run_seconds(0.1);
+    let slot = game.save().slot();
+    assert!(slot.bought.contains(&upgrade), "the upgrade is sold");
+    assert_eq!(slot.shards, 0);
 
     // The run being played is not given it: what is bought is held from the
     // next run on.
