@@ -200,10 +200,11 @@ pub(super) fn update_menu_modal(
     );
     // The build window dims the room without blurring it: it is the run
     // being looked over, and stays in sight behind the list.
+    // The main menu's scene is left bright: its buttons stand on cards.
     let is_veiled = matches!(
         screen.get(),
         GameScreen::Bonus | GameScreen::Build | GameScreen::Shop
-    ) || is_modal;
+    ) || (is_modal && *screen.get() != GameScreen::MainMenu);
     // The blur muffles the room behind a menu. The screens standing over the
     // skyline have no room behind them, but that city, which is pixel art and
     // stays crisp.

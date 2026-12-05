@@ -72,12 +72,17 @@ impl PlayerSettings {
 pub(super) struct SettingsReturn(pub(super) GameScreen);
 
 impl SettingsReturn {
-    /// Whether `screen` is drawn over the skyline rather than over a room:
-    /// the main menu, the screen a run ends on, and the settings and
-    /// controls screens when the main menu opened them.
+    /// Whether `screen` is drawn over no room: over the skyline (the screen a
+    /// run ends on) or over the main menu's scene.
     pub(super) fn over_the_skyline(self, screen: GameScreen) -> bool {
+        screen == GameScreen::Dead || self.over_the_title(screen)
+    }
+
+    /// Whether `screen` is drawn over the main menu's scene instead
+    /// (`title`): the main menu, and the settings and controls it opened.
+    pub(super) fn over_the_title(self, screen: GameScreen) -> bool {
         match screen {
-            GameScreen::MainMenu | GameScreen::Dead => true,
+            GameScreen::MainMenu => true,
             GameScreen::Settings | GameScreen::Controls => self.0 == GameScreen::MainMenu,
             _ => false,
         }

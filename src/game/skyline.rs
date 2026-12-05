@@ -222,7 +222,9 @@ pub(in crate::game) fn show_the_skyline(
     let Ok(camera) = camera.single() else {
         return;
     };
-    let over_the_skyline = settings_return.over_the_skyline(*screen.get());
+    // The main menu's own scene covers it there.
+    let over_the_skyline = settings_return.over_the_skyline(*screen.get())
+        && !settings_return.over_the_title(*screen.get());
     let (depth, opacity) = if veil.0 > 0.0 {
         (VEIL_Z, veil.0)
     } else {

@@ -68,6 +68,7 @@ mod tests {
             glow::SHADER_PATH,
             fire::SHADER_PATH,
             crate::game::lighting::SHADER_PATH,
+            crate::game::title::SHADER_PATH,
         ] {
             assert!(
                 asset_root.join(path).is_file(),

@@ -69,6 +69,9 @@ pub(super) struct MenuView {
     /// Numbers laid out above the buttons: the stats, and a run summed up on
     /// the screen it ends on.
     table: Option<StatsTable>,
+    /// The main menu stands in the bottom right corner, leaving the scene
+    /// behind it to the hero; every other menu stands in the middle.
+    corner: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -169,11 +172,15 @@ impl MenuState<'_> {
             hints: Vec::new(),
             two_columns: false,
             table: None,
+            corner: false,
         };
         // The run that just ended, summed up, when it was counted.
         let ended = || self.stats.ended.as_ref().map(StatsTable::of_run);
         let view = match screen {
-            GameScreen::MainMenu => plain("AFTERWARD", None),
+            GameScreen::MainMenu => MenuView {
+                corner: true,
+                ..plain("AFTERWARD", None)
+            },
             GameScreen::Paused => plain("PAUSED", None),
             GameScreen::ConfirmLeave => plain(
                 if self.pending_leave.0 == Some(MenuAction::Restart) {
@@ -196,6 +203,7 @@ impl MenuState<'_> {
                 ],
                 two_columns: false,
                 table: None,
+                corner: false,
             },
             GameScreen::Controls => {
                 let (subtitle, hints) = if self.controls.rebinding.is_some() {
@@ -222,6 +230,7 @@ impl MenuState<'_> {
                     hints,
                     two_columns: true,
                     table: None,
+                    corner: false,
                 }
             }
             GameScreen::Dead => MenuView {
@@ -316,19 +325,40 @@ impl MenuState<'_> {
 pub(super) fn update_menu(
     mut commands: Commands,
     state: MenuState,
-    mut roots: Query<(Entity, &mut Visibility), With<MenuRoot>>,
+    mut roots: Query<(Entity, &mut Visibility, &mut Node), With<MenuRoot>>,
     mut shown: Local<Option<MenuView>>,
 ) {
     let view = state.view();
     if *shown == view {
         return;
     }
-    for (root, mut visibility) in &mut roots {
+    let corner = view.as_ref().is_some_and(|view| view.corner);
+    for (root, mut visibility, mut node) in &mut roots {
         *visibility = if view.is_some() {
             Visibility::Visible
         } else {
             Visibility::Hidden
         };
+        // In the corner: flush right, a fifth of the screen up from its foot.
+        let (align, padding) = if corner {
+            (
+                AlignItems::FlexEnd,
+                UiRect {
+                    right: Val::Vw(7.0),
+                    bottom: Val::Vh(20.0),
+                    ..default()
+                },
+            )
+        } else {
+            (AlignItems::Center, UiRect::ZERO)
+        };
+        node.justify_content = if corner {
+            JustifyContent::FlexEnd
+        } else {
+            JustifyContent::Center
+        };
+        node.align_items = align;
+        node.padding = padding;
         let mut root = commands.entity(root);
         root.despawn_children();
         if let Some(view) = &view {
@@ -406,11 +436,17 @@ impl MenuView {
     fn spawn(&self, parent: &mut ChildSpawnerCommands) {
         let compact = self.two_columns;
         let wide = compact || self.table.is_some();
+        let (width, max_width) = match (self.corner, wide) {
+            (true, _) => (30, 420),
+            (false, true) => (90, 960),
+            (false, false) => (78, 560),
+        };
         parent
             .spawn((
                 Node {
-                    width: percent(if wide { 90 } else { 78 }),
-                    max_width: px(if wide { 960 } else { 560 }),
+                    width: percent(width),
+                    min_width: px(if self.corner { 300 } else { 0 }),
+                    max_width: px(max_width),
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Stretch,
                     row_gap: px(12),
@@ -419,7 +455,10 @@ impl MenuView {
                 Pickable::IGNORE,
             ))
             .with_children(|panel| {
-                panel.spawn(title(self.title));
+                let mut heading = panel.spawn(title(self.title));
+                if self.corner {
+                    heading.insert(TextLayout::justify(Justify::Right));
+                }
                 if let Some(subtitle) = &self.subtitle {
                     panel.spawn((
                         text(subtitle.clone(), 18.0, DESCRIPTION_COLOR),

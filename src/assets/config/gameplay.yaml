@@ -601,6 +601,11 @@ effects:
     # How far a dark veil over the whole skyline draws it down, so the menus
     # stand out against it.
     dim: 0.12
+  # The scene the main menu stands over: the hero at the left, looking far
+  # off. `tide` (a low sun over the sea), `aurora` (the aurora over the dead
+  # city) or `ember_moon` (a vast moon over the mountains).
+  title:
+    scene: tide
   # The box of a chosen bonus flares while the screen holds: a ring in its
   # rarity's colour spreads `ring_px` out from its edge and fades, and the box
   # swells to `pulse_scale` and back. The boxes not chosen dim.

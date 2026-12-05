@@ -666,6 +666,7 @@ pub struct EffectsConfig {
     pub city_lights: CityLightsConfig,
     pub glow: GlowConfig,
     pub skyline: SkylineConfig,
+    pub title: TitleConfig,
     pub touch: TouchConfig,
     pub bonus_pick: BonusPickConfig,
     pub hazard: HazardLookConfig,
@@ -794,6 +795,24 @@ pub struct SkylineConfig {
     pub drift_h_s: f32,
     /// How opaque the dark veil drawn over it is.
     pub dim: f32,
+}
+
+/// The scene the main menu stands over (`src/game/title.rs`).
+#[derive(Debug, Deserialize)]
+pub struct TitleConfig {
+    pub scene: TitleScene,
+}
+
+/// Which sky the hero looks out at behind the main menu.
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TitleScene {
+    /// A low sun over the sea, from a clifftop.
+    Tide,
+    /// The aurora over the dead city, from a rooftop.
+    Aurora,
+    /// A vast moon over ranges of mountains, from an outcrop.
+    EmberMoon,
 }
 
 /// The pool of light behind anything the player should walk towards.

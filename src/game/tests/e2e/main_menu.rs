@@ -1,26 +1,35 @@
 use super::*;
 
+/// Whether the main menu's scene and the skyline are shown.
+fn backdrops(game: &mut HeadlessGame) -> (Visibility, Visibility) {
+    let world = game.app.world_mut();
+    let title = *world
+        .query_filtered::<&Visibility, With<TitleBackdrop>>()
+        .single(world)
+        .expect("the main menu's scene is laid at startup");
+    let skyline = *world
+        .query_filtered::<&Visibility, With<Skyline>>()
+        .single(world)
+        .expect("the skyline is laid at startup");
+    (title, skyline)
+}
+
 #[test]
-fn the_skyline_shows_only_while_the_main_menu_is_up() {
+fn the_main_menus_scene_shows_only_while_the_main_menu_is_up() {
     let mut game = HeadlessGame::new();
     assert_eq!(game.screen(), GameScreen::MainMenu);
-
-    // The skyline hangs from one root, laid under wherever the camera stands.
-    let skyline = |game: &mut HeadlessGame| {
-        let world = game.app.world_mut();
-        world
-            .query_filtered::<(&Visibility, &Transform), With<Skyline>>()
-            .single(world)
-            .map(|(visibility, transform)| (*visibility, transform.translation.truncate()))
-            .expect("the skyline is laid at startup")
-    };
-    assert_eq!(skyline(&mut game).0, Visibility::Visible);
+    game.app.update();
+    assert_eq!(
+        backdrops(&mut game),
+        (Visibility::Visible, Visibility::Hidden),
+        "the hero's scene stands behind the main menu, in place of the skyline"
+    );
 
     game.start_run();
     assert_eq!(
-        skyline(&mut game).0,
+        backdrops(&mut game).0,
         Visibility::Hidden,
-        "the skyline goes once the run starts"
+        "the scene goes once the run starts"
     );
 
     game.tap(KeyCode::Escape);
@@ -28,41 +37,50 @@ fn the_skyline_shows_only_while_the_main_menu_is_up() {
     game.tap(KeyCode::KeyM);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     game.app.update();
-    let (visibility, place) = skyline(&mut game);
     assert_eq!(
-        visibility,
-        Visibility::Visible,
+        backdrops(&mut game),
+        (Visibility::Visible, Visibility::Hidden),
         "and comes back with the menu"
     );
-    let world = game.app.world_mut();
-    let camera = world
-        .query_filtered::<&Transform, With<RoomCamera>>()
-        .single(world)
-        .expect("the camera is there")
-        .translation
-        .truncate();
-    assert_eq!(place, camera, "under the camera, wherever the run left it");
 }
 
 #[test]
-fn the_main_menu_opens_the_settings_and_comes_back_over_its_skyline() {
+fn the_main_menu_stands_in_the_bottom_right_corner() {
+    let mut game = HeadlessGame::new();
+    game.app.update();
+    let world = game.app.world_mut();
+    let root = world
+        .query_filtered::<&Node, With<MenuRoot>>()
+        .single(world)
+        .expect("one menu root");
+    assert_eq!(root.align_items, AlignItems::FlexEnd);
+    assert_eq!(root.justify_content, JustifyContent::FlexEnd);
+    assert_eq!(root.padding.bottom, Val::Vh(20.0));
+
+    // The other menus stand in the middle again.
+    game.tap(KeyCode::KeyS);
+    assert_eq!(game.screen(), GameScreen::Settings);
+    game.app.update();
+    let world = game.app.world_mut();
+    let root = world
+        .query_filtered::<&Node, With<MenuRoot>>()
+        .single(world)
+        .expect("one menu root");
+    assert_eq!(root.align_items, AlignItems::Center);
+    assert_eq!(root.padding, UiRect::ZERO);
+}
+
+#[test]
+fn the_main_menu_opens_the_settings_and_comes_back_over_its_scene() {
     let mut game = HeadlessGame::new();
     assert_eq!(game.screen(), GameScreen::MainMenu);
-
-    let skyline_shown = |game: &mut HeadlessGame| {
-        let world = game.app.world_mut();
-        *world
-            .query_filtered::<&Visibility, With<Skyline>>()
-            .single(world)
-            .expect("the skyline is laid at startup")
-    };
 
     game.tap(KeyCode::KeyS);
     assert_eq!(game.screen(), GameScreen::Settings);
     assert_eq!(
-        skyline_shown(&mut game),
+        backdrops(&mut game).0,
         Visibility::Visible,
-        "the settings stand over the menu's skyline"
+        "the settings stand over the menu's scene"
     );
 
     // The same settings the pause menu opens: the sliders answer to the same
@@ -82,7 +100,7 @@ fn the_main_menu_opens_the_settings_and_comes_back_over_its_skyline() {
     );
     game.tap(KeyCode::KeyC);
     assert_eq!(game.screen(), GameScreen::Controls);
-    assert_eq!(skyline_shown(&mut game), Visibility::Visible);
+    assert_eq!(backdrops(&mut game).0, Visibility::Visible);
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Settings);
 
@@ -99,9 +117,9 @@ fn the_main_menu_opens_the_settings_and_comes_back_over_its_skyline() {
     game.tap(KeyCode::KeyS);
     assert_eq!(game.screen(), GameScreen::Settings);
     assert_eq!(
-        skyline_shown(&mut game),
-        Visibility::Hidden,
-        "over a run there is no menu skyline"
+        backdrops(&mut game),
+        (Visibility::Hidden, Visibility::Hidden),
+        "over a run there is neither the menu's scene nor the skyline"
     );
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Paused);

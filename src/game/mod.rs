@@ -63,6 +63,7 @@ mod slow_time;
 mod sprites;
 mod stats;
 mod tells;
+mod title;
 mod touch;
 mod ui_style;
 mod vigor;
@@ -178,6 +179,7 @@ impl Plugin for GamePlugin {
             pause_blur::PauseBlurPlugin,
             lighting::LightingPlugin,
             shaders::ShaderPlugin,
+            title::TitlePlugin,
             devices::DevicesPlugin,
         ))
         .add_plugins(touch::TouchPlugin)
@@ -239,6 +241,7 @@ impl Plugin for GamePlugin {
                 shop::spawn_the_shop,
                 menus::spawn_menu,
                 skyline::spawn_the_skyline.after(shaders::initialize_shaded_quads),
+                title::spawn_the_title,
                 assets::load_sprites,
                 colorways::paint_colorways,
                 settings::initialize_settings,
@@ -401,7 +404,11 @@ impl Plugin for GamePlugin {
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
                 shaders::attach_glows,
                 interact::show_the_interact_prompt.after(mask::take_up_the_mask),
-                (skyline::show_the_skyline, skyline::slide_the_skyline),
+                (
+                    skyline::show_the_skyline,
+                    skyline::slide_the_skyline,
+                    title::show_the_title,
+                ),
             ),
         )
         .add_systems(

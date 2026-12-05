@@ -73,8 +73,8 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
         "the black lifts off it"
     );
 
-    // A run ends the way it began: over the skyline, with the opening music under
-    // it. What the run itself was playing is gone.
+    // A run ends over the skyline, with the opening music under it. What the
+    // run itself was playing is gone.
     let world = game.app.world_mut();
     let skyline = *world
         .query_filtered::<&Visibility, With<Skyline>>()
