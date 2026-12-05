@@ -1,9 +1,10 @@
 // The scene the main menu stands over, laid over the chapter's skyline as it
 // pans by: the aurora rippling over it, stars, fog drifting through the
 // streets, snow, and on the left the hero sitting on the edge of a rooftop,
-// legs hanging over the drop, breathing, looking far off. His threads stream
-// behind him on the wind; once a button wakes the screen they thrash, as if
-// something ran through him.
+// legs hanging over the drop, breathing, looking far off, bare-faced, his
+// mask in his lap under his hand. Once a button wakes the screen he
+// takes it up and puts it on: the eye catches, light bursts off his face,
+// and his threads thrash as if something ran through him.
 //
 // The picture is laid out in units of the window's height, the origin at its
 // middle and y upwards. It is drawn premultiplied: light (the aurora, the
@@ -29,8 +30,8 @@ struct Globals {
 var<uniform> globals: Globals;
 
 struct Title {
-    // x: when a button woke the screen, on the globals' clock; far in the
-    // past while it waits.
+    // x: when a button woke the screen, on the globals' clock; far ahead
+    // while it waits. y: how long after that the mask meets his face.
     woke: vec4<f32>,
 }
 
@@ -39,7 +40,7 @@ var<uniform> title: Title;
 
 const TAU: f32 = 6.2831853;
 // How tall the hero would stand, in window heights.
-const HERO_SCALE: f32 = 0.8;
+const HERO_SCALE: f32 = 0.72;
 // The top of the roof he sits on.
 const ROOF_Y: f32 = -0.06;
 // Where the roof ends, past his seat, in his own units.
@@ -151,12 +152,22 @@ struct Rig {
     far_hip: vec2<f32>,
     far_knee: vec2<f32>,
     far_ankle: vec2<f32>,
+    // Where the mask is, and how it is turned: on his face once it is on.
+    mask_at: vec2<f32>,
+    mask_turn: f32,
+    // 1 once the mask is on.
+    masked: f32,
 }
 
-// How hard the threads thrash, 0 to 1: a jolt when a button wakes the
-// screen, dying away over a second and a half.
+// Seconds since the mask met his face; negative before.
+fn since_on(t: f32) -> f32 {
+    return t - title.woke.x - title.woke.y;
+}
+
+// How hard the threads thrash, 0 to 1: a jolt as the mask goes on, dying
+// away over a second and a half.
 fn spasm(t: f32) -> f32 {
-    let k = t - title.woke.x;
+    let k = since_on(t);
     if (k < 0.0 || k > 1.6) {
         return 0.0;
     }
@@ -180,8 +191,27 @@ fn pose(t: f32) -> Rig {
     r.head = vec2<f32>(0.08, 0.412 + 0.012 * inhale) + look;
     r.near_shoulder = vec2<f32>(0.046, 0.318 + 0.013 * inhale);
     r.far_shoulder = vec2<f32>(-0.028, 0.324 + 0.013 * inhale);
-    r.near_elbow = vec2<f32>(0.118, 0.202 + 0.006 * inhale);
-    r.near_wrist = vec2<f32>(0.19, 0.118 + 0.002 * inhale);
+    // Taking the mask up from his lap, turning it to him, and putting it on,
+    // then the hand back down.
+    let k = t - title.woke.x;
+    let on_face = title.woke.y;
+    let lift = smoothstep(0.0, 0.45, k);
+    let bring = smoothstep(0.45, on_face, k);
+    let back = smoothstep(on_face + 0.2, on_face + 0.75, k);
+    let rest = vec2<f32>(0.135, 0.132 + 0.002 * inhale);
+    let up = vec2<f32>(0.2, 0.25);
+    // Leaning into it as it comes to his face.
+    r.head += vec2<f32>(0.008, -0.006) * bring * (1.0 - back);
+    let at_face = r.head + vec2<f32>(0.07, -0.045);
+    var wrist = mix(mix(rest, up, lift), at_face, bring);
+    wrist = mix(wrist, rest, back);
+    r.near_wrist = wrist;
+    r.near_elbow = elbow(r.near_shoulder, wrist, 0.136, 0.11);
+    let lying = vec2<f32>(0.075, 0.122 + 0.002 * inhale);
+    let held = mix(lying - rest, vec2<f32>(-0.07, 0.045), bring);
+    r.masked = step(on_face, k);
+    r.mask_at = mix(wrist + held, r.head, r.masked);
+    r.mask_turn = mix(mix(1.1, 0.35, lift), 0.0, bring) * (1.0 - r.masked);
     r.far_elbow = vec2<f32>(-0.07, 0.19 + 0.005 * inhale);
     r.far_wrist = vec2<f32>(-0.096, 0.04);
     // The legs hang over the drop and swing, slowly, out of step.
@@ -194,6 +224,17 @@ fn pose(t: f32) -> Rig {
     r.far_knee = vec2<f32>(0.188, 0.082);
     r.far_ankle = r.far_knee + rotate(vec2<f32>(0.0, -0.235), swing_far);
     return r;
+}
+
+// The elbow of an arm `upper` and `fore` long reaching from `shoulder` to
+// `wrist`, bent down and out.
+fn elbow(shoulder: vec2<f32>, wrist: vec2<f32>, upper: f32, fore: f32) -> vec2<f32> {
+    let to = wrist - shoulder;
+    let d = clamp(length(to), abs(upper - fore) + 0.001, upper + fore - 0.001);
+    let dir = normalize(to);
+    let a = (upper * upper - fore * fore + d * d) / (2.0 * d);
+    let h = sqrt(max(upper * upper - a * a, 0.0));
+    return shoulder + dir * a + vec2<f32>(dir.y, -dir.x) * h;
 }
 
 fn foot(q: vec2<f32>, ankle: vec2<f32>, knee: vec2<f32>) -> f32 {
@@ -347,8 +388,16 @@ fn strand(q: vec2<f32>, root: vec2<f32>, reach: f32, rise: f32, amplitude: f32, 
 fn threads(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec3<f32> {
     let jolt = spasm(t);
     // The ribbon off the back of the mask, a thinner strand beside it.
-    var light = strand(q, r.head + vec2<f32>(-0.058, 0.012), 0.62, 0.06, 0.05, 0.0, 0.009, t, jolt, hpx, true);
-    light += strand(q, r.head + vec2<f32>(-0.056, -0.002), 0.4, 0.0, 0.06, 2.1, 0.004, t, jolt, hpx, true);
+    // Only once the mask is on: it is the mask's.
+    var light = vec3<f32>(0.0);
+    if (r.masked > 0.0) {
+        // It unfurls from the mask, out along its length.
+        let grow = smoothstep(0.0, 0.6, since_on(t));
+        let root = r.head + vec2<f32>(-0.058, 0.012);
+        let unfurled = smoothstep(grow * 0.62 + 0.02, grow * 0.62 - 0.04, root.x - q.x);
+        light = strand(q, root, 0.62, 0.06, 0.05, 0.0, 0.009, t, jolt, hpx, true) * unfurled;
+        light += strand(q, r.head + vec2<f32>(-0.056, -0.002), 0.4, 0.0, 0.06, 2.1, 0.004, t, jolt, hpx, true) * unfurled;
+    }
     // Three long streamers torn from the smoke of his back and shoulder.
     light += strand(q, r.far_shoulder + vec2<f32>(-0.03, 0.01), 0.75, 0.1, 0.06, 4.0, 0.0035, t, jolt, hpx, false);
     light += strand(q, r.chest + vec2<f32>(-0.075, -0.01), 0.6, -0.02, 0.07, 5.7, 0.003, t, jolt, hpx, false);
@@ -409,10 +458,11 @@ fn shade_part(i: i32, q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
 
 // The carved obsidian mask, its planes by hand, the eye slit burning.
 fn mask(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
-    let c = q - r.head;
+    let c = rotate(q - r.mask_at, -r.mask_turn);
     let face = face_shape(c);
-    // The hood's rim curves back over the edge of the mask.
-    let opening = c.x + 0.006 - 5.0 * c.y * c.y;
+    // On his face, the hood's rim curves back over its edge; in his hand, it
+    // is a shell, open behind.
+    let opening = select(c.x + 0.01, c.x + 0.006 - 5.0 * c.y * c.y, r.masked > 0.0);
     let cover = smoothstep(hpx, -hpx, face) * smoothstep(-hpx, hpx, opening);
     if (cover <= 0.0) {
         return vec4<f32>(0.0);
@@ -435,7 +485,9 @@ fn mask(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
     col += hex(232.0, 236.0, 255.0) * exp(-length(c - on_ridge) / 0.003) * smoothstep(0.0, 0.1, slide) * smoothstep(1.0, 0.8, slide);
     col += hex(120.0, 255.0, 205.0) * exp(min(face, 0.0) / 0.0025) * smoothstep(0.0, 0.03, c.y) * 0.5;
     // The eye slit and the crack through it, burning brighter in the jolt.
-    let flare = 0.8 + 0.2 * sin(t * 1.4) + spasm(t) * 1.2;
+    // Dark until it is on; then it catches.
+    let ignite = smoothstep(0.0, 0.25, since_on(t)) * r.masked;
+    let flare = (0.8 + 0.2 * sin(t * 1.4) + spasm(t) * 1.2) * ignite + 0.12 * (1.0 - ignite);
     let eye = capsule(c, vec2<f32>(0.004, 0.003), vec2<f32>(0.046, 0.001), 0.0032, 0.0022);
     var crack = segment(c, vec2<f32>(0.024, 0.052), vec2<f32>(0.018, 0.026));
     crack = min(crack, segment(c, vec2<f32>(0.018, 0.026), vec2<f32>(0.026, 0.003)));
@@ -444,6 +496,44 @@ fn mask(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
     col = mix(col, hex(200.0, 48.0, 76.0) * flare, smoothstep(0.0018 + hpx, 0.0008, crack));
     col = mix(col, mix(hex(255.0, 154.0, 168.0), vec3<f32>(1.0), 0.3) * flare, smoothstep(hpx, -hpx, eye));
     return vec4<f32>(col, cover);
+}
+
+// The specks of the Hub's donning: drawn in to his face as the mask comes to
+// it, flung off it as the eye catches.
+fn specks(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec3<f32> {
+    let eye = r.head + vec2<f32>(0.03, 0.002);
+    let k = t - title.woke.x;
+    let on = since_on(t);
+    if (k < 0.0 || on > 1.2) {
+        return vec3<f32>(0.0);
+    }
+    var light = vec3<f32>(0.0);
+    for (var i = 0; i < 28; i++) {
+        let fi = f32(i);
+        let h = hash22(vec2<f32>(fi, 11.0));
+        let tint = cool(0.1 + 0.6 * h.y);
+        var at: vec2<f32>;
+        var strength: f32;
+        if (on < 0.0) {
+            // Gathering: spiralling in from up to a head's width or three off.
+            let start = 0.2 + h.x * 0.3;
+            let v = clamp((k - start) / (title.woke.y - start), 0.0, 1.0);
+            let angle = h.x * TAU + v * 2.5;
+            at = eye + vec2<f32>(cos(angle), sin(angle)) * (0.04 + 0.2 * h.y) * (1.0 - v);
+            strength = smoothstep(0.0, 0.2, v) * step(v, 0.999);
+        } else {
+            // Bursting off, slowing as they go, fading.
+            let life = 0.5 + 0.7 * h.y;
+            let u = clamp(on / life, 0.0, 1.0);
+            let angle = h.x * TAU;
+            let reach = (0.12 + 0.25 * fract(h.x * 7.3)) * (1.0 - pow(1.0 - u, 3.0));
+            at = eye + vec2<f32>(cos(angle), sin(angle)) * reach;
+            strength = (1.0 - u) * step(u, 0.999);
+        }
+        let d = length(q - at);
+        light += lin(tint) * (smoothstep(0.0035 + hpx, 0.001, d) + exp(-d / 0.006) * 0.3) * strength;
+    }
+    return light;
 }
 
 // ---------------------------------------------------------------- the scene
@@ -521,10 +611,10 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         let shape = smoothstep(-0.015, 0.01, above) * exp(-max(above, 0.0) / (0.12 + 0.05 * fl));
         let pulse = 0.75 + 0.25 * sin(t * 0.35 + fl * 2.0 + x * 1.5);
         let tint = mix(vec3<f32>(0.15, 1.0, 0.55), vec3<f32>(0.55, 0.2, 0.9), smoothstep(0.0, 0.22, above));
-        let strength = shape * rays * pulse * (0.6 - fl * 0.2) * smoothstep(0.02, 0.2, p.y);
+        let strength = shape * rays * pulse * (0.24 - fl * 0.08) * smoothstep(0.08, 0.26, p.y);
         acc = vec4<f32>(acc.rgb + lin(tint) * strength, acc.a);
         // Its light washing the sky under it.
-        acc = vec4<f32>(acc.rgb + lin(vec3<f32>(0.1, 0.5, 0.4)) * exp(-abs(above) / 0.12) * 0.06 * smoothstep(-0.1, 0.15, p.y), acc.a);
+        acc = vec4<f32>(acc.rgb + lin(vec3<f32>(0.1, 0.5, 0.4)) * exp(-abs(above) / 0.08) * 0.015 * smoothstep(0.0, 0.2, p.y), acc.a);
     }
 
     // A falling star, now and then.
@@ -545,7 +635,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     // Fog drifting through the streets far below.
     let mist = fbm(vec2<f32>(p.x * 2.0 - t * 0.012, p.y * 6.0));
     let low = smoothstep(-0.05, -0.45, p.y);
-    acc = over(acc, vec3<f32>(0.06, 0.16, 0.18) * (0.7 + 0.6 * mist), low * smoothstep(0.3, 0.75, mist) * 0.55);
+    acc = over(acc, vec3<f32>(0.05, 0.11, 0.14) * (0.7 + 0.6 * mist), low * smoothstep(0.4, 0.8, mist) * 0.3);
 
     // The building he sits on: its coping catching the aurora, its face
     // dropping away below, rows of dead windows, a mast on the roof.
@@ -583,7 +673,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     if (q.x > -0.9 && q.x < 0.36 && q.y > -0.3 && q.y < 0.6) {
         let r = pose(t);
         acc = vec4<f32>(acc.rgb + threads(q, r, t, hpx), acc.a);
-        if (q.x > -0.2 && q.y > -0.24 && q.y < 0.52) {
+        if (q.x > -0.2 && q.y > -0.24 && q.y < 0.56) {
             // Premultiplied, on screen.
             var hero = vec3<f32>(0.0);
             var cover = 0.0;
@@ -591,31 +681,32 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
                 let s = shade_part(i, q, r, t, hpx);
                 hero = s.rgb * s.a + hero * (1.0 - s.a);
                 cover = s.a + cover * (1.0 - s.a);
-                if (i == 4) {
-                    let m = mask(q, r, t, hpx);
-                    hero = m.rgb * m.a + hero * (1.0 - m.a);
-                }
             }
+            // The mask over all of him: in his lap, in his hand, on his face.
+            let m = mask(q, r, t, hpx);
+            hero = m.rgb * m.a + hero * (1.0 - m.a);
+            cover = m.a + cover * (1.0 - m.a);
             if (cover > 0.0) {
                 acc = over(acc, hero / cover, cover);
             }
             // The eye's light spills past the mask.
             let c = q - r.head;
             let spill = exp(-length((c - vec2<f32>(0.03, 0.002)) * vec2<f32>(0.6, 1.4)) / 0.014);
-            acc = glow(acc, hex(255.0, 60.0, 90.0) * spill * (0.35 + spasm(t) * 0.6));
+            acc = glow(acc, hex(255.0, 60.0, 90.0) * spill * (0.35 + spasm(t) * 0.6) * r.masked * smoothstep(0.0, 0.25, since_on(t)));
         }
+        acc = glow(acc, specks(q, r, t, hpx));
     }
 
     // Embers shed off him, drifting back on the wind.
-    let shed = motes(q * vec2<f32>(1.0, 1.6), t, 0.05, vec2<f32>(-0.05, 0.012), 0.3, 0.0022, 31.0)
+    let shed = motes(q * vec2<f32>(1.0, 1.6), t, 0.06, vec2<f32>(-0.05, 0.012), 0.12, 0.0022, 31.0)
         * smoothstep(-0.7, -0.05, q.x) * smoothstep(0.1, -0.05, q.x) * smoothstep(0.05, 0.25, q.y) * smoothstep(0.55, 0.35, q.y);
     acc = glow(acc, hex(240.0, 100.0, 120.0) * shed * 0.8);
 
-    // Snow, in three depths, swaying as it falls.
-    for (var layer = 0; layer < 3; layer++) {
+    // Snow, sparse, in two depths, swaying as it falls.
+    for (var layer = 0; layer < 2; layer++) {
         let fl = f32(layer);
         let sway = vec2<f32>(sin(t * 0.3 + fl) * 0.01, 0.0);
-        let snow = motes(p + sway, t, 0.045 + fl * 0.03, vec2<f32>(-0.01 - fl * 0.006, -0.02 - fl * 0.015), 0.35, 0.0012 + fl * 0.0011, fl * 5.0);
+        let snow = motes(p + sway, t, 0.06 + fl * 0.04, vec2<f32>(-0.01 - fl * 0.006, -0.02 - fl * 0.015), 0.12, 0.0012 + fl * 0.0011, fl * 5.0);
         acc = glow(acc, vec3<f32>(0.75, 0.85, 0.9) * snow * (0.45 + fl * 0.15));
     }
 

@@ -4,12 +4,16 @@
 //! under every other node, and stays up under the settings and controls the
 //! main menu opens.
 //!
-//! The game opens on the scene alone, with a slowly blinking prompt to press
-//! a button. A press jolts through the hero's threads, and once that has run
-//! through him the menu's buttons come up.
+//! The game opens on the scene alone, the hero bare-faced, with a slowly
+//! blinking prompt to press a button. A press has him take up his mask and
+//! put it on, as in the Hub, and once it is on the menu's buttons ease in.
 
 use super::*;
-use crate::game::{fonts::FontRole, ui_style::DESCRIPTION_COLOR};
+use crate::game::{
+    fonts::FontRole,
+    menus::{MenuButton, MenuRoot},
+    ui_style::DESCRIPTION_COLOR,
+};
 use bevy::{
     input::gamepad::Gamepad,
     render::render_resource::{AsBindGroup, BlendState, RenderPipelineDescriptor},
@@ -19,8 +23,16 @@ use bevy::{
 };
 
 pub(super) const SHADER_PATH: &str = "shaders/title.wgsl";
-/// How long the jolt runs before the menu comes up, in seconds.
-const WAKING_S: f32 = 1.0;
+/// How long after the press the mask meets his face, in seconds: the shader
+/// times the hand's reach and the eye catching by it.
+const MASK_ON_S: f32 = 0.95;
+/// How long after the press the menu starts to come up.
+const WAKING_S: f32 = 1.55;
+/// How long each piece of the menu takes to ease in, how far behind the
+/// one above it each row starts, and how far it slides in from the right.
+const ENTRANCE_S: f32 = 0.6;
+const ENTRANCE_STAGGER_S: f32 = 0.07;
+const ENTRANCE_SLIDE_PX: f32 = 36.0;
 /// How long one slow blink of the prompt takes, in seconds.
 const PROMPT_BLINK_S: f32 = 2.6;
 
@@ -39,7 +51,7 @@ pub(super) enum TitleStage {
     /// The scene alone, waiting for a press.
     #[default]
     Waiting,
-    /// A button was pressed: the jolt runs through the hero.
+    /// A button was pressed: the hero puts his mask on.
     Waking,
     /// The menu is up. Coming back to the main menu later finds it so.
     Awake,
@@ -50,12 +62,17 @@ pub(super) struct Title {
     pub(super) stage: TitleStage,
     /// When the press came, on the clock the shaders read.
     woke_at_s: f32,
+    /// The mask has met his face, and been heard to.
+    pub(super) mask_on: bool,
+    /// When the menu started to come up, if it eases in.
+    awoke_at_s: Option<f32>,
 }
 
 impl Title {
     pub(super) fn wake(&mut self, time: &Time) {
         self.stage = TitleStage::Waking;
         self.woke_at_s = time.elapsed_secs_wrapped();
+        self.mask_on = false;
     }
 }
 
@@ -67,7 +84,8 @@ pub(super) fn menu_is_up(screen: Res<State<GameScreen>>, title: Res<Title>) -> b
 
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(super) struct TitleMaterial {
-    /// x: when a button woke the screen, on the shaders' clock.
+    /// x: when a button woke the screen, on the shaders' clock; y: how long
+    /// after that the mask meets his face.
     #[uniform(0)]
     woke: Vec4,
 }
@@ -95,8 +113,9 @@ pub(super) struct TitleBackdrop;
 #[derive(Component)]
 pub(super) struct TitlePrompt;
 
-/// Long before the clock starts: no jolt until a press.
-const NEVER_WOKEN_S: f32 = -1000.0;
+/// Far ahead of the shaders' clock, which wraps round within the hour: the
+/// mask stays in his lap until a press.
+const NEVER_WOKEN_S: f32 = 1.0e6;
 
 pub(super) fn spawn_the_title(
     mut commands: Commands,
@@ -112,7 +131,7 @@ pub(super) fn spawn_the_title(
             ..default()
         },
         MaterialNode(materials.add(TitleMaterial {
-            woke: Vec4::new(NEVER_WOKEN_S, 0.0, 0.0, 0.0),
+            woke: Vec4::new(NEVER_WOKEN_S, MASK_ON_S, 0.0, 0.0),
         })),
         // Under the veil, the menus and everything else on the screen.
         GlobalZIndex(-1),
@@ -168,13 +187,22 @@ pub(super) fn wake_the_title(
                     .any(|pad| pad.get_just_pressed().next().is_some());
             if pressed {
                 title.wake(&time);
-                sounds.push(SoundCue::UiConfirm);
             }
         }
-        TitleStage::Waking if time.elapsed_secs_wrapped() - title.woke_at_s >= WAKING_S => {
-            title.stage = TitleStage::Awake;
+        TitleStage::Waking => {
+            let now = time.elapsed_secs_wrapped();
+            let elapsed = now - title.woke_at_s;
+            // The sound the mask makes going on in the Hub.
+            if !title.mask_on && elapsed >= MASK_ON_S {
+                title.mask_on = true;
+                sounds.push(SoundCue::MaskOn);
+            }
+            if elapsed >= WAKING_S {
+                title.stage = TitleStage::Awake;
+                title.awoke_at_s = Some(now);
+            }
         }
-        TitleStage::Waking | TitleStage::Awake => {}
+        TitleStage::Awake => {}
     }
 }
 
@@ -223,5 +251,111 @@ pub(super) fn blink_the_prompt(
             Visibility::Hidden
         });
         color.0 = DESCRIPTION_COLOR.with_alpha(alpha);
+    }
+}
+
+/// The colours a piece of the main menu was laid with, which its entrance
+/// fades in to.
+#[derive(Component, Clone, Copy)]
+pub(super) struct LaidColors {
+    background: Option<Color>,
+    border: Option<BorderColor>,
+    text: Option<Color>,
+}
+
+type MenuPiece<'a> = (
+    Option<&'a mut BackgroundColor>,
+    Option<&'a mut BorderColor>,
+    Option<&'a mut TextColor>,
+    Option<&'a mut Outline>,
+    &'a mut UiTransform,
+    Option<&'a LaidColors>,
+);
+
+/// Eases the main menu in once the mask is on (run on the main menu only): the title, then each row a
+/// beat after the one above, fading up and sliding a little way in from the
+/// right. A button's own colours are dressed on each frame by
+/// `menus::highlight_menu_buttons`, so they are faded from where that left
+/// them; every other piece from the colours it was laid with.
+pub(super) fn ease_the_menu_in(
+    mut commands: Commands,
+    time: Res<Time>,
+    title: Res<Title>,
+    roots: Query<Entity, With<MenuRoot>>,
+    children: Query<&Children>,
+    buttons: Query<&MenuButton>,
+    mut pieces: Query<MenuPiece>,
+) {
+    let Some(awoke_at_s) = title.awoke_at_s else {
+        return;
+    };
+    let elapsed = time.elapsed_secs_wrapped() - awoke_at_s;
+    // A last frame or two at full strength lays every colour back as it was.
+    if elapsed > ENTRANCE_S + 0.6 {
+        return;
+    }
+    let progress = |delay: f32| {
+        let linear = ((elapsed - delay) / ENTRANCE_S).clamp(0.0, 1.0);
+        1.0 - (1.0 - linear).powi(3)
+    };
+    let faded = |color: Color, by: f32| color.with_alpha(color.alpha() * by);
+    for root in &roots {
+        // Each piece with the progress of what it belongs to: its row, or
+        // the title.
+        let mut stack = vec![(root, progress(0.0), false)];
+        while let Some((entity, inherited, in_row)) = stack.pop() {
+            let row = buttons.get(entity).ok();
+            let shown = row.map_or(inherited, |row| {
+                progress(ENTRANCE_STAGGER_S * (row.index + 1) as f32)
+            });
+            if let Ok((background, border, text, outline, mut transform, laid)) =
+                pieces.get_mut(entity)
+            {
+                let laid = laid.copied().unwrap_or_else(|| {
+                    let laid = LaidColors {
+                        background: background.as_ref().map(|color| color.0),
+                        border: border.as_deref().copied(),
+                        text: text.as_ref().map(|color| color.0),
+                    };
+                    commands.entity(entity).insert(laid);
+                    laid
+                });
+                if let Some(mut background) = background {
+                    let from = if row.is_some() {
+                        background.0
+                    } else {
+                        laid.background.unwrap_or(background.0)
+                    };
+                    background.0 = faded(from, shown);
+                }
+                if let Some(mut border) = border {
+                    let from = if row.is_some() {
+                        *border
+                    } else {
+                        laid.border.unwrap_or(*border)
+                    };
+                    *border = BorderColor {
+                        top: faded(from.top, shown),
+                        right: faded(from.right, shown),
+                        bottom: faded(from.bottom, shown),
+                        left: faded(from.left, shown),
+                    };
+                }
+                if let (Some(mut text), Some(from)) = (text, laid.text) {
+                    text.0 = faded(from, shown);
+                }
+                if let (Some(mut outline), Some(_)) = (outline, row) {
+                    outline.color = faded(outline.color, shown);
+                }
+                // The rows slide, and the title, which is the one text
+                // outside them.
+                if row.is_some() || (!in_row && laid.text.is_some()) {
+                    transform.translation.x = Val::Px(ENTRANCE_SLIDE_PX * (1.0 - shown));
+                }
+            }
+            for child in children.get(entity).into_iter().flatten() {
+                stack.push((*child, shown, in_row || row.is_some()));
+            }
+        }
     }
 }

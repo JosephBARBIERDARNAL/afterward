@@ -45,7 +45,7 @@ fn the_main_menus_scene_shows_only_while_the_main_menu_is_up() {
 }
 
 #[test]
-fn a_press_wakes_the_opening_screen_and_its_menu_comes_up() {
+fn a_press_has_the_hero_put_his_mask_on_and_the_menu_eases_in() {
     let mut game = HeadlessGame::new();
     game.app.world_mut().resource_mut::<Title>().stage = TitleStage::Waiting;
     game.app.update();
@@ -66,26 +66,50 @@ fn a_press_wakes_the_opening_screen_and_its_menu_comes_up() {
     assert_eq!(buttons(&mut game), 0, "no buttons before a press");
     assert_eq!(backdrops(&mut game).0, Visibility::Visible);
 
-    // The letter that would open the settings only wakes the screen.
+    // The letter that would open the settings only wakes the screen: the
+    // hero takes his mask up.
     game.tap(KeyCode::KeyS);
     assert_eq!(game.screen(), GameScreen::MainMenu);
-    assert_eq!(
-        game.app.world().resource::<Title>().stage,
-        TitleStage::Waking
-    );
+    let title = |game: &HeadlessGame| {
+        let title = game.app.world().resource::<Title>();
+        (title.stage, title.mask_on)
+    };
+    assert_eq!(title(&game), (TitleStage::Waking, false));
     assert_eq!(prompt(&mut game), Visibility::Hidden);
+    game.run_seconds(0.5);
     assert_eq!(
-        buttons(&mut game),
-        0,
-        "the jolt runs before the buttons come"
+        title(&game),
+        (TitleStage::Waking, false),
+        "the mask is on its way to his face"
+    );
+    assert_eq!(buttons(&mut game), 0, "no buttons while he puts it on");
+
+    game.run_seconds(0.6);
+    assert_eq!(
+        title(&game),
+        (TitleStage::Waking, true),
+        "the mask is on, with the Hub's sound of it"
     );
 
-    game.run_seconds(1.2);
-    assert_eq!(
-        game.app.world().resource::<Title>().stage,
-        TitleStage::Awake
-    );
+    // The menu eases in rather than appearing all at once.
+    game.run_seconds(0.55);
+    assert_eq!(title(&game).0, TitleStage::Awake);
     assert!(buttons(&mut game) > 0, "the menu is up");
+    let heading = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<(&Text, &TextColor)>()
+            .iter(world)
+            .find(|(text, _)| text.0 == "AFTERWARD")
+            .map(|(_, color)| color.0.alpha())
+            .expect("the menu has its title")
+    };
+    assert!(heading(&mut game) < 1.0, "the title fades in");
+    game.run_seconds(1.0);
+    assert!(
+        (heading(&mut game) - 1.0).abs() < f32::EPSILON,
+        "and settles"
+    );
     game.tap(KeyCode::KeyS);
     assert_eq!(game.screen(), GameScreen::Settings, "and takes input");
 }

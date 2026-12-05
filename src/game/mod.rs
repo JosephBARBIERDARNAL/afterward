@@ -394,6 +394,7 @@ impl Plugin for GamePlugin {
                         menus::highlight_menu_buttons,
                         menus::update_setting_readings,
                     ),
+                    title::ease_the_menu_in.run_if(in_state(GameScreen::MainMenu)),
                 )
                     .chain(),
                 interface::update_room_transition_overlay,

@@ -212,9 +212,10 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     let capture_delay_s = match scene.screen {
         // The prompt at its brightest, a blink in.
         GameScreen::MainMenu if scene.title == TitleStage::Waiting => 2.6,
-        // In the thick of the jolt.
-        GameScreen::MainMenu if scene.title == TitleStage::Waking => 0.2,
-        GameScreen::MainMenu => 0.5,
+        // Just as the mask goes on, the light bursting off his face.
+        GameScreen::MainMenu if scene.title == TitleStage::Waking => 1.05,
+        // Once the menu has eased in.
+        GameScreen::MainMenu => 1.2,
         // In the thick of the drag, the camera closed on the last body.
         GameScreen::Playing if scene.winning => 0.2,
         GameScreen::Playing if scene.way_open => 0.35,
