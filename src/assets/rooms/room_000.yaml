@@ -135,11 +135,8 @@ props:
     position_h: { x: 25.75, y: 4 }
   - prop: sci_fi_green_slab
     position_h: { x: 2.75, y: 11.25 }
-  - label: silhouette
-    prop: silhouette_bulb
-    position_h: { x: 21.5, y: 14 }
-    mirrored: true
-# The merchant stands on the dais: Interact opens what they sell.
+# Devices: traps, moving and folding platforms, buttons, doors and
+# ladders, each standing on a spot (the middle of its bottom edge).
 devices:
   - label: the merchant on the dais
     kind: merchant

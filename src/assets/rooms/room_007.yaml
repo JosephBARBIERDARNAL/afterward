@@ -1,6 +1,3 @@
-# Room coordinates use H from the lower-left. Platform and decoration `rect_h`
-# give each block's lower-left corner and size; player, enemy, and bonus y
-# values mark the feet baseline on a platform top.
 room_id: 7
 chapter_id: 1
 playable: true
@@ -43,21 +40,13 @@ platforms:
   - material: sci_fi_green_edge
     rect_h: { x: 12.5, y: 7.5, width: 17, height: 0.5 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 12.5, y: 10, width: 3, height: 0.5 }
-  - material: sci_fi_trim_ceiling
-    rect_h: { x: 18.5, y: 10, width: 6.5, height: 0.5 }
+    rect_h: { x: 12.5, y: 10, width: 12.5, height: 0.5 }
   - material: sci_fi_trim_ceiling
     rect_h: { x: 25.5, y: 11, width: 7.5, height: 0.5 }
   - material: sci_fi_trim_wall_left
     rect_h: { x: 12, y: 10.5, width: 0.5, height: 4 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 12.5, y: 10.5, width: 3, height: 4 }
-  - material: sci_fi_trim_wall_right
-    rect_h: { x: 15.5, y: 10.5, width: 0.5, height: 4 }
-  - material: sci_fi_trim_wall_left
-    rect_h: { x: 18, y: 10.5, width: 0.5, height: 4 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 18.5, y: 10.5, width: 7, height: 4 }
+    rect_h: { x: 12.5, y: 10.5, width: 13, height: 4 }
   - material: sci_fi_trim_wall_left
     rect_h: { x: 25, y: 15, width: 0.5, height: 5 }
   - material: sci_fi_dark_rivets
@@ -67,9 +56,7 @@ platforms:
   - material: sci_fi_trim_wall_right
     rect_h: { x: 5.5, y: 8, width: 0.5, height: 11 }
   - material: sci_fi_green_edge
-    rect_h: { x: 12.5, y: 14.5, width: 3, height: 0.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 18.5, y: 14.5, width: 6.5, height: 0.5 }
+    rect_h: { x: 12.5, y: 14.5, width: 12.5, height: 0.5 }
   - material: sci_fi_trim_ceiling
     rect_h: { x: 6, y: 19, width: 4.5, height: 0.5 }
   - material: sci_fi_dark_rivets
@@ -87,13 +74,13 @@ platforms:
   - material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 21, width: 0.5, height: 8 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 16.5, y: 21, width: 2, height: 0.5 }
+    rect_h: { x: 16.5, y: 21.5, width: 2, height: 0.5 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 16, y: 21.5, width: 0.5, height: 4 }
+    rect_h: { x: 16, y: 22, width: 0.5, height: 3.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 16.5, y: 21.5, width: 2, height: 4 }
+    rect_h: { x: 16.5, y: 22, width: 2, height: 3.5 }
   - material: sci_fi_trim_wall_right
-    rect_h: { x: 18.5, y: 21.5, width: 0.5, height: 4 }
+    rect_h: { x: 18.5, y: 22, width: 0.5, height: 3.5 }
   - material: sci_fi_green_edge
     rect_h: { x: 23.5, y: 21.5, width: 9.5, height: 0.5 }
   - material: sci_fi_trim_wall_left
@@ -225,13 +212,7 @@ props:
     position_h: { x: 13.75, y: 32.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 15.75, y: 10 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 15.75, y: 14.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 16.25, y: 21 }
+    position_h: { x: 16.25, y: 21.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 16.25, y: 25.5 }
@@ -240,13 +221,7 @@ props:
     position_h: { x: 16.25, y: 30.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 18.25, y: 10 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 18.25, y: 14.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 18.75, y: 21 }
+    position_h: { x: 18.75, y: 21.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 18.75, y: 25.5 }
@@ -334,8 +309,6 @@ props:
     position_h: { x: 21.75, y: 20.75 }
   - prop: sci_fi_green_slab
     position_h: { x: 20, y: 18.5 }
-  - prop: silhouette_sign
-    position_h: { x: 15.25, y: 36.25 }
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
@@ -369,21 +342,10 @@ devices:
     on_s: 1
     offset_s: 0
     damage: 10.5
-  - kind: laser
-    position_h: { x: 18, y: 19.5 }
-    color: red
-    orientation: horizontal
-    length_h: 14
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 1.1
-    damage: 10.5
 enemy_spawns:
   - type_id: blade_unit
     position_h: { x: 17.5, y: 31 }
     facing: left
-    armor_layers: 3
   - type_id: rifle_unit
     position_h: { x: 13, y: 33 }
     facing: left
@@ -393,7 +355,6 @@ enemy_spawns:
   - type_id: heavy_unit
     position_h: { x: 31.75, y: 22 }
     facing: left
-    armor_layers: 1
     wave: 1
   - type_id: blade_unit
     position_h: { x: 19.5, y: 15 }
@@ -453,6 +414,46 @@ enemy_spawns:
     wave: 3
   - type_id: rifle_unit
     position_h: { x: 27.75, y: 1 }
+    facing: left
+    wave: 3
+  - type_id: blade_unit
+    position_h: { x: 9.75, y: 33 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 11.5, y: 33 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 7.25, y: 26 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 9.5, y: 21 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 30, y: 22 }
+    facing: left
+    wave: 1
+  - type_id: blade_unit
+    position_h: { x: 22.75, y: 15 }
+    facing: right
+    wave: 2
+  - type_id: rifle_unit
+    position_h: { x: 17.25, y: 15 }
+    facing: right
+    wave: 2
+  - type_id: blade_unit
+    position_h: { x: 29.25, y: 8 }
+    facing: left
+    wave: 2
+  - type_id: blade_unit
+    position_h: { x: 7.75, y: 8 }
+    facing: left
+    wave: 2
+  - type_id: blade_unit
+    position_h: { x: 20.25, y: 1 }
+    facing: left
+    wave: 3
+  - type_id: blade_unit
+    position_h: { x: 12.75, y: 1 }
     facing: left
     wave: 3
 # The bonus item, laid once every enemy is down.

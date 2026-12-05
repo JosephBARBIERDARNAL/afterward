@@ -9,9 +9,7 @@ use super::{
 };
 
 const HEADER: &str = "\
-# Room coordinates use H from the lower-left. Platform and decoration `rect_h`
-# give each block's lower-left corner and size; player, enemy, and bonus y
-# values mark the feet baseline on a platform top.
+
 ";
 
 impl Display for RoomConfig {

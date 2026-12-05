@@ -1,6 +1,3 @@
-# Room coordinates use H from the lower-left. Platform and decoration `rect_h`
-# give each block's lower-left corner and size; player, enemy, and bonus y
-# values mark the feet baseline on a platform top.
 room_id: 1
 chapter_id: 1
 playable: true
@@ -103,6 +100,12 @@ platforms:
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 22, y: 4, width: 0.5, height: 3 }
+  - label: underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 1, y: 6, width: 2.5, height: 0.5 }
+  - label: trim
+    material: sci_fi_green_edge
+    rect_h: { x: 1, y: 6.5, width: 2.5, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -187,6 +190,18 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 22.25, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 0.75, y: 6 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 0.75, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 3.75, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 3.75, y: 6 }
 enemy_spawns:
   - type_id: blade_unit
     position_h: { x: 10.5, y: 1 }
@@ -231,6 +246,34 @@ enemy_spawns:
   - type_id: rifle_unit
     position_h: { x: 12.25, y: 4 }
     facing: left
+  - type_id: rifle_unit
+    position_h: { x: 2, y: 7 }
+    facing: right
+  - type_id: blade_unit
+    position_h: { x: 7.75, y: 1 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 17, y: 1 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 16, y: 4 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 15, y: 7 }
+    facing: left
+    wave: 1
+  - type_id: blade_unit
+    position_h: { x: 24, y: 9.5 }
+    facing: left
+    wave: 1
+  - type_id: blade_unit
+    position_h: { x: 32.25, y: 6 }
+    facing: left
+    wave: 2
+  - type_id: blade_unit
+    position_h: { x: 27.75, y: 4 }
+    facing: right
+    wave: 2
 # The bonus item, laid once every enemy is down.
 bonus:
   x_h: 33.5

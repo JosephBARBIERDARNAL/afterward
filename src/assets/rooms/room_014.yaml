@@ -1,15 +1,19 @@
-# Room coordinates use H from the lower-left. Platform and decoration `rect_h`
-# give each block's lower-left corner and size; player, enemy, and bonus y
-# values mark the feet baseline on a platform top.
 room_id: 14
 chapter_id: 1
-playable: true
+playable: false
 size:
   width_h: 46
   height_h: 24
 background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
-layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
+layer_drift:
+  {
+    sci_fi_industrial/1: 0.04,
+    sci_fi_industrial/2: -0.05,
+    sci_fi_industrial/3: 0.06,
+    sci_fi_industrial/4: -0.07,
+    sci_fi_industrial/5: -0.08,
+  }
 player_spawn:
   x_h: 2.5
   y_h: 14

@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 
-from q_rig import FORE, IDLE, SHIN, THIGH, UPPER, Fx, Pose, Torso, ankles, fists, lit_line, rint
+from q_rig import FORE, IDLE, SHIN, THIGH, UPPER, Fx, Pose, Torso, ankles, fists, head_at, lit_line, rint
 from rig import wave
 
 FPS = 24
@@ -510,7 +510,7 @@ def death_shown(i, p):
     flash = {1: 0.7, 2: 0.35, BURST: 0.6, BURST + 1: 0.3}.get(i, 0.0)
     shake = {1: 2, 2: -2, 3: 1, BURST: 2, BURST + 1: -1}.get(i, 0)
     dissolve = 0.0 if i < BURST else min(1.0, (i - BURST) / (BURNT - BURST))
-    head = rint(p.head)
+    head = head_at(p)
     if i < BURST:
         mask = None
     elif i < DROP:
@@ -678,7 +678,7 @@ def don_shown(i, p):
     if i > DON_GRASP:
         fist = fist_of(p, "f")
         held = (fist[0] - 1, fist[1] - 2)
-        head = rint(p.head)
+        head = head_at(p)
         k = min(1.0, max(0.0, (i - (DON_ON - 6)) / 6)) ** 2
         at = (held[0] + (head[0] - held[0]) * k, held[1] + (head[1] - held[1]) * k)
         turn = turn * max(0.0, 1 - (i - DON_GRASP) / 8)

@@ -1,6 +1,3 @@
-# Room coordinates use H from the lower-left. Platform and decoration `rect_h`
-# give each block's lower-left corner and size; player, enemy, and bonus y
-# values mark the feet baseline on a platform top.
 room_id: 97
 chapter_id: 7
 size:
