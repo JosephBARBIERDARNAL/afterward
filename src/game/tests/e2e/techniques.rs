@@ -134,35 +134,6 @@ fn pounce_leaps_onto_the_nearest_enemy_in_sight_and_lands_a_blow() {
 }
 
 #[test]
-fn a_parry_turns_a_shot_aside_while_the_guard_is_up() {
-    let mut game = HeadlessGame::new();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
-    game.start_run();
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .owned_bonuses = vec![BonusPick::new("parry", BonusRarity::Epic)];
-    let health = game.session().health;
-
-    game.tap(KeyCode::KeyK);
-    game.hit_player(20.0);
-    game.run_seconds(0.1);
-    assert_eq!(game.session().health, health, "the parry turned it aside");
-
-    // Once the guard is down, a shot lands.
-    game.run_seconds(1.0);
-    game.hit_player(20.0);
-    game.run_seconds(0.1);
-    assert!(game.session().health < health);
-}
-
-#[test]
 fn the_slam_is_only_thrown_once_it_is_earned() {
     let mut game = HeadlessGame::new();
     *game

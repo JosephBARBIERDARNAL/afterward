@@ -78,7 +78,6 @@ impl PlayerSprite<'_> {
                 PlayerAction::Strike { strike, .. } => strike.clip_key(),
                 PlayerAction::Slam => "player_ground_slam",
                 PlayerAction::Dash { .. } => "player_dash",
-                PlayerAction::Parry => "player_parry",
                 PlayerAction::Empowered => "player_empowered",
                 PlayerAction::Healing => "player_healing",
                 PlayerAction::Hit => "player_hit",
@@ -99,10 +98,6 @@ impl PlayerSprite<'_> {
             } else {
                 self.play(key, false);
             }
-            return;
-        }
-        if player.wall_running {
-            self.play("player_wall_run", true);
             return;
         }
         if player.wall_cling.is_some() {

@@ -215,7 +215,6 @@ pub(super) fn update_player(
         player.velocity = Vec2::new(0.0, up_down * climb_speed);
         player.grounded = false;
         player.wall_cling = None;
-        player.wall_running = false;
         player.jumps_used = 0;
         player.air_dashes_used = 0;
         player.jump_buffer_s = 0.0;
@@ -358,7 +357,6 @@ pub(super) fn update_player(
             player.velocity.y = wall_tuning.jump_impulse_h_s * H_WORLD_UNITS;
             player.velocity.x = -wall * wall_tuning.jump_push_h_s * H_WORLD_UNITS;
             player.facing = -wall;
-            player.wall_running = false;
             player.wall_cling = None;
             player.wall_control_lock_s = wall_tuning.control_lock_s;
             // The push is the jump: the one a takeoff gives is spent on it,
@@ -369,20 +367,16 @@ pub(super) fn update_player(
             player.start_action(PlayerAction::WallJump, clips.wall_jump.duration_s());
             sounds.push(SoundCue::Jump);
         } else {
-            let extra_jump = if session.has_bonus("double_jump") {
-                u8::try_from(
-                    session.bonus_effect(&data, "double_jump", "extra_midair_jumps") as i64,
-                )
-                .unwrap_or(0)
-            } else {
-                0
-            };
+            // Double Jump adds one jump in mid-air, Triple Jump two in its
+            // place: the most any bonus held allows.
+            let extra_jump =
+                u8::try_from(session.best_effect(&data, "extra_midair_jumps") as i64).unwrap_or(0);
             let jumps_allowed = tuning.jumps_per_takeoff + extra_jump;
             if player.grounded || player.jumps_used < jumps_allowed {
                 let jump_factor = if player.jumps_used < tuning.jumps_per_takeoff {
                     1.0
                 } else {
-                    session.bonus_effect(&data, "double_jump", "extra_jump_impulse_factor")
+                    session.best_effect(&data, "extra_jump_impulse_factor")
                 };
                 // A jump Double Jump gives shows the air it pushed off, where
                 // it pushed off rather than where the player has risen to by
@@ -421,16 +415,7 @@ pub(super) fn update_player(
         player.velocity.y = 0.0;
     } else {
         player.velocity.y -= tuning.gravity_h_s2 * H_WORLD_UNITS * dt;
-        if player.wall_running {
-            // Wall Runner carries the player up the wall once their jump
-            // has slowed below its pace, as far as it has height left for:
-            // the height a jump gives is the jump's own.
-            let rise = (wall_tuning.run_speed_h_s * H_WORLD_UNITS).min(player.wall_run_left / dt);
-            if player.velocity.y < rise {
-                player.velocity.y = rise;
-                player.wall_run_left = (player.wall_run_left - rise * dt).max(0.0);
-            }
-        } else if player.wall_cling.is_some() {
+        if player.wall_cling.is_some() {
             player.velocity.y = player
                 .velocity
                 .y
@@ -564,24 +549,6 @@ pub(super) fn update_player(
             player.action = None;
         }
     }
-    // Wall Runner runs a body pressed into a true wall up it, while it has
-    // height left; once spent, the body clings and slides as any other.
-    let was_wall_running = player.wall_running;
-    player.wall_running = pressed_into_side
-        && ledge.is_none()
-        && alive
-        && !player.slamming
-        && player.strike.is_none()
-        && player.wall_run_left > 0.0;
-    if player.wall_running && !was_wall_running {
-        player.jump_held = false;
-        if matches!(
-            player.action,
-            Some(PlayerAction::Land | PlayerAction::WallJump)
-        ) {
-            player.action = None;
-        }
-    }
     // Once caught, the wall is held whatever is steered, until the player
     // jumps or dashes off it, lands, or slides past its foot.
     let still_clinging = player.wall_cling.filter(|&wall| {
@@ -590,10 +557,9 @@ pub(super) fn update_player(
             && alive
             && platforms.wall_beside(transform.translation.x, feet, wall)
     });
-    player.wall_cling =
-        (pressed_into_side && ledge.is_none() && (player.wall_running || player.velocity.y <= 0.0))
-            .then_some(direction)
-            .or(still_clinging);
+    player.wall_cling = (pressed_into_side && ledge.is_none() && player.velocity.y <= 0.0)
+        .then_some(direction)
+        .or(still_clinging);
 
     if player.grounded || player.wall_cling.is_some() {
         player.air_dashes_used = 0;
@@ -605,8 +571,6 @@ pub(super) fn update_player(
     }
     if player.grounded {
         player.jumps_used = 0;
-        player.wall_run_left =
-            session.bonus_effect(&data, "wall_runner", "wall_run_h") * H_WORLD_UNITS;
         if !was_grounded {
             sounds.push(SoundCue::Landing);
             if player.slamming {

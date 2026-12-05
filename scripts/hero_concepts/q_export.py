@@ -108,11 +108,8 @@ BARE = ["idle", "walk", "jog", "jump", "ascend", "descend", "land", "wall_slide"
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).
 BORROWED = {
-    "riposte": ("strike_2", 0, 16, 48),
-    "parry": ("idle", 0, 4, 16),
     "climb": ("idle", 0, 8, 18),
     "rise": ("land", 0, 17, 21),
-    "wall_run": ("wall_run", 0, 32, 40),
 }
 
 
@@ -176,11 +173,6 @@ def main():
         rendered[name] = frames
         Image.fromarray(np.concatenate(frames, axis=1)).save(SHEETS / f"{name}.png")
         print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")
-    # Wall Runner: the jog turned a quarter turn, the feet on the wall to
-    # the right and the head out over the room, running up it.
-    turned = [np.rot90(img, 1) for img in rendered["jog"]]
-    Image.fromarray(np.concatenate(turned, axis=1)).save(SHEETS / "wall_run.png")
-    print("wall_run: frames 32, fps 40")
     (SHEETS / "bare").mkdir(exist_ok=True)
     for name, spec in [(name, SPECS[name]) for name in BARE] + list(BARE_ONLY.items()):
         frames = [

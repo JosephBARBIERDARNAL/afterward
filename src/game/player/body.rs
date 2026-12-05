@@ -49,11 +49,6 @@ pub(crate) struct PlayerBody {
     /// Clinging to a platform's side in mid-air, and which way that wall lies
     /// (-1 for a wall on the player's left).
     pub(crate) wall_cling: Option<f32>,
-    /// Running up the wall clung to, under Wall Runner.
-    pub(crate) wall_running: bool,
-    /// How much higher Wall Runner may still carry the player up a wall
-    /// before they next stand, in world units.
-    pub(crate) wall_run_left: f32,
     /// The ladder the player is climbing: its column, in world units.
     pub(crate) climbing: Option<Rect>,
     /// Climbing over the edge of a platform, while it lasts.
@@ -72,14 +67,9 @@ pub(crate) struct PlayerBody {
     /// A Pounce reached the enemy it leapt at this frame:
     /// `combat::techniques` lands its blow.
     pub(crate) pounce_landed: Option<PounceLeap>,
-    /// How far into the guard of a Parry the player is, while it is up.
-    pub(crate) parry_s: Option<f32>,
-    /// The enemy a parry turned aside, until the riposte has answered it.
-    pub(crate) riposte: Option<Entity>,
     /// What is left of each technique's wait before it can be used again.
     pub(crate) grab_cooldown_s: f32,
     pub(crate) pounce_cooldown_s: f32,
-    pub(crate) parry_cooldown_s: f32,
     /// Until Storm next calls lightning down.
     pub(crate) storm_s: f32,
     /// One-shot animation playing over the movement clips.
@@ -115,8 +105,6 @@ impl Default for PlayerBody {
             trail_run: 0.0,
             trail_lit: false,
             wall_cling: None,
-            wall_running: false,
-            wall_run_left: 0.0,
             climbing: None,
             ledge_climb: None,
             wall_control_lock_s: 0.0,
@@ -125,11 +113,8 @@ impl Default for PlayerBody {
             invulnerability_timer: 0.0,
             pounce: None,
             pounce_landed: None,
-            parry_s: None,
-            riposte: None,
             grab_cooldown_s: 0.0,
             pounce_cooldown_s: 0.0,
-            parry_cooldown_s: 0.0,
             storm_s: 0.0,
             action: None,
             action_animation_timer: 0.0,
@@ -203,8 +188,6 @@ pub(crate) enum PlayerAction {
     Dash {
         speed: f32,
     },
-    /// The guard of a Parry raised.
-    Parry,
     /// Taking in a bonus as its capsule shatters: lifted off the floor, the
     /// chest thrown to the sky, in a rising glow.
     Empowered,

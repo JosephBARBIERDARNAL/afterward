@@ -40,8 +40,6 @@ pub(crate) enum BlowSource {
     Slam,
     Grab,
     Pounce,
-    /// The answer to a parry.
-    Riposte,
     /// A dash passing through the body (Dash Strike).
     DashStrike,
     /// A power striking at once: an arc, a bolt, a blast.
@@ -86,7 +84,6 @@ impl BlowSource {
             Self::Slam => "slam",
             Self::Grab => "grab",
             Self::Pounce => "pounce",
-            Self::Riposte => "riposte",
             Self::DashStrike => "dash_strike",
             Self::Power(kind) | Self::Tick(kind) => kind.stat_key(),
         }
@@ -525,7 +522,7 @@ pub(crate) fn land_the_blow(
         });
     }
     if !connected {
-        if matches!(blow.source, BlowSource::Attack { .. } | BlowSource::Riposte) {
+        if matches!(blow.source, BlowSource::Attack { .. }) {
             sounds.push(SoundCue::MeleeMiss);
         }
         return;

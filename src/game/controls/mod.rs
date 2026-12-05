@@ -65,8 +65,7 @@ pub(super) enum GameAction {
     Attack,
     /// A short invulnerable dash, on the ground and in mid-air.
     Dash,
-    /// The techniques a chapter's boss gives, once earned.
-    Parry,
+    /// The techniques bought at the Hub, once held.
     Grab,
     Pounce,
     Interact,
@@ -85,7 +84,7 @@ pub(super) enum GameAction {
 }
 
 impl GameAction {
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 21] = [
         Self::MoveLeft,
         Self::MoveRight,
         Self::MoveUp,
@@ -95,7 +94,6 @@ impl GameAction {
         Self::Jump,
         Self::Attack,
         Self::Dash,
-        Self::Parry,
         Self::Grab,
         Self::Pounce,
         Self::Interact,
@@ -121,7 +119,6 @@ impl GameAction {
             Self::Jump => "JUMP",
             Self::Attack => "ATTACK",
             Self::Dash => "DASH",
-            Self::Parry => "PARRY",
             Self::Grab => "GRAB",
             Self::Pounce => "POUNCE",
             Self::Interact => "INTERACT / CONFIRM",
@@ -152,7 +149,6 @@ impl FromStr for GameAction {
             "jump" => Ok(Self::Jump),
             "attack" => Ok(Self::Attack),
             "dash" => Ok(Self::Dash),
-            "parry" => Ok(Self::Parry),
             "grab" => Ok(Self::Grab),
             "pounce" => Ok(Self::Pounce),
             "interact" => Ok(Self::Interact),
@@ -182,7 +178,6 @@ impl Display for GameAction {
             Self::Jump => "jump",
             Self::Attack => "attack",
             Self::Dash => "dash",
-            Self::Parry => "parry",
             Self::Grab => "grab",
             Self::Pounce => "pounce",
             Self::Interact => "interact",
@@ -245,7 +240,6 @@ impl From<&ControlsConfig> for DefaultBindings {
             (GameAction::Jump, parse_keys(&controls.jump)),
             (GameAction::Attack, parse_keys(&controls.attack)),
             (GameAction::Dash, parse_keys(&controls.dash)),
-            (GameAction::Parry, parse_keys(&controls.parry)),
             (GameAction::Grab, parse_keys(&controls.grab)),
             (GameAction::Pounce, parse_keys(&controls.pounce)),
             (GameAction::Interact, parse_keys(&controls.interact)),

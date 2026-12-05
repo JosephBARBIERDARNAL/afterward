@@ -273,7 +273,7 @@ pub enum BonusTrigger {
     Attack,
     /// The combo's last hit.
     ThirdHit,
-    /// The blows of Slam, Grab, Pounce, Parry's riposte and Dash Strike.
+    /// The blows of Slam, Grab, Pounce and Dash Strike.
     Technique,
 }
 

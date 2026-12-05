@@ -125,11 +125,6 @@ pub(crate) fn lines(session: &RunSession, data: &GameData, player: &PlayerBody) 
             player.pounce_cooldown_s,
             techniques.pounce.cooldown_s,
         ),
-        (
-            "parry",
-            player.parry_cooldown_s,
-            techniques.parry.cooldown_s,
-        ),
     ] {
         if session.has_bonus(bonus) && left_s > 0.0 {
             lines.push(Line {

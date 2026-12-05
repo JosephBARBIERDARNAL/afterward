@@ -101,7 +101,7 @@ glossary:
         - { sheet: player_idle, at_px: [60, 0], from_s: 0.9 }
   - term: Technique
     words: [technique, techniques]
-    definition: A move earned from a chapter's boss - Slam, Grab, Pounce, Parry or Dash Strike.
+    definition: A move bought from the Hub's merchant - Slam, Grab, Pounce, Dash Strike or Double Jump - and kept for good.
     demo:
       loop_s: 1.8
       scale: 1
@@ -188,7 +188,6 @@ commands:
   - { words: [Jump, jump], actions: [jump] }
   - { words: [Grab], actions: [grab] }
   - { words: [Pounce], actions: [pounce] }
-  - { words: [Parry], actions: [parry] }
   - { words: [Up], actions: [move_up] }
   - { words: [Down], actions: [move_down] }
 
@@ -198,7 +197,7 @@ commands:
 # `path` is the path it belongs to (see `paths`). `trigger` is the move
 # whose blows carry its power: `attack` (every hit of the combo, the
 # uppercut among them), `third_hit` (the combo's last) or `technique` (the
-# blows of Slam, Grab, Pounce, Parry's riposte and Dash Strike). Such a bonus's power is told by
+# blows of Slam, Grab, Pounce and Dash Strike). Such a bonus's power is told by
 # its effects, which every power bonus reads the same way:
 # - `burn_dps`: sets the enemy burning for that much a second;
 # - `arc_damage`, `arc_jumps`: an arc jumping from the enemy to that many
@@ -244,7 +243,7 @@ bonuses:
     name: Fire Techniques
     path: fire
     trigger: technique
-    requires_any: [slam, grab, pounce, parry, dash_strike]
+    requires_any: [slam, grab, pounce, dash_strike]
     description: The blows of your techniques set enemies on fire, burning them for {burn_dps} damage a second.
     rarities:
       uncommon: { burn_dps: 3 }
@@ -324,7 +323,7 @@ bonuses:
     name: Shock Techniques
     path: shock
     trigger: technique
-    requires_any: [slam, grab, pounce, parry, dash_strike]
+    requires_any: [slam, grab, pounce, dash_strike]
     description: The blows of your techniques send an arc of {arc_damage} damage jumping to {arc_jumps} more enemies.
     effects: { arc_jumps: 2 }
     rarities:
@@ -501,8 +500,10 @@ bonuses:
       epic: { slow_s: 2 }
       legendary: { slow_s: 2.5 }
 
-  # Techniques, offered by a chapter's boss, and the upgrade of each, offered
-  # by a later boss once the technique is held.
+  # Techniques, bought from the Hub's merchant with the cells a chapter's
+  # first clear pays, and the upgrade of each, which waits until the game has
+  # been played far enough. What is bought is held by every run that
+  # follows.
   - id: slam
     name: Slam
     path: technique
@@ -518,11 +519,6 @@ bonuses:
     path: technique
     description: Pounce leaps onto the nearest enemy in sight and lands a blow on it.
     rarities: { epic: {} }
-  - id: parry
-    name: Parry
-    path: technique
-    description: Parry raises your guard for a moment. A hit landing then is turned aside, and you answer the enemy with a riposte that stuns it.
-    rarities: { epic: {} }
   - id: dash_strike
     name: Dash Strike
     path: technique
@@ -533,12 +529,6 @@ bonuses:
     path: technique
     description: Jump once more in mid-air.
     effects: { extra_midair_jumps: 1, extra_jump_impulse_factor: 1 }
-    rarities: { epic: {} }
-  - id: wall_runner
-    name: Wall Runner
-    path: technique
-    description: Run up a wall you jump against, before you next stand.
-    effects: { wall_run_h: 5 }
     rarities: { epic: {} }
   - id: seismic_slam
     name: Seismic Slam
@@ -561,12 +551,12 @@ bonuses:
     description: "Upgrade: Pounce leaps on from the enemy it lands beside to the next nearest one, {bounces} more times."
     effects: { bounces: 1 }
     rarities: { legendary: {} }
-  - id: parry_wave
-    name: Parry Wave
+  - id: triple_jump
+    name: Triple Jump
     path: technique
-    requires: [parry]
-    description: "Upgrade: a parry stuns every enemy around you, and its riposte deals {riposte_damage_multiplier:+%} more damage."
-    effects: { wave_radius_h: 3, riposte_damage_multiplier: 1.5 }
+    requires: [double_jump]
+    description: "Upgrade: jump twice more in mid-air rather than once."
+    effects: { extra_midair_jumps: 2, extra_jump_impulse_factor: 1 }
     rarities: { legendary: {} }
   - id: relentless
     name: Relentless

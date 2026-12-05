@@ -27,12 +27,10 @@ pub(in crate::game) fn clear_room_combat_effects(
         commands.entity(entity).despawn();
     }
     // The fight stands down, so the walk to the bonus is a true calm: no
-    // combo to keep going, no guard up, no Storm waiting to strike.
+    // combo to keep going, no Storm waiting to strike.
     for mut player in &mut players {
         player.combo_step = 0;
         player.combo_window_s = 0.0;
-        player.parry_s = None;
-        player.riposte = None;
         player.storm_s = 0.0;
     }
 }
@@ -94,7 +92,6 @@ mod tests {
         let player = app
             .world_mut()
             .spawn(PlayerBody {
-                parry_s: Some(0.1),
                 combo_step: 2,
                 combo_window_s: 0.3,
                 ..default()
@@ -115,7 +112,6 @@ mod tests {
             .world()
             .get::<PlayerBody>(player)
             .expect("the player stays");
-        assert!(player.parry_s.is_none(), "the guard is lowered");
-        assert_eq!(player.combo_step, 0);
+        assert_eq!(player.combo_step, 0, "the combo is let go of");
     }
 }

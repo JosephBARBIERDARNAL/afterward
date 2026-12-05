@@ -39,9 +39,6 @@ clips:
   # Clinging to a wall, then pushing off it.
   wall_slide: { sheet: player/sheets/wall_slide.png, frames: 12, fps: 24, bare: true }
   wall_jump: { sheet: player/sheets/wall_jump.png, frames: 6, fps: 48, bare: true }
-  # Wall Runner: the jog turned a quarter turn, the feet on the wall and the
-  # head out over the room, running up it.
-  wall_run: { sheet: player/sheets/wall_run.png, frames: 32, fps: 40 }
   # Climbing a ladder: not drawn yet, it holds the idle's first frames. A
   # loop, held on a frame while still.
   climb: { sheet: player/sheets/idle.png, frames: 8, fps: 18, bare: true }
@@ -53,8 +50,8 @@ clips:
   death: { sheet: player/sheets/death.png, frames: 84, fps: 30 }
   # The melee chain, in the order the steps of `player.melee` of
   # `config/gameplay.yaml` call for them, then the moves thrown beside it:
-  # the uppercut (Up + Attack), and the blows of the techniques a run earns
-  # (Grab's hook, Pounce's landing, the riposte a parry answers with).
+  # the uppercut (Up + Attack), and the blows of the techniques bought at the
+  # Hub (Grab's hook, Pounce's landing).
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
   kick: { sheet: player/sheets/kick.png, frames: 13, fps: 48 }
@@ -62,14 +59,10 @@ clips:
   # Grab: the hook swung back and thrown on its chain, then yanked back with
   # the enemy it bit, or (`grab_whiff`, no one in sight) reeled in empty. The
   # hook leaves the hand on frame 4, `techniques.grab.throw_s` in. Pounce
-  # borrows the jump, the riposte the second strike.
+  # borrows the jump.
   grab: { sheet: player/sheets/grab.png, frames: 22, fps: 50 }
   grab_whiff: { sheet: player/sheets/grab_whiff.png, frames: 18, fps: 50 }
   pounce: { sheet: player/sheets/pounce.png, frames: 24, fps: 36 }
-  riposte: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
-  # Parry: the guard held for the window a hit is turned aside in (the idle's
-  # guard, until it is drawn).
-  parry: { sheet: player/sheets/idle.png, frames: 4, fps: 16 }
   # Attack with Down held in mid-air: the drop, then the floor it breaks.
   ground_slam: { sheet: player/sheets/ground_slam.png, frames: 24, fps: 48 }
   # The dash, on the ground or in mid-air: thrown forward low, afterimages

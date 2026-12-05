@@ -157,11 +157,11 @@ impl GameData {
             ));
         }
         let techniques = &player.techniques;
-        for step in melee.steps.iter().chain([
-            &melee.uppercut,
-            &techniques.pounce.blow,
-            &techniques.parry.riposte,
-        ]) {
+        for step in melee
+            .steps
+            .iter()
+            .chain([&melee.uppercut, &techniques.pounce.blow])
+        {
             let hitbox = &step.hitbox_h;
             if step.damage <= 0.0
                 || !step.damage.is_finite()
@@ -178,7 +178,7 @@ impl GameData {
                 )));
             }
         }
-        let (grab, pounce, parry) = (&techniques.grab, &techniques.pounce, &techniques.parry);
+        let (grab, pounce) = (&techniques.grab, &techniques.pounce);
         if [
             grab.range_h,
             grab.haul_s,
@@ -187,8 +187,6 @@ impl GameData {
             pounce.range_h,
             pounce.leap_s,
             pounce.cooldown_s,
-            parry.window_s,
-            parry.stun_s,
             techniques.dash_strike.damage,
         ]
         .iter()
@@ -466,7 +464,6 @@ impl GameData {
             &controls.jump,
             &controls.attack,
             &controls.dash,
-            &controls.parry,
             &controls.grab,
             &controls.pounce,
             &controls.interact,

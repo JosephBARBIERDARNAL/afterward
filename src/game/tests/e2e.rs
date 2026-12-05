@@ -62,6 +62,7 @@ mod gamepad;
 #[cfg(debug_assertions)]
 mod hitboxes;
 mod impact;
+mod jumps;
 mod ledges;
 mod main_menu;
 mod menus;

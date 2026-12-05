@@ -198,7 +198,6 @@ pub struct ControlsConfig {
     pub jump: Vec<String>,
     pub attack: Vec<String>,
     pub dash: Vec<String>,
-    pub parry: Vec<String>,
     pub grab: Vec<String>,
     pub pounce: Vec<String>,
     pub interact: Vec<String>,
@@ -410,13 +409,12 @@ pub struct MeleeComboStep {
     pub lunge_h_s: f32,
 }
 
-/// The techniques a chapter's boss gives: Slam is in `MeleeConfig`, the
+/// The techniques the Hub's merchant sells: Slam is in `MeleeConfig`, the
 /// others here.
 #[derive(Debug, Deserialize)]
 pub struct TechniquesConfig {
     pub grab: GrabConfig,
     pub pounce: PounceConfig,
-    pub parry: ParryConfig,
     pub dash_strike: DashStrikeConfig,
 }
 
@@ -448,15 +446,6 @@ pub struct PounceConfig {
     pub whiff_h: f32,
     pub whiff_cooldown_s: f32,
     pub blow: MeleeComboStep,
-}
-
-/// Parry: a hit landing while the guard is up is turned aside and answered.
-#[derive(Debug, Deserialize)]
-pub struct ParryConfig {
-    pub window_s: f32,
-    pub cooldown_s: f32,
-    pub stun_s: f32,
-    pub riposte: MeleeComboStep,
 }
 
 /// Dash Strike: the dash hits every enemy it passes through.
@@ -518,8 +507,6 @@ pub struct WallConfig {
     /// Seconds after a wall jump during which movement input is ignored, so
     /// the player actually leaves the wall instead of sticking to it.
     pub control_lock_s: f32,
-    /// How fast Wall Runner carries the player up a wall.
-    pub run_speed_h_s: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]

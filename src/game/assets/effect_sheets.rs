@@ -76,7 +76,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("flamethrower", UVec2::new(128, 48), 16, 16.0),
             ("fireball", UVec2::new(72, 32), 6, 14.0),
             ("time_stop", UVec2::splat(144), 28, 16.0),
-            ("parry", UVec2::splat(48), 5, 16.0),
             ("stunned", UVec2::new(64, 32), 18, 18.0),
             ("dust_land", UVec2::new(48, 12), 18, 30.0),
             ("dust_jump", UVec2::new(44, 16), 17, 30.0),

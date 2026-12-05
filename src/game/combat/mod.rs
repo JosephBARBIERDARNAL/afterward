@@ -93,8 +93,6 @@ pub(super) enum Hurt {
     /// Nothing could reach them: the middle of a dash, a Pounce's leap, the
     /// moment after a wound.
     Missed,
-    /// Their Parry turned it aside: the one who threw it is answered.
-    Parried,
     Taken,
 }
 
@@ -127,20 +125,6 @@ fn apply_player_damage(
             commands.write_message(SlowDown(session.bonus_effect(data, "slipstream", "slow_s")));
         }
         return Hurt::Missed;
-    }
-    // A raised guard turns the hit aside, and the riposte answers whoever
-    // threw it.
-    if player.parry_s.is_some() {
-        player.parry_s = None;
-        player.parry_cooldown_s = 0.0;
-        player.riposte = attacker;
-        player.invulnerability_timer = tuning.damage_invulnerability_s;
-        sounds.push(SoundCue::Deflect);
-        commands.write_message(BonusTell {
-            at: TellAt::Player,
-            effect: TellEffect::new("parry", 0.9),
-        });
-        return Hurt::Parried;
     }
     let reduced_damage =
         damage * session.bonus_multiplier(data, "thick_skin", "damage_taken_multiplier");

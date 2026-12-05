@@ -192,6 +192,15 @@ impl RunSession {
             .unwrap_or_default()
     }
 
+    /// The largest an effect reaches across every owned bonus that has it,
+    /// or 0 where none does: what a bonus and its upgrade both set, the
+    /// upgrade standing in place of the bonus rather than adding to it.
+    pub(crate) fn best_effect(&self, data: &GameData, effect: &str) -> f32 {
+        self.owned(data)
+            .filter_map(|(bonus, rarity)| bonus.effect(rarity, effect))
+            .fold(0.0, f32::max)
+    }
+
     /// An owned bonus's multiplier effect, or 1 without the bonus.
     pub(crate) fn bonus_multiplier(&self, data: &GameData, id: &str, effect: &str) -> f32 {
         if self.has_bonus(id) {

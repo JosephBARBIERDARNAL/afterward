@@ -38,7 +38,6 @@ impl PlayerAnimations {
             ("player_land", &clips.land),
             ("player_wall_slide", &clips.wall_slide),
             ("player_wall_jump", &clips.wall_jump),
-            ("player_wall_run", &clips.wall_run),
             ("player_climb", &clips.climb),
             ("player_ledge_climb", &clips.ledge_climb),
             ("player_hit", &clips.hit),
@@ -50,8 +49,6 @@ impl PlayerAnimations {
             ("player_grab", &clips.grab),
             ("player_grab_whiff", &clips.grab_whiff),
             ("player_pounce", &clips.pounce),
-            ("player_riposte", &clips.riposte),
-            ("player_parry", &clips.parry),
             ("player_ground_slam", &clips.ground_slam),
             ("player_dash", &clips.dash),
             ("player_healing", &clips.healing),
@@ -81,7 +78,6 @@ pub struct PlayerAnimationClips {
     pub land: AnimationClip,
     pub wall_slide: AnimationClip,
     pub wall_jump: AnimationClip,
-    pub wall_run: AnimationClip,
     pub climb: AnimationClip,
     pub ledge_climb: AnimationClip,
     pub hit: AnimationClip,
@@ -93,8 +89,6 @@ pub struct PlayerAnimationClips {
     pub grab: AnimationClip,
     pub grab_whiff: AnimationClip,
     pub pounce: AnimationClip,
-    pub riposte: AnimationClip,
-    pub parry: AnimationClip,
     pub ground_slam: AnimationClip,
     pub dash: AnimationClip,
     pub healing: AnimationClip,
@@ -127,8 +121,6 @@ pub enum MeleeStrike {
     GrabWhiff,
     #[serde(rename = "pounce")]
     Pounce,
-    #[serde(rename = "riposte")]
-    Riposte,
 }
 
 impl MeleeStrike {
@@ -142,7 +134,6 @@ impl MeleeStrike {
             Self::Grab => "player_grab",
             Self::GrabWhiff => "player_grab_whiff",
             Self::Pounce => "player_pounce",
-            Self::Riposte => "player_riposte",
         }
     }
 
@@ -155,7 +146,6 @@ impl MeleeStrike {
             Self::Grab => &clips.grab,
             Self::GrabWhiff => &clips.grab_whiff,
             Self::Pounce => &clips.pounce,
-            Self::Riposte => &clips.riposte,
         }
     }
 }

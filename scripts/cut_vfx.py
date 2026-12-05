@@ -117,8 +117,7 @@ CLIPS = {
     # Frost: a frozen body breaking apart, and the spikes a nova raises.
     "ice_shatter": (AW, aw("02_Impacts/Ice_Impact"), 56, 56, 7, range(7)),
     "ice_wave": (AW, aw("04_Spells/Ice_SpikeWave"), 120, 52, 11, range(11)),
-    # The techniques: a parry ringing, and a body left stunned.
-    "parry": (AW, aw("02_Impacts/Hit_Parry"), 48, 48, 5, range(5)),
+    # The techniques: a body left stunned.
     "stunned": (AW, aw("08_Status/Stun_Stars"), 64, 32, 18, range(18)),
     # A poison cloud hanging where it was left.
     "toxic_cloud": (AW, aw("07_Smoke_Dust/Smoke_Rising"), 24, 48, 18, range(18)),

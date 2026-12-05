@@ -1,9 +1,8 @@
-//! The techniques a chapter's boss gives (`player.techniques` of
-//! `config/gameplay.yaml`), each on its own key once earned: Grab hauls the
-//! nearest enemy in sight in, Pounce leaps onto it, and Parry turns a hit
-//! aside and answers it. Slam is thrown with Attack (`player_melee.rs`), and
-//! Dash Strike rides the dash, with the powers a dash carries
-//! (`power_the_dash`).
+//! The techniques bought at the Hub (`player.techniques` of
+//! `config/gameplay.yaml`), each on its own key once held: Grab hauls the
+//! nearest enemy in sight in, and Pounce leaps onto it. Slam is thrown with
+//! Attack (`player_melee.rs`), and Dash Strike rides the dash, with the
+//! powers a dash carries (`power_the_dash`).
 
 use super::grab_hook::{GrabHook, HookAim};
 use super::{
@@ -63,8 +62,7 @@ fn beside(body: Rect, from: Vec2) -> Vec2 {
 }
 
 /// Reads the techniques' keys and carries out what they started: a Grab's
-/// haul, a Pounce's landing (and Ricochet's next leap), a Parry's guard and
-/// the riposte it answers with.
+/// haul, and a Pounce's landing (and Ricochet's next leap).
 pub(in crate::game) fn use_the_techniques(
     mut commands: Commands,
     resources: TechniqueResources,
@@ -94,14 +92,6 @@ pub(in crate::game) fn use_the_techniques(
     let feet = middle - Vec2::new(0.0, 0.5 * H_WORLD_UNITS);
     player.grab_cooldown_s = (player.grab_cooldown_s - dt).max(0.0);
     player.pounce_cooldown_s = (player.pounce_cooldown_s - dt).max(0.0);
-    player.parry_cooldown_s = (player.parry_cooldown_s - dt).max(0.0);
-    if let Some(elapsed_s) = player.parry_s {
-        let elapsed_s = elapsed_s + dt;
-        player.parry_s = (elapsed_s < techniques.parry.window_s).then_some(elapsed_s);
-        if player.parry_s.is_none() {
-            player.parry_cooldown_s = techniques.parry.cooldown_s;
-        }
-    }
     let technique_inflicts = Infliction::of_trigger(&session, &data, BonusTrigger::Technique);
     macro_rules! landing {
         () => {
@@ -241,70 +231,6 @@ pub(in crate::game) fn use_the_techniques(
         }
     }
 
-    // A parry that turned a hit aside answers whoever threw it.
-    if let Some(target) = player.riposte.take() {
-        let answered = enemies
-            .get(target)
-            .ok()
-            .filter(|(_, enemy, ..)| enemy.health > 0.0)
-            .map(|(_, enemy, enemy_transform, ..)| enemy.hurtbox(enemy_transform));
-        let riposte = &techniques.parry.riposte;
-        let riposte_damage = riposte.damage
-            * session.bonus_multiplier(&data, "parry_wave", "riposte_damage_multiplier");
-        if let Some(body) = answered {
-            player.facing = if body.center().x < middle.x {
-                -1.0
-            } else {
-                1.0
-            };
-            player.start_action(
-                PlayerAction::Strike {
-                    strike: riposte.strike,
-                    speed: 1.0,
-                },
-                riposte.strike.clip(clips).duration_s(),
-            );
-            land_the_blow(
-                landing!(),
-                &mut player,
-                Blow {
-                    area: body,
-                    from_x: feet.x,
-                    source: BlowSource::Riposte,
-                    damage: riposte_damage,
-                    flinch_s: techniques.parry.stun_s,
-                    target: Some(target),
-                    inflicts: technique_inflicts,
-                    boost: 1.0,
-                },
-                &mut enemies,
-            );
-        }
-        // Parry Wave: the parry stuns everything around the player.
-        if session.has_bonus("parry_wave") {
-            let reach = session.bonus_effect(&data, "parry_wave", "wave_radius_h") * H_WORLD_UNITS;
-            commands.write_message(BonusTell {
-                at: TellAt::Player,
-                effect: TellEffect::new("air_burst", 1.2).at_the_feet(),
-            });
-            for (_, mut enemy, enemy_transform, ..) in enemies.iter_mut() {
-                let body = enemy.hurtbox(&enemy_transform);
-                if enemy.health <= 0.0
-                    || enemy.armor > 0
-                    || enemy.behavior == "boss"
-                    || body.center().distance(middle) > reach
-                {
-                    continue;
-                }
-                enemy.hurt_timer = enemy.hurt_timer.max(techniques.parry.stun_s);
-                enemy.windup_remaining = 0.0;
-                enemy.combo_hit_pending = None;
-                enemy.stance = None;
-                enemy.countering = false;
-            }
-        }
-    }
-
     // The keys: each technique only once it is earned, and only with the
     // player free to use it.
     let free = player.dying_s.is_none()
@@ -318,16 +244,6 @@ pub(in crate::game) fn use_the_techniques(
         return;
     }
     let pressed = |action| controls.just_pressed(action, &keys);
-    if pressed(GameAction::Parry)
-        && session.has_bonus("parry")
-        && player.parry_s.is_none()
-        && player.parry_cooldown_s == 0.0
-    {
-        player.parry_s = Some(0.0);
-        player.strike = None;
-        player.start_action(PlayerAction::Parry, techniques.parry.window_s);
-        sounds.push(SoundCue::MeleeSwing);
-    }
     if pressed(GameAction::Grab) && session.has_bonus("grab") && player.grab_cooldown_s == 0.0 {
         let count = usize::try_from(session.bonus_effect(&data, "double_grab", "grabbed") as i64)
             .unwrap_or(0)
