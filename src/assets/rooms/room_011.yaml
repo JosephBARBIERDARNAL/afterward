@@ -3,45 +3,349 @@
 # values mark the feet baseline on a platform top.
 room_id: 11
 chapter_id: 1
+playable: true
 size:
-  width_h: 24
-  height_h: 13.5
+  width_h: 32
+  height_h: 37
 background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
-layer_drift:
-  {
-    sci_fi_industrial/1: 0.04,
-    sci_fi_industrial/2: -0.05,
-    sci_fi_industrial/3: 0.06,
-    sci_fi_industrial/4: -0.07,
-    sci_fi_industrial/5: -0.08,
-  }
+layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
-  x_h: 3
+  x_h: 2.5
   y_h: 1
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
-  - label: the floor's base
+  - label: the floor's body
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0, width: 24, height: 0.5 }
-  - label: the left wall
+    rect_h: { x: 0, y: 0, width: 32, height: 0.5 }
+  - label: the floor's body
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0.5, width: 0.5, height: 13 }
+    rect_h: { x: 0, y: 0.5, width: 0.5, height: 0.5 }
   - label: the floor
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 0.5, width: 22, height: 0.5 }
-  - label: the right wall
+    rect_h: { x: 1, y: 0.5, width: 5.5, height: 0.5 }
+  - label: the floor's body
     material: sci_fi_dark_rivets
-    rect_h: { x: 23.5, y: 0.5, width: 0.5, height: 13 }
-  - label: the left wall's face
+    rect_h: { x: 7, y: 0.5, width: 0.5, height: 0.5 }
+  - label: the floor
+    material: sci_fi_green_edge
+    rect_h: { x: 8, y: 0.5, width: 7, height: 0.5 }
+  - label: the floor's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 15.5, y: 0.5, width: 2, height: 0.5 }
+  - label: the floor
+    material: sci_fi_green_edge
+    rect_h: { x: 18, y: 0.5, width: 3.5, height: 0.5 }
+  - label: the floor's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 22, y: 0.5, width: 0.5, height: 0.5 }
+  - label: the floor
+    material: sci_fi_green_edge
+    rect_h: { x: 23, y: 0.5, width: 8, height: 0.5 }
+  - label: the floor's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 31.5, y: 0.5, width: 0.5, height: 0.5 }
+  - label: the west wall's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 1, width: 0.5, height: 35 }
+  - label: the west wall's east face
     material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 1, width: 0.5, height: 12.5 }
-  - label: the right wall's face
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 19 }
+  - label: the loading crate's west face
     material: sci_fi_trim_wall_left
-    rect_h: { x: 23, y: 1, width: 0.5, height: 12.5 }
+    rect_h: { x: 6.5, y: 1, width: 0.5, height: 0.5 }
+  - label: the loading crate's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 7, y: 1, width: 0.5, height: 0.5 }
+  - label: the loading crate's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 7.5, y: 1, width: 0.5, height: 0.5 }
+  - label: the freight block's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 15, y: 1, width: 0.5, height: 2.5 }
+  - label: the freight block's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 15.5, y: 1, width: 2, height: 2.5 }
+  - label: the freight block's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 17.5, y: 1, width: 0.5, height: 2.5 }
+  - label: the bay barrier's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 21.5, y: 1, width: 0.5, height: 0.5 }
+  - label: the bay barrier's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 22, y: 1, width: 0.5, height: 0.5 }
+  - label: the bay barrier's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 22.5, y: 1, width: 0.5, height: 0.5 }
+  - label: the east wall's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 31, y: 1, width: 0.5, height: 4.5 }
+  - label: the east wall's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 31.5, y: 1, width: 0.5, height: 35 }
+  - label: the loading crate
+    material: sci_fi_green_edge
+    rect_h: { x: 7, y: 1.5, width: 0.5, height: 0.5 }
+  - label: the bay barrier
+    material: sci_fi_green_edge
+    rect_h: { x: 22, y: 1.5, width: 0.5, height: 0.5 }
+  - label: the shaft wall's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 4, y: 3.5, width: 0.5, height: 0.5 }
+  - label: the freight block
+    material: sci_fi_green_edge
+    rect_h: { x: 15.5, y: 3.5, width: 2, height: 0.5 }
+  - label: the shaft wall's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 3.5, y: 4, width: 0.5, height: 7.5 }
+  - label: the shaft wall's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 4, y: 4, width: 0.5, height: 7.5 }
+  - label: the shaft wall's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 4.5, y: 4, width: 0.5, height: 7.5 }
+  - label: the first gallery's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 21.5, y: 5.5, width: 9.5, height: 0.5 }
+  - label: the first gallery's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 21, y: 6, width: 0.5, height: 0.5 }
+  - label: the first gallery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 21.5, y: 6, width: 9.5, height: 0.5 }
+  - label: the east wall's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 31, y: 6, width: 0.5, height: 0.5 }
+  - label: the first gallery
+    material: sci_fi_green_edge
+    rect_h: { x: 21.5, y: 6.5, width: 9.5, height: 0.5 }
+  - label: the east wall's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 31, y: 7, width: 0.5, height: 4 }
+  - label: the swing step's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 18.5, y: 9.5, width: 1.5, height: 0.5 }
+  - label: the swing step
+    material: sci_fi_green_edge
+    rect_h: { x: 18.5, y: 10, width: 1.5, height: 0.5 }
+  - label: the east machinery's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 26.5, y: 11, width: 4.5, height: 0.5 }
+  - label: the second gallery's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 3.5, y: 11.5, width: 0.5, height: 1 }
+  - label: the second gallery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 4, y: 11.5, width: 0.5, height: 1 }
+  - label: the second gallery's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 5, y: 11.5, width: 11.5, height: 0.5 }
+  - label: the east machinery's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 26, y: 11.5, width: 0.5, height: 6.5 }
+  - label: the east machinery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 26.5, y: 11.5, width: 4.5, height: 6.5 }
+  - label: the east wall's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 31, y: 11.5, width: 0.5, height: 7.5 }
+  - label: the second gallery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 4.5, y: 12, width: 12, height: 0.5 }
+  - label: the second gallery's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 16.5, y: 12, width: 0.5, height: 0.5 }
+  - label: the second gallery
+    material: sci_fi_green_edge
+    rect_h: { x: 4, y: 12.5, width: 12.5, height: 0.5 }
+  - label: the high step's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 17.5, y: 15.5, width: 1, height: 0.5 }
+  - label: the high step
+    material: sci_fi_green_edge
+    rect_h: { x: 17.5, y: 16, width: 1, height: 0.5 }
+  - label: the third gallery's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 19.5, y: 18, width: 6.5, height: 0.5 }
+  - label: the third gallery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 26.5, y: 18, width: 4.5, height: 1 }
+  - label: the third gallery's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 19, y: 18.5, width: 0.5, height: 0.5 }
+  - label: the third gallery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 19.5, y: 18.5, width: 7, height: 0.5 }
+  - label: the third gallery
+    material: sci_fi_green_edge
+    rect_h: { x: 19.5, y: 19, width: 11.5, height: 0.5 }
+  - label: the east wall's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 31, y: 19.5, width: 0.5, height: 16.5 }
+  - label: the west machinery's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 1, y: 20, width: 10.5, height: 0.5 }
+  - label: the west wall's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0.5, y: 20.5, width: 0.5, height: 15.5 }
+  - label: the west machinery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 1, y: 20.5, width: 10.5, height: 5 }
+  - label: the west machinery's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 11.5, y: 20.5, width: 0.5, height: 4 }
+  - label: the bridge step's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 21.5, y: 21.5, width: 1.5, height: 0.5 }
+  - label: the bridge step
+    material: sci_fi_green_edge
+    rect_h: { x: 21.5, y: 22, width: 1.5, height: 0.5 }
+  - label: the summit shaft wall's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 27.5, y: 24, width: 0.5, height: 0.5 }
+  - label: the fourth gallery's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 12, y: 24.5, width: 7, height: 0.5 }
+  - label: the summit shaft wall's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 27, y: 24.5, width: 0.5, height: 5 }
+  - label: the summit shaft wall's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 27.5, y: 24.5, width: 0.5, height: 5 }
+  - label: the summit shaft wall's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 28, y: 24.5, width: 0.5, height: 5 }
+  - label: the west machinery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 11.5, y: 25, width: 0.5, height: 0.5 }
+  - label: the fourth gallery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 12, y: 25, width: 7, height: 0.5 }
+  - label: the fourth gallery's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 19, y: 25, width: 0.5, height: 0.5 }
+  - label: the west machinery's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 1, y: 25.5, width: 6.5, height: 0.5 }
+  - label: the west machinery
+    material: sci_fi_green_edge
+    rect_h: { x: 8, y: 25.5, width: 4, height: 0.5 }
+  - label: the fourth gallery
+    material: sci_fi_green_edge
+    rect_h: { x: 12, y: 25.5, width: 7, height: 0.5 }
+  - label: the crane housing's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 1, y: 26, width: 6.5, height: 10 }
+  - label: the crane housing's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 7.5, y: 26, width: 0.5, height: 6.5 }
+  - label: the summit step's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 13.5, y: 28.5, width: 1.5, height: 0.5 }
+  - label: the summit step
+    material: sci_fi_green_edge
+    rect_h: { x: 13.5, y: 29, width: 1.5, height: 0.5 }
+  - label: the summit's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 17.5, y: 29.5, width: 9.5, height: 0.5 }
+  - label: the summit's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 27.5, y: 29.5, width: 0.5, height: 1 }
+  - label: the summit's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 28, y: 29.5, width: 0.5, height: 1 }
+  - label: the summit's west face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 17, y: 30, width: 0.5, height: 0.5 }
+  - label: the summit's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 17.5, y: 30, width: 10, height: 0.5 }
+  - label: the summit
+    material: sci_fi_green_edge
+    rect_h: { x: 17.5, y: 30.5, width: 10.5, height: 0.5 }
+  - label: the crane arm's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 8, y: 32.5, width: 4.5, height: 0.5 }
+  - label: the crane housing's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 7.5, y: 33, width: 0.5, height: 3 }
+  - label: the crane arm's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 8, y: 33, width: 4.5, height: 3 }
+  - label: the crane arm's east face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 12.5, y: 33, width: 0.5, height: 3 }
+  - label: the ceiling's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 36, width: 12.5, height: 1 }
+  - label: the ceiling's underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 13, y: 36, width: 18, height: 0.5 }
+  - label: the ceiling's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 31.5, y: 36, width: 0.5, height: 1 }
+  - label: the ceiling's body
+    material: sci_fi_dark_rivets
+    rect_h: { x: 12.5, y: 36.5, width: 19, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
-decorations: []
+decorations:
+  - label: the shaft's back wall
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 1, y: 1, width: 2.5, height: 12 }
+  - label: the loading hall's back wall
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 5, y: 1, width: 10, height: 4 }
+  - label: the east bay's back wall
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 23, y: 1, width: 8, height: 4.5 }
+  - label: the girder band under the second gallery
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 5, y: 10.5, width: 12, height: 1 }
+  - label: the back wall over the first gallery
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 21, y: 7, width: 5, height: 4 }
+  - label: the back wall over the third gallery
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 24, y: 19.5, width: 4.5, height: 4.5 }
+  - label: the back wall over the shaft
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 1, y: 13, width: 4.5, height: 7 }
+  - label: the back wall by the high step
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 21, y: 11, width: 5, height: 3 }
+  - label: the summit shaft's back wall
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 28.5, y: 19.5, width: 2.5, height: 11.5 }
+  - label: the summit's underbelly
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 19.5, y: 27, width: 7.5, height: 2.5 }
+  - label: the back wall over the fourth gallery
+    material: sci_fi_riveted_wall
+    layer: background
+    opacity: 0.35
+    rect_h: { x: 8, y: 26, width: 4, height: 6.5 }
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props:
   - label: corner
@@ -49,9 +353,419 @@ props:
     position_h: { x: 0.75, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 23.25, y: 0.5 }
-enemy_spawns: []
+    position_h: { x: 6.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 15.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 22.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 31.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 6.75, y: 1.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.75, y: 1.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.75, y: 1.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 22.75, y: 1.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 3.75, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 4.75, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 15.25, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.75, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 5.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 31.25, y: 5.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 31.25, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 18.25, y: 9.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 20.25, y: 9.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 18.25, y: 10 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 20.25, y: 10 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 26.25, y: 11 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 31.25, y: 11 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 4.75, y: 11.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 16.75, y: 11.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 3.75, y: 12.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 16.75, y: 12.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 15.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 18.75, y: 15.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 16 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 18.75, y: 16 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 19.25, y: 18 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 26.25, y: 18 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 19.25, y: 19 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 31.25, y: 19 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 0.75, y: 20 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.75, y: 20 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 21.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 23.25, y: 21.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 22 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 23.25, y: 22 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 27.25, y: 24 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 28.25, y: 24 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.75, y: 24.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 19.25, y: 24.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.75, y: 25.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 19.25, y: 25.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 13.25, y: 28.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 15.25, y: 28.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 13.25, y: 29 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 15.25, y: 29 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 29.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 27.25, y: 29.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 30.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 28.25, y: 30.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.75, y: 32.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 12.75, y: 32.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 12.75, y: 36 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 31.25, y: 36 }
+  - label: service lift in the loading hall
+    prop: sci_fi_elevator_door
+    position_h: { x: 11.25, y: 1 }
+  - label: fuse box in the loading hall
+    prop: sci_fi_fuse_box
+    position_h: { x: 13.5, y: 2.5 }
+  - label: vent in the loading hall
+    prop: sci_fi_vent_grille
+    position_h: { x: 6, y: 3 }
+  - label: shutter in the east bay
+    prop: sci_fi_shutter
+    position_h: { x: 27.25, y: 2 }
+  - label: light in the east bay
+    prop: sci_fi_wall_light_small
+    position_h: { x: 24.75, y: 3.5 }
+  - label: pipe up the shaft
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 1.5, y: 7 }
+  - label: pipe up the shaft
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 1.5, y: 8.5 }
+  - label: pipe up the shaft
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 1.5, y: 10 }
+  - label: pipe over the shaft
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 1.5, y: 14.5 }
+  - label: pipe over the shaft
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 1.5, y: 16 }
+  - label: vent over the shaft
+    prop: sci_fi_vent_grille
+    position_h: { x: 3.5, y: 17 }
+  - label: light over the second gallery
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 1.5, y: 18.5 }
+  - label: light by the high step
+    prop: sci_fi_wall_light_small
+    position_h: { x: 25.5, y: 15.5 }
+  - label: terminal by the swing step
+    prop: sci_fi_fuse_box
+    position_h: { x: 23.5, y: 11.75 }
+  - label: bulb under the west machinery
+    prop: silhouette_bulb
+    position_h: { x: 8, y: 18 }
+  - label: bulb under the second gallery
+    prop: silhouette_bulb
+    position_h: { x: 9.5, y: 9.5 }
+  - label: window over the first gallery
+    prop: sci_fi_wall_window
+    position_h: { x: 23.5, y: 8.5 }
+  - label: crates on the first gallery
+    prop: sci_fi_crate_stack
+    position_h: { x: 30, y: 7 }
+  - label: pipe on the first gallery
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 30.75, y: 8.5 }
+  - label: cover on the second gallery
+    prop: sci_fi_crate_stack
+    position_h: { x: 12, y: 13 }
+  - label: barrel on the second gallery
+    prop: sci_fi_barrel
+    position_h: { x: 4.5, y: 13 }
+  - label: wires under the west machinery
+    prop: silhouette_wires
+    position_h: { x: 14.5, y: 17 }
+  - label: lamp under the third gallery
+    prop: silhouette_hanging_lamp
+    position_h: { x: 23.5, y: 14.5 }
+  - label: window over the third gallery
+    prop: sci_fi_green_window
+    position_h: { x: 26.25, y: 20.5 }
+  - label: light in the summit shaft
+    prop: sci_fi_wall_light_dashes
+    position_h: { x: 30.5, y: 25 }
+  - label: pipe up the summit shaft
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 29, y: 21 }
+  - label: pipe up the summit shaft
+    prop: sci_fi_pipe_vertical
+    position_h: { x: 29, y: 22.5 }
+  - label: grate under the summit
+    prop: sci_fi_grate_panel
+    position_h: { x: 21, y: 27.5 }
+  - label: grate under the summit
+    prop: sci_fi_grate_panel
+    position_h: { x: 24.75, y: 27.5 }
+  - label: cables under the summit
+    prop: silhouette_cables
+    position_h: { x: 22.5, y: 27.1 }
+  - label: crates on the fourth gallery
+    prop: sci_fi_crate_stack
+    position_h: { x: 9, y: 26 }
+  - label: barrel on the fourth gallery
+    prop: sci_fi_barrel
+    position_h: { x: 10.25, y: 26 }
+  - label: window over the fourth gallery
+    prop: sci_fi_wall_window
+    position_h: { x: 10, y: 29 }
+  - label: crates on the summit
+    prop: sci_fi_crate_stack
+    position_h: { x: 26.25, y: 31 }
+  - label: fan in the freight block
+    prop: sci_fi_framed_fan
+    position_h: { x: 16.5, y: 2 }
+  - label: fan in the east machinery
+    prop: sci_fi_framed_fan
+    position_h: { x: 28.5, y: 14 }
+  - label: fan in the west machinery
+    prop: sci_fi_framed_fan
+    position_h: { x: 4.5, y: 22.5 }
+  - label: fan in the west machinery
+    prop: sci_fi_framed_fan
+    position_h: { x: 9, y: 21.5 }
+  - label: fan in the crane housing
+    prop: sci_fi_framed_fan
+    position_h: { x: 4, y: 32.5 }
+  - label: fan in the crane housing
+    prop: sci_fi_framed_fan
+    position_h: { x: 5.5, y: 28.5 }
+  - label: crates in the east bay
+    prop: sci_fi_crate_stack
+    position_h: { x: 29.5, y: 1 }
+  - label: barrel by the freight block
+    prop: sci_fi_barrel
+    position_h: { x: 14.25, y: 1 }
+  - label: cover for the gallery's rifle
+    prop: sci_fi_crate_stack
+    position_h: { x: 28, y: 19.5 }
+  - label: light at the foot of the shaft
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 1.5, y: 5 }
+  - label: light over the summit shaft
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 30.5, y: 32.5 }
+  - label: lamp over the summit step
+    prop: silhouette_hanging_lamp
+    position_h: { x: 15.75, y: 32.5 }
+  - label: the way up
+    prop: silhouette_sign
+    position_h: { x: 21.5, y: 32.5 }
+devices:
+  - label: note on the fourth gallery
+    kind: terminal
+    position_h: { x: 13.5, y: 26 }
+    text: LIFT OFFLINE. TAKE THE STAIRS UP.
+enemy_spawns:
+  - label: ground, first in the way
+    type_id: blade_unit
+    position_h: { x: 10, y: 1 }
+    facing: left
+  - label: ground, by the freight block
+    type_id: blade_unit
+    position_h: { x: 13, y: 1 }
+    facing: left
+  - label: on the freight block
+    type_id: rifle_unit
+    position_h: { x: 16.5, y: 4 }
+    facing: left
+  - label: in the east bay
+    type_id: blade_unit
+    position_h: { x: 24.5, y: 1 }
+    facing: left
+  - label: meets the stairs on the first gallery
+    type_id: blade_unit
+    position_h: { x: 26, y: 7 }
+    facing: left
+    wave: 1
+  - label: second gallery, over the shaft
+    type_id: heavy_unit
+    position_h: { x: 6, y: 13 }
+    facing: right
+    armor_layers: 1
+    wave: 1
+  - label: second gallery
+    type_id: blade_unit
+    position_h: { x: 10, y: 13 }
+    facing: right
+    wave: 1
+  - label: second gallery, at the stairs
+    type_id: blade_unit
+    position_h: { x: 14.5, y: 13 }
+    facing: right
+    wave: 1
+  - label: on the high step
+    type_id: rifle_unit
+    position_h: { x: 18, y: 16.5 }
+    facing: left
+    wave: 1
+  - label: third gallery, at the high step
+    type_id: blade_unit
+    position_h: { x: 21.5, y: 19.5 }
+    facing: left
+    wave: 2
+  - label: third gallery
+    type_id: blade_unit
+    position_h: { x: 24.5, y: 19.5 }
+    facing: left
+    armor_layers: 1
+    wave: 2
+  - label: behind the crates
+    type_id: rifle_unit
+    position_h: { x: 29.75, y: 19.5 }
+    facing: left
+    wave: 2
+  - label: drops from the bridge step
+    type_id: blade_unit
+    position_h: { x: 22.25, y: 22.5 }
+    facing: right
+    wave: 2
+  - label: summit, west end
+    type_id: blade_unit
+    position_h: { x: 19, y: 31 }
+    facing: left
+    wave: 3
+  - label: summit, the duel
+    type_id: blade_unit
+    position_h: { x: 22.5, y: 31 }
+    facing: left
+    armor_layers: 2
+    wave: 3
+  - label: summit
+    type_id: blade_unit
+    position_h: { x: 25, y: 31 }
+    facing: right
+    wave: 3
+  - label: summit, over the shaft
+    type_id: rifle_unit
+    position_h: { x: 27.5, y: 31 }
+    facing: left
+    wave: 3
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 20.5
-  y_h: 1
+  x_h: 23
+  y_h: 31

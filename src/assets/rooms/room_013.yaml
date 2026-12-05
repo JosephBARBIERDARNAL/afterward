@@ -3,9 +3,10 @@
 # values mark the feet baseline on a platform top.
 room_id: 13
 chapter_id: 1
+playable: true
 size:
-  width_h: 24
-  height_h: 13.5
+  width_h: 64
+  height_h: 15
 background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
 layer_drift:
@@ -18,40 +19,457 @@ layer_drift:
   }
 player_spawn:
   x_h: 3
-  y_h: 1
+  y_h: 5
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
-  - label: the floor's base
+  - label: the factory floor and walls, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0, width: 24, height: 0.5 }
-  - label: the left wall
+    rect_h: { x: 0, y: 0, width: 64, height: 0.5 }
+  - label: the factory floor and walls, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0.5, width: 0.5, height: 13 }
-  - label: the floor
+    rect_h: { x: 0, y: 0.5, width: 7.5, height: 0.5 }
+  - label: the factory floor and walls, trim
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 0.5, width: 22, height: 0.5 }
-  - label: the right wall
+    rect_h: { x: 8, y: 0.5, width: 26, height: 0.5 }
+  - label: the factory floor and walls, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 23.5, y: 0.5, width: 0.5, height: 13 }
-  - label: the left wall's face
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 1, width: 0.5, height: 12.5 }
-  - label: the right wall's face
+    rect_h: { x: 34.5, y: 0.5, width: 3, height: 0.5 }
+  - label: the factory floor and walls, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 38, y: 0.5, width: 10, height: 0.5 }
+  - label: the factory floor and walls, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 48.5, y: 0.5, width: 3, height: 0.5 }
+  - label: the factory floor and walls, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 52, y: 0.5, width: 7, height: 0.5 }
+  - label: the factory floor and walls, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 59.5, y: 0.5, width: 4.5, height: 0.5 }
+  - label: the factory floor and walls, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 1, width: 1, height: 3.5 }
+  - label: the factory floor and walls, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 63, y: 1, width: 1, height: 1.5 }
+  - label: the factory floor and walls, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 63.5, y: 2.5, width: 0.5, height: 12.5 }
+  - label: the factory floor and walls, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 23, y: 1, width: 0.5, height: 12.5 }
+    rect_h: { x: 63, y: 3, width: 0.5, height: 12 }
+  - label: the factory floor and walls, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 4.5, width: 0.5, height: 10.5 }
+  - label: the factory floor and walls, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 0.5, y: 5, width: 0.5, height: 6.5 }
+  - label: the factory floor and walls, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0.5, y: 12, width: 0.5, height: 3 }
+  - label: the loading dock, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 1, y: 1, width: 6.5, height: 3.5 }
+  - label: the loading dock, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 7.5, y: 1, width: 0.5, height: 3.5 }
+  - label: the loading dock, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 1, y: 4.5, width: 6.5, height: 0.5 }
+  - label: the dock's hood, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 1, y: 11.5, width: 6, height: 0.5 }
+  - label: the dock's hood, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 1, y: 12, width: 6, height: 3 }
+  - label: the dock's hood, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 7, y: 12, width: 0.5, height: 3 }
+  - label: the press housing, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 10.5, y: 3.5, width: 11, height: 0.5 }
+  - label: the press housing, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 10, y: 4, width: 0.5, height: 2.5 }
+  - label: the press housing, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 10.5, y: 4, width: 11, height: 2.5 }
+  - label: the press housing, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 21.5, y: 4, width: 0.5, height: 2.5 }
+  - label: the press housing, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 10.5, y: 6.5, width: 11, height: 0.5 }
+  - label: the hood over the catwalk, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 13, y: 11, width: 7, height: 0.5 }
+  - label: the hood over the catwalk, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 12.5, y: 11.5, width: 0.5, height: 3.5 }
+  - label: the hood over the catwalk, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 13, y: 11.5, width: 7, height: 3.5 }
+  - label: the hood over the catwalk, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 20, y: 11.5, width: 0.5, height: 3.5 }
+  - label: the rifle's perch, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 26.5, y: 2.5, width: 3, height: 0.5 }
+  - label: the rifle's perch, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 26.5, y: 3, width: 3, height: 0.5 }
+  - label: the hood over the sorting floor, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 28.5, y: 11.5, width: 7, height: 0.5 }
+  - label: the hood over the sorting floor, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 28, y: 12, width: 0.5, height: 3 }
+  - label: the hood over the sorting floor, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 28.5, y: 12, width: 7, height: 3 }
+  - label: the hood over the sorting floor, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 35.5, y: 12, width: 0.5, height: 3 }
+  - label: the breather step, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 34, y: 1, width: 0.5, height: 1.5 }
+  - label: the breather step, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 34.5, y: 1, width: 3, height: 1.5 }
+  - label: the breather step, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 37.5, y: 1, width: 0.5, height: 1.5 }
+  - label: the breather step, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 34.5, y: 2.5, width: 3, height: 0.5 }
+  - label: the laser gantry, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 38.5, y: 7, width: 9, height: 0.5 }
+  - label: the laser gantry, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 38, y: 7.5, width: 0.5, height: 7.5 }
+  - label: the laser gantry, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 38.5, y: 7.5, width: 9, height: 7.5 }
+  - label: the laser gantry, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 47.5, y: 7.5, width: 0.5, height: 7.5 }
+  - label: the far lip, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 48, y: 1, width: 0.5, height: 1.5 }
+  - label: the far lip, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 48.5, y: 1, width: 3, height: 1.5 }
+  - label: the far lip, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 51.5, y: 1, width: 0.5, height: 1.5 }
+  - label: the far lip, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 48.5, y: 2.5, width: 3, height: 0.5 }
+  - label: the mezzanine, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 55, y: 4, width: 2.5, height: 0.5 }
+  - label: the mezzanine, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 55, y: 4.5, width: 2.5, height: 0.5 }
+  - label: the hood over the yard, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 51.5, y: 12, width: 6, height: 0.5 }
+  - label: the hood over the yard, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 51, y: 12.5, width: 0.5, height: 2.5 }
+  - label: the hood over the yard, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 51.5, y: 12.5, width: 6, height: 2.5 }
+  - label: the hood over the yard, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 57.5, y: 12.5, width: 0.5, height: 2.5 }
+  - label: the exit dais, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 59, y: 1, width: 0.5, height: 1.5 }
+  - label: the exit dais, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 59.5, y: 1, width: 3.5, height: 1.5 }
+  - label: the exit dais, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 59.5, y: 2.5, width: 3.5, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props:
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 0.75, y: 0.5 }
+    position_h: { x: 0.75, y: 4.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 23.25, y: 0.5 }
-enemy_spawns: []
+    position_h: { x: 0.75, y: 11.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.25, y: 11.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.75, y: 4.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 10.25, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 10.25, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 12.75, y: 11 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 20.25, y: 11 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.75, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.75, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 26.25, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 26.25, y: 3 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 28.25, y: 11.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 29.75, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 29.75, y: 3 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 34.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 34.25, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 35.75, y: 11.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 37.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 37.75, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 38.25, y: 7 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 47.75, y: 7 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 48.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 48.25, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 51.25, y: 12 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 51.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 51.75, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 54.75, y: 4 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 54.75, y: 4.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 57.75, y: 4 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 57.75, y: 4.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 57.75, y: 12 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 59.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 59.25, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 63.25, y: 2.5 }
+  - label: the crates the run starts by
+    prop: sci_fi_crate_stack
+    position_h: { x: 1.75, y: 5 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 4, y: 2.25 }
+  - prop: sci_fi_round_vent
+    position_h: { x: 4.25, y: 12.5 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 13, y: 4.75 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 19.5, y: 4.75 }
+  - prop: sci_fi_vent_grille
+    position_h: { x: 16.5, y: 12.25 }
+  - label: wires hanging over the sorting floor
+    prop: silhouette_wires
+    position_h: { x: 32, y: 8.5 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 33.5, y: 12.75 }
+  - prop: silhouette_hanging_lamp
+    position_h: { x: 24.75, y: 11.5 }
+  - prop: sci_fi_fuse_box
+    position_h: { x: 36, y: 1.25 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 40.5, y: 9.25 }
+  - prop: sci_fi_vent_grille
+    position_h: { x: 43, y: 12.5 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 45.75, y: 10.25 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 50, y: 1.25 }
+  - prop: sci_fi_round_vent
+    position_h: { x: 54.5, y: 13 }
+  - label: cover under the mezzanine
+    prop: sci_fi_crate_stack
+    position_h: { x: 56.25, y: 1 }
+  - label: the way out
+    prop: silhouette_sign
+    position_h: { x: 60.5, y: 11.25 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 61, y: 1.25 }
+# Devices: traps, moving and folding platforms, buttons, doors and
+# ladders, each standing on a spot (the middle of its bottom edge).
+devices:
+  - label: the stamping belt, carrying you under the presses
+    kind: conveyor
+    position_h: { x: 16, y: 0.75 }
+    cells: 24
+    speed_h_s: 1
+  - label: the first press
+    kind: press
+    position_h: { x: 12.75, y: 1.25 }
+    rest_s: 1.4
+    hold_s: 0.5
+    offset_s: 0
+    damage: 17.5
+  - label: the second press, out of step
+    kind: press
+    position_h: { x: 16.25, y: 1.25 }
+    rest_s: 1.4
+    hold_s: 0.5
+    offset_s: 1.175
+    damage: 17.5
+  - label: the third press
+    kind: press
+    position_h: { x: 19.75, y: 1.25 }
+    rest_s: 1.4
+    hold_s: 0.5
+    offset_s: 0
+    damage: 17.5
+  - label: the saw riding the catwalk
+    kind: blade
+    position_h: { x: 12, y: 7 }
+    travel_x_h: 8.5
+    travel_y_h: 0
+    speed_h_s: 3
+    damage: 10.5
+  - label: the spike pit
+    kind: spikes
+    position_h: { x: 43, y: 1 }
+    cells: 20
+    damage: 7
+  - label: the first fold over the pit
+    kind: folding_platform
+    position_h: { x: 41, y: 2.6 }
+    color: green
+    stand_s: 0.6
+    return_s: 2.5
+  - label: the second fold over the pit
+    kind: folding_platform
+    position_h: { x: 45, y: 2.6 }
+    color: green
+    stand_s: 0.6
+    return_s: 2.5
+  - label: the first gantry beam
+    kind: laser
+    position_h: { x: 43, y: 1 }
+    color: red
+    orientation: vertical
+    length_h: 6
+    off_s: 1.6
+    warn_s: 0.5
+    on_s: 0.8
+    offset_s: 0
+    damage: 10.5
+  - label: the second gantry beam, half a beat behind
+    kind: laser
+    position_h: { x: 47, y: 1 }
+    color: red
+    orientation: vertical
+    length_h: 6
+    off_s: 1.6
+    warn_s: 0.5
+    on_s: 0.8
+    offset_s: 2.4
+    damage: 10.5
+enemy_spawns:
+  - type_id: blade_unit
+    position_h: { x: 24.5, y: 1 }
+    facing: right
+  - type_id: blade_unit
+    position_h: { x: 32, y: 1 }
+    facing: left
+  - type_id: rifle_unit
+    position_h: { x: 28, y: 3.5 }
+    facing: left
+  - type_id: blade_unit
+    position_h: { x: 36, y: 3 }
+    facing: left
+  - type_id: rifle_unit
+    position_h: { x: 50.5, y: 3 }
+    facing: left
+    wave: 1
+  - type_id: blade_unit
+    position_h: { x: 54, y: 1 }
+    facing: left
+    wave: 1
+  - type_id: blade_unit
+    position_h: { x: 57.5, y: 1 }
+    facing: left
+    wave: 1
+  - type_id: heavy_unit
+    position_h: { x: 61.5, y: 3 }
+    facing: left
+    armor_layers: 1
+    wave: 1
+  - type_id: rifle_unit
+    position_h: { x: 56.25, y: 5 }
+    facing: left
+    armor_layers: 1
+    wave: 2
+  - type_id: blade_unit
+    position_h: { x: 53.5, y: 1 }
+    facing: left
+    armor_layers: 1
+    wave: 2
+  - type_id: blade_unit
+    position_h: { x: 58, y: 1 }
+    facing: left
+    wave: 2
+  - type_id: blade_unit
+    position_h: { x: 60.25, y: 3 }
+    facing: left
+    wave: 2
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 20.5
-  y_h: 1
+  x_h: 61
+  y_h: 3

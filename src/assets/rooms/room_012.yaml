@@ -3,55 +3,315 @@
 # values mark the feet baseline on a platform top.
 room_id: 12
 chapter_id: 1
+playable: true
 size:
-  width_h: 24
-  height_h: 13.5
+  width_h: 34
+  height_h: 16
 background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
-layer_drift:
-  {
-    sci_fi_industrial/1: 0.04,
-    sci_fi_industrial/2: -0.05,
-    sci_fi_industrial/3: 0.06,
-    sci_fi_industrial/4: -0.07,
-    sci_fi_industrial/5: -0.08,
-  }
+layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
-  x_h: 3
+  x_h: 2.5
   y_h: 1
-# Solid platforms: land on their top, stop against their sides, bump
-# your head on their underside. They stop shots too.
 platforms:
   - label: the floor's base
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0, width: 24, height: 0.5 }
+    rect_h: { x: 0, y: 0, width: 34, height: 0.5 }
   - label: the left wall
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0.5, width: 0.5, height: 13 }
-  - label: the floor
-    material: sci_fi_green_edge
-    rect_h: { x: 1, y: 0.5, width: 22, height: 0.5 }
+    rect_h: { x: 0, y: 0.5, width: 0.5, height: 15.5 }
   - label: the right wall
     material: sci_fi_dark_rivets
-    rect_h: { x: 23.5, y: 0.5, width: 0.5, height: 13 }
-  - label: the left wall's face
+    rect_h: { x: 33.5, y: 0.5, width: 0.5, height: 15.5 }
+  - label: the ceiling
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0.5, y: 15.5, width: 33, height: 0.5 }
+  - label: the antechamber's back wall
     material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 1, width: 0.5, height: 12.5 }
-  - label: the right wall's face
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 5.5 }
+  - label: the antechamber floor
+    material: sci_fi_green_edge
+    rect_h: { x: 1, y: 0.5, width: 6, height: 0.5 }
+  - label: the antechamber's low ceiling
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0.5, y: 7, width: 10.5, height: 8.5 }
+  - label: the antechamber's low ceiling, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 1, y: 6.5, width: 10, height: 0.5 }
+  - label: the antechamber's low ceiling, right face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 11, y: 7, width: 0.5, height: 3 }
+  - label: the antechamber's low ceiling, right face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 11, y: 11, width: 0.5, height: 4 }
+  - label: the threshold step
+    material: sci_fi_dark_rivets
+    rect_h: { x: 7.5, y: 0.5, width: 3.5, height: 2 }
+  - label: the threshold step, top
+    material: sci_fi_green_edge
+    rect_h: { x: 7.5, y: 2.5, width: 3.5, height: 0.5 }
+  - label: the threshold step, left face
     material: sci_fi_trim_wall_left
-    rect_h: { x: 23, y: 1, width: 0.5, height: 12.5 }
-# Decorations: non-solid panels behind the platforms or in front of the bodies.
+    rect_h: { x: 7, y: 1, width: 0.5, height: 1.5 }
+  - label: the threshold step, right face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 11, y: 1, width: 0.5, height: 1.5 }
+  - label: the arena floor
+    material: sci_fi_green_edge
+    rect_h: { x: 11.5, y: 0.5, width: 22, height: 0.5 }
+  - label: the arena's ceiling
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 11.5, y: 15, width: 6, height: 0.5 }
+  - label: the arena's ceiling
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 21.5, y: 15, width: 5.5, height: 0.5 }
+  - label: the piston housing over the perch
+    material: sci_fi_dark_rivets
+    rect_h: { x: 18, y: 13, width: 3, height: 2.5 }
+  - label: the piston housing over the perch, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 18, y: 12.5, width: 3, height: 0.5 }
+  - label: the piston housing over the perch, left face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 17.5, y: 13, width: 0.5, height: 2.5 }
+  - label: the piston housing over the perch, right face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 21, y: 13, width: 0.5, height: 2.5 }
+  - label: the anvil, the block at the arena's heart
+    material: sci_fi_dark_rivets
+    rect_h: { x: 17.5, y: 0.5, width: 3.5, height: 2.5 }
+  - label: the anvil, the block at the arena's heart, top
+    material: sci_fi_green_edge
+    rect_h: { x: 17.5, y: 3, width: 3.5, height: 0.5 }
+  - label: the anvil, the block at the arena's heart, left face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 17, y: 1, width: 0.5, height: 2 }
+  - label: the anvil, the block at the arena's heart, right face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 21, y: 1, width: 0.5, height: 2 }
+  - label: the left catwalk, top
+    material: sci_fi_green_edge
+    rect_h: { x: 13, y: 5.5, width: 2.5, height: 0.5 }
+  - label: the left catwalk, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 13, y: 5, width: 2.5, height: 0.5 }
+  - label: the right catwalk, top
+    material: sci_fi_green_edge
+    rect_h: { x: 23, y: 5.5, width: 2.5, height: 0.5 }
+  - label: the right catwalk, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 23, y: 5, width: 2.5, height: 0.5 }
+  - label: the perch over the anvil, top
+    material: sci_fi_green_edge
+    rect_h: { x: 17.5, y: 8, width: 3.5, height: 0.5 }
+  - label: the perch over the anvil, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 17.5, y: 7.5, width: 3.5, height: 0.5 }
+  - label: the left gallery, top
+    material: sci_fi_green_edge
+    rect_h: { x: 11, y: 10.5, width: 3, height: 0.5 }
+  - label: the left gallery, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 11, y: 10, width: 3, height: 0.5 }
+  - label: the right gallery, top
+    material: sci_fi_green_edge
+    rect_h: { x: 24.5, y: 10.5, width: 3, height: 0.5 }
+  - label: the right gallery, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 24.5, y: 10, width: 3, height: 0.5 }
+  - label: the far bulkhead
+    material: sci_fi_dark_rivets
+    rect_h: { x: 27.5, y: 4.5, width: 6, height: 11 }
+  - label: the far bulkhead, underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 27.5, y: 4, width: 5.5, height: 0.5 }
+  - label: the far bulkhead, left face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 27, y: 4.5, width: 0.5, height: 5.5 }
+  - label: the far bulkhead, left face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 27, y: 11, width: 0.5, height: 4 }
+  - label: the way out's end wall
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 33, y: 1, width: 0.5, height: 3 }
 decorations: []
-# Props: sprites standing on a spot (the middle of their bottom edge).
 props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 23.25, y: 0.5 }
-enemy_spawns: []
-# The bonus item, laid once every enemy is down.
+    position_h: { x: 0.75, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.25, y: 6.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.25, y: 15 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.25, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.25, y: 2.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 7.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.75, y: 12.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 12.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.75, y: 15 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 15 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 3 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 3 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 12.75, y: 5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 12.75, y: 5.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 15.75, y: 5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 15.75, y: 5.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 22.75, y: 5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 22.75, y: 5.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 25.75, y: 5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 25.75, y: 5.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 7.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 8 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 7.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 21.25, y: 8 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 14.25, y: 10 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 14.25, y: 10.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.25, y: 10 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 11.25, y: 10.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 24.25, y: 10 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 24.25, y: 10.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 27.25, y: 4 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 27.25, y: 10 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 27.25, y: 10.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 27.25, y: 15 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 33.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 33.25, y: 4 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 4, y: 10.5 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 8.5, y: 12.5 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 30.5, y: 9.5 }
+  - prop: sci_fi_framed_fan
+    position_h: { x: 30.5, y: 12.5 }
+  - prop: sci_fi_terminal
+    position_h: { x: 8.5, y: 3 }
+  - prop: sci_fi_wall_light_capsule
+    position_h: { x: 4.5, y: 4 }
+  - prop: sci_fi_wall_light_small
+    position_h: { x: 30.5, y: 1.75 }
+  - prop: sci_fi_barrel
+    position_h: { x: 32.5, y: 1 }
+  - prop: silhouette_hanging_lamp
+    position_h: { x: 15.75, y: 11.5 }
+  - prop: silhouette_hanging_lamp
+    position_h: { x: 23.25, y: 11.5 }
+  - prop: sci_fi_vent_grille
+    position_h: { x: 19.5, y: 13.5 }
+  - prop: sci_fi_wall_light_dashes
+    position_h: { x: 2.5, y: 4.5 }
+  - prop: sci_fi_vent_grille
+    position_h: { x: 6.5, y: 9 }
+  - prop: sci_fi_wall_light_capsule
+    position_h: { x: 29, y: 5 }
+  - prop: silhouette_wires
+    position_h: { x: 13, y: 12 }
+  - prop: silhouette_tatters
+    position_h: { x: 25.5, y: 13.5 }
+enemy_spawns:
+  - type_id: blade_unit
+    position_h: { x: 5.5, y: 1 }
+    facing: left
+  - type_id: rifle_unit
+    position_h: { x: 10, y: 3 }
+    facing: left
+  - type_id: dark_blade_unit
+    position_h: { x: 24.5, y: 1 }
+    facing: left
+    armor_layers: 2
+  - type_id: heavy_unit
+    position_h: { x: 25.75, y: 11 }
+    facing: left
+    armor_layers: 1
+    wave: 1
+  - type_id: blade_unit
+    position_h: { x: 14.25, y: 6 }
+    facing: right
+    wave: 1
+  - type_id: blade_unit
+    position_h: { x: 29.5, y: 1 }
+    facing: left
+    wave: 1
 bonus:
-  x_h: 20.5
+  x_h: 31
   y_h: 1
