@@ -26,7 +26,7 @@ from render import blur, bloom_over, save_gif
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "target" / "merchant-concepts"
-DESIGNS = ["a_lantern_keeper", "b_pack_hermit", "c_mask_maker", "d_coin_automaton", "e_moth_broker"]
+DESIGNS = ["f_courier_mule", "g_holo_clerk", "h_salvager", "i_fabricator", "j_hover_broker"]
 BG = np.array([26, 32, 56], dtype=np.float64)  # the Hub's own #1A2038
 HUB_WIDTH_H = 28
 HUB_FLOOR_H = 2.0  # the floor trim's top, in H from the bottom

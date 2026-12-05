@@ -7,10 +7,11 @@ faces left, toward whoever walks in.
 It is one of the very few things in the game that is not an enemy, and its
 colours say so before its shape does. The enemies are near-black with one
 hot pink-red; the hero is violet shot with the same pink; the Foreman is cold
-steel and electric blue; the Hub itself is blue-violet with green trim. So the
-merchant is drawn warm: candle amber, brass, saffron cloth, cream and a deep
-teal, none of which anything hostile wears. Its light is soft and steady
-rather than flashing, and nothing on it is red.
+steel and electric blue; the Hub itself is blue-violet with green trim. The
+Hub is a city's ruin, and the merchant is what still works in it: clean white
+ceramic and dark polymer where the enemies are rust and shadow, an orange
+suit, a warm amber gel, and screens and holograms in amber and mint. Its
+lights are soft and steady rather than flashing, and nothing on it is red.
 """
 
 from __future__ import annotations
@@ -40,42 +41,29 @@ RIM = "#8fb6ff"
 RIM_STRENGTH = 0.32
 OUTLINE = "#07050c"
 
-# Cloth: a deep sea teal, and a saffron for whoever wears warm colours.
-TEAL = Mat(["#081a20", "#0f2d35", "#174450", "#22606a", "#357f84"], line="#040e12")
-TEAL_DEEP = Mat(["#050f14", "#0a1f26", "#112f38", "#184049"], line="#030a0d")
+# Its materials.
+CERAMIC = Mat(["#262b37", "#454d5e", "#727c90", "#aab3c4", "#dfe5ee"], line="#10131a", gloss=0.12, spec="#ffffff")
+CERAMIC_DEEP = Mat(["#191d27", "#2e3442", "#4a5264", "#6b7489"], line="#0b0d13")
+POLY = Mat(["#0c0d14", "#171922", "#242734", "#353a4a", "#4a5064"], line="#06070b")
+SUIT = Mat(["#2c1405", "#572a0a", "#8f4812", "#c76a1e", "#ef9440"], line="#170a02")
 SAFFRON = Mat(["#2e1407", "#55250c", "#874017", "#b85e22", "#df8a3c"], line="#1a0b04")
-SAFFRON_DEEP = Mat(["#1e0d05", "#3a1a09", "#5c2d10", "#7c4116"], line="#120703")
-OLIVE = Mat(["#15160a", "#282a12", "#40431c", "#5b5e29", "#7a7e3a"], line="#0b0c05")
-PLUM = Mat(["#170b1c", "#28142f", "#3d2246", "#55345e"], line="#0c0610")
-
-# Materials.
-WOOD = Mat(["#1c0f08", "#331c10", "#4e2e19", "#6e4426", "#8d5c35"], line="#0f0804")
-BRASS = Mat(["#2c1b08", "#573a12", "#8a611d", "#c0912f", "#ebc463"], line="#170e04", gloss=0.18, spec="#fff1c2")
-BONE = Mat(["#3d342d", "#6a5d50", "#9c8d78", "#cdbf9f", "#efe6cc"], line="#1d1814")
-FUR = Mat(["#2c221e", "#4c3c31", "#75604b", "#a38867", "#cdb48c"], line="#150f0c", dither=0.06)
-FUR_DEEP = Mat(["#1b1411", "#30251f", "#4b3b2f", "#665140"], line="#0e0a08", dither=0.06)
+SKIN = Mat(["#3a2218", "#6a4030", "#9a6448", "#c48c68", "#e2b48c"], line="#1c100b")
 GLASS = Mat(["#10262c", "#1b3d45", "#2a5a60", "#4b8a88"], line="#071316", gloss=0.25, spec="#e8fff6")
-IRON = Mat(["#121019", "#1f1c29", "#2f2b3c", "#454056", "#5f5a72"], line="#08070d")
-CANVAS = Mat(["#2a2219", "#463a2b", "#6a5a43", "#8f7c5c", "#b29d78"], line="#140f0a")
-SHELL = Mat(["#201a12", "#3c3020", "#5d4b30", "#857046", "#ae9862"], line="#120d08")
+# A gel body, lit from inside: warm, soft, never a wound's red.
+GEL = Mat(["#4a2a08", "#7a4a10", "#b47420", "#e0a440", "#ffd27a"], line="#251404", gloss=0.2, spec="#fff6d8")
 
-# Flat darks: inside a hood, a mouth, a slot.
+# Flat darks: a visor, a screen switched off, an eye.
 VOID = Mat(["#06040a"], rim=False, ambient=1.0, dither=0)
-
-# Its lights: a candle's amber and the mint of a fair trade. Lit flat when
-# small, so they read as a point rather than a white blob.
-FLAME = Mat(["#ff8a2a", "#ffbe5c", "#fff0bc"], emissive=True)
-EMBER = Mat(["#ffb45a"], emissive=True)
-EYE_WARM = Mat(["#ffd27a"], emissive=True)
-MINT = Mat(["#38c99a", "#7ef2cc", "#dcfff2"], emissive=True)
-MINT_DOT = Mat(["#8cf5d2"], emissive=True)
-GOLD_GLINT = Mat(["#ffe9a0"], emissive=True)
-# A lantern's glass, lit from inside: dim enough that the flame still reads.
-LANTERN_GLASS = Mat(["#7a3e12", "#ab5d1c", "#d9842c"], emissive=True)
-# Steam and smoke, flat and never outlined.
-STEAM = [
-    Mat(["#55606e", "#6f7b88"], rim=False, ambient=0.7, dither=0),
-    Mat(["#414b5a", "#55606e"], rim=False, ambient=0.7, dither=0),
-]
 # A shadow on the floor under something that floats.
 SHADOW = Mat(["#06050c"], rim=False, ambient=1.0, dither=0)
+
+# Screens, holograms and lamps: lit, so they bloom. Small ones are lit flat,
+# so they read as a point rather than a white blob.
+HOLO = Mat(["#17664f", "#2fb88c", "#7cf0c8"], emissive=True)
+HOLO_DIM = Mat(["#0f4234", "#1a6e55"], emissive=True)
+MINT_DOT = Mat(["#8cf5d2"], emissive=True)
+AMBER = Mat(["#ffb347"], emissive=True)
+AMBER_RAMP = Mat(["#a8580e", "#ff9c2e", "#ffd27a"], emissive=True)
+AMBER_DIM = Mat(["#6a3a0c"], emissive=True)
+GOLD_GLINT = Mat(["#ffe9a0"], emissive=True)
+THRUST = Mat(["#ff8a2a", "#ffc46a", "#fff2c8"], emissive=True)
