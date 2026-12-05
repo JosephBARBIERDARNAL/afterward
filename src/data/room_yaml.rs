@@ -8,13 +8,8 @@ use super::{
     ParamValue, Placement, PlatformConfig, PropConfig, RectH, RoomConfig, SizeH,
 };
 
-const HEADER: &str = "\
-
-";
-
 impl Display for RoomConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str(HEADER)?;
         writeln!(formatter, "room_id: {}", self.room_id)?;
         writeln!(formatter, "chapter_id: {}", self.chapter_id)?;
         if self.playable {
