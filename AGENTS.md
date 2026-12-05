@@ -1,13 +1,14 @@
 # Afterward
 
-Afterward is an offline, single-player 2D action roguelike platformer made with Rust and Bevy. It targets macOS, Windows, and Linux. Chapter 1 (rooms 1–15) is the current focus. Work on later chapters only when requested.
+Afterward is an offline, single-player 2D action roguelite platformer made with Rust and Bevy. It targets macOS, Windows, and Linux. Chapter 1 (rooms 1–15) is the current focus. Work on later chapters only when requested.
 
 ## Game design
 
-- A run spans 100 rooms in ten chapters. Each chapter holds 15 hand-authored rooms. A run plays 9 of them, drawn in a random order, then the chapter's boss room (room 10 of the chapter). A normal run opens in the Hub (room 0), where the bare-faced hero puts their mask back on. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build. Local stats carry over and have no effect on play.
+- A run spans 100 rooms in ten chapters. Each chapter holds 15 hand-authored rooms. A run plays 9 of them, drawn in a random order, then the chapter's boss room (room 10 of the chapter). A normal run opens in the Hub (room 0), where the bare-faced hero puts their mask back on and the merchant sells what outlives a run. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build: only what was bought carries over.
+- The saved game (`save.yaml`, slots so several people may play on one machine, only the first reachable for now) keeps the cells earned, what was bought with them, and how runs ended, which the Hub lays its echoes and its terminals out from. A run in progress is never saved, and a run's own numbers are let go of once the screen it ends on is left.
 - Rooms are multilevel arenas. Platforms are solid on all sides and stop shots. Mix short wave fights, gauntlets, and elite duels. Enemies telegraph attacks and deal damage through attack hitboxes and projectiles. Each armor layer absorbs one hit.
-- The player fights in melee and closes distance with jumps and dashes. Techniques change the player's moves. Fire, Shock, and Body bonuses shape the run's build. Boss rooms offer techniques or upgrades. Give player actions a dedicated animation and make bonuses visibly show when they take effect.
-- Clearing the last wave restores health and makes the room's bonus available. Clearing without taking damage favors rarer offers. Interact opens the bonus choice. Health drops are picked up on contact. When the way opens, the hero crosses automatically as smoke. Finishing a chapter's boss room increases max health.
+- The player fights in melee and closes distance with jumps and dashes. Techniques change the player's moves: they are bought from the Hub's merchant rather than earned in a run, and every run that follows holds them. An upgrade of a technique is only sold once enough chapters have been cleared. Fire, Shock, and Body bonuses shape the run's build. A boss room's item offers an ordinary bonus, leaning on the rarer ones. Give player actions a dedicated animation and make bonuses visibly show when they take effect.
+- Clearing the last wave restores health and makes the room's bonus available. Clearing without taking damage favors rarer offers. Interact opens the bonus choice. Health drops are picked up on contact. When the way opens, the hero crosses automatically as smoke. A chapter's boss going down clears the chapter: max health grows, and the first time that chapter is ever cleared it pays one cell, the currency the merchant takes.
 - `H` is the height of the player's collision box and the unit for gameplay measurements. The camera shows a fixed 16:9 view (24 H × 13.5 H) at every window size.
 
 ## Working in this repo
