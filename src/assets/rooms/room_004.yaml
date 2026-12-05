@@ -120,9 +120,6 @@ platforms:
     rect_h: { x: 22.5, y: 9, width: 0.5, height: 12 }
   - label: the wall between the way down and the way up, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 20, y: 5.5, width: 2.5, height: 3 }
-  - label: the wall between the way down and the way up, base
-    material: sci_fi_dark_rivets
     rect_h: { x: 22.5, y: 7.5, width: 0.5, height: 1 }
   - label: the wall between the way down and the way up, face right
     material: sci_fi_trim_wall_right
@@ -235,9 +232,6 @@ platforms:
   - label: floor C, trim
     material: sci_fi_green_edge
     rect_h: { x: 1, y: 16.5, width: 7, height: 0.5 }
-  - label: floor C, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 8.5, y: 16.5, width: 4, height: 0.5 }
   - label: floor C, trim
     material: sci_fi_green_edge
     rect_h: { x: 13, y: 16.5, width: 4.5, height: 0.5 }
@@ -261,7 +255,7 @@ platforms:
     rect_h: { x: 8, y: 17, width: 0.5, height: 1.5 }
   - label: the hump on floor C, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 8.5, y: 17, width: 4, height: 1.5 }
+    rect_h: { x: 8.5, y: 16.5, width: 4, height: 2 }
   - label: the hump on floor C, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 12.5, y: 17, width: 0.5, height: 1.5 }
@@ -291,10 +285,10 @@ platforms:
     rect_h: { x: 3, y: 5, width: 0.5, height: 3.5 }
   - label: floor D, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 3.5, y: 5, width: 1, height: 3.5 }
+    rect_h: { x: 3.5, y: 3.5, width: 1, height: 5 }
   - label: floor D, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 4.5, y: 5.5, width: 15.5, height: 3 }
+    rect_h: { x: 4.5, y: 5.5, width: 18, height: 3 }
   - label: floor D, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 5, y: 5, width: 15, height: 0.5 }
@@ -313,9 +307,6 @@ platforms:
   - label: the lip of the shaft from D to the street, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 3, y: 3.5, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from D to the street, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 3.5, y: 3.5, width: 1, height: 1.5 }
   - label: the lip of the shaft from D to the street, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 4.5, y: 3.5, width: 0.5, height: 1.5 }
@@ -357,7 +348,7 @@ platforms:
     rect_h: { x: 25, y: 13, width: 0.5, height: 3.5 }
   - label: floor R2, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 25.5, y: 13, width: 1, height: 3.5 }
+    rect_h: { x: 25.5, y: 11.5, width: 1, height: 5 }
   - label: floor R2, base
     material: sci_fi_dark_rivets
     rect_h: { x: 26.5, y: 13.5, width: 6.5, height: 3 }
@@ -367,9 +358,6 @@ platforms:
   - label: the lip of the shaft from R1 to R2, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 25, y: 11.5, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from R1 to R2, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 25.5, y: 11.5, width: 1, height: 1.5 }
   - label: the lip of the shaft from R1 to R2, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 26.5, y: 11.5, width: 0.5, height: 1.5 }
@@ -384,7 +372,7 @@ platforms:
     rect_h: { x: 23, y: 21.5, width: 6.5, height: 3 }
   - label: floor R3, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 29.5, y: 21, width: 1, height: 3.5 }
+    rect_h: { x: 29.5, y: 19.5, width: 1, height: 5 }
   - label: floor R3, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 30.5, y: 21, width: 0.5, height: 3.5 }
@@ -394,9 +382,6 @@ platforms:
   - label: the lip of the shaft from R2 to R3, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 29, y: 19.5, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from R2 to R3, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 29.5, y: 19.5, width: 1, height: 1.5 }
   - label: the lip of the shaft from R2 to R3, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 30.5, y: 19.5, width: 0.5, height: 1.5 }

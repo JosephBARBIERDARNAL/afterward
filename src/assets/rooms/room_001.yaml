@@ -18,7 +18,7 @@ player_spawn:
 platforms:
   - label: the ledge the whole room stands on, trim
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 0.5, width: 36, height: 0.5 }
+    rect_h: { x: 1, y: 0.5, width: 20, height: 0.5 }
   - label: the ledge the whole room stands on, base
     material: sci_fi_dark_rivets
     rect_h: { x: 1, y: 0, width: 36, height: 0.5 }
@@ -36,7 +36,7 @@ platforms:
     rect_h: { x: 13, y: 6, width: 5.5, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
-    rect_h: { x: 9.5, y: 3.5, width: 9, height: 0.5 }
+    rect_h: { x: 6.5, y: 3.5, width: 12, height: 0.5 }
   - label: the ledge the whole room stands on, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 37, y: 8.5, width: 0.5, height: 5 }
@@ -51,7 +51,7 @@ platforms:
     rect_h: { x: 13, y: 6.5, width: 5.5, height: 0.5 }
   - label: underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 9.5, y: 3, width: 9, height: 0.5 }
+    rect_h: { x: 6.5, y: 3, width: 12, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 21.5, y: 9, width: 3.5, height: 0.5 }
@@ -60,10 +60,7 @@ platforms:
     rect_h: { x: 21.5, y: 7, width: 0.5, height: 2 }
   - label: the ledge the whole room stands on, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 21, y: 4, width: 0.5, height: 5 }
-  - label: underside
-    material: sci_fi_trim_ceiling
-    rect_h: { x: 21.5, y: 3.5, width: 0.5, height: 0.5 }
+    rect_h: { x: 21, y: 1, width: 0.5, height: 8 }
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 25, y: 7.5, width: 0.5, height: 1.5 }
@@ -87,19 +84,25 @@ platforms:
     rect_h: { x: 29, y: 9.5, width: 3, height: 0.5 }
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 22, y: 4, width: 0.5, height: 3 }
+    rect_h: { x: 22, y: 1, width: 0.5, height: 2.5 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 21.5, y: 4, width: 0.5, height: 3 }
+    rect_h: { x: 21.5, y: 0.5, width: 0.5, height: 6.5 }
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 22, y: 7.5, width: 0.5, height: 1.5 }
   - label: underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 22.5, y: 7, width: 2.5, height: 0.5 }
-  - label: underside
-    material: sci_fi_trim_ceiling
+  - label: the ledge the whole room stands on, trim
+    material: sci_fi_green_edge
+    rect_h: { x: 22.5, y: 0.5, width: 14.5, height: 0.5 }
+  - label: trim
+    material: sci_fi_green_edge
     rect_h: { x: 22.5, y: 3.5, width: 6.5, height: 0.5 }
+  - label: the ledge the whole room stands on, face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 22, y: 4, width: 0.5, height: 3 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -109,13 +112,13 @@ props:
     position_h: { x: 0.75, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 9.25, y: 3 }
+    position_h: { x: 6.25, y: 3 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 18.75, y: 3 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 9.25, y: 3.5 }
+    position_h: { x: 6.25, y: 3.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 18.75, y: 3.5 }
@@ -136,7 +139,7 @@ props:
     position_h: { x: 18.75, y: 6.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 21.25, y: 3.5 }
+    position_h: { x: 21.25, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 25.25, y: 7 }
@@ -180,13 +183,10 @@ props:
     position_h: { x: 22.25, y: 7 }
   - label: corner
     prop: sci_fi_steel_block
+    position_h: { x: 22.25, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
     position_h: { x: 22.25, y: 3.5 }
-  - label: silhouette
-    prop: silhouette_wires
-    position_h: { x: 9.25, y: 10.5 }
-  - label: silhouette
-    prop: silhouette_bulb
-    position_h: { x: 34.5, y: 11.5 }
 enemy_spawns:
   - type_id: blade_unit
     position_h: { x: 10.5, y: 1 }
@@ -210,7 +210,7 @@ enemy_spawns:
     facing: left
     wave: 1
   - type_id: rifle_unit
-    position_h: { x: 23.25, y: 4 }
+    position_h: { x: 23.5, y: 4 }
     facing: right
     wave: 2
   - type_id: blade_unit
@@ -225,6 +225,12 @@ enemy_spawns:
     position_h: { x: 30, y: 10 }
     facing: right
     wave: 2
+  - type_id: blade_unit
+    position_h: { x: 8.5, y: 4 }
+    facing: left
+  - type_id: rifle_unit
+    position_h: { x: 12.25, y: 4 }
+    facing: left
 # The bonus item, laid once every enemy is down.
 bonus:
   x_h: 33.5
