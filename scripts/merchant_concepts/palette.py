@@ -67,3 +67,13 @@ AMBER_RAMP = Mat(["#a8580e", "#ff9c2e", "#ffd27a"], emissive=True)
 AMBER_DIM = Mat(["#6a3a0c"], emissive=True)
 GOLD_GLINT = Mat(["#ffe9a0"], emissive=True)
 THRUST = Mat(["#ff8a2a", "#ffc46a", "#fff2c8"], emissive=True)
+
+# A hologram's shell, edge-lit: the ramp runs from bright at a shape's rim to
+# dim at its middle, so a figure reads as a skin of light.
+HOLO_SHELL = Mat(["#86f5cf", "#2fa47f", "#17654f", "#114d3d"], emissive=True)
+HOLO_EDGE = Mat(["#86f5cf"], emissive=True)
+HOLO_INK = Mat(["#06302a"], emissive=True)
+AMBER_SHELL = Mat(["#ffd890", "#d88a22", "#8e4f0e", "#5e340a"], emissive=True)
+AMBER_EDGE = Mat(["#ffd890"], emissive=True)
+AMBER_INK = Mat(["#2a1404"], emissive=True)
+WHITE_HOT = Mat(["#fff6dc"], emissive=True)

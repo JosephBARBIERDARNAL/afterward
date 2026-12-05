@@ -26,7 +26,17 @@ from render import blur, bloom_over, save_gif
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "target" / "merchant-concepts"
-DESIGNS = ["f_courier_mule", "g_holo_clerk", "h_salvager", "i_fabricator", "j_hover_broker"]
+# The current round: G and the three drawn after it, then I and its three.
+DESIGNS = [
+    "g_holo_clerk",
+    "k_ceiling_oracle",
+    "l_voxel_familiar",
+    "m_wireframe_peddler",
+    "i_fabricator",
+    "n_repair_arm",
+    "o_chemist",
+    "p_smith_unit",
+]
 BG = np.array([26, 32, 56], dtype=np.float64)  # the Hub's own #1A2038
 HUB_WIDTH_H = 28
 HUB_FLOOR_H = 2.0  # the floor trim's top, in H from the bottom
@@ -83,8 +93,9 @@ def main(names):
 
 
 def lineup(rendered, names):
-    """The hero, then every design, 3x, each looping at its own pace."""
-    scale = 3
+    """The hero, then every design, 3x (2x past five), each looping at its
+    own pace."""
+    scale = 3 if len(names) <= 5 else 2
     hero = hero_idle()
     n = 96
     out = []
@@ -93,7 +104,7 @@ def lineup(rendered, names):
         cells = [(hero, 12)] + [(rendered[m][1], rendered[m][0].FPS) for m in names]
         for frames, fps in cells:
             img, em = frames[int(i * fps / 24) % len(frames)]
-            img, em = img[14:CELL, 16 : CELL - 16], em[14:CELL, 16 : CELL - 16]
+            img, em = img[0:CELL, 16 : CELL - 16], em[0:CELL, 16 : CELL - 16]
             bg = np.broadcast_to(BG, (img.shape[0] * scale, img.shape[1] * scale, 3))
             row.append(bloom_over(img, em, bg, scale))
         out.append(np.concatenate(row, axis=1))
