@@ -474,12 +474,6 @@ room_flow:
   interact:
     prompt_key_px: 34
     prompt_margin_px: 36
-    # While something stands in reach, the camera closes on it a little:
-    # `zoom` times nearer, drawn `pull` of the way from the player to it,
-    # easing in and back out over `ease_s`.
-    zoom: 1.12
-    pull: 0.3
-    ease_s: 0.35
   bonus_rerolls_per_run: 3
   # A run plays up to this many of each chapter's fifteen rooms: the others
   # drawn at random and in a random order among the rooms marked `playable`

@@ -795,15 +795,11 @@ impl GameData {
             )));
         }
         let interact = &self.gameplay.room_flow.interact;
-        if [interact.prompt_key_px, interact.zoom, interact.ease_s]
-            .iter()
-            .any(|value| !value.is_finite() || *value <= 0.0)
+        if !(interact.prompt_key_px.is_finite() && interact.prompt_key_px > 0.0)
             || !(interact.prompt_margin_px.is_finite() && interact.prompt_margin_px >= 0.0)
-            || !(0.0..=1.0).contains(&interact.pull)
         {
             return Err(InvalidGameData::from(
-                "the interact prompt needs a positive door reach, key size, zoom and ease, a \
-                 margin that is not negative, and a pull within 0..=1",
+                "the interact prompt needs a positive key size and a margin that is not negative",
             ));
         }
 

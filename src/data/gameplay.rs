@@ -842,12 +842,6 @@ pub struct InteractConfig {
     /// it stands above the screen's bottom edge, in pixels.
     pub prompt_key_px: f32,
     pub prompt_margin_px: f32,
-    /// How the camera closes on what is in reach: `zoom` times nearer, its
-    /// middle drawn `pull` of the way from the player to it (0 to 1), over
-    /// `ease_s` in and out.
-    pub zoom: f32,
-    pub pull: f32,
-    pub ease_s: f32,
 }
 
 /// The smoke crossing the city into a new chapter (`crossing.rs`); the YAML

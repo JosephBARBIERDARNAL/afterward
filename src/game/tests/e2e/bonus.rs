@@ -2,7 +2,7 @@ use super::*;
 use crate::game::bonus_screen::BonusChoice;
 
 /// A cleared room's item stands with no aura round it, and standing on it
-/// does not take it: the camera closes on it and the prompt names the key.
+/// does not take it: the camera keeps its view and the prompt names the key.
 #[test]
 fn standing_by_the_item_shows_the_key_that_takes_it() {
     let mut game = HeadlessGame::new();
@@ -51,8 +51,11 @@ fn standing_by_the_item_shows_the_key_that_takes_it() {
         GameScreen::Playing,
         "standing does not take it"
     );
-    let zoom = game.app.world().resource::<CameraFocus>().zoom;
-    assert!(zoom > 1.05, "the camera closes on what is in reach: {zoom}");
+    assert_eq!(
+        game.app.world().resource::<CameraFocus>().zoom,
+        1.0,
+        "the camera keeps its view while something is in reach"
+    );
     assert_eq!(
         prompt(&mut game),
         Some(String::from("take")),
