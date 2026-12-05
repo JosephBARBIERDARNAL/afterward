@@ -176,3 +176,11 @@ assets:
     uv run --with pyyaml python3 scripts/asset_browser.py
     python3 scripts/unused_assets.py
     uvx zensical serve
+
+# Render the Hub merchant concepts from scripts/merchant_concepts/ to
+# target/merchant-concepts/: a GIF and a still of each, lineup.gif beside the
+# hero, and in_room.gif, which stands them all on the Hub's floor at the size
+# they are played (run `just shot 0` first). `just merchant a_lantern_keeper`
+# renders one.
+merchant *names:
+    uv run --with numpy --with pillow python scripts/merchant_concepts/preview.py {{names}}
