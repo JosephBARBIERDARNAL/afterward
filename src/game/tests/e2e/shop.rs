@@ -125,22 +125,25 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     let empty = game.data().gameplay.shop.empty.clone();
     assert!(game.shop_words().contains(&empty));
 
-    // Right walks to the techniques, and their upgrades after them all.
+    // Right walks to the techniques, without an upgrade while none of them
+    // is owned.
     game.tap(KeyCode::ArrowRight);
     game.run_seconds(0.1);
     assert_eq!(game.shop_focus().tab, 1);
     let wares = game.shop_focus().wares.clone();
     assert!(wares.contains(&String::from("grab")));
-    let is_upgrade = |id: &String| {
-        game.data()
-            .bonuses
-            .bonus(id)
-            .is_some_and(|bonus| !bonus.requires.is_empty())
-    };
-    let first_upgrade = wares.iter().position(is_upgrade).expect("an upgrade");
+    // Each upgrade, by the technique it builds on.
+    let upgrades = game
+        .data()
+        .bonuses
+        .bonuses
+        .iter()
+        .filter_map(|bonus| Some((bonus.id.clone(), bonus.requires.first()?.clone())))
+        .collect::<std::collections::HashMap<_, _>>();
+    let upgrade_of = |id: &String| upgrades.get(id);
     assert!(
-        wares.iter().skip(first_upgrade).all(is_upgrade),
-        "the upgrades stand after every technique: {wares:?}"
+        wares.iter().all(|id| upgrade_of(id).is_none()),
+        "no upgrade before its technique is owned: {wares:?}"
     );
     let world = game.app.world_mut();
     assert_eq!(
@@ -149,11 +152,6 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
         "every ware is laid out"
     );
 
-    // An upgrade is not sold until the game has been played further, and
-    // says so in place of its price.
-    let locked = game.data().gameplay.shop.locked.clone();
-    assert!(game.shop_words().contains(&locked));
-
     // Interact buys what the focus stands on, and the shards are paid.
     let bought = wares.first().cloned().expect("a technique on sale");
     game.tap(KeyCode::KeyE);
@@ -161,13 +159,26 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     let slot = game.save().slot();
     assert_eq!(slot.shards, 1, "one shard paid");
     assert!(slot.bought.contains(&bought));
-    assert!(game.shop_words().contains(&String::from("BOUGHT")));
-    // What is bought goes to the end of the shelf, and the focus stays where
+    assert!(game.shop_words().contains(&String::from("OWNED")));
+    // What is owned goes to the end of the shelf, and the focus stays where
     // it was, on the next ware.
-    let shelf = &game.shop_focus().wares;
-    assert_eq!(shelf.last(), Some(&bought), "bought goes last: {shelf:?}");
+    let shelf = game.shop_focus().wares.clone();
+    assert_eq!(shelf.last(), Some(&bought), "owned goes last: {shelf:?}");
     assert_eq!(shelf.first(), wares.get(1));
     assert_eq!(game.shop_focus().index, 0);
+    // Its upgrade now shows, after the techniques still on sale, alone.
+    let on_shelf = shelf
+        .iter()
+        .filter_map(|id| upgrade_of(id).map(|of| (id, of)))
+        .collect::<Vec<_>>();
+    assert!(
+        matches!(on_shelf.as_slice(), [(id, of)] if **of == bought && shelf.get(shelf.len() - 2) == Some(*id)),
+        "the owned technique's upgrade, before the owned: {shelf:?}"
+    );
+    // An upgrade is not sold until the game has been played further, and
+    // says so in place of its price.
+    let locked = game.data().gameplay.shop.locked.clone();
+    assert!(game.shop_words().contains(&locked));
 
     // The run being played is not given it: what is bought is held from the
     // next run on.

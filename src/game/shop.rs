@@ -9,9 +9,10 @@
 //!
 //! The shelves are tabs, walked with Left and Right: the first holds the
 //! simpler wares and stands empty for now, the second the techniques, then
-//! their upgrades, and last what is already bought. An upgrade is only sold
-//! once enough chapters have been cleared (`shop.upgrades_after_chapters`),
-//! and stands greyed until then.
+//! their upgrades, and last what is already owned. An upgrade only shows
+//! once the technique it builds on is owned, and is only sold once enough
+//! chapters have been cleared (`shop.upgrades_after_chapters`), standing
+//! greyed until then.
 
 use super::*;
 use crate::{
@@ -32,9 +33,11 @@ const WARE_FONT_PX: f32 = 17.0;
 /// The shard, drawn at twice its pixels beside a count of them.
 const SHARD_IMAGE: &str = "ui/shard.png";
 const SHARD_SCALE: f32 = 2.0;
-/// How far below the window's top the panel stands, whatever shelf is on
-/// show, so its top never moves between them.
-const PANEL_TOP_PX: f32 = 72.0;
+/// The panel's size, the same whatever shelf is on show so it never moves
+/// between them: tall enough for every technique and upgrade at once, and
+/// narrow enough to stay clear of the glossary's column at the bottom right.
+const PANEL_WIDTH_PX: f32 = 860.0;
+const PANEL_HEIGHT_PX: f32 = 780.0;
 
 /// A number of shards, named as the player reads it: one SHARD, two SHARDS.
 fn shards(count: u32) -> String {
@@ -71,21 +74,20 @@ impl ShopFocus {
 }
 
 /// What the merchant sells on the techniques shelf: every technique, then
-/// every upgrade, and last whatever of them is already bought.
+/// the upgrades of those owned, and last whatever of them is already owned.
 fn techniques_on_sale(data: &GameData, save: &PlayerSave) -> Vec<String> {
+    let bought = &save.slot().bought;
     let mut wares = data
         .bonuses
         .bonuses
         .iter()
-        .filter(|bonus| bonus.path == BonusPath::Technique)
+        .filter(|bonus| {
+            bonus.path == BonusPath::Technique
+                && bonus.requires.iter().all(|id| bought.contains(id))
+        })
         .collect::<Vec<_>>();
     // A stable sort keeps the order the YAML gives within each group.
-    wares.sort_by_key(|bonus| {
-        (
-            save.slot().bought.contains(&bonus.id),
-            !bonus.requires.is_empty(),
-        )
-    });
+    wares.sort_by_key(|bonus| (bought.contains(&bonus.id), !bonus.requires.is_empty()));
     wares.into_iter().map(|bonus| bonus.id.clone()).collect()
 }
 
@@ -108,15 +110,14 @@ impl WareState {
             return Self::Bought;
         }
         let shop = &data.gameplay.shop;
-        // An upgrade waits for the chapters to be cleared, and then for the
-        // technique it builds on to be bought.
+        // An upgrade, shown once the technique it builds on is owned, waits
+        // for the chapters to be cleared.
         if !bonus.requires.is_empty() && slot.chapters_cleared.len() < shop.upgrades_after_chapters
         {
             return Self::Locked;
         }
         Self::OnSale {
-            affordable: slot.shards >= shop.price
-                && bonus.requires.iter().all(|id| slot.bought.contains(id)),
+            affordable: slot.shards >= shop.price,
         }
     }
 }
@@ -165,31 +166,12 @@ pub(super) struct ShopDescription;
 
 pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands
-        .spawn(overlay_root())
-        // Hung from the top rather than centred, so a taller shelf grows the
-        // panel downwards and its top stays put.
-        .insert((
-            Node {
-                position_type: PositionType::Absolute,
-                left: px(0),
-                right: px(0),
-                top: px(0),
-                bottom: px(0),
-                flex_direction: FlexDirection::Column,
-                justify_content: JustifyContent::Start,
-                align_items: AlignItems::Center,
-                padding: UiRect::top(px(PANEL_TOP_PX)),
-                ..default()
-            },
-            ShopRoot,
-        ))
+        .spawn((overlay_root(), ShopRoot))
         .with_children(|root| {
             root.spawn((
                 Node {
-                    width: percent(58),
-                    max_width: px(860),
-                    // Clear of the glossary's column at the bottom right.
-                    margin: UiRect::right(px(300)),
+                    width: px(PANEL_WIDTH_PX),
+                    height: px(PANEL_HEIGHT_PX),
                     flex_direction: FlexDirection::Column,
                     row_gap: px(14),
                     padding: UiRect::all(px(22)),
@@ -264,9 +246,9 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                     });
                 panel.spawn((
                     Node {
-                        // The shelves are the same height whichever is on
-                        // show, so the panel never jumps between them.
-                        min_height: px(180),
+                        // The shelf takes what the panel leaves, so its wares
+                        // hang from the top and what follows stays put.
+                        flex_grow: 1.0,
                         flex_direction: FlexDirection::Column,
                         row_gap: px(6),
                         ..default()
@@ -659,7 +641,7 @@ pub(super) fn update_the_shop(
                 None => (String::new(), MUTED),
             },
             ShopWords::Price(index) => match state(index).map(|(_, ware)| ware) {
-                Some(WareState::Bought) => (String::from("BOUGHT"), gold),
+                Some(WareState::Bought) => (String::from("OWNED"), gold),
                 Some(WareState::Locked) => (shop.locked.clone(), MUTED),
                 Some(WareState::OnSale { affordable }) => (
                     shop.price.to_string(),
