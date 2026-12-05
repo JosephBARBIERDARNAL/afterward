@@ -1,5 +1,9 @@
 use super::*;
-use crate::game::{build_window::BuildFocus, room_won::Won};
+use crate::game::{
+    build_window::BuildFocus,
+    room_won::Won,
+    title::{Title, TitleStage},
+};
 use bevy::{
     app::AppExit,
     render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
@@ -100,6 +104,9 @@ struct VisualScene {
     /// Each wave of a room's enemies is a scene of its own: the walkthrough
     /// clears the one standing, and must clear the next when it arrives.
     wave: u8,
+    /// The opening screen waiting for a press, waking, and with its menu up
+    /// are three scenes.
+    title: TitleStage,
 }
 
 #[derive(SystemParam)]
@@ -120,6 +127,7 @@ struct VisualWalkthroughResources<'w, 's> {
     keys: ResMut<'w, ButtonInput<KeyCode>>,
     build: ResMut<'w, BuildFocus>,
     shop: ResMut<'w, shop::ShopFocus>,
+    title: ResMut<'w, Title>,
 }
 
 fn initialize_visual_walkthrough(
@@ -162,6 +170,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         mut keys,
         mut build,
         mut shop,
+        mut title,
     } = resources;
     let scene = VisualScene {
         screen: *screen.get(),
@@ -170,6 +179,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         winning: !winning.is_empty(),
         way_open: session.way_open,
         wave: session.wave,
+        title: title.stage,
     };
     if walkthrough.active_scene != Some(scene) {
         walkthrough.active_scene = Some(scene);
@@ -200,6 +210,10 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     }
 
     let capture_delay_s = match scene.screen {
+        // The prompt at its brightest, a blink in.
+        GameScreen::MainMenu if scene.title == TitleStage::Waiting => 2.6,
+        // In the thick of the jolt.
+        GameScreen::MainMenu if scene.title == TitleStage::Waking => 0.2,
         GameScreen::MainMenu => 0.5,
         // In the thick of the drag, the camera closed on the last body.
         GameScreen::Playing if scene.winning => 0.2,
@@ -220,6 +234,10 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     };
     if !walkthrough.capture_requested && walkthrough.elapsed_s >= capture_delay_s {
         let screenshot_name = match scene.screen {
+            GameScreen::MainMenu if scene.title == TitleStage::Waiting => String::from("title"),
+            GameScreen::MainMenu if scene.title == TitleStage::Waking => {
+                String::from("title-waking")
+            }
             GameScreen::MainMenu => String::from("main-menu"),
             GameScreen::Playing if scene.winning => format!("room_{:03}_clear", scene.room_id),
             GameScreen::Playing if scene.way_open => {
@@ -291,6 +309,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     match scene.screen {
         // The run opens holding what `--bonuses` asked for, as a real one
         // begun from the main menu would.
+        // A press wakes the opening screen; its menu comes up by itself.
+        GameScreen::MainMenu if scene.title == TitleStage::Waiting => title.wake(&time),
+        GameScreen::MainMenu if scene.title == TitleStage::Waking => {}
         GameScreen::MainMenu => {
             session.grant_starting_bonuses(&data, &mut random);
             next_screen.set(GameScreen::Playing);

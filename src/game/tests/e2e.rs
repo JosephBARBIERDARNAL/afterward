@@ -20,7 +20,7 @@ use crate::game::{
     menus::{MenuAction, MenuButton, MenuRoot},
     shaders::GlowAttached,
     skyline::Skyline,
-    title::TitleBackdrop,
+    title::{Title, TitleBackdrop, TitlePrompt, TitleStage},
     touch::{Brackets, Strike},
     wash::Wash,
 };
@@ -187,6 +187,9 @@ impl HeadlessGame {
         .insert_resource(PreferencesDir(None))
         .insert_resource(RandomState(0x6166_7465_7277_6172))
         .add_plugins(GamePlugin);
+        // Scenarios open on the main menu's buttons; the press that wakes the
+        // opening screen has a scenario of its own.
+        app.world_mut().resource_mut::<Title>().stage = TitleStage::Awake;
         app.update();
         Self { app, data_copy }
     }

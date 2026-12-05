@@ -386,8 +386,9 @@ impl Plugin for GamePlugin {
                 interface::update_letterbox,
                 screens::update_screen_text,
                 (
-                    menus::navigate_menus,
-                    screens::handle_screen_input,
+                    title::wake_the_title,
+                    menus::navigate_menus.run_if(title::menu_is_up),
+                    screens::handle_screen_input.run_if(title::menu_is_up),
                     menus::update_menu,
                     (
                         menus::highlight_menu_buttons,
@@ -408,6 +409,7 @@ impl Plugin for GamePlugin {
                     skyline::show_the_skyline,
                     skyline::slide_the_skyline,
                     title::show_the_title,
+                    title::blink_the_prompt,
                 ),
             ),
         )

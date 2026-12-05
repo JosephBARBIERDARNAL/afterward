@@ -14,9 +14,12 @@
 
 use super::*;
 use crate::game::stats::StatsTable;
-use crate::game::ui_style::{
-    ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DESCRIPTION_COLOR, KEY_BACKGROUND,
-    MUTED, focus_ring, key_badge, overlay_root, title,
+use crate::game::{
+    title::{Title, TitleStage},
+    ui_style::{
+        ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DESCRIPTION_COLOR,
+        KEY_BACKGROUND, MUTED, TITLE_FONT_PX, focus_ring, key_badge, overlay_root, title,
+    },
 };
 use bevy::text::FontSize;
 
@@ -52,6 +55,11 @@ pub(super) struct VolumeReading(VolumeChannel);
 /// The ON or OFF beside the enemy markers' switch.
 #[derive(Component, Clone, Copy)]
 pub(super) struct EnemyMarkersReading;
+
+/// How much larger the main menu's buttons, and its title, stand than any
+/// other menu's.
+const CORNER_SCALE: f32 = 1.4;
+const CORNER_TITLE_SCALE: f32 = 2.5;
 
 pub(super) fn spawn_menu(mut commands: Commands) {
     commands.spawn((overlay_root(), MenuRoot));
@@ -150,6 +158,7 @@ pub(super) struct MenuState<'w> {
     controls: Res<'w, ControlBindings>,
     pending_leave: Res<'w, PendingLeave>,
     stats: Res<'w, PlayerStats>,
+    title: Res<'w, Title>,
 }
 
 impl MenuState<'_> {
@@ -177,6 +186,8 @@ impl MenuState<'_> {
         // The run that just ended, summed up, when it was counted.
         let ended = || self.stats.ended.as_ref().map(StatsTable::of_run);
         let view = match screen {
+            // No buttons until a press has woken the opening screen.
+            GameScreen::MainMenu if self.title.stage != TitleStage::Awake => return None,
             GameScreen::MainMenu => MenuView {
                 corner: true,
                 ..plain("AFTERWARD", None)
@@ -344,7 +355,7 @@ pub(super) fn update_menu(
             (
                 AlignItems::FlexEnd,
                 UiRect {
-                    right: Val::Vw(7.0),
+                    right: Val::Vw(2.5),
                     bottom: Val::Vh(20.0),
                     ..default()
                 },
@@ -436,8 +447,10 @@ impl MenuView {
     fn spawn(&self, parent: &mut ChildSpawnerCommands) {
         let compact = self.two_columns;
         let wide = compact || self.table.is_some();
+        // The main menu's buttons stand larger, alone in their corner.
+        let scale = if self.corner { CORNER_SCALE } else { 1.0 };
         let (width, max_width) = match (self.corner, wide) {
-            (true, _) => (30, 420),
+            (true, _) => (40, 588),
             (false, true) => (90, 960),
             (false, false) => (78, 560),
         };
@@ -445,11 +458,11 @@ impl MenuView {
             .spawn((
                 Node {
                     width: percent(width),
-                    min_width: px(if self.corner { 300 } else { 0 }),
+                    min_width: px(if self.corner { 420 } else { 0 }),
                     max_width: px(max_width),
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Stretch,
-                    row_gap: px(12),
+                    row_gap: px(12.0 * scale),
                     ..default()
                 },
                 Pickable::IGNORE,
@@ -457,7 +470,13 @@ impl MenuView {
             .with_children(|panel| {
                 let mut heading = panel.spawn(title(self.title));
                 if self.corner {
-                    heading.insert(TextLayout::justify(Justify::Right));
+                    heading.insert((
+                        TextLayout::justify(Justify::Right),
+                        TextFont {
+                            font_size: FontSize::Px(TITLE_FONT_PX * CORNER_TITLE_SCALE),
+                            ..default()
+                        },
+                    ));
                 }
                 if let Some(subtitle) = &self.subtitle {
                     panel.spawn((
@@ -477,7 +496,7 @@ impl MenuView {
                             flex_direction: FlexDirection::Row,
                             flex_wrap: FlexWrap::Wrap,
                             justify_content: JustifyContent::SpaceBetween,
-                            row_gap: px(if compact { 8 } else { 12 }),
+                            row_gap: px(if compact { 8.0 } else { 12.0 * scale }),
                             ..default()
                         },
                         Pickable::IGNORE,
@@ -499,7 +518,7 @@ impl MenuView {
                                     },
                                 ));
                             }
-                            row.spawn(rows, index, compact);
+                            row.spawn(rows, index, compact, scale);
                         }
                     });
                 if !self.hints.is_empty() {
@@ -543,17 +562,20 @@ impl MenuView {
 }
 
 impl MenuRow {
-    fn spawn(&self, parent: &mut ChildSpawnerCommands, index: usize, compact: bool) {
+    fn spawn(&self, parent: &mut ChildSpawnerCommands, index: usize, compact: bool, scale: f32) {
         let mut row = parent.spawn((
             Node {
                 width: percent(if compact { 49 } else { 100 }),
                 // Rows without a key badge (the volume sliders) keep the
                 // height of the rows that have one.
-                min_height: px(if compact { 48 } else { 72 }),
+                min_height: px(if compact { 48.0 } else { 72.0 * scale }),
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
-                column_gap: px(16),
-                padding: UiRect::axes(px(16), px(if compact { 6 } else { 12 })),
+                column_gap: px(16.0 * scale),
+                padding: UiRect::axes(
+                    px(16.0 * scale),
+                    px(if compact { 6.0 } else { 12.0 * scale }),
+                ),
                 border: UiRect::all(px(2)),
                 border_radius: BorderRadius::all(px(8)),
                 ..default()
@@ -571,7 +593,7 @@ impl MenuRow {
             let (badge_px, key_font_px, label_font_px) = if compact {
                 (32.0, 15.0, 16.0)
             } else {
-                (44.0, 20.0, 22.0)
+                (44.0 * scale, 20.0 * scale, 22.0 * scale)
             };
             if let Some(key) = &self.key {
                 row.spawn(key_badge(badge_px)).with_child(text(
