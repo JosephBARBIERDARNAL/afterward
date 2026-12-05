@@ -50,7 +50,7 @@ CELL = 112
 
 CLIPS = {
     "idle": (32, 12.0, True),
-    "walk": (12, 24.0, True),
+    "walk": (12, 36.0, True),
     "attack": (16, 24.0, False),
     "pounce": (10, 24.0, False),
     "jump": (8, 24.0, False),
@@ -114,6 +114,7 @@ class Pose:
     tail_curl: float = 0.32  # added at each link
     tail_swish: float = 0.0  # a sway that grows toward the tip
     tail_puff: float = 0.0  # fur standing up along it, in px
+    tail_drag: float = 1.0  # how far it hangs behind the body's rise or fall
     tail: tuple = ()  # every link's angle, filled in by `pose_at`
     smear: float = 0.0  # how far the head came this frame, drawn as a blur
     paws: tuple = field(default_factory=lambda: ((0.0, 0.0, 0.3),) * 4)
@@ -183,25 +184,25 @@ def _tuft(f, root, toward, wide, mat, group):
 # --- the drawing ------------------------------------------------------------
 
 
-def _hind(f, hip, paw, tilt, mat, group, tufts):
+def _hind(f, hip, paw, tilt, mat, group, tufts, bias=0.0):
     """A hind leg: on its toes, knee forward, hock back. `tilt` lays the
     long foot over from upright, heel lifting as it pushes off."""
     hock = paw + META * _v(-math.sin(tilt), -math.cos(tilt))
     knee, hock = _reach(hip, hock, THIGH, SHIN, -1)
-    f.draw(tube([hip, knee, hock, paw], [3.4, 2.0, 1.35, 1.25]), mat, group=group)
-    f.draw(ellipse(paw + _v(1.0, 0.1), 2.1, 1.25), mat, group=group)
+    f.draw(tube([hip, knee, hock, paw], [3.4, 2.0, 1.35, 1.25]), mat, group=group, light_bias=bias)
+    f.draw(ellipse(paw + _v(1.0, 0.1), 2.1, 1.25), mat, group=group, light_bias=bias)
     if tufts:
         back = hock - knee
         _tuft(f, hock, hock + _v(-1.2, 0.4) + back * 0.15, 0.7, mat, group)
 
 
-def _fore(f, joint, paw, flex, mat, group):
+def _fore(f, joint, paw, flex, mat, group, bias=0.0):
     """A foreleg: a near-straight column, its elbow behind. `flex` swings
     the paw back under the wrist as it is picked up (-) or reaches (+)."""
     wrist = paw + PASTERN * _v(-math.sin(flex), -math.cos(flex))
     elbow, wrist = _reach(joint, wrist, UPPER, FORE, 1)
-    f.draw(tube([joint, elbow, wrist, paw], [2.9, 1.9, 1.4, 1.25]), mat, group=group)
-    f.draw(ellipse(paw + _v(0.9, 0.1), 2.0, 1.2), mat, group=group)
+    f.draw(tube([joint, elbow, wrist, paw], [2.9, 1.9, 1.4, 1.25]), mat, group=group, light_bias=bias)
+    f.draw(ellipse(paw + _v(0.9, 0.1), 2.0, 1.2), mat, group=group, light_bias=bias)
     _tuft(f, elbow + _v(-0.6, 0.4), elbow + _v(-2.0, 1.6), 0.6, mat, group)
 
 
@@ -231,7 +232,16 @@ def _jaw(f, hinge, ang, span, open_, upper):
         return
     f.draw(capsule(hinge + d * 1.5, tip - d * 0.6, 0.8, 0.55), BLOOD, group="gum", lines=False, light_bias=-0.1)
     grow = min(1.0, open_ / 0.45)
-    for at, long, wide in ((0.42, 1.7, 0.9), (0.57, 1.9, 0.9), (0.79, 3.8, 1.15), (0.94, 1.3, 0.7)):
+    # Barely parted, only the canine shows; the rest come in as it opens,
+    # so a small gap never fills with a block of white.
+    for at, long, wide, shown in (
+        (0.42, 1.7, 0.9, 0.7),
+        (0.57, 1.9, 0.9, 0.45),
+        (0.79, 3.8, 1.15, 0.0),
+        (0.94, 1.3, 0.7, 0.7),
+    ):
+        if open_ < shown:
+            continue
         root = hinge + (tip - hinge) * at
         f.draw(
             poly([root - d * wide, root + d * wide, root + inner * (0.6 + long * grow)], normal=(-0.3, -0.4, 1)),
@@ -246,8 +256,10 @@ def _head(f, hc, p):
     Opening it tips the skull back with the upper jaw while the lower drops,
     and cheek skin stretches across the hinge, so the head splits."""
     gape = min(p.jaw, 1.0) * 1.2
-    th = p.head_rot - gape * 0.45  # the skull rides on the upper jaw
-    low = p.head_rot + gape * 0.55
+    # Most of the gape is the lower jaw dropping, so the mouth opens at
+    # what is in front of it rather than at the sky.
+    th = p.head_rot - gape * 0.25  # the skull rides on the upper jaw
+    low = p.head_rot + gape * 0.75
 
     def at(x, y, a=th):
         return hc + _rot((x, y), a)
@@ -302,21 +314,21 @@ def _head(f, hc, p):
 
     if p.eye > 0.12:
         open_ = min(p.eye, 1.0)
-        r = 0.45 + 0.45 * open_ + 0.15 * max(0.0, p.eye - 1.0)
-        f.draw(
-            capsule(at(1.2, -0.8), at(1.2 + 1.5 * open_, -0.95), r),
-            EYE_HOT if p.eye > 1.5 else EYE,
-            group="eye",
-            lines=False,
-        )
+        # Snapped to the pixel grid, so it does not shimmer as the head bobs.
+        c = np.floor(at(1.2, -0.8)) + 0.5
+        tip = c + _rot((1.5 * open_, -0.15), th)
+        r = 0.6 + 0.45 * open_ + 0.15 * max(0.0, p.eye - 1.0)
+        f.draw(capsule(c, tip, r), EYE, group="eye", lines=False)
+        if p.eye >= 1.0:
+            f.draw(capsule(c, tip, max(0.5, r - 0.55)), EYE_HOT, group="eye", lines=False)
     if p.ears > 0.25:
         # The brow coming down over the eye as it means harm.
         k = min(1.0, (p.ears - 0.25) / 0.6)
         f.draw(poly([at(0.0, -2.6), at(3.6, -1.6 + 0.9 * k), at(0.2, -1.4 + 0.6 * k)]), CAT, group="head")
     if p.smear > 0.5:
-        # The bite comes faster than a frame: the eye and the teeth leave
-        # streaks back along the way the head came.
-        for (x, y), r, mat in (((1.9, -0.9), 0.55, EYE), ((4.0, 2.8), 0.45, BONE), ((4.6, 1.6), 0.4, BONE)):
+        # The bite comes faster than a frame: the teeth leave streaks back
+        # along the way the head came.
+        for (x, y), r, mat in (((4.0, 2.8), 0.45, BONE), ((4.6, 1.6), 0.4, BONE)):
             f.draw(capsule(at(x, y) - _v(p.smear, 0.4), at(x, y), 0.25, r), mat, group="smear", lines=False, outline=False)
 
 
@@ -358,8 +370,10 @@ def draw(p: Pose) -> Frame:
     for j, (dx, lift_px, flex) in enumerate(p.paws):
         paws.append((_v(joints[j][0] + REST_DX[j] + dx, PAW_Y - lift_px), flex))
 
-    _hind(f, joints[0], paws[0][0], paws[0][1], SHADE_DEEP, "far_hind", False)
-    _fore(f, joints[1], paws[1][0], paws[1][1], SHADE_DEEP, "far_fore")
+    # The far pair a step darker than the body, so four legs in a stride
+    # read as two pairs rather than one dark mass.
+    _hind(f, joints[0], paws[0][0], paws[0][1], SHADE_DEEP, "far_hind", False, -0.25)
+    _fore(f, joints[1], paws[1][0], paws[1][1], SHADE_DEEP, "far_fore", -0.25)
 
     # --- the body: one tube along the spine --------------------------------
     body = [
@@ -437,13 +451,13 @@ def _raw(clip: str, s: float) -> Pose:
             crouch=breath * 0.35,
             arch=-breath * 0.3,
             neck=breath * 0.25,
-            head=(look * 0.5, 0.0),
-            head_rot=-0.06 * look,
+            head=(look * 0.5 + 0.6 * rig.wave(t, 1, 0.3), 0.5 * rig.wave(t, 1)),
+            head_rot=-0.06 * look + 0.05 * rig.wave(t, 1, 0.15),
             eye=1.0 - rig.pulse(t, 20 / 32, 2 / 32),
             ear_flick=rig.pulse(t, 10 / 32, 2.4 / 32) ** 0.7,
             tail_root=-1.05 + 0.06 * rig.wave(t, 1),
             tail_curl=0.33,
-            tail_swish=0.22 * rig.wave(t, 1, 0.1),
+            tail_swish=0.22 * rig.wave(t, 1, 0.1) + 0.45 * rig.pulse(t, 0.4, 0.05),
         )
     if clip == "walk":
         # A rotary gallop: near hind, far hind, far fore, near fore, each
@@ -452,7 +466,7 @@ def _raw(clip: str, s: float) -> Pose:
         open_ = math.cos(math.tau * (t - 0.45))
         legs = ((0.08, True), (0.40, False), (0.0, True), (0.50, False))
         paws = tuple(
-            _stride(t - down, 0.3, 6.5 if hind else 7.5, 6.5 if hind else 5.5, 4.0 if hind else 5.0, hind)
+            _stride(t - down, 0.3, 8.5 if hind else 9.0, 8.5 if hind else 7.0, 4.0 if hind else 5.0, hind)
             for down, hind in legs
         )
         return Pose(
@@ -466,7 +480,7 @@ def _raw(clip: str, s: float) -> Pose:
             head=(0.6, 0.5 * math.sin(math.tau * (t + 0.1))),
             head_rot=0.06,
             eye=1.3,
-            ears=0.3,
+            ears=0.2,
             tail_root=0.05,
             tail_curl=0.06,
             tail_swish=0.28 * math.sin(math.tau * t),
@@ -486,8 +500,8 @@ def _raw(clip: str, s: float) -> Pose:
                 pitch=0.05 * k,
                 hips=-0.6 * k,
                 neck=1.2 * k,
-                head=(-3.0 * k, -0.6 * k),
-                head_rot=-0.1 * k,
+                head=(-1.5 * k, 0.8 * k),
+                head_rot=0.12 * k,
                 jaw=smooth(min(1.0, s / (strike - 1) * 1.3 - 0.15)),
                 ears=k,
                 eye=1.0 + k,
@@ -509,8 +523,8 @@ def _raw(clip: str, s: float) -> Pose:
             arch=-0.8 * settle,
             pitch=-0.05 * settle,
             head=(lunge, 1.2 * settle),
-            head_rot=0.08 * settle + tug,
-            jaw=0.0,
+            head_rot=0.08 * settle + tug + (0.07 if k == 0 else 0.0),
+            jaw=0.15 if k == 0 else 0.0,
             ears=max(0.0, 1.0 - k / 8.0),
             eye=1.0 + max(0.0, 1.0 - k / 9.0),
             smear=8.0 if k == 0 else 0.0,
@@ -549,58 +563,75 @@ def _raw(clip: str, s: float) -> Pose:
             ),
         )
     if clip == "jump":
-        # Off the floor: the hind legs driving out behind, then the whole
-        # animal drawn long, forepaws reaching for what it lands on and the
-        # mouth opening for it. It holds its last frame in the air.
+        # The push-off, then the air. The hind paws stay on the floor for the
+        # first frames, legs driving straight out behind as the front tips
+        # up and the forepaws leave first; then the whole animal is drawn
+        # long, and as it nears the top it already reaches down into the
+        # pose `fall` opens on, so the swap between them does not pop. It
+        # holds its last frame in the air.
         k = _ease_out(s / (frames - 1))
-        push = 1 - smooth(min(1.0, s / 3.0))
-        base = 2.0 + 4.0 * k
+        push = 1 - smooth(min(1.0, s / 4.0))
+        off = smooth(min(1.0, max(0.0, (s - 1.5) / 2.5)))
+        land = smooth(min(1.0, max(0.0, (s - 4.0) / 3.0)))
+        base = 1.0 + 5.0 * k
+        fall = _raw("fall", 0)
+        flight = (
+            (-6.5 + 2.0 * k, base + 1.0 + 1.5 * k, 1.3 - 0.4 * k),
+            (6.0 + 1.0 * k, base + 2.0 + 1.5 * k, 0.5),
+            (-7.5 + 2.0 * k, base + 0.6 + 1.5 * k, 1.35 - 0.4 * k),
+            (7.0 + 1.0 * k, base + 2.4 + 1.5 * k, 0.6),
+        )
+        planted = ((-9.0, 0.0, 1.3), flight[1], (-9.5, 0.0, 1.35), flight[3])
+        paws = tuple(
+            tuple(g + (q - g) * land for g, q in zip(
+                tuple(a + (b - a) * off for a, b in zip(on, up)), target
+            ))
+            for on, up, target in zip(planted, flight, fall.paws)
+        )
         return Pose(
             base=base,
-            stretch=2.0 + 2.6 * k,
-            arch=-1.6 - 0.6 * k,
-            pitch=0.16 * push + 0.04 * (1 - push),
+            stretch=2.0 + 2.6 * k + (fall.stretch - 4.6) * land,
+            arch=-1.6 - 0.6 * k + (fall.arch + 2.2) * land,
+            pitch=0.25 * push + fall.pitch * (1 - push),
             neck=-0.4,
-            head=(1.8 * k, 0.0),
-            head_rot=-0.05,
-            jaw=0.2 + 0.7 * k,
+            head=(1.8 * k, 0.3 * land),
+            head_rot=0.1,
+            jaw=0.2 + 0.65 * k,
             ears=1.0,
             eye=2.0,
-            tail_root=0.1,
-            tail_curl=0.05,
+            tail_root=-0.1 + 0.3 * smooth(min(1.0, s / 2.5)),
+            tail_curl=0.05 - 0.07 * land,
+            # By the top of the leap the tail has caught up with the body.
+            tail_drag=1.0 - land,
             tail_puff=0.4,
-            paws=(
-                (-6.5 + 2.0 * k, base + 1.0 + 1.5 * k, 1.3 - 0.4 * k),
-                (6.0 + 1.0 * k, base + 2.0 + 1.5 * k, 0.5),
-                (-7.5 + 2.0 * k, base + 0.6 + 1.5 * k, 1.35 - 0.4 * k),
-                (7.0 + 1.0 * k, base + 2.4 + 1.5 * k, 0.6),
-            ),
+            paws=paws,
         )
     if clip == "fall":
-        # Coming down: the front tips toward the floor, the forelegs reach
-        # down for it, the hind legs come in under the belly and the tail
-        # lifts behind to balance.
+        # Coming down: the front tipped toward the floor, the forelegs
+        # reaching down for it, the hind legs drawn in, the tail held out
+        # behind to balance and swaying.
         sway = math.sin(math.tau * t)
         base = 6.0
         return Pose(
             base=base,
-            stretch=2.4,
-            arch=-0.6,
-            pitch=-0.1 + 0.015 * sway,
-            neck=-0.6,
-            head=(1.6, 0.6),
-            jaw=0.75 + 0.08 * sway,
+            stretch=3.8,
+            arch=-1.6,
+            pitch=-0.06 + 0.015 * sway,
+            neck=-0.4,
+            head=(1.8, 0.3),
+            head_rot=0.1,
+            jaw=0.85 + 0.05 * sway,
             ears=1.0,
             eye=2.0,
-            tail_root=0.45 + 0.08 * sway,
-            tail_curl=0.12,
-            tail_swish=0.12 * math.sin(math.tau * (t + 0.2)),
+            tail_root=0.2 + 0.05 * sway,
+            tail_curl=-0.02,
+            tail_swish=0.08 * math.sin(math.tau * (t + 0.2)),
             tail_puff=0.4,
             paws=(
-                (2.6, base + 2.0, -0.2),
-                (3.0 + 0.4 * sway, base - 1.6, 0.0),
-                (2.2, base + 1.4, -0.3),
-                (3.6 - 0.4 * sway, base - 2.0, 0.05),
+                (-3.0, base + 2.2, 0.6),
+                (6.0 + 0.4 * sway, base + 0.4, 0.2),
+                (-3.8, base + 1.8, 0.65),
+                (6.5 - 0.4 * sway, base + 0.0, 0.25),
             ),
         )
     if clip == "hurt":
@@ -630,28 +661,28 @@ def _raw(clip: str, s: float) -> Pose:
     recoil = max(0.0, 1.0 - abs(s - 1.5) / 3.0)
     drop = smooth(min(1.0, max(0.0, (s - 2.0) / 8.0)))
     front = smooth(min(1.0, max(0.0, (s - 2.0) / 5.0)))
-    bounce = 0.0 if s < 10 else 1.6 * math.exp(-0.5 * (s - 10)) * abs(math.sin(math.pi * (s - 10) / 3.0))
+    bounce = 0.0 if s < 10 else 2.5 * math.exp(-0.5 * (s - 10)) * abs(math.sin(math.pi * (s - 10) / 3.0))
     return Pose(
         mid=MID - 2.0 * recoil - 2.0 * drop,
         base=bounce,
-        crouch=8.4 * drop - 1.0 * recoil,
+        crouch=6.5 * drop - 1.0 * recoil,
         stretch=-1.6 * recoil + 3.2 * drop,
         arch=1.4 * recoil - 0.8 * drop,
         pitch=0.14 * recoil - 0.18 * (front - drop),
         neck=2.0 * recoil - 3.0 * drop,
         head=(-2.0 * recoil + 1.2 * drop, -1.0 * recoil + 3.0 * drop - 0.4 * bounce),
         head_rot=-0.35 * recoil + 0.05 * drop,
-        jaw=0.5 * recoil * (1 - drop) + 0.12 * drop,
+        jaw=0.5 * recoil * (1 - drop),
         eye=max(0.0, 1.3 - s / 9.0),
         ears=min(1.0, 2.0 * recoil + drop),
         tail_root=-1.05 + 0.5 * recoil + 0.95 * drop,
-        tail_curl=0.33 - 0.27 * smooth(min(1.0, s / 2.5)),
+        tail_curl=0.33 - 0.23 * smooth(min(1.0, s / 2.5)),
         tail_puff=1.0 * recoil,
         paws=(
-            (-7.0 * drop, 0.6 * drop, 0.3 + 1.0 * drop),
-            (5.0 * front + 3.0 * drop, 0.6 * drop, 0.05 + 1.1 * drop),
-            (-10.0 * drop, 4.0 * drop, 0.3 + 1.2 * drop),
-            (6.5 * front + 4.0 * drop, 4.0 * drop, 0.05 + 1.3 * drop),
+            (-10.0 * drop, 1.0 * drop, 0.3 + 1.0 * drop),
+            (5.0 * front + 5.0 * drop, 1.0 * drop, 0.05 + 1.1 * drop),
+            (-12.0 * drop, 1.5 * drop, 0.3 + 1.2 * drop),
+            (5.0 * front + 6.0 * drop, 1.5 * drop, 0.05 + 1.3 * drop),
         ),
     )
 
@@ -669,7 +700,7 @@ def pose_at(clip: str, i: int) -> Pose:
         s = s % frames if loops else max(0.0, s)
         q = _raw(clip, s)
         # A body that has just risen leaves its tail hanging behind it.
-        sag = max(-0.45, min(0.45, ((p.base - p.crouch) - (q.base - q.crouch)) * 0.05 * (k + 1)))
+        sag = max(-0.45, min(0.45, ((p.base - p.crouch) - (q.base - q.crouch)) * 0.05 * (k + 1))) * p.tail_drag
         swish = q.tail_swish * (k + 1) / TAIL_LINKS
         tail.append(q.tail_root + q.tail_curl * k + swish - sag + (p.pitch - q.pitch))
     return replace(p, tail=tuple(tail))

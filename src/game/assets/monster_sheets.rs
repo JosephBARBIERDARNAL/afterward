@@ -45,21 +45,22 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         ),
         (
             "catto",
-            46,
+            34,
             [
                 ("idle", 74, 32, 12.0),
                 // A gallop: at 4 H a second, that is how an animal this
-                // size moves.
-                ("walk", 82, 12, 24.0),
+                // size moves. Its pace keeps a planted paw near the speed
+                // the floor goes by.
+                ("walk", 80, 12, 36.0),
                 ("attack", 78, 16, 24.0),
                 // The leap it opens with, and the air it spends. The wind-up
                 // is all `pounce` is: `update_enemy_ai` throws it into
                 // `jump` the instant the telegraph ends.
                 ("pounce", 74, 10, 24.0),
-                ("jump", 88, 8, 24.0),
-                ("fall", 78, 6, 18.0),
+                ("jump", 86, 8, 24.0),
+                ("fall", 86, 6, 18.0),
                 ("hurt", 74, 6, 24.0),
-                ("dead", 90, 24, 24.0),
+                ("dead", 88, 24, 24.0),
             ]
             .as_slice(),
         ),
