@@ -56,6 +56,7 @@ impl Plugin for VisualWalkthroughPlugin {
             pause_shown: self.scope != WalkthroughScope::Menus,
             build_shown: false,
             offers_build_shown: false,
+            shop_shown: false,
         })
         .add_systems(Startup, initialize_visual_walkthrough)
         .add_systems(
@@ -84,6 +85,8 @@ struct VisualWalkthrough {
     build_shown: bool,
     /// And once over the first bonus screen, looked at before choosing.
     offers_build_shown: bool,
+    /// The merchant's shelves have had their shot, which the Hub gives once.
+    shop_shown: bool,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -116,6 +119,7 @@ struct VisualWalkthroughResources<'w, 's> {
     players: Query<'w, 's, &'static mut Transform, With<PlayerBody>>,
     keys: ResMut<'w, ButtonInput<KeyCode>>,
     build: ResMut<'w, BuildFocus>,
+    shop: ResMut<'w, shop::ShopFocus>,
 }
 
 fn initialize_visual_walkthrough(
@@ -157,6 +161,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         mut players,
         mut keys,
         mut build,
+        mut shop,
     } = resources;
     let scene = VisualScene {
         screen: *screen.get(),
@@ -205,7 +210,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         | GameScreen::ConfirmLeave
         | GameScreen::Settings
         | GameScreen::Controls => 0.35,
-        GameScreen::Bonus | GameScreen::Build => 0.5,
+        GameScreen::Bonus | GameScreen::Build | GameScreen::Shop => 0.5,
         GameScreen::Transitioning | GameScreen::TransitioningOut => 0.15,
         // Halfway over the dark, the smoke on its way. How long the crossing
         // takes is the crossing's own business, so this asks it.
@@ -237,6 +242,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 format!("room_{:03}_bonus-build", scene.room_id)
             }
             GameScreen::Build => String::from("build"),
+            GameScreen::Shop => String::from("shop"),
             GameScreen::Transitioning => format!("room_{:03}_transition", scene.room_id),
             GameScreen::Crossing => format!("room_{:03}_crossing", scene.room_id),
             GameScreen::TransitioningOut => {
@@ -289,6 +295,15 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             session.grant_starting_bonuses(&data, &mut random);
             next_screen.set(GameScreen::Playing);
         }
+        // Once, in the Hub: the shelves the merchant sells from, opened on
+        // the techniques.
+        GameScreen::Playing if scene.room_id == RoomConfig::HUB_ID && !walkthrough.shop_shown => {
+            walkthrough.shop_shown = true;
+            shop.tab = 1;
+            shop.index = 0;
+            next_screen.set(GameScreen::Shop);
+        }
+        GameScreen::Shop => next_screen.set(GameScreen::Playing),
         // Once, with the first bonus owned: the window listing the build.
         GameScreen::Playing
             if scene.way_open && !walkthrough.build_shown && !session.owned_bonuses.is_empty() =>

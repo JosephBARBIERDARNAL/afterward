@@ -329,6 +329,23 @@ impl RunSession {
     /// Pays out what a playtest (or `--bonuses`) asked the run to open with,
     /// each at one of its rarities drawn at random and as if chosen, and
     /// opens it whole.
+    /// Takes the techniques bought from the Hub's merchant, which every run
+    /// that follows holds: each at its only rarity.
+    pub(crate) fn grant_bought_bonuses(&mut self, data: &GameData, bought: &BTreeSet<String>) {
+        for id in bought {
+            let Some(bonus) = data.bonuses.bonus(id) else {
+                continue;
+            };
+            let Some(&rarity) = bonus.rarities.keys().next() else {
+                continue;
+            };
+            if !self.has_bonus(id) {
+                self.take(data, BonusPick::new(id, rarity));
+            }
+        }
+        self.health = self.max_health;
+    }
+
     pub(crate) fn grant_starting_bonuses(&mut self, data: &GameData, random: &mut RandomState) {
         let mut pool = data
             .bonuses

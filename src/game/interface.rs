@@ -198,12 +198,15 @@ pub(super) fn update_menu_modal(
     );
     // The build window dims the room without blurring it: it is the run
     // being looked over, and stays in sight behind the list.
-    let is_veiled = is_modal || matches!(screen.get(), GameScreen::Bonus | GameScreen::Build);
+    let is_veiled = matches!(
+        screen.get(),
+        GameScreen::Bonus | GameScreen::Build | GameScreen::Shop
+    ) || is_modal;
     // The blur muffles the room behind a menu. The screens standing over the
     // skyline have no room behind them, but that city, which is pixel art and
     // stays crisp.
     let is_blurred = is_veiled
-        && *screen.get() != GameScreen::Build
+        && !matches!(screen.get(), GameScreen::Build | GameScreen::Shop)
         && !settings_return.over_the_skyline(*screen.get());
 
     for (mut color, mut visibility) in &mut backdrop {

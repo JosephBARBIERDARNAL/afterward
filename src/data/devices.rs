@@ -52,6 +52,8 @@ pub enum DeviceKind {
     Ladder(LadderConfig),
     Terminal(TerminalConfig),
     LightStrip(LightStripConfig),
+    /// The Hub's merchant, who sells what a run keeps (`shop.rs`).
+    Merchant,
 }
 
 /// A device's kind alone: what the editor adds, and what decides its rows.
@@ -72,10 +74,11 @@ pub enum DeviceTag {
     Ladder,
     Terminal,
     LightStrip,
+    Merchant,
 }
 
 impl DeviceTag {
-    pub(crate) const ALL: [Self; 14] = [
+    pub(crate) const ALL: [Self; 15] = [
         Self::Laser,
         Self::FireTrap,
         Self::Spikes,
@@ -90,6 +93,7 @@ impl DeviceTag {
         Self::Ladder,
         Self::Terminal,
         Self::LightStrip,
+        Self::Merchant,
     ];
 }
 
@@ -111,6 +115,7 @@ impl Display for DeviceTag {
             Self::Ladder => "ladder",
             Self::Terminal => "terminal",
             Self::LightStrip => "light_strip",
+            Self::Merchant => "merchant",
         })
     }
 }
@@ -133,6 +138,7 @@ impl From<DeviceTag> for DeviceKind {
             DeviceTag::Ladder => Self::Ladder(LadderConfig::default()),
             DeviceTag::Terminal => Self::Terminal(TerminalConfig::default()),
             DeviceTag::LightStrip => Self::LightStrip(LightStripConfig::default()),
+            DeviceTag::Merchant => Self::Merchant,
         }
     }
 }
@@ -628,6 +634,7 @@ impl DeviceKind {
             Self::Ladder(_) => DeviceTag::Ladder,
             Self::Terminal(_) => DeviceTag::Terminal,
             Self::LightStrip(_) => DeviceTag::LightStrip,
+            Self::Merchant => DeviceTag::Merchant,
         }
     }
 
@@ -746,6 +753,9 @@ impl DeviceKind {
             Self::Terminal(terminal) => {
                 vec![param!("text", "Text", ParamValue::Text(&mut terminal.text))]
             }
+            // The merchant is placed and nothing more: what they sell is the
+            // saved game's business.
+            Self::Merchant => Vec::new(),
             Self::LightStrip(strip) => vec![
                 param!(
                     "orientation",
@@ -789,7 +799,8 @@ impl DeviceKind {
             | Self::Turret(_)
             | Self::Button(_)
             | Self::Door(_)
-            | Self::Terminal(_) => frame(self.tag()),
+            | Self::Terminal(_)
+            | Self::Merchant => frame(self.tag()),
         }
     }
 }

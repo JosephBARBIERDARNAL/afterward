@@ -37,7 +37,8 @@ pub(super) fn update_screen_text(
         | GameScreen::RoomLoading
         | GameScreen::Crossing
         | GameScreen::Bonus
-        | GameScreen::Build => String::new(),
+        | GameScreen::Build
+        | GameScreen::Shop => String::new(),
         #[cfg(debug_assertions)]
         GameScreen::Editor => String::new(),
     };
@@ -61,6 +62,7 @@ pub(super) struct ScreenInputResources<'w> {
     settings_return: ResMut<'w, SettingsReturn>,
     pending_leave: ResMut<'w, PendingLeave>,
     build: ResMut<'w, BuildFocus>,
+    save: Res<'w, PlayerSave>,
     sounds: ResMut<'w, SoundQueue>,
 }
 
@@ -89,6 +91,7 @@ pub(super) fn handle_screen_input(
         mut settings_return,
         mut pending_leave,
         mut build,
+        save,
         mut sounds,
     } = resources;
     let screen = *screen.get();
@@ -198,14 +201,26 @@ pub(super) fn handle_screen_input(
                 sounds.push(SoundCue::UiConfirm);
             }
             MenuAction::BeginRun => {
-                next_screen.set(reset_run(&mut session, &data, *start_room, &mut random));
+                next_screen.set(reset_run(
+                    &mut session,
+                    &data,
+                    *start_room,
+                    &mut random,
+                    &save.slot().bought,
+                ));
                 sounds.push(SoundCue::UiConfirm);
             }
             // Death leads back to the Hub, whatever room runs were
             // started in, and the next run begins there.
             MenuAction::ReturnToHub => {
                 let hub = StartRoom(RoomConfig::HUB_ID);
-                next_screen.set(reset_run(&mut session, &data, hub, &mut random));
+                next_screen.set(reset_run(
+                    &mut session,
+                    &data,
+                    hub,
+                    &mut random,
+                    &save.slot().bought,
+                ));
                 sounds.push(SoundCue::UiConfirm);
             }
             MenuAction::Continue => {
@@ -215,7 +230,13 @@ pub(super) fn handle_screen_input(
             MenuAction::Restart => {
                 // The room and the run's music are taken down on the way out
                 // of `ConfirmLeave` (see `GamePlugin`).
-                next_screen.set(reset_run(&mut session, &data, *start_room, &mut random));
+                next_screen.set(reset_run(
+                    &mut session,
+                    &data,
+                    *start_room,
+                    &mut random,
+                    &save.slot().bought,
+                ));
                 sounds.push(SoundCue::RunRestarted);
             }
             MenuAction::OpenSettings => {
@@ -304,6 +325,7 @@ pub(super) fn reset_run(
     data: &GameData,
     start_room: StartRoom,
     random: &mut RandomState,
+    bought: &BTreeSet<String>,
 ) -> GameScreen {
     *session = RunSession {
         room_id: start_room.0,
@@ -313,6 +335,8 @@ pub(super) fn reset_run(
         ..default()
     };
     session.draw_room_order(data, random);
+    // What was bought at the Hub is held before anything the run earns.
+    session.grant_bought_bonuses(data, bought);
     session.grant_starting_bonuses(data, random);
     GameScreen::RoomIntro
 }

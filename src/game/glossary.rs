@@ -43,7 +43,7 @@ pub(super) fn update_glossary(
     mut commands: Commands,
     screen: Res<State<GameScreen>>,
     session: Res<RunSession>,
-    build: Res<build_window::BuildFocus>,
+    (build, shop): (Res<build_window::BuildFocus>, Res<shop::ShopFocus>),
     (data, sheets, time): (Res<GameData>, Res<SpriteSheets>, Res<Time<Real>>),
     mut shown: Local<Option<BonusPick>>,
     columns: Query<Entity, With<Glossary>>,
@@ -60,6 +60,10 @@ pub(super) fn update_glossary(
         }
         // The owned bonus the build window's focus stands on.
         (GameScreen::Build, _) => build.focused(&data),
+        // The ware the merchant's focus stands on, at its only rarity.
+        (GameScreen::Shop, _) => shop
+            .focused(&data)
+            .and_then(|bonus| Some((bonus, *bonus.rarities.keys().next()?))),
         _ => None,
     };
     let explained_pick = explained.map(|(bonus, rarity)| BonusPick::new(&bonus.id, rarity));

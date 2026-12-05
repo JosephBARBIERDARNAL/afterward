@@ -17,6 +17,7 @@ pub struct GameplayConfig {
     pub health_pickup: HealthPickupConfig,
     pub statuses: StatusesConfig,
     pub room_flow: RoomFlowConfig,
+    pub shop: ShopConfig,
     pub terminals: TerminalsConfig,
     pub effects: EffectsConfig,
     pub lighting: super::LightingConfig,
@@ -535,6 +536,21 @@ pub struct VigorConfig {
     pub label_rise_h: f32,
     pub label_s: f32,
     pub frame_flash_s: f32,
+}
+
+/// The Hub's merchant and what they sell (`shop.rs`).
+#[derive(Debug, Deserialize)]
+pub struct ShopConfig {
+    /// What anything on the shelves costs, in cells.
+    pub price: u32,
+    /// How many chapters must have been cleared before an upgrade is sold.
+    pub upgrades_after_chapters: usize,
+    /// What a ware not sold yet says in place of its price.
+    pub locked: String,
+    /// What a shelf with nothing on it says.
+    pub empty: String,
+    /// The shelves' names, in the order they stand.
+    pub tabs: Vec<String>,
 }
 
 /// What a chapter finished for the first time pays, and how it shows.

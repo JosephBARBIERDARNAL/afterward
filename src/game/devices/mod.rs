@@ -415,6 +415,12 @@ pub(super) fn spawn_devices(
                     verb: "read",
                 });
             }
+            DeviceKind::Merchant => {
+                device.insert(Interactable {
+                    reach_h: Vec2::new(1.1, 1.2),
+                    verb: "trade",
+                });
+            }
             DeviceKind::Button(_) => {
                 device.insert((
                     doors::ButtonState::default(),

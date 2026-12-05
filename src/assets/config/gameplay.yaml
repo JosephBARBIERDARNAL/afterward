@@ -489,6 +489,18 @@ room_flow:
   chapter_rooms_played: 10
   chapter_boss_room: 10
 
+# The Hub's merchant and what they sell (`shop.rs`). Everything costs
+# `price` cells, which a chapter's first clear pays. The upgrade of a
+# technique is only sold once `upgrades_after_chapters` chapters have ever
+# been cleared, and until then stands greyed, saying `locked`. The tabs are
+# the merchant's shelves, in the order they stand.
+shop:
+  price: 1
+  upgrades_after_chapters: 5
+  locked: GO FURTHER TO BUY THIS
+  empty: NOTHING ON THIS SHELF YET.
+  tabs: [SUPPLIES, TECHNIQUES]
+
 # A terminal's words (`devices/terminals.rs`): how fast they are typed out
 # in its bubble, and the typing heard until the last one stands.
 terminals:

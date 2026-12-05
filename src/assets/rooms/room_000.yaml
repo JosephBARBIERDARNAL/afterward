@@ -139,6 +139,11 @@ props:
     prop: silhouette_bulb
     position_h: { x: 21.5, y: 14 }
     mirrored: true
+# The merchant stands on the dais: Interact opens what they sell.
+devices:
+  - label: the merchant on the dais
+    kind: merchant
+    position_h: { x: 18, y: 3.5 }
 enemy_spawns: []
 # The bonus item, laid once every enemy is down.
 bonus:

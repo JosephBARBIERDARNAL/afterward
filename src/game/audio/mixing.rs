@@ -301,6 +301,7 @@ pub(super) fn gameplay_effects_muted(screen: GameScreen) -> bool {
         GameScreen::Paused
             | GameScreen::ConfirmLeave
             | GameScreen::Build
+            | GameScreen::Shop
             | GameScreen::Settings
             | GameScreen::Controls
             | GameScreen::MainMenu

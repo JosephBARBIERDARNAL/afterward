@@ -970,7 +970,8 @@ impl GameData {
                         | DeviceKind::Blade(_)
                         | DeviceKind::Button(_)
                         | DeviceKind::Door(_)
-                        | DeviceKind::Terminal(_) => false,
+                        | DeviceKind::Terminal(_)
+                        | DeviceKind::Merchant => false,
                     }
             }) {
                 return Err(InvalidGameData::from(format!(

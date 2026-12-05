@@ -121,6 +121,7 @@ pub(super) struct EditorActionResources<'w, 's> {
     session: ResMut<'w, RunSession>,
     start_room: ResMut<'w, StartRoom>,
     random: ResMut<'w, RandomState>,
+    save: Res<'w, PlayerSave>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
     camera: Query<'w, 's, (&'static mut Transform, &'static mut Projection), With<RoomCamera>>,
 }
@@ -133,6 +134,7 @@ pub(super) fn run_actions(resources: EditorActionResources) {
         mut session,
         mut start_room,
         mut random,
+        save,
         mut next_screen,
         mut camera,
     } = resources;
@@ -154,6 +156,7 @@ pub(super) fn run_actions(resources: EditorActionResources) {
                         &data,
                         *start_room,
                         &mut random,
+                        &save.slot().bought,
                     ));
                 }
                 EditorAction::PlaytestMove(step) => {

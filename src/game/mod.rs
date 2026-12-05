@@ -57,6 +57,7 @@ mod screens;
 mod session;
 mod settings;
 mod shaders;
+mod shop;
 mod skyline;
 mod slow_time;
 mod sprites;
@@ -206,6 +207,8 @@ impl Plugin for GamePlugin {
         .init_resource::<PendingLeave>()
         .init_resource::<InReach>()
         .init_resource::<build_window::BuildFocus>()
+        .init_resource::<shop::ShopFocus>()
+        .add_message::<shop::ShelfOpened>()
         .add_message::<menus::MenuPressed>()
         .add_message::<Tally>()
         .init_resource::<PlayerStats>()
@@ -233,6 +236,7 @@ impl Plugin for GamePlugin {
                 bonus_screen::spawn_bonus_screen,
                 glossary::spawn_glossary,
                 build_window::spawn_build_window,
+                shop::spawn_the_shop,
                 menus::spawn_menu,
                 skyline::spawn_the_skyline.after(shaders::initialize_shaded_quads),
                 assets::load_sprites,
@@ -330,6 +334,7 @@ impl Plugin for GamePlugin {
         // Once every clip has been picked for the frame.
         .add_systems(PostUpdate, mask::show_the_face)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
+        .add_systems(OnEnter(GameScreen::Shop), shop::open_the_shelf)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::list_owned_bonuses)
         .add_systems(
             Update,
@@ -341,6 +346,11 @@ impl Plugin for GamePlugin {
                     .chain()
                     .run_if(in_state(GameScreen::Build)),
                 build_window::update_build_window,
+                (shop::shop_at_the_merchant, shop::lay_out_an_opened_shelf)
+                    .chain()
+                    .run_if(in_state(GameScreen::Shop)),
+                shop::open_the_shop_at_the_merchant.run_if(in_state(GameScreen::Playing)),
+                shop::update_the_shop,
                 glossary::update_glossary,
                 glossary_demo::play_demos,
                 bonus_text::write_descriptions.after(bonus_screen::update_bonus_screen),
@@ -646,6 +656,9 @@ enum GameScreen {
     /// Every bonus the run owns and what each is doing, over the paused
     /// room: `GameAction::ShowBuild` opens and closes it.
     Build,
+    /// What the Hub's merchant sells, over the paused Hub: Interact on them
+    /// opens it.
+    Shop,
     Transitioning,
     RoomLoading,
     /// In the dark between two rooms, the smoke carrying the hero across.

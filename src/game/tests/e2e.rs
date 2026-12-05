@@ -71,6 +71,7 @@ mod pause;
 mod pickups;
 mod powers;
 mod run;
+mod shop;
 mod silhouettes;
 mod stats;
 mod techniques;
@@ -404,6 +405,10 @@ impl HeadlessGame {
             body.velocity = Vec2::ZERO;
             body.grounded = true;
         }
+        // A frame for the mask to be the thing in reach: whatever was in
+        // reach before (the merchant, say) is still named until it is read
+        // again.
+        self.app.update();
         self.tap(KeyCode::KeyE);
         let mut waited_s = 0.0;
         while !self.session().way_open {

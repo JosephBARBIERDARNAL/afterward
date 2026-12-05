@@ -132,6 +132,13 @@ kinds:
       default: { sheet: props/sci_fi/terminal.png, frames: 1 }
     frame_px: [32, 32]
     fps: 1
+  # The Hub's merchant, who sells what a run keeps: a plain square until they
+  # are drawn.
+  merchant:
+    sheets:
+      default: { sheet: devices/sci_fi/merchant.png, frames: 1 }
+    frame_px: [48, 48]
+    fps: 1
   # Scenery: its two ends, with `middle` repeated between them to its length.
   # Boxes are given on the vertical sheet (from its top); the horizontal one
   # is the same strip laid on its side (from its left).
