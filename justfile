@@ -179,3 +179,10 @@ assets:
 # renders one.
 merchant *names:
     uv run --with numpy --with pillow python scripts/merchant_concepts/preview.py {{names}}
+
+# Render the merchant's idle sheet (src/assets/devices/merchant/oracle.png)
+# from scripts/merchant_concepts/k_ceiling_oracle.py; the PNG is committed,
+# so only after the rig changes. Update the merchant in devices.yaml with the
+# frame size it prints.
+merchant-export:
+    uv run --with numpy --with pillow python scripts/merchant_concepts/export.py

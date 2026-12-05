@@ -55,6 +55,7 @@ impl Plugin for DevicesPlugin {
                     traps::run_turrets,
                     platforms::run_conveyors,
                     terminals::type_terminal_text,
+                    loop_idles,
                     show_frames,
                 )
                     .chain()
@@ -600,6 +601,20 @@ fn pieces(
                 .collect()
         }
         _ => vec![(piece(whole, 0), Vec2::ZERO, size.max(frame_h).min(frame_h))],
+    }
+}
+
+/// Loops the frames of a device that only idles: the merchant.
+fn loop_idles(time: Res<Time>, mut devices: Query<&mut Device>) {
+    let dt = time.delta_secs().min(0.05);
+    for mut device in &mut devices {
+        if device.config.kind != DeviceKind::Merchant {
+            continue;
+        }
+        let loop_s = device.frames.max(1) as f32 / device.fps.max(f32::EPSILON);
+        device.elapsed_s = (device.elapsed_s + dt).rem_euclid(loop_s);
+        device.frame = usize::try_from((device.elapsed_s * device.fps) as i64).unwrap_or(0)
+            % device.frames.max(1);
     }
 }
 

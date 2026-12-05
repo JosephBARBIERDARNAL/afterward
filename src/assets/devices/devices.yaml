@@ -132,13 +132,17 @@ kinds:
       default: { sheet: props/sci_fi/terminal.png, frames: 1 }
     frame_px: [32, 32]
     fps: 1
-  # The Hub's merchant, who sells what a run keeps: a plain square until they
-  # are drawn.
+  # The Hub's merchant, who sells what a run keeps: the Oracle, a face of
+  # mint light thrown down by a hovering drone, its idle looped (drawn by
+  # `just merchant-export` at the hero's own 68 px to the H).
   merchant:
     sheets:
-      default: { sheet: devices/sci_fi/merchant.png, frames: 1 }
-    frame_px: [48, 48]
-    fps: 1
+      default: { sheet: devices/merchant/oracle.png, frames: 64 }
+    frame_px: [66, 154]
+    fps: 12
+    px_per_h: 68
+    # The motes its shoulders dissolve into fall onto the dais.
+    sink_px: 26
   # Scenery: its two ends, with `middle` repeated between them to its length.
   # Boxes are given on the vertical sheet (from its top); the horizontal one
   # is the same strip laid on its side (from its left).

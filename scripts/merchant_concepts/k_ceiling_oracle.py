@@ -1,111 +1,195 @@
-"""K — The Ceiling Oracle (after G).
+"""K — The Oracle, the Hub's merchant (after G).
 
-The Hologram Clerk's idea turned upside down: the projector hangs from the
-ceiling on its cable, and what it throws down is not a clerk but a face, one
-big calm amber face floating at head height, its chin dissolving into
-falling motes. A ring on the floor below marks where to stand.
+A small projector drone hovers over the dais and throws down a face of mint
+light: a calm, ageless face with a long neck and the line of its shoulders,
+which dissolve into falling motes. A thin ring of light turns round its
+crown. Over the Hologram Clerk it trades the body for a face, so it can
+look at you.
 
-It is all head, in amber light where G is mint and whole-bodied, and it
-hangs from above where every other design stands or hovers.
+It is meant to feel alive rather than played back: it breathes, its eyes
+move on their own (glancing about, then settling on whoever stands before
+it), its lids close in a real blink, its brows lift as it speaks, and it
+smiles when it has finished. The hologram itself flickers once, as a
+reminder of what it is.
 
-Idle: the face breathes and slowly turns, speaks a few words (the mouth
-opening and closing), and blinks; the scanlines roll down from the lens;
-the lens's ring lights circle; the motes under its chin fall.
+Idle (5.3 s): breath and drift throughout; a glance away and back; a
+blink; a few words; a smile; a flicker; a slower blink.
 """
 
 from __future__ import annotations
 
+import math
+
+import numpy as np
+
 import rig
 from palette import (
-    AMBER,
-    AMBER_DIM,
-    AMBER_EDGE,
-    AMBER_INK,
-    AMBER_SHELL,
     CERAMIC,
     CERAMIC_DEEP,
-    GOLD_GLINT,
+    HOLO,
+    HOLO_DIM,
+    MINT_DOT,
     OUTLINE,
     POLY,
     RIM,
     RIM_STRENGTH,
 )
-from rig import Frame, Mat, capsule, dots, ellipse, poly, pulse, wave
+from rig import Frame, Mat, capsule, dots, ellipse, poly, pulse, smooth, wave
 
-TITLE = "The Ceiling Oracle"
-HEIGHT_H = 2.35
-FRAMES = 48
+TITLE = "The Oracle"
+HEIGHT_H = 2.3
+FRAMES = 64
 FPS = 12
 
-BEAM = Mat(["#6a3a0c"], emissive=True)
-# The face's own shell: bright only at its very rim, so the features read.
-FACE = Mat(["#ffd890", "#a8600f", "#5a3108", "#3a1f05", "#2c1804"], emissive=True)
+# Edge-lit: bright at a shape's rim, dim in its middle, so it reads as a skin
+# of light. The face's ramp is long, so its planes read as it turns.
+FACE = Mat(["#a8fbe0", "#52d2a6", "#34a986", "#25876b", "#1c705a", "#17604d"], emissive=True)
+BODY = Mat(["#7cf0c8", "#36a885", "#227a62", "#1a6552"], emissive=True)
+EDGE = Mat(["#9ef8d8"], emissive=True)
+SOFT = Mat(["#4fd1a5"], emissive=True)
+INK = Mat(["#03211b"], emissive=True)
+IRIS = Mat(["#dcfff3"], emissive=True)
+BEAM = Mat(["#1f7a5f"], emissive=True)
+RING = Mat(["#7cf0c8"], emissive=True)
+RING_DIM = Mat(["#1f7a5f"], emissive=True)
+LASH = Mat(["#2a9a76"], emissive=True)
+
+
+def eased(t, a, b):
+    """0 before `a`, 1 after `b`, eased between."""
+    return smooth((t - a) / (b - a)) if b > a else float(t >= b)
+
+
+def lid(t):
+    """How open the eyes are: two blinks a loop, the second slower."""
+    quick = pulse(t, 0.31, 0.03)
+    slow = pulse(t, 0.86, 0.05)
+    return 1.0 - max(quick, slow)
+
+
+def gaze(t):
+    """Where the eyes look, in pixels: settled on the player (to the left
+    and a little down), a glance up and away, then back."""
+    away = eased(t, 0.12, 0.16) - eased(t, 0.24, 0.29)
+    side = eased(t, 0.62, 0.66) - eased(t, 0.72, 0.76)
+    x = -1.0 + 2.2 * away - 0.6 * side
+    y = 0.5 - 1.5 * away + 0.4 * side
+    return x, y
 
 
 def frame(t: float) -> Frame:
     f = Frame(rim_color=RIM, rim_strength=RIM_STRENGTH, outline=OUTLINE)
     scroll = int(t * FRAMES) % 4
-    lines = ((rig._YY.astype(int) - scroll) % 4) != 0
-    b = round(1.2 * wave(t, 1, 0.25))
-    turn = 2.6 * wave(t, 1)  # the features slide across the face as it turns
-    blink = pulse(t, 0.4, 0.025) > 0 or pulse(t, 0.46, 0.025) > 0
-    speaking = 0.55 < t < 0.9
-    mouth = (0.5 + 0.5 * wave(t, 12)) * speaking
+    yy = rig._YY.astype(int)
+    lines = ((yy - scroll) % 4) != 0
+    breath = 1.2 * wave(t, 2, 0.25)
+    b = round(breath)
+    drift = 1.6 * wave(t, 1)  # the head turning a little, side to side
+    flicker = pulse(t, 0.79, 0.012) > 0
+    fx_shift = 2 if flicker else 0
 
-    # --- the floor ring ---------------------------------------------------------
-    f.draw(ellipse((80, 156), 20.0, 3.4), POLY, group="ring")
-    f.draw(ellipse((80, 155), 15.0, 2.0), BEAM, group="ring_light")
+    # --- the drone ------------------------------------------------------------
+    dy = 14 + round(1.2 * wave(t, 1, 0.5))
+    f.draw(capsule((70, dy - 1), (64, dy - 5), 1.0), CERAMIC_DEEP, group="fin_l")
+    f.draw(capsule((90, dy - 1), (96, dy - 5), 1.0), CERAMIC_DEEP, group="fin_r")
+    f.draw(ellipse((80, dy), 11.0, 5.0), CERAMIC, group="drone")
+    f.draw(capsule((70, dy + 1), (90, dy + 1), 0.6), CERAMIC_DEEP, group="drone", lines=False)
+    f.draw(ellipse((80, dy + 5), 5.0, 2.2), POLY, group="lens_rim")
+    f.draw(ellipse((80, dy + 5), 3.0, 1.2), HOLO, group="lens")
+    lit = int(t * 16) % 5
     for k in range(5):
-        on = int(t * 10) % 5 == k
-        f.draw(dots([(66 + k * 7, 157)]), AMBER if on else AMBER_DIM, group=f"ring_dot{k}")
+        f.draw(dots([(73 + k * 3.5, dy - 2)]), MINT_DOT if k == lit else HOLO_DIM, group=f"led{k}")
 
-    # --- the projector on its cable ---------------------------------------------
-    f.draw(capsule((80, 0), (80, 16), 1.2), POLY, group="cable")
-    f.draw(ellipse((80, 22), 13.0, 7.0), CERAMIC, group="projector")
-    f.draw(capsule((66, 22), (94, 22), 0.6), CERAMIC_DEEP, group="projector", lines=False)
-    f.draw(ellipse((80, 29), 6.0, 2.4), POLY, group="projector_lens")
-    f.draw(ellipse((80, 29), 3.6, 1.4), AMBER, group="lens")
-    lit = int(t * 16) % 6
-    for k in range(6):
-        f.draw(dots([(69 + k * 4.4, 24)]), AMBER if k == lit else AMBER_DIM, group=f"proj_dot{k}")
+    # --- the beam down from the lens, sparse -----------------------------------
+    sparse = ((yy + scroll) % 3 == 0) & ((rig._XX.astype(int) + yy) % 2 == 0)
+    f.draw(poly([(77, dy + 7), (83, dy + 7), (100, 52), (60, 52)]), BEAM, group="beam", clip=sparse)
 
-    # --- the beam, sparse ------------------------------------------------------------
-    sparse = ((rig._YY.astype(int) + scroll) % 3 == 0) & ((rig._XX.astype(int) + rig._YY.astype(int)) % 2 == 0)
-    f.draw(poly([(76, 32), (84, 32), (106, 58), (54, 58)]), BEAM, group="beam", clip=sparse)
+    cx, cy = 80 + round(drift * 0.4) + fx_shift, 80 + b
 
-    # --- the face ---------------------------------------------------------------------
-    cx, cy = 80, 90 + b
+    def holo(shape, mat=FACE, group="face", clip=None):
+        c = lines if clip is None else (lines & clip)
+        f.draw(shape, mat, group=group, clip=c)
 
-    def holo(shape, mat=FACE, group="face"):
-        f.draw(shape, mat, group=group, clip=lines)
+    # --- the ring round its crown, the far half behind ----------------------------
+    ring_c = (cx + 1, cy - 25)
+    outer = ellipse(ring_c, 27.0, 6.0)
+    inner = ellipse(ring_c, 25.0, 4.6)
+    ang = np.arctan2((rig._YY - ring_c[1]) / 6.0, (rig._XX - ring_c[0]) / 27.0)
+    dashes = np.cos(4 * ang - math.tau * t * 2) > -0.2
+    band = outer.mask & ~inner.mask
+    back = rig._YY < ring_c[1]
+    f.draw(outer, RING_DIM, group="ring_back", clip=band & back & ~dashes)
+    f.draw(outer, RING, group="ring_back", clip=band & back & dashes)
 
-    # a skull and a narrower jaw, so it reads as a face and not a moon
-    holo(ellipse((cx, cy - 6), 21.0, 22.0))
-    holo(poly([(cx - 20, cy - 4), (cx + 20, cy - 4), (cx + 14, cy + 18), (cx + 2, cy + 27), (cx - 6, cy + 25), (cx - 16, cy + 16)], bulge=0.9))
-    # hair swept back
-    holo(ellipse((cx + 5 + turn * 0.4, cy - 22), 19.0, 8.0), AMBER_SHELL, "hair")
-    holo(capsule((cx - 14, cy - 18), (cx + 22, cy - 22), 0.6), AMBER_EDGE, "hair_line")
-    # features
-    fx = cx + round(turn) - 2
-    for ex in (fx - 9, fx + 6):
-        if blink:
-            holo(capsule((ex - 4, cy - 2), (ex + 4, cy - 2), 0.6), AMBER_INK, "eyes")
-        else:
-            holo(ellipse((ex, cy - 2), 5.0, 2.6), AMBER_INK, "eyes")
-            holo(dots([(ex - 1, cy - 2), (ex, cy - 2), (ex - 1, cy - 3), (ex, cy - 3)]), AMBER_EDGE, "pupils")
-        holo(capsule((ex - 5, cy - 8), (ex + 4, cy - 9), 1.0), AMBER_EDGE, "brows")
-    holo(capsule((fx - 1, cy - 2), (fx - 3, cy + 8), 0.6), AMBER_EDGE, "nose")
-    holo(capsule((fx - 4, cy + 8), (fx - 1, cy + 8), 0.6), AMBER_INK, "nose")
-    mh = 0.6 + 2.4 * mouth
-    holo(ellipse((fx - 1, cy + 15), 6.0, mh), AMBER_INK, "mouth")
-    holo(capsule((fx - 6, cy + 13 - mh), (fx + 4, cy + 13 - mh), 0.5), AMBER_EDGE, "lip")
-    for side in (-1, 1):
-        holo(capsule((fx + side * 13, cy + 2), (fx + side * 10, cy + 9), 0.5), AMBER_EDGE, "cheek")
-    # the chin dissolving into motes
-    for k in range(7):
-        u = (t * 2 + k / 7) % 1.0
-        x = cx - 15 + k * 5 + round(wave(u, 1, k * 0.2))
-        y = cy + 26 + u * 34
-        if u < 0.85:
-            f.draw(dots([(x, y)]), GOLD_GLINT if u < 0.4 else AMBER_DIM, group=f"mote{k}")
+    # --- shoulders and neck, dissolving downward ---------------------------------
+    sh_y = cy + 33
+    fade = lines & ((yy - scroll) % 2 == 0)  # every other line again: thinner
+    holo(ellipse((cx, sh_y + 8), 32.0, 13.0), BODY, "shoulders", clip=fade & (rig._YY < sh_y + 12))
+    holo(capsule((cx - 30, sh_y + 6), (cx - 10, sh_y), 0.6), SOFT, "collar", clip=rig._YY < sh_y + 12)
+    holo(capsule((cx + 30, sh_y + 6), (cx + 10, sh_y), 0.6), SOFT, "collar", clip=rig._YY < sh_y + 12)
+    holo(capsule((cx, cy + 16), (cx, sh_y + 2), 6.0, 7.5), BODY, "neck")
+    holo(capsule((cx - 5, cy + 22), (cx - 3, sh_y), 0.5), SOFT, "neck_line")
+
+    # --- the head -----------------------------------------------------------------------
+    holo(ellipse((cx, cy - 6), 20.0, 21.0))
+    holo(poly([(cx - 19, cy - 4), (cx + 19, cy - 4), (cx + 15, cy + 14), (cx + 3, cy + 25), (cx - 4, cy + 25), (cx - 15, cy + 15)], bulge=0.9))
+    # the ears, small, at the sides
+    holo(ellipse((cx - 20, cy - 1), 3.0, 6.0), FACE, "ear")
+    holo(ellipse((cx + 20, cy - 1), 3.0, 6.0), FACE, "ear")
+    # a line where the brow turns, and the temples
+    holo(capsule((cx - 16, cy - 20), (cx + 16, cy - 20), 0.5), SOFT, "brow_plane")
+
+    def solid(shape, mat, group):
+        """A feature: drawn whole, not cut by the scanlines, so it reads."""
+        f.draw(shape, mat, group=group)
+
+    # --- the face's features, turned with the head ------------------------------------------
+    fx = cx + round(drift) - 1
+    speaking = 0.4 < t < 0.6
+    talk = 0.0
+    if speaking:
+        u = (t - 0.4) / 0.2
+        talk = max(0.0, math.sin(math.pi * u)) * (0.5 + 0.5 * abs(math.sin(math.tau * 3.5 * u)))
+    smile = eased(t, 0.6, 0.66) * (1 - eased(t, 0.9, 0.98))
+    brow = 1.2 * (talk > 0.1) + 0.6 * smile
+    open_ = lid(t)
+    gx, gy = gaze(t)
+    for side, ex in ((-1, fx - 9), (1, fx + 8)):
+        ey = cy - 3
+        # the brow, lifted as it speaks
+        solid(capsule((ex - 5, ey - 7 - brow + (1 if side < 0 else 0)), (ex + 4, ey - 8 - brow), 0.7), EDGE, "brows")
+        if open_ < 0.25:
+            solid(capsule((ex - 5, ey + 1), (ex + 5, ey + 1), 0.6), EDGE, "lids")
+            continue
+        solid(ellipse((ex, ey), 5.6, 3.4 * open_), LASH, "eye_rims")
+        eye = ellipse((ex, ey), 4.4, 2.4 * open_)
+        solid(eye, INK, "eyes")
+        ix, iy = round(ex + gx - 0.5), round(ey + gy * open_ - 0.5)
+        f.draw(dots([(ix, iy), (ix + 1, iy), (ix, iy + 1), (ix + 1, iy + 1)]), IRIS, group="irises", clip=eye.mask)
+        # the cheek's line under each eye, lifted by a smile
+        solid(capsule((ex - 3, ey + 6 - smile), (ex + 2, ey + 6 - smile), 0.5), SOFT, "cheeks")
+    # the nose: a line down its bridge and a soft base
+    solid(capsule((fx, cy - 4), (fx - 1, cy + 7), 0.5), SOFT, "nose")
+    solid(capsule((fx - 3, cy + 8), (fx + 2, cy + 8), 0.6), EDGE, "nose")
+    # the mouth: its corners lift with the smile, it opens as it speaks
+    my = cy + 15
+    corner = 1.6 * smile
+    solid(poly([(fx - 6, my - corner), (fx, my + 0.6), (fx + 6, my - corner), (fx, my + 1.2 + 3.0 * talk)]), INK, "mouth")
+    solid(capsule((fx - 6, my - corner), (fx + 6, my - corner), 0.5), EDGE, "lip")
+    solid(capsule((fx - 2, my + 3 + 3 * talk), (fx + 2, my + 3 + 3 * talk), 0.5), SOFT, "lip")
+
+    # --- the near half of the ring, over the brow -----------------------------------------------
+    f.draw(outer, RING_DIM, group="ring_front", clip=band & ~back & ~dashes)
+    f.draw(outer, RING, group="ring_front", clip=band & ~back & dashes)
+
+    # --- motes falling from where the shoulders dissolve -------------------------------------------
+    for k in range(9):
+        u = (t * 2 + k / 9) % 1.0
+        x = cx - 26 + k * 6.5 + round(wave(u, 1, k * 0.2))
+        y = sh_y + 10 + u * 30
+        if u < 0.8:
+            f.draw(dots([(x, y)]), EDGE if u < 0.3 else BODY, group=f"mote{k}")
+    # the flicker's tear: a line of static across the face
+    if flicker:
+        f.draw(dots([(x, cy + 2) for x in range(cx - 24, cx + 26, 2)]), IRIS, group="static")
     return f
