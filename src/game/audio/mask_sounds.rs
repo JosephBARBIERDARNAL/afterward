@@ -158,7 +158,7 @@ pub(in crate::game) fn score_the_mask(
 /// the riser peaking as the mask meets the face, cut there under the burst,
 /// and the hum of its light, dying away once the menu is up. No music
 /// strikes up, and it is all heard as the interface is, since the main menu
-/// mutes the gameplay's sounds.
+/// mutes the gameplay's sounds. Begin has him jump off the roof, heard too.
 pub(in crate::game) fn score_the_title_mask(
     mut commands: Commands,
     (bank, data): (Res<SoundBank>, Res<GameData>),
@@ -222,6 +222,22 @@ pub(in crate::game) fn score_the_title_mask(
                     if !tension {
                         fade.ease_to(0.0, audio.energy_hum_fade_s);
                     }
+                }
+            }
+            // Begin: his feet leaving the roof, heard as a jump.
+            TitleMoment::Leapt => {
+                if let Some((source, gain)) = bank
+                    .cues
+                    .get(&SoundCue::Jump)
+                    .and_then(|recordings| recordings.first())
+                {
+                    commands.spawn((
+                        AudioPlayer::new(source.clone()),
+                        PlaybackSettings::DESPAWN.with_volume(Volume::Linear(
+                            settings.sfx_volume_percent as f32 / 100.0 * gain,
+                        )),
+                        heard(*gain),
+                    ));
                 }
             }
         }

@@ -79,6 +79,9 @@ pub(crate) struct RunSession {
     /// player hardier at a chapter's end.
     pub(crate) hardier: bool,
     pub(crate) world_loaded: bool,
+    /// The run was begun from the main menu, the hero leaping off its roof:
+    /// they fall into its first room rather than forming in it.
+    pub(crate) falling_in: bool,
 }
 
 impl RunSession {
@@ -390,6 +393,7 @@ impl Default for RunSession {
             way_open: false,
             hardier: false,
             world_loaded: false,
+            falling_in: false,
         }
     }
 }

@@ -7,6 +7,9 @@
 //! The game opens on the scene alone, the hero bare-faced, with a slowly
 //! blinking prompt to press a button. A press has him take up his mask and
 //! put it on, as in the Hub, and once it is on the menu's buttons ease in.
+//! Begin has him leap off the roof: the menu fades, he drops out of sight,
+//! the screen goes dark, and the run opens with him falling into its first
+//! room.
 
 use super::*;
 use crate::game::{
@@ -35,6 +38,13 @@ const ENTRANCE_STAGGER_S: f32 = 0.07;
 const ENTRANCE_SLIDE_PX: f32 = 36.0;
 /// How long one slow blink of the prompt takes, in seconds.
 const PROMPT_BLINK_S: f32 = 2.6;
+/// How long after Begin the run opens: he pushes off, drops out of sight,
+/// and the screen goes dark (the shader times each).
+const LEAP_S: f32 = 1.6;
+/// How long the menu takes to fade once Begin is pressed.
+const LEAP_FADE_S: f32 = 0.3;
+/// How long after Begin his feet leave the roof.
+const TAKE_OFF_S: f32 = 0.42;
 
 pub(super) struct TitlePlugin;
 
@@ -55,6 +65,8 @@ pub(super) enum TitleStage {
     Waking,
     /// The menu is up. Coming back to the main menu later finds it so.
     Awake,
+    /// Begin was pressed: the hero leaps off the roof, and the run opens.
+    Leaping,
 }
 
 /// The mask going on over the main menu, for its sounds to follow.
@@ -66,6 +78,8 @@ pub(crate) enum TitleMoment {
     On,
     /// The menu up.
     Settled,
+    /// His feet leaving the roof, Begin pressed.
+    Leapt,
 }
 
 #[derive(Resource, Default)]
@@ -77,6 +91,9 @@ pub(super) struct Title {
     pub(super) mask_on: bool,
     /// When the menu started to come up, if it eases in.
     awoke_at_s: Option<f32>,
+    /// When Begin had him leap, and whether his feet have left the roof.
+    leapt_at_s: f32,
+    took_off: bool,
 }
 
 impl Title {
@@ -85,10 +102,17 @@ impl Title {
         self.woke_at_s = time.elapsed_secs_wrapped();
         self.mask_on = false;
     }
+
+    /// Begin: he leaps off the roof, and the run opens once he is gone.
+    pub(super) fn leap(&mut self, time: &Time) {
+        self.stage = TitleStage::Leaping;
+        self.leapt_at_s = time.elapsed_secs_wrapped();
+        self.took_off = false;
+    }
 }
 
 /// Whether the menus take input: anywhere but on the opening screen before
-/// its buttons are up.
+/// its buttons are up, or once Begin has him leaping.
 pub(super) fn menu_is_up(screen: Res<State<GameScreen>>, title: Res<Title>) -> bool {
     *screen.get() != GameScreen::MainMenu || title.stage == TitleStage::Awake
 }
@@ -96,7 +120,8 @@ pub(super) fn menu_is_up(screen: Res<State<GameScreen>>, title: Res<Title>) -> b
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(super) struct TitleMaterial {
     /// x: when a button woke the screen, on the shaders' clock; y: how long
-    /// after that the mask meets his face.
+    /// after that the mask meets his face; z: when Begin had him leap; w: how
+    /// long after that the screen is dark.
     #[uniform(0)]
     woke: Vec4,
 }
@@ -142,7 +167,7 @@ pub(super) fn spawn_the_title(
             ..default()
         },
         MaterialNode(materials.add(TitleMaterial {
-            woke: Vec4::new(NEVER_WOKEN_S, MASK_ON_S, 0.0, 0.0),
+            woke: Vec4::new(NEVER_WOKEN_S, MASK_ON_S, NEVER_WOKEN_S, LEAP_S),
         })),
         // Under the veil, the menus and everything else on the screen.
         GlobalZIndex(-1),
@@ -217,7 +242,46 @@ pub(super) fn wake_the_title(
             }
         }
         TitleStage::Awake => {}
+        TitleStage::Leaping => {
+            if !title.took_off && time.elapsed_secs_wrapped() - title.leapt_at_s >= TAKE_OFF_S {
+                title.took_off = true;
+                moments.write(TitleMoment::Leapt);
+            }
+        }
     }
+}
+
+/// Once he has dropped out of sight and the screen is dark, opens the run
+/// Begin asked for, the hero falling into its first room. The screen stays
+/// dark until the run is up; leaving the main menu puts the leap by, so the
+/// menu finds him back on the roof.
+pub(super) fn land_the_leap(
+    mut title: ResMut<Title>,
+    time: Res<Time>,
+    screen: Res<State<GameScreen>>,
+    mut next_screen: ResMut<NextState<GameScreen>>,
+    mut session: ResMut<RunSession>,
+    (data, start_room, save): (Res<GameData>, Res<StartRoom>, Res<PlayerSave>),
+    mut random: ResMut<RandomState>,
+) {
+    if title.stage != TitleStage::Leaping {
+        return;
+    }
+    if *screen.get() != GameScreen::MainMenu {
+        title.stage = TitleStage::Awake;
+        return;
+    }
+    if time.elapsed_secs_wrapped() - title.leapt_at_s < LEAP_S || session.falling_in {
+        return;
+    }
+    next_screen.set(screens::reset_run(
+        &mut session,
+        &data,
+        *start_room,
+        &mut random,
+        &save.slot().bought,
+    ));
+    session.falling_in = true;
 }
 
 /// Shows the scene where it belongs, and tells the shader when the press
@@ -239,10 +303,15 @@ pub(super) fn show_the_title(
         if title.is_changed() {
             let woke = match title.stage {
                 TitleStage::Waiting => NEVER_WOKEN_S,
-                TitleStage::Waking | TitleStage::Awake => title.woke_at_s,
+                TitleStage::Waking | TitleStage::Awake | TitleStage::Leaping => title.woke_at_s,
+            };
+            let leapt = match title.stage {
+                TitleStage::Leaping => title.leapt_at_s,
+                _ => NEVER_WOKEN_S,
             };
             if let Some(mut material) = materials.get_mut(&material.0) {
                 material.woke.x = woke;
+                material.woke.z = leapt;
             }
         }
     }
@@ -288,9 +357,10 @@ type MenuPiece<'a> = (
 
 /// Eases the main menu in once the mask is on (run on the main menu only): the title, then each row a
 /// beat after the one above, fading up and sliding a little way in from the
-/// right. A button's own colours are dressed on each frame by
-/// `menus::highlight_menu_buttons`, so they are faded from where that left
-/// them; every other piece from the colours it was laid with.
+/// right. Begin fades it all out again as he leaps. A button's own colours
+/// are dressed on each frame by `menus::highlight_menu_buttons`, so they are
+/// faded from where that left them; every other piece from the colours it
+/// was laid with.
 pub(super) fn ease_the_menu_in(
     mut commands: Commands,
     time: Res<Time>,
@@ -300,17 +370,24 @@ pub(super) fn ease_the_menu_in(
     buttons: Query<&MenuButton>,
     mut pieces: Query<MenuPiece>,
 ) {
-    let Some(awoke_at_s) = title.awoke_at_s else {
-        return;
+    let now = time.elapsed_secs_wrapped();
+    let leaving = match title.stage {
+        TitleStage::Leaping => ((now - title.leapt_at_s) / LEAP_FADE_S).clamp(0.0, 1.0),
+        _ => 0.0,
     };
-    let elapsed = time.elapsed_secs_wrapped() - awoke_at_s;
+    // Leaving, it is all in, and fading.
+    let elapsed = match title.awoke_at_s {
+        _ if leaving > 0.0 => ENTRANCE_S * 1.0e3,
+        Some(awoke_at_s) => now - awoke_at_s,
+        None => return,
+    };
     // A last frame or two at full strength lays every colour back as it was.
-    if elapsed > ENTRANCE_S + 0.6 {
+    if elapsed > ENTRANCE_S + 0.6 && leaving == 0.0 {
         return;
     }
     let progress = |delay: f32| {
         let linear = ((elapsed - delay) / ENTRANCE_S).clamp(0.0, 1.0);
-        1.0 - (1.0 - linear).powi(3)
+        (1.0 - (1.0 - linear).powi(3)) * (1.0 - leaving)
     };
     let faded = |color: Color, by: f32| color.with_alpha(color.alpha() * by);
     for root in &roots {

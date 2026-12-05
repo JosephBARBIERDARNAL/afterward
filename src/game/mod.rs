@@ -388,6 +388,7 @@ impl Plugin for GamePlugin {
                 screens::update_screen_text,
                 (
                     title::wake_the_title,
+                    title::land_the_leap,
                     menus::navigate_menus.run_if(title::menu_is_up),
                     screens::handle_screen_input.run_if(title::menu_is_up),
                     menus::update_menu,

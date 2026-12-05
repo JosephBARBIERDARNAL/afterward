@@ -28,7 +28,8 @@ bonus: { x_h: 8, y_h: 1 }
         .expect("the Hub should exist") = hub;
     game.begin_run();
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
-    game.run_seconds(0.3);
+    // Long enough to have landed from the fall in and stood up.
+    game.run_seconds(0.7);
     let world = game.app.world_mut();
     assert_eq!(
         world

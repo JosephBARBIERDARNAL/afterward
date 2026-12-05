@@ -175,7 +175,11 @@ impl MenuState<'_> {
         let ended = || self.stats.ended.as_ref().map(StatsTable::of_run);
         let view = match screen {
             // No buttons until a press has woken the opening screen.
-            GameScreen::MainMenu if self.title.stage != TitleStage::Awake => return None,
+            GameScreen::MainMenu
+                if !matches!(self.title.stage, TitleStage::Awake | TitleStage::Leaping) =>
+            {
+                return None;
+            }
             GameScreen::MainMenu => MenuView {
                 corner: true,
                 ..plain("AFTERWARD", None)

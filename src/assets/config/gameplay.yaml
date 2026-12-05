@@ -316,12 +316,16 @@ room_flow:
   # on `player_spawn` over `player_form_s` (input locked), holds idle, then the
   # enemies materialize one after another (spread evenly over
   # `enemy_appear_spread_s`, each taking `enemy_appear_s`) before combat starts.
+  # A run begun from the main menu, where the hero leaps off the roof, opens
+  # instead with them falling into a room without enemies from `fall_in_h`
+  # above its spawn, under `player.gravity_h_s2`, already in sight.
   room_intro:
     player_form_s: 0.35
     player_idle_hold_s: 0.3
     enemy_appear_s: 0.4
     enemy_appear_spread_s: 0.45
     fight_start_delay_s: 0.2
+    fall_in_h: 9
   # A room's enemies may come in waves: `wave` on a room spawn, 0 (left out)
   # for those standing there as the room opens. Each later wave arrives
   # `delay_s` after the last enemy of the waves before it went down, rising

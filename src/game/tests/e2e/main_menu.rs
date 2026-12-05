@@ -199,3 +199,92 @@ fn the_main_menu_opens_the_settings_and_comes_back_over_its_scene() {
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Paused);
 }
+
+#[test]
+fn begin_has_the_hero_leap_off_the_roof_and_fall_into_the_hub() {
+    let hub = yaml_serde::from_str::<RoomConfig>(
+        "
+room_id: 0
+chapter_id: 1
+size: { width_h: 24, height_h: 13.5 }
+background_profiles: [sci_fi_industrial]
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 8, y_h: 1 }
+",
+    )
+    .expect("the Hub should parse");
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&RoomConfig::HUB_ID)
+        .expect("the Hub should exist") = hub;
+
+    // Begin has him leap: the menu stays on, fading, and takes no input.
+    game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::MainMenu);
+    assert_eq!(
+        game.app.world().resource::<Title>().stage,
+        TitleStage::Leaping
+    );
+    game.run_seconds(0.5);
+    game.tap(KeyCode::KeyS);
+    assert_eq!(
+        game.screen(),
+        GameScreen::MainMenu,
+        "no input while he leaps"
+    );
+    let world = game.app.world_mut();
+    let faded = world
+        .query::<(&Text, &TextColor)>()
+        .iter(world)
+        .find(|(text, _)| text.0 == "AFTERWARD")
+        .map(|(_, color)| color.0.alpha())
+        .expect("the menu still has its title");
+    assert!(faded < 0.01, "the menu fades as he leaps");
+
+    // Once he has gone, the run opens with him falling into the Hub, in
+    // sight from the start.
+    game.wait_for_screen(GameScreen::RoomIntro, 2.0);
+    game.run_seconds(0.1);
+    let hero = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<(&Transform, &PlayerBody, &AnimatedSprite, &Sprite), Without<EnemyBody>>()
+            .iter(world)
+            .map(|(transform, body, animation, sprite)| {
+                (
+                    transform.translation.y / H_WORLD_UNITS,
+                    body.velocity.y,
+                    animation.sheet.clone(),
+                    sprite.color.alpha(),
+                )
+            })
+            .next()
+            .expect("the hero is in the Hub")
+    };
+    let (high_h, _, clip, alpha) = hero(&mut game);
+    assert!(high_h > 5.0, "they come in from high above their spawn");
+    assert_eq!(clip, "player_descend", "falling");
+    assert!((alpha - 1.0).abs() < f32::EPSILON, "already in sight");
+    game.run_seconds(0.2);
+    let (lower_h, falling, ..) = hero(&mut game);
+    assert!(lower_h < high_h && falling < 0.0, "and they fall");
+
+    game.wait_for_screen(GameScreen::Playing, 2.0);
+    game.run_seconds(1.0);
+    let (landed_h, ..) = hero(&mut game);
+    assert!(
+        (landed_h - 1.5).abs() < 0.05,
+        "they land on their spawn, standing on the floor"
+    );
+    assert!(
+        !game.session().falling_in,
+        "the next room is formed in again"
+    );
+}

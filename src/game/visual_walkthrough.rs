@@ -214,6 +214,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::MainMenu if scene.title == TitleStage::Waiting => 2.6,
         // Just as the mask goes on, the light bursting off his face.
         GameScreen::MainMenu if scene.title == TitleStage::Waking => 1.05,
+        // Begin pressed: off the roof, in the air over the street.
+        GameScreen::MainMenu if scene.title == TitleStage::Leaping => 0.62,
         // Once the menu has eased in.
         GameScreen::MainMenu => 1.2,
         // In the thick of the drag, the camera closed on the last body.
@@ -238,6 +240,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::MainMenu if scene.title == TitleStage::Waiting => String::from("title"),
             GameScreen::MainMenu if scene.title == TitleStage::Waking => {
                 String::from("title-waking")
+            }
+            GameScreen::MainMenu if scene.title == TitleStage::Leaping => {
+                String::from("title-leap")
             }
             GameScreen::MainMenu => String::from("main-menu"),
             GameScreen::Playing if scene.winning => format!("room_{:03}_clear", scene.room_id),
@@ -313,6 +318,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // A press wakes the opening screen; its menu comes up by itself.
         GameScreen::MainMenu if scene.title == TitleStage::Waiting => title.wake(&time),
         GameScreen::MainMenu if scene.title == TitleStage::Waking => {}
+        // Begin has him leap; the walkthrough opens its own run rather than
+        // the one the leap would.
+        GameScreen::MainMenu if scene.title == TitleStage::Awake => title.leap(&time),
         GameScreen::MainMenu => {
             session.grant_starting_bonuses(&data, &mut random);
             next_screen.set(GameScreen::Playing);

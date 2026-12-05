@@ -342,6 +342,7 @@ impl GameData {
             drift.trail_s,
             drift.head_glow_h,
             self.gameplay.room_flow.room_intro.player_form_s,
+            self.gameplay.room_flow.room_intro.fall_in_h,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)

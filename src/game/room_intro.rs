@@ -9,18 +9,29 @@ use crate::game::entrances::EnemyEntrance;
 
 pub(super) fn start_room_intro(
     data: Res<GameData>,
-    session: Res<RunSession>,
+    mut session: ResMut<RunSession>,
     mut timer: ResMut<PhaseTimer>,
 ) {
     let intro = &data.gameplay.room_flow.room_intro;
+    // The hero falls in from the main menu's roof only where no enemies
+    // wait to come in after them.
+    session.falling_in &= !session.has_enemies(&data);
     // Nobody materializes in a room without enemies: it opens as soon as the
-    // player has walked in.
-    let duration_s = if !session.has_enemies(&data) {
+    // player has walked in, or has fallen to their spawn.
+    let duration_s = if session.falling_in {
+        fall_in_s(&data)
+    } else if !session.has_enemies(&data) {
         intro.enemies_start_s()
     } else {
         intro.duration_s()
     };
     timer.0 = Timer::from_seconds(duration_s, TimerMode::Once);
+}
+
+/// How long the hero takes to fall into a room from the main menu's roof,
+/// dropping `fall_in_h` under the player's gravity.
+fn fall_in_s(data: &GameData) -> f32 {
+    (2.0 * data.gameplay.room_flow.room_intro.fall_in_h / data.gameplay.player.gravity_h_s2).sqrt()
 }
 
 /// How far into the room's entrance we are: nowhere yet while the smoke is
@@ -36,7 +47,7 @@ pub(super) fn entrance_elapsed_s(screen: GameScreen, timer: &PhaseTimer) -> f32 
 pub(super) fn update_room_intro(
     time: Res<Time>,
     data: Res<GameData>,
-    session: Res<RunSession>,
+    mut session: ResMut<RunSession>,
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
     mut sounds: ResMut<SoundQueue>,
@@ -53,6 +64,8 @@ pub(super) fn update_room_intro(
         sounds.push(SoundCue::enemies_appear(&data, room.chapter_id));
     }
     if timer.0.is_finished() {
+        // The fall goes on into the room, under the player's own gravity.
+        session.falling_in = false;
         next_screen.set(GameScreen::Playing);
     }
 }
@@ -123,6 +136,23 @@ pub(super) fn pose_room_intro(
     let elapsed_s = entrance_elapsed_s(*screen.get(), &timer);
 
     if let Ok((mut player, mut transform, mut sprite, mut animation)) = players.single_mut()
+        && let Some(room) = data.rooms.get(&session.room_id)
+        && session.falling_in
+    {
+        // Leapt off the main menu's roof: in sight from the first frame,
+        // dropping onto the spawn from `fall_in_h` above it, and handed to
+        // the player's own gravity at the speed the drop has reached.
+        let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
+        let fallen_s = timer.0.elapsed_secs();
+        transform.translation.x = room.player_spawn.x_h * H_WORLD_UNITS;
+        transform.translation.y = (room.player_spawn.y_h + 0.5 + intro.fall_in_h) * H_WORLD_UNITS
+            - 0.5 * gravity * fallen_s * fallen_s;
+        player.velocity = Vec2::new(0.0, -gravity * fallen_s);
+        player.facing = 1.0;
+        sprite.flip_x = false;
+        sprite.color = Color::WHITE;
+        set_animation(&mut sprite, &mut animation, &sheets, "player_descend", true);
+    } else if let Ok((mut player, mut transform, mut sprite, mut animation)) = players.single_mut()
         && let Some(room) = data.rooms.get(&session.room_id)
     {
         transform.translation.x = room.player_spawn.x_h * H_WORLD_UNITS;

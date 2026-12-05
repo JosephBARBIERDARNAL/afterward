@@ -247,12 +247,13 @@ pub(super) fn gather_into_the_hero(
     screen: Res<State<GameScreen>>,
     timer: Res<PhaseTimer>,
     mut drift: ResMut<Drift>,
-    players: Query<&Transform, With<PlayerBody>>,
+    (session, players): (Res<RunSession>, Query<&Transform, With<PlayerBody>>),
 ) {
     let config = &data.gameplay.room_flow.drift;
     let intro = &data.gameplay.room_flow.room_intro;
     let elapsed_s = room_intro::entrance_elapsed_s(*screen.get(), &timer);
-    if elapsed_s <= 0.0 || elapsed_s >= intro.player_form_s {
+    // A hero falling in has not formed out of the smoke.
+    if session.falling_in || elapsed_s <= 0.0 || elapsed_s >= intro.player_form_s {
         return;
     }
     let Ok(transform) = players.single() else {

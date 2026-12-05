@@ -362,7 +362,6 @@ enemy_spawns:
   - type_id: rifle_unit
     position_h: { x: 26.25, y: 12 }
     facing: left
-    armor_layers: 1
     wave: 1
   - type_id: heavy_unit
     position_h: { x: 36.25, y: 1 }

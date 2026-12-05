@@ -64,6 +64,8 @@ pub(super) struct ScreenInputResources<'w> {
     build: ResMut<'w, BuildFocus>,
     save: Res<'w, PlayerSave>,
     sounds: ResMut<'w, SoundQueue>,
+    /// Begin on the main menu has the hero leap off its roof first.
+    leap: (ResMut<'w, title::Title>, Res<'w, Time>),
 }
 
 /// Carries out what the player asked for: a button they pressed, with the
@@ -93,6 +95,7 @@ pub(super) fn handle_screen_input(
         mut build,
         save,
         mut sounds,
+        leap: (mut title, time),
     } = resources;
     let screen = *screen.get();
     let pausing = controls.just_pressed(GameAction::Pause, &keys);
@@ -198,6 +201,11 @@ pub(super) fn handle_screen_input(
             MenuAction::Restart | MenuAction::LeaveRun if screen == GameScreen::Paused => {
                 pending_leave.0 = Some(action);
                 next_screen.set(GameScreen::ConfirmLeave);
+                sounds.push(SoundCue::UiConfirm);
+            }
+            // The run opens once he is gone (`title::land_the_leap`).
+            MenuAction::BeginRun if screen == GameScreen::MainMenu => {
+                title.leap(&time);
                 sounds.push(SoundCue::UiConfirm);
             }
             MenuAction::BeginRun => {
