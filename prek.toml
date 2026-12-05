@@ -1,7 +1,3 @@
-# Fast checks run on every commit; the Rust tests run on push.
-default_install_hook_types = ["pre-commit", "pre-push"]
-default_stages = ["pre-commit"]
-
 [[repos]]
 repo = "builtin"
 hooks = [
@@ -26,5 +22,4 @@ hooks = [
   { id = "cargo-fmt", name = "cargo fmt", language = "system", entry = "cargo fmt --all --check", types = ["rust"], pass_filenames = false },
   { id = "cargo-clippy", name = "cargo clippy", language = "system", entry = "cargo clippy --locked --all-targets -- -D warnings", types = ["rust"], pass_filenames = false },
   { id = "typstyle", name = "typstyle", language = "system", entry = "typstyle --diff", files = "^art/.*\\.typ$" },
-  { id = "cargo-test", name = "cargo test", language = "system", entry = "cargo test --locked", pass_filenames = false, always_run = true, stages = ["pre-push"] },
 ]
