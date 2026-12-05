@@ -134,12 +134,20 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     };
     window.set_maximized(start_mode == WindowStartMode::Maximized);
 
-    app.insert_resource(game_data)
-        .add_plugins(DefaultPlugins.set(asset_plugin).set(WindowPlugin {
-            primary_window: Some(window),
-            ..default()
-        }))
-        .add_plugins(game::GamePlugin);
+    let plugins = DefaultPlugins.set(asset_plugin).set(WindowPlugin {
+        primary_window: Some(window),
+        ..default()
+    });
+    app.insert_resource(game_data);
+    if visual_walkthrough.is_some() {
+        // A walkthrough is watched, not heard: the sounds load, nothing plays them.
+        app.add_plugins(plugins.disable::<AudioPlugin>())
+            .init_asset::<AudioSource>()
+            .init_asset_loader::<AudioLoader>();
+    } else {
+        app.add_plugins(plugins);
+    }
+    app.add_plugins(game::GamePlugin);
 
     if let Some(scope) = visual_walkthrough {
         app.add_plugins(game::VisualWalkthroughPlugin { scope });
