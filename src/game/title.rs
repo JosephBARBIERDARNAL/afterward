@@ -57,6 +57,17 @@ pub(super) enum TitleStage {
     Awake,
 }
 
+/// The mask going on over the main menu, for its sounds to follow.
+#[derive(Message, Clone, Copy)]
+pub(crate) enum TitleMoment {
+    /// Taken up, `on_face_s` before it meets the face.
+    TakenUp { on_face_s: f32 },
+    /// Meeting the face.
+    On,
+    /// The menu up.
+    Settled,
+}
+
 #[derive(Resource, Default)]
 pub(super) struct Title {
     pub(super) stage: TitleStage,
@@ -173,7 +184,7 @@ pub(super) fn wake_the_title(
     mouse: Option<Res<ButtonInput<MouseButton>>>,
     gamepads: Query<&Gamepad>,
     mut title: ResMut<Title>,
-    mut sounds: ResMut<SoundQueue>,
+    mut moments: MessageWriter<TitleMoment>,
 ) {
     if *screen.get() != GameScreen::MainMenu {
         return;
@@ -187,19 +198,22 @@ pub(super) fn wake_the_title(
                     .any(|pad| pad.get_just_pressed().next().is_some());
             if pressed {
                 title.wake(&time);
+                moments.write(TitleMoment::TakenUp {
+                    on_face_s: MASK_ON_S,
+                });
             }
         }
         TitleStage::Waking => {
             let now = time.elapsed_secs_wrapped();
             let elapsed = now - title.woke_at_s;
-            // The sound the mask makes going on in the Hub.
             if !title.mask_on && elapsed >= MASK_ON_S {
                 title.mask_on = true;
-                sounds.push(SoundCue::MaskOn);
+                moments.write(TitleMoment::On);
             }
             if elapsed >= WAKING_S {
                 title.stage = TitleStage::Awake;
                 title.awoke_at_s = Some(now);
+                moments.write(TitleMoment::Settled);
             }
         }
         TitleStage::Awake => {}

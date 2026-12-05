@@ -597,7 +597,7 @@ effects:
     # mixed, without the layers it hides, faded as it fades them, and graded
     # by the lighting pass in its chapter's mood, as the room's backdrop is.
     room: 1
-    drift_h_s: 2.5
+    drift_h_s: 0.6
     # How far a dark veil over the whole skyline draws it down, so the menus
     # stand out against it.
     dim: 0.12

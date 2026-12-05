@@ -8,7 +8,7 @@ mod mask_sounds;
 mod mixing;
 mod music;
 
-pub(super) use mask_sounds::{score_the_mask, sound_the_waiting_mask};
+pub(super) use mask_sounds::{score_the_mask, score_the_title_mask, sound_the_waiting_mask};
 
 use mixing::gameplay_effects_muted;
 pub(super) use mixing::{AudioFade, update_audio_volume};

@@ -385,24 +385,34 @@ fn strand(q: vec2<f32>, root: vec2<f32>, reach: f32, rise: f32, amplitude: f32, 
     return glow * fade * (0.9 + 0.1 * sin(t * 3.0 + phase));
 }
 
+// None until the mask is on: they are its light running out of him, and
+// they unfurl from where they leave him once it catches.
 fn threads(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec3<f32> {
-    let jolt = spasm(t);
-    // The ribbon off the back of the mask, a thinner strand beside it.
-    // Only once the mask is on: it is the mask's.
-    var light = vec3<f32>(0.0);
-    if (r.masked > 0.0) {
-        // It unfurls from the mask, out along its length.
-        let grow = smoothstep(0.0, 0.6, since_on(t));
-        let root = r.head + vec2<f32>(-0.058, 0.012);
-        let unfurled = smoothstep(grow * 0.62 + 0.02, grow * 0.62 - 0.04, root.x - q.x);
-        light = strand(q, root, 0.62, 0.06, 0.05, 0.0, 0.009, t, jolt, hpx, true) * unfurled;
-        light += strand(q, r.head + vec2<f32>(-0.056, -0.002), 0.4, 0.0, 0.06, 2.1, 0.004, t, jolt, hpx, true) * unfurled;
+    if (r.masked <= 0.0) {
+        return vec3<f32>(0.0);
     }
+    let jolt = spasm(t);
+    let grow = smoothstep(0.0, 0.7, since_on(t));
+    // The ribbon off the back of the mask, a thinner strand beside it.
+    let ribbon = r.head + vec2<f32>(-0.058, 0.012);
+    var light = strand(q, ribbon, 0.62, 0.06, 0.05, 0.0, 0.009, t, jolt, hpx, true) * unfurl(q, ribbon, 0.62, grow);
+    let beside = r.head + vec2<f32>(-0.056, -0.002);
+    light += strand(q, beside, 0.4, 0.0, 0.06, 2.1, 0.004, t, jolt, hpx, true) * unfurl(q, beside, 0.4, grow);
     // Three long streamers torn from the smoke of his back and shoulder.
-    light += strand(q, r.far_shoulder + vec2<f32>(-0.03, 0.01), 0.75, 0.1, 0.06, 4.0, 0.0035, t, jolt, hpx, false);
-    light += strand(q, r.chest + vec2<f32>(-0.075, -0.01), 0.6, -0.02, 0.07, 5.7, 0.003, t, jolt, hpx, false);
-    light += strand(q, r.far_elbow + vec2<f32>(-0.02, 0.0), 0.45, 0.04, 0.05, 1.3, 0.0028, t, jolt, hpx, false);
+    let shoulder = r.far_shoulder + vec2<f32>(-0.03, 0.01);
+    light += strand(q, shoulder, 0.75, 0.1, 0.06, 4.0, 0.0035, t, jolt, hpx, false) * unfurl(q, shoulder, 0.75, grow);
+    let back = r.chest + vec2<f32>(-0.075, -0.01);
+    light += strand(q, back, 0.6, -0.02, 0.07, 5.7, 0.003, t, jolt, hpx, false) * unfurl(q, back, 0.6, grow);
+    let arm = r.far_elbow + vec2<f32>(-0.02, 0.0);
+    light += strand(q, arm, 0.45, 0.04, 0.05, 1.3, 0.0028, t, jolt, hpx, false) * unfurl(q, arm, 0.45, grow);
     return light;
+}
+
+// How much of a thread `reach` long from `root` has unfurled, `grow` of the
+// way out, at `q`.
+fn unfurl(q: vec2<f32>, root: vec2<f32>, reach: f32, grow: f32) -> f32 {
+    let out = grow * reach;
+    return smoothstep(out + 0.02, out - 0.04, root.x - q.x);
 }
 
 // Lights one part: round where it is thick, rimmed in the aurora's teal
@@ -638,7 +648,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     acc = over(acc, vec3<f32>(0.05, 0.11, 0.14) * (0.7 + 0.6 * mist), low * smoothstep(0.4, 0.8, mist) * 0.3);
 
     // The building he sits on: its coping catching the aurora, its face
-    // dropping away below, rows of dead windows, a mast on the roof.
+    // dropping away below, rows of dead windows.
     let edge = seat.x + EDGE * HERO_SCALE;
     let coping = ROOF_Y - 0.014;
     let wall_edge = select(edge + 0.006, edge - 0.004, p.y < coping);
@@ -661,12 +671,6 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         wall *= mix(0.45, 1.0, smoothstep(-0.5, ROOF_Y, p.y));
         acc = over(acc, wall, building);
     }
-    let mast_x = seat.x - 0.24;
-    let mast = segment(p, vec2<f32>(mast_x, ROOF_Y), vec2<f32>(mast_x + 0.015, ROOF_Y + 0.26));
-    acc = over(acc, hex(10.0, 12.0, 18.0), smoothstep(0.003 + px, 0.003, mast));
-    let tip = length(p - vec2<f32>(mast_x + 0.015, ROOF_Y + 0.265));
-    let blink = pow(0.5 + 0.5 * sin(t * 1.6), 6.0);
-    acc = glow(acc, vec3<f32>(1.0, 0.15, 0.12) * (exp(-tip / 0.004) * 1.2 + exp(-tip / 0.03) * 0.3) * blink);
 
     // The hero: his threads behind him, then his parts from the farthest to
     // the nearest, the mask over the head.

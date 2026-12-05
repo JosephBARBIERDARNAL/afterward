@@ -4,7 +4,10 @@
 //! body, and the run's music striking up.
 
 use super::*;
-use crate::game::mask::{LyingMask, MaskMoment};
+use crate::game::{
+    mask::{LyingMask, MaskMoment},
+    title::TitleMoment,
+};
 use std::time::Duration;
 
 /// How long the waiting mask takes to rise when the Hub opens, to follow the
@@ -142,6 +145,80 @@ pub(in crate::game) fn score_the_mask(
             }
             MaskMoment::Settled => {
                 for (mut fade, tension) in &mut layers.p1() {
+                    if !tension {
+                        fade.ease_to(0.0, audio.energy_hum_fade_s);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The mask going on over the main menu (`title.rs`), heard as in the Hub:
+/// the riser peaking as the mask meets the face, cut there under the burst,
+/// and the hum of its light, dying away once the menu is up. No music
+/// strikes up, and it is all heard as the interface is, since the main menu
+/// mutes the gameplay's sounds.
+pub(in crate::game) fn score_the_title_mask(
+    mut commands: Commands,
+    (bank, data): (Res<SoundBank>, Res<GameData>),
+    settings: Res<PlayerSettings>,
+    mut moments: MessageReader<TitleMoment>,
+    mut layers: MaskLayers,
+) {
+    let audio = &data.gameplay.audio;
+    let heard = |gain: f32| ManagedAudio {
+        class: AudioClass::InterfaceEffect,
+        gain,
+    };
+    for moment in moments.read() {
+        match *moment {
+            TitleMoment::TakenUp { on_face_s } => {
+                let Some((source, gain)) = bank.mask_tension.clone() else {
+                    continue;
+                };
+                let into_s = (audio.mask_tension_peak_s - on_face_s).max(0.0);
+                let mut playback = PlaybackSettings::DESPAWN.with_volume(Volume::Linear(0.0));
+                playback.start_position = Some(Duration::from_secs_f32(into_s));
+                commands.spawn((
+                    AudioPlayer::new(source),
+                    playback,
+                    heard(gain),
+                    AudioFade::in_over(TENSION_IN_S),
+                    TensionSound,
+                ));
+            }
+            TitleMoment::On => {
+                for (mut fade, tension) in &mut layers {
+                    if tension {
+                        fade.ease_to(0.0, TENSION_CUT_S);
+                    }
+                }
+                if let Some((source, gain)) = bank
+                    .cues
+                    .get(&SoundCue::MaskOn)
+                    .and_then(|recordings| recordings.first())
+                {
+                    commands.spawn((
+                        AudioPlayer::new(source.clone()),
+                        PlaybackSettings::DESPAWN.with_volume(Volume::Linear(
+                            settings.sfx_volume_percent as f32 / 100.0 * gain,
+                        )),
+                        heard(*gain),
+                    ));
+                }
+                if let Some((source, gain)) = bank.energy_hum.clone() {
+                    commands.spawn((
+                        AudioPlayer::new(source),
+                        PlaybackSettings::DESPAWN.with_volume(Volume::Linear(0.0)),
+                        heard(gain),
+                        AudioFade::in_over(HUM_IN_S),
+                        EnergyHumSound,
+                    ));
+                }
+            }
+            TitleMoment::Settled => {
+                for (mut fade, tension) in &mut layers {
                     if !tension {
                         fade.ease_to(0.0, audio.energy_hum_fade_s);
                     }

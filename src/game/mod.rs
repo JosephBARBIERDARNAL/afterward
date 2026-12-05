@@ -200,6 +200,7 @@ impl Plugin for GamePlugin {
         .init_resource::<vigor::FrameFlare>()
         .add_message::<SlowDown>()
         .add_message::<mask::MaskMoment>()
+        .add_message::<title::TitleMoment>()
         .init_resource::<SkylineVeil>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
@@ -645,6 +646,7 @@ impl Plugin for GamePlugin {
                 audio::sound_the_ticking,
                 audio::sound_the_waiting_mask,
                 audio::score_the_mask,
+                audio::score_the_title_mask.after(title::wake_the_title),
                 audio::update_audio_volume,
             )
                 .chain(),

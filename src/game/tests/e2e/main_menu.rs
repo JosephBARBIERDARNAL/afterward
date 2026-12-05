@@ -90,6 +90,10 @@ fn a_press_has_the_hero_put_his_mask_on_and_the_menu_eases_in() {
         (TitleStage::Waking, true),
         "the mask is on, with the Hub's sound of it"
     );
+    assert!(
+        game.layers(AudioClass::InterfaceEffect) >= 2,
+        "the riser, the burst and the hum are heard over the menu"
+    );
 
     // The menu eases in rather than appearing all at once.
     game.run_seconds(0.55);
