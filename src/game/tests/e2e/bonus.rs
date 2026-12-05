@@ -524,7 +524,15 @@ fn a_room_inside_a_chapter_leaves_max_health_alone() {
     let starting = game.data().gameplay.player.max_health;
     game.defeat_enemies();
     game.take_bonus();
-    game.tap(KeyCode::Digit1);
+    // Vitality raises max health itself, so choose any other offer.
+    let key = game
+        .session()
+        .offered_bonuses
+        .iter()
+        .zip([KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3])
+        .find_map(|(offer, key)| (offer.id != "vitality").then_some(key))
+        .expect("one offer besides Vitality");
+    game.tap(key);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(1.0);
     assert!(game.session().way_open);
