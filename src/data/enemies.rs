@@ -24,6 +24,22 @@ pub struct EnemyTypes {
     pub types: BTreeMap<EnemyTypeId, EnemyTypeConfig>,
 }
 
+impl EnemyTypes {
+    /// The type IDs as the editor offers them: grouped by
+    /// [`EnemyTypeConfig::category`], in that list's order, and by name
+    /// within a group.
+    pub(crate) fn by_category(&self) -> Vec<&EnemyTypeId> {
+        let mut types = self.types.iter().collect::<Vec<_>>();
+        types.sort_by_key(|(_, enemy)| {
+            let category = enemy.category();
+            EnemyTypeConfig::CATEGORIES
+                .iter()
+                .position(|known| *known == category)
+        });
+        types.into_iter().map(|(id, _)| id).collect()
+    }
+}
+
 /// What brings the player to an idle enemy's notice.
 #[derive(Debug, Deserialize)]
 pub struct EnemyDetectionConfig {
@@ -227,6 +243,21 @@ pub struct EnemyTypeConfig {
     /// A ranged type steps back from a player nearer than this, rather than
     /// holding its ground.
     pub backs_away_within_h: Option<f32>,
+}
+
+impl EnemyTypeConfig {
+    /// The groups the editor sorts types into, in the order it lists them.
+    pub(crate) const CATEGORIES: [&str; 4] = ["melee", "ranged", "flying", "boss"];
+
+    /// Which of [`Self::CATEGORIES`] the type falls in, from how it fights.
+    pub(crate) fn category(&self) -> &'static str {
+        match self.behavior.as_str() {
+            "boss" => "boss",
+            _ if self.flight.is_some() => "flying",
+            "ranged_keep_distance" => "ranged",
+            _ => "melee",
+        }
+    }
 }
 
 /// A body breaking into pieces on the blow that kills it: one a frame of

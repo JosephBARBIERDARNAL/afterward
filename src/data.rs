@@ -1227,4 +1227,25 @@ mod tests {
             data.gameplay.player.air_max_speed_h_s
         );
     }
+
+    #[test]
+    fn the_editor_lists_enemy_types_by_category_then_name() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
+        let listed = data
+            .enemies
+            .by_category()
+            .into_iter()
+            .map(|id| {
+                let category = data.enemies.types.get(id).expect("listed").category();
+                let rank = EnemyTypeConfig::CATEGORIES
+                    .iter()
+                    .position(|known| *known == category);
+                (rank, id)
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(listed.len(), data.enemies.types.len());
+        assert!(listed.is_sorted(), "{listed:?}");
+        assert!(listed.first().is_some_and(|(rank, _)| *rank == Some(0)));
+    }
 }

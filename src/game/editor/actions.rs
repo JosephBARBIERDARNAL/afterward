@@ -463,7 +463,7 @@ impl RoomEditor {
             let type_id = self
                 .enemy_type
                 .clone()
-                .or_else(|| data.enemies.types.keys().next().cloned());
+                .or_else(|| data.enemies.by_category().first().copied().cloned());
             let Some(type_id) = type_id else {
                 return;
             };

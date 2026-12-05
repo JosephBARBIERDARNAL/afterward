@@ -511,7 +511,12 @@ impl Field {
                 }
                 _ => String::new(),
             },
-            Self::EnemyType => spawn.map_or_else(String::new, |spawn| spawn.type_id.to_string()),
+            Self::EnemyType => spawn.map_or_else(String::new, |spawn| {
+                match data.enemies.types.get(&spawn.type_id) {
+                    Some(enemy) => format!("{}  ({})", spawn.type_id, enemy.category()),
+                    None => spawn.type_id.to_string(),
+                }
+            }),
             Self::EnemyFacing => spawn.map_or_else(String::new, |spawn| spawn.facing.to_string()),
             Self::X => origin.map_or_else(String::new, |origin| origin.x.to_string()),
             Self::Y => origin.map_or_else(String::new, |origin| origin.y.to_string()),
@@ -684,7 +689,12 @@ impl Field {
                 if let Some(EditorItem::Enemy(index)) = item
                     && let Some(spawn) = room.enemy_spawns.get_mut(index)
                 {
-                    let types = data.enemies.types.keys().map(ToString::to_string).collect();
+                    let types = data
+                        .enemies
+                        .by_category()
+                        .into_iter()
+                        .map(ToString::to_string)
+                        .collect();
                     if let Some(type_id) = cycle(types, &spawn.type_id)
                         .and_then(|type_id| type_id.parse::<EnemyTypeId>().ok())
                     {
