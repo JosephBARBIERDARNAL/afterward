@@ -1,4 +1,6 @@
-"""Q's moves, posed on `q_rig`: what each clip does, frame by frame.
+"""The hero's moves, posed on `q_rig`'s skeleton: what each clip does, frame
+by frame. The body drawn on them is Lean's (`l_rig.py`), and every move sets
+off from Lean's stance (`l_rig.IDLE`).
 
 Every clip runs at 24 fps. `clip_frames(name)` gives, for each frame of a
 clip, the pose, the effects' clock, the extra effects and how the preview
@@ -15,8 +17,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 
-from q_rig import FORE, IDLE, SHIN, THIGH, UPPER, Fx, Pose, Torso, ankles, fists, head_at, lit_line, rint
-from rig import wave
+from l_rig import IDLE, lean_idle
+from q_rig import FORE, SHIN, THIGH, UPPER, Fx, Pose, Torso, ankles, fists, head_at, lit_line, rint
 
 FPS = 24
 TICK = 1 / 64  # the effects' clock: the idle loop is 64 frames
@@ -63,17 +65,8 @@ def keyed(keys, i):
 
 
 def idle_pose(i):
-    """The idle's own pose on its frame `i` (it breathes)."""
-    t = (i % 64) / 64
-    sink = round((1 - math.cos(math.tau * t * 2)) / 2)
-    p = IDLE.moved(upper_dy=sink)
-    return Pose(
-        **{
-            **p.__dict__,
-            "f_fist": (p.f_fist[0], p.f_fist[1] + round(0.5 + 0.5 * wave(t, 2, 0.3))),
-            "n_fist": (p.n_fist[0], p.n_fist[1] + round(0.5 + 0.5 * wave(t, 2, 0.8))),
-        }
-    )
+    """The idle's own pose on its frame `i`: Lean's stance, breathing."""
+    return lean_idle(i)
 
 
 G = IDLE

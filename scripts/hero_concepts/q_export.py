@@ -1,4 +1,5 @@
-"""Render the hero's sheets for the game, from `q_moves.py`.
+"""Render the hero's sheets for the game, from `q_moves.py`, with Lean's
+body (`l_rig.py`).
 
     uv run --with numpy --with pillow python scripts/hero_concepts/q_export.py
 

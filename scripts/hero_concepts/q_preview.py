@@ -1,4 +1,5 @@
-"""Render Q's moves (`q_moves.py`) into target/hero-concepts/q/.
+"""Render the hero's moves (`q_moves.py`, drawn with `l_rig.py`) into
+target/hero-concepts/q/.
 
     uv run --with numpy --with pillow python scripts/hero_concepts/q_preview.py [clip...]
 
@@ -21,7 +22,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from q_moves import CLIPS, FPS, LEAP, TICK, WALL_X, Shown, clip_frames, idle_pose  # noqa: E402
-from q_rig import Fx, ShedFrame, burst, cool, draw, draw_mask  # noqa: E402
+from l_rig import draw  # noqa: E402
+from q_rig import Fx, ShedFrame, burst, cool, draw_mask  # noqa: E402
 from rig import dots  # noqa: E402
 from render import BG, bloom_over, blur, save_gif  # noqa: E402
 
