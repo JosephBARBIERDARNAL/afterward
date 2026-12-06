@@ -71,7 +71,7 @@ platforms:
     rect_h: { x: 11, y: 9.5, width: 2, height: 0.5 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 13.5, y: 9.5, width: 5, height: 0.5 }
+    rect_h: { x: 13.5, y: 9.5, width: 3.5, height: 0.5 }
   - label: face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 17, y: 6.5, width: 0.5, height: 3 }
@@ -258,6 +258,9 @@ platforms:
   - label: face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 35.5, y: 12, width: 0.5, height: 4 }
+  - label: underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 17.5, y: 9.5, width: 1, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -415,6 +418,12 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 36, y: 6.75 }
     opacity: 0.90000004
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 17.25, y: 9.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 18.75, y: 9.5 }
 enemy_spawns:
   - slot: 1
     position_h: { x: 4.25, y: 5 }

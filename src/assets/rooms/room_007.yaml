@@ -277,13 +277,11 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 31.25, y: 33.75 }
   - prop: sci_fi_green_slab
-    position_h: { x: 21.25, y: 23.75 }
-  - prop: sci_fi_green_slab
     position_h: { x: 14.25, y: 28 }
   - prop: sci_fi_green_slab
-    position_h: { x: 16.75, y: 17.5 }
+    position_h: { x: 20, y: 19.75 }
   - prop: sci_fi_green_slab
-    position_h: { x: 13.5, y: 18.5 }
+    position_h: { x: 12.75, y: 18.75 }
   - prop: sci_fi_framed_fan
     position_h: { x: 17.5, y: 22.5 }
   - prop: sci_fi_framed_fan
@@ -302,9 +300,9 @@ props:
     prop: sci_fi_steel_block
     position_h: { x: 25.25, y: 11 }
   - prop: sci_fi_green_slab
-    position_h: { x: 21.75, y: 20.75 }
+    position_h: { x: 21.75, y: 17 }
   - prop: sci_fi_green_slab
-    position_h: { x: 20, y: 18.5 }
+    position_h: { x: 15.75, y: 17 }
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
