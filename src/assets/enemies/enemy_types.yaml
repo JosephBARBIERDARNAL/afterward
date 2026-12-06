@@ -711,6 +711,11 @@ types:
   # An attack may open from further than its hitbox reaches
   # (`start_range_h`), and is passed over for the type's next one while the
   # player stands nearer than `min_range_h`.
+  # None of them leaves a body: `death: dissolve` has each eaten away from
+  # the wound the killing blow left, out from where it went in, over the
+  # last of its time as a corpse (`moments.enemy_exit.dissolve`). A robot
+  # breaks into `wreckage` and leaves its pieces on the floor; these are
+  # taken a pixel at a time and leave nothing.
   # `sprite` is how a type's sheets are laid over its body, in source pixels:
   # the world units a pixel is drawn at, the empty rows above and below the
   # figure in a frame, and how far above the feet the body's middle is (shots
@@ -725,6 +730,7 @@ types:
     health: 220
     xp: 3
     material: polymer
+    death: dissolve
     head_px: { x: 37, y: 21, size: 56 }
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
@@ -766,6 +772,7 @@ types:
     health: 90
     xp: 2
     material: polymer
+    death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
     behavior: ranged_keep_distance
@@ -818,6 +825,7 @@ types:
     health: 60
     xp: 2
     material: polymer
+    death: dissolve
     head_px: { x: 42, y: 1, size: 24 }
     movement_speed_h_s: 4
     behavior: melee_pursuit
@@ -865,6 +873,7 @@ types:
     health: 120
     xp: 3
     material: polymer
+    death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
     movement_speed_h_s: 2.8
     behavior: melee_pursuit
@@ -916,6 +925,7 @@ types:
     health: 220
     xp: 3
     material: polymer
+    death: dissolve
     head_px: { x: 37, y: 21, size: 56 }
     movement_speed_h_s: 1.4
     behavior: melee_pursuit
@@ -952,6 +962,7 @@ types:
     health: 90
     xp: 2
     material: polymer
+    death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
     behavior: ranged_keep_distance
@@ -1000,6 +1011,7 @@ types:
     health: 60
     xp: 2
     material: polymer
+    death: dissolve
     head_px: { x: 42, y: 1, size: 24 }
     movement_speed_h_s: 4
     behavior: melee_pursuit
@@ -1043,6 +1055,7 @@ types:
     health: 120
     xp: 3
     material: polymer
+    death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
     movement_speed_h_s: 2.8
     behavior: melee_pursuit
@@ -1358,27 +1371,27 @@ types:
     health: 120
     xp: 3
     material: polymer
-    head_px: { x: 43, y: 29, size: 17 }
+    head_px: { x: 84, y: 15, size: 20 }
     movement_speed_h_s: 2.6
     behavior: melee_pursuit
     sprite:
       {
-        scale: 1.5,
-        top_padding_px: 29,
-        bottom_padding_px: 13,
-        origin_above_feet_px: 17,
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 44,
       }
     attacks:
       - kind: melee
         clip: attack
-        strike_frame: 5
+        strike_frame: 6
         damage: 10
         hitbox_h: { x: -0.3, y: 0, width: 1.9, height: 1.5 }
         cooldown_s: 0.9
         windup_s: 0.45
       - kind: telegraphed_lunge
         clip: thrust
-        strike_frame: 6
+        strike_frame: 7
         damage: 12
         hitbox_h: { x: 0, y: 0, width: 2.4, height: 0.9 }
         start_range_h: 3.5
@@ -1386,14 +1399,14 @@ types:
         windup_s: 0.55
       - kind: melee
         clip: sweep
-        strike_frame: 9
+        strike_frame: 8
         damage: 11
         hitbox_h: { x: -0.4, y: 0, width: 2, height: 1.6 }
         cooldown_s: 1
         windup_s: 0.6
       - kind: melee
         clip: heavy
-        strike_frame: 6
+        strike_frame: 8
         damage: 18
         hitbox_h: { x: -0.4, y: 0, width: 2.1, height: 1.8 }
         cooldown_s: 1.6
@@ -1411,16 +1424,22 @@ types:
     health: 90
     xp: 2
     material: polymer
-    head_px: { x: 13, y: 0, size: 27 }
+    head_px: { x: 30, y: 16, size: 16 }
     movement_speed_h_s: 1.2
     behavior: ranged_keep_distance
     preferred_distance_h: 7
     backs_away_within_h: 3
-    sprite: { scale: 0.85, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 27 }
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 34,
+      }
     attacks:
       - kind: hazard
         clip: attack
-        strike_frame: 8
+        strike_frame: 14
         damage: 12
         cooldown_s: 3
         windup_s: 0.8
@@ -1431,7 +1450,7 @@ types:
           art: { sheet: vfx_dark_pillar, rise_frame: 7 }
       - kind: projectile
         clip: attack
-        strike_frame: 8
+        strike_frame: 14
         damage: 9
         projectile_size_h: { width: 0.5, height: 0.5 }
         projectile_speed_h_s: 5

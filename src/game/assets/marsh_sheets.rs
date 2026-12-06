@@ -1,7 +1,9 @@
 use super::super::{SpriteSheetSpec, UVec2};
 
-/// The character-pack clips used by Lantern Marsh. Source cuts are described
-/// in `scripts/cut_enemy_packs.py`; every body keeps the same cell per clip.
+/// The clips Lantern Marsh's bodies are played from. The warden is rigged in
+/// `scripts/marsh_concepts/` and exported by its `export.py`, which prints
+/// these lines; the rest are still pack cuts described in
+/// `scripts/cut_enemy_packs.py`. Every body keeps the same cell per clip.
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     type Clips = &'static [(&'static str, usize, f32)];
     let packs: [(&str, UVec2, Clips); 4] = [
@@ -33,32 +35,30 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         ),
         (
             "jade_swordsman",
-            UVec2::new(102, 76),
+            UVec2::new(166, 89),
             &[
-                ("unarmed_idle", 8, 10.0),
-                ("draw", 16, 20.0),
-                ("idle", 4, 8.0),
-                ("walk", 8, 12.0),
-                ("attack", 12, 16.0),
-                ("thrust", 14, 16.0),
-                ("sweep", 13, 16.0),
-                ("heavy", 10, 14.0),
-                ("guard", 5, 14.0),
-                ("counter", 5, 14.0),
-                ("roll", 11, 20.0),
-                ("hurt", 9, 14.0),
-                ("dead", 17, 12.0),
+                ("unarmed_idle", 48, 24.0),
+                ("draw", 18, 24.0),
+                ("idle", 48, 24.0),
+                ("walk", 32, 24.0),
+                ("attack", 14, 24.0),
+                ("thrust", 16, 24.0),
+                ("sweep", 16, 24.0),
+                ("heavy", 16, 24.0),
+                ("roll", 12, 24.0),
+                ("hurt", 6, 24.0),
+                ("dead", 24, 24.0),
             ],
         ),
         (
             "hooded_warden",
-            UVec2::new(52, 54),
+            UVec2::new(58, 69),
             &[
-                ("idle", 16, 10.0),
-                ("walk", 16, 10.0),
-                ("attack", 16, 16.0),
-                ("hurt", 1, 8.0),
-                ("dead", 1, 1.0),
+                ("idle", 48, 24.0),
+                ("walk", 32, 24.0),
+                ("attack", 24, 24.0),
+                ("hurt", 6, 24.0),
+                ("dead", 24, 24.0),
             ],
         ),
     ];

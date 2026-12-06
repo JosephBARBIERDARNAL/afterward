@@ -137,6 +137,25 @@ robot-export *names:
 robot-moves *args:
     uv run --with numpy --with pillow python scripts/robot_concepts/moves.py {{args}}
 
+# Render the Lantern Marsh concepts from scripts/marsh_concepts/ to
+# target/marsh-concepts/: a GIF and a still of each, and a lineup beside the
+# hero and the chapter's own three bodies, at the hero's scale and at the
+# size the game draws them. `just marsh-concepts a_leaper` renders one.
+marsh-concepts *names:
+    uv run --with numpy --with pillow python scripts/marsh_concepts/preview.py {{names}}
+
+# Look at the Marsh bodies' moves: a GIF and a row of every frame of each
+# clip in target/marsh-concepts/moves/. `just marsh-moves f_warden attack`
+# does some; a bare name takes every clip of that body.
+marsh-moves *args:
+    uv run --with numpy --with pillow python scripts/marsh_concepts/clips.py {{args}}
+
+# Render the Marsh bodies' sheets (src/assets/enemies/<type>/) from their
+# rigs in scripts/marsh_concepts/; the PNGs are committed, so only after a
+# move changes. It prints the lines marsh_sheets.rs and enemy_types.yaml need.
+marsh-export *names:
+    uv run --with numpy --with pillow python scripts/marsh_concepts/export.py {{names}}
+
 # Look at the monsters' moves: a GIF and a grid of every frame of each clip
 # in target/monster-concepts/moves/. `just monster-moves catto attack` does
 # some; a bare name takes every clip of that monster.

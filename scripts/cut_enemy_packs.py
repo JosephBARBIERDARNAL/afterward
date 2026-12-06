@@ -27,8 +27,6 @@ from pathlib import Path
 MARSH_TYPES = {
     "wetlands_boss",
     "crimson_duelist",
-    "jade_swordsman",
-    "hooded_warden",
 }
 ASSETS = Path(__file__).resolve().parent.parent / "src/assets"
 PACKS = ASSETS / "packs"
@@ -170,41 +168,6 @@ TYPES = {
     # until it notices the player, and takes it out (`draw`) before anything
     # else; then it holds it out ahead, as its attacks end (StopAttack's first
     # frames), rather than lowered. A parry split as the duelist's is.
-    "jade_swordsman": {
-        "idle": files(f"{JADE}/StopAttack", last=4),
-        "unarmed_idle": files(f"{JADE}/Idle"),
-        "draw": files(f"{JADE}/TakeSword"),
-        "walk": files(f"{JADE}/RunwSword"),
-        "attack": files(f"{JADE}/Attack01"),
-        "thrust": files(f"{JADE}/Attack02"),
-        "sweep": files(f"{JADE}/Attack03"),
-        "heavy": files(f"{JADE}/AttackHard"),
-        "guard": files(f"{JADE}/Parry", last=5),
-        "counter": files(f"{JADE}/Parry", first=6),
-        "roll": files(f"{JADE}/RollSword"),
-        "hurt": files(f"{JADE}/HitwSword"),
-        "dead": files(f"{JADE}/Death"),
-    },
-    # PackCharacterPixelArt09's NPC: a hooded figure drawn only standing,
-    # holding a shield, its glyphs flickering. It throws in that same loop;
-    # its shot and its armor are the pack's shield (`SHEETS`).
-    "hooded_warden": {
-        "idle": files("pixel_art_09/NPC01/Idle"),
-        "walk": files("pixel_art_09/NPC01/Idle"),
-        "attack": files("pixel_art_09/NPC01/Idle"),
-        "hurt": files("pixel_art_09/NPC01/Idle", last=1),
-        "dead": files("pixel_art_09/NPC01/Idle", last=1),
-    },
-}
-
-
-def run(*args):
-    return subprocess.run(
-        ["magick", *map(str, args)], check=True, capture_output=True, text=True
-    ).stdout
-
-
-def frame(layers):
     """The arguments that draw one frame: its layers, one over the other."""
     args = []
     for source, crop, extra in layers:
