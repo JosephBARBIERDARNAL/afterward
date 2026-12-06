@@ -39,7 +39,7 @@ pub(super) enum Spot {
 /// happens to be exactly 16:9.
 #[derive(SystemParam)]
 pub(in crate::game) struct UiPointer<'w, 's> {
-    cameras: Query<'w, 's, &'static Camera, With<RoomCamera>>,
+    cameras: Query<'w, 's, &'static Camera, With<ScreenCamera>>,
     ui_scale: Res<'w, UiScale>,
 }
 

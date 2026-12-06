@@ -50,9 +50,20 @@ struct Lighting {
     casters: array<vec4<f32>, 24>,
 }
 
-@group(0) @binding(0) var screen_texture: texture_2d<f32>;
-@group(0) @binding(1) var texture_sampler: sampler;
-@group(0) @binding(2) var<uniform> lighting: Lighting;
+@group(0) @binding(0) var<uniform> lighting: Lighting;
+@group(0) @binding(1) var screen_texture: texture_2d<f32>;
+@group(0) @binding(2) var texture_sampler: sampler;
+// The light worked out once per art pixel by `light`: what reaches the room
+// (rgb) with the shadow the bodies cast on the floor (a), and what reaches
+// the backdrop (rgb).
+@group(0) @binding(3) var room_light_texture: texture_2d<f32>;
+@group(0) @binding(4) var backdrop_light_texture: texture_2d<f32>;
+
+// The art pixel the light grid starts at: one before the view's first, so a
+// camera between pixels still finds its own.
+fn grid_origin() -> vec2<f32> {
+    return floor(lighting.view.xy / lighting.settings.y) - 1.0;
+}
 
 fn luminance(color: vec3<f32>) -> f32 {
     return dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
@@ -108,25 +119,23 @@ fn banded(value: f32) -> f32 {
     return ceil(value * bands - 0.25) / bands;
 }
 
+// One art pixel of the light grid: the lights reaching it, cut by the
+// platforms, the shade the platforms cast on the backdrop and the bodies'
+// shadows on the floor.
+struct LightOutput {
+    @location(0) room: vec4<f32>,
+    @location(1) backdrop: vec4<f32>,
+}
+
 @fragment
-fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
-    let drawn = textureSample(screen_texture, texture_sampler, in.uv);
-    let strength = lighting.settings.x;
-    if (strength <= 0.0) {
-        return vec4<f32>(drawn.rgb, 1.0);
+fn light(in: FullscreenVertexOutput) -> LightOutput {
+    var out: LightOutput;
+    if (lighting.settings.x <= 0.0) {
+        return out;
     }
     let pixel = lighting.settings.y;
     let time = lighting.settings.w;
-    let world = lighting.view.xy + vec2<f32>(in.uv.x, 1.0 - in.uv.y) * lighting.view.zw;
-    // The middle of the art pixel this screen pixel falls in.
-    let at = (floor(world / pixel) + 0.5) * pixel;
-    let room = clamp(drawn.a, 0.0, 1.0);
-    // The backdrop is drawn in first: dulled and its tones gathered into a
-    // narrow band, so the room alone has the full range and reads against it.
-    let drawn_grey = luminance(drawn.rgb);
-    var faded = mix(vec3<f32>(drawn_grey), drawn.rgb, lighting.backdrop_grade.x);
-    faded = max((faded - lighting.backdrop_grade.z) * lighting.backdrop_grade.y + lighting.backdrop_grade.z, vec3<f32>(0.0));
-    let scene = vec4<f32>(mix(faded, drawn.rgb, room), drawn.a);
+    let at = (grid_origin() + floor(in.position.xy) + 0.5) * pixel;
 
     var room_light = lighting.ambient.rgb;
     var backdrop_light = lighting.backdrop.rgb;
@@ -174,11 +183,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
             continue;
         }
         let backdrop_share = select(lighting.backdrop.w, shape.w, shape.w >= 0.0);
-        // A beam is cut in the air as well: the backdrop behind a platform
-        // stands in its shadow.
+        // The room is cut by the platforms; a beam is cut in the air as well,
+        // so the backdrop behind a platform stands in its shadow.
         let beam = shape.z > 0.0;
         var seen = 1.0;
-        if (look.w > 0.5 && (room > 0.5 || beam)) {
+        if (look.w > 0.5) {
             seen = reaches(at, source, pixel);
         }
         backdrop_light += color * falloff * backdrop_share * select(1.0, seen, beam);
@@ -208,6 +217,35 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         shade = max(shade, smoothstep(0.0, 1.0, near) * near);
     }
     backdrop_light *= 1.0 - shade * lighting.shade.w;
+
+    out.room = vec4<f32>(room_light, shadow);
+    out.backdrop = vec4<f32>(backdrop_light, 1.0);
+    return out;
+}
+
+@fragment
+fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
+    let drawn = textureSample(screen_texture, texture_sampler, in.uv);
+    let strength = lighting.settings.x;
+    if (strength <= 0.0) {
+        return vec4<f32>(drawn.rgb, 1.0);
+    }
+    let pixel = lighting.settings.y;
+    let world = lighting.view.xy + vec2<f32>(in.uv.x, 1.0 - in.uv.y) * lighting.view.zw;
+    // The art pixel this screen pixel falls in, and its light.
+    let size = vec2<i32>(textureDimensions(room_light_texture)) - 1;
+    let cell = clamp(vec2<i32>(floor(world / pixel) - grid_origin()), vec2<i32>(0), size);
+    let room_lit = textureLoad(room_light_texture, cell, 0);
+    let backdrop_light = textureLoad(backdrop_light_texture, cell, 0).rgb;
+    let room_light = room_lit.rgb;
+    let shadow = room_lit.a;
+    let room = clamp(drawn.a, 0.0, 1.0);
+    // The backdrop is drawn in first: dulled and its tones gathered into a
+    // narrow band, so the room alone has the full range and reads against it.
+    let drawn_grey = luminance(drawn.rgb);
+    var faded = mix(vec3<f32>(drawn_grey), drawn.rgb, lighting.backdrop_grade.x);
+    faded = max((faded - lighting.backdrop_grade.z) * lighting.backdrop_grade.y + lighting.backdrop_grade.z, vec3<f32>(0.0));
+    let scene = vec4<f32>(mix(faded, drawn.rgb, room), drawn.a);
 
     // A bright, saturated pixel keeps its own light.
     let brightest = max(scene.r, max(scene.g, scene.b));

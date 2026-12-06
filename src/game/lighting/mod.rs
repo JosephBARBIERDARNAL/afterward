@@ -11,26 +11,20 @@
 //! What must never be darkened (damage numbers, health bars, effects) is
 //! `Unlit`: a second camera, riding the first, draws it over the lit picture,
 //! then blooms whatever burns brighter than white and blurs the view behind a
-//! menu. The interface is drawn by that camera too.
+//! menu. Both draw into the room's picture, which the screen camera
+//! (`camera::ScreenCamera`) shows in the window under the interface.
 
 use super::*;
 use bevy::{
     app::{HierarchyPropagatePlugin, Propagate},
     camera::{RenderTarget, visibility::RenderLayers},
-    core_pipeline::{
-        Core2d, Core2dSystems,
-        fullscreen_material::{FullscreenMaterial, FullscreenMaterialPlugin},
-        tonemapping::tonemapping,
-    },
-    ecs::schedule::ScheduleConfigs,
-    ecs::system::BoxedSystem,
     gizmos::config::{DefaultGizmoConfigGroup, GizmoConfigStore},
     render::{RenderApp, extract_component::ExtractComponent, render_resource::ShaderType},
-    shader::ShaderRef,
 };
 
 mod ambience;
 mod lights;
+mod pass;
 
 #[cfg(test)]
 #[cfg(all(test, debug_assertions))]
@@ -55,7 +49,7 @@ pub(super) struct LightingPlugin;
 impl Plugin for LightingPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
-            FullscreenMaterialPlugin::<LightingPass>::default(),
+            pass::LightingPassPlugin,
             HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate),
         ))
         .init_resource::<LightLevel>()
@@ -93,7 +87,7 @@ impl Plugin for LightingPlugin {
 #[require(Propagate<RenderLayers> = Propagate(RenderLayers::layer(UNLIT_LAYER)))]
 pub(super) struct Unlit;
 
-/// The camera drawing `Unlit` things and the interface over the lit picture.
+/// The camera drawing `Unlit` things over the lit picture.
 #[derive(Component)]
 pub(super) struct UnlitCamera;
 
@@ -130,7 +124,6 @@ pub(super) fn camera_bundles(data: &GameData) -> (impl Bundle, impl Bundle) {
                 ..bevy::post_process::bloom::Bloom::NATURAL
             },
             pause_blur::PauseBlur::default(),
-            bevy::ui::IsDefaultUiCamera,
             UnlitCamera,
             Transform::default(),
         ),
@@ -235,22 +228,6 @@ impl Default for LightingPass {
             occluders: [Vec4::ZERO; MAX_OCCLUDERS],
             casters: [Vec4::ZERO; MAX_CASTERS],
         }
-    }
-}
-
-impl FullscreenMaterial for LightingPass {
-    fn fragment_shader() -> ShaderRef {
-        SHADER_PATH.into()
-    }
-
-    fn schedule() -> impl bevy::ecs::schedule::ScheduleLabel + Clone {
-        Core2d
-    }
-
-    fn schedule_configs(system: ScheduleConfigs<BoxedSystem>) -> ScheduleConfigs<BoxedSystem> {
-        system
-            .in_set(Core2dSystems::PostProcess)
-            .before(tonemapping)
     }
 }
 

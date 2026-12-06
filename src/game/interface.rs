@@ -1,6 +1,10 @@
 use super::*;
 use crate::game::ui_style::load_pixel_art;
-use bevy::{camera::Viewport, text::FontSize, window::PrimaryWindow};
+use bevy::{
+    camera::{RenderTarget, Viewport},
+    text::FontSize,
+    window::PrimaryWindow,
+};
 
 /// Blur behind the bonus screen and the menus, so their cards stand out.
 const MODAL_BLUR_RADIUS_PX: f32 = 18.0;
@@ -240,9 +244,15 @@ pub(super) fn update_menu_modal(
     }
 }
 
+/// Fits the 16:9 view in the window with bars round it, and sizes the room's
+/// picture to it, no taller than `window.max_render_height_px`.
 pub(super) fn update_letterbox(
     windows: Query<&Window, With<PrimaryWindow>>,
-    mut cameras: Query<&mut Camera, With<RoomCamera>>,
+    mut cameras: Query<&mut Camera, With<ScreenCamera>>,
+    mut targets: Query<&mut RenderTarget, With<RoomCamera>>,
+    mut shown: Query<&mut Sprite, With<PictureShown>>,
+    mut picture: ResMut<RoomPicture>,
+    mut images: ResMut<Assets<Image>>,
     data: Res<GameData>,
 ) {
     let Ok(window) = windows.single() else {
@@ -271,6 +281,27 @@ pub(super) fn update_letterbox(
         physical_size: size,
         ..default()
     });
+
+    let max_height = data.gameplay.window.max_render_height_px.get() as f32;
+    let drawn = (Vec2::new(width, height) * (max_height / height).min(1.0))
+        .round()
+        .max(Vec2::ONE)
+        .as_uvec2();
+    // A new picture for a new size: one resized in place is not drawn into
+    // again. The old one goes once no camera draws into it.
+    if images
+        .get(&picture.0)
+        .is_some_and(|image| image.size() == drawn)
+    {
+        return;
+    }
+    picture.0 = images.add(RoomPicture::image(drawn));
+    for mut target in &mut targets {
+        *target = RenderTarget::from(picture.0.clone());
+    }
+    for mut sprite in &mut shown {
+        sprite.image = picture.0.clone();
+    }
 }
 
 /// What of the HUD is shown only while a run is being played.

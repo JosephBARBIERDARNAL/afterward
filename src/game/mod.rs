@@ -78,7 +78,9 @@ pub use visual_walkthrough::{VisualWalkthroughPlugin, WalkthroughScope};
 mod tests;
 
 use audio::{DamageSound, SoundCue, SoundQueue};
-use camera::{BackgroundParallax, CameraFocus, RoomCamera};
+use camera::{
+    BackgroundParallax, CameraFocus, PictureShown, RoomCamera, RoomPicture, ScreenCamera,
+};
 use collision::{HALF_BODY_WIDTH, PlatformSurface, Platforms};
 use colorways::ColorwayImages;
 use combat::{

@@ -21,8 +21,10 @@ pub(super) struct EnemyMarker {
 /// it along the edge as the enemy or the camera moves, and takes it away once
 /// the enemy is back in view, down, or the markers are turned off.
 #[derive(SystemParam)]
-pub(super) struct MarkerResources<'w> {
+pub(super) struct MarkerResources<'w, 's> {
     screen: Res<'w, State<GameScreen>>,
+    /// The camera drawing the interface, whose view the markers stand in.
+    screen_camera: Query<'w, 's, &'static Camera, With<ScreenCamera>>,
     settings: Res<'w, PlayerSettings>,
     data: Res<'w, GameData>,
     sheets: Res<'w, SpriteSheets>,
@@ -32,7 +34,7 @@ pub(super) struct MarkerResources<'w> {
 pub(super) fn update_enemy_markers(
     mut commands: Commands,
     resources: MarkerResources,
-    camera: Query<(&Camera, &Transform), With<RoomCamera>>,
+    camera: Query<&Transform, With<RoomCamera>>,
     enemies: Query<(Entity, &EnemyBody, &Transform, &Sprite), Without<RoomCamera>>,
     mut markers: Query<(Entity, &EnemyMarker, &mut Node)>,
     mut pointers: Query<(&mut Node, &mut UiTransform), Without<EnemyMarker>>,
@@ -40,6 +42,7 @@ pub(super) fn update_enemy_markers(
 ) {
     let MarkerResources {
         screen,
+        screen_camera,
         settings,
         data,
         sheets,
@@ -52,7 +55,7 @@ pub(super) fn update_enemy_markers(
     let mut out_of_view = HashMap::new();
     if settings.enemy_markers
         && *screen.get() == GameScreen::Playing
-        && let Ok((camera, camera_transform)) = camera.single()
+        && let Ok(camera_transform) = camera.single()
     {
         // The view is the fixed 24 by 13.5 H around the camera, whatever the
         // window; a headless game has no screen, and its world units stand in
@@ -63,8 +66,10 @@ pub(super) fn update_enemy_markers(
         ) * H_WORLD_UNITS;
         // The interface's own pixels, which `UiScale` makes fewer than the
         // window's.
-        let view = camera
-            .logical_viewport_size()
+        let view = screen_camera
+            .single()
+            .ok()
+            .and_then(Camera::logical_viewport_size)
             .map_or(world_view, |view| view / ui_scale.0.max(f32::EPSILON));
         let pixels_per_unit = view / world_view;
         let middle = view / 2.0;

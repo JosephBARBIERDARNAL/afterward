@@ -41,6 +41,7 @@ pub(super) struct EditorPointerResources<'w, 's> {
         ),
         With<RoomCamera>,
     >,
+    screen: Query<'w, 's, &'static Camera, (With<ScreenCamera>, Without<RoomCamera>)>,
 }
 
 pub(super) fn handle_pointer(resources: EditorPointerResources) {
@@ -53,6 +54,7 @@ pub(super) fn handle_pointer(resources: EditorPointerResources) {
         mut data,
         windows,
         mut camera,
+        screen,
     } = resources;
     // The playtest settings are up: the room behind them is not touched.
     if editor.playtest_row.is_some() {
@@ -65,6 +67,11 @@ pub(super) fn handle_pointer(resources: EditorPointerResources) {
     };
     let cursor_h = window
         .cursor_position()
+        // The window shows the room's picture stretched over the screen
+        // camera's view: the cursor is found in the picture first.
+        .zip(screen.single().ok().and_then(Camera::logical_viewport_rect))
+        .zip(camera.logical_viewport_size())
+        .map(|((position, shown), drawn)| (position - shown.min) / shown.size() * drawn)
         .and_then(|position| camera.viewport_to_world_2d(camera_transform, position).ok())
         .map(|world| world / H_WORLD_UNITS);
     editor.cursor_h = cursor_h;
@@ -81,7 +88,8 @@ pub(super) fn handle_pointer(resources: EditorPointerResources) {
     match scroll.unit {
         MouseScrollUnit::Line => zoom_lines += scroll.delta.y,
         MouseScrollUnit::Pixel => {
-            let world_per_pixel = camera.logical_viewport_size().map_or(0.0, |size| {
+            let shown = screen.single().ok().and_then(Camera::logical_viewport_size);
+            let world_per_pixel = shown.map_or(0.0, |size| {
                 data.gameplay.viewport.height_h * H_WORLD_UNITS * orthographic.scale / size.y
             });
             transform.translation.x -= scroll.delta.x * world_per_pixel;

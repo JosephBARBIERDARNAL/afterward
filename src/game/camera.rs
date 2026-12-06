@@ -1,7 +1,73 @@
 use super::*;
-use bevy::camera::ScalingMode;
+use bevy::{
+    camera::{RenderTarget, ScalingMode, visibility::RenderLayers},
+    image::ImageSampler,
+    render::render_resource::TextureFormat,
+    ui::IsDefaultUiCamera,
+};
 
-pub(super) fn spawn_camera(mut commands: Commands, data: Res<GameData>) {
+/// The render layer only the screen camera sees: the room's picture.
+const SCREEN_LAYER: usize = 2;
+
+/// The picture the room cameras draw the room in, at most
+/// `window.max_render_height_px` tall, which the screen camera stretches over
+/// the letterboxed view (`interface::update_letterbox`).
+#[derive(Resource)]
+pub(crate) struct RoomPicture(pub(crate) Handle<Image>);
+
+impl RoomPicture {
+    /// A picture `size` pixels large, smoothed as it is stretched.
+    pub(crate) fn image(size: UVec2) -> Image {
+        let mut image =
+            Image::new_target_texture(size.x, size.y, TextureFormat::Rgba8UnormSrgb, None);
+        image.sampler = ImageSampler::linear();
+        image
+    }
+}
+
+/// The sprite the screen camera shows the room's picture on.
+#[derive(Component)]
+pub(crate) struct PictureShown;
+
+/// The camera drawing into the window: the room's picture, stretched over
+/// the letterboxed view, and the interface over it at the window's own size.
+#[derive(Component)]
+pub(crate) struct ScreenCamera;
+
+pub(super) fn spawn_camera(
+    mut commands: Commands,
+    data: Res<GameData>,
+    mut images: ResMut<Assets<Image>>,
+) {
+    let picture = images.add(RoomPicture::image(UVec2::ONE));
+    commands.spawn((
+        Camera2d,
+        Camera {
+            order: 2,
+            ..default()
+        },
+        Projection::Orthographic(OrthographicProjection {
+            scaling_mode: ScalingMode::Fixed {
+                width: 1.0,
+                height: 1.0,
+            },
+            ..OrthographicProjection::default_2d()
+        }),
+        RenderLayers::layer(SCREEN_LAYER),
+        IsDefaultUiCamera,
+        ScreenCamera,
+    ));
+    commands.spawn((
+        Sprite {
+            image: picture.clone(),
+            custom_size: Some(Vec2::ONE),
+            ..default()
+        },
+        RenderLayers::layer(SCREEN_LAYER),
+        PictureShown,
+    ));
+    commands.insert_resource(RoomPicture(picture.clone()));
+
     let view_height = data.gameplay.viewport.height_h * H_WORLD_UNITS;
     // The first room's size, until a room is shown: a room never smaller
     // than the view, should room 1 be missing.
@@ -24,6 +90,7 @@ pub(super) fn spawn_camera(mut commands: Commands, data: Res<GameData>) {
             ..OrthographicProjection::default_2d()
         }),
         lit,
+        RenderTarget::from(picture),
         children![unlit],
         impact::Shake::default(),
         CameraFollow::default(),

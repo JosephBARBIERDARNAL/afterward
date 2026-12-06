@@ -915,6 +915,11 @@ window:
   # maximized (a window filling the screen), borderless_fullscreen, or windowed.
   start_mode: maximized
   resizable_windowed: true
+  # The most pixels tall the room is drawn in. A taller view (a large or
+  # high-density screen) draws it this tall and stretches it to fit, which
+  # costs far less than filling every pixel; the interface is still drawn at
+  # the window's own size.
+  max_render_height_px: 1080
   # How large the HUD, the menus and every other piece of interface stand
   # against the window. They are laid out for a view `reference_height_px`
   # logical pixels tall; a view of another height scales them by its ratio to

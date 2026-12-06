@@ -976,6 +976,10 @@ pub struct EnemyMarkersConfig {
 pub struct WindowConfig {
     pub start_mode: WindowStartMode,
     pub resizable_windowed: bool,
+    /// The most pixels tall the room is drawn in: a taller view draws it this
+    /// tall and stretches it to fit (`interface::update_letterbox`), the
+    /// interface still drawn at the window's own size.
+    pub max_render_height_px: std::num::NonZeroU32,
     pub ui_scale: UiScaleConfig,
     pub music_volume_percent: u8,
     pub sfx_volume_percent: u8,

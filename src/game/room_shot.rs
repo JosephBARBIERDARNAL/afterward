@@ -99,10 +99,10 @@ fn aim_the_camera(
     mut shot: ResMut<RoomShot>,
     mut images: ResMut<Assets<Image>>,
     mut camera: Query<(Entity, &mut Projection), With<RoomCamera>>,
-    unlit: Query<Entity, With<lighting::UnlitCamera>>,
+    screen: Query<Entity, With<ScreenCamera>>,
 ) {
     // The interface is left out of the picture: no camera draws it.
-    for entity in &unlit {
+    for entity in &screen {
         commands
             .entity(entity)
             .remove::<bevy::ui::IsDefaultUiCamera>();
