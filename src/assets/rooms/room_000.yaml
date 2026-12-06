@@ -2,31 +2,27 @@ room_id: 0
 chapter_id: 1
 size:
   width_h: 40
-  height_h: 14
+  height_h: 16
 background_profiles: [sci_fi_industrial, "#1A2038"]
 hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
 layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
   x_h: 2.25
-  y_h: 16.25
+  y_h: 18
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
-  - label: left wall
-    material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 4.5, width: 0.5, height: 9.5 }
   - label: left wall face
     material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 5, width: 0.5, height: 9 }
+    rect_h: { x: 0, y: 5.75, width: 0.5, height: 9.75 }
   - label: right wall face
     material: sci_fi_trim_wall_left
-    rect_h: { x: 39, y: 5, width: 0.5, height: 9 }
-  - label: right wall
-    material: sci_fi_dark_rivets
-    rect_h: { x: 39.5, y: 4.5, width: 0.5, height: 9.5 }
+    rect_h: { x: 39.5, y: 5.75, width: 0.5, height: 9.75 }
   - label: dais trim
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 4.5, width: 38, height: 0.5 }
+    rect_h: { x: 0.5, y: 5.25, width: 39, height: 0.75 }
+  - material: sci_fi_trim_ceiling
+    rect_h: { x: 0.5, y: 15.5, width: 39, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -59,63 +55,69 @@ props:
     position_h: { x: 32.75, y: 11 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 0.75, y: 4.5 }
+    position_h: { x: 0.25, y: 5.25 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 39.25, y: 4.5 }
+    position_h: { x: 39.75, y: 5.25 }
   - prop: sci_fi_green_slab
     position_h: { x: 5.75, y: 2.75 }
   - prop: sci_fi_green_slab
-    position_h: { x: 11.5, y: 2.5 }
+    position_h: { x: 11.75, y: 3 }
   - prop: sci_fi_green_slab
-    position_h: { x: 14.25, y: 2.5 }
+    position_h: { x: 14.5, y: 3 }
   - prop: sci_fi_green_slab
-    position_h: { x: 19.25, y: 1.25 }
+    position_h: { x: 19, y: 1.75 }
   - prop: sci_fi_green_slab
-    position_h: { x: 24.25, y: 2.75 }
+    position_h: { x: 24, y: 3.25 }
   - prop: sci_fi_green_slab
-    position_h: { x: 33.25, y: 0.5 }
+    position_h: { x: 33, y: 3 }
   - prop: sci_fi_green_slab
-    position_h: { x: 37.75, y: 1.25 }
+    position_h: { x: 38, y: 2 }
   - prop: sci_fi_green_slab
-    position_h: { x: 28.75, y: 0.75 }
+    position_h: { x: 29, y: 1.25 }
   - prop: sci_fi_green_slab
-    position_h: { x: 2.75, y: 1 }
+    position_h: { x: 3, y: 1.5 }
   - prop: sci_fi_green_slab
-    position_h: { x: 1.25, y: 2.5 }
+    position_h: { x: 1.5, y: 3 }
   - prop: sci_fi_green_slab
-    position_h: { x: 12.75, y: 0.5 }
+    position_h: { x: 13, y: 1 }
   - prop: sci_fi_green_slab
-    position_h: { x: 9.25, y: 0.75 }
+    position_h: { x: 9, y: 2.5 }
   - prop: sci_fi_green_slab
     position_h: { x: 6.75, y: 1 }
   - prop: sci_fi_green_slab
-    position_h: { x: 24.5, y: 0.5 }
+    position_h: { x: 24.25, y: 1 }
   - prop: sci_fi_green_slab
-    position_h: { x: 22, y: 2.25 }
+    position_h: { x: 21.75, y: 2.75 }
   - prop: sci_fi_green_slab
     position_h: { x: 35.5, y: 2.5 }
   - prop: sci_fi_green_slab
-    position_h: { x: 30.5, y: 2.25 }
+    position_h: { x: 30.75, y: 2.75 }
   - prop: sci_fi_green_slab
     position_h: { x: 26.75, y: 2.25 }
   - prop: sci_fi_green_slab
-    position_h: { x: 16, y: 1 }
+    position_h: { x: 16.25, y: 1.5 }
   - prop: sci_fi_green_slab
     position_h: { x: 5.75, y: 9.5 }
   - prop: sci_fi_green_slab
     position_h: { x: 4.75, y: 12 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 0.25, y: 15.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 39.75, y: 15.5 }
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
   - label: the merchant on the dais
     kind: merchant
-    position_h: { x: 18.25, y: 5.5 }
+    position_h: { x: 18.25, y: 6.25 }
 enemy_spawns: []
 # The bonus item, laid once every enemy is down.
 bonus:
   x_h: 37
-  y_h: 5
+  y_h: 6
 # Where an echo of the hero may stand (its feet), one for each run
 # that died, each on a spot drawn at random.
 echo_spots:
@@ -147,42 +149,42 @@ echo_spots:
   - { x_h: 36.25, y_h: 11 }
   - { x_h: 6.25, y_h: 3.25 }
   - { x_h: 5.5, y_h: 3.25 }
-  - { x_h: 12, y_h: 3 }
-  - { x_h: 11.25, y_h: 3 }
-  - { x_h: 14.75, y_h: 3 }
-  - { x_h: 14, y_h: 3 }
-  - { x_h: 19.75, y_h: 1.75 }
-  - { x_h: 19, y_h: 1.75 }
-  - { x_h: 24.75, y_h: 3.25 }
-  - { x_h: 24, y_h: 3.25 }
-  - { x_h: 33.75, y_h: 1 }
-  - { x_h: 33, y_h: 1 }
-  - { x_h: 38.25, y_h: 1.75 }
-  - { x_h: 37.5, y_h: 1.75 }
-  - { x_h: 29.25, y_h: 1.25 }
-  - { x_h: 28.5, y_h: 1.25 }
-  - { x_h: 3.25, y_h: 1.5 }
-  - { x_h: 2.5, y_h: 1.5 }
-  - { x_h: 1.75, y_h: 3 }
-  - { x_h: 1, y_h: 3 }
-  - { x_h: 13.25, y_h: 1 }
-  - { x_h: 12.5, y_h: 1 }
-  - { x_h: 9.75, y_h: 1.25 }
-  - { x_h: 9, y_h: 1.25 }
+  - { x_h: 12.25, y_h: 3.5 }
+  - { x_h: 11.5, y_h: 3.5 }
+  - { x_h: 15, y_h: 3.5 }
+  - { x_h: 14.25, y_h: 3.5 }
+  - { x_h: 19.5, y_h: 2.25 }
+  - { x_h: 18.75, y_h: 2.25 }
+  - { x_h: 24.5, y_h: 3.75 }
+  - { x_h: 23.75, y_h: 3.75 }
+  - { x_h: 33.5, y_h: 3.5 }
+  - { x_h: 32.75, y_h: 3.5 }
+  - { x_h: 38.5, y_h: 2.5 }
+  - { x_h: 37.75, y_h: 2.5 }
+  - { x_h: 29.5, y_h: 1.75 }
+  - { x_h: 28.75, y_h: 1.75 }
+  - { x_h: 3.5, y_h: 2 }
+  - { x_h: 2.75, y_h: 2 }
+  - { x_h: 2, y_h: 3.5 }
+  - { x_h: 1.25, y_h: 3.5 }
+  - { x_h: 13.5, y_h: 1.5 }
+  - { x_h: 12.75, y_h: 1.5 }
+  - { x_h: 9.5, y_h: 3 }
+  - { x_h: 8.75, y_h: 3 }
   - { x_h: 7.25, y_h: 1.5 }
   - { x_h: 6.5, y_h: 1.5 }
-  - { x_h: 25, y_h: 1 }
-  - { x_h: 24.25, y_h: 1 }
-  - { x_h: 22.5, y_h: 2.75 }
-  - { x_h: 21.75, y_h: 2.75 }
+  - { x_h: 24.75, y_h: 1.5 }
+  - { x_h: 24, y_h: 1.5 }
+  - { x_h: 22.25, y_h: 3.25 }
+  - { x_h: 21.5, y_h: 3.25 }
   - { x_h: 36, y_h: 3 }
   - { x_h: 35.25, y_h: 3 }
-  - { x_h: 31, y_h: 2.75 }
-  - { x_h: 30.25, y_h: 2.75 }
+  - { x_h: 31.25, y_h: 3.25 }
+  - { x_h: 30.5, y_h: 3.25 }
   - { x_h: 27.25, y_h: 2.75 }
   - { x_h: 26.5, y_h: 2.75 }
-  - { x_h: 16.5, y_h: 1.5 }
-  - { x_h: 15.75, y_h: 1.5 }
+  - { x_h: 16.75, y_h: 2 }
+  - { x_h: 16, y_h: 2 }
   - { x_h: 6.25, y_h: 10 }
   - { x_h: 4.5, y_h: 12.5 }
   - { x_h: 5.5, y_h: 10 }
