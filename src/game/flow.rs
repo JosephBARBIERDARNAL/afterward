@@ -288,9 +288,7 @@ pub(super) fn update_room_transition(
     if !timer.0.is_finished() {
         return;
     }
-    if let Some(room) = data.rooms.get(&session.room_id) {
-        crossing.leave_chapter(room.chapter_id);
-    }
+    crossing.leave_chapter(data.chapter_of(session.room_id).chapter_id);
     let Some(next_room_id) = session
         .next_room_id()
         .filter(|next| data.rooms.contains_key(next))

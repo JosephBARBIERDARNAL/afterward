@@ -201,10 +201,6 @@ pub struct EnemyTypeConfig {
     #[serde(default)]
     pub attacks: Vec<EnemyAttackConfig>,
     pub roll: Option<EnemyRollConfig>,
-    /// The layers of armor every enemy of the type walks in with, on top of
-    /// the `armor_layers` its room spawn gives it.
-    #[serde(default)]
-    pub armor_layers: u8,
     /// What it leaves where it dies.
     pub death_blast: Option<DeathBlastConfig>,
     /// The phases it fights past its first, in the order it turns through

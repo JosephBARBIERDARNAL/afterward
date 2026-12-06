@@ -5,9 +5,7 @@ use crate::game::enemy_markers::EnemyMarker;
 /// rooms: one enemy by the door, in view, and one at the far end, out of it.
 const LONG_HALL: &str = "
 room_id: 1
-chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }

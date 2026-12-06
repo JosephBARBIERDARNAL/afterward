@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{DeviceTag, HexColor, PropId};
 
@@ -25,19 +25,6 @@ pub struct LightingConfig {
     pub devices: BTreeMap<DeviceTag, BTreeMap<String, LightPreset>>,
     /// The light a prop gives, by its name, from the middle of its frame.
     pub props: BTreeMap<PropId, LightPreset>,
-    /// The mood of every room, and of the chapters set apart from it.
-    pub default_mood: MoodConfig,
-    #[serde(default)]
-    pub chapter_moods: BTreeMap<u8, MoodConfig>,
-}
-
-impl LightingConfig {
-    /// The mood of the rooms of `chapter_id`.
-    pub fn mood(&self, chapter_id: u8) -> &MoodConfig {
-        self.chapter_moods
-            .get(&chapter_id)
-            .unwrap_or(&self.default_mood)
-    }
 }
 
 /// Which pixels give their own light rather than take the room's.
@@ -102,9 +89,24 @@ pub struct LightPresets {
     pub power: LightPreset,
 }
 
-/// A chapter's mood: how dark its rooms stand, the backdrop behind them, the
-/// grade over all of it, and what drifts and shines in it.
-#[derive(Debug, Deserialize)]
+/// A chapter's mood (`mood:` of `chapters/chapter_NN.yaml`): how dark its
+/// rooms stand, the backdrop behind them, the grade over all of it, and what
+/// drifts and shines in it. `haze` is laid over the backdrop's layers,
+/// `haze_far` over the furthest and `haze_near` over the nearest;
+/// `saturation`, `contrast`, `tint` (by `tint_strength`) and `vignette` grade
+/// the whole picture. `shafts` fall slantwise from above, `per_view` to a
+/// stretch of 24 H, each `width_h` wide (at random between the two), leaning
+/// `angle_deg` from the vertical; platforms cut them. `particles` are specks
+/// in the air: `count` in view, `alpha` and `size_px` (art pixels) at random
+/// between the two, drifting at `velocity_h_s`, wandering by `wander_h_s`, at
+/// a depth (parallax) between the two of `depth`; one that `glows` is a light
+/// of its own, the others only show in one. The silhouette props a room
+/// places pass in front of it as `foreground` says, `parallax` times as fast,
+/// tinted `color`, at `opacity`. `sky` is what lives behind the city:
+/// searchlights sweeping it, `beacons` blinking on the tips of each skyline
+/// layer's tallest spires, and lights crossing it far off (`sky/plane.png`),
+/// their fin blinking in `beacon_color`.
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MoodConfig {
     pub ambient: HexColor,
     pub ambient_level: f32,
@@ -131,7 +133,7 @@ pub struct MoodConfig {
 /// dulled to `saturation` and its tones drawn in to `contrast` of their spread
 /// about `pivot` (a brightness of the drawn picture), so it sits in a narrow
 /// band of value and the room keeps the full range.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct BackdropGradeConfig {
     pub saturation: f32,
     pub contrast: f32,
@@ -139,7 +141,7 @@ pub struct BackdropGradeConfig {
 }
 
 /// Beams of light falling slantwise through the room from above.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ShaftsConfig {
     /// How many to a stretch of 24 H.
     pub per_view: f32,
@@ -151,7 +153,7 @@ pub struct ShaftsConfig {
 }
 
 /// Specks drifting through the air.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ParticlesConfig {
     pub count: usize,
     pub color: HexColor,
@@ -169,7 +171,7 @@ pub struct ParticlesConfig {
 }
 
 /// How the silhouette props a room places pass in front of it.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ForegroundConfig {
     pub parallax: f32,
     pub color: HexColor,
@@ -177,7 +179,7 @@ pub struct ForegroundConfig {
 }
 
 /// What lives in the sky behind the city.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SkyConfig {
     pub searchlights: usize,
     pub searchlight_color: HexColor,

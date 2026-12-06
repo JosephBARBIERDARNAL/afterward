@@ -16,9 +16,7 @@ fn the_camera_holds_in_the_middle_and_leads_the_way_the_player_goes() {
         .expect("room 1 should exist") = yaml_serde::from_str::<RoomConfig>(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 80, height_h: 13.5 }
-background_profiles: [sci_fi_industrial]
 player_spawn: { x_h: 40, y_h: 1 }
 platforms:
   - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 80, height: 1 } }

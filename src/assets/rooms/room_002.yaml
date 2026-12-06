@@ -1,12 +1,8 @@
 room_id: 2
-chapter_id: 1
 playable: true
 size:
   width_h: 48
   height_h: 16
-background_profiles: [sci_fi_industrial, "#1A2038"]
-hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
-layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
 player_spawn:
   x_h: 2.5
   y_h: 2
@@ -339,75 +335,75 @@ devices:
     offset_s: 0
     damage: 10.5
 enemy_spawns:
-  - type_id: rifle_unit
+  - slot: 2
     position_h: { x: 9.75, y: 2 }
     facing: right
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 10.25, y: 5.5 }
     facing: right
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 17.25, y: 4 }
     facing: left
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 19.5, y: 12 }
     facing: right
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 27, y: 3.5 }
     facing: right
     wave: 1
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 34, y: 3.5 }
     facing: left
     wave: 1
-  - type_id: rifle_unit
+  - slot: 2
     position_h: { x: 26.25, y: 12 }
     facing: left
     wave: 1
-  - type_id: heavy_unit
+  - slot: 3
     position_h: { x: 36.25, y: 1 }
     facing: left
     wave: 2
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 36.25, y: 9 }
     facing: left
     wave: 2
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 22.75, y: 4 }
     facing: left
     wave: 1
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 2, y: 11 }
     facing: right
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 4.25, y: 11 }
     facing: right
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 9.75, y: 11 }
     facing: left
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 14.75, y: 10 }
     facing: left
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 25, y: 12 }
     facing: left
     wave: 1
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 20.75, y: 4 }
     facing: left
     wave: 1
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 31.25, y: 1 }
     facing: left
     wave: 1
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 38.75, y: 1 }
     facing: left
     wave: 2
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 33, y: 9 }
     facing: left
     wave: 2
-  - type_id: blade_unit
+  - slot: 1
     position_h: { x: 41.5, y: 9 }
     facing: left
     wave: 2

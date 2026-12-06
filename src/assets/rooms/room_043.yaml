@@ -1,18 +1,7 @@
 room_id: 43
-chapter_id: 3
 size:
   width_h: 24
   height_h: 13.5
-background_profiles: [sci_fi_industrial, "#1A2038"]
-hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
-layer_drift:
-  {
-    sci_fi_industrial/1: 0.04,
-    sci_fi_industrial/2: -0.05,
-    sci_fi_industrial/3: 0.06,
-    sci_fi_industrial/4: -0.07,
-    sci_fi_industrial/5: -0.08,
-  }
 player_spawn:
   x_h: 3
   y_h: 1

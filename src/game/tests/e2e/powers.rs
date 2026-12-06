@@ -5,9 +5,7 @@ use crate::game::audio::{FireTrailSound, TickingSound};
 /// within a hit's reach of the spawn, the others standing close together.
 const HALL: &str = "
 room_id: 1
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -109,9 +107,7 @@ fn blazing_dash_fire_is_heard_while_it_burns_and_dies_away_after() {
         .expect("room 1 should exist") = yaml_serde::from_str(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -273,9 +269,7 @@ fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
         .expect("room 1 should exist") = yaml_serde::from_str(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 80, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 40, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 80, height: 1 } }

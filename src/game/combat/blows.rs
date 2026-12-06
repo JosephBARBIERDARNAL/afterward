@@ -9,7 +9,7 @@ use super::{
     *,
 };
 use crate::{
-    data::{EnemySpawnConfig, Facing, SpawnPosition},
+    data::{EnemySpawnConfig, Facing, SpawnPosition, SpawnedEnemy},
     game::player::{Strike, Thrown},
 };
 
@@ -407,7 +407,7 @@ pub(crate) fn land_the_blow(
                         commands,
                         &EnemySpawnConfig {
                             label: None,
-                            type_id: enemy.type_id.clone(),
+                            enemy: SpawnedEnemy::TypeId(enemy.type_id.clone()),
                             position_h: SpawnPosition {
                                 x_h: x_h + side * spread_h,
                                 y_h: feet_h,
@@ -417,19 +417,18 @@ pub(crate) fn land_the_blow(
                             } else {
                                 Facing::Left
                             },
-                            armor_layers: 0,
                             wave: session.wave,
+                        },
+                        world::Rolled {
+                            type_id: &enemy.type_id,
+                            armor: 0,
                         },
                         data,
                         sheets,
                         entrances::Arrival {
                             arriving: true,
                             delay_s: 0.0,
-                            style: data.gameplay.moments.enemy_entrance.style_of(
-                                data.rooms
-                                    .get(&session.room_id)
-                                    .map_or(0, |room| room.chapter_id),
-                            ),
+                            style: data.chapter_of(session.room_id).enemy_entrance,
                         },
                         Some(split),
                     );

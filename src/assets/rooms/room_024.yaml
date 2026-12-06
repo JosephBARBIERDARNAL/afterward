@@ -1,10 +1,7 @@
 room_id: 24
-chapter_id: 2
 size:
   width_h: 40
   height_h: 16
-background_profiles: [dead_city_ephemeral]
-hidden_background_layers: [dead_city_ephemeral/4, dead_city_ephemeral/5]
 player_spawn:
   x_h: 9
   y_h: 1
@@ -13,76 +10,52 @@ player_spawn:
 platforms:
   - material: sci_fi_dark_rivets
     rect_h: { x: 0, y: 0, width: 0.5, height: 16 }
-    colorway: dusk
   - material: sci_fi_dark_rivets
     rect_h: { x: 1, y: 0, width: 38, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_dark_rivets
     rect_h: { x: 39.5, y: 0, width: 0.5, height: 16 }
-    colorway: dusk
   - material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 0.5, width: 0.5, height: 15 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 1, y: 0.5, width: 38, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 39, y: 0.5, width: 0.5, height: 15 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 6.5, y: 2.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_trim_wall_right
     rect_h: { x: 7, y: 2.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 33, y: 2.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_trim_wall_right
     rect_h: { x: 33.5, y: 2.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_trim_ceiling
     rect_h: { x: 1, y: 6, width: 12.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_ceiling
     rect_h: { x: 26.5, y: 6, width: 12.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 1, y: 6.5, width: 12.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 26.5, y: 6.5, width: 12.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 6.5, y: 8.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_trim_wall_right
     rect_h: { x: 7, y: 8.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_trim_ceiling
     rect_h: { x: 17.5, y: 8.5, width: 5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 33, y: 8.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_trim_wall_right
     rect_h: { x: 33.5, y: 8.5, width: 0.5, height: 3 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 17.5, y: 9, width: 5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_ceiling
     rect_h: { x: 1, y: 12, width: 6, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_ceiling
     rect_h: { x: 33.5, y: 12, width: 5.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 1, y: 12.5, width: 6, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 33.5, y: 12.5, width: 5.5, height: 0.5 }
-    colorway: dusk
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -90,142 +63,107 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 0 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 39.25, y: 0 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 6.75, y: 2 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.25, y: 2 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 2 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.75, y: 2 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 6.75, y: 5.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.25, y: 5.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 5.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.75, y: 5.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 13.75, y: 6 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 26.25, y: 6 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 13.75, y: 6.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 26.25, y: 6.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 6.75, y: 8 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.25, y: 8 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 8 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.75, y: 8 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 17.25, y: 8.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 22.75, y: 8.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 17.25, y: 9 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 22.75, y: 9 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 6.75, y: 11.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.25, y: 11.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 11.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.75, y: 11.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.25, y: 12 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 12 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.25, y: 12.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 12.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 15.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 39.25, y: 15.5 }
-    colorway: dusk
   - prop: sci_fi_pipe_vertical
     position_h: { x: 0.5, y: 13 }
-    colorway: dusk
   - prop: sci_fi_pipe_vertical
     position_h: { x: 39.5, y: 13 }
-    colorway: dusk
   - prop: sci_fi_crate_stack
     position_h: { x: 22, y: 9.5 }
     solid: false
     opacity: 0.8
-    colorway: dusk
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
@@ -233,93 +171,74 @@ devices:
     kind: door
     position_h: { x: 7, y: 1 }
     link: 1
-    colorway: dusk
   - label: opens cell 1
     kind: button
     position_h: { x: 7.75, y: 1 }
     link: 1
-    colorway: dusk
   - label: cell 2
     kind: door
     position_h: { x: 7, y: 7 }
     link: 2
-    colorway: dusk
   - label: opens cell 2
     kind: button
     position_h: { x: 7.75, y: 7 }
     link: 2
-    colorway: dusk
   - label: cell 3
     kind: door
     position_h: { x: 33.5, y: 1 }
     link: 3
-    colorway: dusk
   - label: opens cell 3
     kind: button
     position_h: { x: 32.75, y: 1 }
     link: 3
-    colorway: dusk
   - label: cell 4
     kind: door
     position_h: { x: 33.5, y: 7 }
     link: 4
-    colorway: dusk
   - label: opens cell 4
     kind: button
     position_h: { x: 32.75, y: 7 }
     link: 4
-    colorway: dusk
   - kind: terminal
     position_h: { x: 18.25, y: 9.5 }
     text: VAULT 9. FOUR CELLS. THE GOLD WALKS.
-    colorway: dusk
   - label: up the west side
     kind: ladder
     position_h: { x: 14.25, y: 1 }
     height_h: 6
-    colorway: dusk
   - label: up the east side
     kind: ladder
     position_h: { x: 25.75, y: 1 }
     height_h: 6
-    colorway: dusk
 enemy_spawns:
-  - type_id: abomination_gold
+  - slot: 4
     position_h: { x: 3.5, y: 1 }
     facing: right
-    armor_layers: 1
-  - type_id: mage_gold
+  - slot: 2
     position_h: { x: 3.5, y: 7 }
     facing: right
-    armor_layers: 1
     wave: 1
-  - type_id: catto_gold
+  - slot: 1
     position_h: { x: 36.5, y: 1 }
     facing: left
-    armor_layers: 1
-  - type_id: mad_ghost_gold
+  - slot: 3
     position_h: { x: 36.5, y: 7 }
     facing: left
-    armor_layers: 1
-  - type_id: mage
+  - slot: 2
     position_h: { x: 2, y: 1 }
     facing: right
-    armor_layers: 1
     wave: 1
-  - type_id: mage
+  - slot: 2
     position_h: { x: 38, y: 1 }
     facing: left
-    armor_layers: 1
     wave: 1
-  - type_id: mage
+  - slot: 2
     position_h: { x: 37.75, y: 7 }
     facing: left
-    armor_layers: 1
     wave: 1
-  - type_id: mage
+  - slot: 2
     position_h: { x: 4.25, y: 7 }
     facing: right
-    armor_layers: 1
     wave: 1
 # The bonus item, laid once every enemy is down.
 bonus:

@@ -8,20 +8,16 @@ fn each_layer_of_armor_soaks_one_blow_and_keeps_the_enemy_from_being_interrupted
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     // A fixed layout, independent of the authored rooms: a flat floor with the
-    // player on the left, a blade unit within arm's reach of it that the room
-    // gives two layers of armor, and a second one further off that it gives
-    // none.
+    // player on the left, a blade unit within arm's reach of it that walks in
+    // with two layers of armor, and a second one further off that has none.
     *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
 enemy_spawns:
-  - { type_id: blade_unit, position_h: { x: 3.5, y: 1 }, armor_layers: 2 }
   - { type_id: blade_unit, position_h: { x: 20, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
 ",
@@ -95,6 +91,25 @@ bonus: { x_h: 43, y_h: 1 }
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
                 world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+                let armored: crate::data::EnemySpawnConfig =
+                    yaml_serde::from_str("{ type_id: blade_unit, position_h: { x: 3.5, y: 1 } }")
+                        .expect("the armored spawn should parse");
+                world::spawn_enemy(
+                    &mut commands,
+                    &armored,
+                    world::Rolled {
+                        type_id: &"blade_unit".parse().expect("a type id"),
+                        armor: 2,
+                    },
+                    &data,
+                    &sheets,
+                    entrances::Arrival {
+                        arriving: false,
+                        delay_s: 0.0,
+                        style: data.chapter_of(1).enemy_entrance,
+                    },
+                    None,
+                );
             },
         )
         .add_systems(
@@ -133,11 +148,11 @@ bonus: { x_h: 43, y_h: 1 }
     };
 
     let (armor, full_health) = body(&app, metal);
-    assert_eq!(armor, 2, "the room's spawn sets the layers of armor");
+    assert_eq!(armor, 2, "it keeps the layers of armor it walked in with");
     assert_eq!(
         body(&app, bare).0,
         0,
-        "an enemy the room gives no armor has none"
+        "an enemy that walks in with no armor has none"
     );
     assert_eq!(
         shield_icons(&mut app),

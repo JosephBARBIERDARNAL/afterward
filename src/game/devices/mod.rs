@@ -297,6 +297,8 @@ pub(super) fn spawn_devices(
     colorways: &ColorwayImages,
 ) {
     let art = &data.devices;
+    // The colorway the room's look redraws every image in.
+    let colorway = data.look_of(room.room_id).colorway.as_ref();
     for config in &room.devices {
         let tag = config.kind.tag();
         let Some(kind_art) = art.kinds.get(&tag) else {
@@ -442,7 +444,7 @@ pub(super) fn spawn_devices(
             }
             _ => {}
         }
-        let image = colorways.texture(asset_server, &sheet.sheet, placement.colorway.as_ref());
+        let image = colorways.texture(asset_server, &sheet.sheet, colorway);
         device.with_children(|parent| {
             for (piece, local, size) in pieces(config, art, sheet, frame_px) {
                 let [frame_width, _] = frame_px;

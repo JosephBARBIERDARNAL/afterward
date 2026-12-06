@@ -150,29 +150,23 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     ]
     .into_iter()
     .flat_map(|(monster, frame, clips)| {
-        // Each is drawn three times over, in the palettes
-        // scripts/recolour_monsters.py writes beside the pack's own sheets:
-        // the types `<monster>_rust`, `<monster>_gold` and
-        // `<monster>_purple`.
-        [
-            ("_rust", "rust/"),
-            ("_gold", "gold/"),
-            ("_purple", "purple/"),
-        ]
-        .into_iter()
-        .flat_map(move |(suffix, folder)| {
-            clips
-                .into_iter()
-                .map(move |(clip, first, frames, fps)| SpriteSheetSpec {
-                    key: format!("{monster}{suffix}_{clip}"),
-                    path: format!("enemies/horror/{folder}{monster}.png"),
-                    frame_width: frame.x,
-                    frame_height: frame.y,
-                    frames,
-                    fps,
-                    first_cell: UVec2::new(first, 0),
-                })
-        })
+        // Each is drawn again in the palette scripts/recolour_monsters.py
+        // writes beside the pack's own sheets: the type `<monster>_gold`.
+        [("_gold", "gold/")]
+            .into_iter()
+            .flat_map(move |(suffix, folder)| {
+                clips
+                    .into_iter()
+                    .map(move |(clip, first, frames, fps)| SpriteSheetSpec {
+                        key: format!("{monster}{suffix}_{clip}"),
+                        path: format!("enemies/horror/{folder}{monster}.png"),
+                        frame_width: frame.x,
+                        frame_height: frame.y,
+                        frames,
+                        fps,
+                        first_cell: UVec2::new(first, 0),
+                    })
+            })
     });
     // The eye beast (`enemies/eye_beast/`) ships one image per frame, looking
     // left: each clip is those frames mirrored and laid in a row, the body's

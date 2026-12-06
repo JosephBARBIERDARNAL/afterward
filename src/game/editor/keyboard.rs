@@ -28,7 +28,11 @@ pub(super) fn type_text(
                 let field = editor.fields().get(editor.field).copied();
                 let selection = editor.selected.clone();
                 let snapshot = &*data;
-                if let Some(field) = field
+                if let Some(field) = field.filter(|field| field.edits_look()) {
+                    let mut look = snapshot.look_of(editor.room_id).clone();
+                    field.set_look_text(&mut look, snapshot, &text);
+                    editor.edit_look(&mut data, |edited| *edited = look);
+                } else if let Some(field) = field
                     && let Some(mut room) = snapshot.rooms.get(&editor.room_id).cloned()
                 {
                     field.set_text(&mut room, &selection, snapshot, &text);

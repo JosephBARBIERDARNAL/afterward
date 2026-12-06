@@ -4,8 +4,8 @@
 //! over a grid of shades mixed from it). Clicking a material or a color
 //! paints the selected platforms and decorations and becomes the fill new
 //! ones use; clicking a prop turns the selected props into it and makes it
-//! the one O adds; clicking a colorway redraws the selection in it and
-//! makes it the one new items take. With nothing selected,
+//! the one O adds; clicking a colorway redraws the room's look in it, so
+//! every room of its chapter. With nothing selected,
 //! a color paints the room's background instead: the one the inspector
 //! stands on, else Background 1.
 
@@ -106,13 +106,10 @@ type PanelParts<'world, 'state> = Query<
 pub(super) struct HexFieldText;
 
 impl RoomEditor {
-    /// The colorway the palette shows the art in: the selected item's, else
-    /// the one new items take.
-    fn current_colorway<'a>(&'a self, room: Option<&'a RoomConfig>) -> Option<&'a ColorwayId> {
-        match room.and_then(|room| self.primary().and_then(|item| item.placement(room))) {
-            Some(placement) => placement.colorway.as_ref(),
-            None => self.colorway.as_ref(),
-        }
+    /// The colorway the palette shows the art in: the one the room's look
+    /// redraws it in.
+    fn current_colorway<'a>(&self, data: &'a GameData) -> Option<&'a ColorwayId> {
+        data.look_of(self.room_id).colorway.as_ref()
     }
 
     /// The background the palette paints while nothing is selected: the one
@@ -386,16 +383,9 @@ pub(super) fn handle_palette(
         editor.device = *tag;
         return;
     }
+    // A colorway redraws the whole look: every room of the chapter.
     if let Some(PaletteSwatch::Colorway(colorway)) = swatch {
-        let selection = editor.selected.clone();
-        editor.edit(&mut data, |room| {
-            for item in &selection {
-                if let Some(placement) = item.placement_mut(room) {
-                    placement.colorway.clone_from(colorway);
-                }
-            }
-        });
-        editor.colorway.clone_from(colorway);
+        editor.edit_look(&mut data, |look| look.colorway.clone_from(colorway));
         return;
     }
     if let Some(PaletteSwatch::Prop(prop)) = swatch {
@@ -433,8 +423,8 @@ pub(super) fn handle_palette(
     };
     if let Some(field) = editor.painted_background() {
         if let Fill::Color(color) = fill {
-            editor.edit(&mut data, |room| {
-                field.set_backdrop(room, Some(Backdrop::Color(color)));
+            editor.edit_look(&mut data, |look| {
+                field.set_backdrop(look, Some(Backdrop::Color(color)));
             });
         }
         return;
@@ -466,11 +456,10 @@ pub(super) fn refresh_palette(
     let room = data.rooms.get(&editor.room_id);
     let background = editor.painted_background();
     let current = match background {
-        Some(field) => room
-            .and_then(|room| {
-                room.background_profiles
-                    .get(usize::from(field == Field::BackgroundOver))
-            })
+        Some(field) => data
+            .look_of(editor.room_id)
+            .background_profiles
+            .get(usize::from(field == Field::BackgroundOver))
             .and_then(|backdrop| match backdrop {
                 Backdrop::Color(color) => Some(Fill::Color(*color)),
                 Backdrop::Profile(_) => None,
@@ -498,7 +487,7 @@ pub(super) fn refresh_palette(
             _ => None,
         })
         .or(editor.prop.as_ref());
-    let current_colorway = editor.current_colorway(room);
+    let current_colorway = editor.current_colorway(&data);
     for (cursor, swatch, mut outline) in &mut swatches {
         let (name, is_current) = match swatch {
             PaletteSwatch::Colorway(colorway) => (
@@ -579,9 +568,7 @@ pub(super) fn recolor_swatch_art(
     mut shown: Local<Option<Option<ColorwayId>>>,
     mut art: Query<(&SwatchArt, &mut ImageNode)>,
 ) {
-    let current = editor
-        .current_colorway(data.rooms.get(&editor.room_id))
-        .cloned();
+    let current = editor.current_colorway(&data).cloned();
     if shown.as_ref() == Some(&current) {
         return;
     }

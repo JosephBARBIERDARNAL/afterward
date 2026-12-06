@@ -44,6 +44,12 @@ pub(super) fn refresh_panels(
         .iter()
         .map(|room_id| format!("{room_id:02}"))
         .collect::<Vec<_>>();
+    unsaved.extend(
+        editor
+            .unsaved_chapters(&data)
+            .iter()
+            .map(|chapter_id| format!("ch. {chapter_id}")),
+    );
     if editor.unsaved_hitboxes(&data) {
         unsaved.push(String::from("hitboxes"));
     }
@@ -57,7 +63,14 @@ pub(super) fn refresh_panels(
         });
     let look = |part: Part| match part {
         Part::RoomTitle => Look {
-            text: Some(format!("Room {:02}  ch. {}", room.room_id, room.chapter_id)),
+            text: Some(match room.look {
+                Some(_) => format!("Room {:02}", room.room_id),
+                None => format!(
+                    "Room {:02}  as ch. {}",
+                    room.room_id,
+                    data.chapter_of(room.room_id).chapter_id
+                ),
+            }),
             ..default()
         },
         Part::SaveBadge if unsaved.is_empty() => Look {

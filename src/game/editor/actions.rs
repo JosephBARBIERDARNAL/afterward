@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::data::{
-    BackgroundLayerRef, DecorationConfig, DecorationLayer, DeviceConfig, DeviceKind,
-    EnemySpawnConfig, Facing, Placement, PropConfig, SpawnPosition,
+    BackgroundLayerRef, ChapterConfig, DecorationConfig, DecorationLayer, DeviceConfig, DeviceKind,
+    EnemySlot, EnemySpawnConfig, Facing, Placement, PropConfig, SpawnPosition, SpawnedEnemy,
 };
 use std::fs;
 
@@ -85,7 +85,11 @@ impl EditorAction {
     /// Whether a button for this action is lit (a toggle that is on, or
     /// something waiting to be done), and whether it can be pressed at all.
     pub(super) fn looks(&self, editor: &RoomEditor, data: &GameData) -> (bool, bool) {
-        let unsaved = || !editor.unsaved_rooms(data).is_empty() || editor.unsaved_hitboxes(data);
+        let unsaved = || {
+            !editor.unsaved_rooms(data).is_empty()
+                || !editor.unsaved_chapters(data).is_empty()
+                || editor.unsaved_hitboxes(data)
+        };
         match self {
             Self::ToggleFrame => (editor.overlays.viewport, true),
             Self::ToggleSight => (editor.overlays.sight, true),
@@ -102,10 +106,10 @@ impl EditorAction {
             Self::PlaytestChange(row, _) => (editor.playtest_row == Some(*row), true),
             Self::PlaytestStart => (true, true),
             Self::ShowAllLayers => {
-                let hidden = data
-                    .rooms
-                    .get(&editor.room_id)
-                    .is_some_and(|room| !room.hidden_background_layers.is_empty());
+                let hidden = !data
+                    .look_of(editor.room_id)
+                    .hidden_background_layers
+                    .is_empty();
                 (false, hidden)
             }
             _ => (false, true),
@@ -357,8 +361,9 @@ pub(super) fn run_actions(resources: EditorActionResources) {
             }
             EditorAction::ClearField => editor.clear_field(&mut data),
             EditorAction::Escape => {
-                let unsaved =
-                    !editor.unsaved_rooms(&data).is_empty() || editor.unsaved_hitboxes(&data);
+                let unsaved = !editor.unsaved_rooms(&data).is_empty()
+                    || !editor.unsaved_chapters(&data).is_empty()
+                    || editor.unsaved_hitboxes(&data);
                 if editor.overlays.clean {
                     editor.overlays.clean = false;
                 } else if editor.help_pinned {
@@ -373,18 +378,18 @@ pub(super) fn run_actions(resources: EditorActionResources) {
             }
             EditorAction::ToggleLayer(layer) => {
                 let layer = layer.clone();
-                editor.edit(&mut data, |room| room.toggle_layer(layer));
+                editor.edit_look(&mut data, |look| look.toggle_layer(layer));
             }
             EditorAction::ShowAllLayers => {
-                editor.edit(&mut data, |room| room.hidden_background_layers.clear());
+                editor.edit_look(&mut data, |look| look.hidden_background_layers.clear());
             }
             EditorAction::FadeLayer(layer, way) => {
                 let (layer, step) = (layer.clone(), f32::from(*way) / 10.0);
-                editor.edit(&mut data, |room| room.fade_layer(layer, step));
+                editor.edit_look(&mut data, |look| look.fade_layer(layer, step));
             }
             EditorAction::DriftLayer(layer, way) => {
                 let (layer, step) = (layer.clone(), f32::from(*way) / 100.0);
-                editor.edit(&mut data, |room| room.drift_layer(layer, step));
+                editor.edit_look(&mut data, |look| look.drift_layer(layer, step));
             }
             EditorAction::PlaytestMove(_)
             | EditorAction::PlaytestChange(..)
@@ -414,6 +419,18 @@ impl RoomEditor {
             }
             self.saved.insert(room_id, room.clone());
         }
+        for chapter_id in self.unsaved_chapters(data) {
+            let Some(chapter) = data.chapters.get(&chapter_id) else {
+                continue;
+            };
+            let path = ChapterConfig::file_path(&data.asset_root, chapter_id);
+            let written = chapter.to_string();
+            if let Err(error) = fs::write(&path, &written) {
+                self.problem = Some(format!("Could not write {}: {error}", path.display()));
+                return;
+            }
+            self.saved_chapters.insert(chapter_id, written);
+        }
         if self.unsaved_hitboxes(data) {
             let hitboxes = Hitboxes::of(data);
             if let Err(error) = hitboxes.save(&data.asset_root) {
@@ -436,7 +453,7 @@ impl RoomEditor {
         };
         let room_id = match &step {
             Snapshot::Room(room_id, _) => Some(*room_id),
-            Snapshot::Hitboxes(_) => None,
+            Snapshot::Chapter(..) | Snapshot::Hitboxes(_) => None,
         };
         if let Some(current) = step.restore(data) {
             if undo {
@@ -454,29 +471,24 @@ impl RoomEditor {
     /// Adds a platform, decoration, enemy, prop, device or echo spot around `at_h` and
     /// selects it.
     fn add(&mut self, data: &mut GameData, new: NewItem, at_h: Vec2) {
-        let colorway = self.colorway.clone();
         let Some(room) = data.rooms.get(&self.room_id) else {
             return;
         };
         let mut added = None;
         if new == NewItem::Enemy {
-            let type_id = self
-                .enemy_type
+            let enemy = self
+                .enemy
                 .clone()
-                .or_else(|| data.enemies.by_category().first().copied().cloned());
-            let Some(type_id) = type_id else {
-                return;
-            };
+                .unwrap_or(SpawnedEnemy::Slot(EnemySlot::Regular(0)));
             self.edit(data, |room| {
                 room.enemy_spawns.push(EnemySpawnConfig {
                     label: None,
-                    type_id,
+                    enemy,
                     position_h: SpawnPosition {
                         x_h: snap(at_h.x, false),
                         y_h: snap(at_h.y, false),
                     },
                     facing: Facing::default(),
-                    armor_layers: 0,
                     wave: 0,
                 });
                 added = Some(EditorItem::Enemy(room.enemy_spawns.len() - 1));
@@ -507,10 +519,7 @@ impl RoomEditor {
                         y_h: snap(at_h.y, false),
                     },
                     kind: DeviceKind::from(tag),
-                    placement: Placement {
-                        colorway: colorway.clone(),
-                        ..Placement::default()
-                    },
+                    placement: Placement::default(),
                 });
                 added = Some(EditorItem::Device(room.devices.len() - 1, tag));
             });
@@ -537,10 +546,7 @@ impl RoomEditor {
                     },
                     layer: DecorationLayer::default(),
                     solid: None,
-                    placement: Placement {
-                        colorway: colorway.clone(),
-                        ..Placement::default()
-                    },
+                    placement: Placement::default(),
                 });
                 added = Some(EditorItem::Prop(room.props.len() - 1));
             });
@@ -583,10 +589,7 @@ impl RoomEditor {
                     fill,
                     layer: DecorationLayer::Background,
                     rect_h,
-                    placement: Placement {
-                        colorway: colorway.clone(),
-                        ..Placement::default()
-                    },
+                    placement: Placement::default(),
                 });
                 EditorItem::Decoration(room.decorations.len() - 1)
             } else {
@@ -594,10 +597,7 @@ impl RoomEditor {
                     label: None,
                     fill,
                     rect_h,
-                    placement: Placement {
-                        colorway: colorway.clone(),
-                        ..Placement::default()
-                    },
+                    placement: Placement::default(),
                 });
                 EditorItem::Platform(room.platforms.len() - 1)
             });
@@ -645,6 +645,11 @@ impl RoomEditor {
                     field.adjust_hitbox(data, type_id.as_ref(), attack, steps);
                 });
             }
+            field if field.edits_look() => {
+                let mut look = data.look_of(self.room_id).clone();
+                field.adjust_look(&mut look, data, steps);
+                self.edit_look(data, |edited| *edited = look);
+            }
             field => {
                 let snapshot = &*data;
                 let Some(mut room) = snapshot.rooms.get(&self.room_id).cloned() else {
@@ -655,11 +660,11 @@ impl RoomEditor {
                 if let Some(EditorItem::Enemy(index)) = item
                     && field == Field::EnemyType
                 {
-                    self.enemy_type = data
+                    self.enemy = data
                         .rooms
                         .get(&self.room_id)
                         .and_then(|room| room.enemy_spawns.get(index))
-                        .map(|spawn| spawn.type_id.clone());
+                        .map(|spawn| spawn.enemy.clone());
                 }
                 if let Some(EditorItem::Prop(index)) = item
                     && field == Field::PropType
@@ -692,16 +697,22 @@ impl RoomEditor {
             return;
         };
         let item = self.primary();
-        self.text_entry = Some(
+        let text = if field.edits_look() {
+            field.look_text(data.look_of(self.room_id))
+        } else {
             data.rooms
                 .get(&self.room_id)
                 .and_then(|room| field.text(room, item))
-                .unwrap_or_default(),
-        );
+        };
+        self.text_entry = Some(text.unwrap_or_default());
     }
 
     fn clear_field(&mut self, data: &mut GameData) {
         if let Some(field) = self.fields().get(self.field).copied() {
+            if field.edits_look() {
+                self.edit_look(data, |look| field.clear_look(look));
+                return;
+            }
             let item = self.primary();
             self.edit(data, |room| field.clear(room, item));
         }

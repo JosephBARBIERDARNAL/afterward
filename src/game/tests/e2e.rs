@@ -117,7 +117,11 @@ impl HeadlessGame {
             "afterward-e2e-{}-{nanos}-{count}",
             std::process::id()
         ));
-        let mut pending = vec![PathBuf::from("config"), PathBuf::from("rooms")];
+        let mut pending = vec![
+            PathBuf::from("config"),
+            PathBuf::from("rooms"),
+            PathBuf::from("chapters"),
+        ];
         pending.extend(
             [
                 "player",

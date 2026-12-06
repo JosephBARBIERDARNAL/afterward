@@ -385,7 +385,7 @@ fn gather_the_light(
         orthographic.area.size(),
     );
     // The skyline behind the menus and over a chapter crossing is drawn as the backdrop
-    // of the room it shows (`effects.skyline.room`), in that room's mood and
+    // of the chapter it shows (`effects.skyline.chapter`), in that chapter's mood and
     // with none of the room's lights, which it covers as the veil rises.
     let over_the_skyline = settings_return.over_the_skyline(*screen.get());
     let veil = veil.0.clamp(0.0, 1.0);
@@ -395,15 +395,13 @@ fn gather_the_light(
         0.0
     };
     let room_share = if over_the_skyline { 0.0 } else { 1.0 - veil };
-    let lit_room = if over_the_skyline {
-        Some(data.gameplay.effects.skyline.room)
-    } else {
-        shown.0
-    };
-    let chapter = lit_room
-        .and_then(|room_id| data.rooms.get(&room_id))
-        .map_or(1, |room| room.chapter_id);
-    let mood = config.mood(chapter);
+    let skyline = data.chapters.get(&data.gameplay.effects.skyline.chapter);
+    let mood = &match (over_the_skyline, shown.0) {
+        (false, Some(room_id)) => Some(data.chapter_of(room_id)),
+        _ => skyline,
+    }
+    .unwrap_or_else(|| data.chapter_of(RoomConfig::HUB_ID))
+    .mood;
     let dim = if over_the_skyline { 1.0 } else { level.dim };
     let h = H_WORLD_UNITS;
 

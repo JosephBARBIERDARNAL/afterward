@@ -1,10 +1,7 @@
 room_id: 25
-chapter_id: 2
 size:
   width_h: 36
   height_h: 16
-background_profiles: [dead_city_ephemeral]
-hidden_background_layers: [dead_city_ephemeral/4, dead_city_ephemeral/5]
 player_spawn:
   x_h: 3
   y_h: 1
@@ -13,55 +10,38 @@ player_spawn:
 platforms:
   - material: sci_fi_dark_rivets
     rect_h: { x: 0, y: 0, width: 0.5, height: 16 }
-    colorway: dusk
   - material: sci_fi_dark_rivets
     rect_h: { x: 1, y: 0, width: 34, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_dark_rivets
     rect_h: { x: 35.5, y: 0, width: 0.5, height: 16 }
-    colorway: dusk
   - material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 0.5, width: 0.5, height: 15 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 1, y: 0.5, width: 34, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 35, y: 0.5, width: 0.5, height: 15 }
-    colorway: dusk
   - material: sci_fi_dark_rivets
     rect_h: { x: 25.5, y: 1, width: 1.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_dark_rivets
     rect_h: { x: 27.5, y: 1, width: 7.5, height: 1.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 25.5, y: 1.5, width: 1.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 27, y: 1.5, width: 0.5, height: 1 }
-    colorway: dusk
   - material: sci_fi_trim_ceiling
     rect_h: { x: 8, y: 3.5, width: 6, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 27.5, y: 2.5, width: 7.5, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 8, y: 4, width: 6, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_trim_wall_left
     rect_h: { x: 10.5, y: 5, width: 0.5, height: 10.5 }
-    colorway: dusk
   - material: sci_fi_trim_wall_right
     rect_h: { x: 11, y: 5, width: 0.5, height: 10.5 }
-    colorway: dusk
   - material: sci_fi_trim_ceiling
     rect_h: { x: 17, y: 3.5, width: 6, height: 0.5 }
-    colorway: dusk
   - material: sci_fi_green_edge
     rect_h: { x: 17, y: 4, width: 6, height: 0.5 }
-    colorway: dusk
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -69,83 +49,63 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 0 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 35.25, y: 0 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 25.25, y: 1 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 27.25, y: 1 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 25.25, y: 1.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.75, y: 3.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 14.25, y: 3.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 27.25, y: 2.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 7.75, y: 4 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 14.25, y: 4 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 10.75, y: 4.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 11.25, y: 4.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 10.75, y: 15.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 11.25, y: 15.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 15.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 35.25, y: 15.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 16.75, y: 3.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 3.5 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 16.75, y: 4 }
-    colorway: dusk
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 4 }
-    colorway: dusk
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
@@ -153,10 +113,9 @@ devices:
     position_h: { x: 10, y: 4.5 }
     text: THE GATE. HE NEVER LEFT IT.
     mirrored: true
-    colorway: dusk
 enemy_spawns:
   - label: the Black Knight
-    type_id: black_knight
+    slot: boss
     position_h: { x: 20.5, y: 4.5 }
     facing: left
 # The bonus item, laid once every enemy is down.

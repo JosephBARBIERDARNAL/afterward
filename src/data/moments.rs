@@ -2,9 +2,7 @@
 //! player's death, and an enemy coming into a room. `moments:` of
 //! `config/gameplay.yaml`.
 
-use std::collections::BTreeMap;
-
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::HexColor;
 
@@ -137,26 +135,15 @@ impl DeathSceneConfig {
     }
 }
 
-/// How an enemy comes into a room, by chapter: each chapter's enemies arrive
-/// in a way that belongs to them. Chapters not listed take `default`.
+/// How the ways an enemy comes into a room are tuned; each chapter says
+/// which way its enemies arrive (`ChapterConfig::enemy_entrance`).
 #[derive(Debug, Deserialize)]
 pub struct EnemyEntranceConfig {
-    pub by_chapter: BTreeMap<u8, EntranceStyle>,
-    pub default: EntranceStyle,
     pub glitch: GlitchEntranceConfig,
     pub summoning: SummoningEntranceConfig,
 }
 
-impl EnemyEntranceConfig {
-    pub fn style_of(&self, chapter_id: u8) -> EntranceStyle {
-        self.by_chapter
-            .get(&chapter_id)
-            .copied()
-            .unwrap_or(self.default)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EntranceStyle {
     /// Rising out of the floor from a shadow, overshooting a little.

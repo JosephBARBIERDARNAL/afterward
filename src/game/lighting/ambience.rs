@@ -258,7 +258,7 @@ pub(super) fn fill_the_room(
     let Some(room) = data.rooms.get(&room_id) else {
         return;
     };
-    let mood = data.gameplay.lighting.mood(room.chapter_id);
+    let mood = &data.chapter_of(room_id).mood;
     let mut scatter = Scatter::of_room(room_id);
     let size_h = Vec2::new(room.size.width_h, room.size.height_h);
     let view_h = Vec2::new(
@@ -284,8 +284,9 @@ pub(super) fn fill_the_room(
 /// `world::draw_room` lays from -80, one apart, the skies first: behind the
 /// two nearest layers, so the city stands in front of them.
 fn sky_depth(room: &RoomConfig, data: &GameData) -> f32 {
-    let skies = room.background_profiles.len();
-    let scenery = room
+    let look = data.look_of(room.room_id);
+    let skies = look.background_profiles.len();
+    let scenery = look
         .background_profiles
         .iter()
         .filter_map(|backdrop| match backdrop {
@@ -298,7 +299,7 @@ fn sky_depth(room: &RoomConfig, data: &GameData) -> f32 {
         })
         .map(|(name, profile)| {
             (0..profile.layers.len())
-                .filter(|index| room.shows_layer(name, ProfileLayer::Scenery(*index)))
+                .filter(|index| look.shows_layer(name, ProfileLayer::Scenery(*index)))
                 .count()
         })
         .sum::<usize>();
@@ -603,10 +604,10 @@ pub(super) fn hang_the_beacons(
     >,
     all_layers: Query<&BackgroundParallax>,
 ) {
-    let Some(room) = shown.0.and_then(|room_id| data.rooms.get(&room_id)) else {
+    let Some(room_id) = shown.0 else {
         return;
     };
-    let sky = &data.gameplay.lighting.mood(room.chapter_id).sky;
+    let sky = &data.chapter_of(room_id).mood.sky;
     let nearest = all_layers
         .iter()
         .map(|layer| layer.factor)

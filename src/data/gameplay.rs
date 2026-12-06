@@ -786,9 +786,9 @@ pub struct CityLightsConfig {
 /// crossing into a new chapter streaks across.
 #[derive(Debug, Deserialize)]
 pub struct SkylineConfig {
-    /// The room whose backdrop it draws, in that room's mood: its profiles
-    /// mixed as the room mixes them, without the layers it hides.
-    pub room: u16,
+    /// The chapter whose backdrop it draws, in that chapter's mood: its
+    /// profiles mixed as its look mixes them, without the layers it hides.
+    pub chapter: u8,
     /// How fast it pans by, in H per second: each layer slides that times its
     /// own parallax.
     pub drift_h_s: f32,
@@ -852,8 +852,6 @@ pub struct ChapterCrossingConfig {
     pub title_px: f32,
     pub name_px: f32,
     pub title_fade_s: f32,
-    /// Each chapter's name, by its id, written under its number.
-    pub names: BTreeMap<u8, String>,
 }
 
 /// The hero carried from one room to the next as smoke (`drift.rs`); the

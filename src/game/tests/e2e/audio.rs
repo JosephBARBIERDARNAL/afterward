@@ -27,9 +27,7 @@ fn ground_and_wall_jumps_play_the_takeoff_sound_and_touchdown_plays_the_landing_
         .expect("room 1 should exist") = yaml_serde::from_str(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -109,9 +107,7 @@ fn enemy_shots_play_their_own_sound_when_the_projectile_leaves() {
             .expect("room 1 should exist") = yaml_serde::from_str(&format!(
             "
 room_id: 1
-chapter_id: 1
 size: {{ width_h: 24, height_h: 13.5 }}
-background_profiles: [city_teal_evening]
 player_spawn: {{ x_h: 3, y_h: 1 }}
 platforms:
   - {{ material: city_pavement, rect_h: {{ x: 0, y: 0, width: 24, height: 1 }} }}

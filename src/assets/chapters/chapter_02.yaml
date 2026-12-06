@@ -1,0 +1,75 @@
+chapter_id: 2
+# How its rooms are drawn: the backdrop, and the colorway every
+# platform, decoration, prop and device is redrawn in.
+look:
+  background_profiles: [dead_city_ephemeral]
+  hidden_background_layers: [dead_city_ephemeral/4, dead_city_ephemeral/5]
+  colorway: dusk
+enemy_entrance: summoning
+# The enemy types on a room's slots 1 to 4: the one it holds, and the
+# stronger one it now and then holds instead.
+enemy_slots:
+  - { base: catto, stronger: catto_gold }
+  - { base: mage, stronger: mage_gold }
+  - { base: mad_ghost, stronger: mad_ghost_gold }
+  - { base: abomination, stronger: abomination_gold }
+boss: black_knight
+# How dark its rooms stand, the grade over them, and what drifts in them.
+mood:
+  ambient: "#D8B0C4"
+  ambient_level: 0.66
+  backdrop: "#C8A2B8"
+  backdrop_level: 0.72
+  backdrop_light: 0.25
+  haze: "#5A2E4C"
+  haze_far: 0.5
+  haze_near: 0.18
+  backdrop_grade: { saturation: 1.0, contrast: 1.0, pivot: 0.0 }
+  saturation: 1.0
+  contrast: 1.08
+  tint: "#4A1838"
+  tint_strength: 0.06
+  vignette: 0.36
+  shafts:
+    per_view: 1.2
+    color: "#FFC0A8"
+    intensity: 0.3
+    width_h: [1.2, 2.4]
+    angle_deg: -22
+    length_h: 16
+  particles:
+    - {
+        count: 55,
+        color: "#B8A8B0",
+        alpha: [0.25, 0.6],
+        size_px: [1, 1],
+        velocity_h_s: [0.05, -0.18],
+        wander_h_s: 0.1,
+        depth: [0.85, 1.15],
+        twinkle_s: 3.0,
+      }
+    - {
+        count: 14,
+        color: "#FF8A3A",
+        alpha: [0.6, 1.0],
+        size_px: [1, 1],
+        velocity_h_s: [0.06, 0.22],
+        wander_h_s: 0.2,
+        depth: [0.9, 1.1],
+        glows: true,
+        twinkle_s: 1.2,
+      }
+  foreground:
+    parallax: 1.35
+    color: "#FFD0E0"
+    opacity: 0.95
+  sky:
+    searchlights: 1
+    searchlight_color: "#FFD0C0"
+    searchlight_alpha: 0.12
+    searchlight_sweep_s: 18
+    beacons: 2
+    beacon_color: "#FF3040"
+    beacon_period_s: 2.8
+    flyers: 1
+    flyer_speed_h_s: 1.0

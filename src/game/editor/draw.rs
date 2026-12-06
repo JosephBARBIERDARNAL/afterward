@@ -55,11 +55,12 @@ pub(super) fn refresh_room_view(
     let sheets = &*art.sheets;
     world::spawn_player(&mut commands, room, &data, sheets);
     world::spawn_enemies(&mut commands, room, &data, sheets, None);
+    let chapter = data.chapter_of(room.room_id);
     for spawn in &room.enemy_spawns {
         let height_h = data
             .enemies
             .types
-            .get(&spawn.type_id)
+            .get(spawn.enemy.type_in(chapter))
             .map_or(1.0, |enemy| enemy.hurtbox_h.height);
         let above = Vec2::new(spawn.position_h.x_h, spawn.position_h.y_h + height_h + 0.35);
         commands.spawn((
@@ -215,10 +216,10 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
             );
         }
         [EditorItem::Enemy(index)] => {
-            let enemy = room
-                .enemy_spawns
-                .get(*index)
-                .and_then(|spawn| Some((spawn, data.enemies.types.get(&spawn.type_id)?)));
+            let enemy = room.enemy_spawns.get(*index).and_then(|spawn| {
+                let type_id = spawn.enemy.type_in(data.chapter_of(room.room_id));
+                Some((spawn, data.enemies.types.get(type_id)?))
+            });
             if let Some((spawn, enemy)) = enemy {
                 let feet = Vec2::new(spawn.position_h.x_h, spawn.position_h.y_h) * H_WORLD_UNITS;
                 let hurtbox = Vec2::new(enemy.hurtbox_h.width, enemy.hurtbox_h.height);

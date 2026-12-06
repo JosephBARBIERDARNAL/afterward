@@ -1,5 +1,6 @@
 mod backgrounds;
 mod bonuses;
+mod chapters;
 mod color;
 mod colorways;
 mod devices;
@@ -15,6 +16,7 @@ mod surfaces;
 
 pub use backgrounds::*;
 pub use bonuses::*;
+pub use chapters::*;
 pub use color::*;
 pub use colorways::*;
 pub use devices::*;
@@ -52,6 +54,8 @@ pub struct GameData {
     pub props: PropCatalog,
     pub devices: DeviceArt,
     pub rooms: BTreeMap<u16, RoomConfig>,
+    /// The chapters made so far, from chapter 1 on, by their id.
+    pub chapters: BTreeMap<u8, ChapterConfig>,
 }
 
 impl GameData {
@@ -72,6 +76,16 @@ impl GameData {
             let room: RoomConfig = read_yaml(&RoomConfig::file_path(asset_root, room_id))?;
             rooms.insert(room.room_id, room);
         }
+        // Chapters are made in order: the first one missing ends the list.
+        let mut chapters = BTreeMap::new();
+        for chapter_id in 1..=RoomConfig::CHAPTERS as u8 {
+            let path = ChapterConfig::file_path(asset_root, chapter_id);
+            if !path.is_file() {
+                break;
+            }
+            let chapter: ChapterConfig = read_yaml(&path)?;
+            chapters.insert(chapter_id, chapter);
+        }
 
         let data = Self {
             asset_root: asset_root.to_path_buf(),
@@ -85,9 +99,29 @@ impl GameData {
             props,
             devices,
             rooms,
+            chapters,
         };
         data.validate()?;
         Ok(data)
+    }
+
+    /// The chapter room `room_id` is played in: the one its number falls in,
+    /// or the first for a room outside the chapters made so far.
+    pub(crate) fn chapter_of(&self, room_id: u16) -> &ChapterConfig {
+        let chapter_id = RoomConfig::chapter_index(room_id) as u8 + 1;
+        self.chapters
+            .get(&chapter_id)
+            .or_else(|| self.chapters.values().next())
+            .expect("validated data holds chapter 1")
+    }
+
+    /// How room `room_id` is drawn: by its own look (the Hub's), else by its
+    /// chapter's.
+    pub(crate) fn look_of(&self, room_id: u16) -> &Look {
+        self.rooms
+            .get(&room_id)
+            .and_then(|room| room.look.as_ref())
+            .unwrap_or(&self.chapter_of(room_id).look)
     }
 
     /// Checks the loaded data against the game's rules; the debug editor
@@ -841,44 +875,14 @@ impl GameData {
                     "room {room_id} must be at least one viewport wide and tall"
                 )));
             }
-            if room.background_profiles.is_empty() {
+            if room.look.is_some() != (*room_id == RoomConfig::HUB_ID) {
                 return Err(InvalidGameData::from(format!(
-                    "room {room_id} needs at least one background profile"
+                    "room {room_id} must take its chapter's look: only the Hub has a look of \
+                     its own, and it must"
                 )));
             }
-            if let Some(unknown) = room.background_profiles.iter().find_map(|backdrop| {
-                match backdrop {
-                    Backdrop::Profile(profile) => Some(profile),
-                    Backdrop::Color(_) => None,
-                }
-                .filter(|profile| !self.backgrounds.profiles.contains_key(*profile))
-            }) {
-                return Err(InvalidGameData::from(format!(
-                    "room {room_id} references unknown background profile {unknown}"
-                )));
-            }
-            let named = room
-                .hidden_background_layers
-                .iter()
-                .chain(room.layer_opacity.keys())
-                .chain(room.layer_drift.keys());
-            if let Some(hidden) = named.into_iter().find(|hidden| {
-                let drawn = room.background_profiles.iter().any(|backdrop| {
-                    matches!(backdrop, Backdrop::Profile(profile) if *profile == hidden.profile)
-                });
-                let exists =
-                    self.backgrounds
-                        .profiles
-                        .get(&hidden.profile)
-                        .is_some_and(|profile| match hidden.layer {
-                            ProfileLayer::Sky => true,
-                            ProfileLayer::Scenery(index) => index < profile.layers.len(),
-                        });
-                !drawn || !exists
-            }) {
-                return Err(InvalidGameData::from(format!(
-                    "room {room_id} names {hidden}, which is not a layer of its background profiles"
-                )));
+            if let Some(look) = &room.look {
+                self.validate_look(&format!("room {room_id}"), look)?;
             }
             let rects = room
                 .platforms
@@ -907,33 +911,12 @@ impl GameData {
                 )
                 .chain(room.props.iter().map(|placed| &placed.placement))
                 .chain(room.devices.iter().map(|device| &device.placement));
-            if room
-                .layer_opacity
-                .values()
-                .any(|opacity| !(0.0..=1.0).contains(opacity))
-            {
-                return Err(InvalidGameData::from(format!(
-                    "room {room_id} fades a background layer outside 0..=1"
-                )));
-            }
-            if room.layer_drift.values().any(|drift| !drift.is_finite()) {
-                return Err(InvalidGameData::from(format!(
-                    "room {room_id} drifts a background layer at no finite speed"
-                )));
-            }
             for placement in placements {
                 if !placement.rotation_deg.is_finite() || !(0.0..=1.0).contains(&placement.opacity)
                 {
                     return Err(InvalidGameData::from(format!(
                         "room {room_id} has an item turned by something that is not an angle, \
                          or with an opacity outside 0..=1"
-                    )));
-                }
-                if let Some(colorway) = &placement.colorway
-                    && !self.colorways.colorways.contains_key(colorway)
-                {
-                    return Err(InvalidGameData::from(format!(
-                        "room {room_id} references unknown colorway {colorway}"
                     )));
                 }
             }
@@ -989,20 +972,58 @@ impl GameData {
                     device.kind.tag()
                 )));
             }
+            // A room of the run stands for any chapter's enemies: it names
+            // none outright.
+            let in_run = (1..=RoomConfig::LAST_ID).contains(room_id);
             for spawn in &room.enemy_spawns {
-                if !self.enemies.types.contains_key(&spawn.type_id) {
-                    return Err(InvalidGameData::from(format!(
-                        "room {room_id} references unknown enemy type {}",
-                        spawn.type_id
-                    )));
+                match &spawn.enemy {
+                    SpawnedEnemy::Slot(_) => {}
+                    SpawnedEnemy::TypeId(type_id) if in_run => {
+                        return Err(InvalidGameData::from(format!(
+                            "room {room_id} names the enemy type {type_id}: a room of the run \
+                             places enemy slots, which its chapter fills"
+                        )));
+                    }
+                    SpawnedEnemy::TypeId(type_id) => {
+                        if !self.enemies.types.contains_key(type_id) {
+                            return Err(InvalidGameData::from(format!(
+                                "room {room_id} references unknown enemy type {type_id}"
+                            )));
+                        }
+                    }
                 }
             }
         }
 
-        let skyline_room = self.gameplay.effects.skyline.room;
-        if !self.rooms.contains_key(&skyline_room) {
+        if !self.chapters.contains_key(&1) {
+            return Err(InvalidGameData::from(
+                "the chapters must start with chapters/chapter_01.yaml",
+            ));
+        }
+        for (chapter_id, chapter) in &self.chapters {
+            if chapter.chapter_id != *chapter_id {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id} has an inconsistent chapter_id"
+                )));
+            }
+            self.validate_look(&format!("chapter {chapter_id}"), &chapter.look)?;
+            let types = chapter
+                .enemy_slots
+                .iter()
+                .flat_map(|slot| [&slot.base, &slot.stronger])
+                .chain([&chapter.boss]);
+            for type_id in types {
+                if !self.enemies.types.contains_key(type_id) {
+                    return Err(InvalidGameData::from(format!(
+                        "chapter {chapter_id} references unknown enemy type {type_id}"
+                    )));
+                }
+            }
+        }
+        let skyline_chapter = self.gameplay.effects.skyline.chapter;
+        if !self.chapters.contains_key(&skyline_chapter) {
             return Err(InvalidGameData::from(format!(
-                "the skyline draws the backdrop of room {skyline_room}, which does not exist"
+                "the skyline draws the backdrop of chapter {skyline_chapter}, which is not made"
             )));
         }
         for profile in self.backgrounds.profiles.values() {
@@ -1207,6 +1228,74 @@ impl Display for InvalidGameData {
 }
 
 impl Error for InvalidGameData {}
+
+impl GameData {
+    /// Checks that `look`, the look of `owner`, draws known profiles and
+    /// colors, and only names layers of the profiles it draws.
+    fn validate_look(&self, owner: &str, look: &Look) -> Result<(), InvalidGameData> {
+        if look.background_profiles.is_empty() {
+            return Err(InvalidGameData::from(format!(
+                "{owner} needs at least one background profile"
+            )));
+        }
+        if let Some(unknown) = look.background_profiles.iter().find_map(|backdrop| {
+            match backdrop {
+                Backdrop::Profile(profile) => Some(profile),
+                Backdrop::Color(_) => None,
+            }
+            .filter(|profile| !self.backgrounds.profiles.contains_key(*profile))
+        }) {
+            return Err(InvalidGameData::from(format!(
+                "{owner} references unknown background profile {unknown}"
+            )));
+        }
+        let named = look
+            .hidden_background_layers
+            .iter()
+            .chain(look.layer_opacity.keys())
+            .chain(look.layer_drift.keys());
+        if let Some(hidden) = named.into_iter().find(|hidden| {
+            let drawn = look.background_profiles.iter().any(|backdrop| {
+                matches!(backdrop, Backdrop::Profile(profile) if *profile == hidden.profile)
+            });
+            let exists = self
+                .backgrounds
+                .profiles
+                .get(&hidden.profile)
+                .is_some_and(|profile| match hidden.layer {
+                    ProfileLayer::Sky => true,
+                    ProfileLayer::Scenery(index) => index < profile.layers.len(),
+                });
+            !drawn || !exists
+        }) {
+            return Err(InvalidGameData::from(format!(
+                "{owner} names {hidden}, which is not a layer of its background profiles"
+            )));
+        }
+        if look
+            .layer_opacity
+            .values()
+            .any(|opacity| !(0.0..=1.0).contains(opacity))
+        {
+            return Err(InvalidGameData::from(format!(
+                "{owner} fades a background layer outside 0..=1"
+            )));
+        }
+        if look.layer_drift.values().any(|drift| !drift.is_finite()) {
+            return Err(InvalidGameData::from(format!(
+                "{owner} drifts a background layer at no finite speed"
+            )));
+        }
+        if let Some(colorway) = &look.colorway
+            && !self.colorways.colorways.contains_key(colorway)
+        {
+            return Err(InvalidGameData::from(format!(
+                "{owner} references unknown colorway {colorway}"
+            )));
+        }
+        Ok(())
+    }
+}
 
 #[cfg(test)]
 mod tests {

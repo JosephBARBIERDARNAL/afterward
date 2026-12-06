@@ -14,9 +14,7 @@ fn ground_enemy_climbs_the_staircase_to_a_player_on_a_higher_platform() {
     let layout: RoomConfig = yaml_serde::from_str(
         "
 room_id: 3
-chapter_id: 1
 size: { width_h: 48, height_h: 27 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -131,9 +129,7 @@ fn black_knight_jump_slam_damages_the_player_on_landing() {
     let layout: RoomConfig = yaml_serde::from_str(
         "
 room_id: 10
-chapter_id: 1
 size: { width_h: 48, height_h: 22.5 }
-background_profiles: [city_peach_sunset]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -237,9 +233,7 @@ fn a_monster_with_leap_art_plays_it_through_the_air() {
     *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 10, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }

@@ -5,7 +5,7 @@
 //! Drawing only: collision lives in `collision.rs`.
 
 use super::*;
-use crate::data::{DecorationLayer, Fill, Placement, RectH, RoomConfig};
+use crate::data::{DecorationLayer, Fill, RectH, RoomConfig};
 use bevy::image::{ImageAddressMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
 
 /// Depth of the first platform; later platforms stack slightly above it.
@@ -133,11 +133,13 @@ pub(super) fn draw(
 ) {
     let surfaces = &data.surfaces;
     let texel_h = surfaces.texel_h();
-    // A sprite painted with `fill`: the material's texture (in the colorway
-    // `placement` names) sampled at the rectangle's world position, so every
+    // The colorway the room's look redraws every image in.
+    let colorway = data.look_of(room.room_id).colorway.as_ref();
+    // A sprite painted with `fill`: the material's texture (in that colorway)
+    // sampled at the rectangle's world position, so every
     // block of one material shares one continuous pattern, or a plain color.
     // `tint` multiplies both.
-    let painted = |fill: &Fill, placement: &Placement, rect: RectH, tint: Color| match fill {
+    let painted = |fill: &Fill, rect: RectH, tint: Color| match fill {
         Fill::Material(material) => match surfaces.materials.get(material) {
             Some(material) => {
                 let tile_h = material.tile_h.unwrap_or(surfaces.texture_tile_h);
@@ -153,7 +155,7 @@ pub(super) fn draw(
                     ..Sprite::from_image(colorways.texture(
                         asset_server,
                         &material.texture,
-                        placement.colorway.as_ref(),
+                        colorway,
                     ))
                 }
             }
@@ -208,12 +210,7 @@ pub(super) fn draw(
             }
         };
         let opacity = block.placement.opacity;
-        let mut fill = painted(
-            &block.fill,
-            &block.placement,
-            rect,
-            Color::WHITE.with_alpha(opacity),
-        );
+        let mut fill = painted(&block.fill, rect, Color::WHITE.with_alpha(opacity));
         fill.flip_x = block.placement.mirrored;
         commands.spawn(placed(fill, rect, z, pivot, turn));
         let highlight = highlight.with_alpha(edges.highlight_alpha * opacity);
@@ -256,7 +253,7 @@ pub(super) fn draw(
         let placement = &decoration.placement;
         let tint = Color::from(style.tint).with_alpha(style.alpha * placement.opacity);
         let rect = decoration.rect_h;
-        let mut panel = painted(&decoration.fill, placement, rect, tint);
+        let mut panel = painted(&decoration.fill, rect, tint);
         panel.flip_x = placement.mirrored;
         commands.spawn(placed(
             panel,
@@ -281,7 +278,7 @@ pub(super) fn draw(
         // A silhouette passes in front of everything, in the mood's tint.
         let silhouette = sprite
             .silhouette
-            .then(|| &data.gameplay.lighting.mood(room.chapter_id).foreground);
+            .then(|| &data.chapter_of(room.room_id).mood.foreground);
         let (base_z, tint) = match (silhouette, placed.layer) {
             (Some(foreground), _) => (
                 lighting::SILHOUETTE_Z,
@@ -301,7 +298,7 @@ pub(super) fn draw(
                 flip_x: placement.mirrored,
                 color: tint.with_alpha(tint.alpha() * placement.opacity),
                 ..Sprite::from_atlas_image(
-                    match &placement.colorway {
+                    match colorway {
                         Some(colorway) => {
                             colorways.texture(asset_server, &sprite.sprite, Some(colorway))
                         }

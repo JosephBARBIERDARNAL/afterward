@@ -116,9 +116,7 @@ fn the_volley_is_fired_low_enough_to_hit_a_standing_player() {
     let mut app = a_fight(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 10, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -160,9 +158,7 @@ bonus: { x_h: 43, y_h: 1 }
 /// six H off, which is far enough for the whole of its order to be legal.
 const THE_WHOLE_FIGHT: &str = "
 room_id: 1
-chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 16, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -376,9 +372,7 @@ fn a_stated_recovery_roots_it_for_longer_than_its_clip_would() {
     let mut app = a_fight(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 12, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -427,9 +421,7 @@ fn its_arm_throws_whoever_it_lands_on_back() {
     let mut app = a_fight(
         "
 room_id: 1
-chapter_id: 1
 size: { width_h: 48, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 12, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }

@@ -1,12 +1,13 @@
 //! The background layers card, shown under the inspector while nothing is
-//! selected: every layer of the room's background profiles, sky first then
-//! from the furthest to the nearest, each with a thumbnail and a box ticked
-//! while the room draws it. Clicking a row hides the layer or shows it again
-//! (`hidden_background_layers` of the room file); every layer is drawn until
+//! selected: every layer of the background profiles of the room's look (its
+//! chapter's, or the Hub's own), sky first then from the furthest to the
+//! nearest, each with a thumbnail and a box ticked while the look draws it.
+//! Clicking a row hides the layer or shows it again
+//! (`hidden_background_layers` of the look); every layer is drawn until
 //! one is hidden. The `-` and `+` beside a layer fade it out or in by a tenth
-//! (`layer_opacity` of the room file), and the `<` and `>` under them set it
-//! drifting on its own, leftwards or rightwards, a hundredth of an H per
-//! second at a time (`layer_drift` of the room file).
+//! (`layer_opacity`), and the `<` and `>` under them set it drifting on its
+//! own, leftwards or rightwards, a hundredth of an H per second at a time
+//! (`layer_drift`).
 
 use super::*;
 use crate::data::{Backdrop, BackgroundLayerRef, ProfileLayer};
@@ -51,9 +52,7 @@ pub(super) fn update_layers_card(
     mut ticks: Query<(&LayerTick, &mut Visibility)>,
     mut thumbs: Query<(&LayerThumb, &mut ImageNode)>,
 ) {
-    let Some(room) = data.rooms.get(&editor.room_id) else {
-        return;
-    };
+    let look = data.look_of(editor.room_id);
     for (entity, mut card, mut node) in &mut cards {
         let display = if editor.selected.is_empty() {
             Display::Flex
@@ -63,7 +62,7 @@ pub(super) fn update_layers_card(
         if node.display != display {
             node.display = display;
         }
-        let wanted = (editor.room_id, room.background_profiles.clone());
+        let wanted = (editor.room_id, look.background_profiles.clone());
         if card.built_for.as_ref() == Some(&wanted) {
             continue;
         }
@@ -79,7 +78,7 @@ pub(super) fn update_layers_card(
                 header.spawn(heading("Background layers"));
                 button(header, "Show all", "", EditorAction::ShowAllLayers);
             });
-            for backdrop in &room.background_profiles {
+            for backdrop in &look.background_profiles {
                 match backdrop {
                     Backdrop::Profile(name) => {
                         let Some(profile) = data.backgrounds.profiles.get(name) else {
@@ -153,15 +152,15 @@ pub(super) fn update_layers_card(
         });
     }
     for (LayerTick(layer), mut visibility) in &mut ticks {
-        visibility.set_if_neq(if room.shows_layer(&layer.profile, layer.layer) {
+        visibility.set_if_neq(if look.shows_layer(&layer.profile, layer.layer) {
             Visibility::Inherited
         } else {
             Visibility::Hidden
         });
     }
     for (LayerThumb(layer), mut image) in &mut thumbs {
-        let alpha = if room.shows_layer(&layer.profile, layer.layer) {
-            room.layer_opacity(&layer.profile, layer.layer).max(0.15)
+        let alpha = if look.shows_layer(&layer.profile, layer.layer) {
+            look.layer_opacity(&layer.profile, layer.layer).max(0.15)
         } else {
             0.15
         };
@@ -177,13 +176,11 @@ pub(super) fn show_layer_opacity(
     data: Res<GameData>,
     mut opacities: Query<(&LayerOpacity, &mut Text)>,
 ) {
-    let Some(room) = data.rooms.get(&editor.room_id) else {
-        return;
-    };
+    let look = data.look_of(editor.room_id);
     for (LayerOpacity(layer), mut text) in &mut opacities {
         let percent = format!(
             "{:.0}%",
-            room.layer_opacity(&layer.profile, layer.layer) * 100.0
+            look.layer_opacity(&layer.profile, layer.layer) * 100.0
         );
         if text.0 != percent {
             text.0 = percent;
@@ -198,11 +195,9 @@ pub(super) fn show_layer_drift(
     data: Res<GameData>,
     mut drifts: Query<(&LayerDrift, &mut Text)>,
 ) {
-    let Some(room) = data.rooms.get(&editor.room_id) else {
-        return;
-    };
+    let look = data.look_of(editor.room_id);
     for (LayerDrift(layer), mut text) in &mut drifts {
-        let drift = room.layer_drift(&layer.profile, layer.layer);
+        let drift = look.layer_drift(&layer.profile, layer.layer);
         let speed = if drift == 0.0 {
             String::from("still")
         } else {

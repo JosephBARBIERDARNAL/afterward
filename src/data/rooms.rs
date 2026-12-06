@@ -1,43 +1,25 @@
 //! Room layouts from `rooms/room_NNN.yaml`.
 
-use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 use bevy::math::{Rect, Vec2};
 use serde::Deserialize;
 
-use super::{
-    Backdrop, BackgroundLayerRef, ColorwayId, DeviceConfig, EnemyTypeId, Fill, ProfileLayer, PropId,
-};
+use super::{ChapterConfig, DeviceConfig, EnemySlot, EnemyTypeId, Fill, Look, PropId};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct RoomConfig {
     pub room_id: u16,
-    pub chapter_id: u8,
     /// Whether runs may draw the room: one left out is never played, so a
     /// chapter's unfinished rooms stay out of the run.
     #[serde(default)]
     pub playable: bool,
     pub size: RoomSizeConfig,
-    /// The background profiles mixed into the room's backdrop: their skies
-    /// blended, their layers dealt together from the furthest to the nearest.
-    /// An entry can also be a plain color, a sky with no layers.
-    pub background_profiles: Vec<Backdrop>,
-    /// Layers of those profiles the room leaves out; every layer is drawn
-    /// when the list is left out.
+    /// How the room is drawn whatever chapter it is played in: only the Hub,
+    /// which stands in no chapter, has a look of its own. Every other room
+    /// takes its chapter's (`ChapterConfig::look`).
     #[serde(default)]
-    pub hidden_background_layers: Vec<BackgroundLayerRef>,
-    /// How opaque the room draws layers of those profiles, from 0 to 1;
-    /// a layer left out is drawn whole.
-    #[serde(default)]
-    pub layer_opacity: BTreeMap<BackgroundLayerRef, f32>,
-    /// How fast layers of those profiles drift on their own, in H per
-    /// second, rightwards (negative: leftwards), on top of their parallax;
-    /// a layer left out stands still.
-    #[serde(default)]
-    pub layer_drift: BTreeMap<BackgroundLayerRef, f32>,
+    pub look: Option<Look>,
     pub player_spawn: SpawnPosition,
     /// Solid platforms: bodies land on their top, are stopped by their sides,
     /// and bump their head on their underside. They stop shots too.
@@ -82,92 +64,6 @@ impl RoomConfig {
     /// Every room the game loads: the run's, then the test room.
     pub(crate) fn ids() -> impl Iterator<Item = u16> {
         (0..=Self::LAST_ID).chain([Self::TEST_ROOM_ID])
-    }
-
-    /// Whether the room draws `layer` of its background profile `profile`.
-    pub(crate) fn shows_layer(&self, profile: &str, layer: ProfileLayer) -> bool {
-        !self
-            .hidden_background_layers
-            .iter()
-            .any(|hidden| hidden.profile == profile && hidden.layer == layer)
-    }
-
-    /// How opaque the room draws `layer` of its background profile `profile`.
-    pub(crate) fn layer_opacity(&self, profile: &str, layer: ProfileLayer) -> f32 {
-        self.layer_opacity
-            .iter()
-            .find(|(faded, _)| faded.profile == profile && faded.layer == layer)
-            .map_or(1.0, |(_, opacity)| *opacity)
-    }
-
-    /// How fast `layer` of its background profile `profile` drifts, in H per
-    /// second, rightwards.
-    pub(crate) fn layer_drift(&self, profile: &str, layer: ProfileLayer) -> f32 {
-        self.layer_drift
-            .iter()
-            .find(|(drifting, _)| drifting.profile == profile && drifting.layer == layer)
-            .map_or(0.0, |(_, drift)| *drift)
-    }
-
-    /// Speeds `layer`'s drift up rightwards (or leftwards, a negative `step`)
-    /// by `step` H per second; one standing still is left out of the map.
-    #[cfg(debug_assertions)]
-    pub(crate) fn drift_layer(&mut self, layer: BackgroundLayerRef, step: f32) {
-        let drift = self.layer_drift(&layer.profile, layer.layer);
-        // Rounded to hundredths, so repeated presses don't drift.
-        let hundredths = ((drift + step) * 100.0).round();
-        if hundredths == 0.0 {
-            self.layer_drift.remove(&layer);
-        } else {
-            self.layer_drift.insert(layer, hundredths / 100.0);
-        }
-    }
-
-    /// Fades `layer` in or out by `step`, within 0..=1; one drawn whole is
-    /// left out of the map.
-    #[cfg(debug_assertions)]
-    pub(crate) fn fade_layer(&mut self, layer: BackgroundLayerRef, step: f32) {
-        let opacity = self.layer_opacity(&layer.profile, layer.layer);
-        // Rounded to tenths, so repeated presses don't drift.
-        let tenths = ((opacity + step) * 10.0).round().clamp(0.0, 10.0);
-        if tenths >= 10.0 {
-            self.layer_opacity.remove(&layer);
-        } else {
-            self.layer_opacity.insert(layer, tenths / 10.0);
-        }
-    }
-
-    /// Hides a drawn layer of one of the room's profiles, or shows a hidden
-    /// one again.
-    #[cfg(debug_assertions)]
-    pub(crate) fn toggle_layer(&mut self, layer: BackgroundLayerRef) {
-        match self
-            .hidden_background_layers
-            .iter()
-            .position(|hidden| *hidden == layer)
-        {
-            Some(index) => {
-                self.hidden_background_layers.remove(index);
-            }
-            None => {
-                self.hidden_background_layers.push(layer);
-                self.hidden_background_layers.sort();
-            }
-        }
-    }
-
-    /// Forgets hidden, faded and drifting layers of profiles the room no longer draws.
-    #[cfg(debug_assertions)]
-    pub(crate) fn forget_unused_layers(&mut self) {
-        let profiles = &self.background_profiles;
-        let drawn = |layer: &BackgroundLayerRef| {
-            profiles
-                .iter()
-                .any(|backdrop| matches!(backdrop, Backdrop::Profile(profile) if *profile == layer.profile))
-        };
-        self.hidden_background_layers.retain(drawn);
-        self.layer_opacity.retain(|layer, _| drawn(layer));
-        self.layer_drift.retain(|layer, _| drawn(layer));
     }
 
     /// The chapter room `room_id` stands in, counted from 0; the Hub is
@@ -222,7 +118,7 @@ impl PlatformConfig {
     }
 }
 
-/// How an item a room places is mirrored, turned, faded and recolored: every
+/// How an item a room places is mirrored, turned and faded: every
 /// platform, decoration, prop and device has one, left out of its room entry
 /// while it stands as drawn.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -235,19 +131,15 @@ pub struct Placement {
     pub rotation_deg: f32,
     /// How opaque it is drawn, from 0 (unseen) to 1.
     pub opacity: f32,
-    /// The colorway of `surfaces/colorways.yaml` its images are redrawn in;
-    /// left out, it keeps the colors it was drawn with.
-    pub colorway: Option<ColorwayId>,
 }
 
 impl Default for Placement {
-    /// As drawn: neither mirrored nor turned, fully opaque, in its own colors.
+    /// As drawn: neither mirrored nor turned, fully opaque.
     fn default() -> Self {
         Self {
             mirrored: false,
             rotation_deg: 0.0,
             opacity: 1.0,
-            colorway: None,
         }
     }
 }
@@ -361,19 +253,38 @@ pub struct EnemySpawnConfig {
     /// What the enemy is there for ("sniper perch"), shown in the debug editor.
     #[serde(default)]
     pub label: Option<String>,
-    pub type_id: EnemyTypeId,
+    /// Who stands there: `slot: 1` to `slot: 4` or `slot: boss`, filled by
+    /// the chapter the room is played in.
+    #[serde(flatten)]
+    pub enemy: SpawnedEnemy,
     pub position_h: SpawnPosition,
     /// The way it looks, and so watches, until it spots the player.
     #[serde(default)]
     pub facing: Facing,
-    /// How many layers of armor it walks in with: none when left out.
-    #[serde(default)]
-    pub armor_layers: u8,
     /// Which wave it arrives with. Wave 0, left out of the file, stands in
     /// the room as it opens; each later wave arrives once every enemy of the
     /// waves before it is down, and arrives knowing where the player is.
     #[serde(default)]
     pub wave: u8,
+}
+
+/// Who a room's enemy spawn brings in: whoever its chapter puts on one of its
+/// slots, or (in the test room and the tests' own rooms) a type named outright.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpawnedEnemy {
+    Slot(EnemySlot),
+    TypeId(EnemyTypeId),
+}
+
+impl SpawnedEnemy {
+    /// The enemy type it brings in when its room is played in `chapter`.
+    pub(crate) fn type_in<'a>(&'a self, chapter: &'a ChapterConfig) -> &'a EnemyTypeId {
+        match self {
+            Self::Slot(slot) => chapter.enemy_on(*slot),
+            Self::TypeId(type_id) => type_id,
+        }
+    }
 }
 
 /// The way an enemy looks while it idles. It defaults to `Left`, the way the

@@ -1,5 +1,5 @@
 use super::*;
-use crate::data::{DeviceKind, RoomConfig};
+use crate::data::{ChapterConfig, DeviceKind, RoomConfig};
 use bevy::audio::{PlaybackSettings, Volume};
 
 #[test]
@@ -12,9 +12,7 @@ fn the_editor_keeps_echoes_and_the_mask_in_the_hub() {
                 let mut room: RoomConfig = yaml_serde::from_str(
                     "
 room_id: 0
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [sci_fi_industrial]
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -85,9 +83,7 @@ fn the_editor_silences_music_and_effects_and_restores_audio_when_closed() {
                 .expect("room 1 exists") = yaml_serde::from_str(
                 "
 room_id: 1
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -202,24 +198,15 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
-    let background = game
-        .data()
-        .rooms
-        .get(&1)
-        .expect("the room is in the data")
-        .background_profiles
-        .clone();
+    // Background 1 is the chapter's: the edit changes its look.
+    let background = game.data().chapter_of(1).look.background_profiles.clone();
 
     // Cmd+Z, typed with AZERTY's Z key (QWERTY's W), undoes both edits.
     command_presses(&mut game, KeyCode::KeyW, "z", 2);
     assert_eq!(width(&game), original, "two Cmd+Z presses undo both edits");
     assert!(!playable(&game), "and leave the earlier one");
     assert_ne!(
-        game.data()
-            .rooms
-            .get(&1)
-            .expect("the room is in the data")
-            .background_profiles,
+        game.data().chapter_of(1).look.background_profiles,
         background
     );
 
@@ -589,7 +576,7 @@ fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
     let authored = enemies(&game).len();
 
     // Two enemies added on the same spot; the second, left selected, is
-    // given another type so the two can be told apart.
+    // put on another slot so the two can be told apart.
     game.tap(KeyCode::KeyE);
     game.tap(KeyCode::KeyE);
     game.tap(KeyCode::ArrowDown);
@@ -604,7 +591,7 @@ fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
             .expect("the second enemy added")
             .clone(),
     );
-    assert_ne!(first.type_id, second.type_id);
+    assert_ne!(first.enemy, second.enemy);
 
     // Tab leaves the second for the first, the closest enemy there is, so
     // Delete removes the first and only the first.
@@ -656,25 +643,20 @@ fn the_editor_places_a_prop_swaps_its_sprite_saves_and_deletes_it() {
 }
 
 #[test]
-fn the_editor_redraws_a_prop_in_a_colorway_saves_it_and_clears_it() {
+fn the_editor_redraws_the_chapter_in_a_colorway_saves_it_and_clears_it() {
     let mut game = HeadlessGame::with_copied_data();
     game.tap(KeyCode::KeyD);
     game.tap(KeyCode::PageDown);
-    let colorway = |game: &HeadlessGame| {
-        game.data()
-            .rooms
-            .get(&1)
-            .expect("the room is in the data")
-            .props
-            .last()
-            .and_then(|placed| placed.placement.colorway.clone())
-    };
+    let colorway = |game: &HeadlessGame| game.data().chapter_of(1).look.colorway.clone();
 
-    // O places a prop in the art's own colors; its rows run Label, Prop,
-    // Layer, Solid, X, Y, Rotation, Mirrored, Opacity, then Colorway.
-    game.tap(KeyCode::KeyO);
-    assert_eq!(colorway(&game), None);
-    for _ in 0..9 {
+    // With nothing selected the rows run Room, Playable, Room width, Room
+    // height, Background 1, Background 2, then Colorway: the chapter's.
+    assert_eq!(
+        colorway(&game),
+        None,
+        "chapter 1 keeps the art's own colors"
+    );
+    for _ in 0..6 {
         game.tap(KeyCode::ArrowDown);
     }
     // Right walks from none to the catalog's first colorway.
@@ -683,21 +665,15 @@ fn the_editor_redraws_a_prop_in_a_colorway_saves_it_and_clears_it() {
     assert!(first.is_some());
     assert_eq!(colorway(&game), first);
 
-    // Cmd+S writes it into the room file, and C gives the prop its own
+    // Cmd+S writes it into the chapter's file, and C gives the art its own
     // colors back.
     command_presses(&mut game, KeyCode::KeyS, "s", 1);
-    let saved: RoomConfig = yaml_serde::from_str(
-        &fs::read_to_string(RoomConfig::file_path(&game.data().asset_root, 1))
-            .expect("the editor wrote the room file"),
+    let saved: ChapterConfig = yaml_serde::from_str(
+        &fs::read_to_string(ChapterConfig::file_path(&game.data().asset_root, 1))
+            .expect("the editor wrote the chapter file"),
     )
-    .expect("the saved room is valid YAML");
-    assert_eq!(
-        saved
-            .props
-            .last()
-            .and_then(|placed| placed.placement.colorway.clone()),
-        first
-    );
+    .expect("the saved chapter is valid YAML");
+    assert_eq!(saved.look.colorway, first);
     game.tap(KeyCode::KeyC);
     assert_eq!(colorway(&game), None);
 }
@@ -718,8 +694,8 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     let authored = devices(&game).len();
 
     // T places a laser, the kind picked when nothing else was; its rows run
-    // Label, X, Y, Rotation, Mirrored, Opacity, Colorway, then its colour,
-    // its orientation and its length.
+    // Label, X, Y, Rotation, Mirrored, Opacity, then its colour, its
+    // orientation and its length.
     game.tap(KeyCode::KeyT);
     assert_eq!(devices(&game).len(), authored + 1);
     let length =
@@ -728,7 +704,7 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
             _ => None,
         };
     let before = length(&game).expect("T added a laser");
-    for _ in 0..9 {
+    for _ in 0..8 {
         game.tap(KeyCode::ArrowDown);
     }
     game.tap(KeyCode::ArrowRight);

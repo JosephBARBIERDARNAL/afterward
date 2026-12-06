@@ -16,9 +16,7 @@ fn every_monster_reaches_a_standing_player_and_a_shot_of_its_own_is_what_it_fire
         "catto",
         "mad_ghost",
         "eye_beast",
-        "abomination_rust",
         "mage_gold",
-        "catto_purple",
         "horned_brute",
         "wetlands_boss",
         "hallokin",
@@ -38,9 +36,7 @@ fn every_monster_reaches_a_standing_player_and_a_shot_of_its_own_is_what_it_fire
         *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(&format!(
             "
 room_id: 1
-chapter_id: 1
 size: {{ width_h: 48, height_h: 13.5 }}
-background_profiles: [city_teal_evening]
 player_spawn: {{ x_h: 10, y_h: 1 }}
 platforms:
   - {{ material: city_pavement, rect_h: {{ x: 0, y: 0, width: 48, height: 1 }} }}

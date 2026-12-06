@@ -2,12 +2,14 @@
 //! nothing is selected), changed with Left/Right, typed into, or cleared.
 //! With several items selected, Fill repaints all of them and X/Y move them
 //! together. Fill and the two backgrounds take a typed hex code (`#4C5A74`,
-//! `4c5a74`, `#ABC`) as well as a material or profile name.
+//! `4c5a74`, `#ABC`) as well as a material or profile name. The backgrounds
+//! and the colorway are the look the room is drawn with: its chapter's (or
+//! the Hub's own), so changing them changes every room of the chapter.
 
 use super::*;
 use crate::data::{
-    Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, Facing, HexColor, MaterialId,
-    ParamValue, Placement,
+    Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, Facing, HexColor,
+    MaterialId, ParamValue, Placement,
 };
 use std::sync::LazyLock;
 
@@ -17,9 +19,6 @@ const ROOM_SIZE_STEP_H: f32 = 0.5;
 const ROTATION_STEP_DEG: f32 = 5.0;
 /// How much one Left/Right press fades an item in or out.
 const OPACITY_STEP: f32 = 0.05;
-/// The most layers of armor Left/Right gives an enemy: more than this and the
-/// row of icons over its health bar outgrows the bar by too much to read.
-const MAX_ARMOR_LAYERS: u8 = 5;
 const MAX_WAVE: u8 = 9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,9 +50,9 @@ pub(super) enum Field {
     /// Flipped left to right, and how opaque: of anything a room places.
     Mirrored,
     Opacity,
-    /// The colorway of `surfaces/colorways.yaml` it is redrawn in.
+    /// The colorway of `surfaces/colorways.yaml` the room's look redraws
+    /// its art in.
     Colorway,
-    Armor,
     Wave,
     // Shared by every enemy of a type or by the player, in every room
     // (hitboxes.rs): the size the player is drawn at, then the hitboxes.
@@ -82,7 +81,6 @@ static DEVICE_FIELDS: LazyLock<BTreeMap<DeviceTag, Vec<Field>>> = LazyLock::new(
                 Field::Rotation,
                 Field::Mirrored,
                 Field::Opacity,
-                Field::Colorway,
             ]
             .into_iter()
             .chain(params.map(|index| Field::DeviceParam(tag, index)))
@@ -101,13 +99,13 @@ impl Field {
                 matches!(item, EditorItem::Platform(_) | EditorItem::Decoration(_))
             }) =>
             {
-                return &[Self::Fill, Self::Colorway, Self::X, Self::Y];
+                return &[Self::Fill, Self::X, Self::Y];
             }
             _ if selection
                 .iter()
                 .any(|item| matches!(item, EditorItem::Prop(_) | EditorItem::Device(..))) =>
             {
-                return &[Self::Colorway, Self::X, Self::Y];
+                return &[Self::X, Self::Y];
             }
             _ => return &[Self::X, Self::Y],
         };
@@ -119,6 +117,7 @@ impl Field {
                 Self::RoomHeight,
                 Self::Background,
                 Self::BackgroundOver,
+                Self::Colorway,
             ],
             Some(EditorItem::Platform(_)) => &[
                 Self::Label,
@@ -130,7 +129,6 @@ impl Field {
                 Self::Rotation,
                 Self::Mirrored,
                 Self::Opacity,
-                Self::Colorway,
             ],
             Some(EditorItem::Decoration(_)) => &[
                 Self::Label,
@@ -143,7 +141,6 @@ impl Field {
                 Self::Rotation,
                 Self::Mirrored,
                 Self::Opacity,
-                Self::Colorway,
             ],
             Some(EditorItem::Enemy(_)) => &[
                 Self::Label,
@@ -151,7 +148,6 @@ impl Field {
                 Self::EnemyFacing,
                 Self::X,
                 Self::Y,
-                Self::Armor,
                 Self::Wave,
                 Self::HurtboxWidth,
                 Self::HurtboxHeight,
@@ -178,7 +174,6 @@ impl Field {
                 Self::Rotation,
                 Self::Mirrored,
                 Self::Opacity,
-                Self::Colorway,
             ],
             Some(EditorItem::Device(_, tag)) => DEVICE_FIELDS
                 .get(&tag)
@@ -210,7 +205,6 @@ impl Field {
             Self::Mirrored => "Mirrored",
             Self::Opacity => "Opacity",
             Self::Colorway => "Colorway",
-            Self::Armor => "Armor layers",
             Self::Wave => "Wave",
             Self::BodyHeight => "Body height",
             Self::HurtboxWidth => "Hurtbox width",
@@ -264,7 +258,15 @@ impl Field {
                 | Self::Opacity
                 | Self::Colorway
                 | Self::Solid
-                | Self::Armor
+        )
+    }
+
+    /// Whether the field is part of the look the room is drawn with, which
+    /// its chapter holds (or the Hub itself).
+    pub(super) fn edits_look(self) -> bool {
+        matches!(
+            self,
+            Self::Background | Self::BackgroundOver | Self::Colorway
         )
     }
 
@@ -297,10 +299,6 @@ impl Field {
                 .get(index)
                 .and_then(|device| device.label.clone()),
             (Self::Fill, Some(item)) => item.fill(room).map(ToString::to_string),
-            (Self::Background | Self::BackgroundOver, _) => room
-                .background_profiles
-                .get(self.backdrop_index())
-                .map(ToString::to_string),
             (Self::DeviceParam(_, param), Some(EditorItem::Device(index, _))) => {
                 let mut kind = room.devices.get(index)?.kind.clone();
                 kind.params()
@@ -345,15 +343,6 @@ impl Field {
                     }
                 }
             }
-            Self::Background | Self::BackgroundOver => {
-                if text.is_empty() {
-                    self.set_backdrop(room, None);
-                } else if data.backgrounds.profiles.contains_key(text) {
-                    self.set_backdrop(room, Some(Backdrop::Profile(text.to_string())));
-                } else if let Ok(color) = text.parse::<HexColor>() {
-                    self.set_backdrop(room, Some(Backdrop::Color(color)));
-                }
-            }
             Self::DeviceParam(_, param) => {
                 if let Some(EditorItem::Device(index, _)) = selection.last()
                     && let Some(device) = room.devices.get_mut(*index)
@@ -371,21 +360,105 @@ impl Field {
         }
     }
 
+    /// The text of a look's background row, for typing into it.
+    pub(super) fn look_text(self, look: &Look) -> Option<String> {
+        look.background_profiles
+            .get(self.backdrop_index())
+            .map(ToString::to_string)
+            .filter(|_| self != Self::Colorway)
+    }
+
+    /// Sets a background of the look from what was typed: a profile name it
+    /// knows, else a hex code; Background 2 is taken off by empty text.
+    pub(super) fn set_look_text(self, look: &mut Look, data: &GameData, text: &str) {
+        let text = text.trim();
+        if !matches!(self, Self::Background | Self::BackgroundOver) {
+            return;
+        }
+        if text.is_empty() {
+            self.set_backdrop(look, None);
+        } else if data.backgrounds.profiles.contains_key(text) {
+            self.set_backdrop(look, Some(Backdrop::Profile(text.to_string())));
+        } else if let Ok(color) = text.parse::<HexColor>() {
+            self.set_backdrop(look, Some(Backdrop::Color(color)));
+        }
+    }
+
+    /// Steps a field of the look by `steps`. Left/Right walk the profiles; a
+    /// color (typed, or picked in the palette) steps onto the first of them.
+    /// For Background 2 an empty name stands for nothing, so Left/Right walk
+    /// through it like any other, as they walk the colorways through none.
+    /// Profiles a hand-written file stacks beyond that are left alone.
+    pub(super) fn adjust_look(self, look: &mut Look, data: &GameData, steps: f32) {
+        let cycle = |options: Vec<String>, current: &str| {
+            let count = options.len();
+            let index = options
+                .iter()
+                .position(|option| option == current)
+                .unwrap_or(0);
+            let next = (index as isize + steps.signum() as isize).rem_euclid(count.max(1) as isize);
+            options.get(next.cast_unsigned()).cloned()
+        };
+        match self {
+            Self::Background | Self::BackgroundOver => {
+                let none = (self == Self::BackgroundOver).then(String::new);
+                let profiles = none
+                    .into_iter()
+                    .chain(data.backgrounds.profiles.keys().cloned())
+                    .collect();
+                let current = look
+                    .background_profiles
+                    .get(self.backdrop_index())
+                    .map(ToString::to_string)
+                    .unwrap_or_default();
+                if let Some(profile) = cycle(profiles, &current) {
+                    let backdrop = Some(profile)
+                        .filter(|profile| !profile.is_empty())
+                        .map(Backdrop::Profile);
+                    self.set_backdrop(look, backdrop);
+                }
+            }
+            Self::Colorway => {
+                let colorways = std::iter::once(String::new())
+                    .chain(data.colorways.colorways.keys().map(ToString::to_string))
+                    .collect();
+                let current = look
+                    .colorway
+                    .as_ref()
+                    .map(ToString::to_string)
+                    .unwrap_or_default();
+                if let Some(colorway) = cycle(colorways, &current) {
+                    look.colorway = colorway.parse::<ColorwayId>().ok();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Takes Background 2 or the colorway off the look.
+    pub(super) fn clear_look(self, look: &mut Look) {
+        match self {
+            Self::BackgroundOver => self.set_backdrop(look, None),
+            Self::Colorway => look.colorway = None,
+            _ => {}
+        }
+    }
+
     /// Sets Background 1 or 2. `None` takes Background 2 off and leaves
-    /// Background 1, which a room cannot do without, as it is.
-    pub(super) fn set_backdrop(self, room: &mut RoomConfig, backdrop: Option<Backdrop>) {
+    /// Background 1, which a look cannot do without, as it is.
+    pub(super) fn set_backdrop(self, look: &mut Look, backdrop: Option<Backdrop>) {
         let index = self.backdrop_index();
         match backdrop {
-            None if index == 1 && room.background_profiles.len() > 1 => {
-                room.background_profiles.remove(1);
+            None if index == 1 && look.background_profiles.len() > 1 => {
+                look.background_profiles.remove(1);
             }
             None => {}
-            Some(backdrop) => match room.background_profiles.get_mut(index) {
+            Some(backdrop) => match look.background_profiles.get_mut(index) {
                 Some(slot) => *slot = backdrop,
-                None => room.background_profiles.push(backdrop),
+                None => look.background_profiles.push(backdrop),
             },
         }
-        room.forget_unused_layers();
+        look.forget_unused_layers();
     }
 
     fn set_label(room: &mut RoomConfig, item: Option<EditorItem>, text: Option<String>) {
@@ -436,19 +509,6 @@ impl Field {
                         _ => String::from("mixed"),
                     }
                 }
-                Self::Colorway => {
-                    let mut colorways = selection
-                        .iter()
-                        .filter_map(|item| item.placement(room))
-                        .map(|placement| placement.colorway.as_ref());
-                    let first = colorways.next();
-                    match first {
-                        Some(first) if colorways.all(|colorway| colorway == first) => {
-                            first.map_or_else(|| String::from("none"), ToString::to_string)
-                        }
-                        _ => String::from("mixed"),
-                    }
-                }
                 _ => format!("Left/Right moves all {}", selection.len()),
             };
         }
@@ -463,17 +523,19 @@ impl Field {
             Some(EditorItem::Enemy(index)) => room.enemy_spawns.get(index),
             _ => None,
         };
-        let defaults = spawn.and_then(|spawn| data.enemies.types.get(&spawn.type_id));
+        let chapter = data.chapter_of(room.room_id);
+        let look = data.look_of(room.room_id);
+        let defaults = spawn.and_then(|spawn| data.enemies.types.get(spawn.enemy.type_in(chapter)));
         match self {
             Self::Room => format!("{:02}", room.room_id),
             Self::Playable => String::from(if room.playable { "yes" } else { "no" }),
             Self::RoomWidth => room.size.width_h.to_string(),
             Self::RoomHeight => room.size.height_h.to_string(),
-            Self::Background => room
+            Self::Background => look
                 .background_profiles
                 .first()
                 .map_or_else(String::new, ToString::to_string),
-            Self::BackgroundOver => match room.background_profiles.get(1..) {
+            Self::BackgroundOver => match look.background_profiles.get(1..) {
                 Some([]) | None => String::from("None"),
                 Some(over) => over
                     .iter()
@@ -512,9 +574,14 @@ impl Field {
                 _ => String::new(),
             },
             Self::EnemyType => spawn.map_or_else(String::new, |spawn| {
-                match data.enemies.types.get(&spawn.type_id) {
-                    Some(enemy) => format!("{}  ({})", spawn.type_id, enemy.category()),
-                    None => spawn.type_id.to_string(),
+                let type_id = spawn.enemy.type_in(chapter);
+                let shown = match &spawn.enemy {
+                    SpawnedEnemy::Slot(slot) => format!("slot {slot}: {type_id}"),
+                    SpawnedEnemy::TypeId(_) => type_id.to_string(),
+                };
+                match data.enemies.types.get(type_id) {
+                    Some(enemy) => format!("{shown}  ({})", enemy.category()),
+                    None => shown,
                 }
             }),
             Self::EnemyFacing => spawn.map_or_else(String::new, |spawn| spawn.facing.to_string()),
@@ -533,20 +600,10 @@ impl Field {
             Self::Opacity => item
                 .and_then(|item| item.placement(room))
                 .map_or_else(String::new, |placement| placement.opacity.to_string()),
-            Self::Colorway => {
-                item.and_then(|item| item.placement(room))
-                    .map_or_else(String::new, |placement| {
-                        placement
-                            .colorway
-                            .as_ref()
-                            .map_or_else(|| String::from("none"), ToString::to_string)
-                    })
-            }
-            Self::Armor => match spawn.map(|spawn| spawn.armor_layers) {
-                Some(0) => String::from("none"),
-                Some(layers) => layers.to_string(),
-                None => String::new(),
-            },
+            Self::Colorway => look
+                .colorway
+                .as_ref()
+                .map_or_else(|| String::from("none"), ToString::to_string),
             Self::Wave => spawn.map_or_else(String::new, |spawn| spawn.wave.to_string()),
             Self::BodyHeight
             | Self::HurtboxWidth
@@ -579,6 +636,8 @@ impl Field {
             options.get(next.cast_unsigned()).cloned()
         };
         match self {
+            // The look's fields, edited through `adjust_look`.
+            Self::Background | Self::BackgroundOver | Self::Colorway => {}
             Self::Playable => room.playable = !room.playable,
             // Both sides keep at least one viewport, so the view never
             // shows past the room.
@@ -589,29 +648,6 @@ impl Field {
             Self::RoomHeight => {
                 room.size.height_h = (room.size.height_h + steps * ROOM_SIZE_STEP_H)
                     .max(data.gameplay.viewport.height_h);
-            }
-            // Left/Right walk the profiles; a color (typed, or picked in the
-            // palette) steps onto the first of them. For Background 2 an
-            // empty name stands for nothing, so Left/Right walk through it
-            // like any other. Profiles a hand-written file stacks beyond that
-            // are left alone.
-            Self::Background | Self::BackgroundOver => {
-                let none = (self == Self::BackgroundOver).then(String::new);
-                let profiles = none
-                    .into_iter()
-                    .chain(data.backgrounds.profiles.keys().cloned())
-                    .collect();
-                let current = room
-                    .background_profiles
-                    .get(self.backdrop_index())
-                    .map(ToString::to_string)
-                    .unwrap_or_default();
-                if let Some(profile) = cycle(profiles, &current) {
-                    let backdrop = Some(profile)
-                        .filter(|profile| !profile.is_empty())
-                        .map(Backdrop::Profile);
-                    self.set_backdrop(room, backdrop);
-                }
             }
             Self::Fill => {
                 let materials = data
@@ -689,16 +725,30 @@ impl Field {
                 if let Some(EditorItem::Enemy(index)) = item
                     && let Some(spawn) = room.enemy_spawns.get_mut(index)
                 {
-                    let types = data
-                        .enemies
-                        .by_category()
-                        .into_iter()
-                        .map(ToString::to_string)
-                        .collect();
-                    if let Some(type_id) = cycle(types, &spawn.type_id)
-                        .and_then(|type_id| type_id.parse::<EnemyTypeId>().ok())
-                    {
-                        spawn.type_id = type_id;
+                    // A slot steps through the slots; a type named outright
+                    // (in the test room) through the types.
+                    match &mut spawn.enemy {
+                        SpawnedEnemy::Slot(slot) => {
+                            let slots = EnemySlot::all().map(|slot| slot.to_string()).collect();
+                            if let Some(next) = cycle(slots, &slot.to_string())
+                                .and_then(|next| next.parse::<EnemySlot>().ok())
+                            {
+                                *slot = next;
+                            }
+                        }
+                        SpawnedEnemy::TypeId(type_id) => {
+                            let types = data
+                                .enemies
+                                .by_category()
+                                .into_iter()
+                                .map(ToString::to_string)
+                                .collect();
+                            if let Some(next) = cycle(types, type_id)
+                                .and_then(|next| next.parse::<EnemyTypeId>().ok())
+                            {
+                                *type_id = next;
+                            }
+                        }
                     }
                 }
             }
@@ -762,38 +812,6 @@ impl Field {
                     placement.opacity = faded.clamp(0.0, 1.0);
                 }
             }
-            // Left/Right walk the colorways, through none, for the whole
-            // selection.
-            Self::Colorway => {
-                let colorways = std::iter::once(String::new())
-                    .chain(data.colorways.colorways.keys().map(ToString::to_string))
-                    .collect();
-                let current = item
-                    .and_then(|item| item.placement(room))
-                    .and_then(|placement| placement.colorway.as_ref())
-                    .map(ToString::to_string)
-                    .unwrap_or_default();
-                if let Some(colorway) = cycle(colorways, &current) {
-                    let colorway = colorway.parse::<ColorwayId>().ok();
-                    for item in selection {
-                        if let Some(placement) = item.placement_mut(room) {
-                            placement.colorway.clone_from(&colorway);
-                        }
-                    }
-                }
-            }
-            Self::Armor => {
-                if let Some(EditorItem::Enemy(index)) = item
-                    && let Some(spawn) = room.enemy_spawns.get_mut(index)
-                {
-                    // Left from none stays at none: no armor is 0 layers.
-                    spawn.armor_layers = if steps < 0.0 {
-                        spawn.armor_layers.saturating_sub(1)
-                    } else {
-                        spawn.armor_layers.saturating_add(1).min(MAX_ARMOR_LAYERS)
-                    };
-                }
-            }
             Self::Wave => {
                 if let Some(EditorItem::Enemy(index)) = item
                     && let Some(spawn) = room.enemy_spawns.get_mut(index)
@@ -819,28 +837,20 @@ impl Field {
         }
     }
 
-    /// Removes a label or Background 2, strips an enemy's armor, stands a
-    /// turned platform square again, or leaves a prop as solid as its sprite
-    /// is.
+    /// Removes a label, stands a turned platform square again, or leaves a
+    /// prop as solid as its sprite is.
     pub(super) fn clear(self, room: &mut RoomConfig, item: Option<EditorItem>) {
         if self == Self::Label {
             Self::set_label(room, item, None);
             return;
         }
-        if self == Self::BackgroundOver {
-            self.set_backdrop(room, None);
-            return;
-        }
-        if matches!(
-            self,
-            Self::Rotation | Self::Mirrored | Self::Opacity | Self::Colorway
-        ) && let Some(placement) = item.and_then(|item| item.placement_mut(room))
+        if matches!(self, Self::Rotation | Self::Mirrored | Self::Opacity)
+            && let Some(placement) = item.and_then(|item| item.placement_mut(room))
         {
             let as_drawn = Placement::default();
             match self {
                 Self::Rotation => placement.rotation_deg = as_drawn.rotation_deg,
                 Self::Mirrored => placement.mirrored = as_drawn.mirrored,
-                Self::Colorway => placement.colorway = as_drawn.colorway,
                 _ => placement.opacity = as_drawn.opacity,
             }
             return;
@@ -849,12 +859,6 @@ impl Field {
             && let Some(placed) = room.props.get_mut(index)
         {
             placed.solid = None;
-            return;
-        }
-        if let (Self::Armor, Some(EditorItem::Enemy(index))) = (self, item)
-            && let Some(spawn) = room.enemy_spawns.get_mut(index)
-        {
-            spawn.armor_layers = 0;
         }
     }
 }

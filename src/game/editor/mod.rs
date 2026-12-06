@@ -1,11 +1,13 @@
 //! Debug room editor (debug builds only). Opened with D from the main menu or
 //! the pause menu, it edits the rooms in `GameData` in place, so a playtest
 //! runs the edits right away, and saves them back to `rooms/room_NNN.yaml`.
+//! A room is shown as its chapter plays it; its backdrop and colorway are the
+//! chapter's, saved back to `chapters/chapter_NN.yaml`.
 
 use super::*;
 use crate::data::{
-    ColorwayId, DeviceArt, DeviceTag, Fill, Placement, PlatformConfig, PropCatalog, PropId, RectH,
-    RoomConfig,
+    ChapterConfig, DeviceArt, DeviceTag, Fill, Look, Placement, PlatformConfig, PropCatalog,
+    PropId, RectH, RoomConfig, SpawnedEnemy,
 };
 
 mod actions;
@@ -481,8 +483,9 @@ impl EditorItem {
             Self::Enemy(index) => room
                 .enemy_spawns
                 .get(index)
-                .map_or_else(String::new, |spawn| {
-                    format!("enemy #{} {}", index + 1, spawn.type_id)
+                .map_or_else(String::new, |spawn| match &spawn.enemy {
+                    SpawnedEnemy::Slot(slot) => format!("enemy #{} slot {slot}", index + 1),
+                    SpawnedEnemy::TypeId(type_id) => format!("enemy #{} {type_id}", index + 1),
                 }),
             Self::Platform(index) => format!("platform #{}", index + 1),
             Self::Decoration(index) => room
@@ -585,21 +588,20 @@ struct RoomEditor {
     redo: Vec<Snapshot>,
     /// Each edited room as it is on disk, to tell which rooms are unsaved.
     saved: BTreeMap<u16, RoomConfig>,
+    /// Each edited chapter as its file reads on disk, to tell which are unsaved.
+    saved_chapters: BTreeMap<u8, String>,
     /// The hitboxes as they are on disk, once one was edited.
     saved_hitboxes: Option<Hitboxes>,
     /// Which of the selected enemy's attacks the hitbox fields show.
     attack: usize,
-    /// Enemy type the next added enemy uses: the last one placed or picked.
-    enemy_type: Option<EnemyTypeId>,
+    /// Who the next added enemy is: the last one placed or picked.
+    enemy: Option<SpawnedEnemy>,
     /// What new platforms and decorations are painted with: the last fill picked.
     fill: Option<Fill>,
     /// The prop O adds: the last one placed or picked in the palette.
     prop: Option<PropId>,
     /// The kind of device T adds: the last one placed or picked.
     device: DeviceTag,
-    /// The colorway new items are drawn in: the last one picked, or that of
-    /// the last item pressed.
-    colorway: Option<ColorwayId>,
     /// The hue the color picker's shades are mixed from, in degrees.
     hue: f32,
     /// Items copied with Cmd+C or Cmd+X, ready to paste into any room.
@@ -641,13 +643,13 @@ impl Default for RoomEditor {
             undo: Vec::new(),
             redo: Vec::new(),
             saved: BTreeMap::new(),
+            saved_chapters: BTreeMap::new(),
             saved_hitboxes: None,
             attack: 0,
-            enemy_type: None,
+            enemy: None,
             fill: None,
             prop: None,
             device: DeviceTag::Laser,
-            colorway: None,
             hue: 0.0,
             clipboard: None,
             pointer_over_panel: false,
@@ -688,6 +690,39 @@ impl RoomEditor {
         self.leave_armed = false;
     }
 
+    /// Applies `change` to the look the edited room is drawn with, as one
+    /// undoable step: the Hub's own, else that of the chapter it is viewed in.
+    fn edit_look(&mut self, data: &mut GameData, change: impl FnOnce(&mut Look)) {
+        if data
+            .rooms
+            .get(&self.room_id)
+            .is_some_and(|room| room.look.is_some())
+        {
+            self.edit(data, |room| {
+                if let Some(look) = room.look.as_mut() {
+                    change(look);
+                }
+            });
+            return;
+        }
+        let chapter_id = data.chapter_of(self.room_id).chapter_id;
+        let Some(chapter) = data.chapters.get_mut(&chapter_id) else {
+            return;
+        };
+        let before = chapter.clone();
+        change(&mut chapter.look);
+        if chapter.look != before.look {
+            self.saved_chapters
+                .entry(chapter_id)
+                .or_insert_with(|| before.to_string());
+            self.undo
+                .push(Snapshot::Chapter(chapter_id, Box::new(before)));
+            self.redo.clear();
+            self.view_dirty = true;
+            self.leave_armed = false;
+        }
+    }
+
     /// Applies `change` to the hitboxes in `data` as one undoable step.
     fn edit_hitboxes(&mut self, data: &mut GameData, change: impl FnOnce(&mut GameData)) {
         let before = Hitboxes::of(data);
@@ -706,11 +741,24 @@ impl RoomEditor {
         let Some(EditorItem::Enemy(index)) = self.primary() else {
             return None;
         };
+        let chapter = data.chapter_of(self.room_id);
         data.rooms
             .get(&self.room_id)
             .and_then(|room| room.enemy_spawns.get(index))
-            .map(|spawn| spawn.type_id.clone())
+            .map(|spawn| spawn.enemy.type_in(chapter).clone())
             .filter(|type_id| data.enemies.types.contains_key(type_id))
+    }
+
+    fn unsaved_chapters(&self, data: &GameData) -> Vec<u8> {
+        self.saved_chapters
+            .iter()
+            .filter(|(chapter_id, saved)| {
+                data.chapters
+                    .get(chapter_id)
+                    .is_some_and(|chapter| chapter.to_string() != **saved)
+            })
+            .map(|(chapter_id, _)| *chapter_id)
+            .collect()
     }
 
     fn unsaved_hitboxes(&self, data: &GameData) -> bool {
@@ -759,9 +807,10 @@ impl RoomEditor {
     }
 }
 
-/// One undo or redo step: a room, or the hitboxes, as they were.
+/// One undo or redo step: a room, a chapter, or the hitboxes, as they were.
 enum Snapshot {
     Room(u16, Box<RoomConfig>),
+    Chapter(u8, Box<ChapterConfig>),
     Hitboxes(Hitboxes),
 }
 
@@ -773,6 +822,10 @@ impl Snapshot {
                 .rooms
                 .insert(room_id, *room)
                 .map(|current| Self::Room(room_id, Box::new(current))),
+            Self::Chapter(chapter_id, chapter) => data
+                .chapters
+                .insert(chapter_id, *chapter)
+                .map(|current| Self::Chapter(chapter_id, Box::new(current))),
             Self::Hitboxes(hitboxes) => {
                 let current = Hitboxes::of(data);
                 hitboxes.apply(data);
@@ -849,9 +902,7 @@ mod tests {
         let room: RoomConfig = yaml_serde::from_str(
             "
 room_id: 3
-chapter_id: 1
 size: { width_h: 48, height_h: 27 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { label: floor, material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -937,69 +988,67 @@ bonus: { x_h: 43, y_h: 1 }
     }
 
     #[test]
-    fn armor_steps_up_from_none_stops_at_none_and_clears_back_to_it() {
+    fn an_enemy_steps_through_the_slots_and_the_boss_and_shows_who_fills_it() {
+        use crate::data::EnemySlot;
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
         let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
         room.enemy_spawns
             .first_mut()
             .expect("room 1 has an enemy")
-            .armor_layers = 0;
-        let original = room.clone();
+            .enemy = SpawnedEnemy::Slot(EnemySlot::Regular(0));
         let selection = [EditorItem::Enemy(0)];
+        let chapter = data.chapter_of(1);
 
-        Field::Armor.adjust(&mut room, &selection, &data, 1.0);
-        Field::Armor.adjust(&mut room, &selection, &data, 1.0);
+        Field::EnemyType.adjust(&mut room, &selection, &data, 1.0);
         assert_eq!(
-            room.enemy_spawns.first().map(|spawn| spawn.armor_layers),
-            Some(2)
+            Field::EnemyType.value(&room, &selection, &data, 0),
+            format!(
+                "slot 2: {}  (ranged)",
+                chapter.enemy_on(EnemySlot::Regular(1))
+            )
         );
-
-        for _ in 0..3 {
-            Field::Armor.adjust(&mut room, &selection, &data, -1.0);
-        }
+        // Left from slot 1 walks round to the boss.
+        Field::EnemyType.adjust(&mut room, &selection, &data, -1.0);
+        Field::EnemyType.adjust(&mut room, &selection, &data, -1.0);
         assert_eq!(
-            room.enemy_spawns.first().map(|spawn| spawn.armor_layers),
-            Some(0),
-            "Left stops at none"
+            room.enemy_spawns.first().map(|spawn| &spawn.enemy),
+            Some(&SpawnedEnemy::Slot(EnemySlot::Boss))
         );
-        assert_eq!(Field::Armor.value(&room, &selection, &data, 0), "none");
-
-        Field::Armor.adjust(&mut room, &selection, &data, 1.0);
-        Field::Armor.clear(&mut room, selection.last().copied());
-        assert_eq!(room, original);
     }
 
     #[test]
     fn a_second_background_is_laid_over_the_first_and_taken_off_again() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
-        room.background_profiles.truncate(1);
-        let original = room.clone();
+        let mut look = data.chapter_of(1).look.clone();
+        look.background_profiles.truncate(1);
+        look.forget_unused_layers();
+        let original = look.clone();
 
-        Field::BackgroundOver.adjust(&mut room, &[], &data, 1.0);
-        assert_eq!(room.background_profiles.len(), 2);
+        Field::BackgroundOver.adjust_look(&mut look, &data, 1.0);
+        assert_eq!(look.background_profiles.len(), 2);
         assert_eq!(
-            room.background_profiles.first(),
+            look.background_profiles.first(),
             original.background_profiles.first()
         );
 
-        Field::BackgroundOver.adjust(&mut room, &[], &data, -1.0);
-        assert_eq!(room, original);
+        Field::BackgroundOver.adjust_look(&mut look, &data, -1.0);
+        assert_eq!(look, original);
     }
 
     #[test]
     fn a_typed_hex_code_paints_a_platform_and_either_background() {
         use crate::data::Backdrop;
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
-        let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
+        let mut data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
         let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
-        room.background_profiles.truncate(1);
-        let profile = room
+        let mut look = data.chapter_of(1).look.clone();
+        look.background_profiles.truncate(1);
+        let profile = look
             .background_profiles
             .first()
-            .expect("room 1 has a background")
+            .expect("chapter 1 has a background")
             .clone();
         let selection = [EditorItem::Platform(0)];
 
@@ -1015,26 +1064,34 @@ bonus: { x_h: 43, y_h: 1 }
             "nonsense is ignored"
         );
 
-        Field::Background.set_text(&mut room, &[], &data, "203040");
-        assert_eq!(Field::Background.value(&room, &[], &data, 0), "#203040");
-        Field::BackgroundOver.set_text(&mut room, &[], &data, "#ABC");
-        assert_eq!(Field::BackgroundOver.value(&room, &[], &data, 0), "#AABBCC");
+        Field::Background.set_look_text(&mut look, &data, "203040");
+        Field::BackgroundOver.set_look_text(&mut look, &data, "#ABC");
+        let shown = |data: &mut GameData, look: &Look, field: Field| {
+            data.chapters
+                .get_mut(&1)
+                .expect("chapter 1 is made")
+                .look
+                .clone_from(look);
+            field.value(&room, &[], data, 0)
+        };
+        assert_eq!(shown(&mut data, &look, Field::Background), "#203040");
+        assert_eq!(shown(&mut data, &look, Field::BackgroundOver), "#AABBCC");
 
         // Left/Right steps a color back onto the profiles, and C takes
         // Background 2 off.
-        Field::Background.adjust(&mut room, &[], &data, 1.0);
+        Field::Background.adjust_look(&mut look, &data, 1.0);
         assert!(matches!(
-            room.background_profiles.first(),
+            look.background_profiles.first(),
             Some(Backdrop::Profile(_))
         ));
-        Field::Background.set_text(&mut room, &[], &data, &profile.to_string());
-        assert_eq!(room.background_profiles.first(), Some(&profile));
-        Field::BackgroundOver.clear(&mut room, None);
-        assert_eq!(room.background_profiles, [profile]);
+        Field::Background.set_look_text(&mut look, &data, &profile.to_string());
+        assert_eq!(look.background_profiles.first(), Some(&profile));
+        Field::BackgroundOver.clear_look(&mut look);
+        assert_eq!(look.background_profiles, [profile]);
 
-        Field::Background.set_text(&mut room, &[], &data, "#203040");
-        let mut data = data;
-        data.rooms.insert(1, room);
+        Field::Background.set_look_text(&mut look, &data, "#203040");
+        look.forget_unused_layers();
+        shown(&mut data, &look, Field::Background);
         data.validate().expect("a color background is valid");
     }
 
@@ -1043,44 +1100,52 @@ bonus: { x_h: 43, y_h: 1 }
         use crate::data::{Backdrop, ProfileLayer};
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let mut data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
-        room.background_profiles = vec![Backdrop::Profile(String::from("city_pink_dusk"))];
-        room.forget_unused_layers();
+        let set_look = |data: &mut GameData, look: &Look| {
+            data.chapters
+                .get_mut(&1)
+                .expect("chapter 1 is made")
+                .look
+                .clone_from(look);
+        };
+        let mut look = data.chapter_of(1).look.clone();
+        look.background_profiles = vec![Backdrop::Profile(String::from("city_pink_dusk"))];
+        look.forget_unused_layers();
         assert!(
-            room.shows_layer("city_pink_dusk", ProfileLayer::Sky),
+            look.shows_layer("city_pink_dusk", ProfileLayer::Sky),
             "all drawn at first"
         );
 
         let layer = "city_pink_dusk/3".parse().expect("a layer by number");
-        room.toggle_layer("city_pink_dusk/sky".parse().expect("the sky"));
-        room.toggle_layer(layer);
-        assert!(!room.shows_layer("city_pink_dusk", ProfileLayer::Sky));
-        assert!(!room.shows_layer("city_pink_dusk", ProfileLayer::Scenery(2)));
-        assert!(room.shows_layer("city_pink_dusk", ProfileLayer::Scenery(1)));
-        let read_back: RoomConfig =
-            yaml_serde::from_str(&room.to_string()).expect("the written room is valid YAML");
-        assert_eq!(read_back, room, "hidden layers survive a save");
-        data.rooms.insert(1, room.clone());
+        look.toggle_layer("city_pink_dusk/sky".parse().expect("the sky"));
+        look.toggle_layer(layer);
+        assert!(!look.shows_layer("city_pink_dusk", ProfileLayer::Sky));
+        assert!(!look.shows_layer("city_pink_dusk", ProfileLayer::Scenery(2)));
+        assert!(look.shows_layer("city_pink_dusk", ProfileLayer::Scenery(1)));
+        set_look(&mut data, &look);
+        let chapter = data.chapter_of(1);
+        let read_back: ChapterConfig =
+            yaml_serde::from_str(&chapter.to_string()).expect("the written chapter is valid YAML");
+        assert_eq!(read_back.look, look, "hidden layers survive a save");
         data.validate()
             .expect("hiding a layer of a drawn profile is valid");
 
-        room.toggle_layer("city_pink_dusk/3".parse().expect("a layer by number"));
+        look.toggle_layer("city_pink_dusk/3".parse().expect("a layer by number"));
         assert!(
-            room.shows_layer("city_pink_dusk", ProfileLayer::Scenery(2)),
+            look.shows_layer("city_pink_dusk", ProfileLayer::Scenery(2)),
             "shown again"
         );
-        room.toggle_layer("city_pink_dusk/9".parse().expect("a layer by number"));
-        data.rooms.insert(1, room.clone());
+        look.toggle_layer("city_pink_dusk/9".parse().expect("a layer by number"));
+        set_look(&mut data, &look);
         assert!(data.validate().is_err(), "the profile has no ninth layer");
 
         // Another profile in its place leaves nothing hidden of the old one.
-        room.drift_layer(
+        look.drift_layer(
             "city_pink_dusk/2".parse().expect("a layer by number"),
             -0.05,
         );
-        Field::Background.set_text(&mut room, &[], &data, "city_blue_day");
-        assert!(room.hidden_background_layers.is_empty());
-        assert!(room.layer_drift.is_empty(), "nor drifting");
+        Field::Background.set_look_text(&mut look, &data, "city_blue_day");
+        assert!(look.hidden_background_layers.is_empty());
+        assert!(look.layer_drift.is_empty(), "nor drifting");
     }
 
     #[test]

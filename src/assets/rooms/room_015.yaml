@@ -1,19 +1,8 @@
 room_id: 15
-chapter_id: 1
 playable: false
 size:
   width_h: 50
   height_h: 20
-background_profiles: [sci_fi_industrial, "#1A2038"]
-hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
-layer_drift:
-  {
-    sci_fi_industrial/1: 0.04,
-    sci_fi_industrial/2: -0.05,
-    sci_fi_industrial/3: 0.06,
-    sci_fi_industrial/4: -0.07,
-    sci_fi_industrial/5: -0.08,
-  }
 player_spawn:
   x_h: 4.5
   y_h: 1
@@ -498,76 +487,73 @@ devices:
     height_h: 6
 enemy_spawns:
   - label: the west yard's first blade
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 10.5, y: 1 }
     facing: right
   - label: the west yard's second blade
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 14.5, y: 1 }
     facing: left
   - label: on the pump house's first step
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 17, y: 3 }
     facing: left
   - label: on the pump house's second step
-    type_id: rifle_unit
+    slot: 2
     position_h: { x: 19.25, y: 5 }
     facing: left
   - label: the west nest's rifle
-    type_id: rifle_unit
+    slot: 2
     position_h: { x: 8, y: 7 }
     facing: left
     wave: 1
   - label: the east nest's rifle
-    type_id: rifle_unit
+    slot: 2
     position_h: { x: 42, y: 7 }
     facing: right
-    armor_layers: 1
     wave: 1
   - label: guards the west shaft
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 6.5, y: 1 }
     facing: left
     wave: 1
   - label: guards the west shaft
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 10.5, y: 1 }
     facing: left
     wave: 1
   - label: on the pulpit, in the crossfire
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 25, y: 7 }
     facing: left
     wave: 1
   - label: anchors the east yard
-    type_id: heavy_unit
+    slot: 3
     position_h: { x: 44, y: 1 }
     facing: left
-    armor_layers: 1
     wave: 1
   - label: holds the crown
-    type_id: heavy_unit
+    slot: 3
     position_h: { x: 27.5, y: 13 }
     facing: left
-    armor_layers: 1
     wave: 2
   - label: the crown's rifle
-    type_id: rifle_unit
+    slot: 2
     position_h: { x: 30, y: 13 }
     facing: left
     wave: 2
   - label: guards the crown's ladder
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 24.5, y: 7 }
     facing: left
     wave: 2
   - label: guards the crown's ladder
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 26, y: 7 }
     facing: left
     wave: 2
   - label: on the pump house's east step
-    type_id: blade_unit
+    slot: 1
     position_h: { x: 31, y: 5 }
     facing: left
     wave: 2

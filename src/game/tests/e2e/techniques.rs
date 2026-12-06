@@ -4,9 +4,7 @@ use super::*;
 /// reach but in sight.
 const HALL: &str = "
 room_id: 1
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -170,9 +168,7 @@ fn the_slam_is_only_thrown_once_it_is_earned() {
 /// The hall with no one in it.
 const EMPTY_HALL: &str = "
 room_id: 1
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -240,15 +236,16 @@ fn grab_strikes_an_armored_enemy_in_its_way_instead_of_flying_through_it() {
         .resource_mut::<GameData>()
         .rooms
         .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(&HALL.replace(
-        "position_h: { x: 9, y: 1 } }",
-        "position_h: { x: 9, y: 1 }, armor_layers: 2 }",
-    ))
-    .expect("the hall should parse");
+        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
     game.start_run();
     let session = &mut *game.app.world_mut().resource_mut::<RunSession>();
     session.playtest.infinite_health = true;
     session.owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
+    // Armored as an enemy that rolled two layers walks in.
+    let world = game.app.world_mut();
+    for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+        enemy.armor = 2;
+    }
     let enemy = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world

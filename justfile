@@ -51,7 +51,7 @@ art-fmt:
     typstyle -i art
 
 # Recolour the horror pack's monsters into their other palettes
-# (enemies/horror/rust/, gold/ and purple/). Needs ImageMagick; the PNGs
+# (enemies/horror/gold/). Needs ImageMagick; the PNGs
 # are committed, so only after a source sheet or a palette changes.
 monsters:
     python3 scripts/recolour_monsters.py

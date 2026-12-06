@@ -193,10 +193,10 @@ pub(super) fn handle_pointer(resources: EditorPointerResources) {
                         editor.select(Some(item));
                     }
                     if let EditorItem::Enemy(index) = item {
-                        editor.enemy_type = room
+                        editor.enemy = room
                             .enemy_spawns
                             .get(index)
-                            .map(|spawn| spawn.type_id.clone());
+                            .map(|spawn| spawn.enemy.clone());
                     }
                     if let Some(fill) = item.fill(room) {
                         editor.fill = Some(fill.clone());
@@ -206,9 +206,6 @@ pub(super) fn handle_pointer(resources: EditorPointerResources) {
                     }
                     if let EditorItem::Device(_, tag) = item {
                         editor.device = tag;
-                    }
-                    if let Some(placement) = item.placement(room) {
-                        editor.colorway.clone_from(&placement.colorway);
                     }
                     let starts = editor
                         .selected

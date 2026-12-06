@@ -1,10 +1,7 @@
 room_id: 999
-chapter_id: 1
 size:
   width_h: 36
   height_h: 13.5
-background_profiles: [sci_fi_industrial]
-hidden_background_layers: [sci_fi_industrial/8, sci_fi_industrial/9]
 player_spawn:
   x_h: 3
   y_h: 1
@@ -85,7 +82,6 @@ enemy_spawns:
     type_id: heavy_unit
     position_h: { x: 18, y: 1 }
     facing: left
-    armor_layers: 2
     wave: 1
   - label: the elite
     type_id: dark_blade_unit

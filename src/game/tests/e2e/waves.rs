@@ -5,15 +5,13 @@ use crate::game::combat::Hazard;
 /// rooms: one enemy standing there as it opens, one more in each later wave.
 const HALL: &str = "
 room_id: 1
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 18, y: 1 } }
-  - { type_id: catto_rust, position_h: { x: 20, y: 1 }, wave: 1 }
+  - { type_id: catto, position_h: { x: 20, y: 1 }, wave: 1 }
   - { type_id: mad_ghost_gold, position_h: { x: 21, y: 1 }, wave: 2 }
 bonus: { x_h: 20, y_h: 1 }
 ";
@@ -57,7 +55,7 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
     assert!(!game.session().room_cleared);
     assert_eq!(
         living(&mut game),
-        [(String::from("catto_rust"), false, 0)],
+        [(String::from("catto"), false, 0)],
         "the second wave arrives unaware of a player out of its sight"
     );
 
@@ -65,8 +63,8 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
     game.run_seconds(2.0);
     assert_eq!(
         living(&mut game),
-        [(String::from("mad_ghost_gold"), false, 1)],
-        "a gold monster walks in armored"
+        [(String::from("mad_ghost_gold"), false, 0)],
+        "the third wave arrives unaware too, and unarmored: armor is rolled, not given"
     );
 
     kill_everyone(&mut game);

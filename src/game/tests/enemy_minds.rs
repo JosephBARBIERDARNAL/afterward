@@ -19,9 +19,7 @@ fn only_two_strike_at_once_and_the_others_wait_their_turn_on_both_sides() {
     *data.rooms.get_mut(&3).expect("room 3 should exist") = yaml_serde::from_str(
         "
 room_id: 3
-chapter_id: 1
 size: { width_h: 48, height_h: 27 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 23, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -146,9 +144,7 @@ fn a_mage_steps_back_from_a_player_too_near_while_its_spell_cools() {
     *data.rooms.get_mut(&3).expect("room 3 should exist") = yaml_serde::from_str(
         "
 room_id: 3
-chapter_id: 2
 size: { width_h: 48, height_h: 27 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 18.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -252,9 +248,7 @@ fn a_cat_hops_back_from_a_blow_it_sees_coming_and_a_brute_goes_berserk() {
     *data.rooms.get_mut(&3).expect("room 3 should exist") = yaml_serde::from_str(
         "
 room_id: 3
-chapter_id: 2
 size: { width_h: 48, height_h: 27 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 19, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
@@ -382,9 +376,7 @@ fn an_idle_enemy_walks_its_patrol_and_looks_both_ways() {
     *data.rooms.get_mut(&3).expect("room 3 should exist") = yaml_serde::from_str(
         "
 room_id: 3
-chapter_id: 1
 size: { width_h: 60, height_h: 27 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 60, height: 1 } }

@@ -173,10 +173,10 @@ impl SoundCue {
         matches!(self, Self::RunEnded | Self::RunRestarted | Self::Victory)
     }
 
-    /// Enemies coming into a room of `chapter_id`, heard by the way they
-    /// come in there (`moments.enemy_entrance`).
-    pub(super) fn enemies_appear(data: &GameData, chapter_id: u8) -> Self {
-        match data.gameplay.moments.enemy_entrance.style_of(chapter_id) {
+    /// Enemies coming into room `room_id`, heard by the way they come in
+    /// there (its chapter's `enemy_entrance`).
+    pub(super) fn enemies_appear(data: &GameData, room_id: u16) -> Self {
+        match data.chapter_of(room_id).enemy_entrance {
             EntranceStyle::Summoning => Self::EnemiesSummoned,
             EntranceStyle::Glitch => Self::EnemiesMaterialized,
             EntranceStyle::Rise => Self::EnemiesAppear,

@@ -1,6 +1,6 @@
 //! The city the screens standing over no room are drawn over — the main menu,
 //! the screen a run ends on — and that a crossing into a new chapter streaks
-//! across: the backdrop of `effects.skyline.room`, panning
+//! across: the backdrop of `effects.skyline.chapter`, panning
 //! slowly by, the far towers crawling and the near ones passing, with the lit
 //! windows breathing as they do behind a room.
 //!
@@ -54,14 +54,15 @@ pub(super) fn spawn_the_skyline(
     mut assets: ShaderAssets,
 ) {
     let config = &data.gameplay.effects.skyline;
-    let Some(room) = data.rooms.get(&config.room) else {
+    let Some(chapter) = data.chapters.get(&config.chapter) else {
         return;
     };
+    let look = &chapter.look;
     let view = Vec2::new(
         data.gameplay.viewport_width_h(),
         data.gameplay.viewport.height_h,
     ) * H_WORLD_UNITS;
-    // As the room mixes its backdrop (`world::draw_room`): the skies it draws
+    // As a room mixes its backdrop (`world::draw_room`): the skies it draws
     // blended in equal parts, a plain colour being a sky one view in size,
     // then the layers of every profile dealt from the furthest to the nearest.
     struct Layer<'a> {
@@ -69,25 +70,25 @@ pub(super) fn spawn_the_skyline(
         color: Color,
         tile: Vec2,
         parallax: f32,
-        /// The room's own `layer_drift`, in H per second, rightwards.
+        /// The look's own `layer_drift`, in H per second, rightwards.
         drift: f32,
     }
     let mut skies = Vec::new();
     let mut scenery = Vec::new();
-    for backdrop in &room.background_profiles {
+    for backdrop in &look.background_profiles {
         match backdrop {
             Backdrop::Profile(name) => {
                 let Some(profile) = data.backgrounds.profiles.get(name) else {
                     continue;
                 };
                 let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
-                if room.shows_layer(name, ProfileLayer::Sky) {
+                if look.shows_layer(name, ProfileLayer::Sky) {
                     skies.push(Layer {
                         image: Some((profile.backdrop.as_str(), profile.filtering)),
-                        color: Color::WHITE.with_alpha(room.layer_opacity(name, ProfileLayer::Sky)),
+                        color: Color::WHITE.with_alpha(look.layer_opacity(name, ProfileLayer::Sky)),
                         tile,
                         parallax: 0.0,
-                        drift: room.layer_drift(name, ProfileLayer::Sky),
+                        drift: look.layer_drift(name, ProfileLayer::Sky),
                     });
                 }
                 scenery.extend(
@@ -95,14 +96,14 @@ pub(super) fn spawn_the_skyline(
                         .layers
                         .iter()
                         .enumerate()
-                        .filter(|(index, _)| room.shows_layer(name, ProfileLayer::Scenery(*index)))
+                        .filter(|(index, _)| look.shows_layer(name, ProfileLayer::Scenery(*index)))
                         .map(|(index, layer)| Layer {
                             image: Some((layer.asset.as_str(), profile.filtering)),
                             color: Color::WHITE
-                                .with_alpha(room.layer_opacity(name, ProfileLayer::Scenery(index))),
+                                .with_alpha(look.layer_opacity(name, ProfileLayer::Scenery(index))),
                             tile,
                             parallax: layer.parallax,
-                            drift: room.layer_drift(name, ProfileLayer::Scenery(index)),
+                            drift: look.layer_drift(name, ProfileLayer::Scenery(index)),
                         }),
                 );
             }
@@ -119,9 +120,9 @@ pub(super) fn spawn_the_skyline(
         sky.color = sky.color.with_alpha(sky.color.alpha() / (drawn + 1) as f32);
     }
     scenery.sort_by(|first, second| first.parallax.total_cmp(&second.parallax));
-    // As the room draws its backdrop: the haze of its chapter's mood
+    // As a room draws its backdrop: the haze of its chapter's mood
     // thickest over the sky and thinnest over the nearest layer drawn.
-    let mood = data.gameplay.lighting.mood(room.chapter_id);
+    let mood = &chapter.mood;
     let nearest = scenery
         .last()
         .map_or(1.0, |layer| layer.parallax)

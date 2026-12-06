@@ -1,6 +1,8 @@
 use super::*;
 use crate::data::BossPhase;
-use crate::data::{Backdrop, EnemySpawnConfig, EnemySplitConfig, ProfileLayer, RoomConfig};
+use crate::data::{
+    Backdrop, EnemySpawnConfig, EnemySplitConfig, EnemyTypeId, ProfileLayer, RoomConfig,
+};
 use bevy::{image::ImageLoaderSettings, sprite::Anchor};
 
 const ENEMY_SPRITE_SCALE: f32 = 0.62;
@@ -67,6 +69,7 @@ pub(super) fn draw_room(
 ) {
     let (asset_server, sheets, colorways) = (&*art.asset_server, &*art.sheets, &*art.colorways);
     let shaders = &mut art.shaders;
+    let look = data.look_of(room.room_id);
     // The profiles are mixed rather than laid one over the other. Their skies
     // are blended in equal parts, each drawn over the ones before it at the
     // share that leaves them all even; a plain color is a sky like any other,
@@ -81,17 +84,17 @@ pub(super) fn draw_room(
     let mut profiles = Vec::new();
     let mut skies = Vec::new();
     let mut drawn_skies = 0;
-    for (index, backdrop) in room.background_profiles.iter().enumerate() {
+    for (index, backdrop) in look.background_profiles.iter().enumerate() {
         match backdrop {
             Backdrop::Profile(name) => {
                 let Some(profile) = data.backgrounds.profiles.get(name) else {
                     continue;
                 };
                 profiles.push((name.as_str(), profile));
-                if room.shows_layer(name, ProfileLayer::Sky) {
+                if look.shows_layer(name, ProfileLayer::Sky) {
                     drawn_skies += 1;
-                    let alpha = room.layer_opacity(name, ProfileLayer::Sky) / drawn_skies as f32;
-                    let drift = room.layer_drift(name, ProfileLayer::Sky);
+                    let alpha = look.layer_opacity(name, ProfileLayer::Sky) / drawn_skies as f32;
+                    let drift = look.layer_drift(name, ProfileLayer::Sky);
                     skies.push((index, profile, profile.backdrop.as_str(), 0.0, alpha, drift));
                 }
             }
@@ -129,7 +132,7 @@ pub(super) fn draw_room(
             }
         }
     }
-    let first_layer = room.background_profiles.len();
+    let first_layer = look.background_profiles.len();
     let mut scenery = profiles
         .iter()
         .flat_map(|(name, profile)| {
@@ -137,11 +140,11 @@ pub(super) fn draw_room(
                 .layers
                 .iter()
                 .enumerate()
-                .filter(|(index, _)| room.shows_layer(name, ProfileLayer::Scenery(*index)))
+                .filter(|(index, _)| look.shows_layer(name, ProfileLayer::Scenery(*index)))
                 .map(|(index, layer)| {
                     let layer_ref = ProfileLayer::Scenery(index);
-                    let opacity = room.layer_opacity(name, layer_ref);
-                    let drift = room.layer_drift(name, layer_ref);
+                    let opacity = look.layer_opacity(name, layer_ref);
+                    let drift = look.layer_drift(name, layer_ref);
                     (
                         *profile,
                         layer.asset.as_str(),
@@ -155,7 +158,7 @@ pub(super) fn draw_room(
     scenery.sort_by(|first, second| first.2.total_cmp(&second.2));
     // The haze of the room's mood thickens over the layers furthest off: the
     // skies, standing still, take it all, the nearest layer the least.
-    let mood = data.gameplay.lighting.mood(room.chapter_id);
+    let mood = &data.chapter_of(room.room_id).mood;
     let nearest = scenery
         .last()
         .map_or(1.0, |layer| layer.2)
@@ -296,11 +299,8 @@ pub(super) fn spawn_enemies(
     // the player is until it sees them.
     let appear_spread_s = data.gameplay.room_flow.room_intro.enemy_appear_spread_s;
     let arriving = wave.is_some_and(|wave| wave > 0);
-    let style = data
-        .gameplay
-        .moments
-        .enemy_entrance
-        .style_of(room.chapter_id);
+    let chapter = data.chapter_of(room.room_id);
+    let style = chapter.enemy_entrance;
     let spawns = room
         .enemy_spawns
         .iter()
@@ -311,6 +311,10 @@ pub(super) fn spawn_enemies(
         spawn_enemy(
             commands,
             spawn,
+            Rolled {
+                type_id: spawn.enemy.type_in(chapter),
+                armor: 0,
+            },
             data,
             sheets,
             entrances::Arrival {
@@ -323,6 +327,13 @@ pub(super) fn spawn_enemies(
     }
 }
 
+/// Who walks in on an enemy spawn: the type its chapter stands there, and the
+/// layers of armor it comes with.
+pub(super) struct Rolled<'a> {
+    pub(super) type_id: &'a EnemyTypeId,
+    pub(super) armor: u8,
+}
+
 /// One enemy of a room, with its health bar and its armor's icons. An
 /// arriving one comes in (`entrances.rs`) as a later wave does; one
 /// `born_of_a_split` is a piece of another that fell, and goes on with its
@@ -330,13 +341,15 @@ pub(super) fn spawn_enemies(
 pub(super) fn spawn_enemy(
     commands: &mut Commands,
     spawn: &EnemySpawnConfig,
+    rolled: Rolled,
     data: &GameData,
     sheets: &SpriteSheets,
     arrival: entrances::Arrival,
     born_of_a_split: Option<&EnemySplitConfig>,
 ) -> Option<Entity> {
-    let profile = data.enemies.types.get(&spawn.type_id)?;
-    let key = spawn.type_id.idle_sheet();
+    let Rolled { type_id, armor } = rolled;
+    let profile = data.enemies.types.get(type_id)?;
+    let key = type_id.idle_sheet();
     let sheet = sheets.0.get(key)?;
     let scale = profile
         .sprite
@@ -367,7 +380,6 @@ pub(super) fn spawn_enemy(
     // One born of another's fall has its share of the health, and does not
     // come apart again.
     let health = profile.health * born_of_a_split.map_or(1.0, |split| split.health_fraction);
-    let armor = spawn.armor_layers + profile.armor_layers;
     let phases = profile
         .phases
         .iter()
@@ -436,7 +448,7 @@ pub(super) fn spawn_enemy(
                 looping: true,
             },
             EnemyBody {
-                type_id: spawn.type_id.clone(),
+                type_id: type_id.clone(),
                 material: profile.material,
                 armor,
                 health,
@@ -574,7 +586,7 @@ pub(super) fn spawn_enemy(
             RoomEntity,
         ));
     }
-    let own_shield = format!("{}_shield", spawn.type_id);
+    let own_shield = format!("{type_id}_shield");
     let shield_key = if sheets.0.contains_key(&own_shield) {
         own_shield.as_str()
     } else {

@@ -87,8 +87,9 @@ fn draw_sight(gizmos: &mut Gizmos, room: &RoomConfig, data: &GameData, platforms
     let spawn = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS;
     let player = crate::game::combat::player_hurtbox(spawn.extend(0.0), data).center();
 
+    let chapter = data.chapter_of(room.room_id);
     for spawn in &room.enemy_spawns {
-        let Some(enemy) = data.enemies.types.get(&spawn.type_id) else {
+        let Some(enemy) = data.enemies.types.get(spawn.enemy.type_in(chapter)) else {
             continue;
         };
         // Sight runs between hurtbox centers, so a tall enemy looks out from
@@ -171,9 +172,7 @@ mod tests {
         let mut room: RoomConfig = yaml_serde::from_str(
             "
 room_id: 3
-chapter_id: 1
 size: { width_h: 48, height_h: 27 }
-background_profiles: [city_teal_evening]
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
   - { label: floor, material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }

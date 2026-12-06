@@ -52,7 +52,7 @@ pub(in crate::game) fn send_in_the_next_wave(
         session.untouched = true;
     }
     world::spawn_enemies(&mut commands, room, &data, &sheets, Some(next));
-    sounds.push(SoundCue::enemies_appear(&data, room.chapter_id));
+    sounds.push(SoundCue::enemies_appear(&data, room.room_id));
 }
 
 /// Raises the enemies of a wave that has just arrived.

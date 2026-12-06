@@ -4,57 +4,23 @@
 use std::fmt::{self, Display, Formatter};
 
 use super::{
-    Backdrop, DecorationConfig, DecorationLayer, DeviceConfig, EnemySpawnConfig, Facing, Fill,
-    ParamValue, Placement, PlatformConfig, PropConfig, RectH, RoomConfig, SizeH,
+    Backdrop, ChapterConfig, DecorationConfig, DecorationLayer, DeviceConfig, EnemySpawnConfig,
+    EntranceStyle, Facing, Fill, Look, ParamValue, Placement, PlatformConfig, PropConfig, RectH,
+    RoomConfig, SizeH, SpawnedEnemy,
 };
 
 impl Display for RoomConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         writeln!(formatter, "room_id: {}", self.room_id)?;
-        writeln!(formatter, "chapter_id: {}", self.chapter_id)?;
         if self.playable {
             writeln!(formatter, "playable: true")?;
         }
         writeln!(formatter, "size:")?;
         writeln!(formatter, "  width_h: {}", self.size.width_h)?;
         writeln!(formatter, "  height_h: {}", self.size.height_h)?;
-        // A color is quoted: unquoted, YAML reads `#` as a comment.
-        let backdrops = self
-            .background_profiles
-            .iter()
-            .map(|backdrop| match backdrop {
-                Backdrop::Profile(profile) => profile.clone(),
-                Backdrop::Color(color) => format!("\"{color}\""),
-            })
-            .collect::<Vec<_>>();
-        writeln!(formatter, "background_profiles: [{}]", backdrops.join(", "))?;
-        if !self.hidden_background_layers.is_empty() {
-            let hidden = self
-                .hidden_background_layers
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>();
-            writeln!(
-                formatter,
-                "hidden_background_layers: [{}]",
-                hidden.join(", ")
-            )?;
-        }
-        if !self.layer_opacity.is_empty() {
-            let faded = self
-                .layer_opacity
-                .iter()
-                .map(|(layer, opacity)| format!("{layer}: {opacity}"))
-                .collect::<Vec<_>>();
-            writeln!(formatter, "layer_opacity: {{ {} }}", faded.join(", "))?;
-        }
-        if !self.layer_drift.is_empty() {
-            let drifting = self
-                .layer_drift
-                .iter()
-                .map(|(layer, drift)| format!("{layer}: {drift}"))
-                .collect::<Vec<_>>();
-            writeln!(formatter, "layer_drift: {{ {} }}", drifting.join(", "))?;
+        if let Some(look) = &self.look {
+            writeln!(formatter, "look:")?;
+            write!(formatter, "{}", YamlLook(look))?;
         }
         writeln!(formatter, "player_spawn:")?;
         writeln!(formatter, "  x_h: {}", self.player_spawn.x_h)?;
@@ -109,6 +75,101 @@ impl Display for RoomConfig {
             }
         }
         Ok(())
+    }
+}
+
+/// A look's fields, each indented under its `look:` key.
+struct YamlLook<'a>(&'a Look);
+
+impl Display for YamlLook<'_> {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        let look = self.0;
+        // A color is quoted: unquoted, YAML reads `#` as a comment.
+        let backdrops = look
+            .background_profiles
+            .iter()
+            .map(|backdrop| match backdrop {
+                Backdrop::Profile(profile) => profile.clone(),
+                Backdrop::Color(color) => format!("\"{color}\""),
+            })
+            .collect::<Vec<_>>();
+        writeln!(
+            formatter,
+            "  background_profiles: [{}]",
+            backdrops.join(", ")
+        )?;
+        if !look.hidden_background_layers.is_empty() {
+            let hidden = look
+                .hidden_background_layers
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>();
+            writeln!(
+                formatter,
+                "  hidden_background_layers: [{}]",
+                hidden.join(", ")
+            )?;
+        }
+        if !look.layer_opacity.is_empty() {
+            let faded = look
+                .layer_opacity
+                .iter()
+                .map(|(layer, opacity)| format!("{layer}: {opacity}"))
+                .collect::<Vec<_>>();
+            writeln!(formatter, "  layer_opacity: {{ {} }}", faded.join(", "))?;
+        }
+        if !look.layer_drift.is_empty() {
+            let drifting = look
+                .layer_drift
+                .iter()
+                .map(|(layer, drift)| format!("{layer}: {drift}"))
+                .collect::<Vec<_>>();
+            writeln!(formatter, "  layer_drift: {{ {} }}", drifting.join(", "))?;
+        }
+        if let Some(colorway) = &look.colorway {
+            writeln!(formatter, "  colorway: {colorway}")?;
+        }
+        Ok(())
+    }
+}
+
+/// Writes a chapter back in the layout of `chapters/chapter_NN.yaml`.
+impl Display for ChapterConfig {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        writeln!(formatter, "chapter_id: {}", self.chapter_id)?;
+        if let Some(name) = &self.name {
+            writeln!(formatter, "name: {}", YamlText(name))?;
+        }
+        writeln!(
+            formatter,
+            "# How its rooms are drawn: the backdrop, and the colorway every\n\
+             # platform, decoration, prop and device is redrawn in."
+        )?;
+        writeln!(formatter, "look:")?;
+        write!(formatter, "{}", YamlLook(&self.look))?;
+        writeln!(formatter, "enemy_entrance: {}", self.enemy_entrance)?;
+        writeln!(
+            formatter,
+            "# The enemy types on a room's slots 1 to 4: the one it holds, and the\n\
+             # stronger one it now and then holds instead."
+        )?;
+        writeln!(formatter, "enemy_slots:")?;
+        for slot in &self.enemy_slots {
+            writeln!(
+                formatter,
+                "  - {{ base: {}, stronger: {} }}",
+                slot.base, slot.stronger
+            )?;
+        }
+        writeln!(formatter, "boss: {}", self.boss)?;
+        writeln!(
+            formatter,
+            "# How dark its rooms stand, the grade over them, and what drifts in them."
+        )?;
+        writeln!(formatter, "mood:")?;
+        let mood = yaml_serde::to_string(&self.mood).map_err(|_unwritable| fmt::Error)?;
+        mood.lines()
+            .try_for_each(|line| writeln!(formatter, "  {line}"))
     }
 }
 
@@ -169,18 +230,19 @@ impl Display for EnemySpawnConfig {
             .label
             .iter()
             .map(|label| format!("label: {}", YamlText(label)));
-        let armor = (self.armor_layers > 0).then(|| format!("armor_layers: {}", self.armor_layers));
         let wave = (self.wave > 0).then(|| format!("wave: {}", self.wave));
         let fields = label
             .chain([
-                format!("type_id: {}", self.type_id),
+                match &self.enemy {
+                    SpawnedEnemy::Slot(slot) => format!("slot: {slot}"),
+                    SpawnedEnemy::TypeId(type_id) => format!("type_id: {type_id}"),
+                },
                 format!(
                     "position_h: {{ x: {}, y: {} }}",
                     self.position_h.x_h, self.position_h.y_h
                 ),
                 format!("facing: {}", self.facing),
             ])
-            .chain(armor)
             .chain(wave)
             .collect();
         write!(formatter, "{}", YamlEntry(fields))
@@ -252,10 +314,6 @@ fn placement_fields(placement: &Placement) -> impl Iterator<Item = String> {
         placement.mirrored.then(|| String::from("mirrored: true")),
         (rotation != 0.0).then(|| format!("rotation_deg: {rotation}")),
         (1.0 - placement.opacity != 0.0).then(|| format!("opacity: {}", placement.opacity)),
-        placement
-            .colorway
-            .as_ref()
-            .map(|colorway| format!("colorway: {colorway}")),
     ]
     .into_iter()
     .flatten()
@@ -316,6 +374,16 @@ impl Display for Facing {
     }
 }
 
+impl Display for EntranceStyle {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Rise => "rise",
+            Self::Glitch => "glitch",
+            Self::Summoning => "summoning",
+        })
+    }
+}
+
 impl Display for DecorationLayer {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
@@ -372,13 +440,32 @@ mod tests {
     }
 
     #[test]
+    fn every_chapter_is_written_the_same_once_read_back() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
+        for chapter in data.chapters.values() {
+            let written = chapter.to_string();
+            let read_back: ChapterConfig =
+                yaml_serde::from_str(&written).expect("written chapters are valid YAML");
+            assert_eq!(read_back.look, chapter.look);
+            assert_eq!(read_back.enemy_slots, chapter.enemy_slots);
+            assert_eq!(
+                read_back.to_string(),
+                written,
+                "chapter {}",
+                chapter.chapter_id
+            );
+        }
+    }
+
+    #[test]
     fn a_platform_and_a_background_painted_a_plain_color_are_written_back_quoted() {
         let room: RoomConfig = yaml_serde::from_str(
             "
-room_id: 3
-chapter_id: 1
+room_id: 0
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_blue_day, \"#203040\"]
+look:
+  background_profiles: [city_blue_day, \"#203040\"]
 player_spawn: { x_h: 2, y_h: 1 }
 platforms:
   - { color: \"#2DE2D5\", rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -406,9 +493,7 @@ bonus: { x_h: 20, y_h: 1 }
         let room: RoomConfig = yaml_serde::from_str(
             "
 room_id: 3
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_blue_day]
 player_spawn: { x_h: 2, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -450,9 +535,7 @@ bonus: { x_h: 20, y_h: 1 }
             let mut room: RoomConfig = yaml_serde::from_str(
                 "
     room_id: 3
-    chapter_id: 1
     size: { width_h: 24, height_h: 13.5 }
-    background_profiles: [city_blue_day]
     player_spawn: { x_h: 2, y_h: 1 }
     platforms:
       - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -483,13 +566,12 @@ bonus: { x_h: 20, y_h: 1 }
                         y_h: 1.0,
                     },
                     kind,
-                    // Mirrored, turned, faded and recolored, so a placement the
+                    // Mirrored, turned and faded, so a placement the
                     // writer drops cannot pass for one left as drawn.
                     placement: Placement {
                         mirrored: true,
                         rotation_deg: 15.0 * index as f32,
                         opacity: 0.5,
-                        colorway: "dusk".parse().ok(),
                     },
                 });
             }
@@ -503,11 +585,11 @@ bonus: { x_h: 20, y_h: 1 }
         fn drifting_background_layers_keep_their_speed_and_a_still_one_is_left_out() {
             let mut room: RoomConfig = yaml_serde::from_str(
                 "
-    room_id: 3
-    chapter_id: 1
+    room_id: 0
     size: { width_h: 24, height_h: 13.5 }
-    background_profiles: [city_blue_morning]
-    layer_drift: { city_blue_morning/1: -0.05 }
+    look:
+      background_profiles: [city_blue_morning]
+      layer_drift: { city_blue_morning/1: -0.05 }
     player_spawn: { x_h: 2, y_h: 1 }
     platforms:
       - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -518,14 +600,23 @@ bonus: { x_h: 20, y_h: 1 }
             .expect("a drifting layer parses");
             let layer = |text: &str| text.parse::<BackgroundLayerRef>().expect("a layer");
             assert_eq!(
-                room.layer_drift("city_blue_morning", ProfileLayer::Scenery(0)),
+                room.look
+                    .as_mut()
+                    .expect("the Hub has a look")
+                    .layer_drift("city_blue_morning", ProfileLayer::Scenery(0)),
                 -0.05
             );
             // The first layer brought to a stop, the second set drifting.
             for _ in 0..5 {
-                room.drift_layer(layer("city_blue_morning/1"), 0.01);
+                room.look
+                    .as_mut()
+                    .expect("the Hub has a look")
+                    .drift_layer(layer("city_blue_morning/1"), 0.01);
             }
-            room.drift_layer(layer("city_blue_morning/2"), 0.01);
+            room.look
+                .as_mut()
+                .expect("the Hub has a look")
+                .drift_layer(layer("city_blue_morning/2"), 0.01);
             let written = room.to_string();
             assert!(
                 written.contains("layer_drift: { city_blue_morning/2: 0.01 }"),
@@ -540,11 +631,11 @@ bonus: { x_h: 20, y_h: 1 }
         fn faded_background_layers_keep_their_opacity_and_a_whole_one_is_left_out() {
             let mut room: RoomConfig = yaml_serde::from_str(
                 "
-    room_id: 3
-    chapter_id: 1
+    room_id: 0
     size: { width_h: 24, height_h: 13.5 }
-    background_profiles: [city_blue_morning]
-    layer_opacity: { city_blue_morning/sky: 0.4 }
+    look:
+      background_profiles: [city_blue_morning]
+      layer_opacity: { city_blue_morning/sky: 0.4 }
     player_spawn: { x_h: 2, y_h: 1 }
     platforms:
       - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -555,13 +646,22 @@ bonus: { x_h: 20, y_h: 1 }
             .expect("a faded sky parses");
             let layer = |text: &str| text.parse::<BackgroundLayerRef>().expect("a layer");
             assert_eq!(
-                room.layer_opacity("city_blue_morning", ProfileLayer::Sky),
+                room.look
+                    .as_mut()
+                    .expect("the Hub has a look")
+                    .layer_opacity("city_blue_morning", ProfileLayer::Sky),
                 0.4
             );
             // Faded out a step, then the sky back in to whole.
-            room.fade_layer(layer("city_blue_morning/2"), -0.1);
+            room.look
+                .as_mut()
+                .expect("the Hub has a look")
+                .fade_layer(layer("city_blue_morning/2"), -0.1);
             for _ in 0..6 {
-                room.fade_layer(layer("city_blue_morning/sky"), 0.1);
+                room.look
+                    .as_mut()
+                    .expect("the Hub has a look")
+                    .fade_layer(layer("city_blue_morning/sky"), 0.1);
             }
             let written = room.to_string();
             assert!(
@@ -579,9 +679,7 @@ bonus: { x_h: 20, y_h: 1 }
         let room: RoomConfig = yaml_serde::from_str(
             "
 room_id: 3
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_blue_day]
 player_spawn: { x_h: 2, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -614,9 +712,7 @@ bonus: { x_h: 20, y_h: 1 }
         let room: RoomConfig = yaml_serde::from_str(
             "
 room_id: 0
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_blue_day]
 player_spawn: { x_h: 2, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
@@ -648,15 +744,14 @@ echo_spots:
         let room: RoomConfig = yaml_serde::from_str(
             "
 room_id: 3
-chapter_id: 1
 size: { width_h: 24, height_h: 13.5 }
-background_profiles: [city_blue_day]
 player_spawn: { x_h: 2, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns:
-  - { type_id: blade_unit, position_h: { x: 10, y: 1 }, facing: right }
-  - { type_id: blade_unit, position_h: { x: 14, y: 1 }, armor_layers: 2 }
+  - { slot: 1, position_h: { x: 10, y: 1 }, facing: right }
+  - { slot: boss, position_h: { x: 14, y: 1 } }
+  - { type_id: blade_unit, position_h: { x: 16, y: 1 } }
 bonus: { x_h: 20, y_h: 1 }
 ",
         )
@@ -668,15 +763,17 @@ bonus: { x_h: 20, y_h: 1 }
             .collect::<Vec<_>>();
         // An enemy watches the way the player walks in from unless the room
         // says otherwise.
-        assert_eq!(facings, [Facing::Right, Facing::Left]);
+        assert_eq!(facings, [Facing::Right, Facing::Left, Facing::Left]);
         let written = room.to_string();
         assert!(
             written.contains("facing: right"),
             "every spawn is written with the way it faces: {written}"
         );
         assert!(
-            written.contains("armor_layers: 2"),
-            "an enemy's armor is written: {written}"
+            ["slot: 1", "slot: boss", "type_id: blade_unit"]
+                .iter()
+                .all(|who| written.contains(who)),
+            "every spawn is written with who stands there: {written}"
         );
         let read_back: RoomConfig =
             yaml_serde::from_str(&written).expect("the written room is valid YAML");
