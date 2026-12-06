@@ -75,6 +75,10 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .init_resource::<CameraFocus>()
         .init_resource::<InReach>()
         .init_resource::<StartRoom>()
+        .init_resource::<PlayerSave>()
+        .init_resource::<SlotChoice>()
+        .init_resource::<title::Title>()
+        .init_resource::<shop::ShopFocus>()
         .init_resource::<PlayerSettings>()
         .init_resource::<SettingsReturn>()
         .init_resource::<PendingLeave>()
@@ -114,6 +118,10 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 },
             ),
         )
+        // The menu stands up already, as once the opening scene has woken.
+        .add_systems(Startup, |mut title: ResMut<title::Title>| {
+            title.stage = title::TitleStage::Awake;
+        })
         .add_systems(OnEnter(GameScreen::Playing), spawn_test_room)
         .add_systems(
             Update,
@@ -121,13 +129,17 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 |mut keys: ResMut<ButtonInput<KeyCode>>| {
                     keys.release_all();
                     keys.clear();
-                    keys.press(KeyCode::KeyE);
+                    keys.press(KeyCode::Enter);
                 },
-                menus::navigate_menus,
-                screens::handle_screen_input,
+                menus::navigate_menus.run_if(title::menu_is_up),
+                screens::handle_screen_input.run_if(title::menu_is_up),
+                title::land_the_leap,
             )
                 .chain()
-                .run_if(in_state(GameScreen::MainMenu)),
+                // A new game is begun in the first free save slot.
+                .run_if(|screen: Res<State<GameScreen>>| {
+                    matches!(screen.get(), GameScreen::MainMenu | GameScreen::Saves)
+                }),
         )
         .add_systems(
             OnEnter(GameScreen::RoomLoading),
@@ -271,7 +283,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                         let target = room.bonus;
                         let feet_h = player_transform.translation.y / H_WORLD_UNITS - 0.5;
                         // Asked every frame: it only does anything in reach.
-                        keys.press(KeyCode::KeyE);
+                        keys.press(KeyCode::Enter);
                         let exit_below = target.y_h < feet_h - 0.5 && player.grounded;
                         if exit_below {
                             keys.press(KeyCode::KeyS);
@@ -611,20 +623,13 @@ fn spawn_test_room(
         .rooms
         .get(&session.room_id)
         .expect("the room is in the data");
+    let chapter = data.chapter(session.chapter_id);
     world::spawn_room_platforms(&mut commands, room, &data);
     world::spawn_player(&mut commands, room, &data, &sheets);
     session.wave = 0;
     session.untouched = true;
     session.flawless = false;
     session.wave_wait_s = 0.0;
-    world::spawn_enemies(
-        &mut commands,
-        room,
-        data.chapter(1),
-        &data,
-        &sheets,
-        Some(0),
-        None,
-    );
+    world::spawn_enemies(&mut commands, room, chapter, &data, &sheets, Some(0), None);
     session.world_loaded = true;
 }
