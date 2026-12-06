@@ -407,9 +407,9 @@ pub(super) fn spawn_experience_panel(parent: &mut ChildSpawnerCommands) {
                 },
                 TextColor(Color::WHITE),
                 FontRole::BoldItalic,
-                TextLayout::justify(Justify::Right),
+                TextLayout::no_wrap().with_justify(Justify::Right),
                 Node {
-                    min_width: px(96),
+                    min_width: px(160),
                     flex_shrink: 0.0,
                     ..default()
                 },
