@@ -86,6 +86,6 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
     );
     assert_eq!(
         walked_in(2, 1.0, vec![0.0, 0.0, 1.0]),
-        named(&[("catto_gold", 3), ("mage_gold", 3), ("black_knight", 0)])
+        named(&[("catto", 3), ("mage", 3), ("black_knight", 0)])
     );
 }

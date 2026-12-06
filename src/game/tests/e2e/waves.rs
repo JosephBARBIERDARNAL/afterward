@@ -12,7 +12,7 @@ platforms:
 enemy_spawns:
   - { type_id: blade_unit, position_h: { x: 18, y: 1 } }
   - { type_id: catto, position_h: { x: 20, y: 1 }, wave: 1 }
-  - { type_id: mad_ghost_gold, position_h: { x: 21, y: 1 }, wave: 2 }
+  - { type_id: mad_ghost, position_h: { x: 21, y: 1 }, wave: 2 }
 bonus: { x_h: 20, y_h: 1 }
 ";
 
@@ -63,7 +63,7 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
     game.run_seconds(2.0);
     assert_eq!(
         living(&mut game),
-        [(String::from("mad_ghost_gold"), false, 0)],
+        [(String::from("mad_ghost"), false, 0)],
         "the third wave arrives unaware too, and unarmored: armor is rolled, not given"
     );
 

@@ -91,11 +91,11 @@ bonus: { x_h: 20, y_h: 1 }
 #[test]
 fn enemy_shots_play_their_own_sound_when_the_projectile_leaves() {
     // (type, its height off the floor, a gunshot, a discharge): a robot's
-    // shot crackles, a gun goes off, and a beast spits in silence.
+    // shot crackles, the Foreman's gun goes off, and a mage casts in silence.
     for (enemy, y, gunshot, discharge) in [
         ("rifle_unit", 1, false, true),
-        ("sci_fi_drone", 4, true, false),
-        ("eye_beast", 1, false, false),
+        ("foreman", 1, true, false),
+        ("mage", 1, false, false),
     ] {
         let mut game = HeadlessGame::new();
         *game

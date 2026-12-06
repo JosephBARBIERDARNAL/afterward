@@ -53,7 +53,7 @@ art-fmt:
     typstyle -i art
 
 # Recolour the horror pack's monsters into their other palettes
-# (enemies/horror/gold/). Needs ImageMagick; the PNGs
+# (unused_enemies/horror/gold/, out of the game). Needs ImageMagick; the PNGs
 # are committed, so only after a source sheet or a palette changes.
 monsters:
     python3 scripts/recolour_monsters.py
@@ -65,13 +65,13 @@ black-knight:
 
 # Cut the character packs (packs/dark_fantasy_boss/, shadow_series/,
 # pixel_art_05/, pixel_art_09/, zweihander/, character_pack/) into one enemy
-# folder each under enemies/. Needs ImageMagick; the PNGs are committed, so
+# folder each under unused_enemies/ (out of the game). Needs ImageMagick; the PNGs are committed, so
 # only after a pack or a clip changes.
 enemy-packs:
     python3 scripts/cut_enemy_packs.py
 
-# Cut the sci-fi pack (packs/sci_fi/) into materials, props, devices, enemies,
-# effects and a background. Needs ImageMagick; the PNGs are committed, so only
+# Cut the sci-fi pack (packs/sci_fi/) into materials, props, devices, effects
+# and a background, and its enemies into unused_enemies/. Needs ImageMagick; the PNGs are committed, so only
 # after the pack or a piece changes.
 sci-fi:
     python3 scripts/slice_sci_fi.py

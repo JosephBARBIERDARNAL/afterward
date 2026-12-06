@@ -4,13 +4,14 @@
 Each pack ships its clips its own way: one strip per clip, one image per frame,
 or a grid with a clip to a row. `TYPES` names, for each enemy type, the frames of each of its clips, and
 this script lays every clip out the same way: one strip per clip in
-`src/assets/enemies/<type>/<clip>.png`, every frame of a type the same size,
+`src/assets/unused_enemies/<type>/<clip>.png` (none of these types is in the
+game any more; their sheets are kept there), every frame of a type the same size,
 the body's middle (read off its first idle frame) in the middle of the frame,
 and the rows nothing of any frame reaches cut off. Every pack draws its
 figures facing right, as the game wants them.
 
-What it prints for each type is what `assets/monster_sheets.rs` and
-`enemies/enemy_types.yaml` need: the frame size, each clip's frames, and the
+What it prints for each type is what a sheet list and an enemy type would
+need: the frame size, each clip's frames, and the
 padding and head square of its first idle frame. `SHEETS` are the strips
 that are not a body (a shot, a shield, spikes): each is written as it is
 drawn, frame after frame.
@@ -351,7 +352,7 @@ with tempfile.TemporaryDirectory() as temp:
         top_all = min(b[1] for b in boxes)
         bottom_all = max(b[3] for b in boxes)
         frame_height = bottom_all - top_all
-        folder = ASSETS / "enemies" / type_id
+        folder = ASSETS / "unused_enemies" / type_id
         folder.mkdir(parents=True, exist_ok=True)
         print(f"{type_id}: {frame_width} x {frame_height}")
         for clip, frames in flat.items():
@@ -402,5 +403,5 @@ SHEETS = {
 }
 for target, frames in SHEETS.items():
     args = [arg for layers in frames for arg in ["(", *frame(layers), ")"]]
-    run(*args, "+append", "-strip", f"PNG32:{ASSETS / 'enemies' / target}")
+    run(*args, "+append", "-strip", f"PNG32:{ASSETS / 'unused_enemies' / target}")
     print(f"{target}: {len(frames)} frames")

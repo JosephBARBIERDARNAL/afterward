@@ -93,66 +93,41 @@ enemy_spawns:
     position_h: { x: 8, y: 3.5 }
     facing: right
     wave: 1
-  - label: pumpkin imp
-    type_id: hallokin
+  - label: pouncing cat
+    type_id: catto
     position_h: { x: 14, y: 1 }
     facing: left
     wave: 2
-  - label: pumpkin imp
-    type_id: hallokin
+  - label: pouncing cat
+    type_id: catto
     position_h: { x: 22, y: 1 }
     facing: left
     wave: 2
-  - label: gunner on the walkway
-    type_id: glyph_gunner
+  - label: mage on the walkway
+    type_id: mage
     position_h: { x: 14.5, y: 6 }
     facing: left
     wave: 2
-  - label: dashing blade
-    type_id: moon_blade
+  - label: blinking ghost
+    type_id: mad_ghost
     position_h: { x: 18, y: 1 }
     facing: left
     wave: 3
-  - label: orb thrower
-    type_id: antler_wisp
+  - label: lashing brute
+    type_id: abomination
     position_h: { x: 23, y: 1 }
     facing: left
     wave: 3
-  - label: dashing duellist
-    type_id: blind_huntress
-    position_h: { x: 17, y: 1 }
-    facing: left
-    wave: 4
-  - label: parrying swordsman
-    type_id: crimson_duelist
+  - label: knight drawn on sight
+    type_id: black_knight
     position_h: { x: 22, y: 1 }
     facing: left
     wave: 4
-  - label: spike-calling brute
-    type_id: horned_brute
+  - label: the foreman
+    type_id: foreman
     position_h: { x: 22, y: 1 }
     facing: left
     wave: 5
-  - label: rolling boss
-    type_id: wetlands_boss
-    position_h: { x: 22, y: 1 }
-    facing: left
-    wave: 6
-  - label: sword drawn on sight
-    type_id: jade_swordsman
-    position_h: { x: 20, y: 1 }
-    facing: left
-    wave: 7
-  - label: darting spear
-    type_id: shadeflit
-    position_h: { x: 16, y: 1 }
-    facing: left
-    wave: 7
-  - label: hooded caster on the walkway
-    type_id: hooded_warden
-    position_h: { x: 14.5, y: 6 }
-    facing: left
-    wave: 8
 # The bonus item: never laid here, as the test room's waves start over.
 bonus:
   x_h: 32

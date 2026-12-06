@@ -209,16 +209,16 @@ for s in sheets:
     if owner:
         clips[owner].append((k.removeprefix(owner + "_"), s))
 
-# The chapter 1 robots' sheets, one folder per type.
+# The chapter 1 robots' sheets and the chapter 2 monsters', one folder per type.
 ROBOTS = [f"{dark}{kind}_unit" for dark in ("", "dark_") for kind in ("blade", "rifle", "heavy")]
+MONSTERS = ["abomination", "mage", "catto", "mad_ghost"]
 
 families = [
     ("Chapter 1 robots", lambda t, p: any(f"enemies/{r}/" in p for r in ROBOTS)),
-    ("Chapter 2 monsters (horror pack and its palettes)", lambda t, p: "horror/" in p),
+    ("Chapter 2 monsters", lambda t, p: any(f"enemies/{m}/" in p for m in MONSTERS)),
+    ("The Foreman", lambda t, p: "foreman" in p),
     ("The Black Knight", lambda t, p: "black_knight" in p),
-    ("Eye beast", lambda t, p: "eye_beast" in p),
-    ("Sci-fi robots", lambda t, p: "/sci_fi/" in p),
-    ("Character packs", lambda t, p: True),
+    ("Others", lambda t, p: True),
 ]
 w("## Enemies\n\nTypes of `enemies/enemy_types.yaml`: every clip of each, at the frames and pace the game plays it.\n")
 placed = set()

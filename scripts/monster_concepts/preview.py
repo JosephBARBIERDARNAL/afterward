@@ -30,7 +30,7 @@ ROOT = HERE.parents[1]
 OUT = ROOT / "target" / "monster-concepts"
 MONSTERS = ["abomination", "mage", "catto", "mad_ghost"]
 BG = np.array([18, 20, 36], dtype=np.float64)
-HORROR = ROOT / "src/assets/enemies/horror"
+HORROR = ROOT / "src/assets/unused_enemies/horror"
 # The pack's sheets, and the cell and frame of each one's idle: they are drawn
 # at 48 px to 1.4 H, a touch under half the hero's grid, which is the whole
 # of why they look coarse beside it.

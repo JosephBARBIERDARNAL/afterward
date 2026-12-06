@@ -1,34 +1,14 @@
-//! The monsters of `assets/monster_sheets.rs`, and the types cut from the
-//! character packs: each finds a standing player and wounds them with the
-//! attacks its type is given.
+//! The monsters of `assets/monster_sheets.rs`: each finds a standing player
+//! and wounds them with the attacks its type is given.
 
 use super::super::*;
-use crate::game::combat::CombatProjectile;
 use std::{path::Path, time::Duration};
 
 use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateStrategy};
 
 #[test]
-fn every_monster_reaches_a_standing_player_and_a_shot_of_its_own_is_what_it_fires() {
-    for monster in [
-        "abomination",
-        "mage",
-        "catto",
-        "mad_ghost",
-        "eye_beast",
-        "mage_gold",
-        "horned_brute",
-        "wetlands_boss",
-        "hallokin",
-        "blind_huntress",
-        "crimson_duelist",
-        "glyph_gunner",
-        "moon_blade",
-        "antler_wisp",
-        "jade_swordsman",
-        "shadeflit",
-        "hooded_warden",
-    ] {
+fn every_monster_reaches_a_standing_player() {
+    for monster in ["abomination", "mage", "catto", "mad_ghost"] {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
         // A flat hall, independent of the authored rooms, with the monster
@@ -46,14 +26,6 @@ bonus: {{ x_h: 43, y_h: 1 }}
 "
         ))
         .expect("the test layout should parse");
-        let scale = data
-            .enemies
-            .types
-            .get(monster)
-            .expect("the type is in the data")
-            .sprite
-            .expect("a monster says how it is drawn")
-            .scale;
         let sheet = |frames| SpriteSheet {
             image: Handle::default(),
             layout: Handle::default(),
@@ -62,7 +34,6 @@ bonus: {{ x_h: 43, y_h: 1 }}
             fps: 12.0,
         };
         // Every clip its attacks play, long enough for any strike frame.
-        let own_shot = ["eye_beast", "glyph_gunner", "hooded_warden"].contains(&monster);
         let clips = data
             .enemies
             .types
@@ -105,8 +76,7 @@ bonus: {{ x_h: 43, y_h: 1 }}
                 ),
             ]
             .into_iter()
-            .chain(clips)
-            .chain(own_shot.then(|| (format!("{monster}_shot"), sheet(3)))),
+            .chain(clips),
         );
 
         let mut app = App::new();
@@ -157,30 +127,15 @@ bonus: {{ x_h: 43, y_h: 1 }}
                     .chain(),
             );
 
-        let mut shots_seen = 0;
         for _ in 0..600 {
             app.update();
-            let world = app.world_mut();
-            for (shot, transform) in world
-                .query_filtered::<(&AnimatedSprite, &Transform), With<CombatProjectile>>()
-                .iter(world)
-            {
-                shots_seen += 1;
-                assert_eq!(shot.sheet, format!("{monster}_shot"));
-                assert_eq!(transform.scale, Vec3::splat(scale));
-            }
-            if world.resource::<RunSession>().health < 100.0 {
+            if app.world().resource::<RunSession>().health < 100.0 {
                 break;
             }
         }
         assert!(
             app.world().resource::<RunSession>().health < 100.0,
             "the {monster} should have wounded the player"
-        );
-        assert_eq!(
-            shots_seen > 0,
-            own_shot,
-            "a {monster}'s shot wears its own sheet exactly when it has one"
         );
     }
 }

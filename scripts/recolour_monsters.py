@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws the horror pack's monsters in their other palettes.
 
-The pack's sheets (`src/assets/enemies/horror/*.png`) are drawn in four flat
+The pack's sheets (`src/assets/unused_enemies/horror/*.png`, out of the game
+with their recolours) are drawn in four flat
 colours: the body, the red of the eye and of what an attack throws, the grey of
 a flinch and the white of a flash. Each palette of `PALETTES` swaps the first
 two and leaves the rest, and its sheets are written to a folder of its own name
@@ -15,7 +16,7 @@ ImageMagick.
 import subprocess
 from pathlib import Path
 
-HORROR = Path(__file__).resolve().parent.parent / "src/assets/enemies/horror"
+HORROR = Path(__file__).resolve().parent.parent / "src/assets/unused_enemies/horror"
 BODY = "#181425"
 EYE = "#FF0044"
 # Each palette's body and eye.

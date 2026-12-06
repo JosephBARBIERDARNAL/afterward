@@ -9,10 +9,10 @@ enemy_entrance: summoning
 # The enemy types on a room's slots 1 to 4: the one it holds, and the
 # stronger one it now and then holds instead.
 enemy_slots:
-  - { base: catto, stronger: catto_gold }
-  - { base: mage, stronger: mage_gold }
-  - { base: mad_ghost, stronger: mad_ghost_gold }
-  - { base: abomination, stronger: abomination_gold }
+  - { base: catto, stronger: catto }
+  - { base: mage, stronger: mage }
+  - { base: mad_ghost, stronger: mad_ghost }
+  - { base: abomination, stronger: abomination }
 boss: black_knight
 # How dark its rooms stand, the grade over them, and what drifts in them.
 mood:

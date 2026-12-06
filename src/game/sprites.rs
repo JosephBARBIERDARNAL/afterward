@@ -89,28 +89,7 @@ impl EnemyTypeId {
             "catto" => "catto_idle",
             "mad_ghost" => "mad_ghost_idle",
             "mage" => "mage_idle",
-            "abomination_gold" => "abomination_gold_idle",
-            "mage_gold" => "mage_gold_idle",
-            "catto_gold" => "catto_gold_idle",
-            "mad_ghost_gold" => "mad_ghost_gold_idle",
-            "eye_beast" => "eye_beast_idle",
-            "sci_fi_walker" => "sci_fi_walker_idle",
-            "sci_fi_orb" => "sci_fi_orb_idle",
-            "sci_fi_drone" => "sci_fi_drone_idle",
             "foreman" => "foreman_idle",
-            "horned_brute" => "horned_brute_idle",
-            "wetlands_boss" => "wetlands_boss_idle",
-            "hallokin" => "hallokin_idle",
-            "blind_huntress" => "blind_huntress_idle",
-            // Its sword trailing until it notices someone.
-            "crimson_duelist" => "crimson_duelist_unarmed_idle",
-            "glyph_gunner" => "glyph_gunner_idle",
-            "moon_blade" => "moon_blade_idle",
-            "antler_wisp" => "antler_wisp_idle",
-            // Its sword put away until it notices someone, as the knight's.
-            "jade_swordsman" => "jade_swordsman_unarmed_idle",
-            "shadeflit" => "shadeflit_idle",
-            "hooded_warden" => "hooded_warden_idle",
             _ => "blade_unit_idle",
         }
     }

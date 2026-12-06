@@ -189,22 +189,24 @@ STRIPS = {
     "door": ("devices/sci_fi", row("interactables/door.png", 0, 0, 16, 32, 7)),
     # The ladder's top and a middle rung, from its one column.
     "ladder": ("devices/sci_fi", [("interactables/ladder.png", 0, y, 16, 16) for y in (0, 16)]),
-    # Enemies: a frame per clip cell, one strip per clip. The walker is drawn
+    # Enemies, out of the game and kept in unused_enemies/ with the shots and
+    # the explosion only they used: a frame per clip cell, one strip per
+    # clip. The walker is drawn
     # looking left and every enemy sheet of the game looks right, so its
     # frames are mirrored (`FLOPPED`).
-    "orb_idle": ("enemies/sci_fi", row("enemies/enemy-01.png", 0, 0, 48, 48, 3) + row("enemies/enemy-01.png", 0, 48, 48, 48, 2)),
-    "walker_idle": ("enemies/sci_fi", row("enemies/enemy-02.png", 0, 0, 48, 48, 5)),
-    "walker_walk": ("enemies/sci_fi", row("enemies/enemy-02.png", 0, 48, 48, 48, 6)),
-    "walker_shoot": ("enemies/sci_fi", row("enemies/enemy-02.png", 0, 144, 48, 48, 6)),
-    "drone_fly": ("enemies/sci_fi", row("enemies/enemy-03.png", 0, 0, 48, 48, 4)),
-    "drone_shoot": ("enemies/sci_fi", row("enemies/enemy-03.png", 0, 48, 48, 48, 4)),
+    "orb_idle": ("unused_enemies/sci_fi", row("enemies/enemy-01.png", 0, 0, 48, 48, 3) + row("enemies/enemy-01.png", 0, 48, 48, 48, 2)),
+    "walker_idle": ("unused_enemies/sci_fi", row("enemies/enemy-02.png", 0, 0, 48, 48, 5)),
+    "walker_walk": ("unused_enemies/sci_fi", row("enemies/enemy-02.png", 0, 48, 48, 48, 6)),
+    "walker_shoot": ("unused_enemies/sci_fi", row("enemies/enemy-02.png", 0, 144, 48, 48, 6)),
+    "drone_fly": ("unused_enemies/sci_fi", row("enemies/enemy-03.png", 0, 0, 48, 48, 4)),
+    "drone_shoot": ("unused_enemies/sci_fi", row("enemies/enemy-03.png", 0, 48, 48, 48, 4)),
     # Effects.
     "dust": ("effects/sci_fi", row("effects/dust.png", 0, 0, 16, 16, 5)),
-    "explosion": ("effects/sci_fi", row("effects/explosion.png", 0, 0, 48, 48, 9)),
+    "explosion": ("unused_enemies/sci_fi_effects", row("effects/explosion.png", 0, 0, 48, 48, 9)),
     "shot_red": ("effects/sci_fi", row("effects/projectiles.png", 0, 16, 16, 16, 4)),
-    "shot_blue": ("effects/sci_fi", row("effects/projectiles.png", 0, 48, 16, 16, 4)),
+    "shot_blue": ("unused_enemies/sci_fi_effects", row("effects/projectiles.png", 0, 48, 16, 16, 4)),
     # A round shot, for one fired straight down.
-    "ball_blue": ("effects/sci_fi", row("effects/projectiles.png", 0, 32, 16, 16, 4)),
+    "ball_blue": ("unused_enemies/sci_fi_effects", row("effects/projectiles.png", 0, 32, 16, 16, 4)),
     "shot_burst_red": ("effects/sci_fi", row("effects/projectile-explosion.png", 0, 0, 16, 16, 4)),
     "shot_burst_blue": ("effects/sci_fi", row("effects/projectile-explosion.png", 0, 16, 16, 16, 4)),
     "muzzle_red": ("effects/sci_fi", row("effects/muzzle-flashes.png", 0, 0, 16, 16, 4)),
