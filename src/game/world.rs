@@ -470,7 +470,8 @@ pub(super) fn spawn_enemy(
         - frame_bottom_padding_px
         - origin_above_feet_px)
         * scale;
-    let home_y = spawn.position_h.y_h * H_WORLD_UNITS + feet_offset;
+    let hover = profile.hover_h * H_WORLD_UNITS;
+    let home_y = spawn.position_h.y_h * H_WORLD_UNITS + feet_offset + hover;
     let facing = f32::from(spawn.facing);
     let enemy = commands
         .spawn((
@@ -507,6 +508,7 @@ pub(super) fn spawn_enemy(
                 movement_speed_h_s: profile.movement_speed_h_s,
                 home_y,
                 feet_offset,
+                hover,
                 visible_top_offset,
                 hurtbox_size: Vec2::new(profile.hurtbox_h.width, profile.hurtbox_h.height)
                     * H_WORLD_UNITS,

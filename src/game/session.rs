@@ -506,8 +506,7 @@ mod tests {
         let mut data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
-        // Both chapters' boss rooms playable, and a pool of twenty rooms:
-        // enough for both chapters without a repeat.
+        // Every chapter's boss room playable, and a pool of twenty rooms.
         for room in data.rooms.values_mut() {
             room.playable = room.room_id <= 20 || RoomConfig::boss_room_of(room.room_id).is_some();
         }
@@ -522,11 +521,16 @@ mod tests {
                 Some(RoomConfig::HUB_ID),
                 "the Hub opens the run"
             );
-            assert_eq!(order.len(), 2 * played + 1, "{order:?}");
+            assert_eq!(order.len(), data.chapters.len() * played + 1, "{order:?}");
             let rooms = order.iter().skip(1).map(|planned| planned.room_id);
             assert_eq!(
-                rooms.clone().collect::<BTreeSet<_>>().len(),
-                order.len() - 1,
+                rooms
+                    .clone()
+                    .filter(|id| RoomConfig::in_the_pool(*id))
+                    .take(20)
+                    .collect::<BTreeSet<_>>()
+                    .len(),
+                20,
                 "no room is played twice while the pool lasts: {order:?}"
             );
             assert!(
@@ -565,14 +569,14 @@ mod tests {
         let mut data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
-        // Twelve pool rooms for two chapters of nine.
+        // Twelve pool rooms for three chapters of nine.
         for room in data.rooms.values_mut() {
             room.playable = room.room_id <= 12 || RoomConfig::boss_room_of(room.room_id).is_some();
         }
         let mut session = RunSession::default();
         session.draw_room_order(&data, &mut RandomState(41));
         let order = &session.room_order;
-        assert_eq!(order.len(), 2 * played + 1);
+        assert_eq!(order.len(), data.chapters.len() * played + 1);
         for chapter in order.iter().skip(1).collect::<Vec<_>>().chunks(played) {
             let rooms = chapter.iter().map(|planned| planned.room_id);
             assert_eq!(rooms.collect::<BTreeSet<_>>().len(), played, "{order:?}");
@@ -580,15 +584,19 @@ mod tests {
         let all = order.iter().skip(1).map(|planned| planned.room_id);
         assert_eq!(
             all.collect::<BTreeSet<_>>().len(),
-            12 + 2,
+            12 + data.chapters.len(),
             "every pool room is played before one comes back: {order:?}"
         );
     }
 
     #[test]
     fn a_run_ends_with_the_last_chapter_whose_boss_room_is_playable() {
-        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+        let mut data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
+        data.rooms
+            .get_mut(&RoomConfig::boss_room_id(3))
+            .expect("chapter 3 boss room")
+            .playable = false;
         let mut session = RunSession::default();
         session.draw_room_order(&data, &mut RandomState(3));
         assert!(
@@ -596,12 +604,12 @@ mod tests {
                 .room_order
                 .iter()
                 .skip(1)
-                .all(|planned| planned.chapter_id == 1),
-            "chapter 2's boss room is not playable yet"
+                .all(|planned| planned.chapter_id <= 2),
+            "an unplayable chapter 3 boss room ends the run at chapter 2"
         );
         assert_eq!(
             session.room_order.last().map(|planned| planned.room_id),
-            Some(RoomConfig::boss_room_id(1))
+            Some(RoomConfig::boss_room_id(2))
         );
     }
 
@@ -632,7 +640,7 @@ mod tests {
                 .room_order
                 .iter()
                 .skip(1)
-                .all(|planned| planned.chapter_id == 2)
+                .all(|planned| planned.chapter_id >= 2)
         );
         // A boss room opens on that boss, whatever chapter was asked.
         let mut session = RunSession {

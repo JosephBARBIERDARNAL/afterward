@@ -116,6 +116,9 @@ pub struct MoodConfig {
     pub haze: HexColor,
     pub haze_far: f32,
     pub haze_near: f32,
+    /// Low mist over the room's floor; absent in chapters with clear air.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub floor_mist: Option<FloorMistConfig>,
     pub backdrop_grade: BackdropGradeConfig,
     pub saturation: f32,
     pub contrast: f32,
@@ -138,6 +141,13 @@ pub struct BackdropGradeConfig {
     pub saturation: f32,
     pub contrast: f32,
     pub pivot: f32,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct FloorMistConfig {
+    pub height_h: f32,
+    pub opacity: f32,
+    pub drift_h: f32,
 }
 
 /// Beams of light falling slantwise through the room from above.

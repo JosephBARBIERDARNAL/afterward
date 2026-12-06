@@ -126,7 +126,7 @@ pub(in crate::game) fn update_enemy_ai(
             let wanted_x = (transform.translation.x
                 + enemy.knockback_velocity * H_WORLD_UNITS * dt)
                 .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
-            let feet_y = enemy.home_y - enemy.feet_offset;
+            let feet_y = enemy.home_y - enemy.feet_offset - enemy.hover;
             let shoved_x = surfaces.blocked_x(transform.translation.x, wanted_x, feet_y);
             // And at the lip of the floor it stands on, so a blow never
             // knocks it down a level.
@@ -189,7 +189,10 @@ pub(in crate::game) fn update_enemy_ai(
         let distance_h = dx.abs() / H_WORLD_UNITS;
         enemy.facing = if dx < 0.0 { -1.0 } else { 1.0 };
         sprite.flip_x = enemy.facing < 0.0;
-        let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset);
+        let feet = Vec2::new(
+            transform.translation.x,
+            enemy.home_y - enemy.feet_offset - enemy.hover,
+        );
 
         // Airborne after a jump or a step off a ledge: physics owns the motion.
         if !enemy.grounded {
@@ -329,7 +332,11 @@ pub(in crate::game) fn update_enemy_ai(
             enemy.wounds = 0;
             enemy.stance = Some((
                 Stance::Roll {
-                    direction: enemy.facing,
+                    direction: if roll.away {
+                        -enemy.facing
+                    } else {
+                        enemy.facing
+                    },
                 },
                 roll.duration_s,
             ));
@@ -381,7 +388,10 @@ pub(in crate::game) fn update_enemy_ai(
                 (Some(guard), _) if enemy.countering => {
                     Some((0, guard.counter_strike_frame, guard.counter_windup_s))
                 }
-                (_, Some(_)) => None,
+                (_, Some(wait_s)) => attack
+                    .strike_frame
+                    .zip(attack.second_strike_frame)
+                    .map(|(first, second)| (first, second, wait_s)),
                 (_, None) => attack.strike_frame.map(|frame| (0, frame, attack.windup_s)),
             };
             if let Some((from, to, span_s)) = telegraph {
@@ -664,7 +674,9 @@ pub(in crate::game) fn update_enemy_ai(
                     // The strike carries on along the floor as a low wave,
                     // which is jumped or rolled through: drawn as what it
                     // leaves rising out of the floor, or as fire.
-                    if let Some(wave) = &attack.shockwave {
+                    if let Some(wave) = &attack.shockwave
+                        && enemy.combo_hit_pending.is_none()
+                    {
                         let size = Vec2::new(wave.size_h.width, wave.size_h.height) * H_WORLD_UNITS;
                         let start_x = strike_feet.x + enemy.facing * attack.reach_h * H_WORLD_UNITS;
                         let mut spawned = commands.spawn((
@@ -708,11 +720,18 @@ pub(in crate::game) fn update_enemy_ai(
                     } else {
                         // A quarter second on, or once the player's flinch
                         // is over; a second shot is not held back.
+                        let gap_s = attack.strike_frame.zip(attack.second_strike_frame).map_or(
+                            0.25,
+                            |(first, second)| {
+                                second.saturating_sub(first) as f32
+                                    * animation.timer.duration().as_secs_f32()
+                            },
+                        );
                         let wait_s =
                             if player.invulnerability_timer > 0.0 && !kind.contains("projectile") {
-                                player.invulnerability_timer + 0.06
+                                (player.invulnerability_timer + 0.06).max(gap_s)
                             } else {
-                                0.25
+                                gap_s
                             };
                         enemy.windup_remaining = wait_s;
                         enemy.combo_hit_pending = Some(wait_s);
@@ -962,7 +981,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
             continue;
         }
         let gait_offset = transform.translation.y - enemy.home_y;
-        let previous_foot_y = enemy.home_y - enemy.feet_offset;
+        let previous_foot_y = enemy.home_y - enemy.feet_offset - enemy.hover;
         if let Some(jump) = enemy.jump.filter(|jump| !jump.landed) {
             let wanted_x = (transform.translation.x + jump.velocity_x * dt)
                 .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
@@ -1012,7 +1031,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
         if grounded && let Some(jump) = &mut enemy.jump {
             jump.landed = true;
         }
-        enemy.home_y = next_foot_y + enemy.feet_offset;
+        enemy.home_y = next_foot_y + enemy.feet_offset + enemy.hover;
         transform.translation.y = enemy.home_y + gait_offset;
     }
 }

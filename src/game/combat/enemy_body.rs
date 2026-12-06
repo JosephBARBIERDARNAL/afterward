@@ -18,6 +18,8 @@ pub(crate) struct EnemyBody {
     pub(crate) movement_speed_h_s: f32,
     pub(crate) home_y: f32,
     pub(crate) feet_offset: f32,
+    /// The gap under a hovering body, in world units.
+    pub(crate) hover: f32,
     pub(crate) visible_top_offset: f32,
     /// The hurtbox's width and height, in world units (see `hitboxes.rs`).
     pub(crate) hurtbox_size: Vec2,
@@ -230,6 +232,7 @@ pub(crate) struct EnemyAttack {
     pub(crate) heavy: Option<HeavyBlowConfig>,
     pub(crate) impact_effect: Option<EffectConfig>,
     pub(crate) strike_effect: Option<EffectConfig>,
+    pub(crate) second_strike_frame: Option<usize>,
     pub(crate) trail_effect: Option<EffectConfig>,
     pub(crate) shot: Option<ShotArt>,
     /// The opening it leaves once the blow has landed, in place of its
@@ -267,6 +270,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             heavy: config.heavy,
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),
+            second_strike_frame: config.second_strike_frame,
             trail_effect: config.trail_effect.clone(),
             shot: config.shot.clone(),
             recovery_s: config.recovery_s,

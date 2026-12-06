@@ -191,6 +191,9 @@ pub struct EnemyTypeConfig {
     pub head_px: Option<HeadPx>,
     pub material: EnemyMaterial,
     pub movement_speed_h_s: f32,
+    /// How far a hovering body hangs above the floor it follows.
+    #[serde(default)]
+    pub hover_h: f32,
     pub jump_height_h: Option<f32>,
     pub behavior: String,
     /// Where bullets hit the enemy: centered on the body, from the feet up.
@@ -352,6 +355,9 @@ pub struct EnemySpriteConfig {
 /// their back.
 #[derive(Debug, Deserialize)]
 pub struct EnemyRollConfig {
+    /// Withdraw from the player instead of rolling through them.
+    #[serde(default)]
+    pub away: bool,
     pub after_wounds: u8,
     pub distance_h: f32,
     pub duration_s: f32,
@@ -392,6 +398,8 @@ pub struct EnemyAttackConfig {
     /// The frame of that clip the strike lands on: the frames before it are
     /// spread over `windup_s`, so the telegraph ends exactly as it hits.
     pub strike_frame: Option<usize>,
+    /// The frame on which a combo's second strike lands.
+    pub second_strike_frame: Option<usize>,
     /// What a `parry` does once its guard is up.
     pub guard: Option<EnemyGuardConfig>,
     /// How far from its mark the enemy starts the attack, instead of once

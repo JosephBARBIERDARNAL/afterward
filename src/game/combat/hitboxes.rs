@@ -97,6 +97,7 @@ mod tests {
     #[test]
     fn attack_hitboxes_point_the_way_the_enemy_faces() {
         let attack = EnemyAttack {
+            second_strike_frame: None,
             kind: String::from("melee"),
             damage: 1.0,
             hits: 1,

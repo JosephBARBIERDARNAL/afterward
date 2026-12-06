@@ -4,8 +4,8 @@
 Each pack ships its clips its own way: one strip per clip, one image per frame,
 or a grid with a clip to a row. `TYPES` names, for each enemy type, the frames of each of its clips, and
 this script lays every clip out the same way: one strip per clip in
-`src/assets/unused_enemies/<type>/<clip>.png` (none of these types is in the
-game any more; their sheets are kept there), every frame of a type the same size,
+`src/assets/enemies/<type>/<clip>.png` for Lantern Marsh, and
+`src/assets/unused_enemies/<type>/<clip>.png` for the other types, every frame of a type the same size,
 the body's middle (read off its first idle frame) in the middle of the frame,
 and the rows nothing of any frame reaches cut off. Every pack draws its
 figures facing right, as the game wants them.
@@ -24,6 +24,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+MARSH_TYPES = {
+    "wetlands_boss",
+    "blind_huntress",
+    "crimson_duelist",
+    "jade_swordsman",
+    "shadeflit",
+    "hooded_warden",
+}
 ASSETS = Path(__file__).resolve().parent.parent / "src/assets"
 PACKS = ASSETS / "packs"
 
@@ -352,7 +360,7 @@ with tempfile.TemporaryDirectory() as temp:
         top_all = min(b[1] for b in boxes)
         bottom_all = max(b[3] for b in boxes)
         frame_height = bottom_all - top_all
-        folder = ASSETS / "unused_enemies" / type_id
+        folder = ASSETS / ("enemies" if type_id in MARSH_TYPES else "unused_enemies") / type_id
         folder.mkdir(parents=True, exist_ok=True)
         print(f"{type_id}: {frame_width} x {frame_height}")
         for clip, frames in flat.items():

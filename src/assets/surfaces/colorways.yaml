@@ -117,3 +117,28 @@ colorways:
         min_saturation: 0.25
         rotate_deg: 270
         saturation: 0.7
+
+  # Wet jade stone, teal trim, and green-gold lantern light.
+  jade:
+    swatch: "#3B9C83"
+    shifts:
+      - label: glow
+        hue_deg: [165, 200]
+        min_saturation: 0.6
+        rotate_deg: -100
+        saturation: 0.8
+      - label: steel
+        hue_deg: [195, 260]
+        rotate_deg: -65
+        saturation: 1.1
+        lightness: 1.25
+      - label: trim
+        hue_deg: [85, 195]
+        min_saturation: 0.25
+        rotate_deg: 30
+        saturation: 0.85
+      - label: warm
+        hue_deg: [330, 45]
+        min_saturation: 0.25
+        rotate_deg: 65
+        saturation: 0.65

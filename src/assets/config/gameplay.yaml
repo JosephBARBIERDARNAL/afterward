@@ -852,8 +852,14 @@ moments:
   # `tendrils_size_h` tall, played over `tendrils_length` times the entrance)
   # curl up round it; it flares `flare` as they clench, then lightens into
   # its own colours as they sink back, `smoke` motes of `smoke_color` peeling
-  # off it.
+  # off it. `ripple`, for Chapter 3, spreads a black ink pool over
+  # `spread_fraction` of the entrance before the body rises from it.
   enemy_entrance:
+    ripple:
+      color: "#020807"
+      width_h: 1.8
+      height_h: 0.18
+      spread_fraction: 0.25
     glitch:
       cyan: "#3FF2FF"
       magenta: "#FF3FC8"

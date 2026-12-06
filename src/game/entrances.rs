@@ -1,9 +1,9 @@
 //! How an enemy comes into a room, as the room opens (`room_intro`) or with a
 //! later wave (`combat::raise_the_arriving`). Each chapter's enemies arrive
-//! in a way of their own, read from `moments.enemy_entrance` of
-//! `config/gameplay.yaml` by the room's `chapter_id`: the robots of Chapter 1
+//! in a way of their own, selected by their chapter and tuned in
+//! `moments.enemy_entrance` of `config/gameplay.yaml`: the robots of Chapter 1
 //! glitch on like a screen, the dark things of Chapter 2 rise out of a pool
-//! of shadow among its tendrils, and the rest rise out of the floor.
+//! of shadow among its tendrils, and Chapter 3 emerges from spreading ink.
 //!
 //! An entrance is a pose, worked out afresh each frame from how far it has
 //! come (`EnemyEntrance::pose`), and what it lays down around the body the
@@ -95,6 +95,18 @@ impl EnemyEntrance {
             transform.translation.y = enemy.home_y - enemy.feet_offset * (1.0 - height);
         };
         match self.style {
+            EntranceStyle::Ripple => {
+                let rise = ((appear - config.ripple.spread_fraction)
+                    / (1.0 - config.ripple.spread_fraction))
+                    .clamp(0.0, 1.0);
+                let height = rise * rise * (3.0 - 2.0 * rise);
+                transform.scale = Vec3::new(base.x, base.y * height, base.z);
+                stand(transform, height);
+                transform.translation.y -= enemy.hover * (1.0 - height);
+                sprite.color = Color::from(config.ripple.color)
+                    .mix(&Color::WHITE, height)
+                    .with_alpha((rise * 4.0).min(1.0));
+            }
             EntranceStyle::Rise => {
                 let rise = Self::overshoot(appear);
                 transform.scale = Vec3::new(
@@ -206,11 +218,31 @@ pub(super) struct GlitchPiece {
     side: f32,
 }
 
+/// A flattened ink disc anchored to the spawn's feet while the body rises.
+#[derive(Component)]
+pub(in crate::game) struct InkPool {
+    enemy: Entity,
+}
+
+type InkPools<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static InkPool,
+        &'static mut Transform,
+        &'static MeshMaterial2d<ColorMaterial>,
+    ),
+    (Without<EnemyEntrance>, Without<GlitchPiece>),
+>;
+
 #[derive(SystemParam)]
 pub(super) struct EntranceResources<'w> {
     data: Res<'w, GameData>,
     sheets: Res<'w, SpriteSheets>,
     random: ResMut<'w, RandomState>,
+    meshes: ResMut<'w, Assets<Mesh>>,
+    materials: ResMut<'w, Assets<ColorMaterial>>,
 }
 
 /// Lays down what an entrance brings with it the moment it begins — the
@@ -221,11 +253,14 @@ pub(super) fn dress_the_entrances(
     resources: EntranceResources,
     mut enemies: Query<(Entity, &EnemyBody, &mut EnemyEntrance, &Transform, &Sprite)>,
     mut pieces: Query<(Entity, &GlitchPiece, &mut Transform, &mut Sprite), Without<EnemyEntrance>>,
+    mut pools: InkPools,
 ) {
     let EntranceResources {
         data,
         sheets,
         mut random,
+        mut meshes,
+        mut materials,
     } = resources;
     let config = &data.gameplay.moments.enemy_entrance;
     for (entity, enemy, mut entrance, transform, sprite) in &mut enemies {
@@ -233,8 +268,23 @@ pub(super) fn dress_the_entrances(
             continue;
         }
         entrance.begun = true;
-        let feet = Vec2::new(entrance.spot_x, enemy.home_y - enemy.feet_offset);
+        let feet = Vec2::new(
+            entrance.spot_x,
+            enemy.home_y - enemy.feet_offset - enemy.hover,
+        );
         match entrance.style {
+            EntranceStyle::Ripple => {
+                commands.spawn((
+                    Mesh2d(meshes.add(Circle::new(0.5))),
+                    MeshMaterial2d(
+                        materials.add(ColorMaterial::from(Color::from(config.ripple.color))),
+                    ),
+                    Transform::from_translation(feet.extend(transform.translation.z - 0.1))
+                        .with_scale(Vec3::splat(0.0)),
+                    InkPool { enemy: entity },
+                    RoomEntity,
+                ));
+            }
             EntranceStyle::Rise => {}
             EntranceStyle::Glitch => {
                 for side in [-1.0, 1.0] {
@@ -293,6 +343,29 @@ pub(super) fn dress_the_entrances(
                     motes::Mote::send(&mut commands, (from, to), swirl, false, timing, color);
                 }
             }
+        }
+    }
+
+    for (entity, pool, mut transform, material) in &mut pools {
+        let Ok((_, _, entrance, _, _)) = enemies.get(pool.enemy) else {
+            commands.entity(entity).despawn();
+            continue;
+        };
+        if entrance.appear >= 1.0 {
+            commands.entity(entity).despawn();
+            continue;
+        }
+        let progress = entrance.appear;
+        let spread = (progress / config.ripple.spread_fraction).min(1.0);
+        let spread = 1.0 - (1.0 - spread).powi(3);
+        let ripple = 1.0 + 0.06 * (progress * std::f32::consts::TAU * 3.0).sin();
+        transform.scale = Vec3::new(
+            config.ripple.width_h * spread * ripple * H_WORLD_UNITS,
+            config.ripple.height_h * spread * H_WORLD_UNITS,
+            1.0,
+        );
+        if let Some(mut material) = materials.get_mut(&material.0) {
+            material.color.set_alpha(((1.0 - progress) / 0.25).min(1.0));
         }
     }
 

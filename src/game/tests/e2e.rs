@@ -65,6 +65,7 @@ mod impact;
 mod jumps;
 mod ledges;
 mod main_menu;
+mod marsh;
 mod menus;
 mod opening_room;
 mod pause;

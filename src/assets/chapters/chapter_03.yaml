@@ -1,0 +1,59 @@
+chapter_id: 3
+name: Lantern Marsh
+look:
+  background_profiles: [city_teal_evening]
+  colorway: jade
+enemy_entrance: ripple
+enemy_slots:
+  - { base: jade_swordsman, stronger: crimson_duelist }
+  - { base: blind_huntress, stronger: blind_huntress }
+  - { base: hooded_warden, stronger: hooded_warden }
+  - { base: shadeflit, stronger: shadeflit }
+boss: wetlands_boss
+mood:
+  ambient: "#91C6AD"
+  ambient_level: 0.6
+  backdrop: "#649E96"
+  backdrop_level: 0.52
+  backdrop_light: 0.16
+  haze: "#49776A"
+  haze_far: 0.42
+  haze_near: 0.72
+  floor_mist: { height_h: 2.4, opacity: 0.24, drift_h: 0.8 }
+  backdrop_grade: { saturation: 0.7, contrast: 0.65, pivot: 0.04 }
+  saturation: 0.88
+  contrast: 1.0
+  tint: "#12483C"
+  tint_strength: 0.08
+  vignette: 0.4
+  shafts:
+    per_view: 1.0
+    color: "#C2D98A"
+    intensity: 0.16
+    width_h: [1.0, 2.2]
+    angle_deg: -16
+    length_h: 16
+  particles:
+    - count: 42
+      color: "#D3ED83"
+      alpha: [0.35, 0.9]
+      size_px: [0.7, 1.3]
+      velocity_h_s: [0.03, 0.16]
+      wander_h_s: 0.22
+      depth: [0.85, 1.15]
+      glows: true
+      twinkle_s: 2.4
+  foreground:
+    parallax: 1.35
+    color: "#7DA99A"
+    opacity: 0.95
+  sky:
+    searchlights: 0
+    searchlight_color: "#C2D98A"
+    searchlight_alpha: 0
+    searchlight_sweep_s: 18
+    beacons: 0
+    beacon_color: "#D3ED83"
+    beacon_period_s: 3
+    flyers: 0
+    flyer_speed_h_s: 1

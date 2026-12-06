@@ -1,4 +1,5 @@
 room_id: 902
+playable: true
 size:
   width_h: 36
   height_h: 16

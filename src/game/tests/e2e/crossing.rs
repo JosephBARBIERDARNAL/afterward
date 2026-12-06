@@ -203,72 +203,69 @@ impl HeadlessGame {
 /// it, and the dark closes back on it before the new room opens.
 #[test]
 fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
-    let mut game = HeadlessGame::new();
-    // Chapter 2's boss room is made playable, so the run goes on past
-    // Chapter 1's boss.
-    let boss = RoomConfig::boss_room_id(1);
-    game.app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&RoomConfig::boss_room_id(2))
-        .expect("chapter 2 has a boss room")
-        .playable = true;
-    game.app.insert_resource(StartRoom::new(boss));
-    game.begin_run();
-    assert_eq!(game.session().room_id, boss);
-    game.defeat_enemies();
-    game.take_bonus();
-    game.tap(KeyCode::Digit1);
-    game.wait_for_screen(GameScreen::Crossing, 10.0);
-    assert_eq!(
-        game.session()
-            .room_order
-            .get(2)
-            .map(|planned| planned.room_id),
-        Some(game.session().room_id),
-        "into the first room drawn of Chapter 2"
-    );
-    assert_eq!(game.session().chapter_id, 2);
-    let crossing_s = game
-        .app
-        .world()
-        .resource::<PhaseTimer>()
-        .0
-        .duration()
-        .as_secs_f32();
-    game.run_seconds(crossing_s / 2.0);
-    assert_eq!(game.screen(), GameScreen::Crossing);
-    assert_eq!(
-        game.app.world().resource::<SkylineVeil>().0,
-        1.0,
-        "the city stands over the new room"
-    );
-    assert!(
-        game.iris_radius().is_some_and(|radius| radius > 1.0e3),
-        "with the dark opened out onto it"
-    );
-    assert!(game.smoke_at().is_some(), "the smoke streaking over it");
-    assert_eq!(
-        game.chapter_title(),
-        Some(String::from("CHAPTER TWO")),
-        "under the chapter's title"
-    );
+    for chapter_id in 1..=2 {
+        let mut game = HeadlessGame::new();
+        let boss = RoomConfig::boss_room_id(chapter_id);
+        game.app.insert_resource(StartRoom::new(boss));
+        game.begin_run();
+        assert_eq!(game.session().room_id, boss);
+        game.defeat_enemies();
+        game.take_bonus();
+        game.tap(KeyCode::Digit1);
+        game.wait_for_screen(GameScreen::Crossing, 10.0);
+        assert_eq!(
+            game.session()
+                .room_order
+                .get(2)
+                .map(|planned| planned.room_id),
+            Some(game.session().room_id),
+            "into the next chapter’s first drawn room"
+        );
+        assert_eq!(game.session().chapter_id, chapter_id + 1);
+        let crossing_s = game
+            .app
+            .world()
+            .resource::<PhaseTimer>()
+            .0
+            .duration()
+            .as_secs_f32();
+        game.run_seconds(crossing_s / 2.0);
+        assert_eq!(game.screen(), GameScreen::Crossing);
+        assert_eq!(
+            game.app.world().resource::<SkylineVeil>().0,
+            1.0,
+            "the city stands over the new room"
+        );
+        assert!(
+            game.iris_radius().is_some_and(|radius| radius > 1.0e3),
+            "with the dark opened out onto it"
+        );
+        assert!(game.smoke_at().is_some(), "the smoke streaking over it");
+        assert_eq!(
+            game.chapter_title(),
+            Some(String::from(if chapter_id == 1 {
+                "CHAPTER TWO"
+            } else {
+                "CHAPTER THREE"
+            })),
+            "under the chapter's title"
+        );
 
-    game.wait_for_screen(GameScreen::RoomIntro, 5.0);
-    assert!(
-        game.iris_radius()
-            .is_some_and(|radius| radius < H_WORLD_UNITS),
-        "the dark closed back on it, and opens out from the hero"
-    );
-    assert_eq!(
-        game.app.world().resource::<SkylineVeil>().0,
-        0.0,
-        "and the city is gone"
-    );
-    assert_eq!(game.chapter_title(), None, "with the title");
-    game.wait_for_screen(GameScreen::Playing, 10.0);
-    assert_eq!(game.iris_radius(), None);
+        game.wait_for_screen(GameScreen::RoomIntro, 5.0);
+        assert!(
+            game.iris_radius()
+                .is_some_and(|radius| radius < H_WORLD_UNITS),
+            "the dark closed back on it, and opens out from the hero"
+        );
+        assert_eq!(
+            game.app.world().resource::<SkylineVeil>().0,
+            0.0,
+            "and the city is gone"
+        );
+        assert_eq!(game.chapter_title(), None, "with the title");
+        game.wait_for_screen(GameScreen::Playing, 10.0);
+        assert_eq!(game.iris_radius(), None);
+    }
 }
 
 impl HeadlessGame {

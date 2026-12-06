@@ -65,7 +65,8 @@ black-knight:
 
 # Cut the character packs (packs/dark_fantasy_boss/, shadow_series/,
 # pixel_art_05/, pixel_art_09/, zweihander/, character_pack/) into one enemy
-# folder each under unused_enemies/ (out of the game). Needs ImageMagick; the PNGs are committed, so
+# folder each under enemies/ for Lantern Marsh or unused_enemies/ for the rest.
+# Needs ImageMagick; the PNGs are committed, so
 # only after a pack or a clip changes.
 enemy-packs:
     python3 scripts/cut_enemy_packs.py

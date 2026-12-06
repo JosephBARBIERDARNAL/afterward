@@ -186,18 +186,23 @@ impl GameData {
             death.lift_s,
             death.enemies_fade_s,
             moments.enemy_entrance.glitch.steps_per_s,
+            moments.enemy_entrance.ripple.width_h,
+            moments.enemy_entrance.ripple.height_h,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
             || !(0.0..=1.0).contains(&opening.pull)
             || !(1..bonus_item.open_frames).contains(&bonus_item.shatter_frame)
             || !(0.0..1.0).contains(&moments.enemy_entrance.glitch.open_fraction)
+            || !(0.0..1.0).contains(&moments.enemy_entrance.ripple.spread_fraction)
+            || moments.enemy_entrance.ripple.spread_fraction == 0.0
             || death.vanish_at_s < 0.0
         {
             return Err(InvalidGameData::from(
                 "moments: the bonus opening and the death scene need positive lengths and zooms, \
                  a pull from 0 to 1, the bonus item a shatter frame inside its open clip (not \
-                 its first), and the glitch entrance an opening share below 1",
+                 its first), the glitch entrance an opening share below 1, and the ripple \
+                 entrance positive dimensions and a spreading share strictly between 0 and 1",
             ));
         }
         let melee = &player.melee;
@@ -576,6 +581,11 @@ impl GameData {
             ));
         }
         for (type_id, enemy) in &self.enemies.types {
+            if !enemy.hover_h.is_finite() || enemy.hover_h < 0.0 {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id} needs a finite, nonnegative hover_h"
+                )));
+            }
             if !positive(enemy.hurtbox_h.width, enemy.hurtbox_h.height) {
                 return Err(InvalidGameData::from(format!(
                     "enemy {type_id} needs a hurtbox with a positive size"
@@ -1040,6 +1050,17 @@ impl GameData {
             ));
         }
         for (chapter_id, chapter) in &self.chapters {
+            if chapter.mood.floor_mist.as_ref().is_some_and(|mist| {
+                !mist.height_h.is_finite()
+                    || mist.height_h <= 0.0
+                    || !(0.0..=1.0).contains(&mist.opacity)
+                    || !mist.drift_h.is_finite()
+                    || mist.drift_h < 0.0
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id} floor mist needs a positive height, opacity from 0 to 1, and nonnegative drift"
+                )));
+            }
             if chapter.chapter_id != *chapter_id {
                 return Err(InvalidGameData::from(format!(
                     "chapter {chapter_id} has an inconsistent chapter_id"

@@ -141,6 +141,16 @@ impl DeathSceneConfig {
 pub struct EnemyEntranceConfig {
     pub glitch: GlitchEntranceConfig,
     pub summoning: SummoningEntranceConfig,
+    pub ripple: RippleEntranceConfig,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RippleEntranceConfig {
+    pub color: HexColor,
+    pub width_h: f32,
+    pub height_h: f32,
+    /// The pool spreads before the body begins to rise.
+    pub spread_fraction: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -154,6 +164,8 @@ pub enum EntranceStyle {
     /// Risen out of a pool of shadow among its tendrils: a silhouette that
     /// flares awake as they clench, smoke peeling off it.
     Summoning,
+    /// A black ink pool spreads on the floor, then the body rises from it.
+    Ripple,
 }
 
 #[derive(Debug, Deserialize)]

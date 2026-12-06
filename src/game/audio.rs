@@ -179,7 +179,7 @@ impl SoundCue {
         match chapter.enemy_entrance {
             EntranceStyle::Summoning => Self::EnemiesSummoned,
             EntranceStyle::Glitch => Self::EnemiesMaterialized,
-            EntranceStyle::Rise => Self::EnemiesAppear,
+            EntranceStyle::Rise | EntranceStyle::Ripple => Self::EnemiesAppear,
         }
     }
 

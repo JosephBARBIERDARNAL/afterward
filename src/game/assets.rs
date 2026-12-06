@@ -7,6 +7,7 @@ use crate::{
 mod boss_sheets;
 mod effect_sheets;
 mod enemy_sheets;
+mod marsh_sheets;
 mod monster_sheets;
 mod player_sheets;
 
@@ -60,6 +61,7 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain(enemy_sheets::sprites())
         .chain(boss_sheets::sprites())
         .chain(monster_sheets::sprites())
+        .chain(marsh_sheets::sprites())
         .chain(effect_sheets::sprites())
         .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
         .chain(bonus_pickup_sheets(&data.gameplay))
@@ -160,12 +162,18 @@ mod tests {
             .into_iter()
             .chain(enemy_sheets::sprites())
             .chain(monster_sheets::sprites())
+            .chain(marsh_sheets::sprites())
             .map(|sheet| (sheet.key, sheet.frames))
             .collect::<BTreeMap<_, _>>();
         for (type_id, enemy) in &data.enemies.types {
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
                 let strikes = [
                     attack.clip.as_ref().map(|clip| (clip, attack.strike_frame)),
+                    attack
+                        .clip
+                        .as_ref()
+                        .zip(attack.second_strike_frame)
+                        .map(|(clip, frame)| (clip, Some(frame))),
                     attack
                         .guard
                         .as_ref()
@@ -297,6 +305,7 @@ mod tests {
             .chain(enemy_sheets::sprites())
             .chain(boss_sheets::sprites())
             .chain(monster_sheets::sprites())
+            .chain(marsh_sheets::sprites())
             .chain(effect_sheets::sprites())
             .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
             .chain(bonus_pickup_sheets(&data.gameplay));

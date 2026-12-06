@@ -15,8 +15,8 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     };
     game.start_run();
     assert_eq!(game.session().room_id, 1);
-    // Only Chapter 1 has playable rooms: the run is that chapter's rooms.
-    let played = game.data().gameplay.room_flow.chapter_rooms_played;
+    let played = usize::from(game.data().gameplay.room_flow.chapter_rooms_played)
+        * game.data().chapters.len();
     assert_eq!(
         counter(&mut game),
         format!("0 / {played} rooms"),

@@ -49,6 +49,13 @@ const SPIRE_REACH_PX: usize = 3;
 #[derive(Component)]
 pub(super) struct Ambience(PlannedRoom);
 
+#[derive(Component)]
+pub(super) struct FloorMist {
+    home_x: f32,
+    drift: f32,
+    phase: f32,
+}
+
 /// A speck drifting in the air: where it is (moving with the room), how it
 /// moves, how deep it stands, and how it twinkles.
 #[derive(Component)]
@@ -270,6 +277,33 @@ pub(super) fn fill_the_room(
     commands.spawn((Ambience(shown), RoomEntity));
     lay_the_shafts(&mut commands, mood, size_h, &mut scatter);
     lay_the_specks(&mut commands, mood, view_h, &shapes, &mut scatter);
+    if let Some(mist) = &mood.floor_mist {
+        let floor = collision::PlatformSurface::of_room(room, &data)
+            .iter()
+            .map(|surface| surface.top)
+            .reduce(f32::min)
+            .unwrap_or(0.0);
+        let count = u32::try_from((size_h.x / 6.0).ceil() as i64).unwrap_or(1) + 1;
+        for index in 0..count {
+            let home_x = index as f32 * 6.0 * H_WORLD_UNITS;
+            commands.spawn((
+                Sprite {
+                    image: shapes.mote.clone(),
+                    custom_size: Some(Vec2::new(14.0, mist.height_h * 2.0) * H_WORLD_UNITS),
+                    color: Color::from(mood.haze).with_alpha(mist.opacity),
+                    ..default()
+                },
+                Transform::from_xyz(home_x, floor + 0.2 * mist.height_h * H_WORLD_UNITS, 2.8),
+                FloorMist {
+                    home_x,
+                    drift: mist.drift_h * H_WORLD_UNITS,
+                    phase: scatter.between([0.0, std::f32::consts::TAU]),
+                },
+                Unlit,
+                RoomEntity,
+            ));
+        }
+    }
     let depth = sky_depth(room.look.as_ref().unwrap_or(&chapter.look), &data);
     lay_the_sky(
         &mut commands,
@@ -492,7 +526,12 @@ pub(super) fn drift_the_particles(
     time: Res<Time>,
     camera: Query<(&GlobalTransform, &Projection), With<RoomCamera>>,
     mut specks: Query<(&mut Speck, &mut Transform, &mut Sprite)>,
+    mut mist: Query<(&FloorMist, &mut Transform), Without<Speck>>,
 ) {
+    for (mist, mut transform) in &mut mist {
+        transform.translation.x =
+            mist.home_x + (time.elapsed_secs() * 0.15 + mist.phase).sin() * mist.drift;
+    }
     let Ok((camera, projection)) = camera.single() else {
         return;
     };

@@ -28,7 +28,11 @@ type TestPilotEnemies<'w, 's> =
 #[ignore = "depends on the authored room layouts; run with `just playthrough`"]
 fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
-    let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    data.rooms
+        .get_mut(&RoomConfig::boss_room_id(2))
+        .expect("chapter 2 boss room")
+        .playable = false;
     let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
     // The Hub has neither an enemy roster nor a bonus: the mask opens its way.
     let expected_rosters = data

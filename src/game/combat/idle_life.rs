@@ -92,7 +92,10 @@ pub(super) fn wander(world: Surroundings, body: Wanderer) {
             }
         }
         Idle::Walking { direction, left_s } => {
-            let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset);
+            let feet = Vec2::new(
+                transform.translation.x,
+                enemy.home_y - enemy.feet_offset - enemy.hover,
+            );
             let speed = enemy.movement_speed_h_s * idle.pace * H_WORLD_UNITS;
             let next_x = surfaces.blocked_x(
                 feet.x,

@@ -73,6 +73,22 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
     // The stronger type and the armor are rolled apart: either comes without
     // the other, both may come together, and the boss rolls for neither.
     assert_eq!(
+        walked_in(3, 0.0, vec![0.0, 0.0, 0.0]),
+        named(&[
+            ("jade_swordsman", 0),
+            ("blind_huntress", 0),
+            ("wetlands_boss", 0)
+        ])
+    );
+    assert_eq!(
+        walked_in(3, 1.0, vec![0.0, 0.0, 0.0]),
+        named(&[
+            ("crimson_duelist", 0),
+            ("blind_huntress", 0),
+            ("wetlands_boss", 0)
+        ])
+    );
+    assert_eq!(
         walked_in(1, 1.0, vec![0.0, 0.0, 0.0]),
         named(&[
             ("dark_blade_unit", 0),

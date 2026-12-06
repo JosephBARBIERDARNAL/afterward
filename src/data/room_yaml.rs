@@ -380,6 +380,7 @@ impl Display for EntranceStyle {
             Self::Rise => "rise",
             Self::Glitch => "glitch",
             Self::Summoning => "summoning",
+            Self::Ripple => "ripple",
         })
     }
 }
