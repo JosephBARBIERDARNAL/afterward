@@ -371,7 +371,12 @@ pub(crate) fn land_the_blow(
             }
         } else {
             killed = true;
-            commands.write_message(Tally::Kill((*enemy.type_id).to_owned()));
+            commands.write_message(Tally::kill(
+                data,
+                session.chapter_id,
+                &enemy.type_id,
+                random,
+            ));
             // A boss goes off rather than falling quiet.
             sounds.push(if enemy.behavior == "boss" {
                 SoundCue::BossDeath

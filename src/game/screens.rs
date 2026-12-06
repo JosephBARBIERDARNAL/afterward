@@ -284,7 +284,7 @@ pub(super) fn handle_screen_input(
                     &data,
                     hub,
                     &mut random,
-                    &save.slot().bought,
+                    save.slot(),
                 ));
                 sounds.push(SoundCue::UiConfirm);
             }
@@ -300,7 +300,7 @@ pub(super) fn handle_screen_input(
                     &data,
                     *start_room,
                     &mut random,
-                    &save.slot().bought,
+                    save.slot(),
                 ));
                 sounds.push(SoundCue::RunRestarted);
             }
@@ -399,25 +399,35 @@ fn leap_into(
 /// Resets the run to `start_room` and returns the screen that opens it: the
 /// room entrance, like arriving there from another room. Everything the run held
 /// is dropped — only the editor's playtest carries over — so nothing of the run given up, a Last
-/// Stand spent or a trickle of healing included, follows the player in.
+/// Stand spent or a trickle of healing included, follows the player in. What
+/// `slot` holds does come in: the techniques bought at the merchant, and what
+/// the saved game's level pays (`progression.rs`).
 pub(super) fn reset_run(
     session: &mut RunSession,
     data: &GameData,
     start_room: StartRoom,
     random: &mut RandomState,
-    bought: &BTreeSet<String>,
+    slot: &save::Slot,
 ) -> GameScreen {
+    // The level the saved game stands at carries into every run: health over
+    // the player's own, and the rerolls its milestones have paid.
+    let progression = &data.gameplay.progression;
+    let level = progression.standing(slot.experience).level;
     *session = RunSession {
         room_id: start_room.room_id,
         chapter_id: start_room.chapter_id,
         playtest: session.playtest,
-        max_health: data.gameplay.player.max_health,
-        rerolls: data.gameplay.room_flow.bonus_rerolls_per_run,
+        max_health: data.gameplay.player.max_health + progression.max_health_bonus(level),
+        rerolls: data
+            .gameplay
+            .room_flow
+            .bonus_rerolls_per_run
+            .saturating_add(progression.reroll_bonus(level)),
         ..default()
     };
     session.draw_room_order(data, random);
     // What was bought at the Hub is held before anything the run earns.
-    session.grant_bought_bonuses(data, bought);
+    session.grant_bought_bonuses(data, &slot.bought);
     session.grant_starting_bonuses(data, random);
     GameScreen::RoomIntro
 }

@@ -88,9 +88,6 @@ pub(crate) struct RunSession {
     /// The room is done with: its bonus taken, or none left to offer. The
     /// hero is carried on to the next room (`drift.rs`).
     pub(crate) way_open: bool,
-    /// The room's open door has been settled by `vigor.rs`, which makes the
-    /// player hardier at a chapter's end.
-    pub(crate) hardier: bool,
     pub(crate) world_loaded: bool,
     /// The run was begun from the main menu, the hero leaping off its roof:
     /// they fall into its first room rather than forming in it.
@@ -469,7 +466,6 @@ impl Default for RunSession {
             flawless: false,
             room_cleared: false,
             way_open: false,
-            hardier: false,
             world_loaded: false,
             falling_in: false,
         }

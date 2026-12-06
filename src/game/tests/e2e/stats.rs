@@ -2,7 +2,7 @@ use super::*;
 use crate::game::stats::Tally;
 
 impl HeadlessGame {
-    fn stats(&self) -> &PlayerStats {
+    pub(super) fn stats(&self) -> &PlayerStats {
         self.app.world().resource::<PlayerStats>()
     }
 }
@@ -31,9 +31,10 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
             combo: true,
         });
     }
-    game.app
-        .world_mut()
-        .write_message(Tally::Kill(String::from("blade_unit")));
+    game.app.world_mut().write_message(Tally::Kill {
+        kind: String::from("blade_unit"),
+        experience: 5,
+    });
     game.defeat_enemies();
     game.run_seconds(0.2);
     let run = game.stats().run().expect("the run is counted").clone();
@@ -98,9 +99,12 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
         );
     }
 
-    // Death leads back to the Hub alone; Escape does nothing there.
+    // Death leads back to the Hub alone; Escape does nothing there. The
+    // first press runs the experience out rather than pressing Continue.
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Dead);
+    game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::Dead, "the first press skips");
     game.tap(KeyCode::Enter);
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
 }

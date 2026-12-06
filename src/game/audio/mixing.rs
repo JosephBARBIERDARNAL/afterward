@@ -377,6 +377,8 @@ mod tests {
                 boss_step: sound(),
                 boss_charge: sound(),
                 bonus_chosen: sound(),
+                experience_gained: sound(),
+                level_up: sound(),
                 bonus_taken: sound(),
                 empowered: sound(),
                 bonus_shatter: sound(),

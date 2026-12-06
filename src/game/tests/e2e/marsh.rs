@@ -185,7 +185,11 @@ bonus: { x_h: 20, y_h: 1 }
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Playing, 3.0);
     game.run_seconds(0.1);
-    assert!(game.session().max_health > max_health);
+    assert_eq!(
+        game.session().max_health,
+        max_health,
+        "a chapter cleared pays its shard, not health"
+    );
     assert!(
         game.app
             .world()

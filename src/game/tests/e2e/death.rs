@@ -112,7 +112,9 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
     }
 
     // Death leads back to the Hub, where the next run begins whole,
-    // under the music already playing.
+    // under the music already playing. The first press runs the run's
+    // experience out; the one after it goes on.
+    game.tap(KeyCode::Enter);
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::RoomIntro);
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);

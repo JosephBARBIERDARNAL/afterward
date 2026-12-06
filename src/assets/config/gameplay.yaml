@@ -286,25 +286,17 @@ statuses:
     burn: "#FF9A5C"
 
 room_flow:
-  # A chapter finished makes the player hardier (`vigor.rs`): once its boss
-  # room's door opens (its bonus taken, or none left to offer) and the room is
-  # back on screen, max health grows by `max_health`. The `label` (`label_px` tall)
-  # lifts `label_rise_h` off the head over `label_s`, and the health bar's
-  # frame flares over `frame_flash_s`. Both use `color`.
-  vigor:
-    max_health: 10
-    color: "#FFD36A"
-    label: "+10 max"
-    label_px: 10
-    label_rise_h: 0.45
-    label_s: 0.75
-    frame_flash_s: 0.45
   # A chapter finished - its boss down - pays one shard the first time it is,
-  # to spend at the Hub's merchant. The label lifts off the head like the
-  # vigor's, in `color`.
+  # to spend at the Hub's merchant (`shard.rs`). The `label` (`label_px` tall)
+  # lifts `label_rise_h` off the hero's head over `label_s`, in `color`.
+  # Clearing a chapter leaves max health alone: health grows by the level,
+  # which a run's experience pays for (`progression` below).
   shard:
     label: "+1 SHARD"
     color: "#F2C14E"
+    label_px: 10
+    label_rise_h: 0.45
+    label_s: 0.75
   bonus_reroll_animation_s: 0.8
   # How long the bonus screen stays up after a bonus is chosen, so the spark
   # thrown on the box that was pressed plays out, and the box flares
@@ -491,6 +483,60 @@ room_flow:
   enemy_rolls:
     stronger: 0.02
     armor: [0.05, 0.01, 0.002]
+
+# What a run leaves behind (`progression.rs`). Every enemy killed is worth
+# experience, counted through the run and paid out only on the screen it ends
+# on: a run restarted or left from the pause menu pays nothing at all. The
+# saved game keeps the experience earned in all and the level is worked out
+# from it, so this curve may be retuned without stranding a saved game.
+progression:
+  max_level: 100
+  # What one kill is worth: the type's own `xp` (`enemies/enemy_types.yaml`),
+  # moved by up to `kill_jitter` either way and never below 1, then worth
+  # `chapter_step` more for each chapter past the first, so the same kill deep
+  # in a run pays better than it does in chapter 1. Armor changes nothing.
+  kill_jitter: 1
+  chapter_step: 0.08
+  # What a level costs, from level `n` to `n + 1`:
+  # `base + step * (n - 1) ^ power`, then nudged by up to `wobble` and off
+  # every multiple of ten, the same way every time. Level 1 to 2 costs about
+  # 397, level 44 to 45 about 1540, level 99 to 100 about 2560, and the whole
+  # climb some 160,000 - about forty runs that die around chapter 3, or a
+  # dozen played to the end.
+  level_cost: { base: 397, step: 62, power: 0.775, wobble: 6 }
+  # What a level pays, kept for every run that follows. Max health grows by
+  # `max_health` a level, so level 100 stands at 199. A level that a
+  # milestone's `every` divides pays its reward as well, and the modal says
+  # so in `label`.
+  per_level:
+    max_health: 1
+    label: "+1 MAX HEALTH"
+  milestones:
+    - { every: 20, rerolls: 1, label: "+1 REROLL" }
+  # The run summed up (`run_end.rs`): the rooms, then the enemies, each
+  # counting up over `count_s` after `count_gap_s` of stillness, then the bar
+  # fills at `fill_per_s` of a level a second (never slower than `fill_min_s`
+  # for the whole gain). A level fills the bar over its edge by `overfill`
+  # for `overfill_s`, shakes it `shake_px` for `shake_s`, flares its frame
+  # over `flare_s` and lifts `per_level.label` off it over `label_s`. The
+  # hero stands `hero_scale` times their size in the room.
+  summary:
+    count_gap_s: 0.35
+    count_s: 0.5
+    fill_per_s: 0.75
+    fill_min_s: 1.2
+    overfill: 0.06
+    overfill_s: 0.18
+    shake_px: 4
+    shake_s: 0.28
+    flare_s: 0.45
+    label_s: 1.1
+    hero_scale: 4.5
+    # The experience total standing off the bar's right end, turned this far.
+    total_turn_deg: -7
+    bar_color: "#3C86F5"
+    bar_glow: "#9FD0FF"
+    level_color: "#FFD36A"
 
 # The Hub's merchant and what they sell (`shop.rs`). Everything costs
 # `price` shards, which a chapter's first clear pays. The upgrade of a
@@ -1007,6 +1053,12 @@ audio:
     bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.2 }
     # The fallen body burning away (`moments.death.vanish_sound_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
+    # The run's experience running into the bar on the screen it ends on,
+    # played once as the bar sets off.
+    experience_gained: { asset: audio/sfx/experience-animation.wav, gain: 0.5 }
+    # A level reached, over the bar's shake. A run that reaches several is
+    # heard a semitone higher each time (`progression.summary`).
+    level_up: { asset: audio/sfx/level-up.wav, gain: 0.55 }
     # Time slowing, and running on again: one whoosh, played backwards for
     # the second. Loud, as it must cut through the music before the hush
     # it brings has set in.

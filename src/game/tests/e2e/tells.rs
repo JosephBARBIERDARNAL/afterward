@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::{combat::HealthPickup, vigor::Lift};
+use crate::game::{combat::HealthPickup, shard::Lift};
 use bevy::text::FontSize;
 
 #[test]
@@ -75,21 +75,20 @@ bonus: { x_h: 20, y_h: 1 }
     session.room_order.swap(1, boss_place);
     session.place = u16::try_from(boss_place).expect("a place in the run");
     game.defeat_enemies();
-    game.take_bonus();
-    game.tap(KeyCode::Digit1);
-    game.wait_for_screen(GameScreen::Playing, 2.0);
+    // The shard is paid the frame the boss room clears, and its label is up
+    // for `room_flow.shard.label_s` after that.
     game.run_seconds(0.1);
     let world = game.app.world_mut();
     let (font, transform) = world
         .query_filtered::<(&TextFont, &Transform), With<Lift>>()
         .single(world)
-        .expect("finishing the chapter shows the max health increase");
+        .expect("finishing the chapter shows the shard it paid");
     let raster_size = match font.font_size {
         FontSize::Px(size) => size,
         _ => 0.0,
     };
     assert!(raster_size * transform.scale.x <= 10.0);
-    assert!(raster_size >= 30.0, "the max health label retains detail");
+    assert!(raster_size >= 30.0, "the shard label retains detail");
 }
 
 /// A hall of its own, with a row of enemies ahead of the player, the first

@@ -1,5 +1,9 @@
 # Shared Chapter 1 tuning defaults. Room enemy_spawns reference these type IDs;
 # any future room-specific stat changes belong on that room's spawn entry.
+# `xp` is what killing one is worth before the roll and the chapter it was
+# killed in are brought to bear (`progression` of `config/gameplay.yaml`): a
+# stronger type is worth two more than the type it stands in for, and a boss
+# five times a common one.
 # What an idle enemy notices. It stands idle until the player comes into
 # sight, which takes all of: no more than height_h above or below its eyes
 # (measured between the two hurtbox centers), no platform standing between
@@ -153,6 +157,7 @@ types:
     # Fodder: the chain's first two blows (18 and 20) put it down, so a
     # crowd of them is what makes the player feel strong.
     health: 50
+    xp: 5
     material: metal
     head_px: { x: 54, y: 5, size: 22 }
     sprite:
@@ -212,6 +217,7 @@ types:
     hurtbox_h: { width: 0.6, height: 1 }
     # The shooter: frail once reached, three blows of the chain.
     health: 60
+    xp: 5
     material: metal
     head_px: { x: 35, y: 0, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
@@ -267,6 +273,7 @@ types:
     hurtbox_h: { width: 1.0, height: 0.9 }
     # The tough one of a wave: two full chains, or a charged blow and one.
     health: 140
+    xp: 8
     material: metal
     head_px: { x: 65, y: 24, size: 24 }
     # The origin sits just under the mortar's mouth as it fires, which is
@@ -327,6 +334,7 @@ types:
   dark_blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
     health: 250
+    xp: 7
     material: metal
     head_px: { x: 54, y: 5, size: 22 }
     sprite:
@@ -381,6 +389,7 @@ types:
   dark_rifle_unit:
     hurtbox_h: { width: 0.6, height: 1 }
     health: 250
+    xp: 7
     material: metal
     head_px: { x: 35, y: 0, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
@@ -432,6 +441,7 @@ types:
   dark_heavy_unit:
     hurtbox_h: { width: 1.0, height: 0.9 }
     health: 250
+    xp: 10
     material: metal
     head_px: { x: 65, y: 24, size: 24 }
     # The origin sits just under the mortar's mouth as it fires, which is
@@ -491,6 +501,7 @@ types:
   black_knight:
     hurtbox_h: { width: 0.6, height: 0.9 }
     health: 450
+    xp: 25
     material: metal
     head_px: { x: 68, y: 29, size: 16 }
     movement_speed_h_s: 3.2
@@ -600,6 +611,7 @@ types:
   abomination:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
+    xp: 9
     material: polymer
     head_px: { x: 37, y: 21, size: 56 }
     movement_speed_h_s: 1.4
@@ -640,6 +652,7 @@ types:
   mage:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
+    xp: 6
     material: polymer
     head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
@@ -691,6 +704,7 @@ types:
   catto:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
+    xp: 5
     material: polymer
     head_px: { x: 42, y: 1, size: 24 }
     movement_speed_h_s: 4
@@ -737,6 +751,7 @@ types:
   mad_ghost:
     hurtbox_h: { width: 0.56, height: 1.01 }
     health: 120
+    xp: 7
     material: polymer
     head_px: { x: 15, y: 41, size: 30 }
     movement_speed_h_s: 2.8
@@ -805,6 +820,7 @@ types:
     # fight is meant to run a minute and a half. Read off the rig rather than
     # played, so take it as a first guess.
     health: 1500
+    xp: 25
     material: metal
     head_px: { x: 92, y: 56, size: 84 }
     movement_speed_h_s: 1.6
@@ -972,6 +988,7 @@ types:
   wetlands_boss:
     hurtbox_h: { width: 0.8, height: 1.5 }
     health: 500
+    xp: 25
     material: polymer
     head_px: { x: 104, y: 30, size: 28 }
     movement_speed_h_s: 2
@@ -1013,6 +1030,7 @@ types:
   blind_huntress:
     hurtbox_h: { width: 0.35, height: 0.8 }
     health: 110
+    xp: 7
     material: polymer
     head_px: { x: 82, y: 7, size: 15 }
     movement_speed_h_s: 3
@@ -1058,6 +1076,7 @@ types:
   crimson_duelist:
     hurtbox_h: { width: 0.4, height: 1.05 }
     health: 190
+    xp: 9
     material: polymer
     head_px: { x: 40, y: 6, size: 13 }
     movement_speed_h_s: 2.6
@@ -1093,6 +1112,7 @@ types:
   jade_swordsman:
     hurtbox_h: { width: 0.45, height: 1.05 }
     health: 120
+    xp: 7
     material: polymer
     head_px: { x: 43, y: 29, size: 17 }
     movement_speed_h_s: 2.6
@@ -1143,6 +1163,7 @@ types:
   shadeflit:
     hurtbox_h: { width: 0.45, height: 1.05 }
     health: 45
+    xp: 4
     material: polymer
     head_px: { x: 51, y: 1, size: 20 }
     movement_speed_h_s: 3.4
@@ -1167,6 +1188,7 @@ types:
   hooded_warden:
     hurtbox_h: { width: 0.5, height: 1.1 }
     health: 90
+    xp: 6
     material: polymer
     head_px: { x: 13, y: 0, size: 27 }
     movement_speed_h_s: 1.2

@@ -5,7 +5,10 @@ use super::{
     record::{Damage, Duration, Named, RunSummary},
     *,
 };
-use crate::game::ui_style::{CARD_BACKGROUND, DESCRIPTION_COLOR, MUTED};
+use crate::game::{
+    run_end::Counting,
+    ui_style::{CARD_BACKGROUND, DESCRIPTION_COLOR, MUTED},
+};
 use bevy::text::FontSize;
 
 /// A block of the table: a heading over named numbers.
@@ -18,17 +21,22 @@ struct Panel {
 #[derive(Clone, Debug, PartialEq)]
 struct Line {
     cells: Vec<String>,
+    /// Where this number counts up from nothing on the screen a run ends on
+    /// (`run_end.rs`): the rooms first, then the enemies. Every other number
+    /// simply stands.
+    counts: Option<u8>,
 }
 
 impl Panel {
-    /// Named numbers, one to a line.
-    fn list(heading: &str, lines: Vec<(&str, String)>) -> Self {
+    /// Named numbers, one to a line, each saying where it counts up.
+    fn list(heading: &str, lines: Vec<(&str, String, Option<u8>)>) -> Self {
         Self {
             heading: heading.to_owned(),
             lines: lines
                 .into_iter()
-                .map(|(label, value)| Line {
+                .map(|(label, value, counts)| Line {
                     cells: vec![label.to_owned(), value],
+                    counts,
                 })
                 .collect(),
         }
@@ -44,16 +52,24 @@ impl StatsTable {
     pub(crate) fn of_run(run: &RunSummary) -> Self {
         let fight = &run.fight;
         let mut lines = vec![
-            ("Rooms cleared", run.rooms_cleared.to_string()),
-            ("Time", Duration(run.time_s).to_string()),
-            ("Enemies killed", fight.kill_count().to_string()),
-            ("Damage dealt", Damage(fight.dealt_total()).to_string()),
-            ("Damage taken", Damage(fight.taken_total()).to_string()),
-            ("Critical hits", fight.criticals.to_string()),
-            ("Longest hit streak", fight.best_streak.to_string()),
+            ("Rooms cleared", run.rooms_cleared.to_string(), Some(0)),
+            ("Enemies killed", fight.kill_count().to_string(), Some(1)),
+            ("Time", Duration(run.time_s).to_string(), None),
+            (
+                "Damage dealt",
+                Damage(fight.dealt_total()).to_string(),
+                None,
+            ),
+            (
+                "Damage taken",
+                Damage(fight.taken_total()).to_string(),
+                None,
+            ),
+            ("Critical hits", fight.criticals.to_string(), None),
+            ("Longest hit streak", fight.best_streak.to_string(), None),
         ];
         if let Some(cause) = &run.killed_by {
-            lines.push(("Killed by", Named(cause).to_string()));
+            lines.push(("Killed by", Named(cause).to_string(), None));
         }
         Self(vec![Panel::list("THIS RUN", lines)])
     }
@@ -126,10 +142,24 @@ impl StatsTable {
                                             } else {
                                                 Color::WHITE
                                             };
+                                            // A number that counts up opens
+                                            // at nothing; `run_end.rs` runs
+                                            // it to what it reached.
+                                            let counting = match line.counts {
+                                                Some(place) if column == 1 => cell
+                                                    .parse()
+                                                    .ok()
+                                                    .map(|to| Counting { to, place }),
+                                                _ => None,
+                                            };
+                                            let cell = match counting {
+                                                Some(_) => String::from("0"),
+                                                None => cell.clone(),
+                                            };
                                             // The first column takes what the others
                                             // leave, and the numbers line up on the right.
-                                            cells.spawn((
-                                                text(cell.clone(), color),
+                                            let mut spawned = cells.spawn((
+                                                text(cell, color),
                                                 TextLayout::justify(if column == 0 {
                                                     Justify::Left
                                                 } else {
@@ -146,6 +176,9 @@ impl StatsTable {
                                                     ..default()
                                                 },
                                             ));
+                                            if let Some(counting) = counting {
+                                                spawned.insert(counting);
+                                            }
                                         }
                                     });
                             }

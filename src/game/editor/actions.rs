@@ -166,7 +166,7 @@ pub(super) fn run_actions(resources: EditorActionResources) {
                         &data,
                         *start_room,
                         &mut random,
-                        &save.slot().bought,
+                        save.slot(),
                     ));
                 }
                 EditorAction::PlaytestMove(step) => {

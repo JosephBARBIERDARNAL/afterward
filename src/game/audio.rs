@@ -112,6 +112,11 @@ pub(super) enum SoundCue {
     RunEnded,
     RunRestarted,
     Victory,
+    /// The run's experience running into the bar on the screen it ends on.
+    ExperienceGained,
+    /// A level reached there: the number is how many this run-out has
+    /// already announced, which pitches it up a semitone each time.
+    LevelUp(u32),
 }
 
 /// What a hit sounds like, by what it lands on.
@@ -170,7 +175,14 @@ impl SoundCue {
     }
 
     fn is_terminal(self) -> bool {
-        matches!(self, Self::RunEnded | Self::RunRestarted | Self::Victory)
+        matches!(
+            self,
+            Self::RunEnded
+                | Self::RunRestarted
+                | Self::Victory
+                | Self::ExperienceGained
+                | Self::LevelUp(_)
+        )
     }
 
     /// Enemies coming into a room of `chapter`, heard by the way they come
@@ -259,6 +271,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::MaskOn, &recorded.mask_on),
         (SoundCue::BonusShatter, &recorded.bonus_shatter),
         (SoundCue::DeathVanish, &recorded.death_vanish),
+        (SoundCue::ExperienceGained, &recorded.experience_gained),
         (SoundCue::SlowTimeIn, &recorded.slow_time_in),
         (SoundCue::SlowTimeOut, &recorded.slow_time_out),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
@@ -294,6 +307,7 @@ pub(super) fn initialize_sound_bank(
             .iter()
             .map(|effect| (SoundCue::Electricity, effect)),
     )
+    .chain((0..=run_end::LEVEL_CHAIN).map(|heard| (SoundCue::LevelUp(heard), &recorded.level_up)))
     .chain(
         recorded
             .wreckage
@@ -809,6 +823,8 @@ pub(super) fn play_sound_queue(
                 1.0 + impact.pitch_step * punch as f32
                     + impact.pitch_jitter * (random.roll() * 2.0 - 1.0)
             }
+            // Each level of a run's chain is heard a semitone over the last.
+            SoundCue::LevelUp(heard) => run_end::level_up_speed(heard),
             _ => 1.0,
         };
         commands.spawn((

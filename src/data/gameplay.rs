@@ -17,6 +17,7 @@ pub struct GameplayConfig {
     pub health_pickup: HealthPickupConfig,
     pub statuses: StatusesConfig,
     pub room_flow: RoomFlowConfig,
+    pub progression: ProgressionConfig,
     pub shop: ShopConfig,
     pub terminals: TerminalsConfig,
     pub effects: EffectsConfig,
@@ -117,6 +118,10 @@ pub struct RecordedEffects {
     pub bonus_shatter: AudioAsset,
     /// The fallen body fading away.
     pub death_vanish: AudioAsset,
+    /// The run's experience running into the bar on the screen it ends on.
+    pub experience_gained: AudioAsset,
+    /// A level reached on that screen.
+    pub level_up: AudioAsset,
     /// Time slowing (`moments.slow_time`), and the same backwards as it runs
     /// on again.
     pub slow_time_in: AudioAsset,
@@ -526,16 +531,68 @@ pub struct HealthPickupConfig {
     pub size_h: f32,
 }
 
-/// What a finished chapter adds to the player's max health, and how it shows.
+/// What a run leaves behind: the experience its kills are worth, the cost of
+/// a level, what a level pays, and how the screen a run ends on shows it all
+/// (`progression.rs`, `run_end.rs`). The YAML says what each value does.
 #[derive(Debug, Deserialize)]
-pub struct VigorConfig {
+pub struct ProgressionConfig {
+    pub max_level: u16,
+    pub kill_jitter: u32,
+    pub chapter_step: f32,
+    pub level_cost: LevelCostConfig,
+    pub per_level: LevelRewardConfig,
+    /// The levels that pay more than a level usually does, each on top of
+    /// `per_level`.
+    pub milestones: Vec<MilestoneConfig>,
+    pub summary: RunSummaryConfig,
+}
+
+/// The shape of the climb: what one level costs, level by level.
+#[derive(Debug, Deserialize)]
+pub struct LevelCostConfig {
+    pub base: f32,
+    pub step: f32,
+    pub power: f32,
+    /// How far a level's cost is nudged off the curve, so no two levels cost
+    /// a round number apart and none costs a multiple of ten.
+    pub wobble: u32,
+}
+
+/// What every level pays.
+#[derive(Debug, Deserialize)]
+pub struct LevelRewardConfig {
     pub max_health: f32,
-    pub color: HexColor,
+    /// What the screen a run ends on lifts off the bar for a level reached.
     pub label: String,
-    pub label_px: f32,
-    pub label_rise_h: f32,
+}
+
+/// What a level the `every`th pays on top of a level's usual reward.
+#[derive(Debug, Deserialize)]
+pub struct MilestoneConfig {
+    pub every: u16,
+    #[serde(default)]
+    pub rerolls: u8,
+    pub label: String,
+}
+
+/// How the screen a run ends on lays its numbers out and plays them.
+#[derive(Debug, Deserialize)]
+pub struct RunSummaryConfig {
+    pub count_gap_s: f32,
+    pub count_s: f32,
+    pub fill_per_s: f32,
+    pub fill_min_s: f32,
+    pub overfill: f32,
+    pub overfill_s: f32,
+    pub shake_px: f32,
+    pub shake_s: f32,
+    pub flare_s: f32,
     pub label_s: f32,
-    pub frame_flash_s: f32,
+    pub hero_scale: f32,
+    pub total_turn_deg: f32,
+    pub bar_color: HexColor,
+    pub bar_glow: HexColor,
+    pub level_color: HexColor,
 }
 
 /// The Hub's merchant and what they sell (`shop.rs`).
@@ -549,11 +606,15 @@ pub struct ShopConfig {
     pub tabs: Vec<String>,
 }
 
-/// What a chapter finished for the first time pays, and how it shows.
+/// What a chapter finished for the first time pays, and how the label that
+/// says so lifts off the hero's head (`shard.rs`).
 #[derive(Debug, Deserialize)]
 pub struct ShardConfig {
     pub label: String,
     pub color: HexColor,
+    pub label_px: f32,
+    pub label_rise_h: f32,
+    pub label_s: f32,
 }
 
 /// The room flow's timings and tuning; the YAML says what each value does.
@@ -569,7 +630,6 @@ pub struct RoomFlowConfig {
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
     pub hub: HubConfig,
-    pub vigor: VigorConfig,
     pub shard: ShardConfig,
     pub drift: DriftConfig,
     pub chapter_crossing: ChapterCrossingConfig,

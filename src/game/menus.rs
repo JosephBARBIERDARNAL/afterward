@@ -92,6 +92,9 @@ pub(super) struct MenuView {
     /// Numbers laid out above the buttons: the stats, and a run summed up on
     /// the screen it ends on.
     table: Option<StatsTable>,
+    /// The experience bar under them, which only the screen a run ends on
+    /// lays out; `run_end.rs` runs it.
+    experience: bool,
     /// The main menu stands in the bottom right corner, leaving the scene
     /// behind it to the hero; every other menu stands in the middle.
     corner: bool,
@@ -174,6 +177,7 @@ impl MenuRow {
 pub(super) struct MenuState<'w> {
     screen: Res<'w, State<GameScreen>>,
     session: Res<'w, RunSession>,
+    data: Res<'w, GameData>,
     controls: Res<'w, ControlBindings>,
     pending_leave: Res<'w, PendingLeave>,
     stats: Res<'w, PlayerStats>,
@@ -198,6 +202,7 @@ impl MenuState<'_> {
             rows: rows().collect(),
             two_columns: false,
             table: None,
+            experience: false,
             corner: false,
         };
         // The run that just ended, summed up, when it was counted.
@@ -214,13 +219,18 @@ impl MenuState<'_> {
                 ..plain("AFTERWARD", None)
             },
             GameScreen::Paused => plain("PAUSED", None),
+            // A run given up pays no experience at all, which is worth
+            // saying before it is: it is the one thing that cannot be
+            // earned back by playing the same rooms again.
             GameScreen::ConfirmLeave => plain(
                 if self.pending_leave.0 == Some(MenuAction::Restart) {
                     "RESTART?"
                 } else {
                     "LEAVE THE RUN?"
                 },
-                Some(String::from("Your current run will be lost.")),
+                Some(String::from(
+                    "Your current run, and the experience it earned, will be lost.",
+                )),
             ),
             GameScreen::Settings => plain("SETTINGS", None),
             GameScreen::Saves => match (self.choice.overwriting, self.choice.purpose) {
@@ -252,6 +262,7 @@ impl MenuState<'_> {
             },
             GameScreen::Dead => MenuView {
                 table: ended(),
+                experience: true,
                 ..plain(
                     "RUN ENDED",
                     Some(format!("Fell in room {:02}", self.session.room_id)),
@@ -259,6 +270,7 @@ impl MenuState<'_> {
             },
             GameScreen::Complete => MenuView {
                 table: ended(),
+                experience: true,
                 ..plain("CHAPTER ONE CLEARED", None)
             },
             _ => return None,
@@ -304,8 +316,16 @@ impl MenuState<'_> {
         let plural = |count: usize, one: &str, many: &str| {
             format!("{count} {}", if count == 1 { one } else { many })
         };
+        let level = self
+            .data
+            .gameplay
+            .progression
+            .standing(slot.experience)
+            .level;
+        // Three short lines rather than one long one: the column is narrow,
+        // and a line that wraps breaks a number off its name.
         row.aside = Some(format!(
-            "{played} played\n{}, {}",
+            "{played} played\nLevel {level}\n{}, {}",
             plural(slot.chapters_cleared.len(), "chapter", "chapters"),
             plural(
                 usize::try_from(slot.shards).unwrap_or(usize::MAX),
@@ -512,7 +532,7 @@ fn text(content: impl Into<String>, font_px: f32, color: Color) -> impl Bundle {
 impl MenuView {
     fn spawn(&self, parent: &mut ChildSpawnerCommands) {
         let compact = self.two_columns;
-        let wide = compact || self.table.is_some();
+        let wide = compact || self.table.is_some() || self.experience;
         // The main menu's buttons stand larger, alone in their corner.
         let scale = if self.corner { CORNER_SCALE } else { 1.0 };
         let (width, max_width) = match (self.corner, wide) {
@@ -574,9 +594,13 @@ impl MenuView {
                         Pickable::IGNORE,
                     ))
                     .with_children(|rows| {
-                        // The table stands above the buttons.
+                        // The table stands above the buttons, and the
+                        // experience the run earned under it.
                         if let Some(table) = &self.table {
                             table.spawn(rows);
+                        }
+                        if self.experience {
+                            run_end::spawn_experience_panel(rows);
                         }
                         for (index, row) in self.rows.iter().enumerate() {
                             if let Some(section) = row.section {

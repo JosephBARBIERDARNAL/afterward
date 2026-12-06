@@ -2,6 +2,8 @@ use super::*;
 use crate::game::{
     build_window::BuildFocus,
     room_won::Won,
+    run_end::RunEndTally,
+    stats::{PlayerStats, RunSummary},
     title::{Title, TitleStage},
 };
 use bevy::{
@@ -110,6 +112,20 @@ struct VisualScene {
     /// The opening screen waiting for a press, waking, and with its menu up
     /// are three scenes.
     title: TitleStage,
+    /// How far the screen a run ends on has run out: its numbers counting,
+    /// its bar filling, and the whole thing stood still are three scenes, so
+    /// each gets a shot of its own.
+    run_end: RunEndStage,
+}
+
+/// Which of the run-end screen's three shots is being taken.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum RunEndStage {
+    /// Not on that screen at all.
+    Elsewhere,
+    Counting,
+    Filling,
+    Stood,
 }
 
 #[derive(SystemParam)]
@@ -125,12 +141,36 @@ struct VisualWalkthroughResources<'w, 's> {
     walkthrough: ResMut<'w, VisualWalkthrough>,
     settings_return: ResMut<'w, SettingsReturn>,
     enemies: Query<'w, 's, Entity, With<EnemyBody>>,
+    stats: ResMut<'w, PlayerStats>,
+    tally: Res<'w, RunEndTally>,
     winning: Query<'w, 's, (), With<Won>>,
     players: Query<'w, 's, &'static mut Transform, With<PlayerBody>>,
     keys: ResMut<'w, ButtonInput<KeyCode>>,
     build: ResMut<'w, BuildFocus>,
     shop: ResMut<'w, shop::ShopFocus>,
     title: ResMut<'w, Title>,
+}
+
+/// A run as the walkthrough shows it ending: far enough in to have earned
+/// a level and a little over, so the bar crosses one while it is watched.
+#[cfg(debug_assertions)]
+fn staged_run(data: &GameData) -> RunSummary {
+    let mut run = RunSummary {
+        rooms_cleared: 23,
+        time_s: 1_284.0,
+        died_in: Some(24),
+        killed_by: Some(String::from("dark_blade_unit")),
+        ..default()
+    };
+    let fight = &mut run.fight;
+    fight.kills.insert(String::from("blade_unit"), 112);
+    fight.kills.insert(String::from("dark_blade_unit"), 7);
+    fight.dealt.insert(String::from("melee"), 9_480.0);
+    fight.taken.insert(String::from("dark_blade_unit"), 640.0);
+    (fight.hits, fight.misses, fight.swings) = (431, 48, 479);
+    (fight.criticals, fight.best_streak) = (37, 29);
+    fight.experience = data.gameplay.progression.level_cost(1) + 137;
+    run
 }
 
 fn initialize_visual_walkthrough(
@@ -174,6 +214,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         mut build,
         mut shop,
         mut title,
+        mut stats,
+        tally,
     } = resources;
     let scene = VisualScene {
         screen: *screen.get(),
@@ -183,6 +225,17 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         way_open: session.way_open,
         wave: session.wave,
         title: title.stage,
+        run_end: match *screen.get() {
+            GameScreen::Dead | GameScreen::Complete if tally.finished => RunEndStage::Stood,
+            // The bar sets off once both numbers have counted up.
+            GameScreen::Dead | GameScreen::Complete
+                if tally.filling(&data.gameplay.progression.summary) =>
+            {
+                RunEndStage::Filling
+            }
+            GameScreen::Dead | GameScreen::Complete => RunEndStage::Counting,
+            _ => RunEndStage::Elsewhere,
+        },
     };
     if walkthrough.active_scene != Some(scene) {
         walkthrough.active_scene = Some(scene);
@@ -237,6 +290,13 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // takes is the crossing's own business, so this asks it.
         GameScreen::Crossing => timer.0.duration().as_secs_f32() / 2.0,
         GameScreen::Complete => 0.3,
+        // The screen a run ends on, caught three times: its numbers
+        // mid-count, its bar mid-fill, and the whole thing stood still.
+        GameScreen::Dead => match scene.run_end {
+            RunEndStage::Counting => 0.6,
+            RunEndStage::Filling => 0.5,
+            _ => 0.3,
+        },
         _ => return,
     };
     if !walkthrough.capture_requested && walkthrough.elapsed_s >= capture_delay_s {
@@ -278,6 +338,11 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 format!("room_{:03}_transition-out", scene.room_id)
             }
             GameScreen::Complete => String::from("chapter-complete"),
+            GameScreen::Dead => String::from(match scene.run_end {
+                RunEndStage::Counting => "run-ended-counting",
+                RunEndStage::Filling => "run-ended-filling",
+                _ => "run-ended",
+            }),
             // Every other screen was left above, as it is never shot.
             _ => return,
         };
@@ -293,7 +358,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 // The shot that closes what was asked for: the last menu, or
                 // the first frame of the room behind the last one asked for.
                 let seen = match walkthrough.scope {
-                    WalkthroughScope::Menus => scene.screen == GameScreen::Controls,
+                    WalkthroughScope::Menus => {
+                        scene.screen == GameScreen::Dead && scene.run_end == RunEndStage::Stood
+                    }
                     WalkthroughScope::Rooms { last, .. } => {
                         scene.screen == GameScreen::Playing && scene.room_id > last
                     }
@@ -385,7 +452,19 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             next_screen.set(GameScreen::Settings);
         }
         GameScreen::Settings => next_screen.set(GameScreen::Controls),
+        // Last of the menus: the screen a run ends on, over a run staged
+        // for it rather than one played out to reach it.
+        GameScreen::Controls if walkthrough.scope == WalkthroughScope::Menus => {
+            // The run is staged, not played: it must not be paid into the
+            // player's saved game, so from here nothing is written at all.
+            commands.insert_resource(PreferencesDir(None));
+            stats.stage_an_ended_run(staged_run(&data));
+            next_screen.set(GameScreen::Dead);
+        }
         GameScreen::Controls => next_screen.set(GameScreen::Playing),
+        // Each of its three shots is a scene of its own; the last one ends
+        // the walkthrough, so there is nothing to do on this screen.
+        GameScreen::Dead => {}
         GameScreen::Playing => {
             for entity in &enemies {
                 commands.entity(entity).despawn();

@@ -5,7 +5,7 @@
 //! What is bought is the saved game's, not the run's: a technique bought
 //! here is held by every run that follows
 //! (`RunSession::grant_bought_bonuses`). It is paid for in shards, which a
-//! chapter's first clear gives (`vigor::earn_the_chapter_shard`).
+//! chapter's first clear gives (`shard::earn_the_chapter_shard`).
 //!
 //! The shelves are tabs, walked with Left and Right: the first holds the
 //! simpler wares and stands empty for now, the second the techniques, then

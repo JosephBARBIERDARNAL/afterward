@@ -299,7 +299,6 @@ pub(super) fn update_room_transition(
     };
     session.world_loaded = false;
     session.way_open = false;
-    session.hardier = false;
     session.room_cleared = false;
     session.enter(next);
     next_screen.set(GameScreen::RoomLoading);

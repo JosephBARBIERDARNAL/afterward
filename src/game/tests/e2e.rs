@@ -71,6 +71,7 @@ mod opening_room;
 mod pause;
 mod pickups;
 mod powers;
+mod progression;
 mod rolls;
 mod run;
 mod saves;

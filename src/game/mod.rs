@@ -47,16 +47,19 @@ mod menus;
 mod motes;
 mod pause_blur;
 mod player;
+mod progression;
 mod random;
 mod room_art;
 mod room_intro;
 mod room_shot;
 mod room_won;
+mod run_end;
 mod save;
 mod screens;
 mod session;
 mod settings;
 mod shaders;
+mod shard;
 mod shop;
 mod skyline;
 mod slow_time;
@@ -66,7 +69,6 @@ mod tells;
 mod title;
 mod touch;
 mod ui_style;
-mod vigor;
 mod visual_walkthrough;
 mod wash;
 mod world;
@@ -219,7 +221,8 @@ impl Plugin for GamePlugin {
         .init_resource::<crossing::IrisHole>()
         .init_resource::<CameraFocus>()
         .init_resource::<SlowTime>()
-        .init_resource::<vigor::FrameFlare>()
+        .init_resource::<progression::RunReward>()
+        .init_resource::<run_end::RunEndTally>()
         .add_message::<SlowDown>()
         .add_message::<mask::MaskMoment>()
         .add_message::<title::TitleMoment>()
@@ -395,6 +398,8 @@ impl Plugin for GamePlugin {
             OnEnter(GameScreen::Dead),
             (
                 stats::end_in_death.before(world::cleanup_room),
+                progression::pay_out_the_run.after(stats::end_in_death),
+                run_end::open_the_run_end.after(progression::pay_out_the_run),
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
@@ -407,9 +412,27 @@ impl Plugin for GamePlugin {
             OnEnter(GameScreen::Complete),
             (
                 stats::end_in_victory,
+                progression::pay_out_the_run,
+                run_end::open_the_run_end,
                 audio::stop_run_audio,
                 audio::queue_victory_cue,
-            ),
+            )
+                .chain(),
+        )
+        .add_systems(OnExit(GameScreen::Dead), run_end::close_the_run_end)
+        .add_systems(OnExit(GameScreen::Complete), run_end::close_the_run_end)
+        .add_systems(
+            Update,
+            (
+                run_end::skip_the_run_end.before(menus::navigate_menus),
+                run_end::show_the_run_end,
+                run_end::show_the_hero,
+                run_end::show_what_a_level_paid,
+            )
+                .chain()
+                .run_if(|screen: Res<State<GameScreen>>| {
+                    matches!(screen.get(), GameScreen::Dead | GameScreen::Complete)
+                }),
         )
         .add_systems(
             Update,
@@ -434,6 +457,7 @@ impl Plugin for GamePlugin {
                 bonus_screen::update_bonus_screen,
                 camera::update_background_parallax,
                 interface::update_hud,
+                interface::update_experience_bar,
                 boss_bar::update_boss_bars,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
                 shaders::attach_glows,
@@ -542,12 +566,7 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            (
-                vigor::earn_the_chapter_shard,
-                vigor::grow_hardier,
-                vigor::show_the_vigor,
-            )
-                .chain(),
+            (shard::earn_the_chapter_shard, shard::show_the_shard).chain(),
         )
         .add_systems(
             Update,

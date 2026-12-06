@@ -6,8 +6,9 @@
 //! three taken, in one the player gives up), and Continue picks a game up
 //! again. A slot holds what a run
 //! leaves behind: the shards paid by a chapter's boss the first time it goes
-//! down, what they bought with at the Hub's merchant, and how the runs ended,
-//! which the Hub is laid out from (`hub.rs`). A run in progress is never
+//! down, what they bought with at the Hub's merchant, the experience its
+//! kills were worth, and how the runs ended, which the Hub is laid out from
+//! (`hub.rs`). A run in progress is never
 //! saved: a run is played in one sitting.
 //!
 //! It is written whole each time a run ends and each time something is
@@ -64,6 +65,10 @@ pub(crate) struct Slot {
     pub(crate) bought: BTreeSet<String>,
     /// Runs that ended in death: the Hub stands an echo of the hero for each.
     pub(crate) deaths: u32,
+    /// Experience earned in all, over every run that ended in the Hub or at
+    /// the end of the run. The level is worked out from it
+    /// (`progression.rs`), so retuning the curve never strands a game.
+    pub(crate) experience: u64,
     /// How the last run that died ended, which a Hub terminal tells.
     pub(crate) last_death: Option<Death>,
     /// When the game was last played, in seconds since the Unix epoch.
@@ -79,6 +84,7 @@ impl Slot {
         chapters_cleared: BTreeSet::new(),
         bought: BTreeSet::new(),
         deaths: 0,
+        experience: 0,
         last_death: None,
         last_played_s: None,
         play_time_s: 0.0,

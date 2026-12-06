@@ -1,7 +1,7 @@
 //! The hero carried from one room into the next as smoke, in place of a door
 //! (`room_flow.drift` of `config/gameplay.yaml`). Once the way on is open —
-//! the room's bonus taken, or none left to offer — and `vigor.rs` has settled
-//! it (a chapter's end makes the player hardier), they are let be for `wait_s`; then they come apart where
+//! the room's bonus taken, or none left to offer — they are let be for
+//! `wait_s`; then they come apart where
 //! they stand (`GameScreen::Transitioning`) while the dark closes in on them,
 //! the smoke drifts over the dark to the next room's spawn (`crossing`), and
 //! the hero forms out of it there (`room_intro`), the last of it gathering
@@ -113,9 +113,9 @@ pub(super) struct SetOffResources<'w> {
 }
 
 /// Carries the player on once the room is done with: its way on open, the
-/// bonus item gone (opened, or never laid) and the room's vigor shown, and
-/// the player let be for `wait_s` — any longer held by a moment, or falling,
-/// and the wait starts over.
+/// bonus item gone (opened, or never laid), and the player let be for
+/// `wait_s` — any longer held by a moment, or falling, and the wait starts
+/// over.
 pub(super) fn set_off(
     resources: SetOffResources,
     pickups: Query<(), With<BonusPickup>>,
@@ -133,7 +133,7 @@ pub(super) fn set_off(
     let busy = players
         .iter()
         .any(|player| player.held_still || player.dying_s.is_some());
-    if !session.way_open || !session.hardier || !pickups.is_empty() || busy {
+    if !session.way_open || !pickups.is_empty() || busy {
         drift.waited_s = 0.0;
         return;
     }

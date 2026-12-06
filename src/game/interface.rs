@@ -158,6 +158,66 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 ));
         });
 
+    // The experience bar, under the health bar and a little narrower, shown
+    // standing in the Hub alone.
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(24),
+                top: px(48),
+                width: px(260),
+                height: px(14),
+                border: UiRect::all(px(2)),
+                border_radius: BorderRadius::all(px(4)),
+                overflow: Overflow::clip(),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.015, 0.02, 0.04, 0.72)),
+            BorderColor::all(Color::srgba(0.6, 0.62, 0.7, 0.55)),
+            Visibility::Hidden,
+            ExperienceBarFrame,
+            Pickable::IGNORE,
+        ))
+        .with_children(|parent| {
+            parent.spawn((
+                Node {
+                    width: percent(0),
+                    height: percent(100),
+                    ..default()
+                },
+                BackgroundColor(Color::srgb(0.235, 0.525, 0.961)),
+                ExperienceBarFill,
+            ));
+            // The level and the reading, centered over the bar the way the
+            // health readout is.
+            parent
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        width: percent(100),
+                        height: percent(100),
+                        justify_content: JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    Pickable::IGNORE,
+                ))
+                .with_child((
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(10.0),
+                        ..default()
+                    },
+                    TextColor(Color::WHITE),
+                    TextShadow {
+                        offset: Vec2::ONE,
+                        color: Color::srgba(0.0, 0.0, 0.0, 0.8),
+                    },
+                    ExperienceBarText,
+                ));
+        });
+
     // How far into the run the player is: the rooms cleared, out of all of
     // them.
     commands.spawn((
@@ -306,6 +366,48 @@ pub(super) fn update_letterbox(
 
 /// What of the HUD is shown only while a run is being played.
 type HudPieces = Or<(With<HealthBarFrame>, With<RoomCounter>)>;
+
+/// The experience bar under the health bar, which only the Hub shows: a run
+/// earns nothing until it ends, so there is nothing to watch while one is
+/// played.
+#[derive(Component)]
+pub(crate) struct ExperienceBarFrame;
+#[derive(Component)]
+pub(super) struct ExperienceBarFill;
+#[derive(Component)]
+pub(super) struct ExperienceBarText;
+
+/// Fills the Hub's experience bar to where the saved game stands and writes
+/// its level over it. It is shown only while the Hub itself is on screen:
+/// nothing is earned until a run ends, so a run has nothing to watch.
+pub(super) fn update_experience_bar(
+    screen: Res<State<GameScreen>>,
+    session: Res<RunSession>,
+    data: Res<GameData>,
+    save: Res<PlayerSave>,
+    mut frames: Query<&mut Visibility, With<ExperienceBarFrame>>,
+    mut fills: Query<&mut Node, With<ExperienceBarFill>>,
+    mut readings: Query<&mut Text, With<ExperienceBarText>>,
+) {
+    let standing = data.gameplay.progression.standing(save.slot().experience);
+    for mut node in &mut fills {
+        node.width = percent(standing.fraction() * 100.0);
+    }
+    for mut text in &mut readings {
+        let reading = format!("LVL {}   {}", standing.level, standing.reading());
+        if text.0 != reading {
+            text.0 = reading;
+        }
+    }
+    let in_the_hub = session.room_id == RoomConfig::HUB_ID && screen.get().shows_the_hud();
+    for mut visibility in &mut frames {
+        visibility.set_if_neq(if in_the_hub {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        });
+    }
+}
 
 pub(super) fn update_hud(
     screen: Res<State<GameScreen>>,

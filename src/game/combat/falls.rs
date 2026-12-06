@@ -11,21 +11,41 @@ fn fell_out_of_the_room(feet_y: f32) -> bool {
     feet_y + H_WORLD_UNITS < 0.0
 }
 
+/// What the room's edge needs to end a run, and to count an enemy it took.
+#[derive(SystemParam)]
+pub(in crate::game) struct FallResources<'w> {
+    data: Res<'w, GameData>,
+    session: ResMut<'w, RunSession>,
+    random: ResMut<'w, RandomState>,
+    sounds: ResMut<'w, SoundQueue>,
+    next_screen: ResMut<'w, NextState<GameScreen>>,
+}
+
 pub(in crate::game) fn update_falls(
     mut commands: Commands,
-    mut session: ResMut<RunSession>,
-    mut sounds: ResMut<SoundQueue>,
-    mut next_screen: ResMut<NextState<GameScreen>>,
+    resources: FallResources,
     players: Query<&Transform, With<PlayerBody>>,
     enemies: Query<(Entity, &EnemyBody)>,
 ) {
+    let FallResources {
+        data,
+        mut session,
+        mut random,
+        mut sounds,
+        mut next_screen,
+    } = resources;
     for (entity, enemy) in &enemies {
         if fell_out_of_the_room(enemy.home_y - enemy.feet_offset) {
             // Gone counts as down, so a room still clears when an enemy pits
             // itself: the fall is the kill, with no sound and no body left.
             commands.entity(entity).despawn();
             if enemy.health > 0.0 {
-                commands.write_message(Tally::Kill((*enemy.type_id).to_owned()));
+                commands.write_message(Tally::kill(
+                    &data,
+                    session.chapter_id,
+                    &enemy.type_id,
+                    &mut random,
+                ));
             }
         }
     }

@@ -279,7 +279,7 @@ pub(super) fn land_the_leap(
         &data,
         *start_room,
         &mut random,
-        &save.slot().bought,
+        save.slot(),
     ));
     session.falling_in = true;
 }

@@ -477,11 +477,10 @@ fn a_boss_room_offers_regular_bonuses_and_pays_a_cell_the_first_time() {
 }
 
 #[test]
-fn only_a_chapter_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
+fn a_chapter_finished_leaves_max_health_alone_and_pays_its_shard() {
     let mut game = HeadlessGame::new();
     game.start_run();
     let starting = game.data().gameplay.player.max_health;
-    let more = game.data().gameplay.room_flow.vigor.max_health;
     assert_eq!(game.session().max_health, starting, "the Hub adds nothing");
     // Room 1 stands where the chapter's boss room does.
     let boss_place = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
@@ -490,11 +489,6 @@ fn only_a_chapter_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
     session.place = u16::try_from(boss_place).expect("a place in the run");
     game.defeat_enemies();
     game.take_bonus();
-    assert_eq!(
-        game.session().max_health,
-        starting,
-        "nothing until the bonus is chosen"
-    );
     // Vitality raises max health itself, so choose any other offer.
     let key = game
         .session()
@@ -505,15 +499,13 @@ fn only_a_chapter_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
         .expect("one offer besides Vitality");
     game.tap(key);
     game.wait_for_screen(GameScreen::Playing, 2.0);
-    game.run_seconds(0.1);
-    assert_eq!(game.session().max_health, starting + more);
-    assert_eq!(
-        game.session().health,
-        game.session().max_health,
-        "and the points are filled"
-    );
     game.run_seconds(1.0);
-    assert_eq!(game.session().max_health, starting + more, "once a chapter");
+    assert_eq!(
+        game.session().max_health,
+        starting,
+        "a chapter finished no longer makes the player hardier: the level does"
+    );
+    assert_eq!(game.save().slot().shards, 1, "it still pays its shard");
 }
 
 #[test]

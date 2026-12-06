@@ -71,7 +71,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .init_resource::<Crossing>()
         .init_resource::<skyline::SkylineVeil>()
         .init_resource::<drift::Drift>()
-        .init_resource::<vigor::FrameFlare>()
+        .init_resource::<progression::RunReward>()
         .init_resource::<CameraFocus>()
         .init_resource::<InReach>()
         .init_resource::<StartRoom>()
@@ -325,7 +325,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                 bonus_pickup::update_bonus_pickup,
                 bonus_pickup::start_the_opening,
                 bonus_pickup::open_the_bonus,
-                vigor::grow_hardier,
                 drift::set_off,
                 flow::room_clear_check,
             )
