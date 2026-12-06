@@ -992,7 +992,12 @@ audio:
     damage_neutral: { asset: audio/sfx/damage-neutral.wav, gain: 0.45 }
     damage_metal: { asset: audio/sfx/damage-metal.wav, gain: 0.45 }
     damage_metal_armor: { asset: audio/sfx/damage-metal-armor.wav, gain: 0.5 }
-    bonus_chosen: { asset: audio/sfx/bonus-chosen.mp3, gain: 0.35 }
+    # A bonus taken on the bonus screen, heard with the spark thrown on the
+    # box that was pressed.
+    bonus_chosen: { asset: audio/sfx/buy-bonus.wav, gain: 0.35 }
+    # That choice settling, heard as the screen lets go and the room comes
+    # back (`room_flow.bonus_chosen_hold_s` after the press).
+    bonus_settled: { asset: audio/sfx/buy-bonus-final.wav, gain: 0.7 }
     # The bonus item taken: the air drawn in, peaking as it gives way
     # (`moments.bonus_opening.duration_s` in).
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }

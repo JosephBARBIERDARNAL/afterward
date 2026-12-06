@@ -146,3 +146,31 @@ bonus: {{ x_h: 20, y_h: 1 }}
         assert!(fired, "{enemy} should have fired");
     }
 }
+
+/// The bonus screen is heard twice: the spark as the box is pressed, and the
+/// choice settling as the screen lets go and the room comes back
+/// (`room_flow.bonus_chosen_hold_s` later).
+#[test]
+fn choosing_a_bonus_sounds_the_press_and_then_the_choice_settling() {
+    let press = "audio/sfx/buy-bonus.wav";
+    let settled = "audio/sfx/buy-bonus-final.wav";
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.defeat_enemies();
+    game.take_bonus();
+    let before_press = sound_count(&mut game, press);
+    assert_eq!(sound_count(&mut game, settled), 0);
+
+    game.choose_bonus(0);
+    assert_eq!(
+        game.screen(),
+        GameScreen::Bonus,
+        "the screen holds a moment"
+    );
+    assert_eq!(sound_count(&mut game, press), before_press + 1);
+    assert_eq!(sound_count(&mut game, settled), 0, "the hold is not out");
+
+    game.wait_for_screen(GameScreen::Playing, 2.0);
+    game.app.update();
+    assert_eq!(sound_count(&mut game, settled), 1);
+}
