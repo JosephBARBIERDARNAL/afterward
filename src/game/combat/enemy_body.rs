@@ -311,4 +311,5 @@ pub(crate) struct EnemyShieldIcon {
 #[derive(Component)]
 pub(crate) struct EnemyHealthBarBackground {
     pub(crate) enemy: Entity,
+    pub(crate) offset: Vec2,
 }

@@ -45,7 +45,7 @@ pub(super) use enemy_body::{
     EnemyShieldIcon, Haul, ProceduralMovementState, Stance,
 };
 pub(super) use falls::update_falls;
-pub(super) use feedback::{HEALTH_BAR, SHIELDED_HEALTH_BAR};
+pub(super) use feedback::{ENEMY_BAR_SIZE, HEALTH_BAR, SHIELDED_HEALTH_BAR};
 pub(super) use feedback::{
     drop_health_pickups, scatter_the_numbers, update_damage_numbers, update_dead_enemies,
     update_heal_effects, update_health_bars, update_health_pickups, update_hit_effects,

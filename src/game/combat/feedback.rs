@@ -1,8 +1,9 @@
 use super::*;
 
 /// An enemy's health bar, and the gold it wears while any armor still holds.
-pub(in crate::game) const HEALTH_BAR: Color = Color::srgb(0.8, 0.12, 0.2);
+pub(in crate::game) const HEALTH_BAR: Color = Color::srgb(0.55, 0.055, 0.10);
 pub(in crate::game) const SHIELDED_HEALTH_BAR: Color = Color::srgb(0.85, 0.67, 0.13);
+pub(in crate::game) const ENEMY_BAR_SIZE: Vec2 = Vec2::new(48.0 * 0.7, 4.0 * 0.8);
 
 type HealthBarEnemiesQuery<'w, 's> = Query<
     'w,
@@ -257,8 +258,12 @@ pub(in crate::game) fn update_health_bars(
         } else {
             HEALTH_BAR
         };
-        sprite.custom_size = Some(Vec2::new(48.0 * fraction.max(0.02), 4.0));
-        transform.translation.x = enemy_transform.translation.x - 24.0 * (1.0 - fraction);
+        sprite.custom_size = Some(Vec2::new(
+            ENEMY_BAR_SIZE.x * fraction.max(0.02),
+            ENEMY_BAR_SIZE.y,
+        ));
+        transform.translation.x =
+            enemy_transform.translation.x - ENEMY_BAR_SIZE.x * 0.5 * (1.0 - fraction);
         transform.translation.y = enemy_transform.translation.y + enemy.visible_top_offset + 6.0;
     }
     for (background_entity, mut transform, bar) in &mut backgrounds {
@@ -266,8 +271,9 @@ pub(in crate::game) fn update_health_bars(
             commands.entity(background_entity).despawn();
             continue;
         };
-        transform.translation.x = enemy_transform.translation.x;
-        transform.translation.y = enemy_transform.translation.y + enemy.visible_top_offset + 6.0;
+        transform.translation.x = enemy_transform.translation.x + bar.offset.x;
+        transform.translation.y =
+            enemy_transform.translation.y + enemy.visible_top_offset + 6.0 + bar.offset.y;
     }
 }
 

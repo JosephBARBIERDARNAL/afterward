@@ -94,10 +94,34 @@ pub(super) fn update_boss_bars(
                 Node {
                     width: percent(100),
                     height: percent(100),
+                    border_radius: BorderRadius::all(px(2)),
                     ..default()
                 },
-                BackgroundColor(HEALTH_BAR),
+                BackgroundColor(if enemy.armor > 0 {
+                    SHIELDED_HEALTH_BAR
+                } else {
+                    HEALTH_BAR
+                }),
             ))
+            .with_children(|fill| {
+                for (top, bottom, height, color) in [
+                    (px(0), Val::Auto, px(3), Color::srgba(1.0, 0.83, 0.65, 0.24)),
+                    (Val::Auto, px(0), px(5), Color::srgba(0.0, 0.0, 0.0, 0.25)),
+                ] {
+                    fill.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: px(0),
+                            right: px(0),
+                            top,
+                            bottom,
+                            height,
+                            ..default()
+                        },
+                        BackgroundColor(color),
+                    ));
+                }
+            })
             .id();
         let row = commands
             .spawn((
@@ -105,16 +129,38 @@ pub(super) fn update_boss_bars(
                     width: px(BAR_WIDTH_PX),
                     height: px(BAR_HEIGHT_PX),
                     border: UiRect::all(px(3)),
+                    padding: UiRect::all(px(2)),
+                    border_radius: BorderRadius::all(px(5)),
                     ..default()
                 },
-                BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.75)),
-                BorderColor::all(Color::srgb(0.08, 0.08, 0.1)),
+                BackgroundColor(Color::srgb(0.10, 0.035, 0.045)),
+                BorderColor {
+                    top: Color::srgb(0.57, 0.51, 0.43),
+                    bottom: Color::srgb(0.22, 0.20, 0.20),
+                    left: Color::srgb(0.39, 0.35, 0.30),
+                    right: Color::srgb(0.39, 0.35, 0.30),
+                },
                 BossBar {
                     enemy: entity,
                     fill,
                 },
             ))
             .add_child(fill)
+            .with_children(|frame| {
+                for fraction in [25, 50, 75] {
+                    frame.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: percent(fraction),
+                            top: px(2),
+                            bottom: px(2),
+                            width: px(1),
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgba(0.03, 0.02, 0.025, 0.45)),
+                    ));
+                }
+            })
             .id();
         commands.entity(root).add_child(row);
     }

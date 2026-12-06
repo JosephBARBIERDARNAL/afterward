@@ -520,13 +520,42 @@ pub(super) fn spawn_enemy(
     // A boss's health is written across the top of the screen instead
     // (`boss_bar.rs`).
     if profile.behavior != "boss" {
-        commands.spawn((
-            Sprite::from_color(Color::BLACK, Vec2::new(52.0, 6.0)),
-            Transform::from_translation(bar_position - Vec3::Z * 0.1),
-            EnemyHealthBarBackground { enemy },
-            Unlit,
-            RoomEntity,
-        ));
+        // A dark rim, inset track, and pale upper bevel keep the tiny bars
+        // readable against both the skyline and the enemy's silhouette.
+        for (size, offset, depth, color) in [
+            (
+                Vec2::new(52.0 * 0.7, 6.0 * 0.8),
+                Vec2::ZERO,
+                -0.3,
+                Color::srgb(0.07, 0.075, 0.09),
+            ),
+            (
+                Vec2::new(50.0 * 0.7, 5.0 * 0.8),
+                Vec2::ZERO,
+                -0.2,
+                Color::srgb(0.32, 0.30, 0.29),
+            ),
+            (
+                combat::ENEMY_BAR_SIZE,
+                Vec2::ZERO,
+                -0.1,
+                Color::srgb(0.10, 0.035, 0.045),
+            ),
+            (
+                Vec2::new(48.0 * 0.7, 0.4),
+                Vec2::new(0.0, 1.8),
+                -0.1,
+                Color::srgb(0.57, 0.51, 0.43),
+            ),
+        ] {
+            commands.spawn((
+                Sprite::from_color(color, size),
+                Transform::from_translation(bar_position + offset.extend(depth)),
+                EnemyHealthBarBackground { enemy, offset },
+                Unlit,
+                RoomEntity,
+            ));
+        }
         commands.spawn((
             Sprite::from_color(
                 if armor > 0 {
@@ -534,7 +563,7 @@ pub(super) fn spawn_enemy(
                 } else {
                     combat::HEALTH_BAR
                 },
-                Vec2::new(48.0, 4.0),
+                combat::ENEMY_BAR_SIZE,
             ),
             Transform::from_translation(bar_position),
             EnemyHealthBar {
