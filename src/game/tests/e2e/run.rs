@@ -82,11 +82,12 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     game.wait_for_screen(GameScreen::Playing, 10.0);
     // The rooms of a chapter after its first are played in an order drawn
     // for the run.
-    let second = *game
+    let second = game
         .session()
         .room_order
         .get(2)
-        .expect("the run orders its rooms");
+        .expect("the run orders its rooms")
+        .room_id;
     assert_eq!(game.session().room_id, second);
     assert_eq!(counter(&mut game), format!("1 / {played} rooms"));
     assert_eq!(

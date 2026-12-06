@@ -64,7 +64,15 @@ bonus: { x_h: 43, y_h: 1 }
                 let room = data.rooms.get(&3).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
-                world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+                world::spawn_enemies(
+                    &mut commands,
+                    room,
+                    data.chapter(1),
+                    &data,
+                    &sheets,
+                    None,
+                    None,
+                );
             },
         )
         .add_systems(
@@ -185,7 +193,15 @@ bonus: { x_h: 44, y_h: 1 }
                 let room = data.rooms.get(&10).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
-                world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+                world::spawn_enemies(
+                    &mut commands,
+                    room,
+                    data.chapter(1),
+                    &data,
+                    &sheets,
+                    None,
+                    None,
+                );
             },
         )
         .add_systems(
@@ -288,7 +304,15 @@ bonus: { x_h: 43, y_h: 1 }
                 let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
-                world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+                world::spawn_enemies(
+                    &mut commands,
+                    room,
+                    data.chapter(1),
+                    &data,
+                    &sheets,
+                    None,
+                    None,
+                );
             },
         )
         .add_systems(

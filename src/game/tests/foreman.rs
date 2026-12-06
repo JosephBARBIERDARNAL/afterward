@@ -1,4 +1,4 @@
-//! The Foreman, the boss of room 10: what its volley and its leap have to be
+//! The Foreman, the boss of Chapter 1: what its volley and its leap have to be
 //! able to reach for its room to work.
 
 use super::super::*;
@@ -81,7 +81,15 @@ fn a_fight(layout: &str, keep: &str) -> App {
                 let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
-                world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+                world::spawn_enemies(
+                    &mut commands,
+                    room,
+                    data.chapter(1),
+                    &data,
+                    &sheets,
+                    None,
+                    None,
+                );
             },
         )
         .add_systems(
@@ -167,7 +175,7 @@ enemy_spawns:
 bonus: { x_h: 43, y_h: 1 }
 ";
 
-/// The whole fight, with nothing taken away: the Foreman as room 10 spawns it.
+/// The whole fight, with nothing taken away: the Foreman as its boss room spawns it.
 fn the_fight() -> App {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
@@ -235,7 +243,15 @@ fn the_fight() -> App {
                 let room = data.rooms.get(&1).expect("the room is in the data");
                 world::spawn_room_platforms(&mut commands, room, &data);
                 world::spawn_player(&mut commands, room, &data, &sheets);
-                world::spawn_enemies(&mut commands, room, &data, &sheets, None);
+                world::spawn_enemies(
+                    &mut commands,
+                    room,
+                    data.chapter(1),
+                    &data,
+                    &sheets,
+                    None,
+                    None,
+                );
             },
         )
         .add_systems(

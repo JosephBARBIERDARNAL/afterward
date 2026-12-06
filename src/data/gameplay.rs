@@ -576,12 +576,52 @@ pub struct RoomFlowConfig {
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
     pub bonus_rerolls_per_run: u8,
-    /// How many of a chapter's rooms a run plays: its boss room last, after
-    /// the others drawn at random among them as the run starts.
+    /// How many rooms a run plays in each chapter: its boss room last, after
+    /// the others drawn from the pool as the run starts.
     pub chapter_rooms_played: u16,
-    /// The room of each chapter, by its number within it (1 to 15), that
-    /// holds its boss.
-    pub chapter_boss_room: u16,
+    pub enemy_rolls: EnemyRollsConfig,
+}
+
+/// The two rolls a regular enemy makes as it comes into a room, apart from
+/// each other: whether it is its slot's stronger type, and how many layers
+/// of armor it walks in with.
+#[derive(Debug, Deserialize)]
+pub struct EnemyRollsConfig {
+    /// The chance it is its slot's stronger type.
+    pub stronger: f32,
+    /// The chance it walks in with one layer of armor, then with two, and so
+    /// on; none otherwise.
+    pub armor: Vec<f32>,
+}
+
+impl EnemyRollsConfig {
+    /// The layers of armor a draw `roll` of 0 to 1 gives: the most layers
+    /// whose chance, with the chances of every count above it, it falls under.
+    pub(crate) fn armor_for(&self, roll: f32) -> u8 {
+        let mut above = 0.0;
+        for (layers, chance) in self.armor.iter().enumerate().rev() {
+            above += chance;
+            if roll < above {
+                return u8::try_from(layers + 1).unwrap_or(u8::MAX);
+            }
+        }
+        0
+    }
+}
+
+#[cfg(test)]
+mod enemy_rolls_tests {
+    #[test]
+    fn armor_is_rolled_from_the_most_layers_down() {
+        let rolls = super::EnemyRollsConfig {
+            stronger: 0.02,
+            armor: vec![0.05, 0.01, 0.002],
+        };
+        // Three layers under 0.2%, two under 1.2%, one under 6.2%.
+        let layers =
+            [0.0, 0.001, 0.005, 0.0119, 0.03, 0.0619, 0.07, 0.99].map(|roll| rolls.armor_for(roll));
+        assert_eq!(layers, [3, 3, 2, 2, 1, 1, 0, 0]);
+    }
 }
 
 /// The Hub (room 0, where every run begins): the mask the hero puts back on

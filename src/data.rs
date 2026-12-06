@@ -70,21 +70,32 @@ impl GameData {
         let props = read_yaml(&asset_root.join("props/props.yaml"))?;
         let devices = read_yaml(&asset_root.join("devices/devices.yaml"))?;
         let mut rooms = BTreeMap::new();
-
-        // Room 0 is the run's empty opening room; the ten chapters are 1..=150.
-        for room_id in RoomConfig::ids() {
+        let mut read_room = |room_id| -> Result<(), Box<dyn Error + Send + Sync>> {
             let room: RoomConfig = read_yaml(&RoomConfig::file_path(asset_root, room_id))?;
             rooms.insert(room.room_id, room);
+            Ok(())
+        };
+        // The Hub, the test room, then the pool numbered from 1 with no gap:
+        // the first number missing ends it.
+        read_room(RoomConfig::HUB_ID)?;
+        read_room(RoomConfig::TEST_ROOM_ID)?;
+        for room_id in 1.. {
+            if !RoomConfig::file_path(asset_root, room_id).is_file() {
+                break;
+            }
+            read_room(room_id)?;
         }
-        // Chapters are made in order: the first one missing ends the list.
+        // Chapters are made in order, each with its boss room: the first one
+        // missing ends the list.
         let mut chapters = BTreeMap::new();
-        for chapter_id in 1..=RoomConfig::CHAPTERS as u8 {
+        for chapter_id in 1..=RoomConfig::CHAPTERS {
             let path = ChapterConfig::file_path(asset_root, chapter_id);
             if !path.is_file() {
                 break;
             }
             let chapter: ChapterConfig = read_yaml(&path)?;
             chapters.insert(chapter_id, chapter);
+            read_room(RoomConfig::boss_room_id(chapter_id))?;
         }
 
         let data = Self {
@@ -105,23 +116,28 @@ impl GameData {
         Ok(data)
     }
 
-    /// The chapter room `room_id` is played in: the one its number falls in,
-    /// or the first for a room outside the chapters made so far.
-    pub(crate) fn chapter_of(&self, room_id: u16) -> &ChapterConfig {
-        let chapter_id = RoomConfig::chapter_index(room_id) as u8 + 1;
+    /// Chapter `chapter_id`, or the first for one not made yet.
+    pub(crate) fn chapter(&self, chapter_id: u8) -> &ChapterConfig {
         self.chapters
             .get(&chapter_id)
             .or_else(|| self.chapters.values().next())
             .expect("validated data holds chapter 1")
     }
 
-    /// How room `room_id` is drawn: by its own look (the Hub's), else by its
-    /// chapter's.
-    pub(crate) fn look_of(&self, room_id: u16) -> &Look {
+    /// How room `room_id` is drawn when played in chapter `chapter_id`: by
+    /// its own look (the Hub's), else by the chapter's.
+    pub(crate) fn look_of(&self, room_id: u16, chapter_id: u8) -> &Look {
         self.rooms
             .get(&room_id)
             .and_then(|room| room.look.as_ref())
-            .unwrap_or(&self.chapter_of(room_id).look)
+            .unwrap_or(&self.chapter(chapter_id).look)
+    }
+
+    /// The rooms of the pool, by id.
+    pub(crate) fn pool(&self) -> impl Iterator<Item = &RoomConfig> {
+        self.rooms
+            .values()
+            .filter(|room| RoomConfig::in_the_pool(room.room_id))
     }
 
     /// Checks the loaded data against the game's rules; the debug editor
@@ -356,14 +372,25 @@ impl GameData {
             || self.gameplay.effects.bonus_pick.pulse_scale.is_nan()
             || self.gameplay.effects.bonus_pick.pulse_scale <= 0.0
             || self.gameplay.room_flow.run_end_fade_s <= 0.0
-            || !(1..=RoomConfig::CHAPTER_ROOMS)
-                .contains(&self.gameplay.room_flow.chapter_rooms_played)
-            || !(1..=RoomConfig::CHAPTER_ROOMS).contains(&self.gameplay.room_flow.chapter_boss_room)
+            || self.gameplay.room_flow.chapter_rooms_played == 0
         {
             return Err(InvalidGameData::from(
-                "Chapter 1 room flow requires a positive clear animation, a run playing \
-                 at least one of a chapter's rooms and no more than it holds, and a boss \
-                 room within the chapter",
+                "the room flow requires a positive clear animation and a run playing at \
+                 least one room of each chapter",
+            ));
+        }
+        let rolls = &self.gameplay.room_flow.enemy_rolls;
+        if !(0.0..=1.0).contains(&rolls.stronger)
+            || rolls
+                .armor
+                .iter()
+                .any(|chance| !(0.0..=1.0).contains(chance))
+            || rolls.armor.iter().sum::<f32>() > 1.0
+            || rolls.armor.len() > usize::from(u8::MAX)
+        {
+            return Err(InvalidGameData::from(
+                "the enemy rolls need chances within 0..=1, the armor's adding up to no more \
+                 than 1",
             ));
         }
         let drift = &self.gameplay.room_flow.drift;
@@ -687,11 +714,17 @@ impl GameData {
             }
         }
 
-        if !self.rooms.keys().copied().eq(RoomConfig::ids()) {
+        let pool = self.pool().count();
+        let boss_rooms = self.chapters.keys().map(|id| RoomConfig::boss_room_id(*id));
+        let expected = [RoomConfig::HUB_ID]
+            .into_iter()
+            .chain(1..=u16::try_from(pool).unwrap_or(u16::MAX))
+            .chain(boss_rooms)
+            .chain([RoomConfig::TEST_ROOM_ID]);
+        if !self.rooms.keys().copied().eq(expected) {
             return Err(InvalidGameData::from(format!(
-                "the room data must contain the opening room 0, rooms 1 through {} and the \
-                 test room {}",
-                RoomConfig::LAST_ID,
+                "the room data must contain the Hub (room 0), the pool's rooms numbered from 1 \
+                 with no gap, each chapter's boss room and the test room {}",
                 RoomConfig::TEST_ROOM_ID
             )));
         }
@@ -973,10 +1006,16 @@ impl GameData {
                 )));
             }
             // A room of the run stands for any chapter's enemies: it names
-            // none outright.
-            let in_run = (1..=RoomConfig::LAST_ID).contains(room_id);
+            // none outright, and only a boss room places the boss.
+            let boss_room = RoomConfig::boss_room_of(*room_id).is_some();
+            let in_run = boss_room || RoomConfig::in_the_pool(*room_id);
             for spawn in &room.enemy_spawns {
                 match &spawn.enemy {
+                    SpawnedEnemy::Slot(EnemySlot::Boss) if !boss_room => {
+                        return Err(InvalidGameData::from(format!(
+                            "room {room_id} places the boss slot, which only a boss room may"
+                        )));
+                    }
                     SpawnedEnemy::Slot(_) => {}
                     SpawnedEnemy::TypeId(type_id) if in_run => {
                         return Err(InvalidGameData::from(format!(
@@ -1306,7 +1345,11 @@ mod tests {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
 
-        assert_eq!(data.rooms.len(), 152);
+        assert_eq!(
+            data.rooms.len(),
+            data.pool().count() + data.chapters.len() + 2,
+            "the Hub, the pool, a boss room for each chapter and the test room"
+        );
         assert_eq!(
             data.surfaces.materials.len(),
             8,

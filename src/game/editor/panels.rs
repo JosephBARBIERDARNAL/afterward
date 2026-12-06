@@ -65,11 +65,7 @@ pub(super) fn refresh_panels(
         Part::RoomTitle => Look {
             text: Some(match room.look {
                 Some(_) => format!("Room {:02}", room.room_id),
-                None => format!(
-                    "Room {:02}  as ch. {}",
-                    room.room_id,
-                    data.chapter_of(room.room_id).chapter_id
-                ),
+                None => format!("Room {:02}  as ch. {}", room.room_id, editor.chapter_id),
             }),
             ..default()
         },
@@ -132,7 +128,13 @@ pub(super) fn refresh_panels(
                 ..default()
             },
             (_, Some(field)) => {
-                let value = field.value(room, &editor.selected, &data, editor.attack);
+                let value = field.value(
+                    room,
+                    &editor.selected,
+                    &data,
+                    data.chapter(editor.chapter_id),
+                    editor.attack,
+                );
                 let blank = value.is_empty() || value == "-";
                 Look {
                     text: Some(match (blank, field.is_text()) {

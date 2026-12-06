@@ -71,6 +71,7 @@ mod opening_room;
 mod pause;
 mod pickups;
 mod powers;
+mod rolls;
 mod run;
 mod saves;
 mod shop;
@@ -387,11 +388,20 @@ impl HeadlessGame {
         self.begin_run();
         assert_eq!(self.session().room_id, RoomConfig::HUB_ID);
         let mut session = self.app.world_mut().resource_mut::<RunSession>();
-        match session.room_order.iter().position(|id| *id == 1) {
+        let chapter_id = session.chapter_id;
+        let room_1 = PlannedRoom {
+            room_id: 1,
+            chapter_id,
+        };
+        match session
+            .room_order
+            .iter()
+            .position(|planned| planned.room_id == 1)
+        {
             Some(at) => session.room_order.swap(at, 1),
             None => match session.room_order.get_mut(1) {
-                Some(first) => *first = 1,
-                None => session.room_order.push(1),
+                Some(first) => *first = room_1,
+                None => session.room_order.push(room_1),
             },
         }
         self.put_on_the_mask();

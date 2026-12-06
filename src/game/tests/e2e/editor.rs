@@ -148,7 +148,7 @@ fn the_edited_room_is_lit_and_laid_out_as_it_is_played() {
     game.run_seconds(0.2);
     let shown = game.app.world().resource::<lighting::ShownRoom>().0;
     assert_eq!(
-        shown,
+        shown.map(|shown| shown.room_id),
         Some(game.session().room_id),
         "the edited room is lit"
     );
@@ -199,16 +199,13 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
     // Background 1 is the chapter's: the edit changes its look.
-    let background = game.data().chapter_of(1).look.background_profiles.clone();
+    let background = game.data().chapter(1).look.background_profiles.clone();
 
     // Cmd+Z, typed with AZERTY's Z key (QWERTY's W), undoes both edits.
     command_presses(&mut game, KeyCode::KeyW, "z", 2);
     assert_eq!(width(&game), original, "two Cmd+Z presses undo both edits");
     assert!(!playable(&game), "and leave the earlier one");
-    assert_ne!(
-        game.data().chapter_of(1).look.background_profiles,
-        background
-    );
+    assert_ne!(game.data().chapter(1).look.background_profiles, background);
 
     // Cmd+S writes the edited room to the data folder.
     game.tap(KeyCode::ArrowUp);
@@ -647,7 +644,7 @@ fn the_editor_redraws_the_chapter_in_a_colorway_saves_it_and_clears_it() {
     let mut game = HeadlessGame::with_copied_data();
     game.tap(KeyCode::KeyD);
     game.tap(KeyCode::PageDown);
-    let colorway = |game: &HeadlessGame| game.data().chapter_of(1).look.colorway.clone();
+    let colorway = |game: &HeadlessGame| game.data().chapter(1).look.colorway.clone();
 
     // With nothing selected the rows run Room, Playable, Room width, Room
     // height, Background 1, Background 2, then Colorway: the chapter's.

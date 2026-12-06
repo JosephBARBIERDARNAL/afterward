@@ -428,7 +428,7 @@ pub(crate) fn land_the_blow(
                         entrances::Arrival {
                             arriving: true,
                             delay_s: 0.0,
-                            style: data.chapter_of(session.room_id).enemy_entrance,
+                            style: data.chapter(session.chapter_id).enemy_entrance,
                         },
                         Some(split),
                     );

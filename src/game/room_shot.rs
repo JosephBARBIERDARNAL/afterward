@@ -1,7 +1,7 @@
 //! A picture of one room, whole, for looking at a layout without playing it:
 //! `--room 3 --shot` builds the room as a run would, draws all of it into an
 //! image rather than a window, writes `target/room-shots/room_003.png` and
-//! quits. `--grid` rules it in H, so a spot in the picture can be read back
+//! quits; `--chapter 2` shows it in Chapter 2 (`room_003_ch2.png`). `--grid` rules it in H, so a spot in the picture can be read back
 //! into the room's YAML. `scripts/room_shot.sh` (`just shot 3`) is the way in.
 //!
 //! The room is the real one — `world::spawn_room`, on the `Playing` screen —
@@ -82,7 +82,10 @@ fn open_the_room(
     mut next_screen: ResMut<NextState<GameScreen>>,
     mut clock: ResMut<Time<Virtual>>,
 ) {
-    session.room_id = start_room.0;
+    session.room_id = start_room.room_id;
+    // A boss room stands in its own chapter.
+    session.chapter_id =
+        RoomConfig::boss_room_of(start_room.room_id).unwrap_or(start_room.chapter_id);
     next_screen.set(GameScreen::Playing);
     clock.pause();
 }
@@ -104,7 +107,7 @@ fn aim_the_camera(
             .entity(entity)
             .remove::<bevy::ui::IsDefaultUiCamera>();
     }
-    let Some(room) = data.rooms.get(&start_room.0) else {
+    let Some(room) = data.rooms.get(&start_room.room_id) else {
         return;
     };
     let size_h = Vec2::new(room.size.width_h, room.size.height_h);
@@ -250,9 +253,15 @@ fn take_the_shot(
         exit.write(AppExit::error());
         return;
     }
+    // A room shown in another chapter than the first says which.
     let path = directory.join(format!(
-        "room_{:03}{}.png",
+        "room_{:03}{}{}.png",
         session.room_id,
+        if session.chapter_id == 1 {
+            String::new()
+        } else {
+            format!("_ch{}", session.chapter_id)
+        },
         if shot.grid { "_grid" } else { "" }
     ));
     commands

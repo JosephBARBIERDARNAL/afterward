@@ -5,7 +5,7 @@
 //! Drawing only: collision lives in `collision.rs`.
 
 use super::*;
-use crate::data::{DecorationLayer, Fill, RectH, RoomConfig};
+use crate::data::{ChapterConfig, DecorationLayer, Fill, RectH, RoomConfig};
 use bevy::image::{ImageAddressMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
 
 /// Depth of the first platform; later platforms stack slightly above it.
@@ -122,10 +122,12 @@ pub(super) fn load_texture(asset_server: &AssetServer, path: &str) -> Handle<Ima
         .load(path.to_string())
 }
 
-/// Draws the room's platforms, decoration panels and props.
+/// Draws the room's platforms, decoration panels and props, as `chapter`
+/// draws them.
 pub(super) fn draw(
     commands: &mut Commands,
     room: &RoomConfig,
+    chapter: &ChapterConfig,
     data: &GameData,
     asset_server: &AssetServer,
     sheets: &SpriteSheets,
@@ -134,7 +136,12 @@ pub(super) fn draw(
     let surfaces = &data.surfaces;
     let texel_h = surfaces.texel_h();
     // The colorway the room's look redraws every image in.
-    let colorway = data.look_of(room.room_id).colorway.as_ref();
+    let colorway = room
+        .look
+        .as_ref()
+        .unwrap_or(&chapter.look)
+        .colorway
+        .as_ref();
     // A sprite painted with `fill`: the material's texture (in that colorway)
     // sampled at the rectangle's world position, so every
     // block of one material shares one continuous pattern, or a plain color.
@@ -276,9 +283,7 @@ pub(super) fn draw(
             continue;
         };
         // A silhouette passes in front of everything, in the mood's tint.
-        let silhouette = sprite
-            .silhouette
-            .then(|| &data.chapter_of(room.room_id).mood.foreground);
+        let silhouette = sprite.silhouette.then_some(&chapter.mood.foreground);
         let (base_z, tint) = match (silhouette, placed.layer) {
             (Some(foreground), _) => (
                 lighting::SILHOUETTE_Z,

@@ -155,8 +155,11 @@ bonus: { x_h: 8, y_h: 1 }
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(
-        Some(&game.session().room_id),
-        game.session().room_order.get(1),
+        Some(game.session().room_id),
+        game.session()
+            .room_order
+            .get(1)
+            .map(|planned| planned.room_id),
         "the first room the run drew"
     );
     assert!(game.session().owned_bonuses.is_empty());
@@ -251,8 +254,11 @@ fn the_opening_music_gives_way_to_a_chapter_track_on_the_way_into_room_one() {
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 15.0);
     assert_eq!(
-        Some(&game.session().room_id),
-        game.session().room_order.get(1),
+        Some(game.session().room_id),
+        game.session()
+            .room_order
+            .get(1)
+            .map(|planned| planned.room_id),
         "the first room the run drew"
     );
     assert_eq!(

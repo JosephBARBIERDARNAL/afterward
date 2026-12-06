@@ -1,4 +1,5 @@
-room_id: 98
+room_id: 901
+playable: true
 size:
   width_h: 24
   height_h: 13.5
@@ -36,7 +37,11 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 0.5 }
-enemy_spawns: []
+enemy_spawns:
+  - label: the Foreman
+    slot: boss
+    position_h: { x: 17.5, y: 1 }
+    facing: left
 # The bonus item, laid once every enemy is down.
 bonus:
   x_h: 20.5

@@ -551,11 +551,11 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .get(..=chapter_rooms_played)
         .expect("the run orders its rooms")
         .iter()
-        .copied()
+        .map(|planned| planned.room_id)
         .collect::<BTreeSet<_>>();
     assert_eq!(
-        Some(&session.room_id),
-        session.room_order.last(),
+        Some(session.room_id),
+        session.room_order.last().map(|planned| planned.room_id),
         "the input-driven run should end from Chapter 1's last room; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
         session.room_id,
         session.health,
@@ -617,6 +617,14 @@ fn spawn_test_room(
     session.untouched = true;
     session.flawless = false;
     session.wave_wait_s = 0.0;
-    world::spawn_enemies(&mut commands, room, &data, &sheets, Some(0));
+    world::spawn_enemies(
+        &mut commands,
+        room,
+        data.chapter(1),
+        &data,
+        &sheets,
+        Some(0),
+        None,
+    );
     session.world_loaded = true;
 }

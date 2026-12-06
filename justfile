@@ -2,14 +2,15 @@
 default:
     @just --list
 
-# Run the game. Pass a room ID to start new runs there: `just run 7`, and a
-# number of bonuses (or `all`) for every run to open with: `just run 1 all`.
-run room="1" bonuses="0":
-    cargo run -- --room {{room}} --bonuses {{bonuses}}
+# Run the game. Pass a room ID to start new runs there: `just run 7`, a
+# number of bonuses (or `all`) for every run to open with: `just run 1 all`,
+# and the chapter the room is played in: `just run 7 0 2`.
+run room="1" bonuses="0" chapter="1":
+    cargo run -- --room {{room}} --bonuses {{bonuses}} --chapter {{chapter}}
 
-# Run the game starting directly at the Chapter 1 boss.
-boss:
-    cargo run -- --room 10
+# Run the game starting directly at a chapter's boss: `just boss 2`.
+boss chapter="1":
+    cargo run -- --room {{ shell("echo $((900 + $1))", chapter) }}
 
 # Capture screenshots of part of a run into target/visual-walkthrough:
 # `just walkthrough menus`, `just walkthrough 3`, `just walkthrough 3-5`;
@@ -18,7 +19,8 @@ walkthrough what *args:
     cargo run -- --visual-walkthrough {{what}} {{args}}
 
 # Take a picture of whole rooms into target/room-shots, with no window:
-# `just shot 3`, `just shot --grid 3 4` (ruled in H), `just shot` for every room.
+# `just shot 3`, `just shot --grid 3 4` (ruled in H), `just shot --chapter 2 3`
+# (room 3 as Chapter 2 plays it), `just shot` for every room.
 shot *args:
     @scripts/room_shot.sh {{args}}
 
@@ -94,7 +96,7 @@ hero *args:
         uv run --with numpy --with pillow python scripts/hero_concepts/q_export.py
     fi
 
-# Render the Foreman concepts (room 10's boss) from scripts/foreman_concepts/
+# Render the Foreman concepts (Chapter 1's boss) from scripts/foreman_concepts/
 # to target/foreman-concepts/: a GIF and a still of each, a lineup, and
 # in_room.png, which stands them all on room 10's floor beside the hero at the
 # size they are played. `just foreman a_dockhand` renders one.

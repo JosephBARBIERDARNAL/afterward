@@ -346,7 +346,7 @@ pub(super) fn start_the_crossing(
         iris.center += moved;
     }
     let room = data.rooms.get(&session.room_id);
-    let chapter = data.chapter_of(session.room_id);
+    let chapter = data.chapter(session.chapter_id);
     crossing.into_chapter =
         Some(chapter.chapter_id).filter(|chapter| *chapter != crossing.from_chapter);
     let (travel_s, arc_h) = match crossing.into_chapter {

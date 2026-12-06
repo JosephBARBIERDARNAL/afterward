@@ -492,11 +492,14 @@ impl Field {
         }
     }
 
+    /// The field's value as the inspector shows it, the room played in
+    /// `chapter`.
     pub(super) fn value(
         self,
         room: &RoomConfig,
         selection: &[EditorItem],
         data: &GameData,
+        chapter: &ChapterConfig,
         attack: usize,
     ) -> String {
         if selection.len() > 1 {
@@ -523,8 +526,7 @@ impl Field {
             Some(EditorItem::Enemy(index)) => room.enemy_spawns.get(index),
             _ => None,
         };
-        let chapter = data.chapter_of(room.room_id);
-        let look = data.look_of(room.room_id);
+        let look = room.look.as_ref().unwrap_or(&chapter.look);
         let defaults = spawn.and_then(|spawn| data.enemies.types.get(spawn.enemy.type_in(chapter)));
         match self {
             Self::Room => format!("{:02}", room.room_id),

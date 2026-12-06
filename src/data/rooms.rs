@@ -44,14 +44,10 @@ pub struct RoomConfig {
 }
 
 impl RoomConfig {
-    /// How many chapters a run crosses.
-    pub(crate) const CHAPTERS: u16 = 10;
-    /// How many rooms a chapter holds; a run plays only
-    /// `room_flow.chapter_rooms_played` of them.
-    pub(crate) const CHAPTER_ROOMS: u16 = 15;
-    /// The last room of the game: ten chapters of fifteen rooms after the
-    /// opening room 0.
-    pub(crate) const LAST_ID: u16 = Self::CHAPTERS * Self::CHAPTER_ROOMS;
+    /// How many chapters a run crosses at most.
+    pub(crate) const CHAPTERS: u8 = 10;
+    /// Chapter `n`'s boss room is room `BOSS_ROOMS + n`.
+    const BOSS_ROOMS: u16 = 900;
     /// The test room, outside the run: a sandbox the debug editor's playtest
     /// can open, where the build window toggles every bonus and the waves
     /// start over once they are down.
@@ -61,20 +57,35 @@ impl RoomConfig {
     /// `bonus` spot is where the hero's mask lies (`room_flow.hub`).
     pub(crate) const HUB_ID: u16 = 0;
 
-    /// Every room the game loads: the run's, then the test room.
-    pub(crate) fn ids() -> impl Iterator<Item = u16> {
-        (0..=Self::LAST_ID).chain([Self::TEST_ROOM_ID])
+    /// The room chapter `chapter_id`'s boss is fought in: its boss room,
+    /// stored beside the chapter (`chapters/chapter_NN_boss.yaml`).
+    pub(crate) fn boss_room_id(chapter_id: u8) -> u16 {
+        Self::BOSS_ROOMS + u16::from(chapter_id)
     }
 
-    /// The chapter room `room_id` stands in, counted from 0; the Hub is
-    /// counted with the first.
-    pub(crate) fn chapter_index(room_id: u16) -> u16 {
-        room_id.saturating_sub(1) / Self::CHAPTER_ROOMS
+    /// The chapter whose boss room `room_id` is, if it is one.
+    pub(crate) fn boss_room_of(room_id: u16) -> Option<u8> {
+        room_id
+            .checked_sub(Self::BOSS_ROOMS)
+            .and_then(|chapter| u8::try_from(chapter).ok())
+            .filter(|chapter| (1..=Self::CHAPTERS).contains(chapter))
     }
 
-    /// Where room `room_id` is stored under the asset root.
+    /// Whether room `room_id` is one of the pool any chapter draws its rooms
+    /// from: neither the Hub, a boss room, nor the test room.
+    pub(crate) fn in_the_pool(room_id: u16) -> bool {
+        room_id != Self::HUB_ID && room_id < Self::BOSS_ROOMS
+    }
+
+    /// Where room `room_id` is stored under the asset root: a boss room
+    /// beside its chapter, any other in `rooms/`.
     pub(crate) fn file_path(asset_root: &Path, room_id: u16) -> PathBuf {
-        asset_root.join(format!("rooms/room_{room_id:03}.yaml"))
+        match Self::boss_room_of(room_id) {
+            Some(chapter_id) => {
+                asset_root.join(format!("chapters/chapter_{chapter_id:02}_boss.yaml"))
+            }
+            None => asset_root.join(format!("rooms/room_{room_id:03}.yaml")),
+        }
     }
 }
 

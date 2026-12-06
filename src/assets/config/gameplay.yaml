@@ -478,13 +478,19 @@ room_flow:
     prompt_key_px: 34
     prompt_margin_px: 36
   bonus_rerolls_per_run: 3
-  # A run plays up to this many of each chapter's fifteen rooms: the others
-  # drawn at random and in a random order among the rooms marked `playable`
-  # as it starts, then the chapter's boss room, played last when playable.
-  # `chapter_boss_room` is its number within the chapter: room 10 for
-  # Chapter 1, room 25 for Chapter 2.
+  # A run plays this many rooms in each chapter: the chapter's boss room last
+  # (`chapters/chapter_NN_boss.yaml`), after rooms drawn at random from the
+  # pool (`rooms/`, those marked `playable`) as it starts, no room twice
+  # while the pool has rooms left. The run ends with the last chapter whose
+  # boss room is playable.
   chapter_rooms_played: 10
-  chapter_boss_room: 10
+  # Each regular enemy (a boss never) rolls twice as it comes into a room,
+  # the two rolls apart: `stronger`, the chance it is its slot's stronger
+  # type (`enemy_slots` of its chapter); `armor`, the chances it walks in with
+  # one, two or three layers of armor, none otherwise.
+  enemy_rolls:
+    stronger: 0.02
+    armor: [0.05, 0.01, 0.002]
 
 # The Hub's merchant and what they sell (`shop.rs`). Everything costs
 # `price` shards, which a chapter's first clear pays. The upgrade of a

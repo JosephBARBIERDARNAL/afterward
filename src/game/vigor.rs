@@ -79,7 +79,7 @@ pub(super) fn earn_the_chapter_shard(
     {
         return;
     }
-    let chapter = RoomConfig::chapter_index(session.room_id) + 1;
+    let chapter = u16::from(session.chapter_id);
     // A chapter pays once, whatever the run: the insert says it is the first
     // time this game has cleared it.
     if !save.slot_mut().chapters_cleared.insert(chapter) {

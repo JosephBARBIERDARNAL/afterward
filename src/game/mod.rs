@@ -96,7 +96,7 @@ use menus::{MenuAction, MenuFocus, PendingLeave, SlotChoice, SlotPurpose, Volume
 use player::{PlayerAction, PlayerBody, Strike};
 use random::RandomState;
 use save::PlayerSave;
-use session::{BonusPick, RunSession};
+use session::{BonusPick, PlannedRoom, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
 use skyline::SkylineVeil;
@@ -112,11 +112,31 @@ const MOVING_SPEED_THRESHOLD: f32 = 20.0;
 
 pub struct GamePlugin;
 
-/// Room a new run starts in. Defaults to the empty opening room 0; `--room
-/// <id>` overrides it for debugging, and restarts from the pause menu return
-/// to the same room.
-#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct StartRoom(pub u16);
+/// Room a new run starts in, and the chapter it is played in. Defaults to
+/// the Hub, room 0, in chapter 1; `--room <id>` and `--chapter <id>` override
+/// them for debugging, and restarts from the pause menu return to the same
+/// room.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StartRoom {
+    pub room_id: u16,
+    pub chapter_id: u8,
+}
+
+impl StartRoom {
+    /// Room `room_id`, played in chapter 1.
+    pub fn new(room_id: u16) -> Self {
+        Self {
+            room_id,
+            chapter_id: 1,
+        }
+    }
+}
+
+impl Default for StartRoom {
+    fn default() -> Self {
+        Self::new(RoomConfig::HUB_ID)
+    }
+}
 
 impl std::str::FromStr for StartRoom {
     type Err = String;
@@ -124,7 +144,7 @@ impl std::str::FromStr for StartRoom {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         value
             .parse()
-            .map(Self)
+            .map(Self::new)
             .map_err(|error| format!("--room expects a room ID such as 3, got {value:?}: {error}"))
     }
 }

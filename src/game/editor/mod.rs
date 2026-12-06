@@ -571,6 +571,8 @@ enum Drag {
 #[derive(Resource)]
 struct RoomEditor {
     room_id: u16,
+    /// The chapter the room is shown in: its look, its mood and its enemies.
+    chapter_id: u8,
     /// The selected items; the last one is the primary selection the
     /// inspector describes.
     selected: Vec<EditorItem>,
@@ -633,6 +635,7 @@ impl Default for RoomEditor {
     fn default() -> Self {
         Self {
             room_id: 1,
+            chapter_id: 1,
             selected: Vec::new(),
             hovered: None,
             drag: None,
@@ -705,7 +708,7 @@ impl RoomEditor {
             });
             return;
         }
-        let chapter_id = data.chapter_of(self.room_id).chapter_id;
+        let chapter_id = data.chapter(self.chapter_id).chapter_id;
         let Some(chapter) = data.chapters.get_mut(&chapter_id) else {
             return;
         };
@@ -741,7 +744,7 @@ impl RoomEditor {
         let Some(EditorItem::Enemy(index)) = self.primary() else {
             return None;
         };
-        let chapter = data.chapter_of(self.room_id);
+        let chapter = data.chapter(self.chapter_id);
         data.rooms
             .get(&self.room_id)
             .and_then(|room| room.enemy_spawns.get(index))
@@ -859,6 +862,7 @@ fn enter_editor(
     mut camera: Query<&mut Transform, With<RoomCamera>>,
 ) {
     editor.open_room(session.room_id);
+    editor.chapter_id = session.chapter_id;
     editor.just_opened = true;
     if let (Ok(mut transform), Some(room)) = (camera.single_mut(), data.rooms.get(&session.room_id))
     {
@@ -886,8 +890,12 @@ fn exit_editor(
 
 /// The room being edited is lit as it is played (`lighting`).
 fn light_the_edited_room(editor: Res<RoomEditor>, mut shown: ResMut<lighting::ShownRoom>) {
-    if shown.0 != Some(editor.room_id) {
-        shown.0 = Some(editor.room_id);
+    let edited = Some(PlannedRoom {
+        room_id: editor.room_id,
+        chapter_id: editor.chapter_id,
+    });
+    if shown.0 != edited {
+        shown.0 = edited;
     }
 }
 
@@ -998,11 +1006,11 @@ bonus: { x_h: 43, y_h: 1 }
             .expect("room 1 has an enemy")
             .enemy = SpawnedEnemy::Slot(EnemySlot::Regular(0));
         let selection = [EditorItem::Enemy(0)];
-        let chapter = data.chapter_of(1);
+        let chapter = data.chapter(1);
 
         Field::EnemyType.adjust(&mut room, &selection, &data, 1.0);
         assert_eq!(
-            Field::EnemyType.value(&room, &selection, &data, 0),
+            Field::EnemyType.value(&room, &selection, &data, chapter, 0),
             format!(
                 "slot 2: {}  (ranged)",
                 chapter.enemy_on(EnemySlot::Regular(1))
@@ -1021,7 +1029,7 @@ bonus: { x_h: 43, y_h: 1 }
     fn a_second_background_is_laid_over_the_first_and_taken_off_again() {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
-        let mut look = data.chapter_of(1).look.clone();
+        let mut look = data.chapter(1).look.clone();
         look.background_profiles.truncate(1);
         look.forget_unused_layers();
         let original = look.clone();
@@ -1043,7 +1051,7 @@ bonus: { x_h: 43, y_h: 1 }
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let mut data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
         let mut room = data.rooms.get(&1).expect("room 1 is authored").clone();
-        let mut look = data.chapter_of(1).look.clone();
+        let mut look = data.chapter(1).look.clone();
         look.background_profiles.truncate(1);
         let profile = look
             .background_profiles
@@ -1072,7 +1080,7 @@ bonus: { x_h: 43, y_h: 1 }
                 .expect("chapter 1 is made")
                 .look
                 .clone_from(look);
-            field.value(&room, &[], data, 0)
+            field.value(&room, &[], data, data.chapter(1), 0)
         };
         assert_eq!(shown(&mut data, &look, Field::Background), "#203040");
         assert_eq!(shown(&mut data, &look, Field::BackgroundOver), "#AABBCC");
@@ -1107,7 +1115,7 @@ bonus: { x_h: 43, y_h: 1 }
                 .look
                 .clone_from(look);
         };
-        let mut look = data.chapter_of(1).look.clone();
+        let mut look = data.chapter(1).look.clone();
         look.background_profiles = vec![Backdrop::Profile(String::from("city_pink_dusk"))];
         look.forget_unused_layers();
         assert!(
@@ -1122,7 +1130,7 @@ bonus: { x_h: 43, y_h: 1 }
         assert!(!look.shows_layer("city_pink_dusk", ProfileLayer::Scenery(2)));
         assert!(look.shows_layer("city_pink_dusk", ProfileLayer::Scenery(1)));
         set_look(&mut data, &look);
-        let chapter = data.chapter_of(1);
+        let chapter = data.chapter(1);
         let read_back: ChapterConfig =
             yaml_serde::from_str(&chapter.to_string()).expect("the written chapter is valid YAML");
         assert_eq!(read_back.look, look, "hidden layers survive a save");

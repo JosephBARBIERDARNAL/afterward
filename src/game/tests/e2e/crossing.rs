@@ -44,11 +44,12 @@ fn the_hero_crosses_the_dark_as_smoke_and_the_light_opens_out_from_them() {
         Some(0.0),
         "the screen is dark but for the smoke"
     );
-    let first = *game
+    let first = game
         .session()
         .room_order
         .get(1)
-        .expect("the run orders its rooms");
+        .expect("the run orders its rooms")
+        .room_id;
     assert_eq!(
         game.session().room_id,
         first,
@@ -203,32 +204,32 @@ impl HeadlessGame {
 #[test]
 fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
     let mut game = HeadlessGame::new();
-    // Chapter 2's rooms are made playable, so the run goes on past room 10.
-    for room in game
-        .app
+    // Chapter 2's boss room is made playable, so the run goes on past
+    // Chapter 1's boss.
+    let boss = RoomConfig::boss_room_id(1);
+    game.app
         .world_mut()
         .resource_mut::<GameData>()
         .rooms
-        .values_mut()
-    {
-        if RoomConfig::chapter_index(room.room_id) == 1 {
-            room.playable = true;
-        }
-    }
-    game.app.insert_resource(StartRoom(10));
+        .get_mut(&RoomConfig::boss_room_id(2))
+        .expect("chapter 2 has a boss room")
+        .playable = true;
+    game.app.insert_resource(StartRoom::new(boss));
     game.begin_run();
-    assert_eq!(game.session().room_id, 10);
+    assert_eq!(game.session().room_id, boss);
     game.defeat_enemies();
     game.take_bonus();
     game.tap(KeyCode::Digit1);
     game.wait_for_screen(GameScreen::Crossing, 10.0);
-    let next = usize::from(game.data().gameplay.room_flow.chapter_rooms_played) + 1;
     assert_eq!(
-        Some(&game.session().room_id),
-        game.session().room_order.get(next),
+        game.session()
+            .room_order
+            .get(2)
+            .map(|planned| planned.room_id),
+        Some(game.session().room_id),
         "into the first room drawn of Chapter 2"
     );
-    assert_eq!(RoomConfig::chapter_index(game.session().room_id), 1);
+    assert_eq!(game.session().chapter_id, 2);
     let crossing_s = game
         .app
         .world()

@@ -288,10 +288,10 @@ pub(super) fn update_room_transition(
     if !timer.0.is_finished() {
         return;
     }
-    crossing.leave_chapter(data.chapter_of(session.room_id).chapter_id);
-    let Some(next_room_id) = session
-        .next_room_id()
-        .filter(|next| data.rooms.contains_key(next))
+    crossing.leave_chapter(session.chapter_id);
+    let Some(next) = session
+        .next_room()
+        .filter(|next| data.rooms.contains_key(&next.room_id))
     else {
         timer.0 = Timer::from_seconds(data.gameplay.room_flow.run_end_fade_s, TimerMode::Once);
         next_screen.set(GameScreen::TransitioningOut);
@@ -301,7 +301,7 @@ pub(super) fn update_room_transition(
     session.way_open = false;
     session.hardier = false;
     session.room_cleared = false;
-    session.room_id = next_room_id;
+    session.enter(next);
     next_screen.set(GameScreen::RoomLoading);
 }
 
@@ -430,9 +430,9 @@ mod tests {
             !seen.contains("fire_techniques"),
             "a power on the techniques waits for one"
         );
-        // Room 10 drawn to stand at the chapter's last place: a boss's room
+        // Chapter 1's boss room, at the chapter's last place: a boss's room
         // offers bonuses like any other, techniques being the merchant's.
-        session.room_id = 10;
+        session.room_id = RoomConfig::boss_room_id(1);
         session.draw_room_order(&data, &mut random);
         assert!(session.in_a_boss_room());
         for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {

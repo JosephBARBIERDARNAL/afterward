@@ -50,6 +50,18 @@ impl ChapterConfig {
         }
     }
 
+    /// The stronger type `slot` now and then holds in this chapter: none for
+    /// the boss's.
+    pub(crate) fn stronger_on(&self, slot: EnemySlot) -> Option<&EnemyTypeId> {
+        match slot {
+            EnemySlot::Regular(index) => self
+                .enemy_slots
+                .get(usize::from(index))
+                .map(|slot| &slot.stronger),
+            EnemySlot::Boss => None,
+        }
+    }
+
     /// Where chapter `chapter_id` is stored under the asset root.
     pub(crate) fn file_path(asset_root: &Path, chapter_id: u8) -> PathBuf {
         asset_root.join(format!("chapters/chapter_{chapter_id:02}.yaml"))

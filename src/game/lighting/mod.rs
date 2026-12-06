@@ -301,10 +301,11 @@ fn dim_for_the_moment(
     }
 }
 
-/// The room on show, which the light is laid over: the one being played, or
-/// the one the editor edits (`editor`, which writes it itself).
+/// The room on show and the chapter it stands in, which the light is laid
+/// over: the one being played, or the one the editor edits (`editor`, which
+/// writes it itself).
 #[derive(Resource, Default)]
-pub(super) struct ShownRoom(pub(super) Option<u16>);
+pub(super) struct ShownRoom(pub(super) Option<PlannedRoom>);
 
 /// Takes the room on show from the run, but in the editor.
 fn find_the_shown_room(
@@ -316,7 +317,10 @@ fn find_the_shown_room(
     if *screen.get() == GameScreen::Editor {
         return;
     }
-    let room = session.world_loaded.then_some(session.room_id);
+    let room = session.world_loaded.then_some(PlannedRoom {
+        room_id: session.room_id,
+        chapter_id: session.chapter_id,
+    });
     if shown.0 != room {
         shown.0 = room;
     }
@@ -397,10 +401,10 @@ fn gather_the_light(
     let room_share = if over_the_skyline { 0.0 } else { 1.0 - veil };
     let skyline = data.chapters.get(&data.gameplay.effects.skyline.chapter);
     let mood = &match (over_the_skyline, shown.0) {
-        (false, Some(room_id)) => Some(data.chapter_of(room_id)),
+        (false, Some(shown)) => Some(data.chapter(shown.chapter_id)),
         _ => skyline,
     }
-    .unwrap_or_else(|| data.chapter_of(RoomConfig::HUB_ID))
+    .unwrap_or_else(|| data.chapter(1))
     .mood;
     let dim = if over_the_skyline { 1.0 } else { level.dim };
     let h = H_WORLD_UNITS;

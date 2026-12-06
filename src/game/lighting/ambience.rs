@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::{
-    data::{Backdrop, ForegroundConfig, MoodConfig, ProfileLayer, RoomConfig},
+    data::{Backdrop, ForegroundConfig, Look, MoodConfig, ProfileLayer},
     game::random::RandomState,
 };
 use bevy::{
@@ -47,7 +47,7 @@ const SPIRE_REACH_PX: usize = 3;
 
 /// The room whose mood is laid out, so it is laid once.
 #[derive(Component)]
-pub(super) struct Ambience(u16);
+pub(super) struct Ambience(PlannedRoom);
 
 /// A speck drifting in the air: where it is (moving with the room), how it
 /// moves, how deep it stands, and how it twinkles.
@@ -249,26 +249,28 @@ pub(super) fn fill_the_room(
     mut shaders: ShaderAssets,
     laid: Query<&Ambience>,
 ) {
-    let Some(room_id) = shown.0 else {
+    let Some(shown) = shown.0 else {
         return;
     };
-    if laid.iter().any(|laid| laid.0 == room_id) {
+    if laid.iter().any(|laid| laid.0 == shown) {
         return;
     }
+    let room_id = shown.room_id;
     let Some(room) = data.rooms.get(&room_id) else {
         return;
     };
-    let mood = &data.chapter_of(room_id).mood;
+    let chapter = data.chapter(shown.chapter_id);
+    let mood = &chapter.mood;
     let mut scatter = Scatter::of_room(room_id);
     let size_h = Vec2::new(room.size.width_h, room.size.height_h);
     let view_h = Vec2::new(
         data.gameplay.viewport_width_h(),
         data.gameplay.viewport.height_h,
     );
-    commands.spawn((Ambience(room_id), RoomEntity));
+    commands.spawn((Ambience(shown), RoomEntity));
     lay_the_shafts(&mut commands, mood, size_h, &mut scatter);
     lay_the_specks(&mut commands, mood, view_h, &shapes, &mut scatter);
-    let depth = sky_depth(room, &data);
+    let depth = sky_depth(room.look.as_ref().unwrap_or(&chapter.look), &data);
     lay_the_sky(
         &mut commands,
         mood,
@@ -283,8 +285,7 @@ pub(super) fn fill_the_room(
 /// Where the sky's pieces stand among the backdrop's layers, which
 /// `world::draw_room` lays from -80, one apart, the skies first: behind the
 /// two nearest layers, so the city stands in front of them.
-fn sky_depth(room: &RoomConfig, data: &GameData) -> f32 {
-    let look = data.look_of(room.room_id);
+fn sky_depth(look: &Look, data: &GameData) -> f32 {
     let skies = look.background_profiles.len();
     let scenery = look
         .background_profiles
@@ -604,10 +605,10 @@ pub(super) fn hang_the_beacons(
     >,
     all_layers: Query<&BackgroundParallax>,
 ) {
-    let Some(room_id) = shown.0 else {
+    let Some(shown) = shown.0 else {
         return;
     };
-    let sky = &data.chapter_of(room_id).mood.sky;
+    let sky = &data.chapter(shown.chapter_id).mood.sky;
     let nearest = all_layers
         .iter()
         .map(|layer| layer.factor)

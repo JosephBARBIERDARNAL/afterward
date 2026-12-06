@@ -278,7 +278,7 @@ pub(super) fn handle_screen_input(
             // Death leads back to the Hub, whatever room runs were
             // started in, and the next run begins there.
             MenuAction::ReturnToHub => {
-                let hub = StartRoom(RoomConfig::HUB_ID);
+                let hub = StartRoom::default();
                 next_screen.set(reset_run(
                     &mut session,
                     &data,
@@ -319,7 +319,8 @@ pub(super) fn handle_screen_input(
                 // From the main menu the editor opens the room runs start in;
                 // from the pause menu, the room being played.
                 if screen == GameScreen::MainMenu {
-                    session.room_id = start_room.0;
+                    session.room_id = start_room.room_id;
+                    session.chapter_id = start_room.chapter_id;
                 }
                 next_screen.set(GameScreen::Editor);
                 sounds.push(SoundCue::UiConfirm);
@@ -407,7 +408,8 @@ pub(super) fn reset_run(
     bought: &BTreeSet<String>,
 ) -> GameScreen {
     *session = RunSession {
-        room_id: start_room.0,
+        room_id: start_room.room_id,
+        chapter_id: start_room.chapter_id,
         playtest: session.playtest,
         max_health: data.gameplay.player.max_health,
         rerolls: data.gameplay.room_flow.bonus_rerolls_per_run,

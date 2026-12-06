@@ -48,6 +48,7 @@ pub(super) fn draw_overlays(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: R
             &mut gizmos,
             room,
             &data,
+            data.chapter(editor.chapter_id),
             &Platforms(surfaces.iter().collect()),
         );
     }
@@ -80,14 +81,19 @@ fn draw_viewport(gizmos: &mut Gizmos, room: &RoomConfig, data: &GameData, cursor
 
 /// What every idle enemy in the room can see: the band it watches, filled with
 /// sight lines that stop against the platforms that hide the far side.
-fn draw_sight(gizmos: &mut Gizmos, room: &RoomConfig, data: &GameData, platforms: &Platforms) {
+fn draw_sight(
+    gizmos: &mut Gizmos,
+    room: &RoomConfig,
+    data: &GameData,
+    chapter: &ChapterConfig,
+    platforms: &Platforms,
+) {
     let detection = &data.enemies.detection;
     let range = detection.range_h * H_WORLD_UNITS;
     let height = detection.height_h * H_WORLD_UNITS;
     let spawn = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS;
     let player = crate::game::combat::player_hurtbox(spawn.extend(0.0), data).center();
 
-    let chapter = data.chapter_of(room.room_id);
     for spawn in &room.enemy_spawns {
         let Some(enemy) = data.enemies.types.get(spawn.enemy.type_in(chapter)) else {
             continue;

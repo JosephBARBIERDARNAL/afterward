@@ -107,7 +107,7 @@ impl EditorAction {
             Self::PlaytestStart => (true, true),
             Self::ShowAllLayers => {
                 let hidden = !data
-                    .look_of(editor.room_id)
+                    .look_of(editor.room_id, editor.chapter_id)
                     .hidden_background_layers
                     .is_empty();
                 (false, hidden)
@@ -150,11 +150,14 @@ pub(super) fn run_actions(resources: EditorActionResources) {
                 EditorAction::PlaytestCancel | EditorAction::Escape => editor.playtest_row = None,
                 EditorAction::PlaytestStart | EditorAction::OpenPlaytest => {
                     editor.playtest_row = None;
-                    *start_room = StartRoom(if editor.playtest_in_test_room {
-                        RoomConfig::TEST_ROOM_ID
-                    } else {
-                        editor.room_id
-                    });
+                    *start_room = StartRoom {
+                        room_id: if editor.playtest_in_test_room {
+                            RoomConfig::TEST_ROOM_ID
+                        } else {
+                            editor.room_id
+                        },
+                        chapter_id: editor.chapter_id,
+                    };
                     next_screen.set(screens::reset_run(
                         &mut session,
                         &data,
@@ -646,7 +649,7 @@ impl RoomEditor {
                 });
             }
             field if field.edits_look() => {
-                let mut look = data.look_of(self.room_id).clone();
+                let mut look = data.look_of(self.room_id, self.chapter_id).clone();
                 field.adjust_look(&mut look, data, steps);
                 self.edit_look(data, |edited| *edited = look);
             }
@@ -698,7 +701,7 @@ impl RoomEditor {
         };
         let item = self.primary();
         let text = if field.edits_look() {
-            field.look_text(data.look_of(self.room_id))
+            field.look_text(data.look_of(self.room_id, self.chapter_id))
         } else {
             data.rooms
                 .get(&self.room_id)

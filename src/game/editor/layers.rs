@@ -52,7 +52,7 @@ pub(super) fn update_layers_card(
     mut ticks: Query<(&LayerTick, &mut Visibility)>,
     mut thumbs: Query<(&LayerThumb, &mut ImageNode)>,
 ) {
-    let look = data.look_of(editor.room_id);
+    let look = data.look_of(editor.room_id, editor.chapter_id);
     for (entity, mut card, mut node) in &mut cards {
         let display = if editor.selected.is_empty() {
             Display::Flex
@@ -176,7 +176,7 @@ pub(super) fn show_layer_opacity(
     data: Res<GameData>,
     mut opacities: Query<(&LayerOpacity, &mut Text)>,
 ) {
-    let look = data.look_of(editor.room_id);
+    let look = data.look_of(editor.room_id, editor.chapter_id);
     for (LayerOpacity(layer), mut text) in &mut opacities {
         let percent = format!(
             "{:.0}%",
@@ -195,7 +195,7 @@ pub(super) fn show_layer_drift(
     data: Res<GameData>,
     mut drifts: Query<(&LayerDrift, &mut Text)>,
 ) {
-    let look = data.look_of(editor.room_id);
+    let look = data.look_of(editor.room_id, editor.chapter_id);
     for (LayerDrift(layer), mut text) in &mut drifts {
         let drift = look.layer_drift(&layer.profile, layer.layer);
         let speed = if drift == 0.0 {

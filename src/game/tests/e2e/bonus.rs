@@ -452,11 +452,9 @@ fn a_boss_room_offers_regular_bonuses_and_pays_a_cell_the_first_time() {
     game.start_run();
     // Room 1 stands where the chapter's boss room does.
     let boss_place = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .room_order
-        .swap(1, boss_place);
+    let mut session = game.app.world_mut().resource_mut::<RunSession>();
+    session.room_order.swap(1, boss_place);
+    session.place = u16::try_from(boss_place).expect("a place in the run");
     assert_eq!(game.save().slot().shards, 0, "nothing earned yet");
 
     // The chapter is cleared the moment its boss goes down, and pays a shard.
@@ -487,11 +485,9 @@ fn only_a_chapter_finished_makes_the_player_hardier_once_its_bonus_is_taken() {
     assert_eq!(game.session().max_health, starting, "the Hub adds nothing");
     // Room 1 stands where the chapter's boss room does.
     let boss_place = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .room_order
-        .swap(1, boss_place);
+    let mut session = game.app.world_mut().resource_mut::<RunSession>();
+    session.room_order.swap(1, boss_place);
+    session.place = u16::try_from(boss_place).expect("a place in the run");
     game.defeat_enemies();
     game.take_bonus();
     assert_eq!(

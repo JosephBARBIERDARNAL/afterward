@@ -12,8 +12,8 @@
 use super::*;
 use crate::{
     data::{
-        DeviceArt, DeviceChoice, DeviceConfig, DeviceKind, DeviceSheet, DeviceTag, Facing,
-        FireTrapConfig, HoverSize, LaserConfig, Orientation, PressConfig, RoomConfig,
+        ColorwayId, DeviceArt, DeviceChoice, DeviceConfig, DeviceKind, DeviceSheet, DeviceTag,
+        Facing, FireTrapConfig, HoverSize, LaserConfig, Orientation, PressConfig, RoomConfig,
     },
     game::interact::Interactable,
 };
@@ -295,10 +295,9 @@ pub(super) fn spawn_devices(
     data: &GameData,
     asset_server: &AssetServer,
     colorways: &ColorwayImages,
+    colorway: Option<&ColorwayId>,
 ) {
     let art = &data.devices;
-    // The colorway the room's look redraws every image in.
-    let colorway = data.look_of(room.room_id).colorway.as_ref();
     for config in &room.devices {
         let tag = config.kind.tag();
         let Some(kind_art) = art.kinds.get(&tag) else {

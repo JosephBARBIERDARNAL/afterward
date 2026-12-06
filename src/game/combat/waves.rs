@@ -18,9 +18,9 @@ pub(crate) struct Arriving(pub(crate) Timer);
 pub(in crate::game) fn send_in_the_next_wave(
     mut commands: Commands,
     time: Res<Time>,
-    data: Res<GameData>,
-    sheets: Res<SpriteSheets>,
+    (data, sheets): (Res<GameData>, Res<SpriteSheets>),
     mut session: ResMut<RunSession>,
+    mut random: ResMut<RandomState>,
     mut sounds: ResMut<SoundQueue>,
     enemies: Query<&EnemyBody>,
 ) {
@@ -51,8 +51,17 @@ pub(in crate::game) fn send_in_the_next_wave(
         session.health = session.max_health;
         session.untouched = true;
     }
-    world::spawn_enemies(&mut commands, room, &data, &sheets, Some(next));
-    sounds.push(SoundCue::enemies_appear(&data, room.room_id));
+    let chapter = data.chapter(session.chapter_id);
+    world::spawn_enemies(
+        &mut commands,
+        room,
+        chapter,
+        &data,
+        &sheets,
+        Some(next),
+        Some(&mut random),
+    );
+    sounds.push(SoundCue::enemies_appear(chapter));
 }
 
 /// Raises the enemies of a wave that has just arrived.

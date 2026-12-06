@@ -1,7 +1,8 @@
 use super::*;
 use crate::data::BossPhase;
 use crate::data::{
-    Backdrop, EnemySpawnConfig, EnemySplitConfig, EnemyTypeId, ProfileLayer, RoomConfig,
+    Backdrop, ChapterConfig, EnemySlot, EnemySpawnConfig, EnemySplitConfig, EnemyTypeId,
+    ProfileLayer, RoomConfig, SpawnedEnemy,
 };
 use bevy::{image::ImageLoaderSettings, sprite::Anchor};
 
@@ -13,6 +14,7 @@ const ENEMY_SPRITE_SCALE: f32 = 0.62;
 pub(super) struct RoomBuild<'w> {
     data: Res<'w, GameData>,
     session: ResMut<'w, RunSession>,
+    random: ResMut<'w, RandomState>,
 }
 
 /// What a room's scenery is drawn with: its images and sprite sheets, its
@@ -31,14 +33,19 @@ pub(super) fn spawn_room(
     mut camera: Query<(&mut Transform, &mut RoomCamera), With<RoomCamera>>,
     mut art: RoomArt,
 ) {
-    let RoomBuild { data, mut session } = build;
+    let RoomBuild {
+        data,
+        mut session,
+        mut random,
+    } = build;
     if session.world_loaded {
         return;
     }
     let Some(room) = data.rooms.get(&session.room_id) else {
         return;
     };
-    draw_room(&mut commands, room, &data, &mut art);
+    let chapter = data.chapter(session.chapter_id);
+    draw_room(&mut commands, room, chapter, &data, &mut art);
     let sheets = &*art.sheets;
     spawn_player(&mut commands, room, &data, sheets);
     session.wave = 0;
@@ -46,7 +53,15 @@ pub(super) fn spawn_room(
     session.flawless = false;
     session.wave_wait_s = 0.0;
     if session.has_enemies(&data) {
-        spawn_enemies(&mut commands, room, &data, sheets, Some(0));
+        spawn_enemies(
+            &mut commands,
+            room,
+            chapter,
+            &data,
+            sheets,
+            Some(0),
+            Some(&mut random),
+        );
     }
 
     if let Ok((mut transform, mut rig)) = camera.single_mut() {
@@ -64,12 +79,13 @@ pub(super) fn spawn_room(
 pub(super) fn draw_room(
     commands: &mut Commands,
     room: &RoomConfig,
+    chapter: &ChapterConfig,
     data: &GameData,
     art: &mut RoomArt,
 ) {
     let (asset_server, sheets, colorways) = (&*art.asset_server, &*art.sheets, &*art.colorways);
     let shaders = &mut art.shaders;
-    let look = data.look_of(room.room_id);
+    let look = room.look.as_ref().unwrap_or(&chapter.look);
     // The profiles are mixed rather than laid one over the other. Their skies
     // are blended in equal parts, each drawn over the ones before it at the
     // share that leaves them all even; a plain color is a sky like any other,
@@ -158,7 +174,7 @@ pub(super) fn draw_room(
     scenery.sort_by(|first, second| first.2.total_cmp(&second.2));
     // The haze of the room's mood thickens over the layers furthest off: the
     // skies, standing still, take it all, the nearest layer the least.
-    let mood = &data.chapter_of(room.room_id).mood;
+    let mood = &chapter.mood;
     let nearest = scenery
         .last()
         .map_or(1.0, |layer| layer.2)
@@ -219,8 +235,17 @@ pub(super) fn draw_room(
     }
 
     spawn_room_platforms(commands, room, data);
-    room_art::draw(commands, room, data, asset_server, sheets, colorways);
-    devices::spawn_devices(commands, room, data, asset_server, colorways);
+    let colorway = look.colorway.as_ref();
+    room_art::draw(
+        commands,
+        room,
+        chapter,
+        data,
+        asset_server,
+        sheets,
+        colorways,
+    );
+    devices::spawn_devices(commands, room, data, asset_server, colorways, colorway);
 }
 
 /// Spawns the colliders of the room's platforms and solid props;
@@ -285,12 +310,19 @@ pub(super) fn spawn_player(
     }
 }
 
+/// Spawns the enemies of `room` played in `chapter`: those of `wave`, or
+/// all of them without one. With `rolls`, each regular enemy (a boss never)
+/// rolls for its slot's stronger type and for armor (`room_flow.enemy_rolls`),
+/// the two rolls apart; without, each walks in as its chapter stands it, as
+/// the editor shows it.
 pub(super) fn spawn_enemies(
     commands: &mut Commands,
     room: &RoomConfig,
+    chapter: &ChapterConfig,
     data: &GameData,
     sheets: &SpriteSheets,
     wave: Option<u8>,
+    mut rolls: Option<&mut RandomState>,
 ) {
     // Only the enemies of `wave`, or all of them without one (the editor
     // shows every wave at once). Those of the wave a room opens with appear
@@ -299,8 +331,8 @@ pub(super) fn spawn_enemies(
     // the player is until it sees them.
     let appear_spread_s = data.gameplay.room_flow.room_intro.enemy_appear_spread_s;
     let arriving = wave.is_some_and(|wave| wave > 0);
-    let chapter = data.chapter_of(room.room_id);
     let style = chapter.enemy_entrance;
+    let odds = &data.gameplay.room_flow.enemy_rolls;
     let spawns = room
         .enemy_spawns
         .iter()
@@ -308,13 +340,32 @@ pub(super) fn spawn_enemies(
         .collect::<Vec<_>>();
     let last_index = spawns.len().saturating_sub(1).max(1) as f32;
     for (index, spawn) in spawns.into_iter().enumerate() {
+        let mut rolled = Rolled {
+            type_id: spawn.enemy.type_in(chapter),
+            armor: 0,
+        };
+        let boss = spawn.enemy == SpawnedEnemy::Slot(EnemySlot::Boss)
+            || data
+                .enemies
+                .types
+                .get(rolled.type_id)
+                .is_some_and(|enemy| enemy.category() == "boss");
+        if let Some(random) = rolls.as_deref_mut()
+            && !boss
+        {
+            let (stronger, armor) = (random.roll(), random.roll());
+            if let SpawnedEnemy::Slot(slot) = spawn.enemy
+                && stronger < odds.stronger
+                && let Some(type_id) = chapter.stronger_on(slot)
+            {
+                rolled.type_id = type_id;
+            }
+            rolled.armor = odds.armor_for(armor);
+        }
         spawn_enemy(
             commands,
             spawn,
-            Rolled {
-                type_id: spawn.enemy.type_in(chapter),
-                armor: 0,
-            },
+            rolled,
             data,
             sheets,
             entrances::Arrival {

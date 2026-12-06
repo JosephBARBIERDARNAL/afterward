@@ -40,6 +40,17 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         })
         .transpose()?
         .unwrap_or_default();
+    let start_chapter = arguments
+        .iter()
+        .position(|argument| argument == "--chapter")
+        .map(|index| {
+            arguments
+                .get(index + 1)
+                .ok_or("--chapter expects a chapter number")?
+                .parse::<u8>()
+                .map_err(|error| format!("--chapter expects a chapter number such as 2: {error}"))
+        })
+        .transpose()?;
     let starting_bonuses = arguments
         .iter()
         .position(|argument| argument == "--bonuses")
@@ -53,8 +64,12 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         .unwrap_or_default();
     // A walkthrough of rooms opens on the first of them.
     let start_room = match visual_walkthrough {
-        Some(game::WalkthroughScope::Rooms { first, .. }) => game::StartRoom(first),
+        Some(game::WalkthroughScope::Rooms { first, .. }) => game::StartRoom::new(first),
         _ => start_room,
+    };
+    let start_room = game::StartRoom {
+        chapter_id: start_chapter.unwrap_or(start_room.chapter_id),
+        ..start_room
     };
     // A release archive ships `assets/` beside the executable; a build run
     // from the checkout reads the sources in place.
@@ -66,9 +81,17 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let game_data = GameData::load(&asset_root)?;
     let last_room = match visual_walkthrough {
         Some(game::WalkthroughScope::Rooms { last, .. }) => last,
-        _ => start_room.0,
+        _ => start_room.room_id,
     };
-    for room in [start_room.0, last_room] {
+    if !game_data.chapters.contains_key(&start_room.chapter_id) {
+        return Err(format!(
+            "chapter {} is not made; available chapters: {:?}",
+            start_room.chapter_id,
+            game_data.chapters.keys().collect::<Vec<_>>()
+        )
+        .into());
+    }
+    for room in [start_room.room_id, last_room] {
         if !game_data.rooms.contains_key(&room) {
             return Err(format!(
                 "room {room} does not exist; available rooms: {:?}",

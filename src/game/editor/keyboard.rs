@@ -29,7 +29,7 @@ pub(super) fn type_text(
                 let selection = editor.selected.clone();
                 let snapshot = &*data;
                 if let Some(field) = field.filter(|field| field.edits_look()) {
-                    let mut look = snapshot.look_of(editor.room_id).clone();
+                    let mut look = snapshot.look_of(editor.room_id, editor.chapter_id).clone();
                     field.set_look_text(&mut look, snapshot, &text);
                     editor.edit_look(&mut data, |edited| *edited = look);
                 } else if let Some(field) = field

@@ -109,7 +109,9 @@ impl RoomEditor {
     /// The colorway the palette shows the art in: the one the room's look
     /// redraws it in.
     fn current_colorway<'a>(&self, data: &'a GameData) -> Option<&'a ColorwayId> {
-        data.look_of(self.room_id).colorway.as_ref()
+        data.look_of(self.room_id, self.chapter_id)
+            .colorway
+            .as_ref()
     }
 
     /// The background the palette paints while nothing is selected: the one
@@ -457,7 +459,7 @@ pub(super) fn refresh_palette(
     let background = editor.painted_background();
     let current = match background {
         Some(field) => data
-            .look_of(editor.room_id)
+            .look_of(editor.room_id, editor.chapter_id)
             .background_profiles
             .get(usize::from(field == Field::BackgroundOver))
             .and_then(|backdrop| match backdrop {

@@ -5,7 +5,7 @@
 For each design: `<name>.gif` (3x, on the room's dark, with the game's bloom
 on its emissive pixels) and `<name>_still.png` (its first frame, 4x). With
 every design: `lineup.gif` (all side by side) and `in_room.png` (all standing
-on room 10's floor beside the hero, at the size they are played, then
+on Chapter 1's boss room floor beside the hero, at the size they are played, then
 doubled) — the one that settles whether a silhouette reads.
 """
 
@@ -31,7 +31,7 @@ BG = np.array([18, 20, 36], dtype=np.float64)
 # draws the hero's 68 px body into 48 of them, so a concept is shown shrunk
 # by exactly as much.
 ROOM_PX_PER_H = 48.0
-FLOOR_ROW = 600  # room 10's floor top in its 1152 x 648 shot
+FLOOR_ROW = 600  # Chapter 1's boss room floor top in its 1152 x 648 shot
 
 
 def render(name: str):
@@ -101,11 +101,11 @@ def lineup(rendered, names):
 
 
 def in_room(rendered, names):
-    """Every design on room 10's floor at the size it is played, the hero at
+    """Every design on Chapter 1's boss room floor at the size it is played, the hero at
     the left for scale."""
-    shot = ROOT / "target" / "room-shots" / "room_010.png"
+    shot = ROOT / "target" / "room-shots" / "room_901.png"
     if not shot.exists():
-        print("no room shot; run `just shot 10` for in_room.png")
+        print("no room shot; run `just shot 901` for in_room.png")
         return
     room = np.asarray(Image.open(shot).convert("RGB")).astype(np.float64)
     canvas = room[FLOOR_ROW - 420 : FLOOR_ROW + 24].copy()

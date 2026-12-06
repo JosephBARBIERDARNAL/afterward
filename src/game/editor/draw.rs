@@ -51,11 +51,11 @@ pub(super) fn refresh_room_view(
     let Some(room) = data.rooms.get(&editor.room_id) else {
         return;
     };
-    world::draw_room(&mut commands, room, &data, &mut art);
+    let chapter = data.chapter(editor.chapter_id);
+    world::draw_room(&mut commands, room, chapter, &data, &mut art);
     let sheets = &*art.sheets;
     world::spawn_player(&mut commands, room, &data, sheets);
-    world::spawn_enemies(&mut commands, room, &data, sheets, None);
-    let chapter = data.chapter_of(room.room_id);
+    world::spawn_enemies(&mut commands, room, chapter, &data, sheets, None, None);
     for spawn in &room.enemy_spawns {
         let height_h = data
             .enemies
@@ -217,7 +217,7 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
         }
         [EditorItem::Enemy(index)] => {
             let enemy = room.enemy_spawns.get(*index).and_then(|spawn| {
-                let type_id = spawn.enemy.type_in(data.chapter_of(room.room_id));
+                let type_id = spawn.enemy.type_in(data.chapter(editor.chapter_id));
                 Some((spawn, data.enemies.types.get(type_id)?))
             });
             if let Some((spawn, enemy)) = enemy {
