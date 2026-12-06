@@ -5,10 +5,11 @@
 For each design: `<name>.gif` (4x, on the room's dark, with the game's bloom
 on its emissive pixels; the loop ends on a wind-up) and `<name>_still.png`
 (its first frame, 5x), and `<name>_strip.png`, a row of frames from rest
-through the wind-up to the settle after the blow. With every design: `lineup.png`, the hero and the
-pack robots these replace standing on one floor beside the concepts at the
-hero's 68 px to the H, and `at_play_size.png`, the same line-up shrunk to
-the size the game draws it, which is the one that settles whether it reads.
+through the wind-up to the settle after the blow. With every design: `lineup.png`, the hero, the
+robots the chapter already fights with and any pack robots still in the
+repo, standing on one floor beside the concepts at the hero's 68 px to the
+H, and `at_play_size.png`, the same line-up shrunk to the size the game
+draws it, which is the one that settles whether it reads.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ DESIGNS = [
     "d_riveter_turret",
     "e_hauler_coilback",
     "f_hauler_mule",
+    "g_welder_arcfence",
 ]
 # The moments `<name>_strip.png` shows: rest, the wind-up, the shot, the settle.
 STRIP = [0.0, 0.25, 0.5, 0.66, 0.74, 0.8, 0.86, 0.89, 0.93, 0.97]
@@ -42,6 +44,9 @@ BG = np.array([18, 20, 36], dtype=np.float64)
 # (`ENEMY_SPRITE_SCALE`), so 48 / 0.62 of their pixels make an H.
 PACK = ROOT / "src/assets/enemies/type1"
 OLD = ["Swordsman", "Infantryman", "Destroyer"]
+# The robots the chapter fights with today: a concept is judged beside them,
+# so the line-up holds them whichever names are asked for.
+LIVE = ["cutter", "riveter", "hauler"]
 OLD_PX_PER_H = 48.0 / 0.62
 # The room draws 48 px to the H; the hero's 68 px body is drawn into 48.
 ROOM_PX_PER_H = 48.0
@@ -87,16 +92,26 @@ def main(names):
 
 def line_tiles(rendered, names):
     """(image, emissive) of everything on the hero's grid, feet on row -1:
-    the hero, the three pack robots, then each concept on its first frame
-    and late in its wind-up."""
+    the hero, any pack robots left in the repo, the robots the chapter
+    already fights with, then each concept on its first frame and late in
+    its wind-up."""
     hero = np.asarray(Image.open(ROOT / "src/assets/player/sheets/idle.png").convert("RGBA"))[:, :128]
     out = [(hero, np.zeros(hero.shape[:2], dtype=bool))]
     for robot in OLD:
+        # the pack robots these replaced are gone from the repo once a
+        # design has landed; the line-up is then the hero and the concepts
+        if not (PACK / robot / "Idle.png").exists():
+            continue
         old = np.asarray(Image.open(PACK / robot / "Idle.png").convert("RGBA"))[:, :128]
         k = PX_PER_H / OLD_PX_PER_H
         side = round(128 * k)
         old = np.asarray(Image.fromarray(old).resize((side, side), Image.Resampling.NEAREST))
         out.append((old, np.zeros(old.shape[:2], dtype=bool)))
+    for name in LIVE:
+        if name in names:
+            continue
+        mod = importlib.import_module(name)
+        out.append(mod.frame(0.0).finish())
     for name in names:
         mod, frames = rendered[name]
         out.append(frames[0])

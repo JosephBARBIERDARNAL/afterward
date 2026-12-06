@@ -80,6 +80,7 @@ mod stats;
 mod techniques;
 mod tells;
 mod waves;
+mod welder;
 mod wreckage;
 
 const FRAME_S: f32 = 1.0 / 60.0;

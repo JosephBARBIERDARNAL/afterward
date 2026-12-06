@@ -15,7 +15,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         },
     ];
     // The chapter 1 robots, drawn by the rigs in `scripts/robot_concepts/`
-    // (`cutter.py`, `riveter.py`, `hauler.py`) and written out by
+    // (`cutter.py`, `riveter.py`, `hauler.py`, `welder.py`) and written out by
     // `just robot-export`, which prints exactly the lines below. Each is one
     // sheet per clip named `<type>_<clip>`, a row of cells with the body
     // standing on the middle of each, at the hero's own 68 px to the H. A
@@ -63,6 +63,18 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ]
             .as_slice(),
         ),
+        (
+            "welder_unit",
+            67,
+            [
+                ("idle", 104, 24, 12.0),
+                ("walk", 104, 16, 12.0),
+                ("attack", 112, 16, 24.0),
+                ("hurt", 104, 5, 24.0),
+                ("dead", 16, 8, 24.0),
+            ]
+            .as_slice(),
+        ),
     ];
     // What each robot breaks into as it dies, one piece a square cell, cut
     // out of its body by the same export: (robot, cell, pieces).
@@ -70,6 +82,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         ("blade_unit", 32, 14),
         ("rifle_unit", 34, 12),
         ("heavy_unit", 32, 15),
+        ("welder_unit", 32, 15),
     ];
     sheets.extend(pieces.into_iter().flat_map(|(robot, side, count)| {
         ["", "dark_"].map(|variant| SpriteSheetSpec {

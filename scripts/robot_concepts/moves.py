@@ -23,7 +23,7 @@ from render import bloom_over, save_gif
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "target" / "robot-concepts" / "moves"
-ROBOTS = ["cutter", "riveter", "hauler"]
+ROBOTS = ["cutter", "riveter", "hauler", "welder"]
 BG = np.array([18, 20, 36], dtype=np.float64)
 MARK = np.array([110, 40, 60], dtype=np.float64)  # behind the frame it lands on
 

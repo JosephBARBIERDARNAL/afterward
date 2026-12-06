@@ -12,7 +12,7 @@ enemy_slots:
   - { base: blade_unit, stronger: dark_blade_unit }
   - { base: rifle_unit, stronger: dark_rifle_unit }
   - { base: heavy_unit, stronger: dark_heavy_unit }
-  - { base: blade_unit, stronger: dark_blade_unit }
+  - { base: welder_unit, stronger: dark_welder_unit }
 boss: foreman
 # How dark its rooms stand, the grade over them, and what drifts in them.
 mood:

@@ -50,13 +50,14 @@ ROBOTS = {
     "cutter": "blade_unit",
     "riveter": "rifle_unit",
     "hauler": "heavy_unit",
+    "welder": "welder_unit",
 }
 # A world unit is 48 px and the art is drawn at the hero's 68, so a source
 # pixel is drawn at this many world units.
 SCALE = 48.0 / PX_PER_H
 
 # How many shards each robot breaks into, before the loose bolts.
-SHARDS = {"cutter": 9, "riveter": 9, "hauler": 12}
+SHARDS = {"cutter": 9, "riveter": 9, "hauler": 12, "welder": 11}
 BOLTS = 3
 
 # The dark chassis: how dark it goes, and the violet it leans into.

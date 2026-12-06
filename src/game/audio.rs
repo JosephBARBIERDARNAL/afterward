@@ -147,6 +147,7 @@ pub(super) enum EnemySoundStyle {
     BladeUnit,
     RifleUnit,
     HeavyUnit,
+    WelderUnit,
 }
 
 impl From<&EnemyTypeId> for EnemySoundStyle {
@@ -155,6 +156,7 @@ impl From<&EnemyTypeId> for EnemySoundStyle {
             "blade_unit" | "dark_blade_unit" => Self::BladeUnit,
             "rifle_unit" | "dark_rifle_unit" => Self::RifleUnit,
             "heavy_unit" | "dark_heavy_unit" => Self::HeavyUnit,
+            "welder_unit" | "dark_welder_unit" => Self::WelderUnit,
             _ => Self::Generic,
         }
     }
