@@ -348,10 +348,10 @@ pub(super) fn start_the_crossing(
     let room = data.rooms.get(&session.room_id);
     let chapter = data.chapter(session.chapter_id);
     crossing.into_chapter =
-        Some(chapter.chapter_id).filter(|chapter| *chapter != crossing.from_chapter);
+        Some(session.chapter_id).filter(|chapter| *chapter != crossing.from_chapter);
     let (travel_s, arc_h) = match crossing.into_chapter {
         Some(_) => {
-            spawn_the_title(&mut commands, city, chapter);
+            spawn_the_title(&mut commands, city, chapter, session.chapter_id);
             (city.travel_s, city.arc_h)
         }
         None => (drift.dark_s, drift.arc_h),
@@ -370,10 +370,11 @@ fn spawn_the_title(
     commands: &mut Commands,
     city: &crate::data::ChapterCrossingConfig,
     chapter: &crate::data::ChapterConfig,
+    chapter_id: u8,
 ) {
     let number = CHAPTER_WORDS
-        .get(usize::from(chapter.chapter_id))
-        .map_or_else(|| chapter.chapter_id.to_string(), ToString::to_string);
+        .get(usize::from(chapter_id))
+        .map_or_else(|| chapter_id.to_string(), ToString::to_string);
     commands
         .spawn((
             Node {

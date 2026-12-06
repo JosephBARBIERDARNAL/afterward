@@ -137,6 +137,15 @@ bonus: { x_h: 20, y_h: 1 }
 #[test]
 fn spark_dash_wounds_the_enemies_near_where_a_dash_ends() {
     let mut game = HeadlessGame::new();
+    // This scenario measures health damage, so armor must not absorb the arc.
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .gameplay
+        .room_flow
+        .enemy_rolls
+        .armor
+        .clear();
     *game
         .app
         .world_mut()

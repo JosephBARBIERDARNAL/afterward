@@ -142,8 +142,9 @@ impl RunSession {
     /// `chapter_rooms_played` rooms, its boss room last and the others drawn
     /// at random from the pool's playable rooms. No room is drawn twice
     /// until the pool has given every room; then it is drawn from again,
-    /// leaving out the rooms the chapter already plays while it can. The run
-    /// ends with the last chapter whose boss room is playable.
+    /// leaving out the rooms the chapter already plays while it can. All ten
+    /// chapters are played; unfinished boss rooms reuse an earlier playable
+    /// boss arena, and unauthored chapters use the chapter data fallback.
     ///
     /// A run started further in (`--room 7 --chapter 2`, the editor's
     /// playtest) opens on its start room, first in its chapter, the chapters
@@ -152,7 +153,7 @@ impl RunSession {
         let start = self.room_id;
         let first_chapter = RoomConfig::boss_room_of(start)
             .unwrap_or(self.chapter_id)
-            .clamp(1, data.chapters.len().max(1) as u8);
+            .clamp(1, RoomConfig::CHAPTERS);
         let playable = |id: u16| data.rooms.get(&id).is_some_and(|room| room.playable);
         let pool = data
             .pool()
@@ -170,18 +171,30 @@ impl RunSession {
             chapter_id: first_chapter,
         }];
         for chapter_id in first_chapter..=RoomConfig::CHAPTERS {
-            if !data.chapters.contains_key(&chapter_id) {
+            if self.playtest.authored_order && !data.chapters.contains_key(&chapter_id) {
                 break;
             }
-            let boss = RoomConfig::boss_room_id(chapter_id);
+            let authored_boss = RoomConfig::boss_room_id(chapter_id);
+            let boss = if self.playtest.authored_order
+                || playable(authored_boss)
+                || start == authored_boss
+            {
+                authored_boss
+            } else {
+                let earlier_bosses = (1..chapter_id)
+                    .map(RoomConfig::boss_room_id)
+                    .filter(|id| playable(*id))
+                    .collect::<Vec<_>>();
+                earlier_bosses
+                    .get(random.index(earlier_bosses.len().max(1)))
+                    .copied()
+                    .unwrap_or(authored_boss)
+            };
             let opening = chapter_id == first_chapter;
-            if !opening && !self.playtest.authored_order && !playable(boss) {
-                break;
-            }
             let mut rooms = Vec::new();
             if self.playtest.authored_order {
                 rooms.clone_from(&pool);
-            } else if start != boss {
+            } else if !opening || start != authored_boss {
                 if opening && RoomConfig::in_the_pool(start) {
                     rooms.push(start);
                 }
@@ -521,7 +534,11 @@ mod tests {
                 Some(RoomConfig::HUB_ID),
                 "the Hub opens the run"
             );
-            assert_eq!(order.len(), data.chapters.len() * played + 1, "{order:?}");
+            assert_eq!(
+                order.len(),
+                usize::from(RoomConfig::CHAPTERS) * played + 1,
+                "{order:?}"
+            );
             let rooms = order.iter().skip(1).map(|planned| planned.room_id);
             assert_eq!(
                 rooms
@@ -544,9 +561,9 @@ mod tests {
                 assert_eq!(planned.chapter_id, chapter_id, "{order:?}");
                 let last = place.is_multiple_of(played);
                 assert_eq!(
-                    planned.room_id == RoomConfig::boss_room_id(chapter_id),
+                    RoomConfig::boss_room_of(planned.room_id).is_some(),
                     last,
-                    "each chapter ends on its own boss room: {order:?}"
+                    "each chapter ends on a boss room: {order:?}"
                 );
                 session.enter(*planned);
                 assert_eq!(session.in_a_boss_room(), last);
@@ -576,7 +593,7 @@ mod tests {
         let mut session = RunSession::default();
         session.draw_room_order(&data, &mut RandomState(41));
         let order = &session.room_order;
-        assert_eq!(order.len(), data.chapters.len() * played + 1);
+        assert_eq!(order.len(), usize::from(RoomConfig::CHAPTERS) * played + 1);
         for chapter in order.iter().skip(1).collect::<Vec<_>>().chunks(played) {
             let rooms = chapter.iter().map(|planned| planned.room_id);
             assert_eq!(rooms.collect::<BTreeSet<_>>().len(), played, "{order:?}");
@@ -590,7 +607,7 @@ mod tests {
     }
 
     #[test]
-    fn a_run_ends_with_the_last_chapter_whose_boss_room_is_playable() {
+    fn unfinished_chapters_reuse_playable_boss_rooms_to_reach_room_100() {
         let mut data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         data.rooms
@@ -599,18 +616,26 @@ mod tests {
             .playable = false;
         let mut session = RunSession::default();
         session.draw_room_order(&data, &mut RandomState(3));
-        assert!(
-            session
-                .room_order
-                .iter()
-                .skip(1)
-                .all(|planned| planned.chapter_id <= 2),
-            "an unplayable chapter 3 boss room ends the run at chapter 2"
-        );
+        assert_eq!(session.rooms_in_the_run(), 100);
         assert_eq!(
-            session.room_order.last().map(|planned| planned.room_id),
-            Some(RoomConfig::boss_room_id(2))
+            session.room_order.last().map(|room| room.chapter_id),
+            Some(10)
         );
+        for chapter in session
+            .room_order
+            .iter()
+            .skip(1)
+            .collect::<Vec<_>>()
+            .chunks(10)
+        {
+            let boss = chapter.last().expect("each chapter has a boss");
+            assert!(matches!(boss.room_id, 901 | 902));
+            assert!(chapter.iter().all(|room| {
+                data.rooms
+                    .get(&room.room_id)
+                    .is_some_and(|room| room.playable)
+            }));
+        }
     }
 
     #[test]
@@ -652,6 +677,7 @@ mod tests {
         assert_eq!(session.room_place(), 1);
         assert_eq!(session.chapter_id, 1);
         assert!(session.in_a_boss_room());
+        assert_eq!(session.rooms_in_the_run(), 91);
         assert_eq!(
             session.next_room().map(|planned| planned.chapter_id),
             Some(2),
@@ -665,5 +691,14 @@ mod tests {
         session.draw_room_order(&data, &mut RandomState(5));
         assert_eq!(session.room_order.len(), 2);
         assert_eq!(session.next_room(), None);
+
+        let mut session = RunSession {
+            room_id: 1,
+            chapter_id: 10,
+            ..default()
+        };
+        session.draw_room_order(&data, &mut RandomState(5));
+        assert_eq!(session.chapter_id, 10);
+        assert_eq!(session.rooms_in_the_run(), 10);
     }
 }

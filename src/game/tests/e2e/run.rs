@@ -2,6 +2,62 @@ use super::*;
 use crate::game::interface::RoomCounter;
 
 #[test]
+fn a_run_reuses_rooms_and_finishes_only_after_all_100_rooms() {
+    let mut game = HeadlessGame::new();
+    let inline: RoomConfig = yaml_serde::from_str(
+        "
+room_id: 1
+playable: true
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+",
+    )
+    .expect("inline arena");
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        for room in data.rooms.values_mut() {
+            if room.room_id != RoomConfig::HUB_ID {
+                *room = RoomConfig {
+                    room_id: room.room_id,
+                    ..inline.clone()
+                };
+            }
+        }
+        // Exhausted bonus offers let rooms open their way automatically.
+        data.bonuses.bonuses.clear();
+    }
+    game.begin_run();
+    assert_eq!(game.session().rooms_in_the_run(), 100);
+    game.put_on_the_mask();
+    game.drift_on();
+    for place in 1..=100 {
+        game.wait_for_screen(GameScreen::Playing, 10.0);
+        assert_eq!(game.session().room_place(), place);
+        assert_eq!(u16::from(game.session().chapter_id), (place - 1) / 10 + 1);
+        game.wait_for_the_clear(2.0);
+        assert_eq!(game.session().rooms_cleared(), place);
+        if place < 100 {
+            game.drift_on();
+        }
+    }
+    game.wait_for_screen(GameScreen::TransitioningOut, 8.0);
+    assert_eq!(game.session().next_room(), None);
+    assert_eq!(
+        game.app
+            .world()
+            .resource::<PlayerSave>()
+            .slot()
+            .chapters_cleared
+            .len(),
+        10
+    );
+}
+
+#[test]
 fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     let mut game = HeadlessGame::new();
     // The top right counts the rooms of the run cleared so far.
@@ -16,7 +72,7 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     game.start_run();
     assert_eq!(game.session().room_id, 1);
     let played = usize::from(game.data().gameplay.room_flow.chapter_rooms_played)
-        * game.data().chapters.len();
+        * usize::from(RoomConfig::CHAPTERS);
     assert_eq!(
         counter(&mut game),
         format!("0 / {played} rooms"),

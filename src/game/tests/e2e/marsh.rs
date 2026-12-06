@@ -155,7 +155,7 @@ bonus: { x_h: 20, y_h: 1 }
 }
 
 #[test]
-fn clearing_the_marsh_boss_awards_its_shard_and_finishes_the_run() {
+fn clearing_the_marsh_boss_awards_its_shard_and_continues_the_run() {
     let mut game = HeadlessGame::new();
     let room = yaml_serde::from_str(
         "
@@ -194,7 +194,8 @@ bonus: { x_h: 20, y_h: 1 }
             .chapters_cleared
             .contains(&3)
     );
-    game.wait_for_screen(GameScreen::TransitioningOut, 8.0);
+    game.wait_for_screen(GameScreen::Crossing, 8.0);
+    assert_eq!(game.session().chapter_id, 4);
 }
 
 #[test]

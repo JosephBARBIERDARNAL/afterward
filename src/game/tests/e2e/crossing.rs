@@ -203,7 +203,7 @@ impl HeadlessGame {
 /// it, and the dark closes back on it before the new room opens.
 #[test]
 fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
-    for chapter_id in 1..=2 {
+    for chapter_id in 1..=3 {
         let mut game = HeadlessGame::new();
         let boss = RoomConfig::boss_room_id(chapter_id);
         game.app.insert_resource(StartRoom::new(boss));
@@ -243,10 +243,10 @@ fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
         assert!(game.smoke_at().is_some(), "the smoke streaking over it");
         assert_eq!(
             game.chapter_title(),
-            Some(String::from(if chapter_id == 1 {
-                "CHAPTER TWO"
-            } else {
-                "CHAPTER THREE"
+            Some(String::from(match chapter_id {
+                1 => "CHAPTER TWO",
+                2 => "CHAPTER THREE",
+                _ => "CHAPTER FOUR",
             })),
             "under the chapter's title"
         );

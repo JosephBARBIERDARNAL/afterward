@@ -28,11 +28,7 @@ type TestPilotEnemies<'w, 's> =
 #[ignore = "depends on the authored room layouts; run with `just playthrough`"]
 fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
-    let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
-    data.rooms
-        .get_mut(&RoomConfig::boss_room_id(2))
-        .expect("chapter 2 boss room")
-        .playable = false;
+    let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
     // The Hub has neither an enemy roster nor a bonus: the mask opens its way.
     let expected_rosters = data
@@ -419,6 +415,11 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     // ranged pilot, including the shortcuts between distant platforms.
     for _ in 0..30_000 {
         app.update();
+        // This layout-dependent pilot covers Chapter 1 only.
+        app.world_mut()
+            .resource_mut::<RunSession>()
+            .room_order
+            .retain(|room| room.chapter_id == 1);
         let screen = *app.world().resource::<State<GameScreen>>().get();
         let room_id = app.world().resource::<RunSession>().room_id;
         // Shortcut: the pilot fights through inputs but cannot find its way
@@ -515,8 +516,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         if screen == GameScreen::RoomIntro {
             intro_rooms.insert(room_id);
         }
-        // Only Chapter 1 has playable rooms: the run ends as its last room
-        // drawn lets go.
+        // The pilot's shortened run ends after Chapter 1.
         if screen == GameScreen::TransitioningOut {
             break;
         }
