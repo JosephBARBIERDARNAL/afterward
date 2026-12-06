@@ -89,7 +89,14 @@ pub(super) fn refresh_panels(
         },
         Part::Title => Look {
             text: Some(match editor.selected.as_slice() {
-                [] => format!("Room {:02}", room.room_id),
+                [] => match editor.page {
+                    Page::Room => format!("Room {:02}", room.room_id),
+                    Page::Chapter if room.look.is_some() => {
+                        format!("Chapter {}, the Hub's own look", editor.chapter_id)
+                    }
+                    Page::Chapter => format!("Chapter {}", editor.chapter_id),
+                    Page::Mood => format!("Chapter {} mood", editor.chapter_id),
+                },
                 [item] => {
                     let mut name = item.describe(room);
                     if let Some(first) = name.get_mut(..1) {
@@ -271,7 +278,11 @@ fn inspector_hint(editor: &RoomEditor, data: &GameData) -> String {
         });
     }
     match editor.selected.as_slice() {
-        [] => lines.push(String::from("Click an item in the room to edit it.")),
+        [] => lines.push(String::from(match editor.page {
+            Page::Room => "Click an item in the room to edit it. M: the chapter's rows.",
+            Page::Chapter => "Every room of the chapter changes with these rows. M: its mood.",
+            Page::Mood => "Every room of the chapter stands in this mood. M: the room's rows.",
+        })),
         [_] => {}
         _ => lines.push(String::from("Fill and X / Y change every selected item.")),
     }

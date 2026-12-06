@@ -26,7 +26,7 @@ mod ui;
 use actions::EditorAction;
 use clipboard::Clipboard;
 use hitboxes::Hitboxes;
-use inspector::Field;
+use inspector::{Field, Page};
 use overlays::Overlays;
 
 /// Grid step, in H, that dragged and nudged positions snap to.
@@ -573,6 +573,8 @@ struct RoomEditor {
     room_id: u16,
     /// The chapter the room is shown in: its look, its mood and its enemies.
     chapter_id: u8,
+    /// What the inspector shows while nothing is selected.
+    page: Page,
     /// The selected items; the last one is the primary selection the
     /// inspector describes.
     selected: Vec<EditorItem>,
@@ -636,6 +638,7 @@ impl Default for RoomEditor {
         Self {
             room_id: 1,
             chapter_id: 1,
+            page: Page::default(),
             selected: Vec::new(),
             hovered: None,
             drag: None,
@@ -708,16 +711,21 @@ impl RoomEditor {
             });
             return;
         }
+        self.edit_chapter(data, |chapter| change(&mut chapter.look));
+    }
+
+    /// Applies `change` to the chapter the room is shown in, as one undoable
+    /// step.
+    fn edit_chapter(&mut self, data: &mut GameData, change: impl FnOnce(&mut ChapterConfig)) {
         let chapter_id = data.chapter(self.chapter_id).chapter_id;
         let Some(chapter) = data.chapters.get_mut(&chapter_id) else {
             return;
         };
         let before = chapter.clone();
-        change(&mut chapter.look);
-        if chapter.look != before.look {
-            self.saved_chapters
-                .entry(chapter_id)
-                .or_insert_with(|| before.to_string());
+        let written = before.to_string();
+        change(chapter);
+        if chapter.to_string() != written {
+            self.saved_chapters.entry(chapter_id).or_insert(written);
             self.undo
                 .push(Snapshot::Chapter(chapter_id, Box::new(before)));
             self.redo.clear();
@@ -778,9 +786,13 @@ impl RoomEditor {
             .collect()
     }
 
-    /// Opens another room, keeping the edits made so far in memory.
+    /// Opens another room, keeping the edits made so far in memory. A boss
+    /// room is shown in its own chapter.
     fn open_room(&mut self, room_id: u16) {
         self.room_id = room_id;
+        if let Some(chapter_id) = RoomConfig::boss_room_of(room_id) {
+            self.chapter_id = chapter_id;
+        }
         self.selected.clear();
         self.hovered = None;
         self.drag = None;
@@ -792,7 +804,25 @@ impl RoomEditor {
     }
 
     fn fields(&self) -> &'static [Field] {
-        Field::for_selection(&self.selected)
+        Field::for_selection(&self.selected, self.page)
+    }
+
+    /// Shows the room in another chapter, the next (1) or the previous (-1)
+    /// of those made. A boss room stays in its own.
+    fn view_chapter(&mut self, data: &GameData, step: isize) {
+        if RoomConfig::boss_room_of(self.room_id).is_some() {
+            return;
+        }
+        let chapters = data.chapters.keys().copied().collect::<Vec<_>>();
+        let index = chapters
+            .iter()
+            .position(|id| *id == self.chapter_id)
+            .unwrap_or(0) as isize;
+        let next = (index + step).rem_euclid(chapters.len().max(1) as isize);
+        if let Some(chapter_id) = chapters.get(next.cast_unsigned()) {
+            self.chapter_id = *chapter_id;
+            self.view_dirty = true;
+        }
     }
 
     /// The item the inspector describes: the last one selected.

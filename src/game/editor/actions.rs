@@ -42,6 +42,9 @@ pub(super) enum EditorAction {
     /// the room alone as it is played.
     ToggleClean,
     ToggleHelp,
+    /// Deselects and shows the next page of rows: the room, its chapter,
+    /// the chapter's mood.
+    NextPage,
     Add(NewItem),
     /// Tab: from the one selected item to the closest of its kind.
     SelectNextOfKind,
@@ -270,6 +273,12 @@ pub(super) fn run_actions(resources: EditorActionResources) {
             EditorAction::ToggleSight => editor.overlays.sight = !editor.overlays.sight,
             EditorAction::ToggleClean => editor.overlays.clean = !editor.overlays.clean,
             EditorAction::ToggleHelp => editor.help_pinned = !editor.help_pinned,
+            EditorAction::NextPage => {
+                editor.select(None);
+                editor.page = editor.page.next();
+                editor.field = 0;
+                editor.text_entry = None;
+            }
             EditorAction::Add(new) => editor.add(&mut data, *new, at_h),
             EditorAction::SelectNextOfKind => {
                 // From the one item selected to its nearest neighbor of the
@@ -648,6 +657,12 @@ impl RoomEditor {
                     field.adjust_hitbox(data, type_id.as_ref(), attack, steps);
                 });
             }
+            Field::Chapter => self.view_chapter(data, direction as isize),
+            field if field.edits_chapter() => {
+                let mut chapter = data.chapter(self.chapter_id).clone();
+                field.adjust_chapter(&mut chapter, data, steps);
+                self.edit_chapter(data, |edited| *edited = chapter);
+            }
             field if field.edits_look() => {
                 let mut look = data.look_of(self.room_id, self.chapter_id).clone();
                 field.adjust_look(&mut look, data, steps);
@@ -700,7 +715,9 @@ impl RoomEditor {
             return;
         };
         let item = self.primary();
-        let text = if field.edits_look() {
+        let text = if field.edits_chapter() {
+            Some(field.chapter_value(data.chapter(self.chapter_id)))
+        } else if field.edits_look() {
             field.look_text(data.look_of(self.room_id, self.chapter_id))
         } else {
             data.rooms

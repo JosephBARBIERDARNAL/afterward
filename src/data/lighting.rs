@@ -191,3 +191,80 @@ pub struct SkyConfig {
     pub flyers: usize,
     pub flyer_speed_h_s: f32,
 }
+
+/// One value of a mood the debug editor steps or types.
+#[cfg(debug_assertions)]
+pub(crate) enum MoodValue<'a> {
+    /// A number stepped by `step`, never below 0.
+    Number(&'a mut f32, f32),
+    /// A color, typed as a hex code.
+    Color(&'a mut HexColor),
+}
+
+#[cfg(debug_assertions)]
+impl MoodConfig {
+    /// The values the editor shows, by their row's name, and whether each is
+    /// a color: the light and haze over the room, its grade, and the shafts
+    /// falling through it. Particles, the silhouettes and the sky are left
+    /// to the file.
+    pub(crate) const EDITED: [(&'static str, bool); 15] = [
+        ("Ambient", true),
+        ("Ambient level", false),
+        ("Backdrop", true),
+        ("Backdrop level", false),
+        ("Backdrop light", false),
+        ("Haze", true),
+        ("Haze far", false),
+        ("Haze near", false),
+        ("Saturation", false),
+        ("Contrast", false),
+        ("Tint", true),
+        ("Tint strength", false),
+        ("Vignette", false),
+        ("Shafts per view", false),
+        ("Shaft intensity", false),
+    ];
+
+    /// The values `EDITED` names, in its order.
+    pub(crate) fn values(&mut self) -> [MoodValue<'_>; Self::EDITED.len()] {
+        use MoodValue::{Color, Number};
+        [
+            Color(&mut self.ambient),
+            Number(&mut self.ambient_level, 0.02),
+            Color(&mut self.backdrop),
+            Number(&mut self.backdrop_level, 0.02),
+            Number(&mut self.backdrop_light, 0.05),
+            Color(&mut self.haze),
+            Number(&mut self.haze_far, 0.02),
+            Number(&mut self.haze_near, 0.02),
+            Number(&mut self.saturation, 0.02),
+            Number(&mut self.contrast, 0.02),
+            Color(&mut self.tint),
+            Number(&mut self.tint_strength, 0.02),
+            Number(&mut self.vignette, 0.02),
+            Number(&mut self.shafts.per_view, 0.2),
+            Number(&mut self.shafts.intensity, 0.05),
+        ]
+    }
+}
+
+#[cfg(debug_assertions)]
+impl MoodValue<'_> {
+    /// Steps a number `steps` times, rounded to its step so repeated presses
+    /// don't drift; a color is typed, not stepped.
+    pub(crate) fn step(self, steps: f32) {
+        if let Self::Number(value, step) = self {
+            *value = (((*value + steps * step) / step).round() * step).max(0.0);
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+impl std::fmt::Display for MoodValue<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Number(value, _) => write!(formatter, "{value}"),
+            Self::Color(color) => write!(formatter, "{color}"),
+        }
+    }
+}

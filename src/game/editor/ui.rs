@@ -221,6 +221,7 @@ pub(super) fn spawn_editor_ui(
             button(bar, "Sight", "V", EditorAction::ToggleSight);
             button(bar, "Clean", "G", EditorAction::ToggleClean);
             button(bar, "Fit", "Home", EditorAction::FitRoom);
+            button(bar, "Page", "M", EditorAction::NextPage);
             button(bar, "Help", "H", EditorAction::ToggleHelp);
             bar.spawn(Node {
                 flex_grow: 1.0,
@@ -472,6 +473,7 @@ fn spawn_help(commands: &mut Commands) {
                 (String::from("Left / Right"), "change it (Shift: x4)"),
                 (String::from("Enter"), "type into a text row"),
                 (String::from("C"), "clear the row"),
+                (String::from("M"), "room / chapter / mood rows"),
             ],
         ),
         (

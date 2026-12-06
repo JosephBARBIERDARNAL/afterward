@@ -28,7 +28,11 @@ pub(super) fn type_text(
                 let field = editor.fields().get(editor.field).copied();
                 let selection = editor.selected.clone();
                 let snapshot = &*data;
-                if let Some(field) = field.filter(|field| field.edits_look()) {
+                if let Some(field) = field.filter(|field| field.edits_chapter()) {
+                    let mut chapter = snapshot.chapter(editor.chapter_id).clone();
+                    field.set_chapter_text(&mut chapter, &text);
+                    editor.edit_chapter(&mut data, |edited| *edited = chapter);
+                } else if let Some(field) = field.filter(|field| field.edits_look()) {
                     let mut look = snapshot.look_of(editor.room_id, editor.chapter_id).clone();
                     field.set_look_text(&mut look, snapshot, &text);
                     editor.edit_look(&mut data, |edited| *edited = look);
@@ -167,6 +171,8 @@ pub(super) fn handle_editor_keys(
         EditorAction::Add(NewItem::Device)
     } else if letter('k') {
         EditorAction::Add(NewItem::Echo)
+    } else if letter('m') {
+        EditorAction::NextPage
     } else if pressed(KeyCode::Tab) {
         EditorAction::SelectNextOfKind
     } else if pressed(KeyCode::Delete) || pressed(KeyCode::Backspace) {

@@ -8,8 +8,8 @@
 
 use super::*;
 use crate::data::{
-    Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, Facing, HexColor,
-    MaterialId, ParamValue, Placement,
+    Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, EntranceStyle, Facing,
+    HexColor, MaterialId, MoodConfig, MoodValue, ParamValue, Placement,
 };
 use std::sync::LazyLock;
 
@@ -21,9 +21,33 @@ const ROTATION_STEP_DEG: f32 = 5.0;
 const OPACITY_STEP: f32 = 0.05;
 const MAX_WAVE: u8 = 9;
 
+/// What the inspector shows while nothing is selected (M walks through
+/// them): the room, the chapter it is shown in, or that chapter's mood.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Page {
+    #[default]
+    Room,
+    Chapter,
+    Mood,
+}
+
+impl Page {
+    pub(super) fn next(self) -> Self {
+        match self {
+            Self::Room => Self::Chapter,
+            Self::Chapter => Self::Mood,
+            Self::Mood => Self::Room,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Field {
     Room,
+    /// The chapter the room is shown in, which fills its slots and gives it
+    /// its look and mood: the one the chapter rows edit, and the one a
+    /// playtest plays it in.
+    Chapter,
     /// Whether runs may draw the room.
     Playable,
     RoomWidth,
@@ -53,6 +77,16 @@ pub(super) enum Field {
     /// The colorway of `surfaces/colorways.yaml` the room's look redraws
     /// its art in.
     Colorway,
+    /// How the chapter's enemies come into a room.
+    Entrance,
+    /// The type a slot of the chapter holds (counted from 0), and the
+    /// stronger one it now and then holds instead.
+    Slot(u8),
+    StrongerSlot(u8),
+    /// The chapter's boss.
+    Boss,
+    /// One of the values of the chapter's mood (`MoodConfig::values`).
+    Mood(u8),
     Wave,
     // Shared by every enemy of a type or by the player, in every room
     // (hitboxes.rs): the size the player is drawn at, then the hitboxes.
@@ -90,8 +124,33 @@ static DEVICE_FIELDS: LazyLock<BTreeMap<DeviceTag, Vec<Field>>> = LazyLock::new(
         .collect()
 });
 
+/// The rows of the chapter page: the chapter, its look, how its enemies come
+/// in, its slots and their stronger types, then its boss.
+static CHAPTER_FIELDS: LazyLock<Vec<Field>> = LazyLock::new(|| {
+    let slots = 0..ChapterConfig::ENEMY_SLOTS as u8;
+    [
+        Field::Chapter,
+        Field::Background,
+        Field::BackgroundOver,
+        Field::Colorway,
+        Field::Entrance,
+    ]
+    .into_iter()
+    .chain(slots.clone().map(Field::Slot))
+    .chain(slots.map(Field::StrongerSlot))
+    .chain([Field::Boss])
+    .collect()
+});
+
+/// The rows of the mood page: the chapter, then the values of its mood.
+static MOOD_FIELDS: LazyLock<Vec<Field>> = LazyLock::new(|| {
+    std::iter::once(Field::Chapter)
+        .chain((0..MoodConfig::EDITED.len() as u8).map(Field::Mood))
+        .collect()
+});
+
 impl Field {
-    pub(super) fn for_selection(selection: &[EditorItem]) -> &'static [Self] {
+    pub(super) fn for_selection(selection: &[EditorItem], page: Page) -> &'static [Self] {
         let item = match selection {
             [] => None,
             [item] => Some(*item),
@@ -109,16 +168,22 @@ impl Field {
             }
             _ => return &[Self::X, Self::Y],
         };
-        match item {
-            None => &[
+        match (item, page) {
+            (None, Page::Room) => &[
                 Self::Room,
+                Self::Chapter,
                 Self::Playable,
                 Self::RoomWidth,
                 Self::RoomHeight,
-                Self::Background,
-                Self::BackgroundOver,
-                Self::Colorway,
             ],
+            (None, Page::Chapter) => CHAPTER_FIELDS.as_slice(),
+            (None, Page::Mood) => MOOD_FIELDS.as_slice(),
+            (Some(item), _) => Self::for_item(item),
+        }
+    }
+
+    fn for_item(item: EditorItem) -> &'static [Self] {
+        match Some(item) {
             Some(EditorItem::Platform(_)) => &[
                 Self::Label,
                 Self::Fill,
@@ -178,13 +243,32 @@ impl Field {
             Some(EditorItem::Device(_, tag)) => DEVICE_FIELDS
                 .get(&tag)
                 .map_or(&[Self::Label, Self::X, Self::Y], Vec::as_slice),
-            Some(EditorItem::Bonus | EditorItem::Echo(_)) => &[Self::X, Self::Y],
+            Some(EditorItem::Bonus | EditorItem::Echo(_)) | None => &[Self::X, Self::Y],
         }
     }
 
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::Room => "Room",
+            Self::Chapter => "Chapter",
+            Self::Entrance => "Entrance",
+            Self::Slot(slot) => ["Slot 1", "Slot 2", "Slot 3", "Slot 4"]
+                .get(usize::from(slot))
+                .copied()
+                .unwrap_or("Slot"),
+            Self::StrongerSlot(slot) => [
+                "Slot 1 stronger",
+                "Slot 2 stronger",
+                "Slot 3 stronger",
+                "Slot 4 stronger",
+            ]
+            .get(usize::from(slot))
+            .copied()
+            .unwrap_or("Slot stronger"),
+            Self::Boss => "Boss",
+            Self::Mood(index) => MoodConfig::EDITED
+                .get(usize::from(index))
+                .map_or("", |(name, _)| name),
             Self::Playable => "Playable",
             Self::RoomWidth => "Room width",
             Self::RoomHeight => "Room height",
@@ -228,6 +312,125 @@ impl Field {
             self,
             Self::Label | Self::Fill | Self::Background | Self::BackgroundOver
         ) || self.is_device_words()
+            || self.is_mood_color()
+    }
+
+    /// Whether this is a color of the mood: typed as a hex code, never stepped.
+    fn is_mood_color(self) -> bool {
+        matches!(self, Self::Mood(index)
+            if MoodConfig::EDITED.get(usize::from(index)).is_some_and(|(_, color)| *color))
+    }
+
+    /// Whether the field is part of the chapter itself, beyond its look:
+    /// edited through `ChapterConfig` and saved to the chapter file.
+    pub(super) fn edits_chapter(self) -> bool {
+        matches!(
+            self,
+            Self::Entrance | Self::Slot(_) | Self::StrongerSlot(_) | Self::Boss | Self::Mood(_)
+        )
+    }
+
+    /// The field's value in `chapter`, for a field it edits.
+    pub(super) fn chapter_value(self, chapter: &ChapterConfig) -> String {
+        let mut chapter = chapter.clone();
+        match self {
+            Self::Entrance => chapter.enemy_entrance.to_string(),
+            Self::Slot(slot) => chapter
+                .enemy_slots
+                .get(usize::from(slot))
+                .map_or_else(String::new, |slot| slot.base.to_string()),
+            Self::StrongerSlot(slot) => chapter
+                .enemy_slots
+                .get(usize::from(slot))
+                .map_or_else(String::new, |slot| slot.stronger.to_string()),
+            Self::Boss => chapter.boss.to_string(),
+            Self::Mood(index) => chapter
+                .mood
+                .values()
+                .into_iter()
+                .nth(usize::from(index))
+                .map_or_else(String::new, |value| value.to_string()),
+            _ => String::new(),
+        }
+    }
+
+    /// Steps a field of `chapter` by `steps`: the entrances in turn, a slot
+    /// through every type but the bosses, the boss through the bosses, a
+    /// mood value by its step.
+    pub(super) fn adjust_chapter(self, chapter: &mut ChapterConfig, data: &GameData, steps: f32) {
+        let cycle = |options: Vec<&EnemyTypeId>, current: &EnemyTypeId| {
+            let index = options
+                .iter()
+                .position(|option| *option == current)
+                .unwrap_or(0) as isize;
+            let next = (index + steps.signum() as isize).rem_euclid(options.len().max(1) as isize);
+            options.get(next.cast_unsigned()).copied().cloned()
+        };
+        let types = |boss: bool| {
+            data.enemies
+                .by_category()
+                .into_iter()
+                .filter(|type_id| {
+                    data.enemies
+                        .types
+                        .get(*type_id)
+                        .is_some_and(|enemy| (enemy.category() == "boss") == boss)
+                })
+                .collect::<Vec<_>>()
+        };
+        match self {
+            Self::Entrance => {
+                let styles = [
+                    EntranceStyle::Rise,
+                    EntranceStyle::Glitch,
+                    EntranceStyle::Summoning,
+                ];
+                let index = styles
+                    .iter()
+                    .position(|style| *style == chapter.enemy_entrance)
+                    .unwrap_or(0) as isize;
+                let next = (index + steps.signum() as isize).rem_euclid(styles.len() as isize);
+                if let Some(style) = styles.get(next.cast_unsigned()) {
+                    chapter.enemy_entrance = *style;
+                }
+            }
+            Self::Slot(slot) | Self::StrongerSlot(slot) => {
+                let stronger = matches!(self, Self::StrongerSlot(_));
+                if let Some(slot) = chapter.enemy_slots.get_mut(usize::from(slot)) {
+                    let current = if stronger {
+                        &mut slot.stronger
+                    } else {
+                        &mut slot.base
+                    };
+                    if let Some(next) = cycle(types(false), current) {
+                        *current = next;
+                    }
+                }
+            }
+            Self::Boss => {
+                if let Some(next) = cycle(types(true), &chapter.boss) {
+                    chapter.boss = next;
+                }
+            }
+            Self::Mood(index) => {
+                if let Some(value) = chapter.mood.values().into_iter().nth(usize::from(index)) {
+                    value.step(steps);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Sets a color of the chapter's mood from a typed hex code; anything
+    /// else is left alone.
+    pub(super) fn set_chapter_text(self, chapter: &mut ChapterConfig, text: &str) {
+        if let Self::Mood(index) = self
+            && let Ok(typed) = text.trim().parse::<HexColor>()
+            && let Some(MoodValue::Color(color)) =
+                chapter.mood.values().into_iter().nth(usize::from(index))
+        {
+            *color = typed;
+        }
     }
 
     /// Whether this is a device's words (a terminal's text): typed, never
@@ -244,7 +447,7 @@ impl Field {
 
     /// Whether Left/Right (and the row's < and >) change the field.
     pub(super) fn steps(self) -> bool {
-        self != Self::Label && !self.is_device_words()
+        self != Self::Label && !self.is_device_words() && !self.is_mood_color()
     }
 
     /// Whether C (and the row's x) clears the field: see `Field::clear`.
@@ -530,6 +733,13 @@ impl Field {
         let defaults = spawn.and_then(|spawn| data.enemies.types.get(spawn.enemy.type_in(chapter)));
         match self {
             Self::Room => format!("{:02}", room.room_id),
+            Self::Chapter => match &chapter.name {
+                Some(name) => format!("{}  ({name})", chapter.chapter_id),
+                None => chapter.chapter_id.to_string(),
+            },
+            Self::Entrance | Self::Slot(_) | Self::StrongerSlot(_) | Self::Boss | Self::Mood(_) => {
+                self.chapter_value(chapter)
+            }
             Self::Playable => String::from(if room.playable { "yes" } else { "no" }),
             Self::RoomWidth => room.size.width_h.to_string(),
             Self::RoomHeight => room.size.height_h.to_string(),
@@ -638,8 +848,18 @@ impl Field {
             options.get(next.cast_unsigned()).cloned()
         };
         match self {
-            // The look's fields, edited through `adjust_look`.
-            Self::Background | Self::BackgroundOver | Self::Colorway => {}
+            // The look's fields and the chapter's, edited through
+            // `adjust_look` and `adjust_chapter`; the chapter shown, by the
+            // editor itself.
+            Self::Background
+            | Self::BackgroundOver
+            | Self::Colorway
+            | Self::Chapter
+            | Self::Entrance
+            | Self::Slot(_)
+            | Self::StrongerSlot(_)
+            | Self::Boss
+            | Self::Mood(_) => {}
             Self::Playable => room.playable = !room.playable,
             // Both sides keep at least one viewport, so the view never
             // shows past the room.

@@ -187,18 +187,20 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     };
     assert!(playable(&game), "room 1 is played in runs");
 
-    // Room fields: Down selects Playable, and Right takes the room out of
+    // Room rows: Room, Chapter, then Playable, which Right takes out of
     // runs; Down again selects the width, then two edits.
+    game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowDown);
     game.tap(step);
     assert!(!playable(&game), "the editor marks the room unplayable");
     game.tap(KeyCode::ArrowDown);
     game.tap(step);
     assert_eq!(width(&game), edited);
-    game.tap(KeyCode::ArrowDown);
+    // M turns to the chapter's rows, where Background 1 is the chapter's:
+    // the edit changes its look.
+    game.tap(KeyCode::KeyM);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
-    // Background 1 is the chapter's: the edit changes its look.
     let background = game.data().chapter(1).look.background_profiles.clone();
 
     // Cmd+Z, typed with AZERTY's Z key (QWERTY's W), undoes both edits.
@@ -207,9 +209,13 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     assert!(!playable(&game), "and leave the earlier one");
     assert_ne!(game.data().chapter(1).look.background_profiles, background);
 
-    // Cmd+S writes the edited room to the data folder.
-    game.tap(KeyCode::ArrowUp);
-    game.tap(KeyCode::ArrowUp);
+    // Back on the room's rows (past the mood's), Cmd+S writes the edited
+    // room to the data folder.
+    game.tap(KeyCode::KeyM);
+    game.tap(KeyCode::KeyM);
+    for _ in 0..3 {
+        game.tap(KeyCode::ArrowDown);
+    }
     game.tap(step);
     command_presses(&mut game, KeyCode::KeyS, "s", 1);
     let saved_path = RoomConfig::file_path(&game.data().asset_root, 1);
@@ -646,14 +652,15 @@ fn the_editor_redraws_the_chapter_in_a_colorway_saves_it_and_clears_it() {
     game.tap(KeyCode::PageDown);
     let colorway = |game: &HeadlessGame| game.data().chapter(1).look.colorway.clone();
 
-    // With nothing selected the rows run Room, Playable, Room width, Room
-    // height, Background 1, Background 2, then Colorway: the chapter's.
+    // The chapter's rows (M) run Chapter, Background 1, Background 2, then
+    // Colorway.
     assert_eq!(
         colorway(&game),
         None,
         "chapter 1 keeps the art's own colors"
     );
-    for _ in 0..6 {
+    game.tap(KeyCode::KeyM);
+    for _ in 0..3 {
         game.tap(KeyCode::ArrowDown);
     }
     // Right walks from none to the catalog's first colorway.
@@ -752,4 +759,108 @@ fn the_editor_places_an_echo_spot_saves_it_and_deletes_it() {
     // It is selected as it is placed, so Delete takes it out again.
     game.tap(KeyCode::Delete);
     assert_eq!(spots(&game).len(), authored);
+}
+
+#[test]
+fn the_editor_shows_a_room_in_another_chapter_edits_that_chapter_and_playtests_it_there() {
+    let mut game = HeadlessGame::with_copied_data();
+    game.tap(KeyCode::KeyD);
+    game.tap(KeyCode::PageDown);
+    let shown_types = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&EnemyBody>()
+            .iter(world)
+            .map(|enemy| enemy.type_id.to_string())
+            .collect::<BTreeSet<_>>()
+    };
+    game.run_seconds(0.2);
+    let chapter_one = shown_types(&mut game);
+    assert!(chapter_one.contains("blade_unit"), "{chapter_one:?}");
+
+    // The room's second row shows it in another chapter: its enemies are
+    // that chapter's, and its light that chapter's mood.
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowRight);
+    game.run_seconds(0.2);
+    let chapter_two = shown_types(&mut game);
+    assert!(chapter_two.contains("catto"), "{chapter_two:?}");
+    assert!(!chapter_two.contains("blade_unit"), "{chapter_two:?}");
+    let shown = game.app.world().resource::<lighting::ShownRoom>().0;
+    assert_eq!(shown.map(|shown| shown.chapter_id), Some(2));
+
+    // The chapter's rows: Chapter, Background 1 and 2, Colorway, Entrance,
+    // then Slot 1, which Right gives another type.
+    let slot = |game: &HeadlessGame| {
+        game.data()
+            .chapter(2)
+            .enemy_slots
+            .first()
+            .expect("a first slot")
+            .base
+            .clone()
+    };
+    let before = slot(&game);
+    game.tap(KeyCode::KeyM);
+    for _ in 0..5 {
+        game.tap(KeyCode::ArrowDown);
+    }
+    game.tap(KeyCode::ArrowRight);
+    let after = slot(&game);
+    assert_ne!(after, before);
+
+    // The mood's rows: Chapter, Ambient, then Ambient level, a step up.
+    let level = |game: &HeadlessGame| game.data().chapter(2).mood.ambient_level;
+    let dim = level(&game);
+    game.tap(KeyCode::KeyM);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowRight);
+    assert!((level(&game) - dim - 0.02).abs() < 1e-5);
+
+    // Cmd+S writes the chapter's file.
+    command_presses(&mut game, KeyCode::KeyS, "s", 1);
+    let saved: ChapterConfig = yaml_serde::from_str(
+        &fs::read_to_string(ChapterConfig::file_path(&game.data().asset_root, 2))
+            .expect("the editor wrote the chapter file"),
+    )
+    .expect("the saved chapter is valid YAML");
+    assert_eq!(
+        saved.enemy_slots.first().map(|slot| slot.base.clone()),
+        Some(after)
+    );
+    assert!((saved.mood.ambient_level - level(&game)).abs() < 1e-5);
+
+    // A playtest plays the room in the chapter it is shown in.
+    command_presses(&mut game, KeyCode::KeyR, "r", 1);
+    game.tap(KeyCode::Enter);
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    assert_eq!(game.session().room_id, 1);
+    assert_eq!(game.session().chapter_id, 2);
+}
+
+#[test]
+fn a_boss_room_is_shown_in_its_own_chapter() {
+    let mut game = HeadlessGame::with_copied_data();
+    game.tap(KeyCode::KeyD);
+    // From the Hub, past the pool and Chapter 1's boss room, to Chapter 2's.
+    let pool = game.data().pool().count();
+    for _ in 0..pool + 2 {
+        game.tap(KeyCode::PageDown);
+    }
+    game.run_seconds(0.2);
+    let shown = game.app.world().resource::<lighting::ShownRoom>().0;
+    assert_eq!(
+        shown,
+        Some(PlannedRoom {
+            room_id: RoomConfig::boss_room_id(2),
+            chapter_id: 2
+        })
+    );
+    // Its chapter row stays put.
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowRight);
+    game.run_seconds(0.2);
+    let shown = game.app.world().resource::<lighting::ShownRoom>().0;
+    assert_eq!(shown.map(|shown| shown.chapter_id), Some(2));
 }

@@ -54,7 +54,7 @@ pub(super) fn update_layers_card(
 ) {
     let look = data.look_of(editor.room_id, editor.chapter_id);
     for (entity, mut card, mut node) in &mut cards {
-        let display = if editor.selected.is_empty() {
+        let display = if editor.selected.is_empty() && editor.page == Page::Chapter {
             Display::Flex
         } else {
             Display::None
