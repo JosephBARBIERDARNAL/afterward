@@ -1057,7 +1057,7 @@ types:
       projectile_speed_h_s: 7
       cooldown_s: 2
       windup_s: 0.5
-  # The Foreman: the boss of room 10, and the one thing in chapter 1 that is
+  # The Foreman: the boss of Chapter 1, and the one thing in it that is
   # warm. A cargo loader that kept working after the water came in, its chest
   # an open firebox behind a grate. It is drawn the way the hero is — posed on
   # the rig in scripts/foreman_concepts/d_rig.py, keyed in d_moves.py, written

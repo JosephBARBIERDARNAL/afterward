@@ -1,12 +1,13 @@
 # Afterward
 
-Afterward is an offline, single-player 2D action roguelite platformer made with Rust and Bevy. It targets macOS, Windows, and Linux. Chapter 1 (rooms 1–15) is the current focus. Work on later chapters only when requested.
+Afterward is an offline, single-player 2D action roguelite platformer made with Rust and Bevy. It targets macOS, Windows, and Linux. Chapter 1 is the current focus. Work on later chapters only when requested.
 
 ## Game design
 
-- A run spans 100 rooms in ten chapters. Each chapter holds 15 hand-authored rooms. A run plays 9 of them, drawn in a random order, then the chapter's boss room (room 10 of the chapter). A normal run opens in the Hub (room 0), where the bare-faced hero puts their mask back on and the merchant sells what outlives a run. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build: only what was bought carries over.
+- A run spans 100 rooms in ten chapters. Rooms are hand-authored and chapter-agnostic: one pool (`rooms/`) that every chapter draws from. As a run starts it plans each chapter: 9 pool rooms drawn at random, no room twice while the pool lasts, then the chapter's own boss room. The run ends with the last chapter whose boss room is playable. A normal run opens in the Hub (room 0), where the bare-faced hero puts their mask back on and the merchant sells what outlives a run. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build: only what was bought carries over.
 - The saved game (`save.yaml`, up to three slots so several people may play on one machine: the main menu's Continue picks a saved game up again, and New starts one in a free slot or, all taken, in one given up) keeps the shards earned, what was bought with them, and how runs ended, which the Hub lays its echoes and its terminals out from. A run in progress is never saved, and a run's own numbers are let go of once the screen it ends on is left.
-- Rooms are multilevel arenas. Platforms are solid on all sides and stop shots. Mix short wave fights, gauntlets, and elite duels. Enemies telegraph attacks and deal damage through attack hitboxes and projectiles. Each armor layer absorbs one hit.
+- A chapter (`chapters/chapter_NN.yaml`) gives the rooms it plays its look (backdrop and colorway), its mood, how its enemies come in, the enemy types on four slots with a stronger type for each, and its boss. Rooms place enemies on slots, never by type, so any room fits any chapter.
+- Rooms are multilevel arenas. Platforms are solid on all sides and stop shots. Mix short wave fights, gauntlets, and elite duels. Enemies telegraph attacks and deal damage through attack hitboxes and projectiles. Each armor layer absorbs one hit. No enemy is armored by default: as a regular enemy comes in it rolls, apart, for its slot's stronger type and for armor (`room_flow.enemy_rolls`).
 - The player fights in melee and closes distance with jumps and dashes. Techniques change the player's moves: they are bought from the Hub's merchant rather than earned in a run, and every run that follows holds them. An upgrade of a technique is sold once that technique is owned. Fire, Shock, and Body bonuses shape the run's build. A boss room's item offers an ordinary bonus, leaning on the rarer ones. Give player actions a dedicated animation and make bonuses visibly show when they take effect.
 - Clearing the last wave restores health and makes the room's bonus available. Clearing without taking damage favors rarer offers. Interact opens the bonus choice. Health drops are picked up on contact. When the way opens, the hero crosses automatically as smoke. A chapter's boss going down clears the chapter: max health grows, and the first time that chapter is ever cleared it pays one shard, the currency the merchant takes.
 - `H` is the height of the player's collision box and the unit for gameplay measurements. The camera shows a fixed 16:9 view (24 H × 13.5 H) at every window size.
@@ -30,16 +31,17 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 
 ## Run and verify
 
-- Run commands from the repository root. See the [justfile](justfile) for recipes. Use `just run <room>` to start at a specific room.
+- Run commands from the repository root. See the [justfile](justfile) for recipes. Use `just run <room>` to start at a specific room, and `just run <room> 0 <chapter>` to play it in another chapter.
 - Run `just check` after code changes. It checks formatting, Clippy, tests, and the native build. Local builds link Bevy dynamically through the default `dev` feature. CI and release builds use `--no-default-features`. Hook configuration lives in [prek.toml](prek.toml).
 - Add a headless end-to-end scenario for each player-facing flow or input bug. Use input events and inline rooms so scenarios survive layout edits. Reserve `defeat_enemies` and `take_bonus` for steps whose input depends on room layout. Use copied data when a test saves YAML. Run `just e2e` for the scenarios or `just playthrough` for the layout-dependent Chapter 1 run.
 - Use `just walkthrough menus` or `just walkthrough 3-5` to inspect a sequence of screens. Check the screenshots after the changed screen too.
 
 ## Room authoring
 
-- After every room YAML edit, run `just shot <room>` and inspect the PNG in `target/room-shots/`. Use `just shot --grid <room>` to read placement coordinates. Room coordinates start at the lower left. Spawn positions mark the feet baseline.
-- The debug room editor opens from the main or pause menu and has built-in shortcut help. Playtest changes in memory or use room 999 to try builds against repeating waves. Saving validates the data and rewrites room YAML in the canonical layout.
-- Put per-item notes in `label:` fields because the editor rewrites YAML comments. When adding a room field, update [room_yaml.rs](src/data/room_yaml.rs) and check the round trip.
+- After every room YAML edit, run `just shot <room>` and inspect the PNG in `target/room-shots/`. Use `just shot --grid <room>` to read placement coordinates and `just shot --chapter <n> <room>` to see a room in another chapter. Room coordinates start at the lower left. Spawn positions mark the feet baseline.
+- Pool rooms are numbered from 1 with no gap. Chapter `n`'s boss room is room `900 + n`, stored as `chapters/chapter_NN_boss.yaml`, and is the only room that places the boss slot.
+- The debug room editor opens from the main or pause menu and has built-in shortcut help. With nothing selected, `M` turns between the room's rows, its chapter's and the chapter's mood; the room's Chapter row shows it in another chapter. Playtest changes in memory or use room 999 to try builds against repeating waves. Saving validates the data and rewrites room and chapter YAML in the canonical layout.
+- Put per-item notes in `label:` fields because the editor rewrites YAML comments. When adding a room or chapter field, update [room_yaml.rs](src/data/room_yaml.rs) and check the round trip.
 - Keep editor and game behavior aligned. Route editor shortcuts and buttons through the same `EditorAction` and reuse the game's geometry for overlays.
 
 ## Assets
