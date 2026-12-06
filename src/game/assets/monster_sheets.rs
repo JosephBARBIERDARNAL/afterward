@@ -82,17 +82,22 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     ]
     .into_iter()
     .flat_map(|(monster, height, clips)| {
-        clips
-            .iter()
-            .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
-                key: format!("{monster}_{clip}"),
-                path: format!("enemies/{monster}/{clip}.png"),
-                frame_width: width,
-                frame_height: height,
-                frames,
-                fps,
-                first_cell: UVec2::ZERO,
-            })
+        // Each monster twice: the one a room holds, and the forged one it
+        // now and then holds instead, which is the same body recoloured by
+        // the same export and so shares its cells frame for frame.
+        ["", "dark_"].into_iter().flat_map(move |variant| {
+            clips
+                .iter()
+                .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                    key: format!("{variant}{monster}_{clip}"),
+                    path: format!("enemies/{variant}{monster}/{clip}.png"),
+                    frame_width: width,
+                    frame_height: height,
+                    frames,
+                    fps,
+                    first_cell: UVec2::ZERO,
+                })
+        })
     })
     .collect()
 }

@@ -211,7 +211,11 @@ for s in sheets:
 
 # The chapter 1 robots' sheets and the chapter 2 monsters', one folder per type.
 ROBOTS = [f"{dark}{kind}_unit" for dark in ("", "dark_") for kind in ("blade", "rifle", "heavy")]
-MONSTERS = ["abomination", "mage", "catto", "mad_ghost"]
+MONSTERS = [
+    f"{dark}{monster}"
+    for dark in ("", "dark_")
+    for monster in ("abomination", "mage", "catto", "mad_ghost")
+]
 
 families = [
     ("Chapter 1 robots", lambda t, p: any(f"enemies/{r}/" in p for r in ROBOTS)),
