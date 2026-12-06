@@ -61,6 +61,7 @@ impl Plugin for VisualWalkthroughPlugin {
             build_shown: false,
             offers_build_shown: false,
             shop_shown: false,
+            saves_shown: self.scope != WalkthroughScope::Menus,
         })
         .add_systems(Startup, initialize_visual_walkthrough)
         .add_systems(
@@ -91,6 +92,8 @@ struct VisualWalkthrough {
     offers_build_shown: bool,
     /// The merchant's shelves have had their shot, which the Hub gives once.
     shop_shown: bool,
+    /// The saves Continue lists have had their shot, with the menus.
+    saves_shown: bool,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -226,7 +229,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::Paused
         | GameScreen::ConfirmLeave
         | GameScreen::Settings
-        | GameScreen::Controls => 0.35,
+        | GameScreen::Controls
+        | GameScreen::Saves => 0.35,
         GameScreen::Bonus | GameScreen::Build | GameScreen::Shop => 0.5,
         GameScreen::Transitioning | GameScreen::TransitioningOut => 0.15,
         // Halfway over the dark, the smoke on its way. How long the crossing
@@ -261,6 +265,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::ConfirmLeave => String::from("confirm-leave"),
             GameScreen::Settings => String::from("settings"),
             GameScreen::Controls => String::from("controls"),
+            GameScreen::Saves => String::from("saves"),
             GameScreen::Bonus => format!("room_{:03}_bonus", scene.room_id),
             GameScreen::Build if build.over_the_offers => {
                 format!("room_{:03}_bonus-build", scene.room_id)
@@ -318,6 +323,12 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // A press wakes the opening screen; its menu comes up by itself.
         GameScreen::MainMenu if scene.title == TitleStage::Waiting => title.wake(&time),
         GameScreen::MainMenu if scene.title == TitleStage::Waking => {}
+        // Once, with the menus: the saves Continue lists, then back.
+        GameScreen::MainMenu if scene.title == TitleStage::Awake && !walkthrough.saves_shown => {
+            walkthrough.saves_shown = true;
+            next_screen.set(GameScreen::Saves);
+        }
+        GameScreen::Saves => next_screen.set(GameScreen::MainMenu),
         // Begin has him leap; the walkthrough opens its own run rather than
         // the one the leap would.
         GameScreen::MainMenu if scene.title == TitleStage::Awake => title.leap(&time),

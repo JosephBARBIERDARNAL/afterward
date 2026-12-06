@@ -18,7 +18,10 @@
 
 use super::*;
 use serde::{Deserialize, Serialize};
-use std::fs;
+use std::{
+    fs,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 const FILE: &str = "save.yaml";
 const SET_ASIDE: &str = "save.bak.yaml";
@@ -63,6 +66,11 @@ pub(crate) struct Slot {
     pub(crate) deaths: u32,
     /// How the last run that died ended, which a Hub terminal tells.
     pub(crate) last_death: Option<Death>,
+    /// When the game was last played, in seconds since the Unix epoch.
+    pub(crate) last_played_s: Option<i64>,
+    /// How long the game has been played in all, in seconds: everywhere but
+    /// on the main menu and the screens standing over it.
+    pub(crate) play_time_s: f64,
 }
 
 impl Slot {
@@ -72,6 +80,8 @@ impl Slot {
         bought: BTreeSet::new(),
         deaths: 0,
         last_death: None,
+        last_played_s: None,
+        play_time_s: 0.0,
     };
 }
 
@@ -99,6 +109,9 @@ pub(crate) struct PlayerSave {
     file: SaveFile,
     /// The slot being played, picked on the main menu.
     slot: usize,
+    /// Time played since the file was last written, which leaving the game
+    /// writes.
+    unsaved_s: f64,
 }
 
 impl PlayerSave {
@@ -182,8 +195,16 @@ impl PlayerSave {
     }
 
     /// Writes the file whole, through a temporary file so a crash never
-    /// leaves half of one.
-    pub(crate) fn write(&self, preferences: &PreferencesDir) {
+    /// leaves half of one, the game being played stamped as played now.
+    pub(crate) fn write(&mut self, preferences: &PreferencesDir) {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()
+            .and_then(|since| i64::try_from(since.as_secs()).ok());
+        if let Some(slot) = self.file.slots.get_mut(self.slot).and_then(Option::as_mut) {
+            slot.last_played_s = now;
+        }
+        self.unsaved_s = 0.0;
         let (Some(path), Some(temporary)) =
             (preferences.file(FILE), preferences.file("save.yaml.tmp"))
         else {
@@ -201,6 +222,33 @@ impl PlayerSave {
         {
             warn!("the game could not be saved to {}: {error}", path.display());
         }
+    }
+}
+
+/// Counts the time the game being played is played, in real time: not on
+/// the main menu, nor on its saves and settings.
+pub(super) fn count_play_time(
+    time: Res<Time<Real>>,
+    screen: Res<State<GameScreen>>,
+    settings_return: Res<SettingsReturn>,
+    mut save: ResMut<PlayerSave>,
+) {
+    if settings_return.over_the_title(*screen.get()) {
+        return;
+    }
+    let played = f64::from(time.delta_secs());
+    let index = save.slot;
+    if let Some(slot) = save.file.slots.get_mut(index).and_then(Option::as_mut) {
+        slot.play_time_s += played;
+        save.unsaved_s += played;
+    }
+}
+
+/// Writes the time played since the file was last written: back on the main
+/// menu, or as the game closes.
+pub(super) fn keep_the_time_played(preferences: Res<PreferencesDir>, mut save: ResMut<PlayerSave>) {
+    if save.unsaved_s > 0.0 {
+        save.write(&preferences);
     }
 }
 
@@ -243,8 +291,9 @@ mod tests {
 
         let loaded = PlayerSave {
             file: PlayerSave::read(&preferences),
-            slot: 0,
+            ..default()
         };
+        assert!(loaded.slot().last_played_s.is_some(), "stamped as written");
         assert_eq!(loaded.slot().shards, 2);
         assert!(loaded.slot().bought.contains("grab"));
         assert_eq!(loaded.slot().deaths, 3);
@@ -261,7 +310,7 @@ mod tests {
         several.write(&preferences);
         let reread = PlayerSave {
             file: PlayerSave::read(&preferences),
-            slot: 0,
+            ..default()
         };
         assert_eq!(reread.games(), [0, 2]);
         assert_eq!(reread.free_slot(), Some(1));

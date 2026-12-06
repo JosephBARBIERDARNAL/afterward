@@ -37,14 +37,31 @@ fn new_starts_a_game_in_a_free_slot_and_continue_is_offered_once_one_is_saved() 
     assert!(leaping(&game), "New has him leap into a fresh game");
     assert!(game.save().saved(0).is_some(), "started in the first slot");
 
-    // A game saved, the next sitting offers to continue it first, and
-    // continues it straight away, the only one there is.
+    // A game saved, the next sitting offers to continue it first. Continue
+    // always asks which game, listing the empty slots too.
     let mut game = HeadlessGame::new();
     with_games(&mut game, &[1]);
     assert!(offered(&mut game).starts_with(&[MenuAction::ContinueGame, MenuAction::NewGame]));
     game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::Saves);
+    assert!(!leaping(&game));
+    assert_eq!(
+        offered(&mut game),
+        [
+            MenuAction::PickSlot(0),
+            MenuAction::PickSlot(1),
+            MenuAction::PickSlot(2),
+            MenuAction::Back
+        ]
+    );
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::Enter);
     assert!(leaping(&game));
     assert_eq!(game.save().slot().shards, 2, "the game in the second slot");
+    assert!(
+        game.save().slot().last_played_s.is_some(),
+        "stamped as played now"
+    );
 
     // New starts in the first free slot, leaving the saved game be.
     let mut game = HeadlessGame::new();
@@ -58,19 +75,36 @@ fn new_starts_a_game_in_a_free_slot_and_continue_is_offered_once_one_is_saved() 
 }
 
 #[test]
-fn with_several_games_saved_continue_asks_which() {
+fn the_saves_screen_tells_each_game_and_an_empty_slot_starts_a_new_one() {
     let mut game = HeadlessGame::new();
     with_games(&mut game, &[0, 2]);
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .slot_mut()
+        .play_time_s = 3.0 * 3600.0 + 12.0 * 60.0;
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::Saves);
-    assert_eq!(
-        offered(&mut game),
-        [
-            MenuAction::PickSlot(0),
-            MenuAction::PickSlot(2),
-            MenuAction::Back
-        ],
-        "only the saved games, and the way back"
+    game.app.update();
+    let words: Vec<String> = {
+        let world = game.app.world_mut();
+        world
+            .query::<&Text>()
+            .iter(world)
+            .map(|text| text.0.clone())
+            .collect()
+    };
+    for expected in ["Save 1", "Save 2", "Save 3", "Empty: starts a new game"] {
+        assert!(
+            words.iter().any(|word| word == expected),
+            "{expected} shown"
+        );
+    }
+    assert!(
+        words
+            .iter()
+            .any(|word| word.starts_with("3 h 12 min played")),
+        "the time the first game was played, in {words:?}"
     );
 
     // Back leaves it be.
@@ -78,12 +112,32 @@ fn with_several_games_saved_continue_asks_which() {
     assert_eq!(game.screen(), GameScreen::MainMenu);
     assert!(!leaping(&game));
 
+    // The empty slot between the games starts a fresh one there.
     game.tap(KeyCode::Enter);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::MainMenu);
-    assert!(leaping(&game), "picked, he leaps into it");
-    assert_eq!(game.save().slot().shards, 3, "the game in the third slot");
+    assert!(leaping(&game));
+    assert_eq!(game.save().games(), [0, 1, 2]);
+    assert_eq!(
+        game.save().slot().shards,
+        0,
+        "a fresh game in the second slot"
+    );
+}
+
+#[test]
+fn play_time_counts_while_playing_and_not_on_the_menu() {
+    let mut game = HeadlessGame::new();
+    with_games(&mut game, &[0]);
+    game.run_seconds(1.0);
+    assert!(
+        game.save().slot().play_time_s.abs() < f64::EPSILON,
+        "not on the main menu"
+    );
+    game.start_run();
+    let played = game.save().slot().play_time_s;
+    assert!(played > 0.5, "counted while playing, {played} s");
 }
 
 #[test]

@@ -252,6 +252,12 @@ impl Plugin for GamePlugin {
                 (audio::initialize_sound_bank, audio::start_intro_music).chain(),
             ),
         )
+        // The time played counts as it goes, and is kept as the game closes.
+        .add_systems(Update, save::count_play_time)
+        .add_systems(
+            Last,
+            save::keep_the_time_played.run_if(on_message::<bevy::app::AppExit>),
+        )
         .add_systems(
             OnEnter(GameScreen::Playing),
             (
@@ -282,6 +288,7 @@ impl Plugin for GamePlugin {
         .add_systems(
             OnEnter(GameScreen::MainMenu),
             (
+                save::keep_the_time_played,
                 stats::end_given_up,
                 world::cleanup_room,
                 audio::stop_run_audio,

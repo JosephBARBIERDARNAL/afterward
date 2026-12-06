@@ -11,8 +11,7 @@ use crate::game::save::{PlayerSave, SLOTS};
 /// a click and the confirm key reach the same place.
 #[derive(Component, Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::game) enum MenuAction {
-    /// Picks the game saved up again: the only one at once, or one of
-    /// several on the saves screen.
+    /// Opens the saves screen, to pick a saved game up again.
     ContinueGame,
     /// Starts a fresh game in a free slot, or, all of them taken, on the
     /// saves screen in one the player gives up.
@@ -104,14 +103,8 @@ impl MenuAction {
                 .collect(),
             // The way back first, so a press made by mistake keeps the game.
             GameScreen::Saves if choice.overwriting.is_some() => vec![Self::Back, Self::Overwrite],
-            GameScreen::Saves => match choice.purpose {
-                SlotPurpose::Continue => save.games(),
-                SlotPurpose::New => (0..SLOTS).collect(),
-            }
-            .into_iter()
-            .map(Self::PickSlot)
-            .chain([Self::Back])
-            .collect(),
+            // Every slot, the empty ones too.
+            GameScreen::Saves => (0..SLOTS).map(Self::PickSlot).chain([Self::Back]).collect(),
             GameScreen::Paused => [
                 Self::Continue,
                 Self::OpenSettings,

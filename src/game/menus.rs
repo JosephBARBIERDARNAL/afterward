@@ -104,6 +104,11 @@ pub(super) struct MenuRow {
     /// The key a controls row is bound to, on its badge.
     key: Option<String>,
     label: String,
+    /// A smaller line under the label: when a save was last played.
+    detail: Option<String>,
+    /// Smaller lines at the row's far end: how long a save was played, and
+    /// how far it went.
+    aside: Option<String>,
     /// Volume rows draw a bar, whose level is dressed on separately.
     slider: Option<VolumeChannel>,
     /// The enemy markers' row reads ON or OFF, dressed on separately too.
@@ -118,6 +123,8 @@ impl MenuRow {
             section: None,
             key: None,
             label: label.into(),
+            detail: None,
+            aside: None,
             slider: None,
             switch: false,
             action,
@@ -131,6 +138,8 @@ impl MenuRow {
             section: None,
             key: None,
             label: label.to_owned(),
+            detail: None,
+            aside: None,
             slider: Some(channel),
             switch: false,
             action: MenuAction::Volume(channel),
@@ -144,6 +153,8 @@ impl MenuRow {
             section: None,
             key: None,
             label: label.to_owned(),
+            detail: None,
+            aside: None,
             slider: None,
             switch: true,
             action,
@@ -255,26 +266,54 @@ impl MenuState<'_> {
         Some(view)
     }
 
-    /// A save as the saves screen lists it: its number, then how far its
-    /// game went, or that it is empty.
-    fn describe_slot(&self, index: usize) -> String {
-        let number = index + 1;
+    /// A save as the saves screen lists it: its number and when it was last
+    /// played, and at its far end how long it was played and how far it
+    /// went; or that it is empty.
+    fn slot_row(&self, index: usize, action: MenuAction) -> MenuRow {
+        let mut row = MenuRow::action(format!("Save {}", index + 1), action);
         let Some(slot) = self.save.saved(index) else {
-            return format!("Save {number}  ·  empty");
+            row.detail = Some(String::from(match self.choice.purpose {
+                SlotPurpose::Continue => "Empty: starts a new game",
+                SlotPurpose::New => "Empty",
+            }));
+            return row;
         };
-        let plural = |count: u32, one: &str, many: &str| {
+        let played_on = slot
+            .last_played_s
+            .and_then(|seconds| jiff::Timestamp::from_second(seconds).ok())
+            .map(|stamp| {
+                stamp
+                    .to_zoned_datetime(jiff::tz::TimeZone::system())
+                    .strftime("%-d %b %Y, %H:%M")
+                    .to_string()
+            });
+        row.detail = Some(played_on.map_or_else(
+            // A game saved before the dates were kept.
+            || String::from("Last played: unknown"),
+            |on| format!("Last played {on}"),
+        ));
+        let minutes = std::time::Duration::try_from_secs_f64(slot.play_time_s)
+            .unwrap_or_default()
+            .as_secs()
+            / 60;
+        let played = match (minutes / 60, minutes % 60) {
+            (0, 0) => String::from("Under a minute"),
+            (0, minutes) => format!("{minutes} min"),
+            (hours, minutes) => format!("{hours} h {minutes:02} min"),
+        };
+        let plural = |count: usize, one: &str, many: &str| {
             format!("{count} {}", if count == 1 { one } else { many })
         };
-        format!(
-            "Save {number}  ·  {}, {}, {}",
+        row.aside = Some(format!(
+            "{played} played\n{}, {}",
+            plural(slot.chapters_cleared.len(), "chapter", "chapters"),
             plural(
-                u32::try_from(slot.chapters_cleared.len()).unwrap_or(u32::MAX),
-                "chapter cleared",
-                "chapters cleared"
+                usize::try_from(slot.shards).unwrap_or(usize::MAX),
+                "shard",
+                "shards"
             ),
-            plural(slot.shards, "shard", "shards"),
-            plural(slot.deaths, "death", "deaths"),
-        )
+        ));
+        row
     }
 
     /// How one button is drawn: what it says, and for a controls row the key
@@ -284,7 +323,7 @@ impl MenuState<'_> {
         match action {
             MenuAction::ContinueGame => row("Continue"),
             MenuAction::NewGame => row("New"),
-            MenuAction::PickSlot(index) => row(&self.describe_slot(index)),
+            MenuAction::PickSlot(index) => self.slot_row(index, action),
             MenuAction::Overwrite => row("Start over"),
             MenuAction::ReturnToHub => row("Continue"),
             MenuAction::Continue => row("Continue"),
@@ -315,6 +354,8 @@ impl MenuState<'_> {
                     self.controls.binding_label(bound)
                 }),
                 label: bound.label().to_owned(),
+                detail: None,
+                aside: None,
                 section: None,
                 slider: None,
                 switch: false,
@@ -645,14 +686,33 @@ impl MenuRow {
                     Color::WHITE,
                 ));
             }
+            let detail_font_px = label_font_px * 0.72;
             row.spawn((
-                text(self.label.clone(), label_font_px, Color::WHITE),
                 Node {
                     flex_grow: 1.0,
                     min_width: px(0),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(4),
                     ..default()
                 },
-            ));
+                Pickable::IGNORE,
+            ))
+            .with_children(|words| {
+                words.spawn(text(self.label.clone(), label_font_px, Color::WHITE));
+                if let Some(detail) = &self.detail {
+                    words.spawn((
+                        text(detail.clone(), detail_font_px, DESCRIPTION_COLOR),
+                        FontRole::Regular,
+                    ));
+                }
+            });
+            if let Some(aside) = &self.aside {
+                row.spawn((
+                    text(aside.clone(), detail_font_px, DESCRIPTION_COLOR),
+                    TextLayout::justify(Justify::Right),
+                    FontRole::Regular,
+                ));
+            }
             if let Some(channel) = self.slider {
                 row.spawn((
                     Node {

@@ -214,20 +214,14 @@ pub(super) fn handle_screen_input(
                 sounds.push(SoundCue::UiConfirm);
             }
             // A game picked, the hero leaps off the roof, and the run opens
-            // once he is gone (`title::land_the_leap`). With several saved,
-            // or none free to start in, the saves screen asks which.
+            // once he is gone (`title::land_the_leap`). Continue always asks
+            // which, and New asks only once no slot is free to start in.
             MenuAction::ContinueGame => {
-                let games = save.games();
-                if let [only] = games[..] {
-                    save.continue_in(only);
-                    leap_into(screen, &mut next_screen, &mut title, &time);
-                } else {
-                    *choice = SlotChoice {
-                        purpose: SlotPurpose::Continue,
-                        overwriting: None,
-                    };
-                    next_screen.set(GameScreen::Saves);
-                }
+                *choice = SlotChoice {
+                    purpose: SlotPurpose::Continue,
+                    overwriting: None,
+                };
+                next_screen.set(GameScreen::Saves);
                 sounds.push(SoundCue::UiConfirm);
             }
             MenuAction::NewGame => {
@@ -246,8 +240,9 @@ pub(super) fn handle_screen_input(
             }
             MenuAction::PickSlot(index) => {
                 match choice.purpose {
-                    SlotPurpose::Continue => {
+                    SlotPurpose::Continue if save.saved(index).is_some() => {
                         save.continue_in(index);
+                        save.write(&preferences);
                         leap_into(screen, &mut next_screen, &mut title, &time);
                     }
                     // A game given up is asked about first, from its Keep it.
@@ -255,7 +250,9 @@ pub(super) fn handle_screen_input(
                         choice.overwriting = Some(index);
                         focus.point_at(0);
                     }
-                    SlotPurpose::New => {
+                    // An empty slot starts a fresh game, whichever way the
+                    // screen was opened.
+                    SlotPurpose::Continue | SlotPurpose::New => {
                         save.start_over_in(index);
                         save.write(&preferences);
                         leap_into(screen, &mut next_screen, &mut title, &time);
