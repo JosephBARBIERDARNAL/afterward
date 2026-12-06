@@ -12,7 +12,7 @@ use super::super::*;
 use crate::game::{
     audio::{AudioClass, ManagedAudio},
     bonus_pickup::BonusPickup,
-    bonus_screen::OwnedChip,
+    bonus_screen::{BonusChoice, OwnedChip},
     build_window::{BuildChip, BuildFocus},
     combat::{CombatProjectile, DamageNumber},
     glossary::Glossary,
@@ -21,7 +21,6 @@ use crate::game::{
     shaders::GlowAttached,
     skyline::Skyline,
     title::{Title, TitleBackdrop, TitlePrompt, TitleStage},
-    touch::{Brackets, Strike},
     wash::Wash,
 };
 use bevy::{
@@ -349,16 +348,40 @@ impl HeadlessGame {
             .count()
     }
 
-    /// How many sets of brackets are locked on a button: one at most.
-    fn brackets(&mut self) -> usize {
-        let world = self.app.world_mut();
-        world.query::<&Brackets>().iter(world).count()
+    fn press_menu(&mut self, action: MenuAction) {
+        let actions = MenuAction::of(
+            self.screen(),
+            self.save(),
+            self.app.world().resource::<SlotChoice>(),
+        );
+        assert!(
+            actions.contains(&action),
+            "{action:?} is offered on {:?}",
+            self.screen()
+        );
+        for _ in 0..actions.len() {
+            if actions.get(self.app.world().resource::<MenuFocus>().index) == Some(&action) {
+                break;
+            }
+            self.tap(KeyCode::ArrowDown);
+        }
+        assert_eq!(
+            actions.get(self.app.world().resource::<MenuFocus>().index),
+            Some(&action)
+        );
+        self.tap(KeyCode::Enter);
     }
 
-    /// How many sparks a pressed button is throwing.
-    fn strikes(&mut self) -> usize {
-        let world = self.app.world_mut();
-        world.query::<&Strike>().iter(world).count()
+    fn choose_bonus(&mut self, index: usize) {
+        let target = BonusChoice::Offer(index);
+        for _ in 0..BonusChoice::OFFERS + 1 {
+            if self.session().selected_choice == target {
+                break;
+            }
+            self.tap(if matches!(self.session().selected_choice, BonusChoice::Offer(current) if current < index) { KeyCode::ArrowDown } else { KeyCode::ArrowUp });
+        }
+        assert_eq!(self.session().selected_choice, target);
+        self.tap(KeyCode::Enter);
     }
 
     /// Presses and releases `code` over two frames.

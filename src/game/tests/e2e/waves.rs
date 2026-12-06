@@ -76,7 +76,7 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
 
     // Choosing the bonus opens the way on.
     game.take_bonus();
-    game.tap(KeyCode::Digit1);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 3.0);
     game.run_seconds(0.1);
     assert!(game.session().way_open);

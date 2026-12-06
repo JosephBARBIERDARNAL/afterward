@@ -55,7 +55,7 @@ fn an_enemy_out_of_view_is_pointed_at_from_the_edge_until_the_markers_are_turned
 
     // Turned off in the settings, the marker goes.
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyS);
+    game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
     let switch = game.menu_button(MenuAction::ToggleEnemyMarkers);
     game.click_mouse_on(switch, Vec2::ZERO);

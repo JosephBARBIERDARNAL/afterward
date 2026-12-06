@@ -2,18 +2,10 @@
 //!
 //! This decides *which* button the player is on and *that* one was pressed; it
 //! does not carry it out. A press leaves a [`MenuPressed`], which
-//! `screens::handle_screen_input` performs alongside the letter shortcuts, so
-//! a click and a shortcut reach exactly the same code.
-//!
-//! Every move of the focus snaps brackets onto the button reached, and every
-//! press throws a spark on the button pressed: where the mouse clicked, or in
-//! its middle when a key pressed it.
+//! `screens::handle_screen_input` performs for mouse and keyboard alike.
 
 use super::*;
-use crate::game::{
-    save::PlayerSave,
-    touch::{Spot, Touch, UiPointer},
-};
+use crate::game::{save::PlayerSave, touch::UiPointer};
 
 /// A menu button the player pressed.
 #[derive(Message, Clone, Copy)]
@@ -52,7 +44,6 @@ pub(in crate::game) fn navigate_menus(
     input: MenuInput,
     mut pointer_overs: MessageReader<PointerOver>,
     mut pointer_clicks: MessageReader<PointerClick>,
-    mut touches: MessageWriter<Touch>,
     mut presses: MessageWriter<MenuPressed>,
 ) {
     let MenuInput {
@@ -99,40 +90,39 @@ pub(in crate::game) fn navigate_menus(
         .filter(|click| click.button == PointerButton::Primary)
         .filter_map(|click| aimed_at(click.entity, click.pointer.position))
         .last();
-    let button_at = |index: usize| {
-        buttons
-            .iter()
-            .find(|(_, button)| button.index == index && on_screen(button))
-            .map(|(entity, _)| entity)
-    };
-
-    // Pointing at a button walks the focus straight to it, and the brackets
-    // snap onto it. Only a button the pointer newly reached is locked onto, so
-    // resting on one does not snap over and over.
-    if let Some((entity, button, _)) =
-        pointed_at.filter(|(_, button, _)| button.index != standing_on)
-    {
+    // Hover and click move focus without playing a visual effect.
+    if let Some((_, button, _)) = pointed_at.filter(|(_, button, _)| button.index != standing_on) {
         focus.point_at(button.index);
         sounds.push(SoundCue::UiMove);
-        touches.write(Touch::Lock(entity));
     }
-    // A click throws its spark where it landed, even on the button already
-    // under the pointer.
-    if let Some((entity, button, at)) = clicked {
-        if button.index != focus.index {
-            touches.write(Touch::Lock(entity));
-        }
+    if let Some((_, button, _)) = clicked {
         focus.point_at(button.index);
-        touches.write(Touch::Strike(Spot::Pointer(at)));
     }
 
-    // The arrows walk the list, and the brackets follow them.
+    // The arrows walk the list.
     let step = isize::from(controls.just_pressed(GameAction::NavigateDown, &keys))
         - isize::from(controls.just_pressed(GameAction::NavigateUp, &keys));
     if step != 0 {
         focus.walk(step, actions.len());
         sounds.push(SoundCue::UiMove);
-        touches.write_batch(button_at(focus.index).map(Touch::Lock));
+    }
+    if screen == GameScreen::Saves && choice.deleting.is_none() && choice.overwriting.is_none() {
+        let horizontal = isize::from(controls.just_pressed(GameAction::MoveRight, &keys))
+            - isize::from(controls.just_pressed(GameAction::MoveLeft, &keys));
+        if horizontal != 0 {
+            let slot = match actions.get(focus.index) {
+                Some(MenuAction::PickSlot(slot) | MenuAction::DeleteSlot(slot)) => *slot,
+                _ => return,
+            };
+            let next = (slot as isize + horizontal).rem_euclid(save::SLOTS as isize) as usize;
+            if let Some(index) = actions
+                .iter()
+                .position(|action| *action == MenuAction::PickSlot(next))
+            {
+                focus.point_at(index);
+                sounds.push(SoundCue::UiMove);
+            }
+        }
     }
     let standing_on = focus.index;
 
@@ -157,7 +147,7 @@ pub(in crate::game) fn navigate_menus(
 
     // A click presses the button it landed on, and a click inside a volume bar
     // also says where along it to set that volume. The confirm key presses the
-    // button the focus is standing on, which is what its badge promises.
+    // button the focus is standing on.
     let pressed = if let Some((_, button, at)) = clicked {
         Some(MenuPressed {
             action: button.action,
@@ -177,8 +167,6 @@ pub(in crate::game) fn navigate_menus(
     } else if controls.just_pressed(GameAction::Interact, &keys)
         || controls.just_pressed(GameAction::Confirm, &keys)
     {
-        touches
-            .write_batch(button_at(standing_on).map(|entity| Touch::Strike(Spot::Middle(entity))));
         actions.get(standing_on).map(|action| MenuPressed {
             action: *action,
             along_bar: None,

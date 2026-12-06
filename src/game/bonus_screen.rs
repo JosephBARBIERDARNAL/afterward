@@ -21,14 +21,8 @@ pub(super) enum BonusChoice {
 }
 
 impl BonusChoice {
-    /// The key that picks each offer, in the order the boxes stand: there are
-    /// as many offers as there are keys.
-    pub(super) const KEYS: [GameAction; 3] = [
-        GameAction::ChooseFirstBonus,
-        GameAction::ChooseSecondBonus,
-        GameAction::ChooseThirdBonus,
-    ];
-    const LAST: usize = Self::KEYS.len() - 1;
+    pub(super) const OFFERS: usize = 3;
+    const LAST: usize = Self::OFFERS - 1;
 
     pub(super) fn previous(self) -> Self {
         match self {
@@ -62,23 +56,12 @@ enum BonusSpanKind {
     Name,
 }
 
-/// The halo an offer stands in, by its place: it breathes round a
-/// legendary.
+/// The spacing around an offer, by its place.
 #[derive(Component)]
 pub(super) struct OfferHalo(usize);
 
 /// How far an offer's halo stands out from its box, in pixels.
 const HALO_PX: f32 = 5.0;
-
-/// One of the sparks running round a legendary offer's halo, by its place
-/// among them.
-#[derive(Component)]
-pub(super) struct LegendarySpark(usize);
-
-/// How many sparks run round a legendary offer, and how big each is, in
-/// pixels.
-const LEGENDARY_SPARKS: usize = 5;
-const SPARK_PX: f32 = 8.0;
 
 #[derive(Component)]
 pub(super) struct OfferDescription(usize);
@@ -120,9 +103,8 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                         ..default()
                     },));
                     offers.with_children(|parent| {
-                        for index in 0..BonusChoice::KEYS.len() {
-                            // Each offer stands inside a halo, clear but for
-                            // a legendary, whose halo breathes round it.
+                        for index in 0..BonusChoice::OFFERS {
+                            // Keep the spacing around each offer consistent.
                             let mut halo = parent.spawn((
                                 Node {
                                     flex_direction: FlexDirection::Column,
@@ -138,21 +120,6 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                 OfferHalo(index),
                             ));
                             halo.with_children(|parent| {
-                                for spark in 0..LEGENDARY_SPARKS {
-                                    parent.spawn((
-                                        Node {
-                                            position_type: PositionType::Absolute,
-                                            width: px(SPARK_PX),
-                                            height: px(SPARK_PX),
-                                            ..default()
-                                        },
-                                        UiTransform::default(),
-                                        BackgroundColor(Color::NONE),
-                                        Visibility::Hidden,
-                                        Pickable::IGNORE,
-                                        LegendarySpark(spark),
-                                    ));
-                                }
                                 parent
                                     .spawn((
                                         Node {
@@ -387,50 +354,13 @@ type OfferBox = (
     &'static mut UiTransform,
 );
 
-/// The descriptions, apart from everything else the screen lays out.
-type DescriptionsOnly = (
-    Without<BonusChoice>,
-    Without<OfferHalo>,
-    Without<LegendarySpark>,
-);
-
-/// What the screen redraws of each halo.
-type Halo = (
-    &'static OfferHalo,
-    &'static mut Node,
-    &'static mut BorderColor,
-    &'static mut BackgroundColor,
-    &'static ComputedNode,
-);
-
-/// What the screen redraws of each spark round a legendary's halo.
-type Spark = (
-    &'static LegendarySpark,
-    &'static ChildOf,
-    &'static mut Node,
-    &'static mut UiTransform,
-    &'static mut BackgroundColor,
-    &'static mut Visibility,
-);
-
-/// The sparks, apart from everything else the screen lays out.
-type SparksOnly = (Without<BonusChoice>, Without<OfferHalo>);
-
-/// The halos and the sparks running round a legendary's.
-#[derive(SystemParam)]
-pub(super) struct BonusScreenLayout<'w, 's> {
-    halos: Query<'w, 's, Halo, HalosOnly>,
-    sparks: Query<'w, 's, Spark, SparksOnly>,
-    time: Res<'w, Time<Real>>,
-}
-
-/// The halos, apart from everything else the screen lays out.
-type HalosOnly = (Without<BonusChoice>, Without<LegendarySpark>);
+/// The descriptions, apart from the offer boxes.
+type DescriptionsOnly = (Without<BonusChoice>, Without<OfferHalo>);
 
 pub(super) fn update_bonus_screen(
     resources: BonusScreenResources,
-    mut layout: BonusScreenLayout,
-    mut roots: Query<&mut Visibility, (With<BonusScreenRoot>, Without<LegendarySpark>)>,
+    mut halos: Query<(&OfferHalo, &mut Node), Without<BonusChoice>>,
+    mut roots: Query<&mut Visibility, With<BonusScreenRoot>>,
     mut boxes: Query<OfferBox>,
     mut labels: Query<(&mut Text, &mut TextColor), With<RerollLabel>>,
     mut spans: Query<(&BonusSpan, &mut TextSpan, &mut TextColor), Without<RerollLabel>>,
@@ -468,19 +398,12 @@ pub(super) fn update_bonus_screen(
             Color::from(data.bonuses.rarities[rarity].color)
         })
     };
-    let legendary =
-        |index: usize| offer(index).is_some_and(|(_, rarity)| rarity == BonusRarity::Legendary);
 
     // A choice made flares while the screen holds: how far through the hold.
     let hold_s = data.gameplay.room_flow.bonus_chosen_hold_s;
     let picked = (session.bonus_chosen_hold_remaining_s > 0.0 && hold_s > 0.0)
         .then(|| 1.0 - session.bonus_chosen_hold_remaining_s / hold_s);
     let flare = &data.gameplay.effects.bonus_pick;
-    let now = layout.time.elapsed_secs();
-    // How far through its breath a legendary's ring is, 0 to 1 and back, and
-    // the quicker shimmer running over its edge and its rarity.
-    let breath = 0.5 - 0.5 * (now * std::f32::consts::TAU / flare.glow_period_s.max(0.1)).cos();
-    let shimmer = 0.5 + 0.5 * (now * std::f32::consts::TAU * 2.6).sin();
     for (choice, mut node, mut border, mut background, mut outline, mut transform) in &mut boxes {
         let enabled = matches!(choice, BonusChoice::Offer(_)) || can_reroll;
         let lit = enabled && session.selected_choice == *choice;
@@ -510,13 +433,6 @@ pub(super) fn update_bonus_screen(
             CARD_BACKGROUND
         };
         transform.scale = Vec2::ONE;
-        // A legendary is a big deal: its edge shimmers white, it swells a
-        // touch and warms, while its halo breathes round it.
-        if matches!(choice, BonusChoice::Offer(index) if legendary(*index)) {
-            *border = BorderColor::all(color.mix(&Color::WHITE, 0.45 * shimmer));
-            background.0 = background.0.mix(&color, 0.06 + 0.08 * breath);
-            transform.scale = Vec2::splat(1.0 + 0.012 * breath);
-        }
         let Some(progress) = picked else {
             continue;
         };
@@ -541,62 +457,12 @@ pub(super) fn update_bonus_screen(
             background.0 = CARD_BACKGROUND;
         }
     }
-    for (halo, mut node, mut border, mut background, _) in &mut layout.halos {
-        // A halo with nothing to offer stands down with its box.
+    for (halo, mut node) in &mut halos {
         node.display = if !rerolling && halo.0 >= session.offered_bonuses.len() {
             Display::None
         } else {
             Display::Flex
         };
-        let color = rarity_color(halo.0);
-        let (edge, fill) = match picked {
-            None if legendary(halo.0) => (
-                color.with_alpha(0.25 + 0.65 * breath),
-                color.with_alpha(0.06 + 0.16 * breath),
-            ),
-            _ => (Color::NONE, Color::NONE),
-        };
-        border.set_all(edge);
-        background.0 = fill;
-    }
-    // The sparks run round a legendary's halo, evenly spaced, turning and
-    // twinkling as they go.
-    let lap = (now / flare.spark_lap_s.max(0.1)).fract();
-    for (spark, child_of, mut node, mut transform, mut background, mut visibility) in
-        &mut layout.sparks
-    {
-        let Ok((halo, _, _, _, computed)) = layout.halos.get(child_of.parent()) else {
-            continue;
-        };
-        let shown = legendary(halo.0) && picked.is_none();
-        visibility.set_if_neq(if shown {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        });
-        if !shown {
-            continue;
-        }
-        let size = computed.size * computed.inverse_scale_factor;
-        let perimeter = 2.0 * (size.x + size.y);
-        let along = (lap + spark.0 as f32 / LEGENDARY_SPARKS as f32).fract() * perimeter;
-        // Clockwise from the top left corner, along the halo's edge.
-        let at = if along < size.x {
-            Vec2::new(along, 0.0)
-        } else if along < size.x + size.y {
-            Vec2::new(size.x, along - size.x)
-        } else if along < 2.0 * size.x + size.y {
-            Vec2::new(2.0 * size.x + size.y - along, size.y)
-        } else {
-            Vec2::new(0.0, perimeter - along)
-        };
-        node.left = px(at.x - SPARK_PX / 2.0);
-        node.top = px(at.y - SPARK_PX / 2.0);
-        transform.rotation = Rot2::radians(now * 5.0 + spark.0 as f32);
-        let twinkle = 0.6 + 0.4 * (now * 9.0 + spark.0 as f32 * 1.7).sin();
-        background.0 = rarity_color(halo.0)
-            .mix(&Color::WHITE, 0.5 * twinkle)
-            .with_alpha(twinkle);
     }
     for (mut text, mut color) in &mut labels {
         let (content, label_color) = if rerolling {
@@ -622,14 +488,9 @@ pub(super) fn update_bonus_screen(
         let (content, span_color) = match (offer(span.index), span.kind) {
             (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), MUTED),
             (None, _) => (String::new(), Color::WHITE),
-            // A legendary's rarity shimmers with its edge.
             (Some((_, rarity)), BonusSpanKind::Rarity) => (
                 format!("{}\n", rarity.to_string().to_uppercase()),
-                if legendary(span.index) {
-                    rarity_color(span.index).mix(&Color::WHITE, 0.6 * shimmer)
-                } else {
-                    rarity_color(span.index)
-                },
+                rarity_color(span.index),
             ),
             (Some((bonus, _)), BonusSpanKind::Name) => (bonus.name.clone(), Color::WHITE),
         };

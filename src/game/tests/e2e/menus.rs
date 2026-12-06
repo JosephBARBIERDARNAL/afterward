@@ -1,5 +1,5 @@
 //! Walking the menus and pressing their buttons, with the keyboard and with
-//! the mouse, and the brackets and sparks that show whatever was touched.
+//! the mouse.
 
 use super::*;
 
@@ -70,55 +70,26 @@ fn the_mouse_points_at_a_button_and_a_click_presses_it() {
 }
 
 #[test]
-fn brackets_lock_onto_the_button_reached_and_a_press_throws_a_spark() {
+fn menu_letter_shortcuts_do_nothing_and_arrows_still_work() {
     let mut game = HeadlessGame::new();
-    assert_eq!(game.brackets(), 0, "an untouched menu shows nothing");
-
-    // An arrow onto another button locks onto it, and the next one moves the
-    // brackets there rather than adding a second set.
-    game.tap(KeyCode::ArrowDown);
-    assert_eq!(game.brackets(), 1);
-    game.tap(KeyCode::ArrowDown);
-    assert_eq!(game.brackets(), 1, "the brackets move rather than stack");
-
-    // Pointing at a new button locks onto it the same way, and a click on
-    // one throws a spark too.
-    let begin = game.menu_button(MenuAction::NewGame);
-    game.point_mouse_at(begin, Vec2::new(420.0, 240.0));
-    assert_eq!(game.brackets(), 1);
-    assert_eq!(game.strikes(), 0, "pointing is not pressing");
-    let settings = game.menu_button(MenuAction::OpenSettings);
-    game.click_mouse_on(settings, Vec2::new(420.0, 300.0));
+    for key in [KeyCode::KeyS, KeyCode::KeyD, KeyCode::KeyQ] {
+        game.tap(key);
+        assert_eq!(game.screen(), GameScreen::MainMenu);
+        assert!(game.app.should_exit().is_none());
+    }
+    game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
-    assert_eq!(game.strikes(), 1, "a click throws a spark");
-
-    // Both go once they have played out.
-    let lock_s = game.data().gameplay.effects.touch.lock_s;
-    game.run_seconds(lock_s + 0.2);
-    assert_eq!(game.brackets() + game.strikes(), 0);
-}
-
-#[test]
-fn the_brackets_lock_back_onto_the_button_walked_to() {
-    let mut game = HeadlessGame::new();
-    // Walking down and back up to Begin locks onto Begin alone.
-    game.tap(KeyCode::ArrowDown);
-    game.tap(KeyCode::ArrowUp);
-    let begin = game.menu_button(MenuAction::NewGame);
-    let world = game.app.world_mut();
-    let locked: Vec<Entity> = world
-        .query::<&Brackets>()
-        .iter(world)
-        .map(|brackets| brackets.button)
-        .collect();
-    assert_eq!(locked, [begin]);
+    game.tap(KeyCode::KeyC);
+    assert_eq!(game.screen(), GameScreen::Settings);
+    game.tap(KeyCode::Escape);
+    assert_eq!(game.screen(), GameScreen::MainMenu);
 }
 
 #[test]
 fn the_controls_screen_rebinds_from_a_click_and_restores_its_defaults() {
     let mut game = HeadlessGame::new();
-    game.tap(KeyCode::KeyS);
-    game.tap(KeyCode::KeyC);
+    game.press_menu(MenuAction::OpenSettings);
+    game.press_menu(MenuAction::OpenControls);
     assert_eq!(game.screen(), GameScreen::Controls);
 
     // Clicking a binding row listens for the key to put in its place.

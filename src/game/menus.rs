@@ -2,8 +2,7 @@
 //! screen's card style.
 //!
 //! Every row is a button: the mouse points at it and clicks it, the arrows
-//! walk to it, and the confirm key presses it, while the letter on its badge
-//! still works from anywhere on the screen. What each one does is a
+//! walk to it, and the confirm key presses it. What each one does is a
 //! [`MenuAction`], and [`MenuFocus`] holds the one the player is on.
 //!
 //! Each frame the current screen is described as a [`MenuView`]. The menu's
@@ -98,6 +97,7 @@ pub(super) struct MenuView {
     /// The main menu stands in the bottom right corner, leaving the scene
     /// behind it to the hero; every other menu stands in the middle.
     corner: bool,
+    save_cards: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -120,6 +120,62 @@ pub(super) struct MenuRow {
 }
 
 impl MenuRow {
+    fn spawn_delete(&self, parent: &mut ChildSpawnerCommands, index: usize) {
+        parent
+            .spawn((
+                Node {
+                    align_self: AlignSelf::Center,
+                    align_items: AlignItems::Center,
+                    column_gap: px(8),
+                    border: UiRect::bottom(px(1)),
+                    padding: UiRect::all(px(8)),
+                    ..default()
+                },
+                BackgroundColor(Color::NONE),
+                BorderColor::all(Color::NONE),
+                MenuButton {
+                    action: self.action,
+                    index,
+                },
+            ))
+            .with_children(|button| {
+                // A small outlined bin, drawn in UI geometry so no font glyph is needed.
+                button
+                    .spawn((
+                        Node {
+                            width: px(16),
+                            height: px(20),
+                            flex_shrink: 0.0,
+                            ..default()
+                        },
+                        Pickable::IGNORE,
+                    ))
+                    .with_children(|icon| {
+                        for (left, top, width, height) in [
+                            (5, 0, 6, 2),
+                            (0, 4, 16, 2),
+                            (2, 8, 2, 10),
+                            (12, 8, 2, 10),
+                            (2, 18, 12, 2),
+                        ] {
+                            icon.spawn((
+                                Node {
+                                    position_type: PositionType::Absolute,
+                                    left: px(left),
+                                    top: px(top),
+                                    width: px(width),
+                                    height: px(height),
+                                    ..default()
+                                },
+                                BackgroundColor(CORNER_MARK_COLOR),
+                                Pickable::IGNORE,
+                            ));
+                        }
+                    });
+                button.spawn(text(&self.label, 18.0, CORNER_MARK_COLOR));
+            });
+    }
+
     /// A button that says what it does.
     fn action(label: impl Into<String>, action: MenuAction) -> Self {
         Self {
@@ -204,6 +260,9 @@ impl MenuState<'_> {
             table: None,
             experience: false,
             corner: false,
+            save_cards: screen == GameScreen::Saves
+                && self.choice.deleting.is_none()
+                && self.choice.overwriting.is_none(),
         };
         // The run that just ended, summed up, when it was counted.
         let ended = || self.stats.ended.as_ref().map(StatsTable::of_run);
@@ -280,7 +339,7 @@ impl MenuState<'_> {
                 table: ended(),
                 experience: true,
                 ..plain(
-                    "RUN ENDED",
+                    "",
                     Some(format!("Fell in room {:02}", self.session.room_id)),
                 )
             },
@@ -329,26 +388,13 @@ impl MenuState<'_> {
             (0, minutes) => format!("{minutes} min"),
             (hours, minutes) => format!("{hours} h {minutes:02} min"),
         };
-        let plural = |count: usize, one: &str, many: &str| {
-            format!("{count} {}", if count == 1 { one } else { many })
-        };
         let level = self
             .data
             .gameplay
             .progression
             .standing(slot.experience)
             .level;
-        // Three short lines rather than one long one: the column is narrow,
-        // and a line that wraps breaks a number off its name.
-        row.aside = Some(format!(
-            "{played} played\nLevel {level}\n{}, {}",
-            plural(slot.chapters_cleared.len(), "chapter", "chapters"),
-            plural(
-                usize::try_from(slot.shards).unwrap_or(usize::MAX),
-                "shard",
-                "shards"
-            ),
-        ));
+        row.aside = Some(format!("{played} played\nLevel {level}"));
         row
     }
 
@@ -361,7 +407,7 @@ impl MenuState<'_> {
             MenuAction::NewGame => row("New"),
             MenuAction::PickSlot(index) => self.slot_row(index, action),
             MenuAction::Overwrite => row("Start over"),
-            MenuAction::DeleteSlot(index) => row(&format!("Delete save {}", index + 1)),
+            MenuAction::DeleteSlot(_) => row("Delete"),
             MenuAction::ConfirmDelete => row("Delete"),
             MenuAction::ReturnToHub => row("Continue"),
             MenuAction::Continue => row("Continue"),
@@ -497,9 +543,17 @@ pub(super) fn highlight_menu_buttons(
     for (button, mut background, mut border, mut outline) in &mut buttons {
         let lit = on == Some(button.index);
         // The main menu's buttons are words alone.
-        if *screen.get() == GameScreen::MainMenu {
+        if *screen.get() == GameScreen::MainMenu
+            || matches!(button.action, MenuAction::DeleteSlot(_))
+        {
             background.set_if_neq(BackgroundColor(Color::NONE));
-            border.set_if_neq(BorderColor::all(Color::NONE));
+            border.set_if_neq(BorderColor::all(
+                if lit && matches!(button.action, MenuAction::DeleteSlot(_)) {
+                    CORNER_MARK_COLOR
+                } else {
+                    Color::NONE
+                },
+            ));
             outline.set_if_neq(focus_ring(Color::NONE));
             continue;
         }
@@ -554,11 +608,12 @@ fn text(content: impl Into<String>, font_px: f32, color: Color) -> impl Bundle {
 impl MenuView {
     fn spawn(&self, parent: &mut ChildSpawnerCommands) {
         let compact = self.two_columns;
-        let wide = compact || self.table.is_some() || self.experience;
+        let wide = compact || self.table.is_some() || self.experience || self.save_cards;
         // The main menu's buttons stand larger, alone in their corner.
         let scale = if self.corner { CORNER_SCALE } else { 1.0 };
         let (width, max_width) = match (self.corner, wide) {
             (true, _) => (40, 588),
+            (false, true) if self.experience || self.save_cards => (90, 1200),
             (false, true) => (90, 960),
             (false, false) => (78, 560),
         };
@@ -576,19 +631,25 @@ impl MenuView {
                 Pickable::IGNORE,
             ))
             .with_children(|panel| {
-                let mut heading = panel.spawn(title(self.title));
-                if self.corner {
-                    heading.insert((
-                        TextLayout::justify(Justify::Right),
-                        TextFont {
-                            font_size: FontSize::Px(TITLE_FONT_PX * CORNER_TITLE_SCALE),
-                            ..default()
-                        },
-                    ));
+                if !self.title.is_empty() {
+                    let mut heading = panel.spawn(title(self.title));
+                    if self.corner {
+                        heading.insert((
+                            TextLayout::justify(Justify::Right),
+                            TextFont {
+                                font_size: FontSize::Px(TITLE_FONT_PX * CORNER_TITLE_SCALE),
+                                ..default()
+                            },
+                        ));
+                    }
                 }
                 if let Some(subtitle) = &self.subtitle {
                     panel.spawn((
-                        text(subtitle.clone(), 18.0, DESCRIPTION_COLOR),
+                        text(
+                            subtitle.clone(),
+                            if self.experience { 30.0 } else { 18.0 },
+                            DESCRIPTION_COLOR,
+                        ),
                         TextLayout::justify(Justify::Center),
                         // An aside under the title, not a row to act on.
                         FontRole::Italic,
@@ -623,6 +684,35 @@ impl MenuView {
                         }
                         if self.experience {
                             run_end::spawn_experience_panel(rows);
+                        }
+                        if self.save_cards {
+                            for (index, row) in
+                                self.rows.iter().enumerate().filter(|(_, row)| {
+                                    matches!(row.action, MenuAction::PickSlot(_))
+                                })
+                            {
+                                rows.spawn((
+                                    Node {
+                                        width: percent(31.5),
+                                        flex_direction: FlexDirection::Column,
+                                        row_gap: px(12),
+                                        ..default()
+                                    },
+                                    Pickable::IGNORE,
+                                ))
+                                .with_children(|column| {
+                                    row.spawn(column, index, false, 1.25);
+                                    if let MenuAction::PickSlot(slot) = row.action
+                                        && let Some((index, delete)) =
+                                            self.rows.iter().enumerate().find(|(_, row)| {
+                                                row.action == MenuAction::DeleteSlot(slot)
+                                            })
+                                    {
+                                        delete.spawn_delete(column, index);
+                                    }
+                                });
+                            }
+                            return;
                         }
                         for (index, row) in self.rows.iter().enumerate() {
                             if let Some(section) = row.section {
@@ -698,9 +788,24 @@ impl MenuRow {
                 width: percent(if compact { 49 } else { 100 }),
                 // Rows without a key badge (the volume sliders) keep the
                 // height of the rows that have one.
-                min_height: px(if compact { 48.0 } else { 72.0 * scale }),
-                flex_direction: FlexDirection::Row,
-                align_items: AlignItems::Center,
+                min_height: px(if matches!(self.action, MenuAction::PickSlot(_)) {
+                    260.0
+                } else if compact {
+                    48.0
+                } else {
+                    72.0 * scale
+                }),
+                flex_direction: if matches!(self.action, MenuAction::PickSlot(_)) {
+                    FlexDirection::Column
+                } else {
+                    FlexDirection::Row
+                },
+                align_items: if matches!(self.action, MenuAction::PickSlot(_)) {
+                    AlignItems::Stretch
+                } else {
+                    AlignItems::Center
+                },
+                row_gap: px(24),
                 column_gap: px(16.0 * scale),
                 padding: UiRect::axes(
                     px(16.0 * scale),
@@ -755,7 +860,7 @@ impl MenuRow {
             if let Some(aside) = &self.aside {
                 row.spawn((
                     text(aside.clone(), detail_font_px, DESCRIPTION_COLOR),
-                    TextLayout::justify(Justify::Right),
+                    TextLayout::justify(Justify::Left),
                     FontRole::Regular,
                 ));
             }

@@ -120,7 +120,6 @@ impl MenuAction {
                         .into_iter()
                         .chain(save.saved(index).map(|_| Self::DeleteSlot(index)))
                 })
-                .chain([Self::Back])
                 .collect(),
             GameScreen::Paused => [
                 Self::Continue,
@@ -146,9 +145,6 @@ impl MenuAction {
                 .collect(),
             // The way back first, so a press made by mistake keeps the run.
             GameScreen::ConfirmLeave => vec![Self::Back, Self::ConfirmLeave],
-            // Death always leads back to the Hub: there is no way out
-            // to the menu from it.
-            GameScreen::Dead => vec![Self::ReturnToHub],
             GameScreen::Complete => vec![Self::Back],
             _ => Vec::new(),
         }
@@ -224,8 +220,8 @@ mod tests {
         );
         assert_eq!(
             MenuAction::of(GameScreen::Dead, &save, &choice),
-            vec![MenuAction::ReturnToHub],
-            "death always leads back to the Hub"
+            Vec::new(),
+            "death continues through the bottom prompt without a menu button"
         );
         assert!(
             MenuAction::of(GameScreen::Playing, &save, &choice).is_empty(),

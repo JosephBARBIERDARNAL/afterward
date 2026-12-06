@@ -71,7 +71,7 @@ impl StatsTable {
         if let Some(cause) = &run.killed_by {
             lines.push(("Killed by", Named(cause).to_string(), None));
         }
-        Self(vec![Panel::list("THIS RUN", lines)])
+        Self(vec![Panel::list("", lines)])
     }
 
     /// Lays the table out as one row of the menu, the whole width of it.
@@ -80,7 +80,7 @@ impl StatsTable {
             (
                 Text::new(content),
                 TextFont {
-                    font_size: FontSize::Px(15.0),
+                    font_size: FontSize::Px(24.0),
                     ..default()
                 },
                 TextColor(color),
@@ -106,8 +106,8 @@ impl StatsTable {
                             Node {
                                 width: percent(if self.0.len() == 1 { 100 } else { 49 }),
                                 flex_direction: FlexDirection::Column,
-                                row_gap: px(3),
-                                padding: UiRect::axes(px(14), px(10)),
+                                row_gap: px(10),
+                                padding: UiRect::axes(px(24), px(24)),
                                 border: UiRect::all(px(2)),
                                 border_radius: BorderRadius::all(px(8)),
                                 ..default()
@@ -117,14 +117,16 @@ impl StatsTable {
                             Pickable::IGNORE,
                         ))
                         .with_children(|block| {
-                            block.spawn((
-                                text(panel.heading.clone(), DESCRIPTION_COLOR),
-                                FontRole::Display,
-                                Node {
-                                    margin: UiRect::bottom(px(4)),
-                                    ..default()
-                                },
-                            ));
+                            if !panel.heading.is_empty() {
+                                block.spawn((
+                                    text(panel.heading.clone(), DESCRIPTION_COLOR),
+                                    FontRole::Display,
+                                    Node {
+                                        margin: UiRect::bottom(px(4)),
+                                        ..default()
+                                    },
+                                ));
+                            }
                             for line in &panel.lines {
                                 block
                                     .spawn((
@@ -170,7 +172,7 @@ impl StatsTable {
                                                     flex_basis: px(if column == 0 {
                                                         0
                                                     } else {
-                                                        92
+                                                        240
                                                     }),
                                                     min_width: px(0),
                                                     ..default()

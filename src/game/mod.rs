@@ -204,7 +204,6 @@ impl Plugin for GamePlugin {
             title::TitlePlugin,
             devices::DevicesPlugin,
         ))
-        .add_plugins(touch::TouchPlugin)
         .register_asset_loader(audio::MusicStreamLoader)
         .init_state::<GameScreen>()
         .insert_resource(RunSession {

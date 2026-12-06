@@ -665,31 +665,6 @@ effects:
   bonus_pick:
     ring_px: 22
     pulse_scale: 1.05
-    # A legendary on offer is a big deal: a halo of its colour breathes round
-    # its box, a breath every `glow_period_s`, sparks run round the halo, a
-    # lap every `spark_lap_s`, and the box swells a touch while its edge and
-    # its rarity shimmer white.
-    glow_period_s: 1.1
-    spark_lap_s: 2.8
-  # What touching a button shows: hovering it or reaching it with an arrow
-  # snaps four corner brackets onto it from `snap_px` outside its corners to
-  # `gap_px` outside them over `snap_s`, and they fade out over the last
-  # `fade_s` of `lock_s` (a new touch takes them off the last button at once);
-  # pressing it throws a spark (`effect_hit_spark`
-  # from frame `strike_first_frame`), `strike_px` across, where the mouse
-  # pressed or in the middle of the button a key pressed.
-  touch:
-    bracket_color: "#88D660"
-    arm_px: 14
-    thickness_px: 3
-    snap_px: 18
-    gap_px: 5
-    snap_s: 0.12
-    lock_s: 0.7
-    fade_s: 0.25
-    strike_px: 128
-    strike_first_frame: 1
-
 # How a room is lit (`src/game/lighting/`, drawn by `shaders/lighting.wgsl`).
 # A room stands in its chapter's mood: everything is drawn darker, at
 # `ambient` times `ambient_level`, and lights add back what they reach. The

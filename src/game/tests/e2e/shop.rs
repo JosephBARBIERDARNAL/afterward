@@ -245,8 +245,8 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyM);
-    game.tap(KeyCode::KeyM);
+    game.press_menu(MenuAction::LeaveRun);
+    game.press_menu(MenuAction::ConfirmLeave);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     game.begin_run();
     assert!(

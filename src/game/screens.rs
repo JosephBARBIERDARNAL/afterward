@@ -1,9 +1,9 @@
 use super::*;
-use crate::game::{
-    build_window::BuildFocus, controls::TypedLetters, interface::ScreenLabel, menus::MenuPressed,
+use crate::game::{build_window::BuildFocus, interface::ScreenLabel, menus::MenuPressed};
+use bevy::{
+    app::AppExit,
+    window::{MonitorSelection, PrimaryWindow, WindowMode},
 };
-use bevy::window::{MonitorSelection, PrimaryWindow, WindowMode};
-use bevy::{app::AppExit, input::keyboard::KeyboardInput};
 
 pub(super) fn update_screen_text(
     screen: Res<State<GameScreen>>,
@@ -72,16 +72,13 @@ pub(super) struct ScreenInputResources<'w> {
 }
 
 /// Carries out what the player asked for: a button they pressed, with the
-/// mouse or the confirm key, or a letter shortcut typed straight at the
-/// screen. Both arrive here as a [`MenuAction`], so the two never drift apart.
+/// mouse or the confirm key. Both arrive here as a [`MenuAction`].
 pub(super) fn handle_screen_input(
     resources: ScreenInputResources,
     mut windows: Query<&mut Window, With<PrimaryWindow>>,
-    mut keyboard: MessageReader<KeyboardInput>,
     mut presses: MessageReader<MenuPressed>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    let typed: TypedLetters = keyboard.read().collect();
     let ScreenInputResources {
         keys,
         screen,
@@ -152,29 +149,14 @@ pub(super) fn handle_screen_input(
         _ => {}
     }
 
-    // The letters and keys that press a button from anywhere on its screen,
-    // without walking to it first.
-    let letter = |letter| typed.contains(letter);
+    // Back remains available without a visible button on the saves screen.
     let shortcut = match screen {
-        GameScreen::MainMenu | GameScreen::Paused if letter('s') => Some(MenuAction::OpenSettings),
-        #[cfg(debug_assertions)]
-        GameScreen::MainMenu | GameScreen::Paused if letter('q') => Some(MenuAction::Quit),
-        #[cfg(debug_assertions)]
-        GameScreen::MainMenu | GameScreen::Paused if letter('d') => Some(MenuAction::OpenEditor),
-        GameScreen::Paused if letter('m') => Some(MenuAction::LeaveRun),
-        GameScreen::Paused if letter('r') => Some(MenuAction::Restart),
-        // The letter that asked confirms it.
-        GameScreen::ConfirmLeave
-            if letter('r') && pending_leave.0 == Some(MenuAction::Restart)
-                || letter('m') && pending_leave.0 == Some(MenuAction::LeaveRun) =>
+        GameScreen::Dead
+            if controls.just_pressed(GameAction::Confirm, &keys)
+                || controls.just_pressed(GameAction::Interact, &keys) =>
         {
-            Some(MenuAction::ConfirmLeave)
+            Some(MenuAction::ReturnToHub)
         }
-        GameScreen::Settings if letter('c') => Some(MenuAction::OpenControls),
-        GameScreen::Settings if controls.just_pressed(GameAction::ToggleFullscreen, &keys) => {
-            Some(MenuAction::ToggleFullscreen)
-        }
-        GameScreen::Controls if letter('r') => Some(MenuAction::RestoreDefaultBindings),
         GameScreen::Settings
         | GameScreen::Controls
         | GameScreen::ConfirmLeave

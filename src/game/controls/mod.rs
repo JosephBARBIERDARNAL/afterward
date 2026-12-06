@@ -2,13 +2,7 @@ use crate::{
     data::{ControlsConfig, GameData, GamepadControlsConfig},
     game::settings::PreferencesDir,
 };
-use bevy::{
-    input::{
-        ButtonState,
-        keyboard::{Key, KeyboardInput},
-    },
-    prelude::*,
-};
+use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -22,33 +16,6 @@ mod pad;
 
 use key_codes::{KeyBindingName, KeyLabel};
 use pad::PadInput;
-
-/// The letters typed this frame on the active keyboard layout. Menu letter
-/// shortcuts match these instead of key positions, so M is the key labeled M
-/// on AZERTY too (where it sits at QWERTY's semicolon).
-pub(super) struct TypedLetters(Vec<char>);
-
-impl TypedLetters {
-    pub(super) fn contains(&self, letter: char) -> bool {
-        self.0.contains(&letter)
-    }
-}
-
-impl<'a> FromIterator<&'a KeyboardInput> for TypedLetters {
-    fn from_iter<I: IntoIterator<Item = &'a KeyboardInput>>(inputs: I) -> Self {
-        Self(
-            inputs
-                .into_iter()
-                .filter(|input| input.state == ButtonState::Pressed && !input.repeat)
-                .filter_map(|input| match &input.logical_key {
-                    Key::Character(text) => text.chars().next(),
-                    _ => None,
-                })
-                .map(|letter| letter.to_ascii_lowercase())
-                .collect(),
-        )
-    }
-}
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub(super) enum GameAction {
@@ -70,6 +37,7 @@ pub(super) enum GameAction {
     Pounce,
     Interact,
     Pause,
+    // Legacy shortcut bindings remain readable in existing preferences.
     ToggleFullscreen,
     ChooseFirstBonus,
     ChooseSecondBonus,
@@ -84,7 +52,7 @@ pub(super) enum GameAction {
 }
 
 impl GameAction {
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 16] = [
         Self::MoveLeft,
         Self::MoveRight,
         Self::MoveUp,
@@ -98,11 +66,6 @@ impl GameAction {
         Self::Pounce,
         Self::Interact,
         Self::Pause,
-        Self::ToggleFullscreen,
-        Self::ChooseFirstBonus,
-        Self::ChooseSecondBonus,
-        Self::ChooseThirdBonus,
-        Self::RerollBonus,
         Self::ShowBuild,
         Self::Confirm,
         Self::Back,

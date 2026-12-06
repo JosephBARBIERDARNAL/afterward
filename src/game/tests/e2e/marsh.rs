@@ -182,7 +182,7 @@ bonus: { x_h: 20, y_h: 1 }
     assert_eq!(game.session().chapter_id, 3);
     game.defeat_enemies();
     game.take_bonus();
-    game.tap(KeyCode::Digit1);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 3.0);
     game.run_seconds(0.1);
     assert_eq!(

@@ -158,7 +158,7 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 ));
         });
 
-    // The experience bar, under the health bar and a little narrower, shown
+    // The experience bar matches the health bar, in blue, shown
     // standing in the Hub alone.
     commands
         .spawn((
@@ -166,29 +166,44 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 position_type: PositionType::Absolute,
                 left: px(24),
                 top: px(48),
-                width: px(260),
-                height: px(14),
-                border: UiRect::all(px(2)),
-                border_radius: BorderRadius::all(px(4)),
-                overflow: Overflow::clip(),
+                width: px(320),
+                height: px(24),
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.015, 0.02, 0.04, 0.72)),
-            BorderColor::all(Color::srgba(0.6, 0.62, 0.7, 0.55)),
+            ImageNode::new(load_pixel_art(&asset_server, HEALTH_FRAME_IMAGE)).with_mode(
+                NodeImageMode::Sliced(TextureSlicer {
+                    border: BorderRect::all(HEALTH_FRAME_BORDER_PX),
+                    max_corner_scale: HEALTH_FRAME_SCALE,
+                    ..default()
+                }),
+            ),
             Visibility::Hidden,
             ExperienceBarFrame,
             Pickable::IGNORE,
         ))
         .with_children(|parent| {
-            parent.spawn((
-                Node {
-                    width: percent(0),
-                    height: percent(100),
-                    ..default()
-                },
-                BackgroundColor(Color::srgb(0.235, 0.525, 0.961)),
-                ExperienceBarFill,
-            ));
+            let inset = px(HEALTH_FRAME_BORDER_PX * HEALTH_FRAME_SCALE);
+            parent
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: inset,
+                        right: inset,
+                        top: inset,
+                        bottom: inset,
+                        ..default()
+                    },
+                    Pickable::IGNORE,
+                ))
+                .with_child((
+                    Node {
+                        width: percent(0),
+                        height: percent(100),
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgb(0.235, 0.525, 0.961)),
+                    ExperienceBarFill,
+                ));
             // The level and the reading, centered over the bar the way the
             // health readout is.
             parent
@@ -206,7 +221,7 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 .with_child((
                     Text::new(""),
                     TextFont {
-                        font_size: FontSize::Px(10.0),
+                        font_size: FontSize::Px(14.0),
                         ..default()
                     },
                     TextColor(Color::WHITE),

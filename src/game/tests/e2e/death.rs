@@ -58,6 +58,25 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
         "the camera closed on the body: {close}"
     );
     game.wait_for_screen(GameScreen::Dead, death_s + 0.5);
+    {
+        let world = game.app.world_mut();
+        assert_eq!(
+            world.query::<&MenuButton>().iter(world).count(),
+            0,
+            "only the bottom prompt continues"
+        );
+        let words: Vec<_> = world
+            .query::<&Text>()
+            .iter(world)
+            .map(|text| text.0.as_str())
+            .collect();
+        assert!(
+            !words
+                .iter()
+                .any(|text| matches!(*text, "RUN ENDED" | "THIS RUN" | "Continue"))
+        );
+    }
+
     let world = game.app.world_mut();
     let projection = world
         .query_filtered::<&Projection, With<RoomCamera>>()

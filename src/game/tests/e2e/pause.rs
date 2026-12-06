@@ -10,7 +10,7 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
 
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Paused);
-    game.tap(KeyCode::KeyS);
+    game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
     let music = game
         .app
@@ -32,15 +32,15 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
 
     // Restart asks first, and Escape keeps the run.
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyR);
+    game.press_menu(MenuAction::Restart);
     assert_eq!(game.screen(), GameScreen::ConfirmLeave);
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Paused);
     assert!(game.session().health < max_health, "the run goes on");
 
     // Its own letter again restarts the run in the start room, at full health.
-    game.tap(KeyCode::KeyR);
-    game.tap(KeyCode::KeyR);
+    game.press_menu(MenuAction::Restart);
+    game.press_menu(MenuAction::ConfirmLeave);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, 0, "back in the opening room");
     // The new run starts over at the starting max health.
@@ -65,11 +65,11 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
     // Leaving asks too: Enter stands on the way back, and the second
     // button gives the run up.
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyM);
+    game.press_menu(MenuAction::LeaveRun);
     assert_eq!(game.screen(), GameScreen::ConfirmLeave);
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::Paused, "Enter keeps playing");
-    game.tap(KeyCode::KeyM);
+    game.press_menu(MenuAction::LeaveRun);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::MainMenu);
@@ -79,58 +79,10 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
 // Quit is on the menus of debug builds only.
 #[cfg(debug_assertions)]
 #[test]
-fn menu_letters_follow_the_keyboard_layout_and_q_quits() {
-    let mut game = HeadlessGame::new();
-    game.start_run();
-
-    // AZERTY: the key labeled M sits at QWERTY's semicolon.
-    game.tap(KeyCode::Escape);
-    game.typed_key(
-        KeyCode::Semicolon,
-        Key::Character("m".into()),
-        ButtonState::Pressed,
-    );
-    game.app.update();
-    game.typed_key(
-        KeyCode::Semicolon,
-        Key::Character("m".into()),
-        ButtonState::Released,
-    );
-    game.app.update();
-    assert_eq!(game.screen(), GameScreen::ConfirmLeave);
-    // The same key again confirms it.
-    game.typed_key(
-        KeyCode::Semicolon,
-        Key::Character("m".into()),
-        ButtonState::Pressed,
-    );
-    game.app.update();
-    game.typed_key(
-        KeyCode::Semicolon,
-        Key::Character("m".into()),
-        ButtonState::Released,
-    );
-    game.app.update();
-    assert_eq!(game.screen(), GameScreen::MainMenu);
-    assert!(game.app.should_exit().is_none());
-
-    // AZERTY: the key labeled Q sits at QWERTY's A.
-    game.typed_key(
-        KeyCode::KeyA,
-        Key::Character("q".into()),
-        ButtonState::Pressed,
-    );
-    game.app.update();
-    assert_eq!(game.app.should_exit(), Some(AppExit::Success));
-}
-
-// Quit is on the menus of debug builds only.
-#[cfg(debug_assertions)]
-#[test]
 fn the_pause_menu_quits_the_game() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyQ);
+    game.press_menu(MenuAction::Quit);
     assert_eq!(game.app.should_exit(), Some(AppExit::Success));
 }

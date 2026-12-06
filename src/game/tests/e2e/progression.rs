@@ -119,8 +119,8 @@ fn a_run_restarted_or_left_pays_nothing_at_all() {
     // Restarted from the pause menu: the run is given up, and with it
     // everything it had earned.
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyR);
-    game.tap(KeyCode::KeyR);
+    game.press_menu(MenuAction::Restart);
+    game.press_menu(MenuAction::ConfirmLeave);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(
         game.save().slot().experience,
@@ -256,7 +256,7 @@ fn the_screen_a_run_ends_on_counts_up_then_runs_the_bar_out_and_a_press_skips_it
         .expect("one bar, under the table");
     assert_eq!(
         (bar.flex_grow, bar.height),
-        (1.0, px(20)),
+        (1.0, px(28)),
         "the bar takes the width the level and the total leave it"
     );
     let world = game.app.world_mut();

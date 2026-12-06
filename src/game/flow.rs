@@ -1,11 +1,5 @@
 use super::*;
-use crate::game::{
-    bonus_screen::BonusChoice,
-    combat::DeadEnemy,
-    impact::Impact,
-    room_won::Won,
-    touch::{Spot, Touch},
-};
+use crate::game::{bonus_screen::BonusChoice, combat::DeadEnemy, impact::Impact, room_won::Won};
 
 pub(super) fn room_clear_check(
     mut commands: Commands,
@@ -112,7 +106,6 @@ pub(super) fn handle_bonus_input(
     choices: Query<(Entity, &BonusChoice)>,
     mut pointer_overs: MessageReader<PointerOver>,
     mut pointer_clicks: MessageReader<PointerClick>,
-    mut touches: MessageWriter<Touch>,
 ) {
     let BonusInputResources {
         time,
@@ -184,37 +177,8 @@ pub(super) fn handle_bonus_input(
     if session.selected_choice != previous_choice {
         sounds.push(SoundCue::UiMove);
     }
-    // The brackets snap onto the box the focus reached.
-    if session.selected_choice != previous_choice {
-        touches.write_batch(
-            choices
-                .iter()
-                .find(|(_, choice)| **choice == session.selected_choice)
-                .map(|(entity, _)| Touch::Lock(entity)),
-        );
-    }
-
-    // Pressing a box throws a spark on it: where the click landed, or in its
-    // middle for a key.
-    let mut strike = |choice: BonusChoice| {
-        let spot = clicked.map(|(_, _, at)| Spot::Pointer(at)).or_else(|| {
-            choices
-                .iter()
-                .find(|(_, pressed)| **pressed == choice)
-                .map(|(entity, _)| Spot::Middle(entity))
-        });
-        touches.write_batch(spot.map(Touch::Strike));
-    };
-
     let chosen = if let Some((_, choice, _)) = clicked {
         choice
-    } else if controls.just_pressed(GameAction::RerollBonus, &keys) {
-        BonusChoice::Reroll
-    } else if let Some(index) = BonusChoice::KEYS
-        .iter()
-        .position(|action| controls.just_pressed(*action, &keys))
-    {
-        BonusChoice::Offer(index)
     } else if controls.just_pressed(GameAction::Interact, &keys)
         || controls.just_pressed(GameAction::Confirm, &keys)
     {
@@ -228,7 +192,6 @@ pub(super) fn handle_bonus_input(
             return;
         }
         session.rerolls -= 1;
-        strike(BonusChoice::Reroll);
         sounds.push(SoundCue::BonusRerolled);
         session.offered_bonuses =
             draw_bonus_offers(&data, &session, &mut random, &session.previous_offers);
@@ -246,7 +209,6 @@ pub(super) fn handle_bonus_input(
     };
     session.chosen_offers = vec![chosen_index];
     session.take(&data, chosen_pick);
-    strike(chosen);
     sounds.push(SoundCue::BonusSelected);
 
     session.way_open = true;
@@ -367,8 +329,8 @@ pub(super) fn draw_bonus_offers(
             })
         })
         .collect::<Vec<_>>();
-    let mut offers = Vec::with_capacity(BonusChoice::KEYS.len());
-    while offers.len() < BonusChoice::KEYS.len() && !tickets.is_empty() {
+    let mut offers = Vec::with_capacity(BonusChoice::OFFERS);
+    while offers.len() < BonusChoice::OFFERS && !tickets.is_empty() {
         let total = tickets.iter().map(|(_, weight)| weight).sum::<u32>() as usize;
         let mut drawn = random.index(total.max(1)) as u32;
         let index = tickets

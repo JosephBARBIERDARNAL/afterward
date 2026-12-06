@@ -33,8 +33,8 @@ fn the_main_menus_scene_shows_only_while_the_main_menu_is_up() {
     );
 
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyM);
-    game.tap(KeyCode::KeyM);
+    game.press_menu(MenuAction::LeaveRun);
+    game.press_menu(MenuAction::ConfirmLeave);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     game.app.update();
     assert_eq!(
@@ -66,8 +66,7 @@ fn a_press_has_the_hero_put_his_mask_on_and_the_menu_eases_in() {
     assert_eq!(buttons(&mut game), 0, "no buttons before a press");
     assert_eq!(backdrops(&mut game).0, Visibility::Visible);
 
-    // The letter that would open the settings only wakes the screen: the
-    // hero takes his mask up.
+    // Any key wakes the screen: the hero takes his mask up.
     game.tap(KeyCode::KeyS);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     let title = |game: &HeadlessGame| {
@@ -114,7 +113,7 @@ fn a_press_has_the_hero_put_his_mask_on_and_the_menu_eases_in() {
         (heading(&mut game) - 1.0).abs() < f32::EPSILON,
         "and settles"
     );
-    game.tap(KeyCode::KeyS);
+    game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings, "and takes input");
 }
 
@@ -133,7 +132,7 @@ fn the_main_menu_stands_in_the_bottom_right_corner() {
     assert_eq!(root.padding.right, Val::Vw(2.5));
 
     // The other menus stand in the middle again.
-    game.tap(KeyCode::KeyS);
+    game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
     game.app.update();
     let world = game.app.world_mut();
@@ -150,7 +149,7 @@ fn the_main_menu_opens_the_settings_and_comes_back_over_its_scene() {
     let mut game = HeadlessGame::new();
     assert_eq!(game.screen(), GameScreen::MainMenu);
 
-    game.tap(KeyCode::KeyS);
+    game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
     assert_eq!(
         backdrops(&mut game).0,
@@ -173,7 +172,7 @@ fn the_main_menu_opens_the_settings_and_comes_back_over_its_scene() {
             .music_volume_percent,
         music.saturating_sub(5)
     );
-    game.tap(KeyCode::KeyC);
+    game.press_menu(MenuAction::OpenControls);
     assert_eq!(game.screen(), GameScreen::Controls);
     assert_eq!(backdrops(&mut game).0, Visibility::Visible);
     game.tap(KeyCode::Escape);
@@ -189,7 +188,7 @@ fn the_main_menu_opens_the_settings_and_comes_back_over_its_scene() {
     // Opened from a paused run, they go back to the pause menu instead.
     game.start_run();
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyS);
+    game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
     assert_eq!(
         backdrops(&mut game),
@@ -231,7 +230,7 @@ bonus: { x_h: 8, y_h: 1 }
         TitleStage::Leaping
     );
     game.run_seconds(0.5);
-    game.tap(KeyCode::KeyS);
+    game.tap(KeyCode::Enter);
     assert_eq!(
         game.screen(),
         GameScreen::MainMenu,

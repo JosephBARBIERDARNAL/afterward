@@ -752,14 +752,13 @@ pub struct TerminalsConfig {
 }
 
 /// What the shaders in `src/game/shaders/`, the skyline behind the menus
-/// (`src/game/skyline.rs`) and a touched button (`src/game/touch.rs`) are
+/// (`src/game/skyline.rs`) are
 /// tuned with.
 #[derive(Debug, Deserialize)]
 pub struct EffectsConfig {
     pub city_lights: CityLightsConfig,
     pub glow: GlowConfig,
     pub skyline: SkylineConfig,
-    pub touch: TouchConfig,
     pub bonus_pick: BonusPickConfig,
     pub hazard: HazardLookConfig,
     pub bolt: BoltLookConfig,
@@ -830,33 +829,6 @@ pub struct BonusPickConfig {
     pub ring_px: f32,
     /// How much the chosen box swells at the height of its flare.
     pub pulse_scale: f32,
-    /// How long a legendary offer's halo takes to breathe in and out, and
-    /// the sparks round it to run a lap.
-    pub glow_period_s: f32,
-    pub spark_lap_s: f32,
-}
-
-/// What touching a button shows: corner brackets snapping onto one hovered or
-/// reached with an arrow, and a spark where one is pressed.
-#[derive(Debug, Deserialize)]
-pub struct TouchConfig {
-    /// The brackets' colour, how long each arm is and how thick, in pixels.
-    pub bracket_color: HexColor,
-    pub arm_px: f32,
-    pub thickness_px: f32,
-    /// How far outside the button's corners they start and where they come
-    /// to rest, in pixels, and how long the snap takes.
-    pub snap_px: f32,
-    pub gap_px: f32,
-    pub snap_s: f32,
-    /// How long they stay on the button, and the last stretch of that over
-    /// which they fade out.
-    pub lock_s: f32,
-    pub fade_s: f32,
-    /// How wide the spark of a press is drawn, in pixels, and the frame of
-    /// `effect_hit_spark` it starts on.
-    pub strike_px: f32,
-    pub strike_first_frame: usize,
 }
 
 /// The breathing lit windows and stars of the background layers.

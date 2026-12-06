@@ -52,8 +52,7 @@ fn new_starts_a_game_in_a_free_slot_and_continue_is_offered_once_one_is_saved() 
             MenuAction::PickSlot(1),
             // Only a slot holding a game offers to throw it away.
             MenuAction::DeleteSlot(1),
-            MenuAction::PickSlot(2),
-            MenuAction::Back
+            MenuAction::PickSlot(2)
         ]
     );
     game.tap(KeyCode::ArrowDown);
@@ -108,6 +107,19 @@ fn the_saves_screen_tells_each_game_and_an_empty_slot_starts_a_new_one() {
             .any(|word| word.starts_with("3 h 12 min played")),
         "the time the first game was played, in {words:?}"
     );
+    assert!(
+        !words
+            .iter()
+            .any(|word| word == "Back" || word.contains("shards") || word.contains("chapters"))
+    );
+    game.tap(KeyCode::ArrowRight);
+    assert_eq!(
+        game.app.world().resource::<MenuFocus>().index,
+        2,
+        "right moves to the next card, past Delete"
+    );
+    game.tap(KeyCode::ArrowLeft);
+    assert_eq!(game.app.world().resource::<MenuFocus>().index, 0);
 
     // Back leaves it be.
     game.tap(KeyCode::Escape);
@@ -159,8 +171,7 @@ fn new_with_every_slot_taken_asks_before_starting_one_over() {
             MenuAction::PickSlot(1),
             MenuAction::DeleteSlot(1),
             MenuAction::PickSlot(2),
-            MenuAction::DeleteSlot(2),
-            MenuAction::Back
+            MenuAction::DeleteSlot(2)
         ]
     );
 
@@ -174,7 +185,7 @@ fn new_with_every_slot_taken_asks_before_starting_one_over() {
     );
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::Saves, "kept, back to the list");
-    assert_eq!(offered(&mut game).len(), 7);
+    assert_eq!(offered(&mut game).len(), 6);
     assert_eq!(game.save().saved(1).map(|slot| slot.shards), Some(2));
 
     game.tap(KeyCode::ArrowDown);
@@ -241,8 +252,7 @@ fn a_save_is_thrown_away_only_once_it_has_been_asked_about() {
             MenuAction::PickSlot(0),
             MenuAction::DeleteSlot(0),
             MenuAction::PickSlot(1),
-            MenuAction::PickSlot(2),
-            MenuAction::Back
+            MenuAction::PickSlot(2)
         ]
     );
     assert!(!leaping(&game), "throwing a game away starts no run");

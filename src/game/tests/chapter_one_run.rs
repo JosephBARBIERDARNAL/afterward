@@ -93,7 +93,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .add_message::<Tally>()
         .add_message::<mask::MaskMoment>()
         .add_message::<menus::MenuPressed>()
-        .add_message::<touch::Touch>()
         .add_message::<combat::Power>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
@@ -337,7 +336,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             Update,
             (
                 |screen: Res<State<GameScreen>>,
-                 session: Res<RunSession>,
+                 mut session: ResMut<RunSession>,
                  mut keys: ResMut<ButtonInput<KeyCode>>| {
                     keys.release_all();
                     keys.clear();
@@ -365,11 +364,8 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                                     .position(|offered| offered.id == preferred)
                             })
                             .unwrap_or(0);
-                        keys.press(
-                            *[KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3]
-                                .get(index)
-                                .expect("one of the three offers"),
-                        );
+                        session.selected_choice = bonus_screen::BonusChoice::Offer(index);
+                        keys.press(KeyCode::Enter);
                     }
                 },
                 flow::handle_bonus_input,

@@ -24,11 +24,11 @@ use crate::{
 use bevy::text::FontSize;
 
 /// The bar's height, and how tall the trough's frame is drawn.
-const BAR_HEIGHT_PX: f32 = 20.0;
+const BAR_HEIGHT_PX: f32 = 28.0;
 const BAR_BORDER_PX: f32 = 2.0;
 /// How wide the level stands to the left of the bar, so bars of different
 /// levels start in the same place.
-const LEVEL_WIDTH_PX: f32 = 78.0;
+const LEVEL_WIDTH_PX: f32 = 105.0;
 /// The clip the hero stands in, bare-faced: the mask was left where the run
 /// fell.
 const HERO_SHEET: &str = "player_bare_idle";
@@ -313,13 +313,14 @@ pub(super) fn spawn_experience_panel(parent: &mut ChildSpawnerCommands) {
             panel.spawn((
                 Text::new(""),
                 TextFont {
-                    font_size: FontSize::Px(17.0),
+                    font_size: FontSize::Px(24.0),
                     ..default()
                 },
                 TextColor(Color::WHITE),
                 FontRole::Display,
                 Node {
                     width: px(LEVEL_WIDTH_PX),
+                    padding: UiRect::left(px(24)),
                     flex_shrink: 0.0,
                     ..default()
                 },
@@ -384,7 +385,7 @@ pub(super) fn spawn_experience_panel(parent: &mut ChildSpawnerCommands) {
                             .with_child((
                                 Text::new(""),
                                 TextFont {
-                                    font_size: FontSize::Px(12.0),
+                                    font_size: FontSize::Px(18.0),
                                     ..default()
                                 },
                                 TextColor(Color::WHITE),
@@ -401,7 +402,7 @@ pub(super) fn spawn_experience_panel(parent: &mut ChildSpawnerCommands) {
             panel.spawn((
                 Text::new(""),
                 TextFont {
-                    font_size: FontSize::Px(18.0),
+                    font_size: FontSize::Px(26.0),
                     ..default()
                 },
                 TextColor(Color::WHITE),

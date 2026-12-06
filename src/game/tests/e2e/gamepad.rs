@@ -5,6 +5,37 @@ use bevy::input::gamepad::{
 };
 
 #[test]
+fn circle_leaves_the_saves_screen_without_a_back_button() {
+    let mut game = HeadlessGame::new();
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .start_over_in(0);
+    game.app.update();
+    game.press_menu(MenuAction::ContinueGame);
+    assert_eq!(game.screen(), GameScreen::Saves);
+    let pad = game.app.world_mut().spawn_empty().id();
+    game.app
+        .world_mut()
+        .write_message(GamepadConnectionEvent::new(
+            pad,
+            GamepadConnection::Connected {
+                name: "DualSense Wireless Controller".into(),
+                vendor_id: Some(0x054c),
+                product_id: Some(0x0ce6),
+            },
+        ));
+    game.app.update();
+    for value in [1.0, 0.0] {
+        game.app.world_mut().write_message(RawGamepadEvent::Button(
+            RawGamepadButtonChangedEvent::new(pad, GamepadButton::East, value),
+        ));
+        game.app.update();
+    }
+    assert_eq!(game.screen(), GameScreen::MainMenu);
+}
+
+#[test]
 fn a_gamepad_walks_the_menus_moves_the_player_and_pauses() {
     let mut game = HeadlessGame::new();
     let pad = game.app.world_mut().spawn_empty().id();

@@ -1,4 +1,28 @@
 use super::*;
+
+#[test]
+fn bonus_shortcuts_do_nothing_and_confirm_still_selects() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.defeat_enemies();
+    game.take_bonus();
+    let offers = game.session().offered_bonuses.clone();
+    let rerolls = game.session().rerolls;
+    for key in [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::KeyR,
+    ] {
+        game.tap(key);
+        assert_eq!(game.screen(), GameScreen::Bonus);
+        assert_eq!(game.session().offered_bonuses, offers);
+        assert_eq!(game.session().rerolls, rerolls);
+        assert!(game.session().chosen_offers.is_empty());
+    }
+    game.choose_bonus(1);
+    assert_eq!(game.session().chosen_offers, [1]);
+}
 use crate::game::bonus_screen::BonusChoice;
 
 /// A cleared room's item stands with no aura round it, and standing on it
@@ -82,7 +106,7 @@ fn the_item_opens_on_the_bonus_screen_and_shatters_once_a_bonus_is_chosen() {
 
     // A bonus chosen, the room handed back, the item opens: the camera
     // closes on it as it charges up, and it is gone once it has shattered.
-    game.tap(KeyCode::Digit1);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     let opening = &game.data().gameplay.moments.bonus_opening;
     let empowered_s = game.data().player_animations.clips.empowered.duration_s();
@@ -128,7 +152,10 @@ fn a_reroll_replaces_every_offer_and_the_keyboard_picks_the_second() {
     let first_offers = game.session().offered_bonuses.clone();
     let rerolls = game.session().rerolls;
 
-    game.tap(KeyCode::KeyR);
+    for _ in 0..3 {
+        game.tap(KeyCode::ArrowDown);
+    }
+    game.tap(KeyCode::Enter);
     let second_offers = game.session().offered_bonuses.clone();
     assert_eq!(game.session().rerolls, rerolls - 1);
     assert_eq!(first_offers.len(), 3, "a bonus item offers three bonuses");
@@ -154,18 +181,13 @@ fn a_reroll_replaces_every_offer_and_the_keyboard_picks_the_second() {
     let animation_s = game.data().gameplay.room_flow.bonus_reroll_animation_s;
     game.run_seconds(animation_s + 0.1);
     game.tap(KeyCode::ArrowDown);
-    assert_eq!(game.brackets(), 1, "the brackets snap onto the box reached");
+    assert_eq!(game.session().selected_choice, BonusChoice::Offer(1));
     game.tap(KeyCode::Enter);
     // The choice holds the screen up for a moment, with a spark thrown on
     // the box that was pressed; it goes with the screen.
     assert_eq!(game.screen(), GameScreen::Bonus);
-    assert_eq!(game.strikes(), 1, "a spark is thrown on the chosen bonus");
+
     game.wait_for_screen(GameScreen::Playing, 2.0);
-    assert_eq!(
-        game.brackets() + game.strikes(),
-        0,
-        "and nothing is left hanging over the room"
-    );
     assert_eq!(
         game.session().owned_bonuses.last(),
         second_offers.get(1),
@@ -237,7 +259,7 @@ fn the_focused_offer_is_explained_at_the_bottom_right() {
     let second = expected(&game, 1);
     assert_eq!(glossed(&mut game), second, "the boxes follow the focus");
 
-    game.tap(KeyCode::Digit1);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 3.0);
     assert!(
         glossed(&mut game).is_empty(),
@@ -359,7 +381,7 @@ fn the_build_window_opens_over_the_offers_and_closes_back_to_them() {
     game.tap(KeyCode::Tab);
     assert_eq!(game.screen(), GameScreen::Bonus, "its key goes back too");
 
-    game.tap(KeyCode::Digit1);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     assert_eq!(game.session().owned_bonuses.last(), offers.first());
 }
@@ -378,7 +400,7 @@ fn the_item_offers_no_technique_and_the_box_chosen_flares() {
         assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
     }
 
-    game.tap(KeyCode::Digit2);
+    game.choose_bonus(1);
     assert_eq!(
         game.screen(),
         GameScreen::Bonus,
@@ -404,7 +426,7 @@ fn the_item_offers_no_technique_and_the_box_chosen_flares() {
 }
 
 #[test]
-fn a_legendary_on_offer_breathes_in_a_halo() {
+fn a_legendary_offer_stays_still() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.defeat_enemies();
@@ -426,7 +448,7 @@ fn a_legendary_on_offer_breathes_in_a_halo() {
             .count()
     };
     game.run_seconds(0.3);
-    assert_eq!(haloed(&mut game), 1, "only the legendary is haloed");
+    assert_eq!(haloed(&mut game), 0, "no animated halo");
     let world = game.app.world_mut();
     let alphas = world
         .query::<(&crate::game::bonus_screen::OfferHalo, &BorderColor)>()
@@ -441,8 +463,8 @@ fn a_legendary_on_offer_breathes_in_a_halo() {
         .map(|(_, border)| border.top.alpha())
         .fold(0.0, f32::max);
     assert!(
-        (alphas - later).abs() > 0.05,
-        "its halo breathes: {alphas} then {later}"
+        (alphas - later).abs() < f32::EPSILON,
+        "its halo stays still: {alphas} then {later}"
     );
 }
 
@@ -494,10 +516,10 @@ fn a_chapter_finished_leaves_max_health_alone_and_pays_its_shard() {
         .session()
         .offered_bonuses
         .iter()
-        .zip([KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3])
+        .zip(0..3)
         .find_map(|(offer, key)| (offer.id != "vitality").then_some(key))
         .expect("one offer besides Vitality");
-    game.tap(key);
+    game.choose_bonus(key);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(1.0);
     assert_eq!(
@@ -520,10 +542,10 @@ fn a_room_inside_a_chapter_leaves_max_health_alone() {
         .session()
         .offered_bonuses
         .iter()
-        .zip([KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3])
+        .zip(0..3)
         .find_map(|(offer, key)| (offer.id != "vitality").then_some(key))
         .expect("one offer besides Vitality");
-    game.tap(key);
+    game.choose_bonus(key);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(1.0);
     assert!(game.session().way_open);

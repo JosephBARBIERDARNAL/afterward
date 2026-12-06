@@ -37,7 +37,7 @@ bonus: { x_h: 8, y_h: 1 }
             game.tap(KeyCode::Escape);
             assert_eq!(game.screen(), GameScreen::Paused);
         }
-        game.tap(KeyCode::KeyD);
+        game.press_menu(MenuAction::OpenEditor);
         assert_eq!(game.screen(), GameScreen::Editor);
         let first = game.session().room_id;
         for room_id in [first, 1 - first, first, 1 - first] {
@@ -97,7 +97,7 @@ bonus: { x_h: 20, y_h: 1 }
             game.tap(KeyCode::Escape);
             assert_eq!(game.screen(), GameScreen::Paused);
         }
-        game.tap(KeyCode::KeyD);
+        game.press_menu(MenuAction::OpenEditor);
         assert_eq!(game.screen(), GameScreen::Editor);
         for cue in [SoundCue::Jump, SoundCue::UiConfirm] {
             game.app.world_mut().resource_mut::<SoundQueue>().push(cue);
@@ -143,7 +143,7 @@ fn command_presses(game: &mut HeadlessGame, code: KeyCode, letter: &str, presses
 #[test]
 fn the_edited_room_is_lit_and_laid_out_as_it_is_played() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
     game.run_seconds(0.2);
     let shown = game.app.world().resource::<lighting::ShownRoom>().0;
@@ -163,7 +163,7 @@ fn the_edited_room_is_lit_and_laid_out_as_it_is_played() {
 #[test]
 fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
     // The editor opens the start room, the empty room 0; Page Down moves on
     // to room 1, which this scenario edits.
@@ -238,7 +238,7 @@ fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
 #[test]
 fn the_editor_selects_all_copies_into_another_room_adds_and_paints_a_decoration() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
     // Page Down leaves the start room 0 for room 1, the room copied below.
     game.tap(KeyCode::PageDown);
@@ -315,7 +315,7 @@ fn the_editor_selects_all_copies_into_another_room_adds_and_paints_a_decoration(
 #[test]
 fn the_editor_redraws_an_edited_room_with_its_background_in_place() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
 
     // P adds a platform and redraws the room on the frame of the press: the
@@ -346,7 +346,7 @@ fn the_editor_redraws_an_edited_room_with_its_background_in_place() {
 #[test]
 fn the_editor_shows_its_shortcuts_only_while_h_is_held() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
     let help_visible = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
@@ -372,7 +372,7 @@ fn the_editor_shows_its_shortcuts_only_while_h_is_held() {
 #[test]
 fn the_editor_toggles_the_viewport_and_sight_overlays() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
     // Room 1, which has enemies, so the sight overlay draws its bands and
     // lines for real rather than finding nothing to draw.
@@ -417,7 +417,7 @@ fn the_editor_toggles_the_viewport_and_sight_overlays() {
 #[test]
 fn the_clean_view_hides_the_panels_until_g_or_escape() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
     let toolbar_visible = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
@@ -453,7 +453,7 @@ fn the_clean_view_hides_the_panels_until_g_or_escape() {
 #[test]
 fn a_playtest_is_played_the_way_its_settings_ask() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     game.tap(KeyCode::PageDown);
     assert!(
         !game
@@ -503,7 +503,7 @@ fn a_playtest_is_played_the_way_its_settings_ask() {
 #[test]
 fn the_test_room_toggles_any_bonus_and_starts_its_waves_over() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
 
     // Right on the settings' first row asks for the test room.
     command_presses(&mut game, KeyCode::KeyR, "r", 1);
@@ -568,7 +568,7 @@ fn the_test_room_toggles_any_bonus_and_starts_its_waves_over() {
 #[test]
 fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     game.tap(KeyCode::PageDown);
     let enemies = |game: &HeadlessGame| {
         game.data()
@@ -609,7 +609,7 @@ fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
 #[test]
 fn the_editor_places_a_prop_swaps_its_sprite_saves_and_deletes_it() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     game.tap(KeyCode::PageDown);
     let props = |game: &HeadlessGame| {
         game.data()
@@ -650,7 +650,7 @@ fn the_editor_places_a_prop_swaps_its_sprite_saves_and_deletes_it() {
 #[test]
 fn the_editor_redraws_the_chapter_in_a_colorway_saves_it_and_clears_it() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     game.tap(KeyCode::PageDown);
     let colorway = |game: &HeadlessGame| game.data().chapter(1).look.colorway.clone();
 
@@ -687,7 +687,7 @@ fn the_editor_redraws_the_chapter_in_a_colorway_saves_it_and_clears_it() {
 #[test]
 fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     game.tap(KeyCode::PageDown);
     let devices = |game: &HeadlessGame| {
         game.data()
@@ -735,7 +735,7 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
 #[test]
 fn the_editor_places_an_echo_spot_saves_it_and_deletes_it() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     game.tap(KeyCode::PageDown);
     let spots = |game: &HeadlessGame| {
         game.data()
@@ -766,7 +766,7 @@ fn the_editor_places_an_echo_spot_saves_it_and_deletes_it() {
 #[test]
 fn the_editor_shows_a_room_in_another_chapter_edits_that_chapter_and_playtests_it_there() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     game.tap(KeyCode::PageDown);
     let shown_types = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
@@ -844,7 +844,7 @@ fn the_editor_shows_a_room_in_another_chapter_edits_that_chapter_and_playtests_i
 #[test]
 fn a_boss_room_is_shown_in_its_own_chapter() {
     let mut game = HeadlessGame::with_copied_data();
-    game.tap(KeyCode::KeyD);
+    game.press_menu(MenuAction::OpenEditor);
     // From the Hub, past the pool and Chapter 1's boss room, to Chapter 2's.
     let pool = game.data().pool().count();
     for _ in 0..pool + 2 {

@@ -479,7 +479,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::Bonus => {
             keys.release_all();
             keys.clear();
-            keys.press(KeyCode::Digit1);
+            keys.press(KeyCode::Enter);
         }
         _ => {}
     }

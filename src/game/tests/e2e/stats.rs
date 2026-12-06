@@ -50,7 +50,7 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
     // A death ends the run, and the screen it ends on sums it up. A won
     // room puts its shots out, so the shot is fired in the next one.
     game.take_bonus();
-    game.tap(KeyCode::Digit1);
+    game.choose_bonus(0);
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     let world = game.app.world_mut();
@@ -92,7 +92,7 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
         .iter(world)
         .map(|text| text.0.clone())
         .collect::<Vec<_>>();
-    for line in ["THIS RUN", "Rifle unit"] {
+    for line in ["Rooms cleared", "Rifle unit"] {
         assert!(
             written.iter().any(|text| text == line),
             "the end of the run shows {line:?}"
@@ -115,15 +115,15 @@ fn a_run_left_is_given_up_and_the_next_one_starts_over() {
     game.start_run();
     game.defeat_enemies();
     game.take_bonus();
-    game.tap(KeyCode::Digit1);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 3.0);
     assert_eq!(game.session().owned_bonuses.len(), 1, "room 1's bonus");
 
     // Restarted, the run given up makes way for a new one, which starts
     // over with nothing of its own yet.
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyR);
-    game.tap(KeyCode::KeyR);
+    game.press_menu(MenuAction::Restart);
+    game.press_menu(MenuAction::ConfirmLeave);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(
         game.stats().run().map(|run| run.rooms_cleared),
@@ -138,8 +138,8 @@ fn a_run_left_is_given_up_and_the_next_one_starts_over() {
 
     // Left for the main menu, it is given up too.
     game.tap(KeyCode::Escape);
-    game.tap(KeyCode::KeyM);
-    game.tap(KeyCode::KeyM);
+    game.press_menu(MenuAction::LeaveRun);
+    game.press_menu(MenuAction::ConfirmLeave);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     assert!(
         game.stats().ended.is_some(),

@@ -211,7 +211,7 @@ fn a_new_chapter_is_crossed_into_over_the_city_under_its_title() {
         assert_eq!(game.session().room_id, boss);
         game.defeat_enemies();
         game.take_bonus();
-        game.tap(KeyCode::Digit1);
+        game.choose_bonus(0);
         game.wait_for_screen(GameScreen::Crossing, 10.0);
         assert_eq!(
             game.session()
