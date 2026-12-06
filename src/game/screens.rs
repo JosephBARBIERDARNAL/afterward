@@ -219,7 +219,7 @@ pub(super) fn handle_screen_input(
             MenuAction::ContinueGame => {
                 *choice = SlotChoice {
                     purpose: SlotPurpose::Continue,
-                    overwriting: None,
+                    ..default()
                 };
                 next_screen.set(GameScreen::Saves);
                 sounds.push(SoundCue::UiConfirm);
@@ -232,7 +232,7 @@ pub(super) fn handle_screen_input(
                 } else {
                     *choice = SlotChoice {
                         purpose: SlotPurpose::New,
-                        overwriting: None,
+                        ..default()
                     };
                     next_screen.set(GameScreen::Saves);
                 }
@@ -268,9 +268,28 @@ pub(super) fn handle_screen_input(
                     sounds.push(SoundCue::UiConfirm);
                 }
             }
-            // Backing out of giving a game up goes back to the list.
+            // A game thrown away is asked about first, from its Keep it.
+            MenuAction::DeleteSlot(index) => {
+                if save.saved(index).is_some() {
+                    choice.deleting = Some(index);
+                    focus.point_at(0);
+                    sounds.push(SoundCue::UiConfirm);
+                }
+            }
+            MenuAction::ConfirmDelete => {
+                if let Some(index) = choice.deleting.take() {
+                    save.delete(index);
+                    save.write(&preferences);
+                    focus.point_at(0);
+                    sounds.push(SoundCue::UiConfirm);
+                }
+            }
+            // Backing out of giving a game up, or of throwing one away, goes
+            // back to the list.
             MenuAction::Back
-                if screen == GameScreen::Saves && choice.overwriting.take().is_some() =>
+                if screen == GameScreen::Saves
+                    && (choice.overwriting.take().is_some()
+                        || choice.deleting.take().is_some()) =>
             {
                 focus.point_at(0);
                 sounds.push(SoundCue::UiCancel);

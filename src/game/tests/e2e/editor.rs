@@ -99,7 +99,7 @@ bonus: { x_h: 20, y_h: 1 }
         }
         game.tap(KeyCode::KeyD);
         assert_eq!(game.screen(), GameScreen::Editor);
-        for cue in [SoundCue::Jump, SoundCue::SlowTimeIn] {
+        for cue in [SoundCue::Jump, SoundCue::UiConfirm] {
             game.app.world_mut().resource_mut::<SoundQueue>().push(cue);
         }
         game.app.update();
@@ -493,9 +493,11 @@ fn a_playtest_is_played_the_way_its_settings_ask() {
     game.run_seconds(0.2);
     let health = game.session().health;
     game.hit_player(health * 2.0);
-    game.run_seconds(1.0);
+    game.run_seconds(0.3);
     assert_eq!(game.session().health, health, "a hit costs no health");
-    assert_eq!(game.screen(), GameScreen::Playing);
+    // The room is empty and its door already open, so the hero may well be
+    // on their way out of it by now: what matters is that they are alive.
+    assert_ne!(game.screen(), GameScreen::Dead, "and the run goes on");
 }
 
 #[test]

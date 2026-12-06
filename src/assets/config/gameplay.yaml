@@ -501,8 +501,8 @@ progression:
   # `base + step * (n - 1) ^ power`, then nudged by up to `wobble` and off
   # every multiple of ten, the same way every time. Level 1 to 2 costs about
   # 397, level 44 to 45 about 1540, level 99 to 100 about 2560, and the whole
-  # climb some 160,000 - about forty runs that die around chapter 3, or a
-  # dozen played to the end.
+  # climb some 160,000 - well over a hundred runs that die around chapter 3,
+  # or some thirty played to the end.
   level_cost: { base: 397, step: 62, power: 0.775, wobble: 6 }
   # What a level pays, kept for every run that follows. Max health grows by
   # `max_health` a level, so level 100 stands at 199. A level that a
@@ -516,15 +516,16 @@ progression:
   # The run summed up (`run_end.rs`): the rooms, then the enemies, each
   # counting up over `count_s` after `count_gap_s` of stillness, then the bar
   # fills at `fill_per_s` of a level a second (never slower than `fill_min_s`
-  # for the whole gain). A level fills the bar over its edge by `overfill`
+  # for the whole gain), under `audio.recorded_effects.experience_gained`,
+  # which is cut off the moment the bar stands still. A level fills the bar over its edge by `overfill`
   # for `overfill_s`, shakes it `shake_px` for `shake_s`, flares its frame
   # over `flare_s` and lifts `per_level.label` off it over `label_s`. The
   # hero stands `hero_scale` times their size in the room.
   summary:
     count_gap_s: 0.35
     count_s: 0.5
-    fill_per_s: 0.75
-    fill_min_s: 1.2
+    fill_per_s: 0.375
+    fill_min_s: 2.4
     overfill: 0.06
     overfill_s: 0.18
     shake_px: 4
@@ -628,11 +629,13 @@ effects:
     boosted_color: "#FFC94A"
     healed_color: "#6BE38A"
     soaked_color: "#7FB6FF"
-    # A critical hit's number: written `critical_px` tall in
-    # `critical_color`, slammed down from `critical_slam` times its size,
-    # with a mark after it.
-    critical_color: "#FF3B30"
-    critical_px: 22
+    # A damage number is written in the colour of whatever dealt it: the
+    # hero's own steel white, a blow a bonus made heavier `boosted_color`,
+    # a power its path's own colour (`paths` of `config/bonuses.yaml`).
+    # A critical is told by its size alone, so it never reads as a power:
+    # written `critical_px` tall in that same colour, slammed down from
+    # `critical_slam` times its size.
+    critical_px: 26
     critical_slam: 2.2
     # How far, in H, a damage or healing number may stand to either side of
     # the spot it is for, at random, so numbers landing together do not pile
@@ -830,32 +833,6 @@ moments:
     vanish_sound_at_s: 0.33
     black_s: 0.7
     lift_s: 0.6
-  # Slow time (Deadeye, Adrenaline, Slipstream): for the bonus's time,
-  # the whole game runs at `pace` of its speed — the player, the enemies,
-  # their shots, the traps — easing in over `ease_in_s` and back over
-  # `ease_out_s`. The camera closes in, `zoom` times nearer; the window's
-  # borders blur, up to `edge_blur_px`, the middle staying sharp; the music
-  # drags to `music_speed` and echoes (`echo`, 0 to 1). As it starts, a dial
-  # `dial_h` tall snaps open over the player's head, its middle `dial_above_h`
-  # over theirs, follows them, stops and shatters (`vfx_time_stop`). Once it is over, it cannot start again for
-  # `cooldown_s`.
-  slow_time:
-    pace: 0.3
-    # `hush` of the music's and the effects' volume is taken away at the
-    # slowest. `audio.recorded_effects.slow_time_in` marks it as it starts,
-    # and `slow_time_out` (the same played backwards) `return_sound_lead_s`
-    # before time runs on again; `slow_time_ticking` ticks between the two.
-    hush: 0.7
-    return_sound_lead_s: 0.6
-    ease_in_s: 0.12
-    ease_out_s: 0.35
-    zoom: 1.35
-    edge_blur_px: 7
-    music_speed: 0.82
-    echo: 0.75
-    cooldown_s: 2.5
-    dial_h: 1.82
-    dial_above_h: 1.2
   # A room's fight won, told without a word (`room_won.rs`). The blow that
   # downs the last enemy holds the game still for `freeze_s` and throws the
   # camera `shake_h`; then everything, the player too, drags at `pace` of its
@@ -1055,18 +1032,10 @@ audio:
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
     # The run's experience running into the bar on the screen it ends on,
     # played once as the bar sets off.
-    experience_gained: { asset: audio/sfx/experience-animation.wav, gain: 0.5 }
+    experience_gained: { asset: audio/sfx/experience-animation.wav, gain: 0.15 }
     # A level reached, over the bar's shake. A run that reaches several is
     # heard a semitone higher each time (`progression.summary`).
     level_up: { asset: audio/sfx/level-up.wav, gain: 0.55 }
-    # Time slowing, and running on again: one whoosh, played backwards for
-    # the second. Loud, as it must cut through the music before the hush
-    # it brings has set in.
-    slow_time_in: { asset: audio/sfx/slow-time-in.wav, gain: 1.8 }
-    slow_time_out: { asset: audio/sfx/slow-time-out.wav, gain: 1.6 }
-    # A clock ticking between the two, looped for as long as time is slowed
-    # and, like them, never hushed.
-    slow_time_ticking: { asset: audio/sfx/clock-tick.wav, gain: 0.25 }
     # The combo's hits as they land on an enemy, in the combo's own order:
     # its first hit plays the first, and so on. Any other blow (the
     # uppercut, a technique's) plays the last.

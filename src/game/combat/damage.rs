@@ -3,22 +3,32 @@ use crate::data::TellsConfig;
 use bevy::text::FontSize;
 
 /// What a number over a body says.
+///
+/// A number's colour says what dealt the damage and nothing else: the
+/// hero's own steel white, a blow a bonus made heavier gold, fire and shock
+/// their path's own colour (`paths` of `config/bonuses.yaml`). A critical
+/// keeps the colour of whatever dealt it and is told apart by its size
+/// alone: written at `critical_px` and slammed down from `critical_slam`
+/// times that.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::game) enum Number {
     /// The damage a blow dealt, `boost` times what it would have dealt
     /// without the run's bonuses: a boosted one is drawn larger, in bold
     /// italic and gold, so a bonus at work is seen on every hit it adds to.
-    Dealt { damage: f32, boost: f32 },
+    Dealt {
+        damage: f32,
+        boost: f32,
+        /// The colour of the power that dealt it (a burn's tick, an arc, a
+        /// blast), which it is written in, smaller; `None` for the hero's
+        /// own blows.
+        power: Option<Color>,
+        critical: bool,
+    },
     /// The damage the player (or their double) took, and how much more a
     /// bonus soaked, written beside it.
     Taken { damage: f32, soaked: f32 },
     /// Health given back.
     Healed(f32),
-    /// The damage a power dealt (a burn's tick, an arc, a
-    /// blast), smaller and in the power's colour.
-    Power { damage: f32, color: Color },
-    /// A critical hit's damage: large, in its own colour, slammed down.
-    Critical(f32),
 }
 
 pub(in crate::game) fn spawn_damage_number(
@@ -27,24 +37,38 @@ pub(in crate::game) fn spawn_damage_number(
     position: Vec3,
     number: Number,
 ) {
+    let critical = matches!(number, Number::Dealt { critical: true, .. });
     let (text, color, font_px, role) = match number {
-        Number::Critical(damage) => (
-            format!("{damage:.0}"),
-            Color::from(tells.critical_color),
-            tells.critical_px,
-            Some(FontRole::Display),
-        ),
-        Number::Dealt { damage, boost } if boost > 1.001 => (
-            format!("{damage:.0}"),
-            Color::from(tells.boosted_color),
-            tells.dealt_px
-                * (1.0 + (boost - 1.0) * tells.boosted_number_growth).min(tells.boosted_number_max),
-            Some(FontRole::BoldItalic),
-        ),
-        Number::Dealt { damage, .. } => {
-            (format!("{damage:.0}"), Color::WHITE, tells.dealt_px, None)
+        Number::Dealt {
+            damage,
+            boost,
+            power,
+            critical,
+        } => {
+            let boosted = power.is_none() && boost > 1.001;
+            let color = match (power, boosted) {
+                (Some(color), _) => color,
+                (None, true) => Color::from(tells.boosted_color),
+                (None, false) => Color::WHITE,
+            };
+            let font_px = match () {
+                // A critical is told by its size, whatever dealt it.
+                _ if critical => tells.critical_px,
+                _ if power.is_some() => tells.power_px,
+                _ if boosted => {
+                    tells.dealt_px
+                        * (1.0 + (boost - 1.0) * tells.boosted_number_growth)
+                            .min(tells.boosted_number_max)
+                }
+                _ => tells.dealt_px,
+            };
+            let role = match () {
+                _ if critical => Some(FontRole::Display),
+                _ if boosted => Some(FontRole::BoldItalic),
+                _ => None,
+            };
+            (format!("{damage:.0}"), color, font_px, role)
         }
-        Number::Power { damage, color } => (format!("{damage:.0}"), color, tells.power_px, None),
         Number::Taken { damage, .. } => (
             format!("{damage:.0}"),
             Color::srgb(1.0, 0.15, 0.18),
@@ -68,20 +92,9 @@ pub(in crate::game) fn spawn_damage_number(
         Transform::from_translation(position + Vec3::new(0.0, 34.0, 20.0))
             .with_scale(Vec3::splat(fonts::FLOATING_TEXT_RESOLUTION.recip())),
         DamageNumber {
-            timer: Timer::from_seconds(
-                if matches!(number, Number::Critical(_)) {
-                    0.8
-                } else {
-                    0.65
-                },
-                TimerMode::Once,
-            ),
+            timer: Timer::from_seconds(if critical { 0.8 } else { 0.65 }, TimerMode::Once),
             color,
-            slam: if matches!(number, Number::Critical(_)) {
-                tells.critical_slam
-            } else {
-                1.0
-            },
+            slam: if critical { tells.critical_slam } else { 1.0 },
         },
         Unlit,
         RoomEntity,

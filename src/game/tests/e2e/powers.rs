@@ -1,5 +1,6 @@
 use super::*;
-use crate::game::audio::{FireTrailSound, TickingSound};
+use crate::game::{audio::FireTrailSound, combat::DamageNumber};
+use bevy::text::FontSize;
 
 /// A hall of its own, with a row of enemies ahead of the player: the first
 /// within a hit's reach of the spawn, the others standing close together.
@@ -213,7 +214,7 @@ fn an_uppercut_wounds_the_enemy_and_leaves_it_on_the_floor() {
 }
 
 #[test]
-fn a_critical_hit_deals_twice_its_damage_and_deadeye_slows_time() {
+fn a_critical_hit_deals_twice_its_damage_and_is_written_large_in_its_own_colour() {
     let mut game = HeadlessGame::new();
     {
         let mut data = game.app.world_mut().resource_mut::<GameData>();
@@ -223,11 +224,11 @@ fn a_critical_hit_deals_twice_its_damage_and_deadeye_slows_time() {
         data.gameplay.player.melee.critical.chance = 1.0;
     }
     game.start_run();
-    {
-        let mut session = game.app.world_mut().resource_mut::<RunSession>();
-        session.owned_bonuses = vec![BonusPick::new("deadeye", BonusRarity::Legendary)];
-        session.playtest.infinite_health = true;
-    }
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .playtest
+        .infinite_health = true;
     let health_of_the_nearest = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
@@ -254,130 +255,24 @@ fn a_critical_hit_deals_twice_its_damage_and_deadeye_slows_time() {
         (dealt - expected).abs() < 0.01,
         "a critical hit deals {expected}, dealt {dealt}"
     );
-    let critical_color = Color::from(game.data().gameplay.effects.tells.critical_color);
+    // Its colour says what dealt it - the hero's own steel, not a power -
+    // and only its size says it was critical.
+    let tells = &game.data().gameplay.effects.tells;
+    let (critical_px, critical_slam) = (tells.critical_px, tells.critical_slam);
     let world = game.app.world_mut();
-    let critical = world
-        .query::<&DamageNumber>()
+    let (font, number) = world
+        .query::<(&TextFont, &DamageNumber)>()
         .iter(world)
-        .any(|number| number.color == critical_color);
-    assert!(critical, "its number is written in the critical colour");
-    let slow = game.app.world().resource::<SlowTime>();
-    let pace = slow.pace(&game.data().gameplay.moments.slow_time);
-    assert!(pace < 1.0, "Deadeye slowed time: {pace}");
-}
-
-#[test]
-fn adrenaline_slows_time_when_the_player_is_hurt_and_closes_the_camera_in() {
-    let mut game = HeadlessGame::new();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(
-        "
-room_id: 1
-size: { width_h: 80, height_h: 13.5 }
-player_spawn: { x_h: 40, y_h: 1 }
-platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 80, height: 1 } }
-enemy_spawns:
-  - { type_id: heavy_unit, position_h: { x_h: 72, y_h: 1 } }
-bonus: { x_h: 76, y_h: 1 }
-",
-    )
-    .expect("the slow-time room should parse");
-    game.start_run();
-    {
-        let mut session = game.app.world_mut().resource_mut::<RunSession>();
-        session.owned_bonuses = vec![BonusPick::new("adrenaline", BonusRarity::Legendary)];
-        session.playtest.infinite_health = true;
-    }
-    let slow = |game: &mut HeadlessGame| {
-        game.app
-            .world()
-            .resource::<SlowTime>()
-            .pace(&game.data().gameplay.moments.slow_time)
+        .find(|(_, number)| number.slam > 1.0)
+        .expect("the critical left its number");
+    assert_eq!(number.color, Color::WHITE);
+    assert!((number.slam - critical_slam).abs() < 0.01);
+    let written = match font.font_size {
+        FontSize::Px(size) => size / crate::game::fonts::FLOATING_TEXT_RESOLUTION,
+        _ => 0.0,
     };
-    assert_eq!(slow(&mut game), 1.0, "nothing slows time before a wound");
-    game.key(KeyCode::KeyD, ButtonState::Pressed);
-    game.run_seconds(0.2);
-    game.key(KeyCode::KeyD, ButtonState::Released);
-    game.hit_player(5.0);
-    game.run_seconds(0.4);
-    let pace = slow(&mut game);
     assert!(
-        (pace - game.data().gameplay.moments.slow_time.pace).abs() < 0.01,
-        "a wound slows the world to its slowest: {pace}"
-    );
-    let zoom = game.app.world().resource::<CameraFocus>().zoom;
-    assert!(zoom > 1.0, "and closes the camera in: {zoom}");
-    let centered_on_player = |game: &mut HeadlessGame| {
-        let world = game.app.world_mut();
-        let player_h = world
-            .query_filtered::<&Transform, With<PlayerBody>>()
-            .single(world)
-            .expect("the player is in the room")
-            .translation
-            .truncate()
-            / H_WORLD_UNITS;
-        let (camera, room) = world
-            .query::<(&Transform, &RoomCamera)>()
-            .single(world)
-            .expect("one room camera");
-        let expected =
-            room.clamp_center_h_at(player_h, &world.resource::<GameData>().gameplay, zoom);
-        let actual = camera.translation.truncate() / H_WORLD_UNITS;
-        assert!(
-            actual.distance(expected) < 0.1,
-            "the zoom follows the player within the room bounds: {actual} vs {expected}"
-        );
-    };
-    centered_on_player(&mut game);
-    assert_eq!(
-        game.layers(AudioClass::MomentEffect),
-        2,
-        "a whoosh marks it, and a clock ticks under it"
-    );
-    assert_eq!(
-        game.app
-            .world_mut()
-            .query::<&TickingSound>()
-            .iter(game.app.world())
-            .count(),
-        1,
-        "the clock is the one ticking"
-    );
-    let clock = game
-        .app
-        .world()
-        .resource::<Time<Virtual>>()
-        .relative_speed();
-    assert!(
-        (clock - pace).abs() < 0.01,
-        "the game's clock runs that slow, the player's with it: {clock}"
-    );
-    game.key(KeyCode::KeyD, ButtonState::Pressed);
-    game.run_seconds(0.3);
-    game.key(KeyCode::KeyD, ButtonState::Released);
-    centered_on_player(&mut game);
-    game.run_seconds(4.0);
-    assert_eq!(slow(&mut game), 1.0, "then time runs on again");
-    assert_eq!(
-        game.app
-            .world_mut()
-            .query::<&TickingSound>()
-            .iter(game.app.world())
-            .count(),
-        0,
-        "and the clock has stopped ticking"
-    );
-    assert_eq!(
-        game.app
-            .world()
-            .resource::<Time<Virtual>>()
-            .relative_speed(),
-        1.0
+        (written - critical_px).abs() < 0.01,
+        "written {critical_px} tall, not {written}"
     );
 }

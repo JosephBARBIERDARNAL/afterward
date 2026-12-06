@@ -171,6 +171,12 @@ impl PlayerSave {
         *self.entry(index) = Some(Slot::default());
     }
 
+    /// Throws the game in slot `index` away, leaving the slot empty. The
+    /// slots around it keep their place, so no other game is renumbered.
+    pub(crate) fn delete(&mut self, index: usize) {
+        *self.entry(index) = None;
+    }
+
     /// The file of `preferences`, or a fresh game.
     fn read(preferences: &PreferencesDir) -> SaveFile {
         let Some(path) = preferences.file(FILE) else {
@@ -322,6 +328,22 @@ mod tests {
         assert_eq!(reread.free_slot(), Some(1));
         assert_eq!(reread.saved(2).map(|slot| slot.shards), Some(5));
         assert_eq!(reread.slot().shards, 2);
+
+        // A game thrown away leaves its slot empty, and the games around it
+        // keep their place.
+        let mut several = reread;
+        several.delete(0);
+        several.write(&preferences);
+        let reread = PlayerSave {
+            file: PlayerSave::read(&preferences),
+            ..default()
+        };
+        assert_eq!(reread.games(), [2], "only the one left");
+        assert_eq!(reread.free_slot(), Some(0));
+        assert_eq!(reread.saved(2).map(|slot| slot.shards), Some(5));
+        several.start_over_in(0);
+        several.slot_mut().shards = 2;
+        several.write(&preferences);
 
         // A game saved before the shards were named so counted them as cells.
         let older = fs::read_to_string(folder.join(FILE))

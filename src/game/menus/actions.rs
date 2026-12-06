@@ -21,6 +21,10 @@ pub(in crate::game) enum MenuAction {
     /// Gives up the game in the slot `SlotChoice::overwriting` holds, for a
     /// fresh one.
     Overwrite,
+    /// On the saves screen, asks before throwing the game in this slot away.
+    DeleteSlot(usize),
+    /// Throws the game in the slot `SlotChoice::deleting` holds away.
+    ConfirmDelete,
     /// From the screen a run died on, back to the Hub, where the next
     /// run begins.
     ReturnToHub,
@@ -52,12 +56,14 @@ pub(in crate::game) enum MenuAction {
 #[derive(Resource, Default)]
 pub(in crate::game) struct PendingLeave(pub(in crate::game) Option<MenuAction>);
 
-/// What the saves screen is choosing a slot for, and the slot whose game it
-/// asks before giving up for a fresh one.
+/// What the saves screen is choosing a slot for, the slot whose game it asks
+/// before giving up for a fresh one, and the slot whose game it asks before
+/// throwing away. At most one of the two is ever set.
 #[derive(Resource, Default)]
 pub(in crate::game) struct SlotChoice {
     pub(in crate::game) purpose: SlotPurpose,
     pub(in crate::game) overwriting: Option<usize>,
+    pub(in crate::game) deleting: Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -102,9 +108,20 @@ impl MenuAction {
                 .chain(debug())
                 .collect(),
             // The way back first, so a press made by mistake keeps the game.
+            GameScreen::Saves if choice.deleting.is_some() => {
+                vec![Self::Back, Self::ConfirmDelete]
+            }
             GameScreen::Saves if choice.overwriting.is_some() => vec![Self::Back, Self::Overwrite],
-            // Every slot, the empty ones too.
-            GameScreen::Saves => (0..SLOTS).map(Self::PickSlot).chain([Self::Back]).collect(),
+            // Every slot, the empty ones too, each game followed by the way
+            // to throw it away.
+            GameScreen::Saves => (0..SLOTS)
+                .flat_map(|index| {
+                    [Self::PickSlot(index)]
+                        .into_iter()
+                        .chain(save.saved(index).map(|_| Self::DeleteSlot(index)))
+                })
+                .chain([Self::Back])
+                .collect(),
             GameScreen::Paused => [
                 Self::Continue,
                 Self::OpenSettings,

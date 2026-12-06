@@ -10,39 +10,8 @@ use super::HexColor;
 pub struct MomentsConfig {
     pub bonus_opening: BonusOpeningConfig,
     pub death: DeathSceneConfig,
-    pub slow_time: SlowTimeConfig,
     pub room_won: RoomWonConfig,
     pub enemy_entrance: EnemyEntranceConfig,
-}
-
-/// Slow time: everything but the player crawls for a moment.
-#[derive(Debug, Deserialize)]
-pub struct SlowTimeConfig {
-    /// The share of its speed the game runs at, the player with it.
-    pub pace: f32,
-    /// The share of the music's and the effects' volume taken away at the
-    /// slowest, so the whoosh that marks it stands out.
-    pub hush: f32,
-    /// How long before time runs on again the whoosh back is started, so it
-    /// peaks as it does.
-    pub return_sound_lead_s: f32,
-    /// How long it takes to slow down, and to come back.
-    pub ease_in_s: f32,
-    pub ease_out_s: f32,
-    /// How much nearer the camera stands.
-    pub zoom: f32,
-    /// How far the window's borders blur at the slowest, in pixels.
-    pub edge_blur_px: f32,
-    /// How fast the music plays, and how much it echoes (0 to 1).
-    pub music_speed: f32,
-    pub echo: f32,
-    /// How long after one is over before another can start.
-    pub cooldown_s: f32,
-    /// How tall the dial snapping open and shattering over the player's
-    /// head as it starts (`vfx_time_stop`) is drawn, and how high its middle
-    /// stands over the player's.
-    pub dial_h: f32,
-    pub dial_above_h: f32,
 }
 
 /// A room's fight won, told without a word: the last blow holds, time drags

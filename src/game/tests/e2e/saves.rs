@@ -50,6 +50,8 @@ fn new_starts_a_game_in_a_free_slot_and_continue_is_offered_once_one_is_saved() 
         [
             MenuAction::PickSlot(0),
             MenuAction::PickSlot(1),
+            // Only a slot holding a game offers to throw it away.
+            MenuAction::DeleteSlot(1),
             MenuAction::PickSlot(2),
             MenuAction::Back
         ]
@@ -112,8 +114,10 @@ fn the_saves_screen_tells_each_game_and_an_empty_slot_starts_a_new_one() {
     assert_eq!(game.screen(), GameScreen::MainMenu);
     assert!(!leaping(&game));
 
-    // The empty slot between the games starts a fresh one there.
+    // The empty slot between the games starts a fresh one there: past the
+    // first game and the way to throw it away.
     game.tap(KeyCode::Enter);
+    game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::MainMenu);
@@ -151,13 +155,17 @@ fn new_with_every_slot_taken_asks_before_starting_one_over() {
         offered(&mut game),
         [
             MenuAction::PickSlot(0),
+            MenuAction::DeleteSlot(0),
             MenuAction::PickSlot(1),
+            MenuAction::DeleteSlot(1),
             MenuAction::PickSlot(2),
+            MenuAction::DeleteSlot(2),
             MenuAction::Back
         ]
     );
 
     // Picking a saved game asks first, from the way back.
+    game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
     assert_eq!(
@@ -166,9 +174,10 @@ fn new_with_every_slot_taken_asks_before_starting_one_over() {
     );
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::Saves, "kept, back to the list");
-    assert_eq!(offered(&mut game).len(), 4);
+    assert_eq!(offered(&mut game).len(), 7);
     assert_eq!(game.save().saved(1).map(|slot| slot.shards), Some(2));
 
+    game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
     game.tap(KeyCode::ArrowDown);
@@ -178,4 +187,73 @@ fn new_with_every_slot_taken_asks_before_starting_one_over() {
     assert_eq!(game.save().slot().shards, 0, "the second slot starts over");
     assert_eq!(game.save().saved(0).map(|slot| slot.shards), Some(1));
     assert_eq!(game.save().saved(2).map(|slot| slot.shards), Some(3));
+}
+
+#[test]
+fn a_save_is_thrown_away_only_once_it_has_been_asked_about() {
+    let mut game = HeadlessGame::new();
+    with_games(&mut game, &[0, 1]);
+    game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::Saves);
+
+    // The way to throw the second game away stands under it.
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::Enter);
+    assert_eq!(
+        offered(&mut game),
+        [MenuAction::Back, MenuAction::ConfirmDelete],
+        "the way back first, so a press made by mistake keeps the game"
+    );
+    let words: Vec<String> = {
+        let world = game.app.world_mut();
+        world
+            .query::<&Text>()
+            .iter(world)
+            .map(|text| text.0.clone())
+            .collect()
+    };
+    assert!(
+        words.iter().any(|word| word == "DELETE SAVE 2?"),
+        "it says which game, in {words:?}"
+    );
+
+    // Keeping it leaves every game where it was.
+    game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::Saves, "kept, back to the list");
+    assert_eq!(game.save().games(), [0, 1]);
+
+    // Asked again and confirmed, the game is gone and its slot stands empty,
+    // the game beside it untouched.
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::Enter);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::Saves, "back to the list");
+    assert_eq!(game.save().games(), [0]);
+    assert_eq!(game.save().saved(0).map(|slot| slot.shards), Some(1));
+    assert_eq!(
+        offered(&mut game),
+        [
+            MenuAction::PickSlot(0),
+            MenuAction::DeleteSlot(0),
+            MenuAction::PickSlot(1),
+            MenuAction::PickSlot(2),
+            MenuAction::Back
+        ]
+    );
+    assert!(!leaping(&game), "throwing a game away starts no run");
+
+    // The last game thrown away leaves nothing to continue.
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::Enter);
+    game.tap(KeyCode::ArrowDown);
+    game.tap(KeyCode::Enter);
+    assert!(game.save().games().is_empty());
+    game.tap(KeyCode::Escape);
+    assert_eq!(game.screen(), GameScreen::MainMenu);
+    assert_eq!(offered(&mut game).first(), Some(&MenuAction::NewGame));
 }

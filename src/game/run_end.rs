@@ -428,6 +428,8 @@ pub(super) struct RunEndScreen<'w, 's> {
     reward: Res<'w, RunReward>,
     tally: ResMut<'w, RunEndTally>,
     sounds: ResMut<'w, SoundQueue>,
+    /// The sound of the bar filling, cut off the moment it stands still.
+    filling_sound: Query<'w, 's, Entity, With<audio::ExperienceSound>>,
 }
 
 /// The experience total beside the bar, which is written and turned.
@@ -484,6 +486,7 @@ pub(super) fn show_the_run_end(screen: RunEndScreen, mut widgets: ExperienceWidg
         reward,
         mut tally,
         mut sounds,
+        filling_sound,
     } = screen;
     let summary = &data.gameplay.progression.summary;
     let travel = levels_travelled(&reward);
@@ -495,6 +498,13 @@ pub(super) fn show_the_run_end(screen: RunEndScreen, mut widgets: ExperienceWidg
         tally.elapsed_s = tally.elapsed_s.max(ends_at_s);
     } else if tally.elapsed_s >= ends_at_s {
         tally.finished = true;
+    }
+    // The recording runs far longer than the fill, so it is cut off rather
+    // than left droning over a bar that stands still.
+    if tally.finished {
+        for sound in &filling_sound {
+            commands.entity(sound).despawn();
+        }
     }
     let now = tally.elapsed_s;
 

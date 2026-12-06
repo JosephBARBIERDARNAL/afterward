@@ -106,9 +106,6 @@ pub(super) enum SoundCue {
     BonusShatter,
     /// The fallen body fading away.
     DeathVanish,
-    /// Time slowing, and running on again: heard over the hush they bring.
-    SlowTimeIn,
-    SlowTimeOut,
     RunEnded,
     RunRestarted,
     Victory,
@@ -169,11 +166,6 @@ impl SoundCue {
         )
     }
 
-    /// Marks a moment over the hush it brings, never hushed itself.
-    fn is_moment(self) -> bool {
-        matches!(self, Self::SlowTimeIn | Self::SlowTimeOut)
-    }
-
     fn is_terminal(self) -> bool {
         matches!(
             self,
@@ -215,8 +207,6 @@ pub(super) struct SoundBank {
     fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The charge a boss wears once it has turned.
     boss_charge: Option<(Handle<AudioSource>, f32)>,
-    /// The clock ticking while time is slowed.
-    slow_time_ticking: Option<(Handle<AudioSource>, f32)>,
     /// The mask waiting in the Hub, the riser as it is taken up, and the hum
     /// of its light running down the body.
     mask_waiting: Option<(Handle<AudioSource>, f32)>,
@@ -238,8 +228,6 @@ pub(super) enum AudioClass {
     GameplayEffect,
     InterfaceEffect,
     TerminalEffect,
-    /// What marks a moment (time slowing), heard over the hush it brings.
-    MomentEffect,
 }
 
 #[derive(Component)]
@@ -272,8 +260,6 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BonusShatter, &recorded.bonus_shatter),
         (SoundCue::DeathVanish, &recorded.death_vanish),
         (SoundCue::ExperienceGained, &recorded.experience_gained),
-        (SoundCue::SlowTimeIn, &recorded.slow_time_in),
-        (SoundCue::SlowTimeOut, &recorded.slow_time_out),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
         (SoundCue::Jump, &recorded.jump),
         (SoundCue::Landing, &recorded.land),
@@ -349,59 +335,12 @@ pub(super) fn initialize_sound_bank(
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
     let charge = &recorded.boss_charge;
     bank.boss_charge = Some((asset_server.load(charge.asset.clone()), charge.gain));
-    let ticking = &recorded.slow_time_ticking;
-    bank.slow_time_ticking = Some((asset_server.load(ticking.asset.clone()), ticking.gain));
     let effect = |sound: &crate::data::AudioAsset| {
         Some((asset_server.load(sound.asset.clone()), sound.gain))
     };
     bank.mask_waiting = effect(&recorded.mask_waiting);
     bank.mask_tension = effect(&recorded.mask_tension);
     bank.energy_hum = effect(&recorded.energy_hum);
-}
-
-/// The clock heard ticking while time is slowed.
-#[derive(Component)]
-pub(super) struct TickingSound;
-
-/// Keeps a clock ticking from the whoosh that slows time to the one that
-/// brings it back: the loop rises over `moments.slow_time.ease_in_s` and dies
-/// away over `ease_out_s`. It is heard over the hush the slowing brings, and
-/// only while the run is played, so a pause stills it.
-pub(super) fn sound_the_ticking(
-    mut commands: Commands,
-    bank: Res<SoundBank>,
-    data: Res<GameData>,
-    slow: Res<SlowTime>,
-    screen: Res<State<GameScreen>>,
-    mut sounds: Query<(Entity, Option<&mut AudioFade>), With<TickingSound>>,
-) {
-    let config = &data.gameplay.moments.slow_time;
-    let ticking =
-        *screen.get() == GameScreen::Playing && slow.depth(config) > 0.0 && !slow.returning;
-    match (ticking, sounds.single_mut()) {
-        (true, Ok((_, Some(mut fade)))) if fade.bowing_out() => fade.rise_again(config.ease_in_s),
-        (false, Ok((entity, fade))) if !fade.as_ref().is_some_and(|fade| fade.bowing_out()) => {
-            commands
-                .entity(entity)
-                .insert(AudioFade::out_over(config.ease_out_s));
-        }
-        (true, Err(_)) => {
-            let Some((source, gain)) = bank.slow_time_ticking.as_ref() else {
-                return;
-            };
-            commands.spawn((
-                AudioPlayer::new(source.clone()),
-                PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
-                ManagedAudio {
-                    class: AudioClass::MomentEffect,
-                    gain: *gain,
-                },
-                AudioFade::in_over(config.ease_in_s),
-                TickingSound,
-            ));
-        }
-        _ => {}
-    }
 }
 
 /// The fire Blazing Dash leaves on the floor, heard burning.
@@ -781,6 +720,12 @@ pub(super) fn stop_run_audio(
     }
 }
 
+/// The run's experience running into the bar on the screen a run ends on.
+/// The recording is far longer than the fill, so `run_end.rs` cuts it off
+/// the moment the bar stands still.
+#[derive(Component)]
+pub(super) struct ExperienceSound;
+
 pub(super) fn play_sound_queue(
     mut commands: Commands,
     mut queue: ResMut<SoundQueue>,
@@ -807,8 +752,6 @@ pub(super) fn play_sound_queue(
             AudioClass::InterfaceEffect
         } else if cue.is_terminal() {
             AudioClass::TerminalEffect
-        } else if cue.is_moment() {
-            AudioClass::MomentEffect
         } else {
             AudioClass::GameplayEffect
         };
@@ -827,7 +770,7 @@ pub(super) fn play_sound_queue(
             SoundCue::LevelUp(heard) => run_end::level_up_speed(heard),
             _ => 1.0,
         };
-        commands.spawn((
+        let mut played = commands.spawn((
             AudioPlayer::new(source.clone()),
             PlaybackSettings::DESPAWN
                 .with_volume(Volume::Linear(
@@ -836,6 +779,9 @@ pub(super) fn play_sound_queue(
                 .with_speed(speed),
             ManagedAudio { class, gain: *gain },
         ));
+        if cue == SoundCue::ExperienceGained {
+            played.insert(ExperienceSound);
+        }
     }
 }
 

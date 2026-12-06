@@ -62,7 +62,6 @@ mod shaders;
 mod shard;
 mod shop;
 mod skyline;
-mod slow_time;
 mod sprites;
 mod stats;
 mod tells;
@@ -104,7 +103,6 @@ use session::{BonusPick, PlannedRoom, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
 use skyline::SkylineVeil;
-use slow_time::{SlowDown, SlowTime};
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
 use stats::{Cause, PlayerStats, Tally};
 use tells::{BonusTell, TellAt, TellEffect};
@@ -220,10 +218,8 @@ impl Plugin for GamePlugin {
         .init_resource::<drift::Drift>()
         .init_resource::<crossing::IrisHole>()
         .init_resource::<CameraFocus>()
-        .init_resource::<SlowTime>()
         .init_resource::<progression::RunReward>()
         .init_resource::<run_end::RunEndTally>()
-        .add_message::<SlowDown>()
         .add_message::<mask::MaskMoment>()
         .add_message::<title::TitleMoment>()
         .init_resource::<SkylineVeil>()
@@ -237,6 +233,7 @@ impl Plugin for GamePlugin {
         .init_resource::<InReach>()
         .init_resource::<build_window::BuildFocus>()
         .init_resource::<shop::ShopFocus>()
+        .init_resource::<shop::ShopPurchase>()
         .add_message::<shop::ShelfOpened>()
         .add_message::<menus::MenuPressed>()
         .add_message::<Tally>()
@@ -296,7 +293,6 @@ impl Plugin for GamePlugin {
             (
                 world::spawn_room,
                 room_intro::start_room_intro,
-                slow_time::end_the_slowing,
                 audio::start_chapter_music,
                 audio::start_run_ambience,
             ),
@@ -404,7 +400,6 @@ impl Plugin for GamePlugin {
                 audio::stop_run_audio,
                 audio::start_intro_music,
                 camera::let_go_of_the_camera,
-                slow_time::end_the_slowing,
                 death::lift_the_black,
             ),
         )
@@ -568,25 +563,13 @@ impl Plugin for GamePlugin {
             Update,
             (shard::earn_the_chapter_shard, shard::show_the_shard).chain(),
         )
-        .add_systems(
-            Update,
-            (
-                slow_time::slow_down_time
-                    .after(combat::player_melee)
-                    .before(combat::update_enemy_ai)
-                    .run_if(in_state(GameScreen::Playing)),
-                slow_time::pace_the_clock.after(slow_time::slow_down_time),
-            ),
-        )
+        .add_systems(Update, room_won::pace_the_clock)
         // A fight won clears what it left behind and is played out in the
         // room (`room_won`).
         .add_systems(
             Update,
             (
-                (
-                    combat::clear_room_combat_effects,
-                    slow_time::end_the_slowing,
-                )
+                combat::clear_room_combat_effects
                     .run_if(room_won::the_fight_is_won)
                     .after(flow::room_clear_check),
                 room_won::play_the_win
@@ -693,7 +676,6 @@ impl Plugin for GamePlugin {
                 audio::play_the_next_track,
                 audio::sound_the_fire_trail,
                 audio::sound_the_boss_charge,
-                audio::sound_the_ticking,
                 audio::sound_the_waiting_mask,
                 audio::score_the_mask,
                 audio::score_the_title_mask.after(title::wake_the_title),

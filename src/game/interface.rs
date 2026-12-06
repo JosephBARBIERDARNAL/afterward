@@ -250,7 +250,6 @@ pub(super) fn update_menu_modal(
     settings_return: Res<SettingsReturn>,
     mut backdrop: Query<(&mut BackgroundColor, &mut Visibility), With<MenuBackdrop>>,
     mut camera_blur: Query<&mut pause_blur::PauseBlur, With<lighting::UnlitCamera>>,
-    (data, slow): (Res<GameData>, Res<SlowTime>),
 ) {
     let is_modal = matches!(
         screen.get(),
@@ -292,14 +291,11 @@ pub(super) fn update_menu_modal(
             *visibility = Visibility::Hidden;
         }
     }
-    // Slow time blurs the window's borders, as deep as it goes.
-    let slow_time = &data.gameplay.moments.slow_time;
-    let slowed = slow.depth(slow_time) * slow_time.edge_blur_px;
     for mut blur in &mut camera_blur {
         (blur.radius_pixels, blur.edges_only) = if is_blurred {
             (MODAL_BLUR_RADIUS_PX, 0.0)
         } else {
-            (slowed, 1.0)
+            (0.0, 1.0)
         };
     }
 }

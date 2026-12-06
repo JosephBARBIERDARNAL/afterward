@@ -91,8 +91,6 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
-        .init_resource::<SlowTime>()
-        .add_message::<SlowDown>()
         .add_message::<mask::MaskMoment>()
         .add_message::<menus::MenuPressed>()
         .add_message::<touch::Touch>()

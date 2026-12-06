@@ -119,10 +119,6 @@ fn apply_player_damage(
     if player.dash_s.is_some_and(|elapsed_s| {
         (tuning.dash.invulnerable_from_s..=tuning.dash.invulnerable_to_s).contains(&elapsed_s)
     }) {
-        // Slipstream: dashing through a hit slows time.
-        if session.has_bonus("slipstream") {
-            commands.write_message(SlowDown(session.bonus_effect(data, "slipstream", "slow_s")));
-        }
         return Hurt::Missed;
     }
     let reduced_damage =
@@ -164,10 +160,6 @@ fn apply_player_damage(
             kind: PowerKind::Fire,
             spare: None,
         });
-    }
-    // Adrenaline: a wound slows time.
-    if session.has_bonus("adrenaline") {
-        commands.write_message(SlowDown(session.bonus_effect(data, "adrenaline", "slow_s")));
     }
     if session.has_bonus("lightning_rod") {
         commands.write_message(Power::Bolt {

@@ -122,10 +122,6 @@ pub struct RecordedEffects {
     pub experience_gained: AudioAsset,
     /// A level reached on that screen.
     pub level_up: AudioAsset,
-    /// Time slowing (`moments.slow_time`), and the same backwards as it runs
-    /// on again.
-    pub slow_time_in: AudioAsset,
-    pub slow_time_out: AudioAsset,
     /// The chain's blows landing on an enemy, in the chain's order. A blow
     /// past the end of the list plays the last.
     pub punch_hits: Vec<AudioAsset>,
@@ -169,9 +165,6 @@ pub struct RecordedEffects {
     /// Blazing Dash's fire burning on the floor: a loop heard for as long as
     /// any of it lies there.
     pub fire_trail: AudioAsset,
-    /// A clock ticking while time is slowed: a loop, from the whoosh that
-    /// slows it to the one that brings it back.
-    pub slow_time_ticking: AudioAsset,
     /// Any other fire going off: one of them at random each time.
     pub fire_burst: Vec<AudioAsset>,
     /// The mask lying in the Hub, heard louder as the hero nears it.
@@ -791,9 +784,8 @@ pub struct TellsConfig {
     pub boosted_color: HexColor,
     pub healed_color: HexColor,
     pub soaked_color: HexColor,
-    /// A critical hit's number: its colour, how tall it is written in
-    /// pixels, and how many times that it lands from.
-    pub critical_color: HexColor,
+    /// A critical hit's number: how tall it is written in pixels, and how
+    /// many times that it lands from. Its colour is whatever dealt it.
     pub critical_px: f32,
     pub critical_slam: f32,
     /// How far a number may stand to either side of its spot, in H.

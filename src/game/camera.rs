@@ -251,7 +251,7 @@ pub(super) fn let_go_of_the_camera(
 
 /// Background layers scroll horizontally at their parallax rate, drift on
 /// their own as the room's `layer_drift` sets them (on the virtual clock, so a
-/// freeze or slow time holds them too), wrapping round a tile, and stay
+/// freeze or a won room's drag holds them too), wrapping round a tile, and stay
 /// centered on the camera vertically, behind the room's drawn platforms.
 pub(super) fn update_background_parallax(
     time: Res<Time>,

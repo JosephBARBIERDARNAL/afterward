@@ -134,6 +134,26 @@ pub(super) fn play_the_win(
 }
 
 /// Whether a fight was won this frame, which clears what it left behind.
+/// Runs the game's clock at the drag of whatever won room is playing out,
+/// and at its own speed on every other screen, so no menu is ever slowed.
+pub(super) fn pace_the_clock(
+    data: Res<GameData>,
+    won: Query<&Won>,
+    screen: Res<State<GameScreen>>,
+    mut clock: ResMut<Time<Virtual>>,
+) {
+    let pace = if *screen.get() == GameScreen::Playing {
+        let room_won = &data.gameplay.moments.room_won;
+        won.iter().map(|won| won.pace(room_won)).fold(1.0, f32::min)
+    } else {
+        1.0
+    };
+    // Bit for bit: the clock is only set when its pace moved.
+    if clock.relative_speed().to_bits() != pace.to_bits() {
+        clock.set_relative_speed(pace);
+    }
+}
+
 pub(super) fn the_fight_is_won(won: Query<(), Added<Won>>) -> bool {
     !won.is_empty()
 }

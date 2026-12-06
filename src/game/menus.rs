@@ -233,23 +233,39 @@ impl MenuState<'_> {
                 )),
             ),
             GameScreen::Settings => plain("SETTINGS", None),
-            GameScreen::Saves => match (self.choice.overwriting, self.choice.purpose) {
-                (Some(index), _) => plain(
-                    match index {
-                        0 => "START SAVE 1 OVER?",
-                        1 => "START SAVE 2 OVER?",
-                        _ => "START SAVE 3 OVER?",
-                    },
-                    Some(String::from("Everything kept in it will be lost.")),
-                ),
-                (None, SlotPurpose::Continue) => plain("CONTINUE", None),
-                (None, SlotPurpose::New) => plain(
-                    "NEW GAME",
-                    Some(String::from(
-                        "Every save is in use: pick one to start over.",
-                    )),
-                ),
-            },
+            GameScreen::Saves => {
+                match (
+                    self.choice.deleting,
+                    self.choice.overwriting,
+                    self.choice.purpose,
+                ) {
+                    (Some(index), _, _) => plain(
+                        match index {
+                            0 => "DELETE SAVE 1?",
+                            1 => "DELETE SAVE 2?",
+                            _ => "DELETE SAVE 3?",
+                        },
+                        Some(String::from(
+                            "Everything kept in it will be lost, and it cannot be undone.",
+                        )),
+                    ),
+                    (None, Some(index), _) => plain(
+                        match index {
+                            0 => "START SAVE 1 OVER?",
+                            1 => "START SAVE 2 OVER?",
+                            _ => "START SAVE 3 OVER?",
+                        },
+                        Some(String::from("Everything kept in it will be lost.")),
+                    ),
+                    (None, None, SlotPurpose::Continue) => plain("CONTINUE", None),
+                    (None, None, SlotPurpose::New) => plain(
+                        "NEW GAME",
+                        Some(String::from(
+                            "Every save is in use: pick one to start over.",
+                        )),
+                    ),
+                }
+            }
             GameScreen::Controls => MenuView {
                 two_columns: true,
                 ..plain(
@@ -345,6 +361,8 @@ impl MenuState<'_> {
             MenuAction::NewGame => row("New"),
             MenuAction::PickSlot(index) => self.slot_row(index, action),
             MenuAction::Overwrite => row("Start over"),
+            MenuAction::DeleteSlot(index) => row(&format!("Delete save {}", index + 1)),
+            MenuAction::ConfirmDelete => row("Delete"),
             MenuAction::ReturnToHub => row("Continue"),
             MenuAction::Continue => row("Continue"),
             MenuAction::Restart => row("Restart"),
@@ -386,7 +404,11 @@ impl MenuState<'_> {
             MenuAction::Back => match self.screen.get() {
                 GameScreen::Complete => row("Return to menu"),
                 GameScreen::ConfirmLeave => row("Keep playing"),
-                GameScreen::Saves if self.choice.overwriting.is_some() => row("Keep it"),
+                GameScreen::Saves
+                    if self.choice.overwriting.is_some() || self.choice.deleting.is_some() =>
+                {
+                    row("Keep it")
+                }
                 _ => row("Back"),
             },
         }

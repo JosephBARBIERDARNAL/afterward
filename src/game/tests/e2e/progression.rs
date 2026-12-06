@@ -1,5 +1,6 @@
 use super::*;
 use crate::game::{
+    audio::ExperienceSound,
     interface::ExperienceBarFrame,
     progression::RunReward,
     run_end::{
@@ -315,4 +316,43 @@ fn the_screen_a_run_ends_on_counts_up_then_runs_the_bar_out_and_a_press_skips_it
     // And the press after it goes back to the Hub.
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::RoomIntro);
+}
+
+#[test]
+fn the_bar_is_heard_filling_and_falls_silent_the_moment_it_stands_still() {
+    let mut game = in_the_hall();
+    punch_two_down(&mut game);
+    let two_levels = {
+        let progression = &game.data().gameplay.progression;
+        progression.level_cost(1) + progression.level_cost(2) + 5
+    };
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerStats>()
+        .set_run_experience(two_levels);
+    game.hit_player(1000.0);
+    game.wait_for_screen(GameScreen::Dead, 10.0);
+
+    let heard = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world.query::<&ExperienceSound>().iter(world).count()
+    };
+    // The numbers count up first, in silence.
+    let sets_off_s = {
+        let summary = &game.data().gameplay.progression.summary;
+        summary.count_gap_s * 3.0 + summary.count_s * 2.0
+    };
+    game.run_seconds(sets_off_s - 0.2);
+    assert_eq!(heard(&mut game), 0, "nothing until the bar sets off");
+
+    // Then the bar runs in, and is heard doing it.
+    game.run_seconds(0.3);
+    assert_eq!(heard(&mut game), 1, "the bar is heard filling");
+
+    // The recording runs far longer than the fill, so the moment the bar
+    // stands still it is cut off rather than left droning.
+    game.tap(KeyCode::Enter);
+    game.run_seconds(0.1);
+    assert!(game.app.world().resource::<RunEndTally>().finished);
+    assert_eq!(heard(&mut game), 0, "and falls silent as the bar lands");
 }

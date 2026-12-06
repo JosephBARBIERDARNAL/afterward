@@ -3,7 +3,7 @@ use crate::{
     data::{DeviceConfig, DeviceKind, Placement, SpawnPosition},
     game::{
         devices::Device,
-        shop::{ShopFocus, ShopWare},
+        shop::{ShopFocus, ShopWare, ShopWareFill},
     },
 };
 
@@ -49,6 +49,27 @@ impl HeadlessGame {
 
     fn shop_focus(&self) -> &ShopFocus {
         self.app.world().resource::<ShopFocus>()
+    }
+
+    /// How far the ware under the focus has filled with the merchant's gold.
+    fn ware_fill(&mut self) -> Val {
+        let focused = self.shop_focus().index;
+        let world = self.app.world_mut();
+        world
+            .query::<(&ShopWareFill, &Node)>()
+            .iter(world)
+            .find(|(fill, _)| fill.0 == focused)
+            .map(|(_, node)| node.width)
+            .expect("the ware under the focus has its gold")
+    }
+
+    /// Holds Interact on the ware under the focus for `seconds`, then lets
+    /// go: long enough buys it, a tap does not.
+    fn hold_interact(&mut self, seconds: f32) {
+        self.key(KeyCode::KeyE, ButtonState::Pressed);
+        self.run_seconds(seconds);
+        self.key(KeyCode::KeyE, ButtonState::Released);
+        self.app.update();
     }
 
     /// The words the shop has on screen.
@@ -150,9 +171,36 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
         "every ware is laid out"
     );
 
-    // Interact buys what the focus stands on, and the shards are paid.
+    // The shelf says how a ware is bought.
+    assert!(
+        game.shop_words()
+            .iter()
+            .any(|word| word.starts_with("HOLD ") && word.ends_with(" TO BUY")),
+        "the hint names the key"
+    );
+
+    // A tap buys nothing: the shard is too dearly won to go on a click.
     let bought = wares.first().cloned().expect("a technique on sale");
     game.tap(KeyCode::KeyE);
+    game.run_seconds(0.1);
+    assert_eq!(game.save().slot().shards, 2, "a tap pays nothing");
+    assert!(game.save().slot().bought.is_empty());
+    // Letting go partway through pays nothing either, and the gold drains.
+    game.key(KeyCode::KeyE, ButtonState::Pressed);
+    game.run_seconds(0.3);
+    let poured = game.ware_fill();
+    assert!(
+        matches!(poured, Val::Percent(along) if (10.0..100.0).contains(&along)),
+        "the ware fills while it is held: {poured:?}"
+    );
+    game.key(KeyCode::KeyE, ButtonState::Released);
+    game.app.update();
+    assert_eq!(game.ware_fill(), percent(0), "and drains on letting go");
+    assert_eq!(game.save().slot().shards, 2, "half a hold pays nothing");
+    assert!(game.save().slot().bought.is_empty());
+    // Interact held on it buys what the focus stands on, and the shards are
+    // paid.
+    game.hold_interact(0.8);
     game.run_seconds(0.1);
     let slot = game.save().slot();
     assert_eq!(slot.shards, 1, "one shard paid");
@@ -174,12 +222,12 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
         "the owned technique's upgrade, before the owned: {shelf:?}"
     );
     // It is on sale at once: Up twice wraps past the owned technique to it,
-    // and Interact buys it with the last shard.
+    // and Interact held on it buys it with the last shard.
     let upgrade = shelf.get(shelf.len() - 2).cloned().expect("the upgrade");
     game.tap(KeyCode::ArrowUp);
     game.tap(KeyCode::ArrowUp);
     game.run_seconds(0.1);
-    game.tap(KeyCode::KeyE);
+    game.hold_interact(0.8);
     game.run_seconds(0.1);
     let slot = game.save().slot();
     assert!(slot.bought.contains(&upgrade), "the upgrade is sold");

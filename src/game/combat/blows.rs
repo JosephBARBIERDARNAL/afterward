@@ -316,16 +316,11 @@ pub(crate) fn land_the_blow(
             commands,
             &data.gameplay.effects.tells,
             enemy_transform.translation,
-            match blow.source.power() {
-                Some(kind) => Number::Power {
-                    damage,
-                    color: kind.color(data),
-                },
-                None if crit => Number::Critical(damage),
-                None => Number::Dealt {
-                    damage,
-                    boost: boost * blow.boost,
-                },
+            Number::Dealt {
+                damage,
+                boost: boost * blow.boost,
+                power: blow.source.power().map(|kind| kind.color(data)),
+                critical: crit,
             },
         );
         // A boss is never interrupted, nor by a tick: like a body with armor
@@ -597,10 +592,6 @@ pub(crate) fn land_the_blow(
             critical.flare_size_h,
             player.facing < 0.0,
         );
-        // Deadeye: a critical hit slows time.
-        if session.has_bonus("deadeye") {
-            commands.write_message(SlowDown(session.bonus_effect(data, "deadeye", "slow_s")));
-        }
     }
     // And the room is lit by it for a moment: a kill, and a critical hit
     // above all, light up more of it.

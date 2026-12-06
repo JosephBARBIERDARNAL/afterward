@@ -47,8 +47,6 @@ fn default_controls_move_and_jump_the_player() {
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
-        .init_resource::<SlowTime>()
-        .add_message::<SlowDown>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()

@@ -172,7 +172,7 @@ pub(in crate::game) fn use_the_techniques(
             &sheets,
             "vfx_stunned",
             Vec3::new(body.center().x, body.max.y + 0.2 * H_WORLD_UNITS, 8.0),
-            0.4,
+            0.28,
             techniques.grab.stun_s,
             false,
         );

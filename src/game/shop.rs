@@ -11,6 +11,12 @@
 //! simpler wares and stands empty for now, the second the techniques, then
 //! their upgrades, and last what is already owned. An upgrade shows, and is
 //! sold, once the technique it builds on is owned.
+//!
+//! Nothing is bought by a click: shards are too dearly won for that. Interact
+//! is held down on a ware for [`HOLD_TO_BUY_S`], and while it is held the
+//! ware fills with the merchant's gold from its left edge, its frame warming
+//! to the same gold as it goes; letting go before the fill reaches the end
+//! empties it again and buys nothing. A hint under the shelf says so.
 
 use super::*;
 use crate::{
@@ -48,6 +54,45 @@ fn shard_icon(asset_server: &AssetServer) -> impl Bundle {
         ImageNode::new(load_pixel_art(asset_server, SHARD_IMAGE)),
         Pickable::IGNORE,
     )
+}
+
+/// How long Interact is held on a ware before it is bought.
+const HOLD_TO_BUY_S: f32 = 0.6;
+/// How much of its own gold a ware has filled with when the hold is full.
+const HOLD_FILL_ALPHA: f32 = 0.35;
+
+/// A ware being bought: shards leave the saved game only once the press has
+/// been held [`HOLD_TO_BUY_S`] on one and the same ware.
+#[derive(Resource, Default)]
+pub(super) struct ShopPurchase {
+    /// The ware being held, by its id, so walking to another starts over.
+    held: Option<String>,
+    held_s: f32,
+    /// The ware the pointer is pressed on, by its place on the shelf: the
+    /// mouse holds a ware down the way Interact does.
+    pressed_on: Option<usize>,
+}
+
+impl ShopPurchase {
+    /// How far the hold has come on the ware at `index` of `focus`, 0 to 1;
+    /// 0 for every other ware.
+    fn filled(&self, focus: &ShopFocus, data: &GameData, index: usize) -> f32 {
+        if index != focus.index || self.held.is_none() || self.held != focused_id(focus, data) {
+            return 0.0;
+        }
+        (self.held_s / HOLD_TO_BUY_S).clamp(0.0, 1.0)
+    }
+
+    /// Lets go of whatever was being held.
+    fn let_go(&mut self) {
+        self.held = None;
+        self.held_s = 0.0;
+    }
+}
+
+/// The id of the ware the focus stands on.
+fn focused_id(focus: &ShopFocus, data: &GameData) -> Option<String> {
+    focus.focused(data).map(|bonus| bonus.id.clone())
 }
 
 /// Which shelf is on show, and which of its wares the focus stands on.
@@ -135,7 +180,14 @@ pub(super) enum ShopWords {
     /// A ware's name, and its price or what stands in its place.
     Name(usize),
     Price(usize),
+    /// The line under the shelf saying how a ware is bought.
+    Hint,
 }
+
+/// The gold filling a ware from its left edge while it is held down, by its
+/// place in `ShopFocus::wares`.
+#[derive(Component)]
+pub(super) struct ShopWareFill(pub(super) usize);
 
 /// The shard before a ware's price, by its place in `ShopFocus::wares`:
 /// shown only while it is on sale.
@@ -230,6 +282,18 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                     },
                     ShopShelf,
                 ));
+                // How a ware is bought, said plainly under the shelf.
+                panel.spawn((
+                    Text::default(),
+                    TextFont {
+                        font_size: FontSize::Px(14.0),
+                        ..default()
+                    },
+                    TextColor(MUTED),
+                    FontRole::Italic,
+                    ShopWords::Hint,
+                    Pickable::IGNORE,
+                ));
                 panel
                     .spawn((
                         Node {
@@ -287,8 +351,10 @@ pub(super) fn open_the_shelf(
     mut commands: Commands,
     (data, save, asset_server): (Res<GameData>, Res<PlayerSave>, Res<AssetServer>),
     mut focus: ResMut<ShopFocus>,
+    mut purchase: ResMut<ShopPurchase>,
     shelves: Query<Entity, With<ShopShelf>>,
 ) {
+    *purchase = ShopPurchase::default();
     focus.wares = match focus.tab {
         1 => techniques_on_sale(&data, &save),
         // The first shelf holds the simpler wares, and nothing yet.
@@ -328,6 +394,22 @@ pub(super) fn open_the_shelf(
                     ShopWare(index),
                 ))
                 .with_children(|ware| {
+                    // Under the words: the gold the hold pours in from the
+                    // left edge.
+                    ware.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: px(0),
+                            top: px(0),
+                            bottom: px(0),
+                            width: percent(0),
+                            border_radius: BorderRadius::all(px(6)),
+                            ..default()
+                        },
+                        BackgroundColor(Color::NONE),
+                        ShopWareFill(index),
+                        Pickable::IGNORE,
+                    ));
                     ware.spawn((
                         Text::default(),
                         TextFont {
@@ -374,9 +456,11 @@ pub(super) struct ShelfOpened;
 pub(super) struct ShopResources<'w, 's> {
     keys: Res<'w, ButtonInput<KeyCode>>,
     controls: Res<'w, ControlBindings>,
+    time: Res<'w, Time<Real>>,
     data: Res<'w, GameData>,
     preferences: Res<'w, PreferencesDir>,
     focus: ResMut<'w, ShopFocus>,
+    purchase: ResMut<'w, ShopPurchase>,
     save: ResMut<'w, PlayerSave>,
     sounds: ResMut<'w, SoundQueue>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
@@ -385,19 +469,28 @@ pub(super) struct ShopResources<'w, 's> {
     tabs: Query<'w, 's, &'static ShopTab>,
 }
 
+/// Everything the pointer says about a ware: where it went, what it pressed
+/// on, and what it let go of.
+#[derive(SystemParam)]
+pub(super) struct ShopPointer<'w, 's> {
+    overs: MessageReader<'w, 's, PointerOver>,
+    outs: MessageReader<'w, 's, PointerOut>,
+    presses: MessageReader<'w, 's, PointerPress>,
+    releases: MessageReader<'w, 's, PointerRelease>,
+    clicks: MessageReader<'w, 's, PointerClick>,
+}
+
 /// Walks the shelves and the wares, buys what the focus stands on, and
 /// closes the shelves.
-pub(super) fn shop_at_the_merchant(
-    resources: ShopResources,
-    mut pointer_overs: MessageReader<PointerOver>,
-    mut clicks: MessageReader<PointerClick>,
-) {
+pub(super) fn shop_at_the_merchant(resources: ShopResources, pointer: ShopPointer) {
     let ShopResources {
         keys,
         controls,
+        time,
         data,
         preferences,
         mut focus,
+        mut purchase,
         mut save,
         mut sounds,
         mut next_screen,
@@ -405,18 +498,49 @@ pub(super) fn shop_at_the_merchant(
         wares,
         tabs,
     } = resources;
+    let ShopPointer {
+        mut overs,
+        mut outs,
+        mut presses,
+        mut releases,
+        mut clicks,
+    } = pointer;
+    // The pointer holds a ware down the way Interact does: pressing on one
+    // takes hold of it, and letting go or leaving it lets go.
+    for press in presses.read() {
+        if press.button == PointerButton::Primary
+            && let Ok(ware) = wares.get(press.entity)
+        {
+            purchase.pressed_on = Some(ware.0);
+        }
+    }
+    if releases.read().count() > 0 {
+        purchase.pressed_on = None;
+    }
+    for out in outs.read() {
+        if wares
+            .get(out.entity)
+            .is_ok_and(|ware| Some(ware.0) == purchase.pressed_on)
+        {
+            purchase.pressed_on = None;
+        }
+    }
+    // Read once: a click says which tab was walked to, and on a ware it says
+    // that a click alone buys nothing.
+    let clicked: Vec<Entity> = clicks.read().map(|click| click.entity).collect();
     let pressed = |action| controls.just_pressed(action, &keys);
     if pressed(GameAction::Back) || pressed(GameAction::Pause) {
+        purchase.let_go();
         next_screen.set(GameScreen::Playing);
         sounds.push(SoundCue::UiCancel);
         return;
     }
     // The shelves stand side by side: Left and Right walk them.
     let shelves = data.gameplay.shop.tabs.len().max(1);
-    let clicked_tab = clicks
-        .read()
-        .filter_map(|click| tabs.get(click.entity).ok())
-        .last()
+    let clicked_tab = clicked
+        .iter()
+        .filter_map(|entity| tabs.get(*entity).ok())
+        .next_back()
         .map(|tab| tab.0);
     let shelf = match () {
         _ if pressed(GameAction::MoveLeft) => Some((focus.tab + shelves - 1) % shelves),
@@ -426,16 +550,18 @@ pub(super) fn shop_at_the_merchant(
     if let Some(tab) = shelf {
         focus.tab = tab;
         focus.index = 0;
+        purchase.let_go();
         opened.write(ShelfOpened);
         sounds.push(SoundCue::UiMove);
         return;
     }
     let count = focus.wares.len();
     if count == 0 {
+        purchase.let_go();
         return;
     }
     let before = focus.index;
-    if let Some(ware) = pointer_overs
+    if let Some(ware) = overs
         .read()
         .filter_map(|over| wares.get(over.entity).ok())
         .last()
@@ -447,22 +573,56 @@ pub(super) fn shop_at_the_merchant(
         focus.index = (before + 1) % count;
     }
     if focus.index != before {
+        purchase.let_go();
         sounds.push(SoundCue::UiMove);
         return;
     }
-    // Interact buys what the focus already stands on, so nothing is bought
-    // by the press that reached it.
-    if !pressed(GameAction::Interact) && !pressed(GameAction::Confirm) {
+    // A ware is bought by a press held on it, never by a click: a click says
+    // so rather than taking the shard. A hold only starts on a press of its
+    // own, so the Interact that opened the shelves never buys anything.
+    let begun = pressed(GameAction::Interact) || pressed(GameAction::Confirm);
+    let holding = controls.pressed(GameAction::Interact, &keys)
+        || controls.pressed(GameAction::Confirm, &keys)
+        || purchase.pressed_on == Some(focus.index);
+    let clicked_ware = clicked
+        .iter()
+        .any(|entity| wares.get(*entity).is_ok_and(|ware| ware.0 == focus.index));
+    let on_sale = focus.focused(&data).is_some_and(|bonus| {
+        WareState::of(&data, &save, bonus) == WareState::OnSale { affordable: true }
+    });
+    if !on_sale {
+        purchase.let_go();
+        if holding
+            && (pressed(GameAction::Interact) || pressed(GameAction::Confirm) || clicked_ware)
+        {
+            sounds.push(SoundCue::UiCancel);
+        }
         return;
     }
-    let Some(bonus) = focus.focused(&data) else {
+    if !holding {
+        // Let go too soon: the gold drains and no shard is spent.
+        if purchase.held.is_some() {
+            purchase.let_go();
+            sounds.push(SoundCue::UiCancel);
+        }
+        return;
+    }
+    let id = focused_id(&focus, &data);
+    if purchase.held != id {
+        if !begun && purchase.pressed_on != Some(focus.index) {
+            return;
+        }
+        purchase.held = id.clone();
+        purchase.held_s = 0.0;
+    }
+    purchase.held_s += time.delta_secs();
+    if purchase.held_s < HOLD_TO_BUY_S {
+        return;
+    }
+    purchase.let_go();
+    let Some(id) = id else {
         return;
     };
-    if WareState::of(&data, &save, bonus) != (WareState::OnSale { affordable: true }) {
-        sounds.push(SoundCue::UiCancel);
-        return;
-    }
-    let id = bonus.id.clone();
     let slot = save.slot_mut();
     slot.shards = slot.shards.saturating_sub(data.gameplay.shop.price);
     slot.bought.insert(id);
@@ -478,14 +638,23 @@ pub(super) fn lay_out_an_opened_shelf(
     commands: Commands,
     resources: (Res<GameData>, Res<PlayerSave>, Res<AssetServer>),
     focus: ResMut<ShopFocus>,
+    purchase: ResMut<ShopPurchase>,
     shelves: Query<Entity, With<ShopShelf>>,
     mut opened: MessageReader<ShelfOpened>,
 ) {
     if opened.read().count() == 0 {
         return;
     }
-    open_the_shelf(commands, resources, focus, shelves);
+    open_the_shelf(commands, resources, focus, purchase, shelves);
 }
+
+/// The gold poured into a ware under the hold: how wide it stands and what
+/// shade it is.
+type WareFill = (
+    &'static ShopWareFill,
+    &'static mut Node,
+    &'static mut BackgroundColor,
+);
 
 /// Everything the shop redraws.
 #[derive(SystemParam)]
@@ -522,6 +691,7 @@ pub(super) struct ShopParts<'w, 's> {
             &'static mut ImageNode,
         ),
     >,
+    ware_fills: Query<'w, 's, WareFill, (Without<ShopPriceShard>, Without<ShopWare>)>,
     descriptions: Query<'w, 's, &'static mut Description, With<ShopDescription>>,
 }
 
@@ -534,6 +704,7 @@ pub(super) fn update_the_shop(
         Res<PlayerSave>,
         Res<ShopFocus>,
     ),
+    (controls, purchase): (Res<ControlBindings>, Res<ShopPurchase>),
     parts: ShopParts,
 ) {
     let ShopParts {
@@ -542,6 +713,7 @@ pub(super) fn update_the_shop(
         mut tabs,
         mut ware_boxes,
         mut price_shards,
+        mut ware_fills,
         mut descriptions,
     } = parts;
     let visible = *screen.get() == GameScreen::Shop;
@@ -596,6 +768,16 @@ pub(super) fn update_the_shop(
                 ),
                 None => (String::new(), MUTED),
             },
+            ShopWords::Hint => (
+                match state(focus.index).map(|(_, ware)| ware) {
+                    Some(WareState::OnSale { .. }) => format!(
+                        "HOLD {} TO BUY",
+                        controls.primary_label(GameAction::Interact)
+                    ),
+                    _ => String::new(),
+                },
+                MUTED,
+            ),
         };
         text.0 = written;
         color.0 = shade;
@@ -628,6 +810,9 @@ pub(super) fn update_the_shop(
             Some(WareState::OnSale { affordable: true }) => ACTIVE_BORDER,
             _ => MUTED,
         };
+        // The frame warms to the merchant's gold as the hold fills the ware.
+        let filled = purchase.filled(&focus, &data, ware.0);
+        let color = Color::from(color.to_linear().mix(&gold.to_linear(), filled));
         *border = BorderColor::all(if lit {
             color
         } else {
@@ -639,6 +824,12 @@ pub(super) fn update_the_shop(
         } else {
             CARD_BACKGROUND
         };
+    }
+    // The gold pouring into the ware under the hold, from its left edge.
+    for (fill, mut node, mut color) in &mut ware_fills {
+        let filled = purchase.filled(&focus, &data, fill.0);
+        node.width = percent(filled * 100.0);
+        color.0 = gold.with_alpha(filled * HOLD_FILL_ALPHA);
     }
     let (text, except) = focus.focused(&data).map_or_else(Default::default, |bonus| {
         let rarity = bonus.rarities.keys().next().copied();
