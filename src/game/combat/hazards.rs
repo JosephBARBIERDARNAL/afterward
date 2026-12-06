@@ -1,8 +1,7 @@
 //! Patches of the room that burn: the one a `hazard` attack lays under its
-//! mark and the blast a type with a `death_blast` leaves where it dies. Both
-//! warn before they hurt, go once they have burned, and are drawn as fire by
-//! the `Flame` they carry (`shaders/fire.rs`), or as a sheet rising out of the
-//! floor (`HazardRise`) when the attack names one.
+//! mark. It warns before it hurts, goes once it has burned, and is drawn as
+//! fire by the `Flame` it carries (`shaders/fire.rs`), or as a sheet rising
+//! out of the floor (`HazardRise`) when the attack names one.
 
 use super::*;
 use bevy::sprite::Anchor;
@@ -21,22 +20,6 @@ pub(crate) struct Hazard {
 }
 
 impl Hazard {
-    /// The blast a type that goes off as it dies leaves round `middle`.
-    pub(crate) fn death_blast(
-        blast: &crate::data::DeathBlastConfig,
-        middle: Vec2,
-        cause: Cause,
-    ) -> Self {
-        Self {
-            area: Rect::from_center_half_size(middle, Vec2::splat(blast.radius_h * H_WORLD_UNITS)),
-            damage: blast.damage,
-            arm_s: blast.fuse_s,
-            burn_s: blast.burn_s,
-            elapsed_s: 0.0,
-            cause,
-        }
-    }
-
     /// Lays the patch in the room drawn as `sheet`, as wide as the patch and
     /// standing on its floor: `update_hazards` raises it.
     fn lay_drawn(self, commands: &mut Commands, sheet: &SpriteSheet, rise_frame: usize) {

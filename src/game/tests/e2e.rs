@@ -58,7 +58,6 @@ mod crossing;
 #[cfg(debug_assertions)]
 mod editor;
 mod enemy_markers;
-mod flyers;
 mod gamepad;
 #[cfg(debug_assertions)]
 mod hitboxes;

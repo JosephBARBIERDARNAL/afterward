@@ -116,7 +116,6 @@ mod tests {
             hazard: None,
             heavy: None,
             recovery_s: None,
-            second_strike_frame: None,
             impact_effect: None,
             strike_effect: None,
             trail_effect: None,

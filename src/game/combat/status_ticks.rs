@@ -212,29 +212,6 @@ pub(in crate::game) fn dress_the_statuses(
                 -0.1,
             );
         }
-        // A boss that has turned wears whatever its phase gives it to wear
-        // from the moment it burst (`phase_shift.rs`), standing on its feet.
-        // One given nothing carries only what it arcs with.
-        if let Some(turn) = data
-            .enemies
-            .types
-            .get(&enemy.type_id)
-            .and_then(|profile| profile.phases.get(enemy.phases_announced.saturating_sub(1)))
-            .and_then(|phase| phase.transition.as_ref())
-            && enemy.phases_announced > 0
-            && enemy
-                .phase_shift_s
-                .is_none_or(|elapsed_s| elapsed_s >= turn.burst_at_s)
-            && let Some(aura) = turn.aura.as_ref()
-        {
-            let feet = Vec2::new(body.center().x, body.min.y);
-            wear(
-                &aura.sheet,
-                aura.size_h,
-                feet + Vec2::Y * aura.size_h * H_WORLD_UNITS / 2.0,
-                -0.2,
-            );
-        }
     }
     for entity in standing.into_values() {
         commands.entity(entity).despawn();

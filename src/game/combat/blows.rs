@@ -382,17 +382,8 @@ pub(crate) fn land_the_blow(
             commands.entity(entity).insert(DeadEnemy {
                 timer: Timer::from_seconds(0.9, TimerMode::Once),
             });
-            // A type that goes off as it dies warns where it fell, then
-            // burns everything near it.
             let profile = data.enemies.types.get(&enemy.type_id);
             let middle = enemy.hurtbox(&enemy_transform).center();
-            if let Some(blast) = profile.and_then(|profile| profile.death_blast.as_ref()) {
-                Hazard::death_blast(blast, middle, Cause::enemy(&enemy.type_id)).lay_as(
-                    commands,
-                    sheets,
-                    blast.art.as_ref(),
-                );
-            }
             // A type that comes apart stands its pieces up where it fell,
             // to either side of it, rising as a wave does.
             if enemy.splits

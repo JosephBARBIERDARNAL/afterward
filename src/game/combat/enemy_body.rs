@@ -27,8 +27,6 @@ pub(crate) struct EnemyBody {
     pub(crate) jump_cooldown: f32,
     pub(crate) jump: Option<EnemyJump>,
     pub(crate) behavior: String,
-    /// How a flying enemy moves; `None` for one that walks.
-    pub(crate) flight: Option<crate::data::FlightConfig>,
     pub(crate) procedural_movement: Option<ProceduralMovementState>,
     pub(crate) preferred_distance_h: Option<f32>,
     pub(crate) attacks: Vec<EnemyAttack>,
@@ -230,8 +228,6 @@ pub(crate) struct EnemyAttack {
     pub(crate) shockwave: Option<ShockwaveConfig>,
     pub(crate) hazard: Option<HazardConfig>,
     pub(crate) heavy: Option<HeavyBlowConfig>,
-    /// The frame of its clip the second of its `hits` lands on.
-    pub(crate) second_strike_frame: Option<usize>,
     pub(crate) impact_effect: Option<EffectConfig>,
     pub(crate) strike_effect: Option<EffectConfig>,
     pub(crate) trail_effect: Option<EffectConfig>,
@@ -269,7 +265,6 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             shockwave: config.shockwave.clone(),
             hazard: config.hazard.clone(),
             heavy: config.heavy,
-            second_strike_frame: config.second_strike_frame,
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),
             trail_effect: config.trail_effect.clone(),

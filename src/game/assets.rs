@@ -167,11 +167,6 @@ mod tests {
                 let strikes = [
                     attack.clip.as_ref().map(|clip| (clip, attack.strike_frame)),
                     attack
-                        .clip
-                        .as_ref()
-                        .zip(attack.second_strike_frame)
-                        .map(|(clip, frame)| (clip, Some(frame))),
-                    attack
                         .guard
                         .as_ref()
                         .map(|guard| (&guard.counter_clip, Some(guard.counter_strike_frame))),
@@ -240,13 +235,6 @@ mod tests {
             );
             named.extend(
                 enemy
-                    .death_blast
-                    .iter()
-                    .filter_map(|blast| blast.art.as_ref())
-                    .map(|art| art.sheet.clone()),
-            );
-            named.extend(
-                enemy
                     .footsteps
                     .iter()
                     .map(|steps| steps.effect.sheet.clone()),
@@ -257,9 +245,8 @@ mod tests {
                 .filter_map(|phase| phase.transition.as_ref())
             {
                 named.extend(
-                    [Some(&turn.gather), turn.aura.as_ref()]
+                    [&turn.gather]
                         .into_iter()
-                        .flatten()
                         .chain(&turn.burst)
                         .chain(turn.arcs.as_ref().map(|arcs| &arcs.effect))
                         .map(|effect| effect.sheet.clone()),
@@ -446,17 +433,6 @@ mod tests {
             }
             if let Some(roll) = &enemy.roll {
                 spread(format!("{type_id}_roll"), None, roll.duration_s, None);
-            }
-            if let Some(blast) = &enemy.death_blast
-                && let Some(art) = &blast.art
-            {
-                let (fuse_s, burn_s) = (blast.fuse_s, blast.burn_s);
-                spread(
-                    art.sheet.clone(),
-                    Some(art.rise_frame),
-                    fuse_s,
-                    Some(burn_s),
-                );
             }
         }
         let lines = specs

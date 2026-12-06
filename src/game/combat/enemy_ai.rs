@@ -145,16 +145,8 @@ pub(in crate::game) fn update_enemy_ai(
                 );
             }
         }
-        let sees_player = if enemy.flight.is_some() {
-            flight::sees(
-                &data,
-                &surfaces,
-                enemy.hurtbox(&transform).center(),
-                player_box.center(),
-            )
-        } else {
-            enemy.sees_player(&transform, player_box, &data.enemies.detection, &surfaces)
-        };
+        let sees_player =
+            enemy.sees_player(&transform, player_box, &data.enemies.detection, &surfaces);
         if !enemy.engaged && sees_player {
             enemy.engaged = true;
             sounds.push(SoundCue::enemy_idle(&enemy.type_id));
@@ -198,31 +190,6 @@ pub(in crate::game) fn update_enemy_ai(
         enemy.facing = if dx < 0.0 { -1.0 } else { 1.0 };
         sprite.flip_x = enemy.facing < 0.0;
         let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset);
-
-        if enemy.flight.is_some() {
-            flight::fly(
-                flight::FlightWorld {
-                    commands: &mut commands,
-                    data: &data,
-                    session: &mut session,
-                    sounds: &mut sounds,
-                    player: &mut player,
-                    player_transform,
-                    sheets: &sheets,
-                    surfaces: &surfaces,
-                    dt,
-                },
-                flight::Flyer {
-                    entity,
-                    enemy: &mut enemy,
-                    transform: &mut transform,
-                    sprite: &mut sprite,
-                    animation: &mut animation,
-                },
-                &mark,
-            );
-            continue;
-        }
 
         // Airborne after a jump or a step off a ledge: physics owns the motion.
         if !enemy.grounded {
@@ -409,16 +376,12 @@ pub(in crate::game) fn update_enemy_ai(
             // An attack that names the frame its strike lands on spreads the
             // frames before it over the wind-up, so the telegraph ends
             // exactly as it hits; the clip plays on by itself from there. A
-            // combo's second blow comes out of that follow-through, its
-            // frames spread over the wait when it names the one it lands on.
+            // combo's second blow comes out of that follow-through.
             let telegraph = match (&attack.guard, enemy.combo_hit_pending) {
                 (Some(guard), _) if enemy.countering => {
                     Some((0, guard.counter_strike_frame, guard.counter_windup_s))
                 }
-                (_, Some(wait_s)) => attack
-                    .strike_frame
-                    .zip(attack.second_strike_frame)
-                    .map(|(first, second)| (first, second, wait_s)),
+                (_, Some(_)) => None,
                 (_, None) => attack.strike_frame.map(|frame| (0, frame, attack.windup_s)),
             };
             if let Some((from, to, span_s)) = telegraph {
@@ -578,19 +541,6 @@ pub(in crate::game) fn update_enemy_ai(
                     }
                     let direction = if dx >= 0.0 { 1.0 } else { -1.0 };
                     let projectile_size = attack.projectile_size;
-                    // A type drawn with a shot of its own (`<type>_shot`)
-                    // fires that, at the size its body is drawn at; the
-                    // others fire a plain warm bolt.
-                    let shot_key = format!("{}_shot", enemy.type_id);
-                    let shot = sheets.0.get(&shot_key).filter(|_| attack.shot.is_none());
-                    let shot_scale = shot
-                        .and(
-                            data.enemies
-                                .types
-                                .get(&enemy.type_id)
-                                .and_then(|profile| profile.sprite),
-                        )
-                        .map_or(1.0, |sprite| sprite.scale);
                     let muzzle = transform.translation + Vec3::new(direction * 24.0, 0.0, 0.4);
                     // A shot drawn with a start of its own leaves in that,
                     // the others in a flash.
@@ -615,7 +565,7 @@ pub(in crate::game) fn update_enemy_ai(
                         None,
                     );
                     let projectile = commands.spawn((
-                        Transform::from_translation(muzzle).with_scale(Vec3::splat(shot_scale)),
+                        Transform::from_translation(muzzle),
                         CombatProjectile {
                             velocity_x: direction * attack.projectile_speed_h_s * H_WORLD_UNITS,
                             velocity_y: 0.0,
@@ -645,38 +595,13 @@ pub(in crate::game) fn update_enemy_ai(
                             direction,
                         );
                     } else {
-                        let mut projectile = commands.entity(projectile);
-                        match shot {
-                            Some(sheet) => projectile.insert((
-                                Sprite {
-                                    flip_x: direction < 0.0,
-                                    ..Sprite::from_atlas_image(
-                                        sheet.image.clone(),
-                                        TextureAtlas {
-                                            layout: sheet.layout.clone(),
-                                            index: 0,
-                                        },
-                                    )
-                                },
-                                AnimatedSprite {
-                                    sheet: shot_key,
-                                    frame: 0,
-                                    frames: sheet.frames,
-                                    timer: Timer::from_seconds(
-                                        1.0 / sheet.fps,
-                                        TimerMode::Repeating,
-                                    ),
-                                    looping: true,
-                                },
-                            )),
-                            None => projectile.insert((
-                                Visibility::default(),
-                                Bolt {
-                                    size: projectile_size,
-                                    direction,
-                                },
-                            )),
-                        };
+                        commands.entity(projectile).insert((
+                            Visibility::default(),
+                            Bolt {
+                                size: projectile_size,
+                                direction,
+                            },
+                        ));
                     }
                 } else {
                     let mut lunge = 0.0;
@@ -781,25 +706,13 @@ pub(in crate::game) fn update_enemy_ai(
                     if enemy.combo_hit_pending.is_some() {
                         enemy.combo_hit_pending = None;
                     } else {
-                        // As far into its clip as the frame it lands on, or a
-                        // quarter second; a second shot is not held back.
-                        let gap_s = attack.strike_frame.zip(attack.second_strike_frame).map_or(
-                            0.25,
-                            |(first, second)| {
-                                second.saturating_sub(first) as f32
-                                    * animation.timer.duration().as_secs_f32()
-                            },
-                        );
+                        // A quarter second on, or once the player's flinch
+                        // is over; a second shot is not held back.
                         let wait_s =
                             if player.invulnerability_timer > 0.0 && !kind.contains("projectile") {
-                                let flinch_s = player.invulnerability_timer + 0.06;
-                                if attack.second_strike_frame.is_some() {
-                                    flinch_s.max(gap_s)
-                                } else {
-                                    flinch_s
-                                }
+                                player.invulnerability_timer + 0.06
                             } else {
-                                gap_s
+                                0.25
                             };
                         enemy.windup_remaining = wait_s;
                         enemy.combo_hit_pending = Some(wait_s);
@@ -1044,9 +957,8 @@ pub(in crate::game) fn update_enemy_platform_physics(
             // Corpses drop straight down instead of finishing a leap.
             enemy.jump = None;
         }
-        // A flyer keeps no floor: `fly` moves it, and a dead one goes up in
-        // its explosion where it was. A body Grab is hauling is carried.
-        if enemy.flight.is_some() || enemy.hauled.is_some() {
+        // A body Grab is hauling is carried.
+        if enemy.hauled.is_some() {
             continue;
         }
         let gait_offset = transform.translation.y - enemy.home_y;

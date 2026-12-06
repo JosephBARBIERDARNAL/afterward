@@ -201,8 +201,6 @@ pub struct EnemyTypeConfig {
     #[serde(default)]
     pub attacks: Vec<EnemyAttackConfig>,
     pub roll: Option<EnemyRollConfig>,
-    /// What it leaves where it dies.
-    pub death_blast: Option<DeathBlastConfig>,
     /// The phases it fights past its first, in the order it turns through
     /// them: each at `health_fraction_at_or_below` of its health, so they
     /// are written from the highest fraction down. Only a boss has any.
@@ -219,9 +217,6 @@ pub struct EnemyTypeConfig {
     /// How the type's sheets are drawn; the older types have theirs in
     /// `world::spawn_enemies`.
     pub sprite: Option<EnemySpriteConfig>,
-    /// How a type that flies moves; left out, it walks the floors.
-    #[serde(default)]
-    pub flight: Option<FlightConfig>,
     /// The effect sheet played over it as it dies, `size_h` across.
     #[serde(default)]
     pub death_effect: Option<EffectConfig>,
@@ -243,13 +238,12 @@ pub struct EnemyTypeConfig {
 
 impl EnemyTypeConfig {
     /// The groups the editor sorts types into, in the order it lists them.
-    pub(crate) const CATEGORIES: [&str; 4] = ["melee", "ranged", "flying", "boss"];
+    pub(crate) const CATEGORIES: [&str; 3] = ["melee", "ranged", "boss"];
 
     /// Which of [`Self::CATEGORIES`] the type falls in, from how it fights.
     pub(crate) fn category(&self) -> &'static str {
         match self.behavior.as_str() {
             "boss" => "boss",
-            _ if self.flight.is_some() => "flying",
             "ranged_keep_distance" => "ranged",
             _ => "melee",
         }
@@ -319,17 +313,6 @@ pub struct EnemySplitConfig {
     pub count: u8,
     pub health_fraction: f32,
     pub spread_h: f32,
-}
-
-/// A flying enemy: it sees all around it within its detection range, flies
-/// straight at the spot `hover_h` above its mark's feet (stopped by the
-/// platforms as a walk is), and keeps no floor. A flying mine, with a
-/// `contact_h`, goes off once its middle comes that close to its mark's.
-#[derive(Debug, Clone, Copy, Deserialize)]
-pub struct FlightConfig {
-    pub hover_h: f32,
-    #[serde(default)]
-    pub contact_h: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -425,9 +408,6 @@ pub struct EnemyAttackConfig {
     pub hazard: Option<HazardConfig>,
     /// What this blow does beyond its damage when it lands.
     pub heavy: Option<HeavyBlowConfig>,
-    /// The frame of its clip a `hits` attack's second blow or shot lands on;
-    /// left out, it comes a quarter second after the first.
-    pub second_strike_frame: Option<usize>,
     /// The effect sheet played on the floor at the strike's far edge as it
     /// lands, `size_h` across.
     pub impact_effect: Option<EffectConfig>,
@@ -437,8 +417,7 @@ pub struct EnemyAttackConfig {
     /// The effect sheet played where a leap, a lunge or a blink sets off
     /// (and where a blink comes back), the way it goes.
     pub trail_effect: Option<EffectConfig>,
-    /// What a shot is drawn as, in place of the type's own `<type>_shot` or a
-    /// plain bolt.
+    /// What a shot is drawn as, in place of a plain bolt.
     pub shot: Option<ShotArt>,
     /// The one phase of its type it is thrown in; left out, every one.
     pub phase: Option<BossPhase>,
@@ -552,18 +531,6 @@ pub struct HazardArt {
     pub rise_frame: usize,
 }
 
-/// The blast a type leaves where it dies: its body warns for `fuse_s`, then
-/// everything within `radius_h` of it burns.
-#[derive(Debug, Clone, Deserialize)]
-pub struct DeathBlastConfig {
-    pub radius_h: f32,
-    pub damage: f32,
-    pub fuse_s: f32,
-    pub burn_s: f32,
-    /// Drawn as this sheet over the blast instead of as fire.
-    pub art: Option<HazardArt>,
-}
-
 /// The guard a `parry` holds once `windup_s` has raised it. An ordinary blow
 /// landing on it is turned aside and answered with the attack's own damage
 /// and hitbox, `counter_windup_s` later; a blow that goes through armor
@@ -594,7 +561,7 @@ pub struct BossPhaseConfig {
 /// pose plays out, the `burst` effects go off on the floor, the screen
 /// flashes `flash` and shakes by `shake_h`, the motes are flung off, and the
 /// player is shoved away at `shove_h_s` with a hop of `shove_hop_h_s`, out of
-/// their own control for `shove_s`. From then on it wears `aura`.
+/// their own control for `shove_s`.
 #[derive(Debug, Deserialize)]
 pub struct PhaseTransitionConfig {
     pub duration_s: f32,
@@ -617,11 +584,8 @@ pub struct PhaseTransitionConfig {
     pub shove_h_s: f32,
     pub shove_hop_h_s: f32,
     pub shove_s: f32,
-    /// Worn standing on its feet from the burst on, looping. Left out, it
-    /// wears nothing and whatever `arcs` gives it is all it carries.
-    pub aura: Option<EffectConfig>,
-    /// What else it wears from the burst on: arcs struck at points of its
-    /// body, now and then. Left out, it only wears its aura.
+    /// What it wears from the burst on: arcs struck at points of its body,
+    /// now and then. Left out, it wears nothing.
     pub arcs: Option<PhaseArcsConfig>,
 }
 

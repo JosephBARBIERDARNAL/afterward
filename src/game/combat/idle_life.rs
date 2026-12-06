@@ -54,12 +54,10 @@ pub(super) fn wander(world: Surroundings, body: Wanderer) {
         .get(&enemy.type_id)
         .and_then(|profile| profile.patrol_h)
         .unwrap_or(idle.patrol_h);
-    // A boss waits where it stands for whoever comes, a flyer hovers, and
-    // one standing with its weapon lowered keeps that pose until it notices
+    // A boss waits where it stands for whoever comes, and one standing with its weapon lowered keeps that pose until it notices
     // anyone.
     if patrol_h <= 0.0
         || enemy.behavior == "boss"
-        || enemy.flight.is_some()
         || !enemy.grounded
         || enemy.type_id.idle_sheet().ends_with("unarmed_idle")
     {
@@ -141,7 +139,7 @@ pub(super) fn startle(
     transform: &Transform,
 ) {
     let idle = &data.enemies.idle_life;
-    if enemy.behavior == "boss" || enemy.flight.is_some() || !enemy.grounded {
+    if enemy.behavior == "boss" || !enemy.grounded {
         return;
     }
     if idle.startle_hop_h > 0.0 {

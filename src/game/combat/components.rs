@@ -5,7 +5,7 @@ use super::*;
 #[derive(Component)]
 pub(crate) struct CombatProjectile {
     pub(crate) velocity_x: f32,
-    /// Up or down, for a shot dropped by a flying enemy; 0 for one fired
+    /// Up or down, for a trap's shot fired at an angle; 0 for one fired
     /// level.
     pub(crate) velocity_y: f32,
     pub(crate) damage: f32,

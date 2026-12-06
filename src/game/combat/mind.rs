@@ -64,10 +64,10 @@ pub(crate) enum Idle {
 
 impl EnemyBody {
     /// Whether it strikes up close, and so takes turns with the others that
-    /// do: a ranged one keeps its distance and fires whenever it is ready, a
-    /// flyer keeps to the air, and a boss never waits.
+    /// do: a ranged one keeps its distance and fires whenever it is ready,
+    /// and a boss never waits.
     pub(super) fn takes_turns(&self) -> bool {
-        self.flight.is_none() && self.behavior == "melee_pursuit"
+        self.behavior == "melee_pursuit"
     }
 
     /// In the middle of something it must finish: a wind-up, a combo, a

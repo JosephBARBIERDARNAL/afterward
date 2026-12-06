@@ -74,7 +74,7 @@ tactics:
 # standing it still), at pace of its speed, for walk_s, then stands for
 # pause_s (each a range drawn from), and after a stop looks the other way at
 # look_back_chance odds: it sees far only the way it faces, so a player
-# sneaking up at its back may be turned round on. A boss, a flyer and a type
+# sneaking up at its back may be turned round on. A boss and a type
 # standing with its weapon lowered stay where they are. Noticing the player
 # it starts: a hop of startle_hop_h, and alert_effect over its head.
 idle_life:
@@ -125,7 +125,7 @@ idle_life:
 #   ending in `burst`.
 # - shockwave.art: what the wave leaves rising out of the floor every
 #   every_h, in place of fire.
-# - hazard.art and death_blast.art: the sheet the patch is drawn as, its
+# - hazard.art: the sheet the patch is drawn as, its
 #   frames before rise_frame spread over the warning and the rest over the
 #   burn.
 # - phase: the one phase of its type an attack is kept for (one or two);
@@ -961,8 +961,7 @@ types:
           shove_h_s: 11
           shove_hop_h_s: 7
           shove_s: 0.45
-          # No aura: a field worn all the time reads as a costume. What it
-          # carries is the arcing, and that is kept small and irregular — a
+          # What it carries is the arcing, kept small and irregular — a
           # spark somewhere on the chassis every second or two, no more.
           arcs:
             effect: { sheet: vfx_arc_discharge, size_h: 0.65 }

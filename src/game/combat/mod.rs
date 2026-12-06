@@ -9,7 +9,6 @@ mod enemy_ai;
 mod enemy_body;
 mod falls;
 mod feedback;
-mod flight;
 pub(super) mod grab_hook;
 mod hazards;
 mod hitboxes;
