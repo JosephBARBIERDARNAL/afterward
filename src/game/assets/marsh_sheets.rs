@@ -16,7 +16,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     // stance keeps to 50 — but every clip of a body is the same height,
     // because the game reads a type's padding off its idle sheet when it
     // spawns and never looks again.
-    let rigged: [(&str, u32, Clips); 3] = [
+    let rigged: [(&str, u32, Clips); 4] = [
         (
             "hooded_warden",
             69,
@@ -62,6 +62,22 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("counter", 278, 8, 24.0),
                 ("hurt", 252, 6, 24.0),
                 ("dead", 252, 24, 24.0),
+            ],
+        ),
+        (
+            // It carries nothing, so it has no empty-handed stance to draw
+            // from: it fights with the head on the end of its neck, and
+            // `jump` and `fall` are how it crosses what is in its way.
+            "reed_stilt",
+            84,
+            &[
+                ("idle", 74, 40, 24.0),
+                ("walk", 74, 28, 24.0),
+                ("jump", 60, 6, 24.0),
+                ("fall", 60, 6, 24.0),
+                ("attack", 92, 14, 24.0),
+                ("hurt", 60, 6, 24.0),
+                ("dead", 84, 20, 24.0),
             ],
         ),
     ];

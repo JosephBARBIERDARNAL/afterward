@@ -8,7 +8,7 @@ enemy_slots:
   - { base: jade_swordsman, stronger: jade_swordsman }
   - { base: crimson_duelist, stronger: crimson_duelist }
   - { base: hooded_warden, stronger: hooded_warden }
-  - { base: jade_swordsman, stronger: jade_swordsman }
+  - { base: reed_stilt, stronger: reed_stilt }
 boss: wetlands_boss
 mood:
   ambient: "#91C6AD"

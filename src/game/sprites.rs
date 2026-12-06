@@ -95,6 +95,7 @@ impl EnemyTypeId {
             "jade_swordsman" => "jade_swordsman_unarmed_idle",
             "crimson_duelist" => "crimson_duelist_unarmed_idle",
             "hooded_warden" => "hooded_warden_idle",
+            "reed_stilt" => "reed_stilt_idle",
             "wetlands_boss" => "wetlands_boss_idle",
             _ => "blade_unit_idle",
         }

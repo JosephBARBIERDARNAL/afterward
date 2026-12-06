@@ -100,7 +100,7 @@ bonus: { x_h: 28, y_h: 1 }
         .collect::<BTreeSet<_>>();
     assert_eq!(
         types,
-        ["crimson_duelist", "hooded_warden", "jade_swordsman"]
+        ["crimson_duelist", "hooded_warden", "reed_stilt"]
             .map(String::from)
             .into()
     );
@@ -327,5 +327,61 @@ bonus: { x_h: 20, y_h: 1 }
     assert!(
         retreats,
         "three melee wounds send a withdrawing roller away"
+    );
+}
+
+#[test]
+fn the_reed_stilt_climbs_to_a_ledge_the_swordsman_gives_up_on() {
+    // A ledge 2.5 H over the floor: above the 2.25 H every other body
+    // jumps, under the stilt's 3.5 H. The player waits on its near edge,
+    // which is the thing this enemy exists to punish — and standing on the
+    // edge rather than the middle is what keeps the slab itself from
+    // hiding them from anything below.
+    let hall = |type_id: &str| {
+        format!(
+            "
+room_id: 1
+size: {{ width_h: 32, height_h: 13.5 }}
+player_spawn: {{ x_h: 10.5, y_h: 3.5 }}
+platforms:
+  - {{ material: sci_fi_green_edge, rect_h: {{ x: 0, y: 0, width: 32, height: 1 }} }}
+  - {{ material: sci_fi_green_edge, rect_h: {{ x: 10, y: 3, width: 14, height: 0.5 }} }}
+enemy_spawns:
+  - {{ type_id: {type_id}, position_h: {{ x: 4, y: 1 }}, facing: right }}
+bonus: {{ x_h: 28, y_h: 4 }}
+"
+        )
+    };
+    // Plays `type_id` in that hall and reports how high its feet ever came.
+    let climbed = |type_id: &str| {
+        let mut game = HeadlessGame::new();
+        game.app
+            .world_mut()
+            .resource_mut::<GameData>()
+            .rooms
+            .insert(
+                1,
+                yaml_serde::from_str(&hall(type_id)).expect("inline ledge hall"),
+            );
+        game.start_run();
+        let mut highest = f32::MIN;
+        for _ in 0..900 {
+            let world = game.app.world_mut();
+            if let Ok(enemy) = world.query::<&EnemyBody>().single(world) {
+                highest = highest.max((enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS);
+            }
+            game.app.update();
+        }
+        highest
+    };
+    let swordsman = climbed("jade_swordsman");
+    assert!(
+        swordsman < 3.4,
+        "the swordsman never makes the ledge, it reached {swordsman}"
+    );
+    let stilt = climbed("reed_stilt");
+    assert!(
+        stilt > 3.4,
+        "the stilt follows the player up, it reached {stilt}"
     );
 }

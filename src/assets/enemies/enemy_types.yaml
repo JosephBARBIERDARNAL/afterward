@@ -1417,6 +1417,50 @@ types:
       duration_s: 0.5
       invulnerable_from_s: 0
       invulnerable_to_s: 0.45
+  # The Marsh's skirmisher: two reed legs under a small body, with a jade
+  # billhook for a head. It is the only thing in the chapter that climbs —
+  # its jump clears platforms the swordsman and the duelist give up on — and
+  # it dies in a couple of blows, which is the trade. Its job is to stop the
+  # player holding one ledge: it comes up after them and it leaps.
+  reed_stilt:
+    hurtbox_h: { width: 0.4, height: 1.05 }
+    health: 50
+    xp: 1
+    material: polymer
+    head_px: { x: 55, y: 8, size: 18 }
+    movement_speed_h_s: 3.4
+    # Well over the 2.25 H every other body shares, so it reaches ledges
+    # they stop at.
+    jump_height_h: 3.5
+    behavior: melee_pursuit
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 42,
+      }
+    attacks:
+      # The head is the weapon: the neck draws back and drives out.
+      - label: stab
+        kind: melee
+        clip: attack
+        strike_frame: 6
+        damage: 9
+        hitbox_h: { x: -0.1, y: 0.25, width: 1.5, height: 0.8 }
+        cooldown_s: 1.2
+        windup_s: 0.4
+      # The wind-up is the gather before it leaves the floor; the damage
+      # lands on touchdown, wherever the player was standing.
+      - label: leap
+        kind: jump_slam
+        clip: jump
+        strike_frame: 2
+        damage: 12
+        hitbox_h: { x: -0.6, y: 0, width: 1.4, height: 0.9 }
+        start_range_h: 5
+        cooldown_s: 3
+        windup_s: 0.5
   # A temple keeper that walks the floor, calls spirits up out of it and
   # casts orbs. It stands a head shorter than the hero.
   hooded_warden:
