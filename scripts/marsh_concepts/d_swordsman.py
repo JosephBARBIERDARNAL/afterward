@@ -39,7 +39,6 @@ eyes, mask-line. Nothing else on it is saturated at all.
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 
 from palette import (
@@ -55,6 +54,7 @@ from palette import (
     SHADE_THIN,
     VOID,
 )
+from forms import slab, swing, thrown
 from rig import Frame, capsule, ease_wave, ellipse, poly, pulse, ribbon, smooth
 
 TITLE = "The Jade Swordsman"
@@ -115,34 +115,6 @@ class Pose:
     fall: float = 0.0  # going down, 0 to 1
 
 
-def slab(base, angle, length, half):
-    """The four corners of a blade `length` long and `2 * half` thick,
-    thrown from `base` along `angle`. Zero points right, up is negative."""
-    ca, sa = math.cos(angle), math.sin(angle)
-    nx, ny = -sa, ca
-    tip = (base[0] + ca * length, base[1] + sa * length)
-    return [
-        (base[0] + nx * half, base[1] + ny * half),
-        (tip[0] + nx * half, tip[1] + ny * half),
-        (tip[0] - nx * half, tip[1] - ny * half),
-        (base[0] - nx * half, base[1] - ny * half),
-    ]
-
-
-def _swing(t, strike, back, through, settle):
-    """A blow, in three beats: wound back to `back` over most of the
-    wind-up, driven from there to `through` so that it ARRIVES on the strike
-    frame, and let down to `settle` after. The contact pose has to be the
-    frame the game hits on, or the blow lands while the blade is still
-    going up."""
-    wind = strike * 0.65
-    if t <= wind:
-        return back * smooth(t / max(wind, 1e-6))
-    if t <= strike:
-        return back + (through - back) * smooth((t - wind) / max(strike - wind, 1e-6))
-    return through + (settle - through) * smooth((t - strike) / max(1 - strike, 1e-6))
-
-
 def pose_at(clip: str, i: int) -> Pose:
     n, _, loops = CLIPS[clip]
     t = i / n if loops else i / max(1, n - 1)
@@ -187,17 +159,10 @@ def pose_at(clip: str, i: int) -> Pose:
         }[clip]
         back, through, settle, pull, push = shape
         wind = strike * 0.65
-        # The hand draws in over the wind-up and is thrown out with the blow.
-        if t <= wind:
-            reach = pull * smooth(t / max(wind, 1e-6))
-        elif t <= strike:
-            reach = pull + (push - pull) * smooth((t - wind) / max(strike - wind, 1e-6))
-        else:
-            reach = push * (1 - smooth((t - strike) / max(1 - strike, 1e-6)))
         gather = smooth(min(1.0, t / max(wind, 1e-6)))
         return Pose(
-            angle=_swing(t, strike, back, through, settle),
-            reach=reach,
+            angle=swing(t, strike, back, through, settle),
+            reach=thrown(t, strike, pull, push),
             lean=-2.0 * gather + 5.0 * (0.0 if t <= wind else smooth((t - wind) / max(1 - wind, 1e-6))),
             crouch=2.0 * gather,
             swing=-2.0 * gather,

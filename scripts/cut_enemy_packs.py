@@ -26,7 +26,6 @@ from pathlib import Path
 
 MARSH_TYPES = {
     "wetlands_boss",
-    "crimson_duelist",
 }
 ASSETS = Path(__file__).resolve().parent.parent / "src/assets"
 PACKS = ASSETS / "packs"
@@ -112,22 +111,6 @@ TYPES = {
         "pounce": strip(HALLOKIN, 192, 5, row=5, height=128),
         "hurt": strip(HALLOKIN, 192, 1, row=7, height=128),
         "dead": strip(HALLOKIN, 192, 12, row=8, height=128),
-    },
-    # PackCharacterPixelArt09's swordsman: no death of its own, so it dies
-    # staggering (its stun). It stands with its sword trailing on the floor
-    # until it notices the player; from then on it holds it out ahead, as its
-    # attack ends (frames 16-20).
-    "crimson_duelist": {
-        "idle": files(f"{DUELIST}/Attack", 16, 20),
-        "unarmed_idle": files(f"{DUELIST}/Idle"),
-        "walk": files(f"{DUELIST}/Run"),
-        "attack": files(f"{DUELIST}/Attack"),
-        # The parry is the guard raised (its first five frames) and the clash
-        # it answers a blow with (the rest).
-        "guard": files(f"{DUELIST}/Parry", last=5),
-        "counter": files(f"{DUELIST}/Parry", first=6),
-        "hurt": files(f"{DUELIST}/Hit"),
-        "dead": files(f"{DUELIST}/Stun"),
     },
     # Its gunner: the gun raised and fired in one clip, and its bullet.
     "glyph_gunner": {

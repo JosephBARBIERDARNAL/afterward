@@ -62,34 +62,40 @@ def main(names):
         out = ASSETS / type_id
         out.mkdir(parents=True, exist_ok=True)
         mid = int(round(mod.MID))
-        # One cell for every clip of a body: `marsh_sheets.rs` gives a single
-        # frame size per enemy, so the widest clip sets it and the rest are
-        # drawn into the same box, centred on the body as they already are.
-        cols = np.zeros(mod.CELL, dtype=bool)
-        for frames in shots.values():
-            for img, _ in frames:
-                cols |= (img[..., 3] > 0).any(axis=0)
-        used = np.nonzero(cols)[0]
-        half = max(mid - int(used.min()), int(used.max()) + 1 - mid) + 2
-        if half > min(mid, mod.CELL - mid):
-            raise SystemExit(
-                f"{name}: the frame is anchored on the middle of the cell, so it has to "
-                f"reach {half} px either side of MID={mid}, which a {mod.CELL} px cell "
-                f"cannot do. Put MID at the cell's centre and grow CELL to at least "
-                f"{2 * half}: ink runs from x={int(used.min())} to x={int(used.max())}."
-            )
-        cut = (slice(top, floor_row + 1), slice(mid - half, mid + half))
+        # A clip's cell is only as wide as that clip needs: the sprite is
+        # anchored on the middle of its frame, so the lunge may have the room
+        # to throw a blade a body-and-a-half while the idle keeps to its own
+        # width. Every clip keeps the same height, because the game reads a
+        # type's padding off the idle sheet when it spawns and never looks
+        # again. One sheet per clip also keeps each texture inside what a GPU
+        # will load: a wide cell times a long idle runs past 16k pixels.
         lines = []
         for clip, frames in shots.items():
+            cols = np.zeros(mod.CELL, dtype=bool)
+            for img, _ in frames:
+                cols |= (img[..., 3] > 0).any(axis=0)
+            used = np.nonzero(cols)[0]
+            half = max(mid - int(used.min()), int(used.max()) + 1 - mid) + 2
+            if half > min(mid, mod.CELL - mid):
+                raise SystemExit(
+                    f"{name}/{clip}: the frame is anchored on the middle of the cell, so "
+                    f"it has to reach {half} px either side of MID={mid}, which a "
+                    f"{mod.CELL} px cell cannot do. Put MID at the cell's centre and grow "
+                    f"CELL to at least {2 * half}: ink runs from x={int(used.min())} to "
+                    f"x={int(used.max())}."
+                )
+            cut = (slice(top, floor_row + 1), slice(mid - half, mid + half))
             sheet = np.concatenate([img[cut] for img, _ in frames], axis=1)
             Image.fromarray(sheet).save(out / f"{clip}.png")
             n, fps, _ = mod.CLIPS[clip]
-            lines.append(f'                ("{clip}", {n}, {fps:g}),')
+            lines.append(f'                ("{clip}", {2 * half}, {n}, {fps:g}),')
+            if 2 * half * n > 16384:
+                print(f"    WARNING: {clip} is {2 * half * n} px wide; a GPU may refuse it")
         hx, hy, hs = mod.HEAD_PX
         idle_half = Image.open(out / "idle.png").width // mod.CLIPS["idle"][0] // 2
         print(f"--- {type_id} ({mod.TITLE}, {mod.HEIGHT_H} H, cell {mod.CELL}) ---")
         print("marsh_sheets.rs:")
-        print(f"            UVec2::new({2 * half}, {floor_row + 1 - top}),")
+        print(f"            {floor_row + 1 - top},")
         print("\n".join(lines))
         print("enemy_types.yaml:")
         print(

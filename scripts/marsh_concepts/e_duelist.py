@@ -37,6 +37,9 @@ eyes. The chapter's jade never touches it.
 
 from __future__ import annotations
 
+import math
+from dataclasses import dataclass
+
 from palette import (
     HARDWARE,
     CRIMSON,
@@ -50,36 +53,130 @@ from palette import (
     SHADE_THIN,
     VOID,
 )
+from forms import slab, swing, thrown
 from rig import Frame, capsule, ease_wave, ellipse, poly, pulse, ribbon, smooth
 
 TITLE = "The Crimson Duelist"
 HEIGHT_H = 1.12
-FRAMES = 56
-FPS = 24
-
-CELL = 176
-GROUND = 175.0
-MID = 32.0
-FEET = 173.0
-HEM = 160.0
-WAIST = 136.0
-SHOULDER = 111.0
-HEAD_Y = 103.0
+# A frame is anchored on its middle, so the body's origin sits at the cell's
+# centre and the cell is wide enough for the longest reach of the longest
+# clip — the lunge throws a blade half again the body's height.
+CELL = 320
+MID = 160.0
+FLOOR = 230.0
+FEET = 230.0
+HEM = 217.0
+WAIST = 193.0
+SHOULDER = 168.0
+HEAD_Y = 160.0
 BLADE_LEN = 90.0
 BLADE_HALF = 11.0
+
+# Every clip: its frames, the pace it is played at, and whether it loops. It
+# stands with the blade sheathed until it notices anyone, draws on seeing
+# them, and fights out of `idle` from then on. The parry is two clips: the
+# guard going up, and the answer it gives a blow that lands on it.
+CLIPS = {
+    "unarmed_idle": (48, 24.0, True),
+    "draw": (18, 24.0, False),
+    # Forty frames, not sixty: the blade is held level, so an idle cell is
+    # as wide as the whole weapon and a longer loop makes a texture wider
+    # than anything else the game ships.
+    "idle": (40, 24.0, True),
+    "walk": (32, 24.0, True),
+    "attack": (18, 24.0, False),
+    "guard": (10, 24.0, False),
+    "counter": (8, 24.0, False),
+    "hurt": (6, 24.0, False),
+    "dead": (24, 24.0, False),
+}
+# The frame each goes out on. `enemy_types.yaml` must give these same
+# numbers: `strike_frame` for the lunge and the guard, and
+# `guard.counter_strike_frame` for the answer.
+STRIKE_FRAMES = {"attack": 10, "guard": 4, "counter": 1}
+# Where the blade rests, and where the guard holds it: up across the body.
+GUARD_ANGLE = -1.35
+
+FRAMES = CLIPS["idle"][0]
+FPS = CLIPS["idle"][1]
+
+
+@dataclass
+class Pose:
+    """Where the duelist is in a clip."""
+
+    sink: float = 0.0
+    shift: float = 0.0  # the weight rolling between the feet, in pixels
+    lag: float = 0.0  # how far the coat's tails trail
+    angle: float = 0.0  # where the blade points, radians, 0 is level
+    reach: float = 0.0  # how far the fist is thrown forward, in pixels
+    drawn: float = 1.0  # 0 sheathed, 1 out
+    ready: float = 0.0  # the beat it would counter on
+    recoil: float = 0.0
+    fall: float = 0.0
+
+
+def pose_at(clip: str, i: int) -> Pose:
+    n, _, loops = CLIPS[clip]
+    t = i / n if loops else i / max(1, n - 1)
+    if clip in ("idle", "unarmed_idle"):
+        return Pose(
+            sink=1.7 * abs(ease_wave(t, 1)),
+            shift=2.0 * ease_wave(t, 1),
+            lag=2.2 * ease_wave(t, 1, -0.2),
+            ready=smooth(pulse(t, 0.68, 0.14)),
+            drawn=0.0 if clip == "unarmed_idle" else 1.0,
+        )
+    if clip == "walk":
+        return Pose(
+            sink=1.2 * abs(ease_wave(t, 2)),
+            shift=2.6 * ease_wave(t, 2),
+            lag=3.0 * ease_wave(t, 2, -0.25),
+        )
+    if clip == "draw":
+        out = smooth(min(1.0, t / 0.55))
+        level = smooth(max(0.0, (t - 0.45) / 0.55))
+        return Pose(drawn=out, angle=-2.4 * (1 - level), reach=-7.0 * (1 - out), shift=2.0 * out)
+    if clip == "attack":
+        # The telegraphed lunge: drawn in, then the whole body behind it.
+        strike = STRIKE_FRAMES["attack"] / (n - 1)
+        return Pose(
+            angle=swing(t, strike, -0.45, 0.0, 0.05),
+            reach=thrown(t, strike, -11.0, 26.0),
+            shift=-3.0 + 9.0 * smooth(min(1.0, t / strike)),
+            sink=2.0 * smooth(min(1.0, t / strike)),
+        )
+    if clip == "guard":
+        # Not a blow: the blade comes up across the body and is held there.
+        strike = STRIKE_FRAMES["guard"] / (n - 1)
+        up = smooth(min(1.0, t / strike))
+        return Pose(angle=GUARD_ANGLE * up, reach=-5.0 * up, shift=-2.5 * up, sink=1.5 * up)
+    if clip == "counter":
+        # The answer, thrown from the guard: it lands on the second frame,
+        # so frame zero is the held guard and frame one is already through.
+        strike = STRIKE_FRAMES["counter"] / (n - 1)
+        through = smooth(min(1.0, t / strike))
+        after = smooth(max(0.0, (t - strike) / (1 - strike)))
+        return Pose(
+            angle=GUARD_ANGLE + (0.35 - GUARD_ANGLE) * through - 0.35 * after,
+            reach=-5.0 + 21.0 * through - 16.0 * after,
+            shift=6.0 * through - 6.0 * after,
+        )
+    if clip == "hurt":
+        return Pose(recoil=1.0 - t, sink=2.0 * (1 - t), lag=-3.0 * (1 - t), angle=-0.3 * (1 - t))
+    return Pose(fall=smooth(t), lag=4.0 * smooth(t), angle=0.5 * smooth(t))
 # Hardware is its own material: a bias on the body's ramp moved a surface
 # one step, which vanished at play size.
 
 
-def frame(t: float) -> Frame:
+def draw(q: Pose) -> Frame:
     f = Frame(rim_color=RIM, rim_strength=RIM_STRENGTH, outline=OUTLINE)
 
-    roll = ease_wave(t, 1)
-    lag = ease_wave(t, 1, -0.2)
-    ready = smooth(pulse(t, 0.68, 0.14))
-    shift = 2.0 * roll
-    sink = round(1.7 * abs(roll))
-    swing = 2.2 * lag
+    ready = q.ready
+    shift = q.shift - 5.0 * q.recoil + 9.0 * q.fall
+    sink = round(q.sink + 22.0 * q.fall)
+    swing = q.lag
+    roll = q.shift / 2.0
 
     def p(x, y):
         return (x + shift * 0.3, y + sink)
@@ -144,7 +241,7 @@ def frame(t: float) -> Frame:
     )
 
     # --- the legs -----------------------------------------------------------
-    for sign, drift in ((-1, -lag), (1, lag)):
+    for sign, drift in ((-1, -swing), (1, swing)):
         hip = p(MID + sign * 4, HEM - 16)
         foot = p(MID + sign * 10 + drift, FEET)
         f.draw(capsule(hip, foot, 3.4, 1.8), SHADE_THIN, group="near_leg")
@@ -213,49 +310,67 @@ def frame(t: float) -> Frame:
     elbow = p(MID + 16, WAIST - 8)
     # The slab holds its row while the shoulder settles into it: a duelist
     # keeps the weapon still and lets the body move under it.
-    fist = (MID + 15 + shift * 0.3, WAIST + 4 - 1.5 * ready)
+    fist = (MID + 15 + shift * 0.3 + q.reach, WAIST + 4 - 1.5 * ready + sink * 0.3)
     f.draw(capsule(shoulder, elbow, 3.0, 2.2), SHADE, group="near_arm")
     f.draw(capsule(elbow, fist, 2.2, 1.8), SHADE_THIN, group="near_arm")
     f.draw(ellipse(fist, 2.1, 1.9), SHADE_DEEP_THIN, group="fist")
 
     gx, gy = fist[0] + 8.0, fist[1] - 1.0
-    f.draw(capsule((gx, gy - 5.5), (gx, gy + 5.5), 2.2), HARDWARE, group="guard")
-    tip = gx + BLADE_LEN
-    f.draw(
-        poly(
-            [
-                (gx + 1, gy - BLADE_HALF),
-                (tip, gy - BLADE_HALF + 0.5),
-                (tip + 3, gy),
-                (tip, gy + BLADE_HALF + 2.0),
-                (gx + BLADE_LEN * 0.55, gy + BLADE_HALF + 2.5),
-                (gx + 1, gy + BLADE_HALF),
-            ]
-        ),
-        CRIMSON_FLAT,
-        group="blade",
-        lines=False,
-        outline=False,
-    )
-    f.draw(
-        poly(
-            [
-                (tip + 5, gy - BLADE_HALF),
-                (tip + 9, gy - BLADE_HALF),
-                (tip + 9, gy - BLADE_HALF + 4),
-                (tip + 5, gy - BLADE_HALF + 4),
-            ]
-        ),
-        CRIMSON_FLAT,
-        group="shard",
-        lines=False,
-        outline=False,
-    )
-    f.draw(
-        poly([(tip + 7, gy - 1), (tip + 11, gy - 1), (tip + 11, gy + 2), (tip + 7, gy + 2)]),
-        CRIMSON_FLAT,
-        group="shard",
-        lines=False,
-        outline=False,
-    )
+
+    def at(points):
+        """Blade-space points — along the blade, then across it — put where
+        the pose points it."""
+        ca, sa = math.cos(q.angle), math.sin(q.angle)
+        return [(gx + u * ca - v * sa, gy + u * sa + v * ca) for u, v in points]
+
+    if q.drawn > 0.02:
+        f.draw(
+            capsule(*at([(0.0, -5.5), (0.0, 5.5)]), 2.2),
+            HARDWARE,
+            group="guard",
+        )
+        length = BLADE_LEN * q.drawn
+        f.draw(
+            poly(
+                at(
+                    [
+                        (1, -BLADE_HALF),
+                        (length, -BLADE_HALF + 0.5),
+                        (length + 3, 0),
+                        (length, BLADE_HALF + 2.0),
+                        (length * 0.55, BLADE_HALF + 2.5),
+                        (1, BLADE_HALF),
+                    ]
+                )
+            ),
+            CRIMSON_FLAT,
+            group="blade",
+            lines=False,
+            outline=False,
+        )
+        if q.drawn > 0.9:
+            # The two chunks that ride on past the tip, off the mass.
+            for chunk in (
+                [(length + 5, -BLADE_HALF), (length + 9, -BLADE_HALF), (length + 9, -BLADE_HALF + 4), (length + 5, -BLADE_HALF + 4)],
+                [(length + 7, -1), (length + 11, -1), (length + 11, 2), (length + 7, 2)],
+            ):
+                f.draw(poly(at(chunk)), CRIMSON_FLAT, group="shard", lines=False, outline=False)
+    else:
+        # Still in the scabbard at its back: a sliver of crimson at the mouth.
+        f.draw(
+            poly(slab(p(MID - 12, WAIST + 6), 2.3, 13.0 * (1 - q.drawn), 2.6)),
+            CRIMSON_FLAT,
+            group="sheathed",
+            lines=False,
+            outline=False,
+        )
+
     return f
+
+
+def frame(t: float) -> Frame:
+    """What the preview plays: the idle, by phase."""
+    return draw(pose_at("idle", int(t * FRAMES) % FRAMES))
+
+
+HEAD_PX = (round(MID + 1), round(HEAD_Y - 7), 16)
