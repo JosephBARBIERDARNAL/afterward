@@ -100,14 +100,14 @@ bonus: { x_h: 28, y_h: 1 }
         .collect::<BTreeSet<_>>();
     assert_eq!(
         types,
-        ["blind_huntress", "hooded_warden", "shadeflit"]
+        ["crimson_duelist", "hooded_warden", "jade_swordsman"]
             .map(String::from)
             .into()
     );
 }
 
 #[test]
-fn the_warden_hovers_summons_spirits_and_casts_orbs() {
+fn the_warden_walks_the_floor_summons_spirits_and_casts_orbs() {
     let mut game = HeadlessGame::new();
     let room = yaml_serde::from_str(
         "
@@ -130,6 +130,7 @@ bonus: { x_h: 20, y_h: 1 }
     game.start_run();
     let mut spirit = false;
     let mut orb = false;
+    let mut stood = false;
     for _ in 0..600 {
         let world = game.app.world_mut();
         spirit |= world.query::<&Hazard>().iter(world).next().is_some();
@@ -137,19 +138,23 @@ bonus: { x_h: 20, y_h: 1 }
             .query::<&CombatProjectile>()
             .iter(world)
             .any(|shot| shot.velocity_x != 0.0);
-        let (enemy, transform) = world
-            .query::<(&EnemyBody, &Transform)>()
+        let enemy = world
+            .query::<&EnemyBody>()
             .single(world)
             .expect("one warden");
-        assert!(
-            (transform.translation.y - enemy.feet_offset) / H_WORLD_UNITS > 1.3,
-            "the robe stays above the floor"
-        );
+        if enemy.grounded {
+            stood = true;
+            assert!(
+                ((enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS - 1.0).abs() < 0.01,
+                "the robe hangs down to the floor it stands on"
+            );
+        }
         if spirit && orb {
             break;
         }
         game.app.update();
     }
+    assert!(stood, "the warden comes down onto the floor");
     assert!(spirit, "the warden summons a spirit hazard");
     assert!(orb, "then casts its orb");
 }
@@ -275,7 +280,7 @@ bonus: { x_h: 28, y_h: 1 }
 }
 
 #[test]
-fn a_huntress_under_melee_pressure_rolls_away_from_the_player() {
+fn a_swordsman_whose_roll_withdraws_rolls_away_from_the_player() {
     let mut game = HeadlessGame::new();
     let room = yaml_serde::from_str(
         "
@@ -285,16 +290,22 @@ player_spawn: { x_h: 8, y_h: 1 }
 platforms:
   - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns:
-  - { type_id: blind_huntress, position_h: { x: 9, y: 1 } }
+  - { type_id: jade_swordsman, position_h: { x: 9, y: 1 } }
 bonus: { x_h: 20, y_h: 1 }
 ",
     )
-    .expect("inline huntress hall");
-    game.app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .insert(1, room);
+    .expect("inline swordsman hall");
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        data.rooms.insert(1, room);
+        // No authored type withdraws today, so the scenario asks this one to.
+        data.enemies
+            .types
+            .get_mut("jade_swordsman")
+            .and_then(|swordsman| swordsman.roll.as_mut())
+            .expect("the swordsman rolls")
+            .away = true;
+    }
     game.start_run();
     let mut retreats = false;
     for _ in 0..10 {
@@ -315,6 +326,6 @@ bonus: { x_h: 20, y_h: 1 }
     }
     assert!(
         retreats,
-        "three melee wounds send the huntress rolling away"
+        "three melee wounds send a withdrawing roller away"
     );
 }

@@ -5,10 +5,10 @@ look:
   colorway: jade
 enemy_entrance: ripple
 enemy_slots:
-  - { base: jade_swordsman, stronger: crimson_duelist }
-  - { base: blind_huntress, stronger: blind_huntress }
+  - { base: jade_swordsman, stronger: jade_swordsman }
+  - { base: crimson_duelist, stronger: crimson_duelist }
   - { base: hooded_warden, stronger: hooded_warden }
-  - { base: shadeflit, stronger: shadeflit }
+  - { base: jade_swordsman, stronger: jade_swordsman }
 boss: wetlands_boss
 mood:
   ambient: "#91C6AD"

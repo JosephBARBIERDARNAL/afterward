@@ -70,24 +70,20 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
         walked_in(2, 0.0, vec![0.0, 0.0, 0.0]),
         named(&[("catto", 0), ("mage", 0), ("black_knight", 0)])
     );
+    // Chapter 3 holds its own, and stands its slots' own type however the
+    // stronger roll falls: it names no stronger type apart from its base yet.
+    for stronger in [0.0, 1.0] {
+        assert_eq!(
+            walked_in(3, stronger, vec![0.0, 0.0, 0.0]),
+            named(&[
+                ("jade_swordsman", 0),
+                ("crimson_duelist", 0),
+                ("wetlands_boss", 0)
+            ])
+        );
+    }
     // The stronger type and the armor are rolled apart: either comes without
     // the other, both may come together, and the boss rolls for neither.
-    assert_eq!(
-        walked_in(3, 0.0, vec![0.0, 0.0, 0.0]),
-        named(&[
-            ("jade_swordsman", 0),
-            ("blind_huntress", 0),
-            ("wetlands_boss", 0)
-        ])
-    );
-    assert_eq!(
-        walked_in(3, 1.0, vec![0.0, 0.0, 0.0]),
-        named(&[
-            ("crimson_duelist", 0),
-            ("blind_huntress", 0),
-            ("wetlands_boss", 0)
-        ])
-    );
     assert_eq!(
         walked_in(1, 1.0, vec![0.0, 0.0, 0.0]),
         named(&[

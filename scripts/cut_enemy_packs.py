@@ -26,10 +26,8 @@ from pathlib import Path
 
 MARSH_TYPES = {
     "wetlands_boss",
-    "blind_huntress",
     "crimson_duelist",
     "jade_swordsman",
-    "shadeflit",
     "hooded_warden",
 }
 ASSETS = Path(__file__).resolve().parent.parent / "src/assets"
@@ -65,63 +63,20 @@ def files(folder, first=1, last=None):
     return [[(path, None, [])] for path in found]
 
 
-def moved(frame, dx, *extra):
-    """A frame's layers moved `dx` px to the right, with `extra` layers (a
-    source of None: drawn by their arguments alone) over them."""
-    return [(source, crop, args + ["-roll", f"{dx:+d}+0"]) for source, crop, args in frame] + [
-        (None, None, layer) for layer in extra
-    ]
-
-
-def streak(size, start, end, colour="#E4ECF2"):
-    """A thin line from `start` to `end` on a clear frame of `size`."""
-    return [
-        "-size",
-        f"{size[0]}x{size[1]}",
-        "xc:none",
-        "-stroke",
-        colour,
-        "-draw",
-        f"line {start[0]},{start[1]} {end[0]},{end[1]}",
-    ]
-
-
 BOSS = "dark_fantasy_boss/dark fantasy big boss"
 WETLANDS = "shadow_series/SHADOW Series - The Shadowed Wetlands Boss v1.1/Sprite Sheet"
 HALLOKIN = "shadow_series/SHADOW Series - Hallokin (free)/sprite sheet 9x12 (free).png"
-HUNTRESS = "shadow_series/SHADOW Series - The Blind Huntress/Sprite Sheet"
 DUELIST = "pixel_art_09/Enemy01"
 GUNNER = "pixel_art_09/Enemy02"
 MOON = "character_pack/Player"
 WISP = "pixel_art_05/PlayerAllAnim"
 JADE = "pixel_art_09/Player"
-SHADEFLIT = "shadow_series/SHADOW Series - Shadeflit (Free)"
 SHIELD = "pixel_art_09/Shield"
 
 
 def wisp(first, last):
     return files(WISP, first, last)
 
-
-# Shadeflit has no attack: its thrust is its first standing frame drawn back,
-# then thrown forward with a streak running on from its spear's tip (at 87, 86
-# of the 277 x 161 cell, the spear rising 12 px over 51).
-SHADEFLIT_STANCE = strip(f"{SHADEFLIT}/idle.png", 277, 1)[0]
-SHADEFLIT_CELL = (277, 161)
-SHADEFLIT_THRUST = [
-    SHADEFLIT_STANCE,
-    moved(SHADEFLIT_STANCE, -3),
-    moved(SHADEFLIT_STANCE, -5),
-    moved(
-        SHADEFLIT_STANCE,
-        10,
-        streak(SHADEFLIT_CELL, (98, 86), (126, 79)),
-        streak(SHADEFLIT_CELL, (98, 87), (118, 82), "#8E9AA6"),
-    ),
-    moved(SHADEFLIT_STANCE, 11, streak(SHADEFLIT_CELL, (99, 86), (113, 83))),
-    moved(SHADEFLIT_STANCE, 7),
-    moved(SHADEFLIT_STANCE, 3),
-]
 
 # Every clip of every type: its frames, as a list of layers drawn one over the
 # other, each a source image, the cell of it (None for the whole image) and
@@ -159,21 +114,6 @@ TYPES = {
         "pounce": strip(HALLOKIN, 192, 5, row=5, height=128),
         "hurt": strip(HALLOKIN, 192, 1, row=7, height=128),
         "dead": strip(HALLOKIN, 192, 12, row=8, height=128),
-    },
-    "blind_huntress": {
-        "idle": strip(f"{HUNTRESS}/1 - Idle.png", 240),
-        "walk": strip(f"{HUNTRESS}/2 - Run.png", 240),
-        "jump": strip(f"{HUNTRESS}/3 - jump.png", 240),
-        "fall": strip(f"{HUNTRESS}/5 - fall.png", 240),
-        # It slashes on its first frame: its first idle frame is the wind-up.
-        "attack": strip(f"{HUNTRESS}/1 - Idle.png", 240, 1)
-        + strip(f"{HUNTRESS}/10 - attack 1.png", 240),
-        # One wide cut, on its second frame.
-        "combo": strip(f"{HUNTRESS}/11 - attack 3.png", 240),
-        "dash_attack": strip(f"{HUNTRESS}/12 - dash attack.png", 240),
-        "roll": strip(f"{HUNTRESS}/6 - dash.png", 240),
-        "hurt": strip(f"{HUNTRESS}/14 - hit.png", 240),
-        "dead": strip(f"{HUNTRESS}/15 - death.png", 240),
     },
     # PackCharacterPixelArt09's swordsman: no death of its own, so it dies
     # staggering (its stun). It stands with its sword trailing on the floor
@@ -244,15 +184,6 @@ TYPES = {
         "roll": files(f"{JADE}/RollSword"),
         "hurt": files(f"{JADE}/HitwSword"),
         "dead": files(f"{JADE}/Death"),
-    },
-    # Shadeflit: a spearman drawn only standing and running. It thrusts (made
-    # here, above), and flinches and dies in its turn.
-    "shadeflit": {
-        "idle": strip(f"{SHADEFLIT}/idle.png", 277),
-        "walk": strip(f"{SHADEFLIT}/run.png", 277),
-        "attack": SHADEFLIT_THRUST,
-        "hurt": strip(f"{SHADEFLIT}/run-turn.png", 277),
-        "dead": strip(f"{SHADEFLIT}/run-turn.png", 277),
     },
     # PackCharacterPixelArt09's NPC: a hooded figure drawn only standing,
     # holding a shield, its glyphs flickering. It throws in that same loop;

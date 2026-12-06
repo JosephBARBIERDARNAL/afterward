@@ -4,7 +4,7 @@ use super::super::{SpriteSheetSpec, UVec2};
 /// in `scripts/cut_enemy_packs.py`; every body keeps the same cell per clip.
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     type Clips = &'static [(&'static str, usize, f32)];
-    let packs: [(&str, UVec2, Clips); 6] = [
+    let packs: [(&str, UVec2, Clips); 4] = [
         (
             "wetlands_boss",
             UVec2::new(236, 87),
@@ -15,22 +15,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("roll_attack", 14, 14.0),
                 ("hurt", 1, 8.0),
                 ("dead", 33, 14.0),
-            ],
-        ),
-        (
-            "blind_huntress",
-            UVec2::new(178, 48),
-            &[
-                ("idle", 12, 10.0),
-                ("walk", 8, 12.0),
-                ("jump", 4, 10.0),
-                ("fall", 4, 10.0),
-                ("attack", 4, 12.0),
-                ("combo", 5, 12.0),
-                ("dash_attack", 3, 12.0),
-                ("roll", 4, 14.0),
-                ("hurt", 1, 8.0),
-                ("dead", 10, 10.0),
             ],
         ),
         (
@@ -64,17 +48,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("roll", 11, 20.0),
                 ("hurt", 9, 14.0),
                 ("dead", 17, 12.0),
-            ],
-        ),
-        (
-            "shadeflit",
-            UVec2::new(122, 42),
-            &[
-                ("idle", 6, 8.0),
-                ("walk", 6, 12.0),
-                ("attack", 7, 14.0),
-                ("hurt", 1, 8.0),
-                ("dead", 1, 1.0),
             ],
         ),
         (

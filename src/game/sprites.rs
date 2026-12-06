@@ -92,9 +92,7 @@ impl EnemyTypeId {
             "foreman" => "foreman_idle",
             "jade_swordsman" => "jade_swordsman_unarmed_idle",
             "crimson_duelist" => "crimson_duelist_unarmed_idle",
-            "blind_huntress" => "blind_huntress_idle",
             "hooded_warden" => "hooded_warden_idle",
-            "shadeflit" => "shadeflit_idle",
             "wetlands_boss" => "wetlands_boss_idle",
             _ => "blade_unit_idle",
         }
