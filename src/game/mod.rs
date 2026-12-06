@@ -92,7 +92,7 @@ use fonts::FontRole;
 use interact::{InReach, Interactable};
 use lighting::Unlit;
 use mask::BareFace;
-use menus::{MenuAction, MenuFocus, PendingLeave, VolumeChannel};
+use menus::{MenuAction, MenuFocus, PendingLeave, SlotChoice, SlotPurpose, VolumeChannel};
 use player::{PlayerAction, PlayerBody, Strike};
 use random::RandomState;
 use save::PlayerSave;
@@ -208,6 +208,7 @@ impl Plugin for GamePlugin {
         .init_resource::<SettingsReturn>()
         .init_resource::<MenuFocus>()
         .init_resource::<PendingLeave>()
+        .init_resource::<SlotChoice>()
         .init_resource::<InReach>()
         .init_resource::<build_window::BuildFocus>()
         .init_resource::<shop::ShopFocus>()
@@ -680,6 +681,9 @@ enum GameScreen {
     TransitioningOut,
     Settings,
     Controls,
+    /// Over the main menu's scene, the saved games to continue or to start
+    /// over in, and whether to give one up.
+    Saves,
     Dead,
     Complete,
     /// Debug room editor (debug builds only).

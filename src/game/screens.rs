@@ -30,6 +30,7 @@ pub(super) fn update_screen_text(
         | GameScreen::ConfirmLeave
         | GameScreen::Settings
         | GameScreen::Controls
+        | GameScreen::Saves
         | GameScreen::Dead
         | GameScreen::Complete
         | GameScreen::RoomIntro
@@ -62,7 +63,9 @@ pub(super) struct ScreenInputResources<'w> {
     settings_return: ResMut<'w, SettingsReturn>,
     pending_leave: ResMut<'w, PendingLeave>,
     build: ResMut<'w, BuildFocus>,
-    save: Res<'w, PlayerSave>,
+    save: ResMut<'w, PlayerSave>,
+    choice: ResMut<'w, SlotChoice>,
+    focus: ResMut<'w, MenuFocus>,
     sounds: ResMut<'w, SoundQueue>,
     /// Begin on the main menu has the hero leap off its roof first.
     leap: (ResMut<'w, title::Title>, Res<'w, Time>),
@@ -93,7 +96,9 @@ pub(super) fn handle_screen_input(
         mut settings_return,
         mut pending_leave,
         mut build,
-        save,
+        mut save,
+        mut choice,
+        mut focus,
         mut sounds,
         leap: (mut title, time),
     } = resources;
@@ -170,7 +175,12 @@ pub(super) fn handle_screen_input(
             Some(MenuAction::ToggleFullscreen)
         }
         GameScreen::Controls if letter('r') => Some(MenuAction::RestoreDefaultBindings),
-        GameScreen::Settings | GameScreen::Controls | GameScreen::ConfirmLeave if leaving => {
+        GameScreen::Settings
+        | GameScreen::Controls
+        | GameScreen::ConfirmLeave
+        | GameScreen::Saves
+            if leaving =>
+        {
             Some(MenuAction::Back)
         }
         GameScreen::Complete if controls.just_pressed(GameAction::Back, &keys) => {
@@ -203,20 +213,70 @@ pub(super) fn handle_screen_input(
                 next_screen.set(GameScreen::ConfirmLeave);
                 sounds.push(SoundCue::UiConfirm);
             }
-            // The run opens once he is gone (`title::land_the_leap`).
-            MenuAction::BeginRun if screen == GameScreen::MainMenu => {
-                title.leap(&time);
+            // A game picked, the hero leaps off the roof, and the run opens
+            // once he is gone (`title::land_the_leap`). With several saved,
+            // or none free to start in, the saves screen asks which.
+            MenuAction::ContinueGame => {
+                let games = save.games();
+                if let [only] = games[..] {
+                    save.continue_in(only);
+                    leap_into(screen, &mut next_screen, &mut title, &time);
+                } else {
+                    *choice = SlotChoice {
+                        purpose: SlotPurpose::Continue,
+                        overwriting: None,
+                    };
+                    next_screen.set(GameScreen::Saves);
+                }
                 sounds.push(SoundCue::UiConfirm);
             }
-            MenuAction::BeginRun => {
-                next_screen.set(reset_run(
-                    &mut session,
-                    &data,
-                    *start_room,
-                    &mut random,
-                    &save.slot().bought,
-                ));
+            MenuAction::NewGame => {
+                if let Some(free) = save.free_slot() {
+                    save.start_over_in(free);
+                    save.write(&preferences);
+                    leap_into(screen, &mut next_screen, &mut title, &time);
+                } else {
+                    *choice = SlotChoice {
+                        purpose: SlotPurpose::New,
+                        overwriting: None,
+                    };
+                    next_screen.set(GameScreen::Saves);
+                }
                 sounds.push(SoundCue::UiConfirm);
+            }
+            MenuAction::PickSlot(index) => {
+                match choice.purpose {
+                    SlotPurpose::Continue => {
+                        save.continue_in(index);
+                        leap_into(screen, &mut next_screen, &mut title, &time);
+                    }
+                    // A game given up is asked about first, from its Keep it.
+                    SlotPurpose::New if save.saved(index).is_some() => {
+                        choice.overwriting = Some(index);
+                        focus.point_at(0);
+                    }
+                    SlotPurpose::New => {
+                        save.start_over_in(index);
+                        save.write(&preferences);
+                        leap_into(screen, &mut next_screen, &mut title, &time);
+                    }
+                }
+                sounds.push(SoundCue::UiConfirm);
+            }
+            MenuAction::Overwrite => {
+                if let Some(index) = choice.overwriting.take() {
+                    save.start_over_in(index);
+                    save.write(&preferences);
+                    leap_into(screen, &mut next_screen, &mut title, &time);
+                    sounds.push(SoundCue::UiConfirm);
+                }
+            }
+            // Backing out of giving a game up goes back to the list.
+            MenuAction::Back
+                if screen == GameScreen::Saves && choice.overwriting.take().is_some() =>
+            {
+                focus.point_at(0);
+                sounds.push(SoundCue::UiCancel);
             }
             // Death leads back to the Hub, whatever room runs were
             // started in, and the next run begins there.
@@ -322,6 +382,20 @@ pub(super) fn handle_screen_input(
             }
         }
     }
+}
+
+/// Has the hero leap off the main menu's roof into the game just picked,
+/// from the saves screen too, which stands over that roof.
+fn leap_into(
+    screen: GameScreen,
+    next_screen: &mut NextState<GameScreen>,
+    title: &mut title::Title,
+    time: &Time,
+) {
+    if screen != GameScreen::MainMenu {
+        next_screen.set(GameScreen::MainMenu);
+    }
+    title.leap(time);
 }
 
 /// Resets the run to `start_room` and returns the screen that opens it: the

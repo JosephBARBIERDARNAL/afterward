@@ -247,6 +247,17 @@ bonus: { x_h: 8, y_h: 1 }
         .map(|(_, color)| color.0.alpha())
         .expect("the menu still has its title");
     assert!(faded < 0.01, "the menu fades as he leaps");
+    // Of the words faded out, none keeps its shadow.
+    let shadows = world
+        .query::<(&TextColor, &TextShadow)>()
+        .iter(world)
+        .filter(|(color, _)| color.0.alpha() < 0.01)
+        .map(|(_, shadow)| shadow.color.alpha())
+        .fold(0.0_f32, f32::max);
+    assert!(
+        shadows < 0.01,
+        "and the words' shadows with it, leaving no dark words behind"
+    );
 
     // Once he has gone, the run opens with him falling into the Hub, in
     // sight from the start.

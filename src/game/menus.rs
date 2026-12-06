@@ -26,11 +26,27 @@ use bevy::text::FontSize;
 mod actions;
 mod input;
 
-pub(super) use actions::{MenuAction, MenuFocus, PendingLeave, VolumeChannel};
+pub(super) use actions::{
+    MenuAction, MenuFocus, PendingLeave, SlotChoice, SlotPurpose, VolumeChannel,
+};
 pub(super) use input::{MenuPressed, navigate_menus};
 
 #[derive(Component)]
 pub(super) struct MenuRoot;
+
+/// The main menu's buttons are words with no card: the one the focus stands
+/// on is lit and marked by a short crimson line beside it, the others dim.
+/// The line, and the words, of the button at this index.
+#[derive(Component, Clone, Copy)]
+pub(super) struct CornerMark(usize);
+#[derive(Component, Clone, Copy)]
+pub(super) struct CornerLabel(usize);
+
+/// The crimson of the hero's threads, marking the main menu's focus.
+const CORNER_MARK_COLOR: Color = Color::srgb(0.85, 0.22, 0.32);
+const CORNER_MARK_PX: f32 = 28.0;
+/// How strongly the main menu's words show while the focus is elsewhere.
+const CORNER_DIM_ALPHA: f32 = 0.5;
 
 /// A menu button: what it does, and where it stands in its menu.
 #[derive(Component, Clone, Copy)]
@@ -151,6 +167,8 @@ pub(super) struct MenuState<'w> {
     pending_leave: Res<'w, PendingLeave>,
     stats: Res<'w, PlayerStats>,
     title: Res<'w, Title>,
+    save: Res<'w, PlayerSave>,
+    choice: Res<'w, SlotChoice>,
 }
 
 impl MenuState<'_> {
@@ -159,7 +177,7 @@ impl MenuState<'_> {
         // The buttons, their order and their look all come from one list, so
         // what is drawn and what the arrows walk can never disagree.
         let rows = || {
-            MenuAction::of(screen)
+            MenuAction::of(screen, &self.save, &self.choice)
                 .into_iter()
                 .map(|action| self.row(action))
         };
@@ -194,6 +212,23 @@ impl MenuState<'_> {
                 Some(String::from("Your current run will be lost.")),
             ),
             GameScreen::Settings => plain("SETTINGS", None),
+            GameScreen::Saves => match (self.choice.overwriting, self.choice.purpose) {
+                (Some(index), _) => plain(
+                    match index {
+                        0 => "START SAVE 1 OVER?",
+                        1 => "START SAVE 2 OVER?",
+                        _ => "START SAVE 3 OVER?",
+                    },
+                    Some(String::from("Everything kept in it will be lost.")),
+                ),
+                (None, SlotPurpose::Continue) => plain("CONTINUE", None),
+                (None, SlotPurpose::New) => plain(
+                    "NEW GAME",
+                    Some(String::from(
+                        "Every save is in use: pick one to start over.",
+                    )),
+                ),
+            },
             GameScreen::Controls => MenuView {
                 two_columns: true,
                 ..plain(
@@ -220,12 +255,37 @@ impl MenuState<'_> {
         Some(view)
     }
 
+    /// A save as the saves screen lists it: its number, then how far its
+    /// game went, or that it is empty.
+    fn describe_slot(&self, index: usize) -> String {
+        let number = index + 1;
+        let Some(slot) = self.save.saved(index) else {
+            return format!("Save {number}  ·  empty");
+        };
+        let plural = |count: u32, one: &str, many: &str| {
+            format!("{count} {}", if count == 1 { one } else { many })
+        };
+        format!(
+            "Save {number}  ·  {}, {}, {}",
+            plural(
+                u32::try_from(slot.chapters_cleared.len()).unwrap_or(u32::MAX),
+                "chapter cleared",
+                "chapters cleared"
+            ),
+            plural(slot.shards, "shard", "shards"),
+            plural(slot.deaths, "death", "deaths"),
+        )
+    }
+
     /// How one button is drawn: what it says, and for a controls row the key
     /// it is bound to.
     fn row(&self, action: MenuAction) -> MenuRow {
         let row = |label: &str| MenuRow::action(label, action);
         match action {
-            MenuAction::BeginRun => row("Begin"),
+            MenuAction::ContinueGame => row("Continue"),
+            MenuAction::NewGame => row("New"),
+            MenuAction::PickSlot(index) => row(&self.describe_slot(index)),
+            MenuAction::Overwrite => row("Start over"),
             MenuAction::ReturnToHub => row("Continue"),
             MenuAction::Continue => row("Continue"),
             MenuAction::Restart => row("Restart"),
@@ -265,6 +325,7 @@ impl MenuState<'_> {
             MenuAction::Back => match self.screen.get() {
                 GameScreen::Complete => row("Return to menu"),
                 GameScreen::ConfirmLeave => row("Keep playing"),
+                GameScreen::Saves if self.choice.overwriting.is_some() => row("Keep it"),
                 _ => row("Back"),
             },
         }
@@ -329,10 +390,36 @@ pub(super) fn highlight_menu_buttons(
         &mut BorderColor,
         &mut Outline,
     )>,
+    mut marks: Query<(&CornerMark, &mut Node), Without<MenuButton>>,
+    mut labels: Query<(&CornerLabel, &mut TextColor)>,
 ) {
     let on = focus.lit(*screen.get());
+    for (mark, mut node) in &mut marks {
+        let width = px(if on == Some(mark.0) {
+            CORNER_MARK_PX
+        } else {
+            0.0
+        });
+        if node.width != width {
+            node.width = width;
+        }
+    }
+    for (label, mut color) in &mut labels {
+        color.set_if_neq(TextColor(if on == Some(label.0) {
+            Color::WHITE
+        } else {
+            DESCRIPTION_COLOR.with_alpha(CORNER_DIM_ALPHA)
+        }));
+    }
     for (button, mut background, mut border, mut outline) in &mut buttons {
         let lit = on == Some(button.index);
+        // The main menu's buttons are words alone.
+        if *screen.get() == GameScreen::MainMenu {
+            background.set_if_neq(BackgroundColor(Color::NONE));
+            border.set_if_neq(BorderColor::all(Color::NONE));
+            outline.set_if_neq(focus_ring(Color::NONE));
+            continue;
+        }
         background.set_if_neq(BackgroundColor(if lit {
             CARD_HIGHLIGHT_BACKGROUND
         } else {
@@ -400,7 +487,7 @@ impl MenuView {
                     max_width: px(max_width),
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Stretch,
-                    row_gap: px(12.0 * scale),
+                    row_gap: px(if self.corner { 4.0 } else { 12.0 * scale }),
                     ..default()
                 },
                 Pickable::IGNORE,
@@ -434,7 +521,13 @@ impl MenuView {
                             flex_direction: FlexDirection::Row,
                             flex_wrap: FlexWrap::Wrap,
                             justify_content: JustifyContent::SpaceBetween,
-                            row_gap: px(if compact { 8.0 } else { 12.0 * scale }),
+                            row_gap: px(if compact {
+                                8.0
+                            } else if self.corner {
+                                0.0
+                            } else {
+                                12.0 * scale
+                            }),
                             ..default()
                         },
                         Pickable::IGNORE,
@@ -456,7 +549,11 @@ impl MenuView {
                                     },
                                 ));
                             }
-                            row.spawn(rows, index, compact, scale);
+                            if self.corner {
+                                row.spawn_in_the_corner(rows, index, scale);
+                            } else {
+                                row.spawn(rows, index, compact, scale);
+                            }
                         }
                     });
             });
@@ -464,6 +561,50 @@ impl MenuView {
 }
 
 impl MenuRow {
+    /// A main menu button: its words, right-aligned, and the line that
+    /// marks it when the focus stands on it.
+    fn spawn_in_the_corner(&self, parent: &mut ChildSpawnerCommands, index: usize, scale: f32) {
+        parent
+            .spawn((
+                Node {
+                    width: percent(100),
+                    min_height: px(44.0 * scale),
+                    flex_direction: FlexDirection::Row,
+                    justify_content: JustifyContent::FlexEnd,
+                    align_items: AlignItems::Center,
+                    column_gap: px(14.0 * scale),
+                    ..default()
+                },
+                BackgroundColor(Color::NONE),
+                BorderColor::all(Color::NONE),
+                MenuButton {
+                    action: self.action,
+                    index,
+                },
+            ))
+            .with_children(|row| {
+                row.spawn((
+                    Node {
+                        width: px(0),
+                        height: px(2),
+                        ..default()
+                    },
+                    BackgroundColor(CORNER_MARK_COLOR),
+                    CornerMark(index),
+                    Pickable::IGNORE,
+                ));
+                row.spawn((
+                    text(self.label.to_uppercase(), 24.0 * scale, Color::WHITE),
+                    TextShadow {
+                        offset: Vec2::splat(2.0),
+                        color: Color::srgba(0.0, 0.0, 0.0, 0.6),
+                    },
+                    FontRole::Display,
+                    CornerLabel(index),
+                ));
+            });
+    }
+
     fn spawn(&self, parent: &mut ChildSpawnerCommands, index: usize, compact: bool, scale: f32) {
         let mut row = parent.spawn((
             Node {

@@ -1,8 +1,10 @@
 //! The saved game: `save.yaml`, kept beside `settings.yaml` in the player's
 //! preferences folder (`PreferencesDir`). Nothing leaves the machine.
 //!
-//! The file holds slots, a game each, so several people can play on one
-//! machine; only the first is reachable for now. A slot holds what a run
+//! The file holds up to three slots, a game each, so several people can play
+//! on one machine. The main menu's New starts a game in a free slot (or, all
+//! three taken, in one the player gives up), and Continue picks a game up
+//! again. A slot holds what a run
 //! leaves behind: the shards paid by a chapter's boss the first time it goes
 //! down, what they bought with at the Hub's merchant, and how the runs ended,
 //! which the Hub is laid out from (`hub.rs`). A run in progress is never
@@ -22,21 +24,23 @@ const FILE: &str = "save.yaml";
 const SET_ASIDE: &str = "save.bak.yaml";
 /// The format the file is written in. One written in another is set aside.
 const VERSION: u32 = 1;
+/// How many games the file holds at most.
+pub(crate) const SLOTS: usize = 3;
 
 /// The save file: every game played on this machine.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct SaveFile {
     version: u32,
-    /// A game each. Only the first is reachable for now.
-    slots: Vec<Slot>,
+    /// A game each, or none where no game was started in that slot.
+    slots: Vec<Option<Slot>>,
 }
 
 impl Default for SaveFile {
     fn default() -> Self {
         Self {
             version: VERSION,
-            slots: vec![Slot::EMPTY],
+            slots: Vec::new(),
         }
     }
 }
@@ -93,25 +97,59 @@ pub(crate) struct Death {
 #[derive(Resource, Default)]
 pub(crate) struct PlayerSave {
     file: SaveFile,
-    /// The slot being played: 0 while only the first is reachable.
+    /// The slot being played, picked on the main menu.
     slot: usize,
 }
 
 impl PlayerSave {
     /// The slot being played, empty while the file holds none.
     pub(crate) fn slot(&self) -> &Slot {
-        self.file.slots.get(self.slot).unwrap_or(&EMPTY_SLOT)
+        self.saved(self.slot).unwrap_or(&EMPTY_SLOT)
     }
 
     /// The slot being played, made if the file holds none yet.
     pub(crate) fn slot_mut(&mut self) -> &mut Slot {
-        if self.file.slots.len() <= self.slot {
-            self.file.slots.resize_with(self.slot + 1, Slot::default);
+        self.entry(self.slot).get_or_insert_with(Slot::default)
+    }
+
+    /// Slot `index` of the file, made empty if the file does not reach it.
+    fn entry(&mut self, index: usize) -> &mut Option<Slot> {
+        if self.file.slots.len() <= index {
+            self.file.slots.resize_with(index + 1, || None);
         }
         self.file
             .slots
-            .get_mut(self.slot)
+            .get_mut(index)
             .expect("the slot was just made")
+    }
+
+    /// The game in slot `index`, if one was started there.
+    pub(crate) fn saved(&self, index: usize) -> Option<&Slot> {
+        self.file.slots.get(index).and_then(Option::as_ref)
+    }
+
+    /// The slots holding a game, in order.
+    pub(crate) fn games(&self) -> Vec<usize> {
+        (0..SLOTS)
+            .filter(|index| self.saved(*index).is_some())
+            .collect()
+    }
+
+    /// The first slot holding no game.
+    pub(crate) fn free_slot(&self) -> Option<usize> {
+        (0..SLOTS).find(|index| self.saved(*index).is_none())
+    }
+
+    /// Plays the game in slot `index` from now on.
+    pub(crate) fn continue_in(&mut self, index: usize) {
+        self.slot = index;
+    }
+
+    /// Starts a fresh game in slot `index`, giving up whatever it held, and
+    /// plays it from now on.
+    pub(crate) fn start_over_in(&mut self, index: usize) {
+        self.slot = index;
+        *self.entry(index) = Some(Slot::default());
     }
 
     /// The file of `preferences`, or a fresh game.
@@ -215,6 +253,21 @@ mod tests {
             Some(7)
         );
 
+        // Games in other slots are kept beside it, and an empty slot between
+        // them stays empty.
+        let mut several = loaded;
+        several.start_over_in(2);
+        several.slot_mut().shards = 5;
+        several.write(&preferences);
+        let reread = PlayerSave {
+            file: PlayerSave::read(&preferences),
+            slot: 0,
+        };
+        assert_eq!(reread.games(), [0, 2]);
+        assert_eq!(reread.free_slot(), Some(1));
+        assert_eq!(reread.saved(2).map(|slot| slot.shards), Some(5));
+        assert_eq!(reread.slot().shards, 2);
+
         // A game saved before the shards were named so counted them as cells.
         let older = fs::read_to_string(folder.join(FILE))
             .expect("written")
@@ -224,6 +277,7 @@ mod tests {
             PlayerSave::read(&preferences)
                 .slots
                 .first()
+                .and_then(Option::as_ref)
                 .map(|slot| slot.shards),
             Some(2)
         );

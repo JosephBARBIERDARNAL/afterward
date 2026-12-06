@@ -49,10 +49,11 @@ struct Title {
 var<uniform> title: Title;
 
 const TAU: f32 = 6.2831853;
-// How tall the hero would stand, in window heights.
-const HERO_SCALE: f32 = 0.66;
+// How tall the hero would stand, in window heights: small against the city,
+// so it reads as far below and far off.
+const HERO_SCALE: f32 = 0.46;
 // The top of the roof he sits on.
-const ROOF_Y: f32 = -0.06;
+const ROOF_Y: f32 = -0.15;
 // Where the roof ends, past his seat, in his own units.
 const EDGE: f32 = 0.17;
 // His limbs, in his own units: long, as he is.
@@ -269,8 +270,8 @@ fn pose(t: f32) -> Rig {
     r.mask_turn = mix(mix(1.1, 0.35, lift), 0.0, bring) * (1.0 - r.masked);
     r.near_wrist = wrist;
     var near_curl = mix(-0.9, 0.3, max(bring - back, 0.0));
-    // The far arm, propped straight behind him on the roof.
-    r.far_wrist = vec2<f32>(-0.07, 0.034);
+    // The far hand rests on his far thigh, the arm behind his body.
+    r.far_wrist = vec2<f32>(0.13, 0.125 + 0.002 * inhale);
 
     // The legs hang over the drop and swing, slowly, out of step.
     var swing_near = 0.07 * sin(t * 0.8);
@@ -335,8 +336,8 @@ fn pose(t: f32) -> Rig {
     }
     r.near_elbow = elbow(r.near_shoulder, r.near_wrist, 1.0);
     r.near_hand = hand(r.near_elbow, r.near_wrist, near_curl);
-    r.far_elbow = elbow(r.far_shoulder, r.far_wrist, mix(-1.0, 1.0, r.fall));
-    r.far_hand = hand(r.far_elbow, r.far_wrist, mix(-0.5, 0.3, r.fall));
+    r.far_elbow = elbow(r.far_shoulder, r.far_wrist, 1.0);
+    r.far_hand = hand(r.far_elbow, r.far_wrist, mix(-0.9, 0.3, r.fall));
     r.near_toe = toe(r.near_knee, r.near_ankle);
     r.far_toe = toe(r.far_knee, r.far_ankle);
     return r;
@@ -502,13 +503,13 @@ fn shade_body(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
     light += 0.06 * (g - 0.5);
     // The smoke turning over slowly inside him.
     light += 0.09 * (fbm(q * 22.0 + vec2<f32>(t * 0.05, -t * 0.08)) - 0.5) * (1.0 - smoothstep(-0.004, 0.0, f.x));
-    var col = body_ramp(light);
+    var col = body_ramp(light * 0.72);
 
     // The restrained violet rim where his edge faces the light, a touch of
     // the aurora's green over his top edges.
     let facing = clamp(dot(outward, normalize(LIGHT.xy)), 0.0, 1.0);
     let rim = exp(min(f.x, 0.0) / (hpx * 2.4)) * pow(facing, 1.4) * (1.0 - 0.6 * f.z);
-    col = mix(col, RIM, rim * 0.38);
+    col = mix(col, RIM, rim * 0.5);
     col += hex(120.0, 255.0, 205.0) * rim * 0.05 * smoothstep(0.3, 1.0, outward.y);
     // The eye's light on what faces it, once it has caught.
     let eye = eye_of(r);
@@ -530,7 +531,7 @@ fn shade_body(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
 // little way upwind, in streaks.
 fn trails(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
     let bare = 1.0 - r.upright;
-    let reach = mix(0.22, 0.42, bare) * (1.0 + 0.6 * r.fall);
+    let reach = mix(0.22, 0.6, bare) * (1.0 + 0.6 * r.fall);
     let side = vec2<f32>(r.wind.y, -r.wind.x);
     let along = dot(q, r.wind);
     let across = dot(q, side);
@@ -552,17 +553,41 @@ fn trails(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
     return vec4<f32>(mix(DUST, DUST_THIN, 0.5), cover);
 }
 
+// The smoke he lets go of while his face is bare: a soft, billowing plume
+// rising off all of him and carried away downwind, thinning as it goes.
+fn plume(q: vec2<f32>, r: Rig, t: f32) -> vec4<f32> {
+    let bare = 1.0 - r.upright;
+    if (bare <= 0.01) {
+        return vec4<f32>(0.0);
+    }
+    let side = vec2<f32>(r.wind.y, -r.wind.x);
+    let rel = q - mix(r.pelvis, r.skull, 0.45);
+    let along = dot(rel, r.wind);
+    // It rises as it drifts.
+    let across = dot(rel, side) - 0.3 * max(along, 0.0);
+    let spread = 0.2 + 0.3 * max(along, 0.0);
+    let envelope = exp(-across * across / (spread * spread)) * smoothstep(-0.2, 0.02, along) * exp(-max(along, 0.0) / 0.6);
+    // Close to him it is thick, whichever side.
+    let close = exp(-max(body(q, r).x, 0.0) / 0.035);
+    let carried = q - r.wind * t * 0.06 + vec2<f32>(0.0, -t * 0.025);
+    let billow = fbm(rotate(carried, 0.4) * 5.0) * 0.7 + fbm(carried * 15.0 + 3.0) * 0.3;
+    let density = smoothstep(0.28, 0.66, billow) * max(envelope, close);
+    // Lit a little from above by the aurora, so it stands off the night.
+    let col = mix(hex(78.0, 64.0, 118.0), hex(40.0, 32.0, 68.0), smoothstep(0.35, 0.8, billow));
+    return vec4<f32>(col, clamp(density * 1.5 * bare, 0.0, 0.9));
+}
+
 // Motes of him drifting off his back on the wind, cooling as they go.
 fn motes_off(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
     let bare = 1.0 - r.upright;
     let side = vec2<f32>(r.wind.y, -r.wind.x);
     var col = vec3<f32>(0.0);
     var cover = 0.0;
-    for (var i = 0; i < 72; i++) {
+    for (var i = 0; i < 140; i++) {
         let fi = f32(i);
         let h = hash22(vec2<f32>(fi, 5.0));
-        // Fewer once he is masked.
-        if (fi > mix(30.0, 72.0, bare)) {
+        // Far fewer once he is masked.
+        if (fi > mix(30.0, 140.0, bare)) {
             break;
         }
         var source: vec2<f32>;
@@ -861,64 +886,32 @@ fn add(acc: vec4<f32>, light: vec3<f32>) -> vec4<f32> {
 }
 
 // The building he sits on, at `p`, its roof's edge at `edge`: its colour
-// (on screen) and how much it covers.
+// (on screen) and how much it covers. Kept plain, a dark mass against the
+// city: its floors and windows only just show.
 fn building(p: vec2<f32>, edge: f32, seat: vec2<f32>, px: f32, t: f32, sitting: f32) -> vec4<f32> {
-    let coping = ROOF_Y - 0.016;
+    let coping = ROOF_Y - 0.012;
     // The coping juts out a little past the face of the wall.
-    let wall_edge = select(edge + 0.007, edge - 0.004, p.y < coping);
+    let wall_edge = select(edge + 0.005, edge - 0.002, p.y < coping);
     let cover = smoothstep(ROOF_Y + px, ROOF_Y - px, p.y) * smoothstep(wall_edge + px, wall_edge - px, p.x);
     if (cover <= 0.0) {
         return vec4<f32>(0.0);
     }
-    // Weathered concrete: mottled, streaked down by years of rain.
-    let rain = noise(vec2<f32>(p.x * 260.0, p.y * 4.0)) * 0.6 + noise(vec2<f32>(p.x * 90.0, p.y * 1.5)) * 0.4;
-    var wall = hex(14.0, 18.0, 27.0) * (0.78 + 0.4 * fbm(p * vec2<f32>(40.0, 60.0))) * (0.85 + 0.3 * rain);
-    // Its floors and panels.
-    let floor_y = fract((p.y - coping) / 0.075);
-    let panel_x = fract((p.x - edge) / 0.06);
-    wall *= 1.0 - 0.25 * exp(-abs(floor_y - 0.08) / 0.01);
-    let wx = panel_x;
-    let wy = floor_y;
+    var wall = hex(13.0, 15.0, 24.0) * (0.94 + 0.12 * fbm(p * vec2<f32>(18.0, 26.0)));
+    // Windows, a shade darker than the wall round them.
+    let wx = fract((p.x - edge) / 0.06);
+    let wy = fract((p.y - coping) / 0.075);
     let below = step(p.y, coping - 0.03);
-    // Windows: a frame round a recess, the glass taking the sky's light at
-    // its top, mullions across.
-    let window = step(0.2, wx) * step(wx, 0.72) * step(0.25, wy) * step(wy, 0.8) * below;
-    let frame = step(0.17, wx) * step(wx, 0.75) * step(0.22, wy) * step(wy, 0.83) * below * (1.0 - window);
-    wall = mix(wall, wall * 1.35 + hex(6.0, 8.0, 12.0), frame);
-    var glass = hex(5.0, 7.0, 12.0) + hex(20.0, 60.0, 56.0) * smoothstep(0.5, 0.8, wy) * 0.35;
-    let mullion = step(abs(wx - 0.46), 0.012) + step(abs(wy - 0.55), 0.015);
-    glass = mix(glass, hex(10.0, 12.0, 18.0), clamp(mullion, 0.0, 1.0));
-    // A window still lit here and there, flickering, curtained.
-    let lit_id = floor(vec2<f32>((p.x - edge) / 0.06, (p.y - coping) / 0.075));
-    let is_lit = step(0.955, hash12(lit_id + 3.0));
-    let flicker = 0.75 + 0.25 * sin(t * 1.3 + hash12(lit_id) * 20.0);
-    let curtain = 0.6 + 0.4 * smoothstep(0.3, 0.7, noise(vec2<f32>(wx * 18.0, hash12(lit_id) * 9.0)));
-    glass = mix(glass, hex(220.0, 150.0, 84.0) * 0.42 * curtain * flicker, is_lit * (1.0 - clamp(mullion, 0.0, 1.0) * 0.7));
-    wall = mix(wall, glass, window);
-    // Under each sill, a stain.
-    wall *= 1.0 - 0.2 * step(0.2, wx) * step(wx, 0.72) * smoothstep(0.25, 0.0, wy) * below * rain;
-    // The coping: a slab with a bevel catching the aurora along its top and
-    // a drip line of shadow under it.
+    let window = step(0.22, wx) * step(wx, 0.7) * step(0.28, wy) * step(wy, 0.78) * below;
+    wall *= 1.0 - 0.26 * window;
+    // The coping, a touch lighter, its top edge catching the aurora.
     let on_coping = step(coping, p.y);
-    wall = mix(wall, hex(22.0, 26.0, 37.0) * (0.85 + 0.3 * fbm(p * vec2<f32>(120.0, 30.0))), on_coping);
-    wall *= 1.0 - 0.55 * exp(-max(coping - p.y, 0.0) / 0.006) * (1.0 - on_coping);
-    wall += hex(120.0, 255.0, 205.0) * exp(-max(ROOF_Y - p.y, 0.0) / 0.0022) * 0.42;
-    wall += hex(120.0, 255.0, 205.0) * exp(-max(wall_edge - p.x, 0.0) / 0.003) * 0.22 * smoothstep(-0.2, ROOF_Y, p.y);
-    // A drainpipe down the corner, round, its brackets every floor.
-    let pipe_x = edge - 0.016;
-    let pipe = smoothstep(0.0055, 0.0045, abs(p.x - pipe_x)) * step(p.y, coping);
-    let round_lit = 0.6 + 0.6 * smoothstep(0.005, -0.004, p.x - pipe_x - 0.001);
-    let bracket = step(abs(floor_y - 0.5), 0.04) * smoothstep(0.009, 0.007, abs(p.x - pipe_x));
-    wall = mix(wall, hex(16.0, 19.0, 28.0) * round_lit, clamp(pipe + bracket, 0.0, 1.0));
+    wall = mix(wall, hex(17.0, 20.0, 30.0), on_coping);
+    wall += hex(120.0, 255.0, 205.0) * exp(-max(ROOF_Y - p.y, 0.0) / 0.0018) * 0.22;
     // He shades the coping where he sits, until he has gone.
     let contact = exp(-length((p - seat) * vec2<f32>(1.0, 3.5)) / 0.045) * on_coping * sitting;
-    wall *= 1.0 - 0.6 * contact;
-    // The light of the lit windows bleeding onto the wall round them.
-    let near_id = floor(vec2<f32>((p.x - edge) / 0.06, (p.y - coping) / 0.075));
-    let centre = (near_id + vec2<f32>(0.46, 0.52)) * vec2<f32>(0.06, 0.075) + vec2<f32>(edge, coping);
-    wall += hex(220.0, 150.0, 84.0) * step(0.955, hash12(near_id + 3.0)) * exp(-length(p - centre) / 0.03) * 0.06 * (1.0 - window) * below;
+    wall *= 1.0 - 0.5 * contact;
     // Darker down the face, where the aurora does not reach.
-    wall *= mix(0.42, 1.0, smoothstep(-0.5, ROOF_Y, p.y));
+    wall *= mix(0.55, 1.0, smoothstep(-0.5, ROOF_Y, p.y));
     return vec4<f32>(wall, cover);
 }
 
@@ -955,13 +948,13 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         let fl = f32(layer);
         let x = p.x * (1.0 + fl * 0.4) + fl * 3.0;
         let fold = fbm(vec2<f32>(x * 1.2 + t * 0.025, t * 0.04 + fl));
-        let hem = 0.14 + fl * 0.09 + 0.14 * fold + 0.03 * sin(x * 3.0 + t * 0.3);
+        let hem = 0.21 + fl * 0.09 + 0.18 * (fold - 0.5) + 0.04 * sin(x * 2.3 + t * 0.3 + fl);
         let above = p.y - hem;
         let rays = 0.55 + 0.45 * noise(vec2<f32>(x * 60.0 + fold * 30.0, t * 0.4));
-        let shape = smoothstep(-0.015, 0.01, above) * exp(-max(above, 0.0) / (0.12 + 0.05 * fl));
+        let shape = smoothstep(-0.05, 0.03, above) * exp(-max(above, 0.0) / (0.12 + 0.05 * fl));
         let pulse = 0.75 + 0.25 * sin(t * 0.35 + fl * 2.0 + x * 1.5);
         let tint = mix(vec3<f32>(0.15, 1.0, 0.55), vec3<f32>(0.55, 0.2, 0.9), smoothstep(0.0, 0.22, above));
-        let strength = shape * rays * pulse * (0.24 - fl * 0.08) * smoothstep(0.08, 0.26, p.y);
+        let strength = shape * rays * pulse * (0.24 - fl * 0.08) * smoothstep(0.02, 0.3, p.y);
         acc = vec4<f32>(acc.rgb + lin(tint) * strength, acc.a);
         // Its light washing the sky under it.
         acc = vec4<f32>(acc.rgb + lin(vec3<f32>(0.1, 0.5, 0.4)) * exp(-abs(above) / 0.08) * 0.015 * smoothstep(0.0, 0.2, p.y), acc.a);
@@ -982,6 +975,9 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         acc = glow(acc, vec3<f32>(0.85, 0.95, 1.0) * smoothstep(px * 1.5, 0.0, off) * smoothstep(0.12, 0.0, behind) * step(0.0, behind) * fade);
     }
 
+    // The aurora's light, washing the whole sky above the towers.
+    acc = glow(acc, hex(40.0, 120.0, 100.0) * 0.06 * smoothstep(-0.1, 0.15, p.y) * smoothstep(0.55, 0.2, p.y));
+
     // Fog drifting through the streets far below.
     let mist = fbm(vec2<f32>(p.x * 2.0 - t * 0.012, p.y * 6.0));
     let low = smoothstep(-0.05, -0.45, p.y);
@@ -1001,6 +997,12 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let near = length((q - r.chest) * vec2<f32>(1.0, 0.8));
     if (near < 1.1) {
         acc = add(acc, threads(q, r, t, hpx, true));
+        if (near < 1.1) {
+            let pl = plume(q, r, t);
+            if (pl.a > 0.0) {
+                acc = over(acc, pl.rgb, pl.a);
+            }
+        }
         if (near < 0.75) {
             let tr = trails(q, r, t, hpx);
             if (tr.a > 0.0) {
@@ -1044,6 +1046,9 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     // The corners darken.
     let vignette = clamp(0.5 * pow(length(p / vec2<f32>(aspect * 0.62, 0.62)), 2.5), 0.0, 0.8);
     var result = vec4<f32>(acc.rgb * (1.0 - vignette), vignette + acc.a * (1.0 - vignette));
+    // A fine film grain, new each frame, so the dark gradients do not band.
+    let grain_n = hash12(in.uv * size + f32(globals.frame_count % 512u) * 17.31) - 0.5;
+    result = vec4<f32>(max(result.rgb * (1.0 + grain_n * 0.16) + vec3<f32>(grain_n * 0.0015), vec3<f32>(0.0)), result.a);
     // Once he has dropped out of sight, the screen goes dark.
     let dark = smoothstep(title.woke.w - 0.45, title.woke.w - 0.05, leap);
     result = vec4<f32>(result.rgb * (1.0 - dark), mix(result.a, 1.0, dark));

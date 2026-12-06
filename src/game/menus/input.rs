@@ -10,7 +10,10 @@
 //! its middle when a key pressed it.
 
 use super::*;
-use crate::game::touch::{Spot, Touch, UiPointer};
+use crate::game::{
+    save::PlayerSave,
+    touch::{Spot, Touch, UiPointer},
+};
 
 /// A menu button the player pressed.
 #[derive(Message, Clone, Copy)]
@@ -30,6 +33,8 @@ pub(in crate::game) struct MenuInput<'w, 's> {
     settings: ResMut<'w, PlayerSettings>,
     preferences: Res<'w, PreferencesDir>,
     sounds: ResMut<'w, SoundQueue>,
+    save: Res<'w, PlayerSave>,
+    choice: Res<'w, SlotChoice>,
     buttons: Query<'w, 's, (Entity, &'static MenuButton)>,
     bars: Query<
         'w,
@@ -58,12 +63,14 @@ pub(in crate::game) fn navigate_menus(
         mut settings,
         preferences,
         mut sounds,
+        save,
+        choice,
         buttons,
         bars,
         pointer,
     } = input;
     let screen = *screen.get();
-    let actions = MenuAction::of(screen);
+    let actions = MenuAction::of(screen, &save, &choice);
     let Some(standing_on) = focus.settle(screen, actions.len()) else {
         return;
     };

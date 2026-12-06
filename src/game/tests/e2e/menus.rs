@@ -33,7 +33,13 @@ fn the_arrows_walk_a_menu_and_the_confirm_key_presses_the_button_reached() {
     game.tap(KeyCode::ArrowUp);
     assert_eq!(
         game.app.world().resource::<MenuFocus>().index,
-        MenuAction::of(GameScreen::Paused).len() - 1,
+        MenuAction::of(
+            GameScreen::Paused,
+            game.save(),
+            game.app.world().resource::<SlotChoice>()
+        )
+        .len()
+            - 1,
         "one button up from the first is the last of the list"
     );
 }
@@ -77,7 +83,7 @@ fn brackets_lock_onto_the_button_reached_and_a_press_throws_a_spark() {
 
     // Pointing at a new button locks onto it the same way, and a click on
     // one throws a spark too.
-    let begin = game.menu_button(MenuAction::BeginRun);
+    let begin = game.menu_button(MenuAction::NewGame);
     game.point_mouse_at(begin, Vec2::new(420.0, 240.0));
     assert_eq!(game.brackets(), 1);
     assert_eq!(game.strikes(), 0, "pointing is not pressing");
@@ -98,7 +104,7 @@ fn the_brackets_lock_back_onto_the_button_walked_to() {
     // Walking down and back up to Begin locks onto Begin alone.
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowUp);
-    let begin = game.menu_button(MenuAction::BeginRun);
+    let begin = game.menu_button(MenuAction::NewGame);
     let world = game.app.world_mut();
     let locked: Vec<Entity> = world
         .query::<&Brackets>()

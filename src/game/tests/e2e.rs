@@ -72,6 +72,7 @@ mod pause;
 mod pickups;
 mod powers;
 mod run;
+mod saves;
 mod shop;
 mod silhouettes;
 mod stats;

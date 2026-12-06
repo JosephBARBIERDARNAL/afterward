@@ -14,7 +14,7 @@
 use super::*;
 use crate::game::{
     fonts::FontRole,
-    menus::{MenuButton, MenuRoot},
+    menus::{CornerLabel, MenuButton, MenuRoot},
     ui_style::DESCRIPTION_COLOR,
 };
 use bevy::{
@@ -344,12 +344,14 @@ pub(super) struct LaidColors {
     background: Option<Color>,
     border: Option<BorderColor>,
     text: Option<Color>,
+    shadow: Option<Color>,
 }
 
 type MenuPiece<'a> = (
     Option<&'a mut BackgroundColor>,
     Option<&'a mut BorderColor>,
     Option<&'a mut TextColor>,
+    Option<&'a mut TextShadow>,
     Option<&'a mut Outline>,
     &'a mut UiTransform,
     Option<&'a LaidColors>,
@@ -358,8 +360,8 @@ type MenuPiece<'a> = (
 /// Eases the main menu in once the mask is on (run on the main menu only): the title, then each row a
 /// beat after the one above, fading up and sliding a little way in from the
 /// right. Begin fades it all out again as he leaps. A button's own colours
-/// are dressed on each frame by `menus::highlight_menu_buttons`, so they are
-/// faded from where that left them; every other piece from the colours it
+/// and words are dressed on each frame by `menus::highlight_menu_buttons`, so
+/// they are faded from where that left them; every other piece from the colours it
 /// was laid with.
 pub(super) fn ease_the_menu_in(
     mut commands: Commands,
@@ -367,7 +369,7 @@ pub(super) fn ease_the_menu_in(
     title: Res<Title>,
     roots: Query<Entity, With<MenuRoot>>,
     children: Query<&Children>,
-    buttons: Query<&MenuButton>,
+    (buttons, labels): (Query<&MenuButton>, Query<(), With<CornerLabel>>),
     mut pieces: Query<MenuPiece>,
 ) {
     let now = time.elapsed_secs_wrapped();
@@ -399,7 +401,7 @@ pub(super) fn ease_the_menu_in(
             let shown = row.map_or(inherited, |row| {
                 progress(ENTRANCE_STAGGER_S * (row.index + 1) as f32)
             });
-            if let Ok((background, border, text, outline, mut transform, laid)) =
+            if let Ok((background, border, text, shadow, outline, mut transform, laid)) =
                 pieces.get_mut(entity)
             {
                 let laid = laid.copied().unwrap_or_else(|| {
@@ -407,6 +409,7 @@ pub(super) fn ease_the_menu_in(
                         background: background.as_ref().map(|color| color.0),
                         border: border.as_deref().copied(),
                         text: text.as_ref().map(|color| color.0),
+                        shadow: shadow.as_ref().map(|shadow| shadow.color),
                     };
                     commands.entity(entity).insert(laid);
                     laid
@@ -432,8 +435,19 @@ pub(super) fn ease_the_menu_in(
                         left: faded(from.left, shown),
                     };
                 }
-                if let (Some(mut text), Some(from)) = (text, laid.text) {
+                if let (Some(mut text), Some(laid_text)) = (text, laid.text) {
+                    // A main menu button's words are dressed each frame too.
+                    let from = if labels.contains(entity) {
+                        text.0
+                    } else {
+                        laid_text
+                    };
                     text.0 = faded(from, shown);
+                }
+                // The words' shadows go with them, or they would stay behind
+                // as dark words.
+                if let (Some(mut shadow), Some(from)) = (shadow, laid.shadow) {
+                    shadow.color = faded(from, shown);
                 }
                 if let (Some(mut outline), Some(_)) = (outline, row) {
                     outline.color = faded(outline.color, shown);

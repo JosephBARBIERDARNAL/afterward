@@ -5,13 +5,23 @@
 //! points into it, and either way [`MenuFocus`] holds where the player is.
 
 use super::*;
+use crate::game::save::{PlayerSave, SLOTS};
 
 /// What pressing a menu button does. One of these rides on every button, so
 /// a click and the confirm key reach the same place.
 #[derive(Component, Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::game) enum MenuAction {
-    /// Begins a run.
-    BeginRun,
+    /// Picks the game saved up again: the only one at once, or one of
+    /// several on the saves screen.
+    ContinueGame,
+    /// Starts a fresh game in a free slot, or, all of them taken, on the
+    /// saves screen in one the player gives up.
+    NewGame,
+    /// On the saves screen, the game in this slot.
+    PickSlot(usize),
+    /// Gives up the game in the slot `SlotChoice::overwriting` holds, for a
+    /// fresh one.
+    Overwrite,
     /// From the screen a run died on, back to the Hub, where the next
     /// run begins.
     ReturnToHub,
@@ -43,6 +53,23 @@ pub(in crate::game) enum MenuAction {
 #[derive(Resource, Default)]
 pub(in crate::game) struct PendingLeave(pub(in crate::game) Option<MenuAction>);
 
+/// What the saves screen is choosing a slot for, and the slot whose game it
+/// asks before giving up for a fresh one.
+#[derive(Resource, Default)]
+pub(in crate::game) struct SlotChoice {
+    pub(in crate::game) purpose: SlotPurpose,
+    pub(in crate::game) overwriting: Option<usize>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(in crate::game) enum SlotPurpose {
+    /// A game to pick up again.
+    #[default]
+    Continue,
+    /// A slot to start a fresh game in.
+    New,
+}
+
 /// The two volume sliders of the settings screen.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::game) enum VolumeChannel {
@@ -54,7 +81,13 @@ impl MenuAction {
     /// The buttons of `screen`, in the order they are drawn. The menu draws
     /// this list and the input walks it, so the two never disagree about which
     /// button is where.
-    pub(in crate::game) fn of(screen: GameScreen) -> Vec<Self> {
+    /// The main menu offers Continue only while a game is saved, and the
+    /// saves screen lists the slots `choice` is picking from.
+    pub(in crate::game) fn of(
+        screen: GameScreen,
+        save: &PlayerSave,
+        choice: &SlotChoice,
+    ) -> Vec<Self> {
         // The editor, and quitting from a menu, are for debug builds only.
         let debug = || {
             cfg!(debug_assertions)
@@ -63,10 +96,22 @@ impl MenuAction {
                 .flatten()
         };
         match screen {
-            GameScreen::MainMenu => [Self::BeginRun, Self::OpenSettings]
+            GameScreen::MainMenu => (!save.games().is_empty())
+                .then_some(Self::ContinueGame)
                 .into_iter()
+                .chain([Self::NewGame, Self::OpenSettings])
                 .chain(debug())
                 .collect(),
+            // The way back first, so a press made by mistake keeps the game.
+            GameScreen::Saves if choice.overwriting.is_some() => vec![Self::Back, Self::Overwrite],
+            GameScreen::Saves => match choice.purpose {
+                SlotPurpose::Continue => save.games(),
+                SlotPurpose::New => (0..SLOTS).collect(),
+            }
+            .into_iter()
+            .map(Self::PickSlot)
+            .chain([Self::Back])
+            .collect(),
             GameScreen::Paused => [
                 Self::Continue,
                 Self::OpenSettings,
@@ -152,29 +197,35 @@ mod tests {
 
     #[test]
     fn every_menu_lists_the_buttons_it_draws() {
+        let save = PlayerSave::default();
+        let choice = SlotChoice::default();
         assert_eq!(
-            MenuAction::of(GameScreen::Settings).first(),
+            MenuAction::of(GameScreen::Settings, &save, &choice).first(),
             Some(&MenuAction::Volume(VolumeChannel::Music))
         );
         assert_eq!(
-            MenuAction::of(GameScreen::Settings).last(),
+            MenuAction::of(GameScreen::Settings, &save, &choice).last(),
             Some(&MenuAction::Back)
         );
         assert_eq!(
-            MenuAction::of(GameScreen::Controls).len(),
+            MenuAction::of(GameScreen::Controls, &save, &choice).len(),
             GameAction::ALL.len() + 2,
             "every binding, then restore-defaults and back"
         );
         assert_eq!(
-            MenuAction::of(GameScreen::Dead),
+            MenuAction::of(GameScreen::Dead, &save, &choice),
             vec![MenuAction::ReturnToHub],
             "death always leads back to the Hub"
         );
         assert!(
-            MenuAction::of(GameScreen::Playing).is_empty(),
+            MenuAction::of(GameScreen::Playing, &save, &choice).is_empty(),
             "the game itself has no menu buttons"
         );
-        assert!(MenuAction::of(GameScreen::MainMenu).contains(&MenuAction::BeginRun));
+        assert_eq!(
+            MenuAction::of(GameScreen::MainMenu, &save, &choice).first(),
+            Some(&MenuAction::NewGame),
+            "no game saved, nothing to continue"
+        );
     }
 
     #[test]

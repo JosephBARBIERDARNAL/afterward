@@ -195,6 +195,7 @@ pub(super) fn update_menu_modal(
             | GameScreen::ConfirmLeave
             | GameScreen::Settings
             | GameScreen::Controls
+            | GameScreen::Saves
             | GameScreen::Dead
             | GameScreen::Complete
     );

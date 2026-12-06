@@ -80,10 +80,10 @@ impl SettingsReturn {
     }
 
     /// Whether `screen` is drawn under the main menu's scene too (`title`):
-    /// the main menu, and the settings and controls it opened.
+    /// the main menu, its saves, and the settings and controls it opened.
     pub(super) fn over_the_title(self, screen: GameScreen) -> bool {
         match screen {
-            GameScreen::MainMenu => true,
+            GameScreen::MainMenu | GameScreen::Saves => true,
             GameScreen::Settings | GameScreen::Controls => self.0 == GameScreen::MainMenu,
             _ => false,
         }
