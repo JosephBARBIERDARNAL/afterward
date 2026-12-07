@@ -213,45 +213,56 @@ for s in sheets:
     if owner:
         clips[owner].append((k.removeprefix(owner + "_"), s))
 
-# The chapter 1 robots' sheets and the chapter 2 monsters', one folder per type.
-ROBOTS = [f"{dark}{kind}_unit" for dark in ("", "dark_") for kind in ("blade", "rifle", "heavy")]
-MONSTERS = [
-    f"{dark}{monster}"
-    for dark in ("", "dark_")
-    for monster in ("abomination", "mage", "catto", "mad_ghost")
-]
 
-families = [
-    ("Chapter 1 robots", lambda t, p: any(f"enemies/{r}/" in p for r in ROBOTS)),
-    ("Chapter 2 monsters", lambda t, p: any(f"enemies/{m}/" in p for m in MONSTERS)),
-    ("The Foreman", lambda t, p: "foreman" in p),
-    ("The Black Knight", lambda t, p: "black_knight" in p),
-    ("Others", lambda t, p: True),
+def enemy_card(type_id, role):
+    if not clips[type_id]:
+        raise ValueError(f"Enemy {type_id} has no registered sprite sheets")
+    # Every clip side by side, each named under it with its frames and pace.
+    stage = "".join(
+        f'<figure class="ab-clip">'
+        f'{sprite(c["path"], c["w"], c["h"], c["n"], c["fps"], c["x"], c["y"], 140, 140, c["durations"])}'
+        f'<figcaption>{html.escape(name)} · {pace(c)}</figcaption></figure>'
+        for name, c in clips[type_id]
+    )
+    folder = clips[type_id][0][1]["path"].rsplit("/", 1)[0]
+    return card(
+        stage, type_id, html.escape(role), folder + "/",
+        "where: " + rooms_where(lambda r: any(e.get("type_id") == type_id for e in items_of(r, "enemy_spawns"))),
+        wide=True,
+    )
+
+
+w("## Enemies\n\nGrouped by chapter, in slot order, with each regular enemy followed by its stronger variant and the chapter boss last. Every animation clip is shown at its in-game pace.\n")
+chapters = [
+    yaml.safe_load(path.read_text())
+    for path in (A / "chapters").glob("chapter_*.yaml")
+    if not path.stem.endswith("_boss")
 ]
-w("## Enemies\n\nTypes of `enemies/enemy_types.yaml`: every clip of each, at the frames and pace the game plays it.\n")
 placed = set()
-for title, belongs in families:
-    cards = []
-    for t in types:
-        if t in placed or not clips[t] or not belongs(t, clips[t][0][1]["path"]):
+for chapter in sorted(chapters, key=lambda chapter: chapter["chapter_id"]):
+    title = f"Chapter {chapter['chapter_id']}"
+    if chapter.get("name"):
+        title += f" — {chapter['name']}"
+    members = []
+    for slot, variants in enumerate(chapter["enemy_slots"], 1):
+        members.append((variants["base"], f"Regular · Slot {slot}"))
+        if variants["stronger"] != variants["base"]:
+            members.append((variants["stronger"], f"Stronger variant of {variants['base']} · Slot {slot}"))
+    members.append((chapter["boss"], "Boss"))
+    cards, seen = [], set()
+    for type_id, role in members:
+        if type_id in seen:
             continue
-        placed.add(t)
-        # Every clip side by side, each named under it with its frames and pace.
-        stage = "".join(
-            f'<figure class="ab-clip">'
-            f'{sprite(c["path"], c["w"], c["h"], c["n"], c["fps"], c["x"], c["y"], 140, 140, c["durations"])}'
-            f'<figcaption>{html.escape(name)} · {pace(c)}</figcaption></figure>'
-            for name, c in clips[t]
-        )
-        folder = clips[t][0][1]["path"].rsplit("/", 1)[0]
-        cards.append(card(
-            stage, t, folder + "/",
-            "where: " + rooms_where(lambda r: any(e.get("type_id") == t for e in items_of(r, "enemy_spawns"))),
-            wide=True,
-        ))
-    if cards:
-        w(f"### {title}\n")
-        w(grid(cards, rows=True))
+        seen.add(type_id)
+        placed.add(type_id)
+        cards.append(enemy_card(type_id, role))
+    w(f"### {title}\n")
+    w(grid(cards, rows=True))
+
+unassigned = [type_id for type_id in types if type_id not in placed]
+if unassigned:
+    w("### Unassigned enemies\n")
+    w(grid([enemy_card(type_id, "Not assigned to a chapter") for type_id in unassigned], rows=True))
 
 # --- effects -----------------------------------------------------------------
 w("## Effects\n\nLoose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx/`.\n")
