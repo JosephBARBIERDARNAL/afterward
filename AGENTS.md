@@ -47,6 +47,7 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 
 ## Assets
 
+- `tinyworld/` is a separate Python package and Git repository for procedural pixel art, animations, sprite-sheet export, and browser previews. Use its drawing-function API for new Python-generated assets. Coding agents should feel free to fix bugs and add general-purpose features there when useful for Afterward; follow its own `AGENTS.md` and keep its commits separate. Preserve the existing Python asset scripts until their replacement is explicitly requested.
 - Keep asset sources and outputs together in version control. Preserve the source sheets and licenses needed to reproduce cuts. Verify the license before using a new pack. Pack sources live under `src/assets/packs/`.
 - Regenerate and commit the asset browser index after adding or changing assets. `just assets` generates [src/assets/index.md](src/assets/index.md) and serves the browser. Use it to find existing clips and check where they are used.
 - For Typst art under `art/`, run `just art-fmt` and `just art`. Commit the source and generated PNG. Use the Typst and typstyle versions pinned in [art.yml](.github/workflows/art.yml). Draw on whole pixels to keep edges crisp.
