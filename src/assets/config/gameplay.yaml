@@ -20,7 +20,7 @@ camera:
   # Ignore brief turns until the player travels this far back, then ease
   # the look-ahead across more slowly than the camera follows movement.
   turn_distance_h: 0.75
-  turn_per_s: 1.5
+  turn_per_s: 2.0
   follow_per_s: 3.5
   vertical_dead_zone_h: 1.5
   # How fast the camera lets go of what a moment closed it on (taking the
