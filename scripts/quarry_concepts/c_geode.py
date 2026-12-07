@@ -40,14 +40,12 @@ from palette import (
     RIM_STRENGTH,
     STONE,
     STONE_DEEP,
-    STONE_DEEP_THIN,
-    STONE_THIN,
     VOID,
     lit,
     spark,
 )
-from parts import cluster, limb, shard
-from rig import Frame, capsule, ease_wave, ellipse, poly, pulse, smooth
+from parts import bone, mass, scatter, shard
+from rig import Frame, capsule, ease_wave, ellipse, pulse, smooth
 
 TITLE = "The Geode"
 HEIGHT_H = 1.2
@@ -125,6 +123,23 @@ def _skull(f, hx, hy, skull_glow):
         shard(f, at, ang, length, 2.4, mat=CRYSTAL_DIM, group="rim")
 
 
+def _leg(f, hip, knee, ankle, toe, seed, near, sink):
+    """One leg: two chipped lengths, a knee, and a foot that is a lump of
+    rock with toes broken off the front of it. Both legs used to end in a
+    flat slab on the floor, which read as a plinth and not as a foot."""
+    mat = STONE if near else STONE_DEEP
+    bone(f, hip, knee, 7.4 if near else 6.4, 5.6 if near else 5.0, mat=mat, seed=seed, group=f"leg{seed}")
+    mass(f, knee, 6.0 if near else 5.2, 5.4 if near else 4.6, mat=mat, seed=seed + 1, group=f"leg{seed}", cuts=1)
+    bone(f, knee, ankle, 5.6 if near else 5.0, 4.4 if near else 3.8, mat=mat, seed=seed + 2, group=f"leg{seed}")
+    mass(f, (ankle[0] + 1, 140.0), 6.4 if near else 5.6, 3.4, mat=mat, seed=seed + 3, group=f"leg{seed}", cuts=1)
+    for k, reach in enumerate((0.45, 0.8, 1.0)):
+        f.draw(
+            ellipse((ankle[0] + 1 + (toe - ankle[0]) * reach, 141.0), 2.6 - 0.3 * k, 2.2),
+            mat,
+            group=f"leg{seed}",
+        )
+
+
 def frame(t: float) -> Frame:
     f = Frame(rim_color=RIM, rim_strength=RIM_STRENGTH, outline=OUTLINE)
 
@@ -142,126 +157,89 @@ def frame(t: float) -> Frame:
         _orbit_shard(f, i, t, glow, front=False)
 
     # --- the far limbs ---------------------------------------------------------
-    limb(
-        f,
-        (66 + sway * 0.3, 104 + sink * 0.5),
-        (63, 124 + sink * 0.3),
-        (66, 138),
-        (6.4, 5.0, 4.0),
-        mat=STONE_DEEP,
-        group="far_leg",
-    )
-    f.draw(
-        poly([(58, 137), (74, 135), (75, 143), (57, 143)], normal=(-0.1, -0.6, 0.8)),
-        STONE_DEEP,
-        group="far_leg",
-    )
-    limb(
-        f,
-        (66 + sway * 0.8, 84 + sink),
-        (72 + sway, 100 + sink * 0.6),
-        (82 + sway, 102 - 1.5 * breath),
-        (5.4, 4.2, 3.4),
-        mat=STONE_DEEP_THIN,
-        group="far_arm",
-    )
+    _leg(f, (66 + sway * 0.3, 104 + sink * 0.5), (62, 122 + sink * 0.3), (65, 136), 73.0, 50, False, sink)
+    bone(f, (66 + sway * 0.8, 84 + sink), (71 + sway, 99 + sink * 0.6), 5.4, 4.2, mat=STONE_DEEP, seed=54, group="far_arm")
+    bone(f, (71 + sway, 99 + sink * 0.6), (81 + sway, 102 - 1.5 * breath), 4.2, 3.4, mat=STONE_DEEP, seed=55, group="far_arm")
 
     # --- the mane ---------------------------------------------------------------
     # Off the back of the skull and down the top of the spine, each blade
-    # from its own root. Fanned from one point at 8:1 they merged into a
-    # feathered mass and the body read as a man with a wing; the chapter's
-    # crystal is a blunt plate, nearer 4:1, and discrete lumps in the
-    # silhouette are what say "rock" rather than "feather".
+    # from its own root and none of them the length or the angle it was
+    # drawn at. Fanned evenly from one point they read as a feathered wing;
+    # the chapter's crystal is a blunt plate at about 4:1, and discrete
+    # uneven lumps in the silhouette are what say "rock".
     mane = lit(skull_glow * 0.6)
-    for root, angle, length, half in (
-        ((68, 68), 2.75, 17.0, 4.6),
-        ((70, 74), 2.40, 26.0, 6.2),
-        ((72, 80), 2.05, 21.0, 5.2),
-        ((73, 87), 1.75, 14.0, 3.8),
+    for root, angle, length, half, seed in (
+        ((67, 66), 2.85, 15.0, 4.0, 71),
+        ((69, 73), 2.45, 25.0, 5.6, 72),
+        ((71, 81), 2.05, 19.0, 4.6, 73),
+        ((73, 89), 1.70, 13.0, 3.4, 74),
     ):
-        shard(
+        scatter(
             f,
             (root[0] + sway * 1.2, root[1] + sink),
-            angle + 0.06 * breath,
-            length,
-            half,
+            1.0,
+            [(angle + 0.06 * breath, length, half)],
             mat=mane,
             group="mane",
+            seed=seed,
         )
 
     # --- the body ----------------------------------------------------------------
-    # Narrow the whole way: a trunk the width of a thigh, and shoulders that
-    # are two knobs on it rather than a yoke.
+    # Narrow the whole way, and broken into three lumps that each catch the
+    # light differently: as one smooth column it was unreadable — you could
+    # not tell the ribs from the hips from the arm crossing them.
     hip = (70 + sway * 0.4, 106 + sink * 0.5)
     shoulder = (73 + sway, 84 + sink)
     f.draw(capsule(hip, shoulder, 8.0, 9.0), STONE, group="trunk")
+    mass(f, (72 + sway, 90 + sink), 9.6, 7.6, rot=-0.1, seed=10, group="trunk", cuts=2)
+    mass(f, (71 + sway, 101 + sink * 0.7), 8.6, 6.4, rot=0.1, seed=11, group="trunk", cuts=2)
     # Kept small: rounded out behind the leg line it was a rump, and a rump
     # over a braced stance is the most human thing a silhouette can do.
-    f.draw(ellipse((hip[0], hip[1] + 2), 6.0, 5.2), STONE, group="trunk")
+    mass(f, (hip[0], hip[1] + 2), 6.4, 5.4, seed=12, group="trunk", cuts=1)
     # One dim seam low on the hip. Every other golem in the chapter puts
     # some crystal below the waist; without it the bottom 45% of this one is
     # a featureless dark mass that downscales to trousers.
-    cluster(
+    scatter(
         f,
         (68 + sway * 0.4, 108 + sink * 0.5),
+        3.0,
         [(1.35, 9.0, 2.6), (1.0, 6.0, 2.0)],
         mat=CRYSTAL_DIM,
         group="hip_seam",
+        seed=75,
     )
-    f.draw(ellipse((shoulder[0] + 4, shoulder[1] + 1), 5.0, 4.4), STONE, group="shoulder")
+    mass(f, (shoulder[0] + 4, shoulder[1] + 1), 5.4, 4.8, seed=13, group="shoulder", cuts=1)
 
     # --- the skull ------------------------------------------------------------------
     hx, hy = 76 + sway * 1.3, 70 + sink
     f.draw(capsule((shoulder[0], shoulder[1] - 2), (hx - 3, hy + 6), 5.6, 5.0), STONE, group="neck")
     # A seam at the throat, clear of the arm: the road the light takes from
-    # the hands to the cup. On the sternum the near arm covered three
-    # quarters of it and the rest was noise beside the core.
-    cluster(
+    # the hands to the cup.
+    scatter(
         f,
         (74 + sway, 86 + sink),
+        2.0,
         [(-1.5, 7.0, 1.8), (-1.2, 5.0, 1.4)],
         mat=lit(glow * 0.7),
         group="throat",
+        seed=76,
     )
     _skull(f, hx, hy, skull_glow)
 
     # --- the near limbs ----------------------------------------------------------------
-    limb(
-        f,
-        (74 + sway * 0.4, 106 + sink * 0.5),
-        (79, 124 + sink * 0.3),
-        (76, 138),
-        (7.4, 5.6, 4.4),
-        group="leg",
-    )
-    f.draw(
-        poly([(68, 137), (85, 135), (86, 143), (67, 143)], normal=(-0.1, -0.6, 0.8), bulge=0.4),
-        STONE,
-        group="leg",
-    )
+    _leg(f, (74 + sway * 0.4, 106 + sink * 0.5), (79, 122 + sink * 0.3), (76, 136), 86.0, 60, True, sink)
     # The near arm, up and cupped under the core.
     hand = (86 + sway, 100 - 1.5 * breath)
-    limb(f, (78 + sway, 86 + sink), (90 + sway, 98 + sink * 0.5), hand, (6.0, 4.6, 3.6), group="arm")
-    f.draw(
-        poly(
-            [
-                (hand[0] - 5, hand[1] - 3),
-                (hand[0] + 4, hand[1] - 4),
-                (hand[0] + 5, hand[1] + 2),
-                (hand[0] - 4, hand[1] + 3),
-            ],
-            normal=(0.2, -0.5, 0.84),
-            bulge=0.4,
-        ),
-        STONE_THIN,
-        group="hand",
-    )
+    bone(f, (78 + sway, 86 + sink), (90 + sway, 97 + sink * 0.5), 6.0, 4.6, seed=64, group="arm")
+    mass(f, (90 + sway, 97 + sink * 0.5), 5.0, 4.6, seed=65, group="arm", cuts=1)
+    bone(f, (90 + sway, 97 + sink * 0.5), hand, 4.6, 3.6, seed=66, group="arm")
+    mass(f, (hand[0], hand[1] + 1), 5.4, 3.6, rot=-0.2, seed=67, group="hand", cuts=1)
 
     # --- the core, and the near half of the orbit -----------------------------------------
     # Held a little above the hands, never touching them: a stone that is
     # carried looks like luggage, one that floats looks like a shot waiting
     # to be thrown.
-    core = (86 + sway, 93 - 2.0 * breath)
+    core = (86 + sway, 92 - 2.0 * breath)
     f.draw(ellipse(core, 3.6 + 1.2 * glow, 3.4 + 1.2 * glow), lit(glow), group="core")
     f.draw(ellipse(core, 1.8, 1.7), spark(glow), group="core")
     for i in range(3):

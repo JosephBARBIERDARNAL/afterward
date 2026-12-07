@@ -45,7 +45,7 @@ from palette import (
     lit,
     spark,
 )
-from parts import cluster, shard
+from parts import cluster, mass, shard
 from rig import Frame, capsule, ease_wave, ellipse, pulse, smooth
 
 TITLE = "The Splinter"
@@ -125,8 +125,11 @@ def frame(t: float) -> Frame:
     # Low, wide and rounded: a boulder, not a thorax. Everything that makes
     # it an animal is in the legs.
     body = (MID + 2, BACK - rise)
-    f.draw(ellipse(body, 17.5, 10.6, rot=-0.12), STONE, group="knot")
-    f.draw(ellipse((body[0] - 11, body[1] + 1), 10.5, 8.0, rot=0.2), STONE, group="knot")
+    # Faceted, like every other mass in the chapter: an ellipse lit as a
+    # sphere is a balloon, and the knot is the one piece of stone on this
+    # body big enough to say what it is made of.
+    mass(f, body, 17.5, 10.6, rot=-0.12, seed=1, group="knot", cuts=3)
+    mass(f, (body[0] - 11, body[1] + 1), 10.5, 8.0, rot=0.2, seed=2, group="knot", cuts=2)
     # The seam it broke along, running up the back of the knot: short, blunt
     # shards held at one dim value. Lit with the core they were a second
     # lamp, higher and larger than it, and the body had no focal point.

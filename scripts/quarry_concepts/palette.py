@@ -19,6 +19,14 @@ stop at the hip, feet drawn as two blocks. These are not. They are built
 like the Marsh's bodies and the chapter 1 robots: real shoulders over real
 hips, a limb that bends where a limb bends, and a mass that carries its own
 weight. The reference is in the material and the crystal, not the cartoon.
+
+Nothing here is worked stone and nothing is drawn with a compass. An
+ellipse lit as a sphere has one smooth highlight sliding round one smooth
+edge, which at any size is rubber; a cut slab of a lighter grey is sheet
+metal bolted to a boulder. Every mass on every body is therefore a chipped
+outline with PLANES cut into it — `parts.rock` and `parts.facet` — and the
+only thing on a golem allowed to be brighter than the stone is the
+crystal.
 """
 
 from __future__ import annotations
@@ -55,9 +63,9 @@ OUTLINE = "#05060A"
 # lands on `#20243A` and not on `#313B55` — the pack's own golem is
 # two-thirds near-black by pixel count, and a body that drifts up the ramp
 # stops being a hole in the room. `#576A8F` is left out of it entirely: it
-# belongs to dressed stone and to the backlight, which is how a cut face
-# reads against a raw one. Dithered a little, unlike the Marsh's cloth —
-# this is rock, and the grain is the only thing that says so up close.
+# belongs to the backlight, so the one time the eye sees it is on an edge
+# turned to the light. Dithered a little, unlike the Marsh's cloth — this
+# is rock, and up close the grain is part of what says so.
 STONE = Mat(
     ["#06070B", "#0A0B0F", "#161A2A", "#20243A", "#313B55"],
     line="#06070B",
@@ -87,18 +95,6 @@ STONE_DEEP_THIN = Mat(
     ambient=0.24,
     dither=0,
     rim=False,
-)
-# Where the stone has been dressed flat and takes a sheen: a brow, a
-# pauldron slab, the face of a maul. Two steps above the pack's lit grey so
-# a plate still reads against the mass it sits on, and glossed, because a
-# cut face is the one part of a golem that was ever worked.
-DRESSED = Mat(
-    ["#161A2A", "#20243A", "#313B55", "#44527A", "#576A8F"],
-    line="#06070B",
-    ambient=0.26,
-    dither=0.03,
-    gloss=0.22,
-    spec="#7D90B8",
 )
 # Flat black, never lit or rimmed: a socket, the gap under a slab, the
 # inside of a hollow skull.
