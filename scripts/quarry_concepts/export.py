@@ -40,6 +40,7 @@ TYPES = {
     "b_anvil": "anvil",
     "c_geode": "geode",
     "d_splinter": "splinter",
+    "e_lode": "lode",
 }
 # A world unit is 48 px and the art is drawn at the hero's 68, so a source
 # pixel is drawn at this many world units.

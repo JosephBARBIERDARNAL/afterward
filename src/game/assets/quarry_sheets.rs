@@ -68,6 +68,24 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ],
         ),
     ];
+    // The chapter's boss, from `scripts/quarry_concepts/e_lode.py`. It has
+    // no `hurt` — every path that sets a flinch skips a boss — and no jump
+    // or fall, since it never leaves the floor. `buff` is the phase turn,
+    // and `enemies/enemy_types.yaml` names `sweep`, `quake` and `shards` on
+    // its attacks.
+    let boss: (&str, u32, Clips) = (
+        "lode",
+        187,
+        &[
+            ("idle", 214, 36, 16.0),
+            ("walk", 226, 20, 14.0),
+            ("sweep", 232, 20, 24.0),
+            ("quake", 220, 22, 24.0),
+            ("shards", 218, 18, 24.0),
+            ("buff", 220, 16, 20.0),
+            ("dead", 242, 30, 14.0),
+        ],
+    );
     golems
         .iter()
         .flat_map(|&(enemy, height, clips)| {
@@ -83,6 +101,19 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                     first_cell: UVec2::ZERO,
                 })
         })
+        .chain(
+            boss.2
+                .iter()
+                .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                    key: format!("{}_{clip}", boss.0),
+                    path: format!("enemies/{}/{clip}.png", boss.0),
+                    frame_width: width,
+                    frame_height: boss.1,
+                    frames,
+                    fps,
+                    first_cell: UVec2::ZERO,
+                }),
+        )
         // What the Geode throws, and what is left of it where it lands,
         // cut from the same crystal as the bodies by the same export. A
         // chapter that borrows another chapter's bolt reads as a chapter

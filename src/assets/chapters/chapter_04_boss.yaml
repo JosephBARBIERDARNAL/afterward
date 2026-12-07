@@ -1,45 +1,67 @@
 room_id: 904
 playable: true
-size: { width_h: 32, height_h: 16 }
+# Wider than the other boss arenas, because the Lode is: it is nearly three
+# H across, its sweep reaches three more, and a room that fits the body
+# would not fit the fight.
+size: { width_h: 38, height_h: 16 }
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - label: quarry floor
     material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0, width: 32, height: 0.5 }
-  - label: cut cobalt bench
+    rect_h: { x: 0, y: 0, width: 38, height: 0.5 }
+  - label: cut bench
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 0.5, width: 30, height: 0.5 }
+    rect_h: { x: 1, y: 0.5, width: 36, height: 0.5 }
   - label: left quarry face
     material: sci_fi_trim_wall_right
     rect_h: { x: 0, y: 0.5, width: 1, height: 15.5 }
   - label: right quarry face
     material: sci_fi_trim_wall_left
-    rect_h: { x: 31, y: 0.5, width: 1, height: 15.5 }
-  - label: left spoil ledge
+    rect_h: { x: 37, y: 0.5, width: 1, height: 15.5 }
+  # The two steps the sweep is answered from: low enough to reach in one
+  # jump, and far enough apart that crossing between them is a decision.
+  - label: left spoil step
     material: sci_fi_green_edge
-    rect_h: { x: 5, y: 3.5, width: 4, height: 0.5 }
-  - label: right spoil ledge
+    rect_h: { x: 6, y: 2.5, width: 4.5, height: 0.5 }
+  - label: right spoil step
     material: sci_fi_green_edge
-    rect_h: { x: 23, y: 3.5, width: 4, height: 0.5 }
+    rect_h: { x: 27.5, y: 2.5, width: 4.5, height: 0.5 }
+  # And the one above them, which the quake's shockwave runs under.
+  - label: high ledge
+    material: sci_fi_green_edge
+    rect_h: { x: 16.5, y: 5.5, width: 5, height: 0.5 }
 decorations:
-  - label: left rock column
+  # Cut faces rather than holes: sci_fi_dark_rivets goes to flat black in
+  # this chapter's colorway, and three black columns in front of a lit
+  # skyline read as doors, not as rock.
+  - label: left cut face
     layer: background
-    material: sci_fi_dark_rivets
-    rect_h: { x: 6.5, y: 1, width: 1, height: 12 }
-  - label: right rock column
+    material: sci_fi_riveted_wall
+    rect_h: { x: 7.5, y: 1, width: 2.5, height: 11 }
+  - label: right cut face
     layer: background
-    material: sci_fi_dark_rivets
-    rect_h: { x: 24.5, y: 1, width: 1, height: 12 }
+    material: sci_fi_riveted_wall
+    rect_h: { x: 28, y: 1, width: 2.5, height: 11 }
+  - label: bench behind the lode
+    layer: background
+    material: sci_fi_riveted_wall
+    rect_h: { x: 16, y: 1, width: 6, height: 6 }
 props:
-  - label: left quarry lamp
-    prop: sci_fi_ceiling_lamp
-    position_h: { x: 7, y: 6 }
-  - label: right quarry lamp
-    prop: sci_fi_ceiling_lamp
-    position_h: { x: 25, y: 6 }
+  - label: left face lamp
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 4, y: 7 }
+  - label: right face lamp
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 34, y: 7 }
+  - label: spoil heap
+    prop: sci_fi_crate_stack
+    position_h: { x: 12.5, y: 1 }
+  - label: cut block
+    prop: sci_fi_steel_block
+    position_h: { x: 13.5, y: 1 }
 enemy_spawns:
-  - label: guardian of the Cobalt Quarry
+  - label: the Lode
     slot: boss
-    position_h: { x: 22, y: 1 }
+    position_h: { x: 23, y: 1 }
     facing: left
-bonus: { x_h: 28.5, y_h: 1 }
+bonus: { x_h: 34, y_h: 1 }

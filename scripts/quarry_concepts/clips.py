@@ -28,7 +28,7 @@ from render import bloom_over, save_gif
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "target" / "quarry-concepts" / "moves"
-BODIES = ["a_knapper", "b_anvil", "c_geode", "d_splinter"]
+BODIES = ["a_knapper", "b_anvil", "c_geode", "d_splinter", "e_lode"]
 BG = np.array([14, 18, 32], dtype=np.float64)
 MARK = np.array([34, 54, 92], dtype=np.float64)  # behind the frame it lands on
 # How many frames of a clip the moves sheet shows; the per-clip PNG beside

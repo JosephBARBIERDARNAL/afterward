@@ -9,9 +9,7 @@ enemy_slots:
   - { base: splinter, stronger: splinter }
   - { base: geode, stronger: geode }
   - { base: anvil, stronger: anvil }
-# Temporary legacy guardian until Chapter 4's boss is designed, as Lantern
-# Marsh borrows one for the same reason.
-boss: black_knight
+boss: lode
 mood:
   ambient: "#C6D4F0"
   ambient_level: 0.72

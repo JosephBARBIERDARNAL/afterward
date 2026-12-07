@@ -102,6 +102,7 @@ impl EnemyTypeId {
             "anvil" => "anvil_idle",
             "geode" => "geode_idle",
             "splinter" => "splinter_idle",
+            "lode" => "lode_idle",
             _ => "blade_unit_idle",
         }
     }

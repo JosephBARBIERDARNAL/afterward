@@ -26,7 +26,7 @@ from render import bloom_over, save_gif
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "target" / "quarry-concepts"
-DESIGNS = ["a_knapper", "b_anvil", "c_geode", "d_splinter"]
+DESIGNS = ["a_knapper", "b_anvil", "c_geode", "d_splinter", "e_lode"]
 # The Quarry's own dark: wet black stone with the crystal's blue bouncing
 # off it.
 BG = np.array([14, 18, 32], dtype=np.float64)

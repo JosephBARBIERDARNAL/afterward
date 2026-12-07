@@ -1596,3 +1596,147 @@ types:
         start_range_h: 5
         cooldown_s: 3.4
         windup_s: 0.25
+  # The Cobalt Quarry's boss: what the seam grew into once it had a whole
+  # district to eat. It is the Knapper's shape at three times the size,
+  # because a boss that is plainly the common enemy grown past saving says
+  # more about a chapter than one that looks like nothing else in it.
+  lode:
+    hurtbox_h: { width: 2.3, height: 2.1 }
+    # Read off the rig rather than played, as the Foreman's was: a first
+    # guess at a fight of about a minute and a half.
+    health: 1800
+    xp: 8
+    material: metal
+    head_px: { x: 169, y: 91, size: 64 }
+    movement_speed_h_s: 1.4
+    behavior: boss
+    # Well under half the drawn height on purpose: a shot leaves the origin
+    # and flies level, and this body is drawn two and a half H tall, so an
+    # origin at its middle would send every shard over a standing player.
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 55,
+      }
+    # The frames of `walk` a forelimb comes down on. It walks on its hands,
+    # so the floor takes the weight twice a stride.
+    footsteps:
+      frames: [3, 13]
+      effect: { sheet: vfx_dust_land, size_h: 0.8 }
+      shake_h: 0.06
+    # It does not explode. The lode lets go of everything it was holding and
+    # what is left is quarry stone, which is all it ever was.
+    death_effect: { sheet: vfx_implosion, size_h: 4.2 }
+    # Each line is read as a sentence rather than counted. The shards open,
+    # because the fight starts at range; the sweep answers anyone who stands
+    # in front of it; the quake answers anyone who will not come near.
+    sequences:
+      one: [shards, sweep, quake]
+      two: [shards, sweep, quake, spines]
+    attacks:
+      # The forelimb along the floor. It is on the ground the whole way, so
+      # there is nothing to duck: it is jumped, or it is not stood in front
+      # of. Wide and low, and the widest reach in the chapter.
+      - label: sweep
+        kind: melee
+        clip: sweep
+        strike_frame: 11
+        lock_facing: true
+        animated_telegraph: true
+        damage: 20
+        hitbox_h: { x: -0.4, y: 0, width: 3.2, height: 0.9 }
+        cooldown_s: 2.4
+        windup_s: 0.4583333
+        recovery_s: 0.5
+        heavy: { distance_h: 2.0, duration_s: 0.2 }
+        impact_effect: { sheet: vfx_ground_slam, size_h: 1.1, lands_on_frame: 2 }
+      # Both forelimbs into the floor from a rear. The longest telegraph it
+      # has, and the one that reaches the whole room: the floor carries it.
+      - label: quake
+        kind: melee
+        clip: quake
+        strike_frame: 12
+        lock_facing: true
+        animated_telegraph: true
+        damage: 22
+        hitbox_h: { x: -0.2, y: 0, width: 2.4, height: 1.5 }
+        cooldown_s: 3.2
+        windup_s: 0.5
+        recovery_s: 0.8
+        heavy: { distance_h: 2.4, duration_s: 0.2 }
+        impact_effect: { sheet: vfx_crater_impact, size_h: 1.4, lands_on_frame: 2 }
+        shockwave:
+          damage: 13
+          speed_h_s: 9
+          range_h: 8
+          size_h: { width: 0.6, height: 0.6 }
+          art: { sheet: vfx_fissure, size_h: 1.3, every_h: 0.9 }
+      # What it throws when neither of the others is the answer: the lode's
+      # own shards, the same crystal the Geode carries, at four times the
+      # weight.
+      - label: shards
+        kind: projectile
+        clip: shards
+        strike_frame: 10
+        animated_telegraph: true
+        damage: 14
+        projectile_size_h: { width: 0.4, height: 0.4 }
+        projectile_speed_h_s: 7
+        start_range_h: 9
+        min_range_h: 3
+        cooldown_s: 2.0
+        windup_s: 0.4166667
+        recovery_s: 0.4
+        shot:
+          sheet: quarry_shard
+          size_h: 0.8
+          burst: quarry_shard_burst
+          light: "#36A0F1"
+          aim_at_player: true
+      # What the turn adds: the floor in front of it opens and the seam
+      # comes up through it. No minimum range — it is also what it answers
+      # someone standing on top of it with.
+      - label: spines
+        kind: hazard
+        clip: quake
+        strike_frame: 12
+        animated_telegraph: true
+        damage: 16
+        start_range_h: 10
+        min_range_h: 0
+        cooldown_s: 3.4
+        windup_s: 0.5
+        recovery_s: 0.7
+        hazard:
+          size_h: { width: 3.0, height: 1.4 }
+          arm_s: 0.6
+          burn_s: 0.5
+          art: { sheet: vfx_fissure, rise_frame: 6 }
+    # One turn, at half, and it is the chapter's own idea: the stone it
+    # still wore comes off it, and what is underneath is all lode.
+    phases:
+      - health_fraction_at_or_below: 0.5
+        cooldown_multiplier: 0.8
+        transition:
+          duration_s: 2.2
+          burst_at_s: 1.2
+          zoom: 1.5
+          # It rears over the frames of `buff` and the slabs leave it on
+          # frame 9, which is the frame the burst is drawn on.
+          pose: { clip: buff, burst_frame: 9 }
+          tint: "#36A0F1"
+          gather: { sheet: vfx_implosion, size_h: 3.4, lands_on_frame: 9 }
+          motes: 36
+          mote_color: "#BFEAFF"
+          burst:
+            - { sheet: vfx_air_burst, size_h: 4.0 }
+          flash: "#CFEFFF"
+          flash_opacity: 0.5
+          flash_s: 0.65
+          shake_h: 0.45
+          freeze_s: 0.14
+          shove_h_s: 11
+          shove_hop_h_s: 7
+          shove_s: 0.45
