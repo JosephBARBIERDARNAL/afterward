@@ -5,10 +5,10 @@ look:
   colorway: jade
 enemy_entrance: ripple
 enemy_slots:
-  - { base: crimson_duelist, stronger: crimson_duelist }
-  - { base: hooded_warden, stronger: hooded_warden }
-  - { base: reed_stilt, stronger: reed_stilt }
-  - { base: chain_reaper, stronger: chain_reaper }
+  - { base: crimson_duelist, stronger: dark_crimson_duelist }
+  - { base: hooded_warden, stronger: dark_hooded_warden }
+  - { base: reed_stilt, stronger: dark_reed_stilt }
+  - { base: chain_reaper, stronger: dark_chain_reaper }
 # Temporary legacy guardian until Chapter 3's boss is designed.
 boss: wetlands_boss
 mood:

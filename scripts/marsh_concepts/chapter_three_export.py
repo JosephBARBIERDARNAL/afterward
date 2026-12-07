@@ -28,6 +28,7 @@ from ninja_energy_preview import energy_frame
 from ninja_experiment import FLOOR, OUT, blend
 from PIL import Image, ImageDraw
 from rig import smooth
+from stronger_variants import export_variants
 
 ROOT = OUT.parents[2]
 ASSETS = ROOT / "src/assets"
@@ -301,12 +302,12 @@ def main():
     lines += [
         "    ];",
         "    let mut sheets = actors.iter().flat_map(|&(enemy, height, clips)| {",
-        "        clips.iter().map(move |&(clip, width, frames, fps)| SpriteSheetSpec {",
-        '            key: format!("{enemy}_{clip}"),',
-        '            path: format!("enemies/{enemy}/{clip}.png"),',
+        '        ["", "dark_"].into_iter().flat_map(move |prefix| clips.iter().map(move |&(clip, width, frames, fps)| SpriteSheetSpec {',
+        '            key: format!("{prefix}{enemy}_{clip}"),',
+        '            path: format!("enemies/{prefix}{enemy}/{clip}.png"),',
         "            frame_width: width, frame_height: height, frames, fps,",
         "            first_cell: UVec2::ZERO,",
-        "        })",
+        "        }))",
         "    }).collect::<Vec<_>>();",
         "    // Legacy guardian retained as the temporary Chapter 3 boss.",
         "    for (clip, frames, fps) in [",
@@ -320,19 +321,27 @@ def main():
         "        });",
         "    }",
     ]
-    for name, side, count, fps in spells:
-        lines += [
-            "    sheets.push(SpriteSheetSpec {",
-            f'        key: "{name}".into(),',
-            f'        path: "effects/marsh/{name}.png".into(),',
-            f"        frame_width: {side}, frame_height: {side}, frames: {count}, fps: {fps:.1f},",
-            "        first_cell: UVec2::ZERO,",
-            "    });",
-        ]
+    lines += ["    for (name, side, frames) in ["]
+    lines += [
+        f'        ("{name}", {side}, {count}),' for name, side, count, _ in spells
+    ]
+    lines += [
+        "    ] {",
+        '        for prefix in ["", "crimson_"] {',
+        "            sheets.push(SpriteSheetSpec {",
+        '                key: format!("{prefix}{name}"),',
+        '                path: format!("effects/marsh/{prefix}{name}.png"),',
+        "                frame_width: side, frame_height: side, frames, fps: 24.0,",
+        "                first_cell: UVec2::ZERO,",
+        "            });",
+        "        }",
+        "    }",
+    ]
     lines += ["    sheets", "}", ""]
     catalog_path = ROOT / "src/game/assets/marsh_sheets.rs"
     catalog_path.write_text("\n".join(lines))
     subprocess.run(["rustfmt", "--edition", "2024", str(catalog_path)], check=True)
+    export_variants()
 
 
 if __name__ == "__main__":

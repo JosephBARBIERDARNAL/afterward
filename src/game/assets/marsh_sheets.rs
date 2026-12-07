@@ -67,17 +67,19 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     let mut sheets = actors
         .iter()
         .flat_map(|&(enemy, height, clips)| {
-            clips
-                .iter()
-                .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
-                    key: format!("{enemy}_{clip}"),
-                    path: format!("enemies/{enemy}/{clip}.png"),
-                    frame_width: width,
-                    frame_height: height,
-                    frames,
-                    fps,
-                    first_cell: UVec2::ZERO,
-                })
+            ["", "dark_"].into_iter().flat_map(move |prefix| {
+                clips
+                    .iter()
+                    .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                        key: format!("{prefix}{enemy}_{clip}"),
+                        path: format!("enemies/{prefix}{enemy}/{clip}.png"),
+                        frame_width: width,
+                        frame_height: height,
+                        frames,
+                        fps,
+                        first_cell: UVec2::ZERO,
+                    })
+            })
         })
         .collect::<Vec<_>>();
     // Legacy guardian retained as the temporary Chapter 3 boss.
@@ -99,32 +101,22 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             first_cell: UVec2::ZERO,
         });
     }
-    sheets.push(SpriteSheetSpec {
-        key: "marsh_orb".into(),
-        path: "effects/marsh/marsh_orb.png".into(),
-        frame_width: 20,
-        frame_height: 20,
-        frames: 12,
-        fps: 24.0,
-        first_cell: UVec2::ZERO,
-    });
-    sheets.push(SpriteSheetSpec {
-        key: "marsh_orb_burst".into(),
-        path: "effects/marsh/marsh_orb_burst.png".into(),
-        frame_width: 28,
-        frame_height: 28,
-        frames: 10,
-        fps: 24.0,
-        first_cell: UVec2::ZERO,
-    });
-    sheets.push(SpriteSheetSpec {
-        key: "marsh_spirit".into(),
-        path: "effects/marsh/marsh_spirit.png".into(),
-        frame_width: 64,
-        frame_height: 64,
-        frames: 24,
-        fps: 24.0,
-        first_cell: UVec2::ZERO,
-    });
+    for (name, side, frames) in [
+        ("marsh_orb", 20, 12),
+        ("marsh_orb_burst", 28, 10),
+        ("marsh_spirit", 64, 24),
+    ] {
+        for prefix in ["", "crimson_"] {
+            sheets.push(SpriteSheetSpec {
+                key: format!("{prefix}{name}"),
+                path: format!("effects/marsh/{prefix}{name}.png"),
+                frame_width: side,
+                frame_height: side,
+                frames,
+                fps: 24.0,
+                first_cell: UVec2::ZERO,
+            });
+        }
+    }
     sheets
 }

@@ -114,9 +114,9 @@ bonus: { x_h: 28, y_h: 1 }
 
 #[test]
 fn the_warden_walks_the_floor_summons_spirits_and_casts_orbs() {
-    let mut game = HeadlessGame::new();
-    let room = yaml_serde::from_str(
-        "
+    for prefix in ["", "dark_"] {
+        let mut game = HeadlessGame::new();
+        let hall = "
 room_id: 1
 size: { width_h: 24, height_h: 13.5 }
 player_spawn: { x_h: 3, y_h: 1 }
@@ -125,64 +125,85 @@ platforms:
 enemy_spawns:
   - { type_id: hooded_warden, position_h: { x: 10, y: 1 } }
 bonus: { x_h: 20, y_h: 1 }
-",
-    )
-    .expect("inline warden hall");
-    game.app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .insert(1, room);
-    game.start_run();
-    let mut spirit = false;
-    let mut orb = false;
-    let mut stood = false;
-    for _ in 0..600 {
-        let world = game.app.world_mut();
-        spirit |= world.query::<&Hazard>().iter(world).next().is_some();
-        if let Some((at, down, sheet)) = world
-            .query::<(&CombatProjectile, &Transform, &AnimatedSprite)>()
-            .iter(world)
-            .next()
-            .map(|(shot, at, animation)| (at.translation, shot.velocity_y, animation.sheet.clone()))
-        {
-            if !orb {
-                let enemy = world
-                    .query::<&EnemyBody>()
-                    .single(world)
-                    .expect("one warden");
-                let feet = enemy.home_y - enemy.feet_offset;
-                assert!(
-                    (at.y - feet - 1.02 * H_WORLD_UNITS).abs() < 0.2 * H_WORLD_UNITS,
-                    "the orb leaves the raised staff, not the caster's belly"
+";
+        let hall = hall.replace(
+            "type_id: hooded_warden",
+            &format!("type_id: {prefix}hooded_warden"),
+        );
+        let room = yaml_serde::from_str(&hall).expect("inline warden hall");
+        game.app
+            .world_mut()
+            .resource_mut::<GameData>()
+            .rooms
+            .insert(1, room);
+        game.start_run();
+        let mut spirit = false;
+        let mut orb = false;
+        let mut stood = false;
+        for _ in 0..600 {
+            let world = game.app.world_mut();
+            let effect_prefix = if prefix.is_empty() { "" } else { "crimson_" };
+            let spirit_key = format!("{effect_prefix}marsh_spirit");
+            let spirit_image = world
+                .resource::<SpriteSheets>()
+                .0
+                .get(&spirit_key)
+                .expect("the caster's spirit sheet")
+                .image
+                .clone();
+            for sprite in world.query_filtered::<&Sprite, With<Hazard>>().iter(world) {
+                assert_eq!(
+                    sprite.image, spirit_image,
+                    "the floor spirit uses its caster's palette"
                 );
-                assert!(
-                    down < 0.0,
-                    "the raised staff aims down toward a grounded player"
-                );
-                assert_eq!(sheet, "marsh_orb");
+                spirit = true;
             }
-            orb = true;
+            if let Some((at, down, sheet)) = world
+                .query::<(&CombatProjectile, &Transform, &AnimatedSprite)>()
+                .iter(world)
+                .next()
+                .map(|(shot, at, animation)| {
+                    (at.translation, shot.velocity_y, animation.sheet.clone())
+                })
+            {
+                if !orb {
+                    let enemy = world
+                        .query::<&EnemyBody>()
+                        .single(world)
+                        .expect("one warden");
+                    let feet = enemy.home_y - enemy.feet_offset;
+                    assert!(
+                        (at.y - feet - 1.02 * H_WORLD_UNITS).abs() < 0.2 * H_WORLD_UNITS,
+                        "the orb leaves the raised staff, not the caster's belly"
+                    );
+                    assert!(
+                        down < 0.0,
+                        "the raised staff aims down toward a grounded player"
+                    );
+                    assert_eq!(sheet, format!("{effect_prefix}marsh_orb"));
+                }
+                orb = true;
+            }
+            let enemy = world
+                .query::<&EnemyBody>()
+                .single(world)
+                .expect("one warden");
+            if enemy.grounded {
+                stood = true;
+                assert!(
+                    ((enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS - 1.0).abs() < 0.01,
+                    "the robe hangs down to the floor it stands on"
+                );
+            }
+            if spirit && orb {
+                break;
+            }
+            game.app.update();
         }
-        let enemy = world
-            .query::<&EnemyBody>()
-            .single(world)
-            .expect("one warden");
-        if enemy.grounded {
-            stood = true;
-            assert!(
-                ((enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS - 1.0).abs() < 0.01,
-                "the robe hangs down to the floor it stands on"
-            );
-        }
-        if spirit && orb {
-            break;
-        }
-        game.app.update();
+        assert!(stood, "the warden comes down onto the floor");
+        assert!(spirit, "the warden summons a spirit hazard");
+        assert!(orb, "then casts its orb");
     }
-    assert!(stood, "the warden comes down onto the floor");
-    assert!(spirit, "the warden summons a spirit hazard");
-    assert!(orb, "then casts its orb");
 }
 
 #[test]
@@ -647,5 +668,59 @@ bonus: { x_h: 24, y_h: 1 }
     assert!(
         landing,
         "touchdown plays its landing recovery instead of immediately attacking"
+    );
+}
+
+#[test]
+fn a_stronger_marsh_roll_loads_all_four_ivory_bodies_with_their_own_idle_art() {
+    let mut game = HeadlessGame::new();
+    let hall = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 28, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 28, height: 1 } }
+enemy_spawns:
+  - { slot: 1, position_h: { x: 16, y: 1 } }
+  - { slot: 2, position_h: { x: 19, y: 1 } }
+  - { slot: 3, position_h: { x: 22, y: 1 } }
+  - { slot: 4, position_h: { x: 25, y: 1 } }
+bonus: { x_h: 26, y_h: 1 }
+",
+    )
+    .expect("inline stronger Marsh hall");
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        data.rooms.insert(1, hall);
+        data.gameplay.room_flow.enemy_rolls.stronger = 1.0;
+        data.gameplay.room_flow.enemy_rolls.armor = vec![0.0, 0.0, 0.0];
+        data.enemies.idle_life.patrol_h = 0.0;
+    }
+    game.app.insert_resource(StartRoom {
+        room_id: 0,
+        chapter_id: 3,
+    });
+    game.start_run();
+    let world = game.app.world_mut();
+    let bodies = world
+        .query::<(&EnemyBody, &AnimatedSprite)>()
+        .iter(world)
+        .map(|(enemy, animation)| {
+            assert_eq!(enemy.armor, 0, "the recolor adds no armor");
+            assert_eq!(animation.sheet, format!("{}_idle", enemy.type_id));
+            enemy.type_id.to_string()
+        })
+        .collect::<BTreeSet<_>>();
+    assert_eq!(
+        bodies,
+        [
+            "dark_crimson_duelist",
+            "dark_hooded_warden",
+            "dark_reed_stilt",
+            "dark_chain_reaper"
+        ]
+        .map(String::from)
+        .into()
     );
 }
