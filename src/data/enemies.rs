@@ -12,6 +12,19 @@ use serde::{Deserialize, Deserializer, de::Error as DeserializeError};
 
 use super::{HexColor, RectH, SizeH, SpawnPosition};
 
+/// What becomes of a body once it is down. A type that breaks into
+/// `wreckage` is carried off by its pieces whichever of these it names.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EnemyDeath {
+    /// It lies where it fell and fades out of the room.
+    #[default]
+    Lie,
+    /// It is eaten away from the wound the killing blow left, the art pixels
+    /// nearest the blow going first (`moments.enemy_exit.dissolve`).
+    Dissolve,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct EnemyTypes {
     pub detection: EnemyDetectionConfig,
@@ -230,6 +243,9 @@ pub struct EnemyTypeConfig {
     pub split: Option<EnemySplitConfig>,
     /// The pieces its body breaks into as it dies; left out, it stays whole.
     pub wreckage: Option<WreckageConfig>,
+    /// What becomes of the body itself once it is down.
+    #[serde(default)]
+    pub death: EnemyDeath,
     /// How far it walks up and down its floor before it notices anyone, in
     /// place of `idle_life.patrol_h`: 0 stands it still.
     pub patrol_h: Option<f32>,

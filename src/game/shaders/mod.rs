@@ -11,10 +11,12 @@ use bevy::{
 };
 
 mod city_lights;
+mod dissolve;
 mod fire;
 mod glow;
 
 pub(super) use city_lights::CityLightsMaterial;
+pub(in crate::game) use dissolve::{DissolveMaterial, DissolveSettings};
 pub(super) use fire::Flame;
 #[cfg(test)]
 pub(super) use glow::GlowAttached;
@@ -28,6 +30,7 @@ impl Plugin for ShaderPlugin {
             Material2dPlugin::<CityLightsMaterial>::default(),
             Material2dPlugin::<glow::GlowMaterial>::default(),
             Material2dPlugin::<fire::FireMaterial>::default(),
+            Material2dPlugin::<DissolveMaterial>::default(),
         ))
         .add_systems(Startup, initialize_shaded_quads)
         .add_systems(
@@ -66,6 +69,7 @@ mod tests {
         for path in [
             city_lights::SHADER_PATH,
             glow::SHADER_PATH,
+            dissolve::SHADER_PATH,
             fire::SHADER_PATH,
             crate::game::lighting::SHADER_PATH,
             crate::game::title::SHADER_PATH,

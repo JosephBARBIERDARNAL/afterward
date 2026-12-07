@@ -52,6 +52,7 @@ mod boss_bar;
 mod camera_follow;
 mod death;
 mod devices;
+mod dissolve;
 // The editor and the hitbox overlay are compiled out of release builds.
 mod crossing;
 #[cfg(debug_assertions)]

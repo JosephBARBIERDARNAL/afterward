@@ -305,7 +305,7 @@ room_flow:
   # How long the bonus screen stays up after a bonus is chosen, so the spark
   # thrown on the box that was pressed plays out, and the box flares
   # (`effects.bonus_pick`), before the room comes back.
-  bonus_chosen_hold_s: 0.6
+  bonus_chosen_hold_s: 0.7
   # The screen going black as the run is left (after room 100).
   run_end_fade_s: 0.4
   # Room entrance, played every time a room opens: the hero forms out of smoke
@@ -891,6 +891,26 @@ moments:
       smoke: 18
       smoke_color: "#4A1C6B"
       sway_deg: 6
+  # How the dead leave a room. A body that breaks (`wreckage` of its type)
+  # is carried off by its pieces; otherwise what its `death` names happens
+  # to it. `dissolve` eats it away from the wound the killing blow left: the
+  # body is redrawn for its last moment on a quad of its own and taken a
+  # pixel at a time, out from the blow and ragged rather than in a clean
+  # ring, over `eats_over` of its time as a corpse — the rest of it being
+  # the beat it is left lying first. The wound is set `wound_offset` from
+  # the middle of the frame along the blow, so a body slammed from above
+  # goes from the top down and one struck from the side goes from that side
+  # in; what is about to go burns `edge_color`, `edge_strength` of the way
+  # over its own colour, across `edge_width` of its reach from the wound.
+  # The last body of a fight is never taken this way: the win has it
+  # (`moments.room_won`).
+  enemy_exit:
+    dissolve:
+      eats_over: 0.72
+      wound_offset: 0.42
+      edge_color: "#FF8A3A"
+      edge_strength: 0.9
+      edge_width: 0.07
 
 # While a wave is being fought, every one of its enemies out of view is
 # pointed at by a ring on the edge of the screen, in its direction, with its

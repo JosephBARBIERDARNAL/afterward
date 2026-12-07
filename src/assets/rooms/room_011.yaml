@@ -211,7 +211,7 @@ devices:
     offset_s: 0
     damage: 10.5
 enemy_spawns:
-  - slot: 1
+  - slot: 4
     position_h: { x: 12.75, y: 16 }
     facing: left
     wave: 1
@@ -238,7 +238,7 @@ enemy_spawns:
     position_h: { x: 9, y: 16 }
     facing: left
     wave: 1
-  - slot: 1
+  - slot: 4
     position_h: { x: 9.5, y: 1 }
     facing: right
   - slot: 1
@@ -280,7 +280,7 @@ enemy_spawns:
     position_h: { x: 6.75, y: 5 }
     facing: left
     wave: 2
-  - slot: 1
+  - slot: 4
     position_h: { x: 11, y: 5 }
     facing: left
     wave: 2
@@ -300,8 +300,8 @@ enemy_spawns:
     position_h: { x: 13, y: 12 }
     facing: right
     wave: 2
-  - slot: 1
-    position_h: { x: 10.5, y: 12 }
+  - slot: 4
+    position_h: { x: 10, y: 12 }
     facing: right
     wave: 2
   - slot: 2

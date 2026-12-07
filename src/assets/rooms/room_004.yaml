@@ -772,7 +772,7 @@ enemy_spawns:
     position_h: { x: 13, y: 35.5 }
     facing: left
   - label: fodder on floor B
-    slot: 1
+    slot: 4
     position_h: { x: 13.5, y: 25 }
     facing: left
   - label: shooter at the end of floor B
@@ -822,7 +822,7 @@ enemy_spawns:
     facing: right
     wave: 1
   - label: fodder in the street
-    slot: 1
+    slot: 4
     position_h: { x: 9.5, y: 1 }
     facing: left
     wave: 2
@@ -934,7 +934,7 @@ enemy_spawns:
     facing: left
     wave: 3
   - label: fodder on floor R2
-    slot: 1
+    slot: 4
     position_h: { x: 30.5, y: 17 }
     facing: left
     wave: 3

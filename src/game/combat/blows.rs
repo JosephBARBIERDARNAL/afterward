@@ -9,7 +9,7 @@ use super::{
     *,
 };
 use crate::{
-    data::{EnemySpawnConfig, Facing, SpawnPosition, SpawnedEnemy},
+    data::{EnemyDeath, EnemySpawnConfig, Facing, SpawnPosition, SpawnedEnemy},
     game::player::{Strike, Thrown},
 };
 
@@ -383,6 +383,14 @@ pub(crate) fn land_the_blow(
                 timer: Timer::from_seconds(0.9, TimerMode::Once),
             });
             let profile = data.enemies.types.get(&enemy.type_id);
+            // A body that is eaten away rather than left lying is eaten from
+            // the side this blow came in on.
+            if profile.is_some_and(|profile| profile.death == EnemyDeath::Dissolve) {
+                commands.entity(entity).insert(Dissolving::from_the_blow(
+                    along,
+                    data.gameplay.moments.enemy_exit.dissolve.wound_offset,
+                ));
+            }
             let middle = enemy.hurtbox(&enemy_transform).center();
             // A type that comes apart stands its pieces up where it fell,
             // to either side of it, rising as a wave does.

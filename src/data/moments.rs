@@ -12,6 +12,7 @@ pub struct MomentsConfig {
     pub death: DeathSceneConfig,
     pub room_won: RoomWonConfig,
     pub enemy_entrance: EnemyEntranceConfig,
+    pub enemy_exit: EnemyExitConfig,
 }
 
 /// A room's fight won, told without a word: the last blow holds, time drags
@@ -135,6 +136,33 @@ pub enum EntranceStyle {
     Summoning,
     /// A black ink pool spreads on the floor, then the body rises from it.
     Ripple,
+}
+
+/// How the dead leave a room, where they do not simply lie and fade: what a
+/// type's `death` names is tuned here.
+#[derive(Debug, Deserialize)]
+pub struct EnemyExitConfig {
+    pub dissolve: DissolveExitConfig,
+}
+
+/// A body eaten away from the wound the killing blow left (`EnemyDeath::
+/// Dissolve`): it is redrawn on a quad of its own and taken a pixel at a
+/// time, out from the blow, the edge burning as it goes.
+#[derive(Debug, Deserialize)]
+pub struct DissolveExitConfig {
+    /// The share of a corpse's time the eating takes: the rest of it is the
+    /// beat it is left lying before the body goes.
+    pub eats_over: f32,
+    /// How far from the middle of the body the wound is set, across the
+    /// frame from 0 (its middle) to 0.5 (its edge), along the blow.
+    pub wound_offset: f32,
+    /// The colour the edge burns as it eats, and how much of the body's own
+    /// colour it takes there.
+    pub edge_color: HexColor,
+    pub edge_strength: f32,
+    /// How wide the burning edge runs, as a share of the body's reach from
+    /// the wound.
+    pub edge_width: f32,
 }
 
 #[derive(Debug, Deserialize)]

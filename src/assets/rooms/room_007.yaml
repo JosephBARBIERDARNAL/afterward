@@ -366,7 +366,7 @@ enemy_spawns:
     position_h: { x: 15, y: 1 }
     facing: left
     wave: 3
-  - slot: 1
+  - slot: 4
     position_h: { x: 23.5, y: 1 }
     facing: left
     wave: 3
@@ -398,7 +398,7 @@ enemy_spawns:
     position_h: { x: 28.25, y: 22 }
     facing: left
     wave: 1
-  - slot: 1
+  - slot: 4
     position_h: { x: 25.25, y: 22 }
     facing: left
     wave: 1
@@ -416,8 +416,8 @@ enemy_spawns:
   - slot: 1
     position_h: { x: 11.5, y: 33 }
     facing: left
-  - slot: 1
-    position_h: { x: 7.25, y: 26 }
+  - slot: 4
+    position_h: { x: 6.25, y: 26 }
     facing: left
   - slot: 1
     position_h: { x: 9.5, y: 21 }

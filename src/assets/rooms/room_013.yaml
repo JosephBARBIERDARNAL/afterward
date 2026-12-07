@@ -155,7 +155,7 @@ props:
     prop: sci_fi_steel_block
     position_h: { x: 13.25, y: 15 }
 enemy_spawns:
-  - slot: 1
+  - slot: 4
     position_h: { x: 4.75, y: 1 }
     facing: left
   - slot: 1
@@ -176,7 +176,7 @@ enemy_spawns:
   - slot: 1
     position_h: { x: 21.5, y: 1 }
     facing: left
-  - slot: 1
+  - slot: 4
     position_h: { x: 23.5, y: 1 }
     facing: right
   - slot: 2
@@ -213,8 +213,8 @@ enemy_spawns:
     position_h: { x: 13.25, y: 6 }
     facing: left
     wave: 1
-  - slot: 1
-    position_h: { x: 18.5, y: 16.5 }
+  - slot: 4
+    position_h: { x: 17.25, y: 16.5 }
     facing: left
     wave: 2
   - slot: 3
