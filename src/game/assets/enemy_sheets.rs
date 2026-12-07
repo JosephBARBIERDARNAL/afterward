@@ -13,6 +13,29 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps: 30.0,
             first_cell: UVec2::ZERO,
         },
+        // The ring of a marker at the screen's edge (`enemy_markers.rs`):
+        // frame 0 is the plain ring, frame 1 the one an armored body wears
+        // (art/ui/enemy_marker.typ). Neither is played, so the rate is idle.
+        SpriteSheetSpec {
+            key: "enemy_marker".into(),
+            path: "ui/enemy_marker.png".into(),
+            frame_width: 27,
+            frame_height: 27,
+            frames: 2,
+            fps: 1.0,
+            first_cell: UVec2::ZERO,
+        },
+        // The arrowhead on that ring's rim, pointing right before the marker
+        // turns it (art/ui/enemy_pointer.typ).
+        SpriteSheetSpec {
+            key: "enemy_pointer".into(),
+            path: "ui/enemy_pointer.png".into(),
+            frame_width: 11,
+            frame_height: 11,
+            frames: 1,
+            fps: 1.0,
+            first_cell: UVec2::ZERO,
+        },
     ];
     // The chapter 1 robots, drawn by the rigs in `scripts/robot_concepts/`
     // (`cutter.py`, `riveter.py`, `hauler.py`, `welder.py`) and written out by

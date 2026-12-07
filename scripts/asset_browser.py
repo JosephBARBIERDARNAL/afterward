@@ -259,7 +259,8 @@ w(grid([
 
 # --- pickups and ui ---------------------------------------------------------
 w("## Pickups and UI\n")
-misc = [by_key[k] for k in ("bonus_pickup", "bonus_pickup_open", "health_pickup", "enemy_shield")]
+misc = [by_key[k] for k in ("bonus_pickup", "bonus_pickup_open", "health_pickup", "enemy_shield",
+                            "enemy_marker", "enemy_pointer")]
 cards = [sheet_card(s, s["key"], "where: " + used_in_code(s["path"])) for s in misc]
 for f in sorted((A / "ui").rglob("*.png")):
     rel = str(f.relative_to(A))

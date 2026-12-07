@@ -993,14 +993,42 @@ pub struct WavesConfig {
 pub struct EnemyMarkersConfig {
     /// Whether a player with no saved settings sees them.
     pub on_by_default: bool,
+    /// How wide a marker is drawn, the ring art filling it. The art is 27
+    /// pixels square, so a multiple of that keeps its pixels square.
     pub diameter_px: f32,
     /// How far a marker's ring stands in from the edge of the screen.
     pub edge_margin_px: f32,
-    pub border_px: f32,
-    pub border_color: HexColor,
-    pub fill_color: HexColor,
-    /// The pointer on the ring's rim, which turns toward the enemy.
+    /// The arrowhead on the ring's rim, which turns toward the enemy.
     pub pointer_px: f32,
+    /// The disc behind the head, filling the ring.
+    pub fill_color: HexColor,
+    /// What the ring and its arrowhead are tinted, before the chapter's
+    /// colorway redraws them in its own colors.
+    pub rim_color: HexColor,
+    /// What they are tinted instead while the enemy still wears armor.
+    pub armored_rim_color: HexColor,
+    /// What a ring flashes to each time its enemy winds an attack up, how
+    /// long the flash lasts, and how far the marker swells over it.
+    pub telegraph_color: HexColor,
+    pub telegraph_flash_s: f32,
+    pub telegraph_swell: f32,
+    /// A marker shrinks and fades the further past the edge of the view its
+    /// enemy stands, reaching `far_scale` and `far_alpha` at `far_h` beyond
+    /// it.
+    pub far_h: f32,
+    pub far_scale: f32,
+    pub far_alpha: f32,
+    /// How long a marker takes to pop up as it appears, and to shrink to
+    /// `fade_scale` and fade away once its enemy is back in view or down.
+    pub appear_s: f32,
+    pub fade_s: f32,
+    pub fade_scale: f32,
+    /// How fast a marker slides to its spot and turns to its enemy, as the
+    /// share of the way left it covers each second.
+    pub follow_per_s: f32,
+    /// How far one pass turns two markers whose rings lie on top of each
+    /// other apart, in degrees.
+    pub spread_deg: f32,
 }
 
 #[derive(Debug, Deserialize)]

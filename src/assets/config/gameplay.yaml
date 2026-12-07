@@ -884,12 +884,32 @@ moments:
 # turns them off. Sizes are UI pixels of the 16:9 viewport.
 enemy_markers:
   on_by_default: true
-  diameter_px: 46
-  edge_margin_px: 14
-  border_px: 3
-  border_color: "#E0485A"
-  fill_color: "#5A6378"
-  pointer_px: 12
+  # Twice the 27 px of the ring art (art/ui/enemy_marker.typ), so its pixels
+  # stay square.
+  diameter_px: 54
+  edge_margin_px: 18
+  pointer_px: 18
+  # Light enough that a dark body's head reads against it.
+  fill_color: "#49536A"
+  # Red for a bare body, amber while it still wears armor; a chapter's
+  # colorway redraws both in its own colors.
+  rim_color: "#E0485A"
+  armored_rim_color: "#E8B23C"
+  # The flash struck as an enemy winds an attack up, which off the screen is
+  # the only warning of it.
+  telegraph_color: "#FFF4D0"
+  telegraph_flash_s: 0.35
+  telegraph_swell: 0.18
+  # How small and faint a marker stands once its enemy is this far past the
+  # edge of the view.
+  far_h: 12.0
+  far_scale: 0.68
+  far_alpha: 0.55
+  appear_s: 0.22
+  fade_s: 0.16
+  fade_scale: 0.8
+  follow_per_s: 16.0
+  spread_deg: 9.0
 
 # The fonts the game is written in. `default` writes every text that names no
 # role: menu rows, the HUD, key badges, prompts, damage numbers, the debug
