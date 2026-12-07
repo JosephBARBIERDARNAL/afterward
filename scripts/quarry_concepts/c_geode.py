@@ -57,9 +57,15 @@ FLOOR = 143.0
 FRAMES = 56
 FPS = 24
 
-# Where the three shards turn: a ring round the chest, seen almost
-# edge-on, so it reads as an orbit and not as a halo.
-ORBIT = (88.0, 96.0, 16.0, 6.0)
+# Where the three shards turn: a ring round the CHEST, seen almost
+# edge-on. Centred on the hands it swung 14 px clear of the body at its
+# widest, which reads as a shot already in flight rather than as an idle,
+# and nothing ever passed behind anything — the depth cue needs a trunk to
+# hide behind to work at all.
+ORBIT = (77.0, 95.0, 18.0, 5.0)
+# The mouth of the broken skull, as angles from straight right. Past about
+# -1.5 the opening turns upward and the head reads as a beak.
+MOUTH = (-1.45, 0.75)
 
 
 def _orbit_shard(f, i: int, t: float, glow: float, front: bool):
@@ -73,6 +79,10 @@ def _orbit_shard(f, i: int, t: float, glow: float, front: bool):
         return
     x, y = cx + rx * math.cos(a), cy + ry * near
     size = 1.0 + 0.3 * near
+    # Brightness follows depth continuously. Stepping the material on the
+    # pass switch snapped a shard a whole ramp tier at the moment it was
+    # largest and most visible, six times a loop: flicker, not rotation.
+    depth = (near + 1.0) / 2.0
     # each shard keeps its point to the turn, so the ring reads as turning
     # rather than as three spikes sliding sideways
     angle = a + math.pi / 2
@@ -82,10 +92,37 @@ def _orbit_shard(f, i: int, t: float, glow: float, front: bool):
         angle,
         9.0 * size,
         2.4 * size,
-        mat=lit(glow if front else glow * 0.55),
+        mat=lit(glow * (0.55 + 0.45 * depth)),
         group=f"orbit{i}",
         seat=False,
     )
+
+
+def _skull(f, hx, hy, skull_glow):
+    """The broken skull: two pieces of stone with the break between them,
+    and the light living in the break. Drawn as one closed ellipse with a
+    lit socket in it, the head was a round bright blob centred in a round
+    dark mass — which at 13 px across is one eye on a face, the thing the
+    other two golems have and this one must not. Cleaved, the silhouette
+    itself is notched, and the notch opens toward the player."""
+    # The lower half, still seated on the neck.
+    f.draw(ellipse((hx + 1, hy + 5.0), 7.0, 4.2, rot=0.1), STONE, group="jaw")
+    # The crown, tipped back off the break, so the gap between the two
+    # pieces opens forward into a wedge.
+    f.draw(ellipse((hx - 1, hy - 5.0), 7.6, 4.6, rot=-0.26), STONE, group="crown")
+    # The break: flat black at the back of it where the two pieces still
+    # meet, the crystal burning out of the front.
+    f.draw(ellipse((hx - 2, hy), 6.4, 2.6, rot=-0.1), VOID, group="break")
+    f.draw(
+        ellipse((hx + 1, hy + 0.5), 5.4 + 0.8 * skull_glow, 2.2 + 0.8 * skull_glow, rot=-0.12),
+        lit(skull_glow),
+        group="cup",
+    )
+    f.draw(ellipse((hx + 3, hy + 0.5), 1.6, 1.3), spark(skull_glow), group="cup")
+    # What is left of the lid: one stub on each lip of the break, so the
+    # crack reads as broken rather than as a hinge.
+    for at, ang, length in (((hx + 6, hy - 4), -0.5, 6.5), ((hx + 6, hy + 5), 0.4, 5.5)):
+        shard(f, at, ang, length, 2.4, mat=CRYSTAL_DIM, group="rim")
 
 
 def frame(t: float) -> Frame:
@@ -107,15 +144,15 @@ def frame(t: float) -> Frame:
     # --- the far limbs ---------------------------------------------------------
     limb(
         f,
-        (64 + sway * 0.3, 108 + sink * 0.5),
-        (60, 126 + sink * 0.3),
-        (62, 139),
+        (66 + sway * 0.3, 104 + sink * 0.5),
+        (63, 124 + sink * 0.3),
+        (66, 138),
         (6.4, 5.0, 4.0),
         mat=STONE_DEEP,
         group="far_leg",
     )
     f.draw(
-        poly([(54, 136), (72, 134), (73, 143), (53, 143)], normal=(-0.1, -0.6, 0.8)),
+        poly([(58, 137), (74, 135), (75, 143), (57, 143)], normal=(-0.1, -0.6, 0.8)),
         STONE_DEEP,
         group="far_leg",
     )
@@ -130,78 +167,89 @@ def frame(t: float) -> Frame:
     )
 
     # --- the mane ---------------------------------------------------------------
-    # Off the back of the skull, sweeping down past the shoulder blades. The
-    # longest shard is as long as the torso: this is the one place the
-    # crystal is allowed to out-mass the stone.
-    nape = (70 + sway * 1.2, 76 + sink)
-    cluster(
-        f,
-        nape,
-        [
-            (2.5, 26.0, 3.4),
-            (2.25, 30.0, 3.8),
-            (2.0, 25.0, 3.2),
-            (1.75, 18.0, 2.6),
-        ],
-        mat=lit(skull_glow * 0.6),
-        group="mane",
-        spread=0.1 * breath,
-    )
+    # Off the back of the skull and down the top of the spine, each blade
+    # from its own root. Fanned from one point at 8:1 they merged into a
+    # feathered mass and the body read as a man with a wing; the chapter's
+    # crystal is a blunt plate, nearer 4:1, and discrete lumps in the
+    # silhouette are what say "rock" rather than "feather".
+    mane = lit(skull_glow * 0.6)
+    for root, angle, length, half in (
+        ((68, 68), 2.75, 17.0, 4.6),
+        ((70, 74), 2.40, 26.0, 6.2),
+        ((72, 80), 2.05, 21.0, 5.2),
+        ((73, 87), 1.75, 14.0, 3.8),
+    ):
+        shard(
+            f,
+            (root[0] + sway * 1.2, root[1] + sink),
+            angle + 0.06 * breath,
+            length,
+            half,
+            mat=mane,
+            group="mane",
+        )
 
     # --- the body ----------------------------------------------------------------
     # Narrow the whole way: a trunk the width of a thigh, and shoulders that
     # are two knobs on it rather than a yoke.
-    hip = (70 + sway * 0.4, 110 + sink * 0.5)
+    hip = (70 + sway * 0.4, 106 + sink * 0.5)
     shoulder = (73 + sway, 84 + sink)
     f.draw(capsule(hip, shoulder, 8.0, 9.0), STONE, group="trunk")
-    f.draw(ellipse((hip[0], hip[1] + 3), 7.5, 6.5), STONE, group="trunk")
-    f.draw(ellipse((shoulder[0] + 4, shoulder[1] + 1), 5.0, 4.4), STONE, group="shoulder")
-    # A seam of crystal up the sternum, running from the hands to the
-    # throat: the light has a road from the core to the skull.
+    # Kept small: rounded out behind the leg line it was a rump, and a rump
+    # over a braced stance is the most human thing a silhouette can do.
+    f.draw(ellipse((hip[0], hip[1] + 2), 6.0, 5.2), STONE, group="trunk")
+    # One dim seam low on the hip. Every other golem in the chapter puts
+    # some crystal below the waist; without it the bottom 45% of this one is
+    # a featureless dark mass that downscales to trousers.
     cluster(
         f,
-        (78 + sway, 100 + sink * 0.5),
-        [(-1.5, 9.0, 1.8), (-1.3, 6.0, 1.4)],
-        mat=lit(glow * 0.7),
-        group="sternum",
+        (68 + sway * 0.4, 108 + sink * 0.5),
+        [(1.35, 9.0, 2.6), (1.0, 6.0, 2.0)],
+        mat=CRYSTAL_DIM,
+        group="hip_seam",
     )
+    f.draw(ellipse((shoulder[0] + 4, shoulder[1] + 1), 5.0, 4.4), STONE, group="shoulder")
 
     # --- the skull ------------------------------------------------------------------
-    # A cup, broken open toward the player: stone round the back and the
-    # sides, flat black inside it, and the crystal burning in the bottom.
     hx, hy = 76 + sway * 1.3, 70 + sink
     f.draw(capsule((shoulder[0], shoulder[1] - 2), (hx - 3, hy + 6), 5.6, 5.0), STONE, group="neck")
-    f.draw(ellipse((hx, hy), 9.5, 9.0, rot=0.15), STONE, group="skull")
-    f.draw(ellipse((hx + 2.5, hy + 1), 6.5, 6.0, rot=0.15), VOID, group="skull")
-    f.draw(ellipse((hx + 3, hy + 2), 3.2 + 1.2 * skull_glow, 3.0 + 1.2 * skull_glow), lit(skull_glow), group="cup")
-    f.draw(ellipse((hx + 3, hy + 2), 1.3, 1.2), spark(skull_glow), group="cup")
-    # The broken rim: three stubs of crystal round the opening, what is left
-    # of whatever closed over it.
-    for ang in (-1.9, -0.9, 1.4):
-        shard(f, (hx + 5.5 * math.cos(ang), hy + 5.5 * math.sin(ang)), ang, 5.0, 1.8, mat=CRYSTAL_DIM, group="rim")
+    # A seam at the throat, clear of the arm: the road the light takes from
+    # the hands to the cup. On the sternum the near arm covered three
+    # quarters of it and the rest was noise beside the core.
+    cluster(
+        f,
+        (74 + sway, 86 + sink),
+        [(-1.5, 7.0, 1.8), (-1.2, 5.0, 1.4)],
+        mat=lit(glow * 0.7),
+        group="throat",
+    )
+    _skull(f, hx, hy, skull_glow)
 
     # --- the near limbs ----------------------------------------------------------------
     limb(
         f,
-        (74 + sway * 0.4, 110 + sink * 0.5),
-        (80, 126 + sink * 0.3),
-        (76, 139),
+        (74 + sway * 0.4, 106 + sink * 0.5),
+        (79, 124 + sink * 0.3),
+        (76, 138),
         (7.4, 5.6, 4.4),
         group="leg",
     )
     f.draw(
-        poly([(68, 136), (88, 134), (89, 143), (67, 143)], normal=(-0.1, -0.6, 0.8), bulge=0.4),
+        poly([(68, 137), (85, 135), (86, 143), (67, 143)], normal=(-0.1, -0.6, 0.8), bulge=0.4),
         STONE,
         group="leg",
     )
-    # The near arm, up and cupped under the core: the elbow stays out, so
-    # there is a gap of room between the arm and the body for the orbit to
-    # pass through.
+    # The near arm, up and cupped under the core.
     hand = (86 + sway, 100 - 1.5 * breath)
     limb(f, (78 + sway, 86 + sink), (90 + sway, 98 + sink * 0.5), hand, (6.0, 4.6, 3.6), group="arm")
     f.draw(
         poly(
-            [(hand[0] - 5, hand[1] - 3), (hand[0] + 4, hand[1] - 4), (hand[0] + 5, hand[1] + 2), (hand[0] - 4, hand[1] + 3)],
+            [
+                (hand[0] - 5, hand[1] - 3),
+                (hand[0] + 4, hand[1] - 4),
+                (hand[0] + 5, hand[1] + 2),
+                (hand[0] - 4, hand[1] + 3),
+            ],
             normal=(0.2, -0.5, 0.84),
             bulge=0.4,
         ),
@@ -221,6 +269,6 @@ def frame(t: float) -> Frame:
     return f
 
 
-# The broken skull is what the edge marker shows: the cup and the first of
-# the mane behind it.
-HEAD_PX = (round(MID - 4), 56, 26)
+# The broken skull is what the edge marker shows: the cup, and the first
+# blade of the mane behind it.
+HEAD_PX = (round(MID - 10), 58, 26)

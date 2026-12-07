@@ -30,7 +30,6 @@ this heavy standing perfectly still reads as scenery.
 from __future__ import annotations
 
 from palette import (
-    CRYSTAL,
     OUTLINE,
     RIM,
     RIM_STRENGTH,
@@ -65,22 +64,29 @@ def frame(t: float) -> Frame:
     roll = ease_wave(t, 1, 0.12)
     # The near hand comes off the floor on the second breath and sets down.
     hand = 7.0 * smooth(pulse(t, 0.68, 0.14))
-    # The ridge wakes with the breath it gathers on.
-    glow = 0.3 + 0.5 * smooth(pulse(t, 0.74, 0.3))
+    # The ridge wakes on both breaths, the second the bigger. A single pulse
+    # left the light sitting flat on its floor for nearly half the loop, and
+    # `lit`/`spark` test strictly above 0.3, so the ridge and the eyes went
+    # out together on the body the player fights most. The floor is over
+    # that threshold now and the peak clears 0.8, so the top of the second
+    # breath is the one frame the eyes burn.
+    glow = 0.4 + 0.22 * smooth(pulse(t, 0.24, 0.26)) + 0.42 * smooth(pulse(t, 0.74, 0.3))
 
-    lean = 2.6 * roll
-    rise = 1.6 * breath
+    # Both are read at 48 px to the H, where 1.6 px of rise never crosses a
+    # pixel boundary: the breath was in the numbers and not on the screen.
+    lean = 3.6 * roll
+    rise = 3.4 * breath
 
-    hip = (56 + lean * 0.4, 112 - rise * 0.5)
-    shoulder = (78 + lean, 88 - rise)
-    far_shoulder = (68 + lean * 0.8, 86 - rise * 0.9)
+    hip = (49 + lean * 0.4, 112 - rise * 0.5)
+    shoulder = (80 + lean, 88 - rise)
+    far_shoulder = (70 + lean * 0.8, 86 - rise * 0.9)
 
     # --- the far limbs, a step deeper ---------------------------------------
     limb(
         f,
         far_shoulder,
-        (80 + lean * 1.2, 112 - rise * 0.4),
-        (78 + lean * 1.4, 137),
+        (82 + lean * 1.2, 112 - rise * 0.4),
+        (80 + lean * 1.4, 137),
         (6.0, 4.6, 4.2),
         mat=STONE_DEEP,
         group="far_arm",
@@ -88,15 +94,15 @@ def frame(t: float) -> Frame:
     )
     limb(
         f,
-        (52 + lean * 0.3, 112),
-        (62, 128),
-        (52, 139),
+        (45 + lean * 0.3, 112),
+        (53, 128),
+        (43, 139),
         (7.0, 5.0, 4.0),
         mat=STONE_DEEP,
         group="far_leg",
     )
     f.draw(
-        poly([(46, 136), (66, 134), (67, 143), (45, 143)], normal=(-0.1, -0.6, 0.8)),
+        poly([(42, 137), (60, 135), (61, 143), (41, 143)], normal=(-0.1, -0.6, 0.8)),
         STONE_DEEP,
         group="far_leg",
     )
@@ -104,9 +110,11 @@ def frame(t: float) -> Frame:
     # --- the back ------------------------------------------------------------
     # One mass from haunch to shoulder, widest over the shoulder blades: the
     # arms hang off the top of it, which is what makes it an ape and not a
-    # man leaning over.
+    # man leaning over. Hip to shoulder is half an H of ground, so the body
+    # is longer front-to-back than it is tall — the one proportion that
+    # keeps it from reading as the Anvil's boulder at play size.
     f.draw(capsule(hip, shoulder, 13.0, 15.0), STONE, group="trunk")
-    f.draw(ellipse((hip[0] + 2, hip[1] - 2), 13.0, 11.5, rot=-0.35), STONE, group="trunk")
+    f.draw(ellipse((hip[0] + 2, hip[1] - 2), 14.0, 12.0, rot=-0.35), STONE, group="trunk")
     # The shoulder blade, standing proud of the back: without it the trunk
     # is one unbroken dome and the arm looks stuck to a boulder.
     f.draw(
@@ -117,28 +125,32 @@ def frame(t: float) -> Frame:
     # The chest, filling a beat behind: a lower, rounder mass slung under the
     # shoulders and in front of the hips.
     f.draw(
-        ellipse((70 + lean * 0.8, 108 - rise * 0.4), 11.5 + 0.7 * chest, 10.0, rot=0.25),
+        ellipse((68 + lean * 0.8, 108 - rise * 0.4), 11.5 + 0.7 * chest, 10.0, rot=0.25),
         STONE,
         group="chest",
     )
 
     # --- the ridge ------------------------------------------------------------
     # Shards along the spine, standing up and back off the shoulder blades,
-    # tallest over the shoulders where the weight gathers.
+    # tallest over the shoulders where the weight gathers. Short and fat,
+    # near the pack's own 2:1 plates: a 5:1 needle blooms into a flame lick
+    # at play size, and four of them read as fire rather than as crystal.
     mat = lit(glow)
     spine = [
-        ((60 + lean * 0.5, 104 - rise * 0.6), -2.0, 7.0, 2.0),
-        ((64 + lean * 0.6, 97 - rise * 0.7), -2.15, 10.0, 2.6),
-        ((69 + lean * 0.8, 90 - rise * 0.85), -2.3, 13.0, 3.0),
-        ((75 + lean, 83 - rise), -2.5, 10.0, 2.4),
+        ((55 + lean * 0.5, 105 - rise * 0.6), -2.0, 6.0, 3.0),
+        ((61 + lean * 0.6, 97 - rise * 0.7), -2.15, 8.5, 3.8),
+        ((68 + lean * 0.8, 90 - rise * 0.85), -2.3, 11.0, 4.4),
+        ((76 + lean, 83 - rise), -2.5, 8.5, 3.4),
     ]
     for at, angle, length, half in spine:
         shard(f, at, angle + 0.05 * breath, length, half, mat=mat, group="ridge")
 
     # --- the head -------------------------------------------------------------
     # Hung forward of the shoulders and under their line, on a neck that is
-    # all trapezius: there is no throat on this thing.
-    head = (92 + lean * 1.3, 99 - rise * 0.7 + 1.2 * chest)
+    # all trapezius: there is no throat on this thing. It is carried clear of
+    # the forearm on purpose — the daylight under the jaw IS the pose, and
+    # with the jaw resting on the arm the head was just a snout on the trunk.
+    head = (97 + lean * 1.3, 99 - rise * 0.7 + 1.2 * chest)
     hx, hy = head
     f.draw(capsule((shoulder[0] - 2, shoulder[1] + 4), (hx - 6, hy - 2), 10.0, 8.0), STONE, group="neck")
     f.draw(ellipse(head, 10.5, 8.0, rot=0.18), STONE, group="head")
@@ -157,25 +169,27 @@ def frame(t: float) -> Frame:
     f.draw(ellipse((hx + 3, hy + 2.5), 7.0, 3.4, rot=0.1), VOID, group="head")
     for dx in (0.0, 5.0):
         f.draw(ellipse((hx + 1 + dx, hy + 2.4), 1.5, 1.3), spark(glow), group="eye")
-    # The jaw, and the tusks off it: short, forward, and the only crystal on
-    # the body below the shoulder line.
+    # The jaw, and the tusks off it: short, splayed, and cut from the ridge's
+    # own light rather than held at a constant. Long and near-horizontal they
+    # stacked into one lit chevron, and the brightest thing on the body ended
+    # up being the face — the opposite of what the ridge is for.
     f.draw(ellipse((hx + 2, hy + 7), 8.0, 4.2, rot=0.12), STONE, group="jaw")
-    for dx, ang, length in ((7.0, -0.5, 9.0), (2.5, -0.25, 6.5)):
-        shard(f, (hx + dx, hy + 9.5), ang, length, 2.0, mat=CRYSTAL, group="tusk")
+    for dx, ang, length in ((7.0, -0.75, 6.0), (2.5, -0.5, 4.5)):
+        shard(f, (hx + dx, hy + 9.5), ang, length, 1.8, mat=mat, group="tusk")
 
     # --- the near leg ---------------------------------------------------------
     # Folded under the mass, the knee forward, the foot flat and wide: it
     # props, it does not stride.
     limb(
         f,
-        (58 + lean * 0.3, 113 - rise * 0.3),
-        (68, 128),
-        (58, 138),
+        (53 + lean * 0.3, 113 - rise * 0.3),
+        (63, 128),
+        (53, 138),
         (8.0, 5.6, 4.4),
         group="leg",
     )
     f.draw(
-        poly([(50, 135), (72, 133), (73, 143), (49, 143)], normal=(-0.1, -0.6, 0.8), bulge=0.4),
+        poly([(50, 136), (70, 134), (71, 143), (52, 143)], normal=(-0.1, -0.6, 0.8), bulge=0.4),
         STONE,
         group="leg",
     )
@@ -183,12 +197,14 @@ def frame(t: float) -> Frame:
     # --- the near arm ---------------------------------------------------------
     # Long, straight, and bearing: the elbow stays under the shoulder and the
     # knuckles take the floor. Lifting, it swings forward from the shoulder.
-    knuckle = (88 + lean * 1.6 + 2.0 * (hand / 7.0), 138 - hand)
-    elbow = (90 + lean * 1.4, 114 - rise * 0.3 - hand * 0.35)
+    knuckle = (89 + lean * 1.6 + 2.0 * (hand / 7.0), 138 - hand)
+    elbow = (88 + lean * 1.4, 114 - rise * 0.3 - hand * 0.35)
     limb(f, shoulder, elbow, knuckle, (9.0, 6.4, 5.4), group="arm", knuckle=1.8)
     kx, ky = knuckle
     # The hand: knuckles down, the fingers curled under and the thumb out of
-    # the silhouette — a fist of rock, not a hand.
+    # the silhouette — a fist of rock, not a hand. The underside takes one
+    # facet rather than a row of knuckle bumps, which at play size smeared
+    # into a band on the ground line.
     f.draw(
         poly(
             [(kx - 6, ky - 3), (kx + 7, ky - 2), (kx + 8, ky + 5), (kx - 7, ky + 5)],
@@ -198,14 +214,18 @@ def frame(t: float) -> Frame:
         STONE,
         group="arm",
     )
-    for i in range(3):
-        f.draw(ellipse((kx - 4 + i * 4.5, ky + 4), 2.4, 2.0), STONE_THIN, group="arm")
+    f.draw(
+        poly([(kx - 6, ky + 2), (kx + 7, ky + 3), (kx + 7, ky + 5), (kx - 6, ky + 5)], normal=(0.2, 0.45, 0.87)),
+        STONE_THIN,
+        group="arm",
+    )
     # A seam of crystal up the back of the forearm: it is the part of the
-    # animal that is about to be swung, and it says so.
+    # animal that is about to be swung, and it says so. Held high on the
+    # arm — down by the knuckles it was a loose blue flame on the floor.
     cluster(
         f,
-        ((elbow[0] + kx) / 2 + 4, (elbow[1] + ky) / 2 + 2),
-        [(-1.2 + 0.08 * breath, 9.0, 2.2), (-1.65, 6.0, 1.7)],
+        ((elbow[0] + kx) / 2 + 4, (elbow[1] + ky) / 2 - 3),
+        [(-1.2 + 0.08 * breath, 6.5, 2.2), (-1.65, 4.5, 1.7)],
         mat=mat,
         group="forearm_seam",
     )
@@ -214,4 +234,4 @@ def frame(t: float) -> Frame:
 
 # The head is what the edge marker shows: the tusks and the two lit slits
 # are the whole of the animal's face.
-HEAD_PX = (round(MID + 14), 90, 22)
+HEAD_PX = (round(MID + 18), 90, 22)
