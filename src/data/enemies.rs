@@ -10,7 +10,7 @@ use std::{
 
 use serde::{Deserialize, Deserializer, de::Error as DeserializeError};
 
-use super::{HexColor, RectH, SizeH};
+use super::{HexColor, RectH, SizeH, SpawnPosition};
 
 #[derive(Debug, Deserialize)]
 pub struct EnemyTypes {
@@ -401,6 +401,12 @@ pub struct EnemyAttackConfig {
     /// The frame of that clip the strike lands on: the frames before it are
     /// spread over `windup_s`, so the telegraph ends exactly as it hits.
     pub strike_frame: Option<usize>,
+    /// Commits the attack to the direction faced when its wind-up began.
+    #[serde(default)]
+    pub lock_facing: bool,
+    /// Its own animated charge supplies the warning, preserving the art's colors.
+    #[serde(default)]
+    pub animated_telegraph: bool,
     /// The frame on which a combo's second strike lands.
     pub second_strike_frame: Option<usize>,
     /// What a `parry` does once its guard is up.
@@ -490,6 +496,12 @@ pub struct ShotArt {
     /// as something of its own usually wants to be lit as something of its
     /// own too, or the light gives the lie to the sprite.
     pub light: Option<HexColor>,
+    /// The emitter from the enemy's feet, facing right; omitted, the legacy muzzle.
+    #[serde(default)]
+    pub muzzle_h: Option<SpawnPosition>,
+    /// Aims from that emitter at the player's body instead of firing level.
+    #[serde(default)]
+    pub aim_at_player: bool,
 }
 
 /// A low wave a strike sends along the floor the way the enemy faces, hurting

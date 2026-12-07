@@ -221,6 +221,8 @@ pub(crate) struct EnemyAttack {
     pub(crate) windup_s: f32,
     pub(crate) clip: Option<String>,
     pub(crate) strike_frame: Option<usize>,
+    pub(crate) lock_facing: bool,
+    pub(crate) animated_telegraph: bool,
     pub(crate) guard: Option<EnemyGuardConfig>,
     /// How far from its mark the attack is started, in H, when that is not
     /// its hitbox's far edge.
@@ -262,6 +264,8 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             windup_s: config.windup_s,
             clip: config.clip.clone(),
             strike_frame: config.strike_frame,
+            lock_facing: config.lock_facing,
+            animated_telegraph: config.animated_telegraph,
             guard: config.guard.clone(),
             start_range_h: config.start_range_h,
             min_range_h: config.min_range_h,

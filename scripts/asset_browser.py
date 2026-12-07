@@ -108,15 +108,19 @@ def sprite(path, w, h, n=1, fps=1.0, x=0, y=0, max_w=200, max_h=150, durations=N
     )
     cls = "ab-sprite"
     keyframes = ""
-    if durations:
+    with (A / path).open("rb") as image:
+        columns = struct.unpack(">II", image.read(24)[16:24])[0] // w
+    if durations or x + n > columns:
+        durations = durations or [1 / fps] * n
         paced_clips += 1
         name = f"ab-paced-{paced_clips}"
         total = sum(durations)
         starts = [sum(durations[:i]) / total * 100 for i in range(len(durations))]
         steps = "".join(
-            f"{start:.3f}%{{background-position-x:{-(x + i) * w}px}}" for i, start in enumerate(starts)
+            f"{start:.3f}%{{background-position:{-((x + i) % columns) * w}px {-((x + i) // columns + y) * h}px}}"
+            for i, start in enumerate(starts)
         )
-        keyframes = f"<style>@keyframes {name}{{{steps}100%{{background-position-x:{-(x + n - 1) * w}px}}}}</style>"
+        keyframes = f"<style>@keyframes {name}{{{steps}100%{{background-position:{-((x + n - 1) % columns) * w}px {-((x + n - 1) // columns + y) * h}px}}}}</style>"
         style += f"animation:{name} {total:.3f}s step-end infinite;"
     elif n > 1:
         style += f"--d:{n / fps:.3f}s;"

@@ -19,6 +19,7 @@ pub(super) fn load_sprites(
 ) {
     let mut sheets = BTreeMap::new();
     for spec in sheet_specs(&data) {
+        let layout = atlas_layouts.add(atlas_layout(&spec));
         // Sheets under `ui/`, `pickups/`, `effects/` and `props/`
         // are pixel art drawn near 1:1, and every enemy is pixel art drawn
         // larger than its sheets, so they keep their hard pixel edges.
@@ -32,13 +33,6 @@ pub(super) fn load_sprites(
         } else {
             asset_server.load(spec.path)
         };
-        let layout = atlas_layouts.add(TextureAtlasLayout::from_grid(
-            UVec2::new(spec.frame_width, spec.frame_height),
-            spec.frames as u32,
-            1,
-            None,
-            Some(spec.first_cell * UVec2::new(spec.frame_width, spec.frame_height)),
-        ));
         sheets.insert(
             spec.key,
             SpriteSheet {
@@ -51,6 +45,18 @@ pub(super) fn load_sprites(
         );
     }
     commands.insert_resource(SpriteSheets(sheets));
+}
+
+fn atlas_layout(spec: &SpriteSheetSpec) -> TextureAtlasLayout {
+    // Exporters use the same cap to wrap long clips without dropping frames.
+    let columns = (16_384 / spec.frame_width).max(1).min(spec.frames as u32);
+    TextureAtlasLayout::from_grid(
+        UVec2::new(spec.frame_width, spec.frame_height),
+        columns,
+        (spec.frames as u32).div_ceil(columns),
+        None,
+        Some(spec.first_cell * UVec2::new(spec.frame_width, spec.frame_height)),
+    )
 }
 
 /// Every sprite sheet the game loads: what `load_sprites` lays out, and what
@@ -338,14 +344,12 @@ mod tests {
             // Sheets are grids of whole frames, and a clip (which may read a
             // slice of one) must fit inside its grid.
             assert!(
-                image_width % spec.frame_width == 0
-                    && image_width >= spec.frame_width * (spec.first_cell.x + spec.frames as u32),
+                image_width % spec.frame_width == 0 && image_width >= atlas_layout(&spec).size.x,
                 "{} atlas width does not fit its configured frames",
                 path.display()
             );
             assert!(
-                image_height % spec.frame_height == 0
-                    && image_height >= spec.frame_height * (spec.first_cell.y + 1),
+                image_height % spec.frame_height == 0 && image_height >= atlas_layout(&spec).size.y,
                 "{} atlas height does not fit its configured frame rows",
                 path.display()
             );

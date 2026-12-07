@@ -1287,7 +1287,7 @@ types:
             apart_s: [0.7, 2]
             tilt_deg: 30
 
-  # The inhabitants of Lantern Marsh, restored from the character packs.
+  # Temporary legacy guardian, pending a dedicated Chapter 3 boss.
   wetlands_boss:
     hurtbox_h: { width: 0.8, height: 1.5 }
     health: 500
@@ -1330,174 +1330,133 @@ types:
     phases:
       - health_fraction_at_or_below: 0.5
         cooldown_multiplier: 0.7
+  # Approved Marsh bodies; timings match the exported contact frames.
   crimson_duelist:
-    hurtbox_h: { width: 0.4, height: 1.05 }
     health: 190
     xp: 3
     material: polymer
-    head_px: { x: 128, y: 57, size: 16 }
+    hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 2.6
     behavior: melee_pursuit
-    sprite:
-      {
-        scale: 0.7058824,
-        top_padding_px: 0,
-        bottom_padding_px: 0,
-        origin_above_feet_px: 67,
-      }
+    sprite: {"scale": 0.7058823529411765, "top_padding_px": 81, "bottom_padding_px": 0, "origin_above_feet_px": 34}
+    head_px: {"x": 136, "y": 80, "size": 18}
     attacks:
       - kind: telegraphed_lunge
         clip: attack
-        strike_frame: 10
+        strike_frame: 23
+        lock_facing: true
+        animated_telegraph: true
         damage: 14
-        hitbox_h: { x: 0, y: 0, width: 2.4, height: 0.9 }
-        start_range_h: 3.5
-        cooldown_s: 0.9
-        windup_s: 0.6
+        hitbox_h: { x: 0.25, y: 0.35, width: 2, height: 0.55 }
+        start_range_h: 2.9
+        cooldown_s: 2.5
+        windup_s: 0.7666667
       - kind: parry
         clip: guard
         strike_frame: 4
+        lock_facing: true
+        animated_telegraph: true
         damage: 14
-        hitbox_h: { x: -0.4, y: 0, width: 1.8, height: 1.4 }
-        cooldown_s: 0.9
-        windup_s: 0.3
+        hitbox_h: { x: 0.1, y: 0.2, width: 1.8, height: 1 }
+        cooldown_s: 1.7
+        windup_s: 0.1333333
         guard:
-          hold_s: 0.8
+          hold_s: 0.6
           counter_clip: counter
-          counter_strike_frame: 1
-          counter_windup_s: 0.3
-  jade_swordsman:
-    hurtbox_h: { width: 0.45, height: 1.05 }
-    health: 120
-    xp: 3
-    material: polymer
-    head_px: { x: 83, y: 15, size: 20 }
-    movement_speed_h_s: 2.6
-    behavior: melee_pursuit
-    sprite:
-      {
-        scale: 0.7058824,
-        top_padding_px: 0,
-        bottom_padding_px: 0,
-        origin_above_feet_px: 44,
-      }
-    attacks:
-      - kind: melee
-        clip: attack
-        strike_frame: 6
-        damage: 10
-        hitbox_h: { x: -0.3, y: 0, width: 1.9, height: 1.5 }
-        cooldown_s: 0.9
-        windup_s: 0.45
-      - kind: telegraphed_lunge
-        clip: thrust
-        strike_frame: 7
-        damage: 12
-        hitbox_h: { x: 0, y: 0, width: 2.4, height: 0.9 }
-        start_range_h: 3.5
-        cooldown_s: 1.1
-        windup_s: 0.55
-      - kind: melee
-        clip: sweep
-        strike_frame: 8
-        damage: 11
-        hitbox_h: { x: -0.4, y: 0, width: 2, height: 1.6 }
-        cooldown_s: 1
-        windup_s: 0.6
-      - kind: melee
-        clip: heavy
-        strike_frame: 8
-        damage: 18
-        hitbox_h: { x: -0.4, y: 0, width: 2.1, height: 1.8 }
-        cooldown_s: 1.6
-        windup_s: 0.9
-    roll:
-      after_wounds: 3
-      distance_h: 3.5
-      duration_s: 0.5
-      invulnerable_from_s: 0
-      invulnerable_to_s: 0.45
-  # The Marsh's skirmisher: two reed legs under a small body, with a jade
-  # billhook for a head. It is the only thing in the chapter that climbs —
-  # its jump clears platforms the swordsman and the duelist give up on — and
-  # it dies in a couple of blows, which is the trade. Its job is to stop the
-  # player holding one ledge: it comes up after them and it leaps.
-  reed_stilt:
-    hurtbox_h: { width: 0.4, height: 1.05 }
-    health: 50
-    xp: 1
-    material: polymer
-    head_px: { x: 55, y: 8, size: 18 }
-    movement_speed_h_s: 3.4
-    # Well over the 2.25 H every other body shares, so it reaches ledges
-    # they stop at.
-    jump_height_h: 3.5
-    behavior: melee_pursuit
-    sprite:
-      {
-        scale: 0.7058824,
-        top_padding_px: 0,
-        bottom_padding_px: 0,
-        origin_above_feet_px: 42,
-      }
-    attacks:
-      # The head is the weapon: the neck draws back and drives out.
-      - label: stab
-        kind: melee
-        clip: attack
-        strike_frame: 6
-        damage: 9
-        hitbox_h: { x: -0.1, y: 0.25, width: 1.5, height: 0.8 }
-        cooldown_s: 1.2
-        windup_s: 0.4
-      # The wind-up is the gather before it leaves the floor; the damage
-      # lands on touchdown, wherever the player was standing.
-      - label: leap
-        kind: jump_slam
-        clip: jump
-        strike_frame: 2
-        damage: 12
-        hitbox_h: { x: -0.6, y: 0, width: 1.4, height: 0.9 }
-        start_range_h: 5
-        cooldown_s: 3
-        windup_s: 0.5
-  # A temple keeper that walks the floor, calls spirits up out of it and
-  # casts orbs. It stands a head shorter than the hero.
+          counter_strike_frame: 2
+          counter_windup_s: 0.12
   hooded_warden:
-    hurtbox_h: { width: 0.45, height: 0.95 }
     health: 90
     xp: 2
     material: polymer
-    head_px: { x: 30, y: 16, size: 16 }
+    hurtbox_h: { width: 0.45, height: 0.98 }
     movement_speed_h_s: 1.2
     behavior: ranged_keep_distance
     preferred_distance_h: 7
     backs_away_within_h: 3
-    sprite:
-      {
-        scale: 0.7058824,
-        top_padding_px: 0,
-        bottom_padding_px: 0,
-        origin_above_feet_px: 34,
-      }
+    sprite: {"scale": 0.7058823529411765, "top_padding_px": 36, "bottom_padding_px": 0, "origin_above_feet_px": 34}
+    head_px: {"x": 40, "y": 35, "size": 20}
     attacks:
       - kind: hazard
         clip: attack
-        strike_frame: 14
+        strike_frame: 23
+        animated_telegraph: true
         damage: 12
         cooldown_s: 3
-        windup_s: 0.8
+        windup_s: 0.7666667
         hazard:
-          size_h: { width: 1.4, height: 1.8 }
-          arm_s: 0.8
-          burn_s: 0.35
-          art: { sheet: vfx_dark_pillar, rise_frame: 7 }
+          size_h: { width: 1.2, height: 1 }
+          arm_s: 0.65
+          burn_s: 0.4
+          art: { sheet: marsh_spirit, rise_frame: 8 }
       - kind: projectile
         clip: attack
-        strike_frame: 14
+        strike_frame: 23
+        animated_telegraph: true
         damage: 9
-        projectile_size_h: { width: 0.5, height: 0.5 }
+        projectile_size_h: { width: 0.28, height: 0.28 }
         projectile_speed_h_s: 5
-        cooldown_s: 2
-        windup_s: 0.6
-        shot: { sheet: vfx_dark_orb, size_h: 0.7, burst: vfx_dark_orb_end }
+        cooldown_s: 2.5
+        windup_s: 0.7666667
+        shot:
+          sheet: marsh_orb
+          size_h: 0.45
+          burst: marsh_orb_burst
+          light: '#4ECCA3'
+          muzzle_h: { x_h: 0.65, y_h: 1.02 }
+          aim_at_player: true
+  reed_stilt:
+    health: 50
+    xp: 1
+    material: polymer
+    hurtbox_h: { width: 0.4, height: 1.05 }
+    movement_speed_h_s: 3.4
+    jump_height_h: 3.5
+    behavior: melee_pursuit
+    sprite: {"scale": 0.7058823529411765, "top_padding_px": 31, "bottom_padding_px": 0, "origin_above_feet_px": 34}
+    head_px: {"x": 66, "y": 29, "size": 26}
+    attacks:
+      - label: stab
+        kind: melee
+        clip: attack
+        strike_frame: 23
+        lock_facing: true
+        animated_telegraph: true
+        damage: 9
+        hitbox_h: { x: 0.5, y: 0.65, width: 0.65, height: 0.4 }
+        cooldown_s: 2.4
+        windup_s: 0.7666667
+      - label: leap
+        kind: jump_slam
+        clip: jump
+        strike_frame: 2
+        lock_facing: true
+        animated_telegraph: true
+        damage: 12
+        hitbox_h: { x: -0.45, y: 0, width: 1.3, height: 0.9 }
+        start_range_h: 5
+        cooldown_s: 3.5
+        windup_s: 0.25
+  chain_reaper:
+    health: 110
+    xp: 3
+    material: polymer
+    hurtbox_h: { width: 0.65, height: 0.8 }
+    movement_speed_h_s: 2.4
+    behavior: ranged_keep_distance
+    preferred_distance_h: 2.15
+    backs_away_within_h: 1.1
+    sprite: {"scale": 0.7058823529411765, "top_padding_px": 78, "bottom_padding_px": 0, "origin_above_feet_px": 34}
+    head_px: {"x": 85, "y": 81, "size": 18}
+    attacks:
+      - label: chain_throw
+        kind: melee
+        clip: attack
+        strike_frame: 44
+        lock_facing: true
+        animated_telegraph: true
+        damage: 14
+        hitbox_h: { x: 0.1, y: 0.35, width: 2.25, height: 0.5 }
+        start_range_h: 2.15
+        cooldown_s: 3.1
+        windup_s: 1.4666667

@@ -187,7 +187,14 @@ pub(in crate::game) fn update_enemy_ai(
         let mark = player_mark;
         let dx = mark.feet.x - transform.translation.x;
         let distance_h = dx.abs() / H_WORLD_UNITS;
-        enemy.facing = if dx < 0.0 { -1.0 } else { 1.0 };
+        let committed = (enemy.windup_remaining > 0.0 || enemy.stance.is_some())
+            && enemy
+                .attacks
+                .get(enemy.active_attack)
+                .is_some_and(|attack| attack.lock_facing);
+        if !committed {
+            enemy.facing = if dx < 0.0 { -1.0 } else { 1.0 };
+        }
         sprite.flip_x = enemy.facing < 0.0;
         let feet = Vec2::new(
             transform.translation.x,
@@ -405,6 +412,8 @@ pub(in crate::game) fn update_enemy_ai(
             if attack.kind == "blink" {
                 sprite.color =
                     Color::WHITE.with_alpha(0.15 + 0.85 * enemy.windup_remaining / attack.windup_s);
+            } else if enemy.flash_s == 0.0 && attack.animated_telegraph {
+                sprite.color = Color::WHITE;
             } else if enemy.flash_s == 0.0 {
                 let warning = &data.gameplay.effects.telegraph;
                 let warm = Color::from(warning.color).to_srgba() * warning.brightness;
@@ -551,7 +560,22 @@ pub(in crate::game) fn update_enemy_ai(
                     }
                     let direction = if dx >= 0.0 { 1.0 } else { -1.0 };
                     let projectile_size = attack.projectile_size;
-                    let muzzle = transform.translation + Vec3::new(direction * 24.0, 0.0, 0.4);
+                    let muzzle = attack.shot.as_ref().and_then(|art| art.muzzle_h).map_or(
+                        transform.translation + Vec3::new(direction * 24.0, 0.0, 0.4),
+                        |origin| {
+                            Vec3::new(
+                                feet.x + direction * origin.x_h * H_WORLD_UNITS,
+                                feet.y + origin.y_h * H_WORLD_UNITS,
+                                transform.translation.z + 0.4,
+                            )
+                        },
+                    );
+                    let speed = attack.projectile_speed_h_s * H_WORLD_UNITS;
+                    let velocity = if attack.shot.as_ref().is_some_and(|art| art.aim_at_player) {
+                        (mark.hurtbox.center() - muzzle.truncate()).normalize_or_zero() * speed
+                    } else {
+                        Vec2::new(direction * speed, 0.0)
+                    };
                     // A shot drawn with a start of its own leaves in that,
                     // the others in a flash.
                     if attack.shot.as_ref().is_none_or(|art| art.start.is_none()) {
@@ -577,8 +601,8 @@ pub(in crate::game) fn update_enemy_ai(
                     let projectile = commands.spawn((
                         Transform::from_translation(muzzle),
                         CombatProjectile {
-                            velocity_x: direction * attack.projectile_speed_h_s * H_WORLD_UNITS,
-                            velocity_y: 0.0,
+                            velocity_x: velocity.x,
+                            velocity_y: velocity.y,
                             damage: attack.damage,
                             life_s: 3.0,
                             remaining_range: attack.projectile_speed_h_s * H_WORLD_UNITS * 3.0,
@@ -614,6 +638,11 @@ pub(in crate::game) fn update_enemy_ai(
                         ));
                     }
                 } else {
+                    let strike_direction = if attack.lock_facing {
+                        enemy.facing
+                    } else {
+                        dx.signum()
+                    };
                     let mut lunge = 0.0;
                     if (kind == "telegraphed_lunge" || kind == "lunge")
                         && distance_h > (attack.reach_h + player_half_width_h)
@@ -622,9 +651,9 @@ pub(in crate::game) fn update_enemy_ai(
                         // and the body is thrown there rather than set down:
                         // the shove slows over exactly that distance.
                         let dash_h = (distance_h - (attack.reach_h + player_half_width_h)).min(1.5);
-                        lunge = dx.signum() * dash_h * H_WORLD_UNITS;
+                        lunge = strike_direction * dash_h * H_WORLD_UNITS;
                         enemy.knockback_velocity =
-                            dx.signum() * (2.0 * blows::KNOCKBACK_DRAG_H_S2 * dash_h).sqrt();
+                            strike_direction * (2.0 * blows::KNOCKBACK_DRAG_H_S2 * dash_h).sqrt();
                         if let Some(effect) = &attack.trail_effect {
                             attack_art::leave_a_trail(
                                 &mut commands,
@@ -636,7 +665,7 @@ pub(in crate::game) fn update_enemy_ai(
                         }
                     }
                     let strike_feet = Vec2::new(transform.translation.x + lunge, feet.y);
-                    if attack.hits(strike_feet, dx, mark.hurtbox) {
+                    if attack.hits(strike_feet, strike_direction, mark.hurtbox) {
                         let hurt = mark.strike(
                             PlayerDamageResources {
                                 commands: &mut commands,

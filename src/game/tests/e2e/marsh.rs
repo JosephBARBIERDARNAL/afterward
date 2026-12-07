@@ -84,7 +84,7 @@ bonus: { x_h: 28, y_h: 1 }
     {
         let world = game.app.world_mut();
         for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
-            assert_eq!(enemy.type_id, "jade_swordsman");
+            assert_eq!(enemy.type_id, "crimson_duelist");
             enemy.health = 0.0;
         }
     }
@@ -106,7 +106,7 @@ bonus: { x_h: 28, y_h: 1 }
         .collect::<BTreeSet<_>>();
     assert_eq!(
         types,
-        ["crimson_duelist", "hooded_warden", "reed_stilt"]
+        ["hooded_warden", "reed_stilt", "chain_reaper"]
             .map(String::from)
             .into()
     );
@@ -140,10 +140,30 @@ bonus: { x_h: 20, y_h: 1 }
     for _ in 0..600 {
         let world = game.app.world_mut();
         spirit |= world.query::<&Hazard>().iter(world).next().is_some();
-        orb |= world
-            .query::<&CombatProjectile>()
+        if let Some((at, down, sheet)) = world
+            .query::<(&CombatProjectile, &Transform, &AnimatedSprite)>()
             .iter(world)
-            .any(|shot| shot.velocity_x != 0.0);
+            .next()
+            .map(|(shot, at, animation)| (at.translation, shot.velocity_y, animation.sheet.clone()))
+        {
+            if !orb {
+                let enemy = world
+                    .query::<&EnemyBody>()
+                    .single(world)
+                    .expect("one warden");
+                let feet = enemy.home_y - enemy.feet_offset;
+                assert!(
+                    (at.y - feet - 1.02 * H_WORLD_UNITS).abs() < 0.2 * H_WORLD_UNITS,
+                    "the orb leaves the raised staff, not the caster's belly"
+                );
+                assert!(
+                    down < 0.0,
+                    "the raised staff aims down toward a grounded player"
+                );
+                assert_eq!(sheet, "marsh_orb");
+            }
+            orb = true;
+        }
         let enemy = world
             .query::<&EnemyBody>()
             .single(world)
@@ -296,7 +316,7 @@ player_spawn: { x_h: 8, y_h: 1 }
 platforms:
   - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns:
-  - { type_id: jade_swordsman, position_h: { x: 9, y: 1 } }
+  - { type_id: crimson_duelist, position_h: { x: 9, y: 1 } }
 bonus: { x_h: 20, y_h: 1 }
 ",
     )
@@ -305,12 +325,16 @@ bonus: { x_h: 20, y_h: 1 }
         let mut data = game.app.world_mut().resource_mut::<GameData>();
         data.rooms.insert(1, room);
         // No authored type withdraws today, so the scenario asks this one to.
-        data.enemies
+        let swordsman = data
+            .enemies
             .types
-            .get_mut("jade_swordsman")
-            .and_then(|swordsman| swordsman.roll.as_mut())
-            .expect("the swordsman rolls")
-            .away = true;
+            .get_mut("crimson_duelist")
+            .expect("the duelist");
+        swordsman.health = 500.0;
+        swordsman.attacks.clear();
+        swordsman.roll = Some(yaml_serde::from_str(
+            "after_wounds: 3\ndistance_h: 3.5\nduration_s: 0.5\ninvulnerable_from_s: 0\ninvulnerable_to_s: 0.45\naway: true"
+        ).expect("inline withdrawing roll"));
     }
     game.start_run();
     let mut retreats = false;
@@ -380,7 +404,7 @@ bonus: {{ x_h: 28, y_h: 4 }}
         }
         highest
     };
-    let swordsman = climbed("jade_swordsman");
+    let swordsman = climbed("crimson_duelist");
     assert!(
         swordsman < 3.4,
         "the swordsman never makes the ledge, it reached {swordsman}"
@@ -389,5 +413,239 @@ bonus: {{ x_h: 28, y_h: 4 }}
     assert!(
         stilt > 3.4,
         "the stilt follows the player up, it reached {stilt}"
+    );
+}
+
+#[test]
+fn a_duelists_charged_lunge_can_be_jumped_and_its_guard_answers_a_plain_hit() {
+    let mut game = HeadlessGame::new();
+    let room = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 8, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns:
+  - { type_id: crimson_duelist, position_h: { x: 10.2, y: 1 }, facing: left }
+bonus: { x_h: 20, y_h: 1 }
+",
+    )
+    .expect("inline duelist hall");
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .insert(1, room);
+    game.start_run();
+    let health = game.session().health;
+    let mut charged = false;
+    for _ in 0..180 {
+        let world = game.app.world_mut();
+        charged = world
+            .query::<&EnemyBody>()
+            .iter(world)
+            .any(|enemy| enemy.windup_remaining > 0.0 && enemy.windup_remaining < 0.4);
+        if charged {
+            break;
+        }
+        game.app.update();
+    }
+    assert!(
+        charged,
+        "the duelist gives a readable charge before lunging"
+    );
+    assert!(
+        (game.session().health - health).abs() < f32::EPSILON,
+        "gathering the sword does not deal early damage"
+    );
+    game.key(KeyCode::Space, ButtonState::Pressed);
+    game.run_seconds(0.18);
+    game.key(KeyCode::Space, ButtonState::Released);
+    game.run_seconds(0.5);
+    assert!(
+        (game.session().health - health).abs() < f32::EPSILON,
+        "a jump clears the lunge's horizontal blade"
+    );
+    let mut guarding = false;
+    for _ in 0..300 {
+        let world = game.app.world_mut();
+        guarding = world
+            .query::<&EnemyBody>()
+            .iter(world)
+            .any(|enemy| matches!(enemy.stance, Some((crate::game::combat::Stance::Guard, _))));
+        if guarding {
+            break;
+        }
+        game.app.update();
+    }
+    assert!(guarding, "the duelist raises its guard after the lunge");
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.run_seconds(0.2);
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    game.tap(KeyCode::KeyJ);
+    let mut answered = false;
+    for _ in 0..40 {
+        let world = game.app.world_mut();
+        answered |= world
+            .query::<(&EnemyBody, &AnimatedSprite)>()
+            .iter(world)
+            .any(|(enemy, animation)| {
+                enemy.countering && animation.sheet == "crimson_duelist_counter"
+            });
+        game.app.update();
+    }
+    assert!(
+        answered,
+        "a plain melee hit on the held guard triggers the counter clip"
+    );
+}
+
+#[test]
+fn a_reapers_overhead_throw_commits_and_can_be_dashed_past_before_it_lands() {
+    let mut game = HeadlessGame::new();
+    let room = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 8, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns:
+  - { type_id: chain_reaper, position_h: { x: 10, y: 1 }, facing: left }
+bonus: { x_h: 20, y_h: 1 }
+",
+    )
+    .expect("inline chain hall");
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .insert(1, room);
+    game.start_run();
+    let health = game.session().health;
+    let mut spinning = false;
+    for _ in 0..180 {
+        let world = game.app.world_mut();
+        spinning = world
+            .query::<(&EnemyBody, &AnimatedSprite)>()
+            .iter(world)
+            .any(|(enemy, animation)| {
+                enemy.windup_remaining > 0.7
+                    && animation.sheet == "chain_reaper_attack"
+                    && animation.frame >= 10
+            });
+        if spinning {
+            break;
+        }
+        game.app.update();
+    }
+    assert!(spinning, "the chain spins overhead before it can hit");
+    assert!((game.session().health - health).abs() < f32::EPSILON);
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.tap(KeyCode::KeyL);
+    game.run_seconds(0.2);
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    let mut thrown = false;
+    let mut retrieving = false;
+    for _ in 0..150 {
+        let world = game.app.world_mut();
+        let (enemy_x, facing, frame, winding, stance) = world
+            .query::<(&EnemyBody, &Transform, &AnimatedSprite)>()
+            .single(world)
+            .map(|(enemy, at, animation)| {
+                (
+                    at.translation.x,
+                    enemy.facing,
+                    animation.frame,
+                    enemy.windup_remaining,
+                    enemy.stance,
+                )
+            })
+            .expect("one reaper");
+        if winding > 0.0 || stance.is_some() {
+            assert!(
+                facing < 0.0,
+                "the committed throw cannot turn around during its wind-up"
+            );
+        }
+        let player_x = world
+            .query_filtered::<&Transform, With<PlayerBody>>()
+            .single(world)
+            .expect("the player")
+            .translation
+            .x;
+        if frame >= 44 && stance.is_some() {
+            assert!(player_x > enemy_x, "the dash crosses behind the reaper");
+            thrown = true;
+        }
+        retrieving |= thrown && frame >= 60 && stance.is_some();
+        if retrieving {
+            break;
+        }
+        game.app.update();
+    }
+    assert!(
+        thrown && retrieving,
+        "the throw is followed by a vulnerable retrieval"
+    );
+    assert!(
+        (game.session().health - health).abs() < f32::EPSILON,
+        "the chain misses a player who dashed behind the committed throw"
+    );
+    let sheets = game.app.world().resource::<SpriteSheets>();
+    let sheet = sheets.0.get("chain_reaper_attack").expect("chain sheet");
+    let layouts = game.app.world().resource::<Assets<TextureAtlasLayout>>();
+    let layout = layouts.get(&sheet.layout).expect("chain atlas");
+    assert!(
+        layout.textures.get(60).is_some_and(|cell| cell.min.y > 0),
+        "retrieval art occupies the second row of the wrapped atlas"
+    );
+}
+
+#[test]
+fn a_stilt_leaps_after_its_downward_stab_and_plays_a_landing_recovery() {
+    let mut game = HeadlessGame::new();
+    let room = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 28, height_h: 13.5 }
+player_spawn: { x_h: 8, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 28, height: 1 } }
+enemy_spawns:
+  - { type_id: reed_stilt, position_h: { x: 9.1, y: 1 }, facing: left }
+bonus: { x_h: 24, y_h: 1 }
+",
+    )
+    .expect("inline stilt hall");
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .insert(1, room);
+    game.start_run();
+    let mut stabbed = false;
+    let mut airborne = false;
+    let mut landing = false;
+    game.tap(KeyCode::Space);
+    for _ in 0..600 {
+        let world = game.app.world_mut();
+        if let Ok((enemy, animation)) = world.query::<(&EnemyBody, &AnimatedSprite)>().single(world)
+        {
+            stabbed |= animation.sheet == "reed_stilt_attack" && animation.frame >= 23;
+            airborne |= stabbed && !enemy.grounded && enemy.jump.is_some_and(|jump| jump.slam);
+            landing |= airborne && animation.sheet == "reed_stilt_land";
+        }
+        if landing {
+            break;
+        }
+        game.app.update();
+    }
+    assert!(stabbed, "the first attack is the downward head strike");
+    assert!(airborne, "the skirmisher then leaps at the player");
+    assert!(
+        landing,
+        "touchdown plays its landing recovery instead of immediately attacking"
     );
 }

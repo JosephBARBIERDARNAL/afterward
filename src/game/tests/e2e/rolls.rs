@@ -76,8 +76,8 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
         assert_eq!(
             walked_in(3, stronger, vec![0.0, 0.0, 0.0]),
             named(&[
-                ("jade_swordsman", 0),
                 ("crimson_duelist", 0),
+                ("hooded_warden", 0),
                 ("wetlands_boss", 0)
             ])
         );

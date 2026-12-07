@@ -592,6 +592,16 @@ impl GameData {
                 )));
             }
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                if attack
+                    .shot
+                    .as_ref()
+                    .and_then(|shot| shot.muzzle_h)
+                    .is_some_and(|origin| !origin.x_h.is_finite() || !origin.y_h.is_finite())
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} needs a finite shot muzzle_h"
+                    )));
+                }
                 let sized = if attack.kind == "blink" {
                     true
                 } else if attack.kind == "hazard" {
