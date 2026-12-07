@@ -178,6 +178,12 @@ quarry-export *names:
 quarry-backdrop:
     uv run --with numpy --with pillow python scripts/quarry_concepts/backdrop.py
 
+# Look at every Quarry body in every vein of its palette, at the hero's
+# scale and at the size the game draws them: the sheet a stronger type's
+# colourway is settled on.
+quarry-veins:
+    uv run --with numpy --with pillow python scripts/quarry_concepts/veins.py
+
 # Look at the monsters' moves: a GIF and a grid of every frame of each clip
 # in target/monster-concepts/moves/. `just monster-moves catto attack` does
 # some; a bare name takes every clip of that monster.

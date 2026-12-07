@@ -41,13 +41,13 @@ import math
 from dataclasses import dataclass
 
 from palette import (
-    CRYSTAL_DIM,
     OUTLINE,
     RIM,
     RIM_STRENGTH,
     STONE,
     STONE_DEEP,
     VOID,
+    dull,
     lit,
     spark,
 )
@@ -234,7 +234,7 @@ def _skull(f, hx, hy, skull_glow):
     # What is left of the lid: one stub on each lip of the break, so the
     # crack reads as broken rather than as a hinge.
     for at, ang, length in (((hx + 6, hy - 4), -0.5, 6.5), ((hx + 6, hy + 5), 0.4, 5.5)):
-        shard(f, at, ang, length, 2.4, mat=CRYSTAL_DIM, group="rim")
+        shard(f, at, ang, length, 2.4, mat=dull(), group="rim")
 
 
 def _leg(f, hip, knee, ankle, toe, seed, near):
@@ -341,7 +341,7 @@ def draw(q: Pose) -> Frame:
         (68 + sway * 0.4, 108 + sink * 0.5),
         3.0,
         [(1.35, 9.0, 2.6), (1.0, 6.0, 2.0)],
-        mat=CRYSTAL_DIM,
+        mat=dull(),
         group="hip_seam",
         seed=75,
     )

@@ -32,13 +32,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from palette import (
-    CRYSTAL_DIM,
     OUTLINE,
     RIM,
     RIM_STRENGTH,
     STONE,
     STONE_DEEP,
     VOID,
+    dull,
     lit,
     spark,
 )
@@ -385,7 +385,7 @@ def draw(q: Pose) -> Frame:
         (hx + 9, hy - 12),
         3.0,
         [(-0.6, 15.0, 5.4), (-0.3, 11.0, 4.4)],
-        mat=CRYSTAL_DIM,
+        mat=dull(),
         group="rim",
         seed=57,
     )

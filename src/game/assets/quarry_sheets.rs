@@ -86,20 +86,27 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("dead", 242, 30, 14.0),
         ],
     );
+    // Each of the four is cut twice: once in the chapter's cobalt and once
+    // in the golem pack's Orange, which is what its stronger type wears.
+    // Same rig, same clips, same frames — `just quarry-export` writes both
+    // off one body, so the sizes below hold for either.
+    let veins = ["", "ember_"];
     golems
         .iter()
-        .flat_map(|&(enemy, height, clips)| {
-            clips
-                .iter()
-                .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
-                    key: format!("{enemy}_{clip}"),
-                    path: format!("enemies/{enemy}/{clip}.png"),
-                    frame_width: width,
-                    frame_height: height,
-                    frames,
-                    fps,
-                    first_cell: UVec2::ZERO,
-                })
+        .flat_map(move |&(enemy, height, clips)| {
+            veins.into_iter().flat_map(move |vein| {
+                clips
+                    .iter()
+                    .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                        key: format!("{vein}{enemy}_{clip}"),
+                        path: format!("enemies/{vein}{enemy}/{clip}.png"),
+                        frame_width: width,
+                        frame_height: height,
+                        frames,
+                        fps,
+                        first_cell: UVec2::ZERO,
+                    })
+            })
         })
         .chain(
             boss.2
@@ -124,6 +131,13 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 (
                     "quarry_shard_burst",
                     "effects/quarry/quarry_shard_burst.png",
+                    28,
+                    8,
+                ),
+                ("ember_shard", "effects/quarry/ember_shard.png", 24, 12),
+                (
+                    "ember_shard_burst",
+                    "effects/quarry/ember_shard_burst.png",
                     28,
                     8,
                 ),

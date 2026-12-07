@@ -4,11 +4,14 @@ look:
   background_profiles: [quarry_cobalt]
   colorway: frost
 enemy_entrance: summoning
+# The stronger of each pair is the same body with the seam burnt through:
+# the golem pack ships its Blue and its Orange side by side, and so does
+# the chapter.
 enemy_slots:
-  - { base: knapper, stronger: knapper }
-  - { base: splinter, stronger: splinter }
-  - { base: geode, stronger: geode }
-  - { base: anvil, stronger: anvil }
+  - { base: knapper, stronger: ember_knapper }
+  - { base: splinter, stronger: ember_splinter }
+  - { base: geode, stronger: ember_geode }
+  - { base: anvil, stronger: ember_anvil }
 boss: lode
 mood:
   ambient: "#C6D4F0"

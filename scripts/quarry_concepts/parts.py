@@ -25,7 +25,7 @@ import random
 
 import numpy as np
 
-from palette import CRYSTAL, STONE
+from palette import STONE, vein
 from rig import LIGHT, capsule, ellipse, poly
 
 # Where the rig's light comes from, as an angle in the plane: every facet
@@ -44,7 +44,7 @@ def shard(f, base, angle, length, half, mat=None, group="crystal", seat=True):
     Drawn as two facets off the ridge that runs base to tip: the near one
     takes the top of the ramp, the far one a couple of steps down.
     """
-    mat = CRYSTAL if mat is None else mat
+    mat = vein() if mat is None else mat
     cx, cy = _dir(angle)
     nx, ny = -cy, cx
     bx, by = base

@@ -96,6 +96,10 @@ impl EnemyTypeId {
             "chain_reaper" => "chain_reaper_idle",
             "hooded_warden" => "hooded_warden_idle",
             "reed_stilt" => "reed_stilt_idle",
+            "dark_crimson_duelist" => "dark_crimson_duelist_idle",
+            "dark_hooded_warden" => "dark_hooded_warden_idle",
+            "dark_reed_stilt" => "dark_reed_stilt_idle",
+            "dark_chain_reaper" => "dark_chain_reaper_idle",
             "wetlands_boss" => "wetlands_boss_idle",
             // Chapter 4, the Cobalt Quarry.
             "knapper" => "knapper_idle",
@@ -103,6 +107,10 @@ impl EnemyTypeId {
             "geode" => "geode_idle",
             "splinter" => "splinter_idle",
             "lode" => "lode_idle",
+            "ember_knapper" => "ember_knapper_idle",
+            "ember_anvil" => "ember_anvil_idle",
+            "ember_geode" => "ember_geode_idle",
+            "ember_splinter" => "ember_splinter_idle",
             _ => "blade_unit_idle",
         }
     }

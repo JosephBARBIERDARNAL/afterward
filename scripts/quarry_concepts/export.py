@@ -27,7 +27,7 @@ import numpy as np
 from PIL import Image
 
 import palette
-from palette import CRYSTAL, CRYSTAL_HOT, OUTLINE, PX_PER_H, RIM
+from palette import OUTLINE, PX_PER_H, RIM, lit, vein
 from parts import shard
 from rig import Frame, ellipse
 
@@ -47,10 +47,20 @@ TYPES = {
 SCALE = 48.0 / PX_PER_H
 
 
-def main(names):
+def main(names, vein_name="cobalt"):
+    palette.use_vein(vein_name)
+    # A stronger type is the same sheets in another vein, under a name of
+    # its own: `ember_knapper` beside `knapper`, as chapter 1 and 2 put
+    # `dark_blade_unit` beside `blade_unit`.
+    prefix = "" if vein_name == "cobalt" else f"{vein_name}_"
     for name in names:
+        # A boss has no stronger type: a chapter fights it once, and the
+        # thing a variant is for — telling two of the same body apart in one
+        # room — never comes up.
+        if prefix and name == "e_lode":
+            continue
         mod = importlib.import_module(name)
-        type_id = TYPES[name]
+        type_id = prefix + TYPES[name]
         palette.use_cell(mod.CELL)
         shots = {
             clip: [mod.draw(mod.pose_at(clip, i)).finish() for i in range(n)]
@@ -106,10 +116,12 @@ def main(names):
 
 
 
-def shot_sheets():
+def shot_sheets(vein_name="cobalt"):
     """The Geode's shot and what is left of it, cut from the same crystal as
     the bodies. A chapter that throws another chapter's bolt reads as a
     chapter that borrowed one."""
+    palette.use_vein(vein_name)
+    stem = "quarry_shard" if vein_name == "cobalt" else f"{vein_name}_shard"
     EFFECTS.mkdir(parents=True, exist_ok=True)
     # The shard in flight: it turns a whole way over the loop, so the sheet
     # can be played at any speed without a hitch at the wrap.
@@ -123,10 +135,10 @@ def shot_sheets():
         # its own waist rather than about its root.
         mid = side / 2.0
         base = (mid - 7.0 * np.cos(a), mid - 7.0 * np.sin(a))
-        shard(f, base, float(a), 14.0, 3.4, mat=CRYSTAL, group="shot", seat=False)
-        f.draw(ellipse((mid, mid), 2.2, 2.2), CRYSTAL_HOT, group="core")
+        shard(f, base, float(a), 14.0, 3.4, mat=vein(), group="shot", seat=False)
+        f.draw(ellipse((mid, mid), 2.2, 2.2), lit(1.0), group="core")
         row.append(f.finish()[0])
-    Image.fromarray(np.concatenate(row, axis=1)).save(EFFECTS / "quarry_shard.png")
+    Image.fromarray(np.concatenate(row, axis=1)).save(EFFECTS / f"{stem}.png")
 
     # And the break: four chips thrown out of where it landed, shrinking.
     side, frames = 28, 8
@@ -146,22 +158,23 @@ def shot_sheets():
                     float(a),
                     6.0 * (1.0 - k),
                     2.0 * (1.0 - k),
-                    mat=CRYSTAL,
+                    mat=vein(),
                     group=f"chip{j}",
                     seat=False,
                 )
             if k < 0.5:
-                f.draw(ellipse((mid, mid), 4.0 * (1 - 2 * k), 4.0 * (1 - 2 * k)), CRYSTAL_HOT, group="flash")
+                f.draw(ellipse((mid, mid), 4.0 * (1 - 2 * k), 4.0 * (1 - 2 * k)), lit(1.0), group="flash")
         row.append(f.finish()[0])
-    Image.fromarray(np.concatenate(row, axis=1)).save(EFFECTS / "quarry_shard_burst.png")
-    print("--- the shot ---")
+    Image.fromarray(np.concatenate(row, axis=1)).save(EFFECTS / f"{stem}_burst.png")
+    print(f"--- the shot, {vein_name} ---")
     print("quarry_sheets.rs:")
-    print('    ("quarry_shard", "effects/quarry/quarry_shard.png", 24, 12, 24.0),')
-    print('    ("quarry_shard_burst", "effects/quarry/quarry_shard_burst.png", 28, 8, 24.0),')
+    print(f'    ("{stem}", "effects/quarry/{stem}.png", 24, 12),')
+    print(f'    ("{stem}_burst", "effects/quarry/{stem}_burst.png", 28, 8),')
 
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(TYPES)
-    main(names)
-    shot_sheets()
+    for colourway in palette.VEINS:
+        main(names, colourway)
+        shot_sheets(colourway)
     sys.exit(0)

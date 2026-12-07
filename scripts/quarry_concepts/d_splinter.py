@@ -40,7 +40,6 @@ import math
 from dataclasses import dataclass
 
 from palette import (
-    CRYSTAL_DIM,
     OUTLINE,
     RIM,
     RIM_STRENGTH,
@@ -49,6 +48,7 @@ from palette import (
     STONE_DEEP_THIN,
     STONE_THIN,
     VOID,
+    dull,
     lit,
     spark,
 )
@@ -183,7 +183,7 @@ def _leg(f, foot_x, knee_x, knee_y, lift, near, glow, i, sink, q):
         ang,
         math.dist(ankle, foot),
         2.3 if near else 1.9,
-        mat=lit(glow * 0.7) if near else CRYSTAL_DIM,
+        mat=lit(glow * 0.7) if near else dull(),
         group=f"shin{i}",
     )
 
@@ -228,7 +228,7 @@ def draw(q: Pose) -> Frame:
         f,
         (body[0] - 4, body[1] - 5),
         [(-2.45, 6.0, 2.4), (-2.1, 7.5, 2.8), (-1.75, 5.5, 2.2)],
-        mat=CRYSTAL_DIM,
+        mat=dull(),
         group="seam",
         spread=0.06 * q.bob,
     )

@@ -33,7 +33,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from palette import (
-    CRYSTAL_DIM,
     OUTLINE,
     RIM,
     RIM_STRENGTH,
@@ -41,6 +40,7 @@ from palette import (
     STONE_DEEP,
     STONE_THIN,
     VOID,
+    dull,
     lit,
     spark,
 )
@@ -309,7 +309,7 @@ def draw(q: Pose) -> Frame:
         at(62 + lean * 0.6, 108 - rise * 0.5 + 18.0 * q.down),
         5.0,
         [(-2.2, 3.5, 1.6), (-1.8, 2.8, 1.3), (-2.6, 3.0, 1.4)],
-        mat=CRYSTAL_DIM,
+        mat=dull(),
         group="chips",
         seed=31,
     )

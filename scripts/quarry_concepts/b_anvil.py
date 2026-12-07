@@ -49,13 +49,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from palette import (
-    CRYSTAL_DIM,
     OUTLINE,
     RIM,
     RIM_STRENGTH,
     STONE,
     STONE_DEEP,
     VOID,
+    dull,
     lit,
     spark,
 )
@@ -221,7 +221,7 @@ def draw(q: Pose) -> Frame:
         (66 + sway * 0.8, 98 + sink),
         3.4,
         [(-2.5, 11.0, 3.4), (-2.1, 8.0, 2.8)],
-        mat=CRYSTAL_DIM,
+        mat=dull(),
         group="far_crystal",
         seed=61,
     )
@@ -282,7 +282,7 @@ def draw(q: Pose) -> Frame:
         (hx - 6, hy - 4),
         2.4,
         [(-2.45, 10.0, 2.8), (-2.1, 7.5, 2.4)],
-        mat=CRYSTAL_DIM,
+        mat=dull(),
         group="horn",
         seed=62,
     )

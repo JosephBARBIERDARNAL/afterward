@@ -10,7 +10,9 @@ it, taken from the golem pack dropped in `src/assets/Golems_Free_Version/` and
 read the way the Marsh read its own. It is eight colours and no more — a body of
 `#0A0B0F`, `#20243A`, `#313B55` and `#576A8F`, and a crystal of `#0E2385`,
 `#1047AD`, `#36A0F1` and `#90D8FF` — and both halves of that are kept
-whole. What is added is depth and a rule: the stone is never the brightest
+whole. The pack ships that crystal in an Orange as well as a Blue, and the
+chapter uses both: the Blue is what a golem is, and the Orange is what its
+stronger type wears (`VEINS`). What is added is depth and a rule: the stone is never the brightest
 thing on the body and the crystal always is, so a golem reads as a dark
 mass with a lit seam running through it at any size.
 
@@ -100,23 +102,65 @@ STONE_DEEP_THIN = Mat(
 # inside of a hollow skull.
 VOID = Mat(["#030509"], rim=False, ambient=1.0, dither=0)
 
-# The crystal, the chapter's one saturated colour. The pack's own four, read
-# round: an emissive ramp is indexed by how much a pixel faces the viewer,
-# so a shard has a near face and a far one without being shaded grey.
-CRYSTAL = Mat(["#0E2385", "#1047AD", "#36A0F1", "#90D8FF"], emissive=True)
-# The same crystal gone cold — a shard that is only mineral, not lit from
-# inside. What a golem wears while it has not seen anyone.
-CRYSTAL_DIM = Mat(["#0A1348", "#0E2385", "#1A4A9E", "#3B79C4"], emissive=True)
-# Burning: a core under load, a seam about to let go.
-CRYSTAL_HOT = Mat(["#1047AD", "#36A0F1", "#90D8FF", "#DCF3FF"], emissive=True)
-# An eye, a core's centre: lit flat so it reads as a point rather than
-# blowing out.
-EYE = Mat(["#90D8FF"], emissive=True)
-EYE_DIM = Mat(["#1047AD"], emissive=True)
-EYE_HOT = Mat(["#EAF8FF"], emissive=True)
-# The one pale thing in the chapter, and the only one brighter than the
-# crystal: the flash inside a core at the top of its breath.
-FLASH = Mat(["#EAF8FF"], emissive=True)
+# The crystal: the chapter's one saturated colour, and the only thing a
+# stronger type changes. A stronger golem in this game is the same sheets in
+# another palette (`scripts/recolour_monsters.py`), and the chapter's law —
+# the stone is never the brightest thing and the crystal always is — leaves
+# the crystal as the only place a variant can speak.
+#
+# Each vein is four colours, dark to light. The rest is built off them: the
+# dim mineral is the ramp with the light taken out of it, and the hot step
+# is the ramp's own top colour taken most of the way to white. Not white
+# itself — a shared white burns the difference out of every core on the
+# body, which is exactly where the eye goes first.
+VEINS = {
+    # The pack's own Blue, which the chapter is cut from.
+    "cobalt": ["#0E2385", "#1047AD", "#36A0F1", "#90D8FF"],
+    # And its Orange, which ships beside it. What the stronger types wear:
+    # the seam burnt through. At 48 px to the H a body is a black
+    # silhouette and the crystal is the whole of the signal, so a variant
+    # has to move across the colour wheel rather than up the value scale.
+    "ember": ["#7E2809", "#AD4F05", "#D19015", "#F3DD48"],
+}
+
+
+def _shift(code: str, k: float) -> str:
+    """The same colour `k` of the way to white, or toward black for k < 0."""
+    r, g, b = (int(code[i : i + 2], 16) for i in (1, 3, 5))
+    if k >= 0:
+        return "#%02X%02X%02X" % tuple(round(c + (255 - c) * k) for c in (r, g, b))
+    return "#%02X%02X%02X" % tuple(round(c * (1 + k)) for c in (r, g, b))
+
+
+def use_vein(name: str):
+    """Put the chapter in one of `VEINS`. Everything that draws crystal asks
+    for its material through `lit`, `spark`, `vein` or `dull`, so this is the
+    whole of what a stronger type changes."""
+    global CRYSTAL, CRYSTAL_DIM, CRYSTAL_HOT, EYE, EYE_DIM, EYE_HOT, FLASH, VEIN
+    VEIN = name
+    low, mid, high, top = VEINS[name]
+    blaze = _shift(top, 0.6)
+    CRYSTAL = Mat([low, mid, high, top], emissive=True)
+    CRYSTAL_DIM = Mat([_shift(c, -0.45) for c in (low, mid, high, top)], emissive=True)
+    CRYSTAL_HOT = Mat([mid, high, top, blaze], emissive=True)
+    EYE = Mat([top], emissive=True)
+    EYE_DIM = Mat([mid], emissive=True)
+    EYE_HOT = Mat([blaze], emissive=True)
+    FLASH = EYE_HOT
+
+
+use_vein("cobalt")
+
+
+def vein() -> Mat:
+    """The crystal as it is, lit from inside."""
+    return CRYSTAL
+
+
+def dull() -> Mat:
+    """The crystal gone cold — a shard that is only mineral. What a golem
+    wears while it has not seen anyone."""
+    return CRYSTAL_DIM
 
 
 def lit(level: float) -> Mat:
