@@ -66,7 +66,29 @@ bonus: { x_h: 76, y_h: 1 }
         "and stands still there"
     );
 
+    for _ in 0..4 {
+        game.key(KeyCode::KeyA, ButtonState::Pressed);
+        game.run_seconds(0.05);
+        game.key(KeyCode::KeyA, ButtonState::Released);
+        game.run_seconds(0.5);
+        let (camera_h, player_h) = game.camera_and_player_x_h();
+        assert!(
+            camera_h > player_h + look_ahead_h - 0.5,
+            "a brief backward step keeps the camera looking right"
+        );
+        game.key(KeyCode::KeyD, ButtonState::Pressed);
+        game.run_seconds(0.05);
+        game.key(KeyCode::KeyD, ButtonState::Released);
+        game.run_seconds(0.5);
+    }
+
     game.key(KeyCode::KeyA, ButtonState::Pressed);
+    game.run_seconds(0.5);
+    let (camera_h, player_h) = game.camera_and_player_x_h();
+    assert!(
+        camera_h > player_h,
+        "after committing to the turn, the camera swings across gradually"
+    );
     game.run_seconds(2.0);
     game.key(KeyCode::KeyA, ButtonState::Released);
     let (camera_h, player_h) = game.camera_and_player_x_h();

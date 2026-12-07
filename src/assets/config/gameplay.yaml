@@ -11,12 +11,16 @@ camera:
   # The player walks freely inside a band in the middle of the view, this
   # share of its width (0.2: from 40% to 60% of the screen), and the camera
   # stands still while they do. Once they step out of it, the camera chases a
-  # spot `look_ahead_h` ahead of where they face, so more of the room shows
+  # spot `look_ahead_h` ahead of their travel, so more of the room shows
   # the way they go, until it is there; it closes this share of the way a
   # second (an exponential ease), so it trails a little behind and is felt
   # moving, and swings across smoothly when they turn and walk back.
   dead_zone_width: 0.2
   look_ahead_h: 2.4
+  # Ignore brief turns until the player travels this far back, then ease
+  # the look-ahead across more slowly than the camera follows movement.
+  turn_distance_h: 0.75
+  turn_per_s: 1.5
   follow_per_s: 3.5
   vertical_dead_zone_h: 1.5
   # How fast the camera lets go of what a moment closed it on (taking the

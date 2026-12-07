@@ -151,6 +151,9 @@ impl CameraFocus {
 pub(crate) struct CameraFollow {
     rest_h: Vec2,
     chasing: bool,
+    direction: f32,
+    turn_from_h: f32,
+    look_ahead_h: f32,
     /// Where `follow_camera` last stood the camera, in world units: anything
     /// else having moved it since (a room opening, a door crossed, the
     /// editor) makes the camera rest where it was put.
@@ -170,8 +173,9 @@ type FollowingCamera = (
 const CHASE_SETTLED_H: f32 = 0.05;
 
 /// Follows the player once they leave the dead zones around the screen
-/// center: sideways it eases toward a spot ahead of where they face, and
-/// stops once there; upward and downward it keeps them at the band's edge.
+/// center: sideways it eases toward a spot ahead of their travel, and
+/// stops once there. Turning requires some distance travelled back and
+/// eases the look-ahead across; upward and downward it keeps them at the band's edge.
 /// The view never leaves the room, but for the tremble a landed blow gives it
 /// (`impact::Shake`). A staged moment draws it nearer and onto what it is
 /// about (`CameraFocus`).
@@ -197,23 +201,39 @@ pub(super) fn follow_camera(
     }
     focus.held = false;
     let standing = transform.translation.truncate();
+    let player_h = player.translation.truncate() / H_WORLD_UNITS;
     if follow.placed != Some(standing) {
         follow.rest_h = standing / H_WORLD_UNITS;
         follow.chasing = false;
+        follow.direction = body.facing.signum();
+        follow.turn_from_h = player_h.x;
+        follow.look_ahead_h = follow.direction * config.look_ahead_h;
     }
-    let player_h = player.translation.truncate() / H_WORLD_UNITS;
+    let travelled_h = (player_h.x - follow.turn_from_h) * follow.direction;
+    if travelled_h > 0.0 {
+        follow.turn_from_h = player_h.x;
+    } else if travelled_h <= -config.turn_distance_h {
+        follow.direction = -follow.direction;
+        follow.turn_from_h = player_h.x;
+        follow.chasing = true;
+    }
+    let target_ahead_h = follow.direction * config.look_ahead_h;
+    let turn_closed = 1.0 - (-config.turn_per_s * time.delta_secs()).exp();
+    follow.look_ahead_h += (target_ahead_h - follow.look_ahead_h) * turn_closed;
     let half_band_h = config.dead_zone_width * data.gameplay.viewport_width_h() / 2.0;
     if (player_h.x - follow.rest_h.x).abs() > half_band_h {
         follow.chasing = true;
     }
     if follow.chasing {
-        let ahead_h = player_h.x + body.facing.signum() * config.look_ahead_h;
+        let ahead_h = player_h.x + follow.look_ahead_h;
         let spot_h = room_camera
             .clamp_center_h(Vec2::new(ahead_h, follow.rest_h.y), &data.gameplay)
             .x;
         let closed = 1.0 - (-config.follow_per_s * time.delta_secs()).exp();
         follow.rest_h.x += (spot_h - follow.rest_h.x) * closed;
-        if (spot_h - follow.rest_h.x).abs() < CHASE_SETTLED_H {
+        if (spot_h - follow.rest_h.x).abs() < CHASE_SETTLED_H
+            && (target_ahead_h - follow.look_ahead_h).abs() < CHASE_SETTLED_H
+        {
             follow.chasing = false;
         }
     }

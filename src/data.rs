@@ -893,11 +893,15 @@ impl GameData {
         if !((0.0..1.0).contains(&camera.dead_zone_width)
             && camera.look_ahead_h >= 0.0
             && camera.look_ahead_h < self.gameplay.viewport_width_h() / 2.0
+            && camera.turn_distance_h.is_finite()
+            && camera.turn_distance_h > 0.0
+            && camera.turn_per_s.is_finite()
+            && camera.turn_per_s > 0.0
             && camera.follow_per_s > 0.0)
         {
             return Err(InvalidGameData::from(
                 "the camera needs a dead zone narrower than the view, a look-ahead within half \
-                 the view and a positive follow speed",
+                 the view, a positive turn distance and positive follow and turn speeds",
             ));
         }
         // Rooms are free-form: only what the game can't run or draw without is

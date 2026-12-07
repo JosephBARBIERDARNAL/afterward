@@ -245,8 +245,12 @@ pub struct CameraFollowConfig {
     /// The share of the view's width the player moves in without the camera
     /// following, centered.
     pub dead_zone_width: f32,
-    /// How far ahead of the player, the way they face, the camera chases.
+    /// How far ahead of the player, the way they travel, the camera chases.
     pub look_ahead_h: f32,
+    /// Distance travelled back from the furthest point before looking the other way.
+    pub turn_distance_h: f32,
+    /// How quickly the look-ahead eases toward its new direction.
+    pub turn_per_s: f32,
     /// How much of the way to that spot the camera closes a second.
     pub follow_per_s: f32,
     pub vertical_dead_zone_h: f32,
