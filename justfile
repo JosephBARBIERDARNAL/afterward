@@ -156,6 +156,14 @@ marsh-moves *args:
 marsh-export *names:
     uv run --with numpy --with pillow python scripts/marsh_concepts/export.py {{names}}
 
+# Render the Cobalt Quarry concepts (chapter 4's golems) from
+# scripts/quarry_concepts/ to target/quarry-concepts/: a GIF and a still of
+# each, and a lineup beside the hero and the golem pack's own body, at the
+# hero's scale and at the size the game draws them. `just quarry-concepts
+# a_knapper` renders one.
+quarry-concepts *names:
+    uv run --with numpy --with pillow python scripts/quarry_concepts/preview.py {{names}}
+
 # Look at the monsters' moves: a GIF and a grid of every frame of each clip
 # in target/monster-concepts/moves/. `just monster-moves catto attack` does
 # some; a bare name takes every clip of that monster.
