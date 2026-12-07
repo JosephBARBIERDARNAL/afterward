@@ -46,6 +46,111 @@ pub(crate) struct PlannedRoom {
     pub(crate) chapter_id: u8,
 }
 
+/// How heavily a chapter's places are laid out, so that a run does not open
+/// on the pool's largest room. Rooms are chapter-agnostic and differ widely
+/// in how many bodies they hold — the playable pool runs from twenty spawns
+/// to nearly forty — and a flat draw puts any of them anywhere, which leaves
+/// a build with one bonus fighting a room meant for a build with eight.
+///
+/// A chapter's places run from the pool's lightest room to its heaviest, and
+/// its first `ramped_places` are filled by weighing a few rooms of the bag
+/// against what the place asks for (`config/gameplay.yaml`). The places
+/// after them draw flat, so the back of a chapter is not simply its largest
+/// rooms in order, and the draw leans on the shape rather than following it:
+/// two runs of one chapter still play different rooms.
+struct RoomRamp {
+    /// The spawns of the pool's lightest and heaviest rooms, which the
+    /// chapter's places run between.
+    lightest: f32,
+    heaviest: f32,
+    /// How many rooms of the bag each weighed place takes out. One draws
+    /// flat.
+    candidates: usize,
+    /// How many of a chapter's opening places are weighed at all: the rest
+    /// draw flat, so the back of a chapter is not simply the pool's largest
+    /// rooms in order.
+    ramped: usize,
+    /// How many bodies each room of the pool holds.
+    spawns: BTreeMap<u16, f32>,
+}
+
+impl RoomRamp {
+    /// The ramp `pool` lays out under this run's tuning.
+    fn of(pool: &[u16], data: &GameData) -> Self {
+        let spawns = pool
+            .iter()
+            .map(|id| {
+                let spawns = data.rooms.get(id).map_or(0, |room| room.enemy_spawns.len());
+                (*id, spawns as f32)
+            })
+            .collect::<BTreeMap<_, _>>();
+        let bounds = |pick: fn(f32, f32) -> f32| spawns.values().copied().fold(f32::NAN, pick);
+        Self {
+            lightest: bounds(f32::min),
+            heaviest: bounds(f32::max),
+            candidates: usize::from(data.gameplay.room_flow.ramp_candidates).max(1),
+            ramped: usize::from(data.gameplay.room_flow.ramped_places),
+            spawns,
+        }
+    }
+
+    /// How many bodies the `place`th of a chapter's `drawn` pool rooms asks
+    /// for: the lightest room at the first place, the heaviest at the last.
+    fn wanted(&self, place: usize, drawn: usize) -> f32 {
+        let along = if drawn <= 1 {
+            0.0
+        } else {
+            (place as f32 / (drawn - 1) as f32).clamp(0.0, 1.0)
+        };
+        self.lightest + (self.heaviest - self.lightest) * along
+    }
+
+    /// Takes the room for `place` out of `bag`: a few of them at random, the
+    /// one nearest what the place asks for kept and the rest put back. None
+    /// when the bag is empty.
+    fn draw(
+        &self,
+        bag: &mut Vec<u16>,
+        place: usize,
+        drawn: usize,
+        random: &mut RandomState,
+    ) -> Option<u16> {
+        let wanted = self.wanted(place, drawn);
+        // Only the opening places are weighed; the rest draw flat, which
+        // keeps the back of a chapter varied rather than its heaviest rooms
+        // in order.
+        let candidates = if place < self.ramped {
+            self.candidates
+        } else {
+            1
+        };
+        let mut weighed = Vec::new();
+        for _ in 0..candidates.min(bag.len()) {
+            weighed.push(bag.swap_remove(random.index(bag.len())));
+        }
+        // Ties fall to whichever came out of the bag first, which is itself
+        // drawn at random.
+        let nearest = weighed
+            .iter()
+            .enumerate()
+            .min_by(|(_, one), (_, other)| {
+                self.apart(**one, wanted)
+                    .total_cmp(&self.apart(**other, wanted))
+            })
+            .map(|(nearest, _)| nearest)?;
+        let room = weighed.swap_remove(nearest);
+        bag.append(&mut weighed);
+        Some(room)
+    }
+
+    /// How far `room` stands from a place asking for `wanted` bodies.
+    fn apart(&self, room: u16, wanted: f32) -> f32 {
+        self.spawns
+            .get(&room)
+            .map_or(f32::INFINITY, |spawns| (spawns - wanted).abs())
+    }
+}
+
 #[derive(Resource, Debug)]
 pub(crate) struct RunSession {
     pub(crate) room_id: u16,
@@ -158,6 +263,7 @@ impl RunSession {
             .filter(|id| self.playtest.authored_order || playable(*id))
             .collect::<Vec<_>>();
         let drawn = usize::from(data.gameplay.room_flow.chapter_rooms_played - 1);
+        let ramp = RoomRamp::of(&pool, data);
         let mut bag = pool
             .iter()
             .copied()
@@ -206,7 +312,10 @@ impl RunSession {
                     if bag.is_empty() {
                         bag.clone_from(&pool);
                     }
-                    rooms.push(bag.swap_remove(random.index(bag.len())));
+                    let Some(room) = ramp.draw(&mut bag, rooms.len(), drawn, random) else {
+                        break;
+                    };
+                    rooms.push(room);
                 }
             }
             if self.playtest.authored_order || playable(boss) || start == boss {
@@ -574,6 +683,66 @@ mod tests {
         assert!(
             drawn.len() > 2 * (played - 1),
             "the rooms drawn change from run to run"
+        );
+    }
+
+    #[test]
+    fn a_chapter_opens_on_its_lighter_rooms_and_draws_the_rest_flat() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let spawns = |room_id: u16| {
+            data.rooms
+                .get(&room_id)
+                .map_or(0, |room| room.enemy_spawns.len())
+        };
+        let pool = data
+            .pool()
+            .filter(|room| room.playable)
+            .map(|room| room.room_id)
+            .collect::<Vec<_>>();
+        let heaviest = pool.iter().copied().max_by_key(|id| spawns(*id));
+        let ramped = usize::from(data.gameplay.room_flow.ramped_places);
+        assert!(
+            ramped > 0 && pool.len() > ramped,
+            "the pool outgrows the ramp"
+        );
+
+        // The run's first pool room over many runs, against the rooms the
+        // places past the ramp are given.
+        let mut openings = Vec::new();
+        let mut later = Vec::new();
+        let mut random = RandomState(0x5241_4d50);
+        for _ in 0..200 {
+            let mut session = RunSession::default();
+            session.draw_room_order(&data, &mut random);
+            let chapter = session
+                .room_order
+                .iter()
+                .skip(1)
+                .take(usize::from(data.gameplay.room_flow.chapter_rooms_played) - 1)
+                .map(|planned| planned.room_id)
+                .collect::<Vec<_>>();
+            let mut places = chapter.iter().map(|id| spawns(*id));
+            openings.push(places.next().expect("a chapter plays rooms"));
+            later.extend(places.skip(ramped - 1));
+        }
+
+        let mean =
+            |counts: &[usize]| counts.iter().sum::<usize>() as f32 / counts.len().max(1) as f32;
+        assert!(
+            mean(&openings) < mean(&later),
+            "a chapter opens lighter than it goes on: {} against {}",
+            mean(&openings),
+            mean(&later)
+        );
+        let heaviest_openings = openings
+            .iter()
+            .filter(|count| Some(**count) == heaviest.map(spawns))
+            .count();
+        assert!(
+            heaviest_openings * 20 < openings.len(),
+            "the pool's largest room rarely opens a chapter: {heaviest_openings} of {}",
+            openings.len()
         );
     }
 

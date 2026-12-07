@@ -40,9 +40,15 @@ bonus: { x_h: 28, y_h: 1 }
         room_id: 1,
         chapter_id: 3,
     };
-    assert_eq!(
-        game.session().room_order.last().map(|room| room.room_id),
-        Some(903)
+    // The run is planned to its end: the last chapter has no boss room of
+    // its own, so it reuses one of the authored arenas, drawn at random.
+    assert!(
+        game.session()
+            .room_order
+            .last()
+            .is_some_and(|room| [901, 902, 903].contains(&room.room_id)),
+        "the run ends on a playable boss arena: {:?}",
+        game.session().room_order.last()
     );
     game.put_on_the_mask();
     game.wait_for_screen(GameScreen::RoomIntro, 8.0);

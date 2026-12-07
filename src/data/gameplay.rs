@@ -639,6 +639,12 @@ pub struct RoomFlowConfig {
     /// How many rooms a run plays in each chapter: its boss room last, after
     /// the others drawn from the pool as the run starts.
     pub chapter_rooms_played: u16,
+    /// How many of a chapter's opening places are drawn against the shape
+    /// the chapter asks for rather than flat (`session.rs`, `RoomRamp`).
+    pub ramped_places: u8,
+    /// How many rooms of the bag one of those places weighs, keeping the one
+    /// whose enemy count sits nearest what it asks for. 1 draws flat.
+    pub ramp_candidates: u8,
     pub enemy_rolls: EnemyRollsConfig,
 }
 

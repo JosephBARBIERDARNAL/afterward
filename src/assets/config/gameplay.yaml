@@ -480,6 +480,20 @@ room_flow:
   # while the pool has rooms left. The run ends with the last chapter whose
   # boss room is playable.
   chapter_rooms_played: 10
+  # Rooms are chapter-agnostic and far from the same size: the playable pool
+  # runs from twenty bodies to nearly forty. Drawn flat, a chapter can open
+  # on its heaviest room, leaving a build with one bonus in a room meant for
+  # one with eight. So a chapter's first `ramped_places` places are drawn
+  # against the shape it asks for — the pool's lightest room at the first
+  # place, rising toward its heaviest at the last — each taking
+  # `ramp_candidates` rooms out of the bag at random and keeping the one
+  # whose count sits nearest what it asks for, the rest put back. The places
+  # after them draw flat, so the back of a chapter stays varied rather than
+  # its largest rooms in order, and two runs of one chapter still play
+  # different rooms. No ramped places, or one candidate, draws flat
+  # throughout, as before.
+  ramped_places: 4
+  ramp_candidates: 4
   # Each regular enemy (a boss never) rolls twice as it comes into a room,
   # the two rolls apart: `stronger`, the chance it is its slot's stronger
   # type (`enemy_slots` of its chapter); `armor`, the chances it walks in with
