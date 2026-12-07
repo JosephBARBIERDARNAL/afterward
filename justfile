@@ -164,6 +164,13 @@ marsh-export *names:
 quarry-concepts *names:
     uv run --with numpy --with pillow python scripts/quarry_concepts/preview.py {{names}}
 
+# Look at the Quarry bodies' moves: a GIF and a row of every frame of each
+# clip in target/quarry-concepts/moves/, plus <body>_moves.png with every
+# clip of a body as a labelled row. `just quarry-moves b_anvil attack` does
+# some; a bare name takes every clip of that body.
+quarry-moves *args:
+    uv run --with numpy --with pillow python scripts/quarry_concepts/clips.py {{args}}
+
 # Look at the monsters' moves: a GIF and a grid of every frame of each clip
 # in target/monster-concepts/moves/. `just monster-moves catto attack` does
 # some; a bare name takes every clip of that monster.
