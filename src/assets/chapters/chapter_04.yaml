@@ -1,0 +1,69 @@
+chapter_id: 4
+name: Cobalt Quarry
+look:
+  background_profiles: [quarry_cobalt]
+  colorway: frost
+enemy_entrance: summoning
+enemy_slots:
+  - { base: knapper, stronger: knapper }
+  - { base: splinter, stronger: splinter }
+  - { base: geode, stronger: geode }
+  - { base: anvil, stronger: anvil }
+# Temporary legacy guardian until Chapter 4's boss is designed, as Lantern
+# Marsh borrows one for the same reason.
+boss: black_knight
+mood:
+  ambient: "#C6D4F0"
+  ambient_level: 0.72
+  backdrop: "#BACCEE"
+  backdrop_level: 0.84
+  backdrop_light: 0.28
+  haze: "#28324E"
+  haze_far: 0.34
+  haze_near: 0.12
+  floor_mist: { height_h: 1.6, opacity: 0.14, drift_h: 0.5 }
+  backdrop_grade: { saturation: 0.6, contrast: 0.44, pivot: 0.055 }
+  saturation: 0.9
+  contrast: 1.06
+  tint: "#14234A"
+  tint_strength: 0.05
+  vignette: 0.3
+  shafts:
+    per_view: 1.2
+    color: "#90D8FF"
+    intensity: 0.2
+    width_h: [1.0, 2.4]
+    angle_deg: 20
+    length_h: 16
+  particles:
+    - count: 38
+      color: "#90D8FF"
+      alpha: [0.3, 0.85]
+      size_px: [0.7, 1.3]
+      velocity_h_s: [0.04, 0.12]
+      wander_h_s: 0.18
+      depth: [0.85, 1.15]
+      glows: true
+      twinkle_s: 2.6
+    - count: 44
+      color: "#8EA2C8"
+      alpha: [0.18, 0.5]
+      size_px: [0.7, 1.0]
+      velocity_h_s: [0.06, -0.08]
+      wander_h_s: 0.12
+      depth: [0.9, 1.3]
+      twinkle_s: 3.4
+  foreground:
+    parallax: 1.35
+    color: "#7E92C0"
+    opacity: 0.95
+  sky:
+    searchlights: 0
+    searchlight_color: "#90D8FF"
+    searchlight_alpha: 0
+    searchlight_sweep_s: 18
+    beacons: 0
+    beacon_color: "#36A0F1"
+    beacon_period_s: 3
+    flyers: 0
+    flyer_speed_h_s: 1

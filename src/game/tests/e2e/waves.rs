@@ -19,13 +19,17 @@ bonus: { x_h: 20, y_h: 1 }
 #[test]
 fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_last() {
     let mut game = HeadlessGame::new();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        *data.rooms.get_mut(&1).expect("room 1 should exist") =
+            yaml_serde::from_str(HALL).expect("the hall should parse");
+        // The waves are what this scenario is about, so neither roll a
+        // wave makes is left to the seed: armor and the stronger type are
+        // drawn from the same stream the room order is, and a chapter
+        // added to the game moves every draw after it along.
+        data.gameplay.room_flow.enemy_rolls.armor = Vec::new();
+        data.gameplay.room_flow.enemy_rolls.stronger = 0.0;
+    }
     game.start_run();
     assert_eq!(game.enemies().len(), 1, "only the first wave stands there");
 

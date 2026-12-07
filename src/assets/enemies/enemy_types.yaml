@@ -1460,3 +1460,139 @@ types:
         start_range_h: 2.15
         cooldown_s: 3.1
         windup_s: 1.4666667
+  # --- Chapter 4, the Cobalt Quarry -------------------------------------
+  # Four golems of black quarry stone with cobalt crystal grown through
+  # them, drawn by the rigs in `scripts/quarry_concepts/` and written out
+  # by `just quarry-export`. The crystal is what the player hits: every one
+  # of them wears its light where its weight is.
+  #
+  # The chapter's common body. A knuckle-walker, wide and low, that closes
+  # and smashes with one fist. It is the first thing the player meets in
+  # the Quarry and the thing every other golem is read against.
+  knapper:
+    health: 80
+    xp: 1
+    material: metal
+    hurtbox_h: { width: 0.8, height: 0.9 }
+    movement_speed_h_s: 2.6
+    behavior: melee_pursuit
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 44 }
+    head_px: { x: 62, y: 36, size: 22 }
+    attacks:
+      # It rears back over its hands and drives the near fist down through
+      # where the player is standing, so the blow lands in front of it and
+      # low: a player who jumps the wind-up clears it.
+      - label: smash
+        kind: melee
+        clip: attack
+        strike_frame: 10
+        lock_facing: true
+        animated_telegraph: true
+        damage: 11
+        hitbox_h: { x: 0.35, y: 0, width: 1.3, height: 0.85 }
+        cooldown_s: 1.9
+        windup_s: 0.4166667
+  # The chapter's weight: half again the hero's height, slow, and heavy
+  # enough that the wind-up on its blow is most of a second. The crack in
+  # its chest is the tell and the target.
+  anvil:
+    health: 240
+    xp: 2
+    material: metal
+    hurtbox_h: { width: 1.05, height: 1.35 }
+    movement_speed_h_s: 1.3
+    behavior: melee_pursuit
+    # It has no jump or fall sheet: a body this heavy is not drawn leaving
+    # the floor, and on the rare hop the game holds its walk, which
+    # `set_enemy_animation` falls back to.
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 52 }
+    head_px: { x: 46, y: 37, size: 26 }
+    attacks:
+      # Both fists hauled over the head and brought down together. The haul
+      # is two thirds of the telegraph and the drop is four frames, so what
+      # the player has to read is held still before anything moves fast.
+      - label: slam
+        kind: melee
+        clip: attack
+        strike_frame: 16
+        lock_facing: true
+        animated_telegraph: true
+        damage: 18
+        hitbox_h: { x: 0.2, y: 0, width: 1.75, height: 1.2 }
+        cooldown_s: 3.2
+        windup_s: 0.6666667
+  # The chapter's range: a thin golem with its skull broken open, carrying
+  # a core in its hands with three shards turning round it. It throws one
+  # of them and keeps its distance while the next is made.
+  geode:
+    health: 95
+    xp: 2
+    material: polymer
+    hurtbox_h: { width: 0.5, height: 1.15 }
+    movement_speed_h_s: 1.5
+    behavior: ranged_keep_distance
+    preferred_distance_h: 7
+    backs_away_within_h: 3
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 42 }
+    head_px: { x: 17, y: 0, size: 26 }
+    attacks:
+      # The ring closes onto the core, the core is drawn back into the
+      # chest, and both arms push it out: the shot leaves at full stretch.
+      - label: shard
+        kind: projectile
+        clip: attack
+        strike_frame: 13
+        animated_telegraph: true
+        damage: 10
+        projectile_size_h: { width: 0.3, height: 0.3 }
+        projectile_speed_h_s: 5.5
+        cooldown_s: 2.4
+        windup_s: 0.5416667
+        shot:
+          sheet: quarry_shard
+          size_h: 0.5
+          burst: quarry_shard_burst
+          light: "#36A0F1"
+          muzzle_h: { x_h: 0.6, y_h: 0.75 }
+          aim_at_player: true
+  # The chapter's skirmisher, and the one body in it that is not upright: a
+  # knot of stone on four crystal-shinned legs. It climbs to the ledge the
+  # other three give up on and it dies in a couple of blows.
+  splinter:
+    health: 45
+    xp: 1
+    material: polymer
+    hurtbox_h: { width: 0.75, height: 0.6 }
+    movement_speed_h_s: 3.6
+    # Well over the 2.25 H every other body shares, so it reaches ledges
+    # they stop at.
+    jump_height_h: 3.4
+    behavior: melee_pursuit
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 30 }
+    head_px: { x: 34, y: 24, size: 20 }
+    attacks:
+      # It gathers onto the hind pair and throws the knot forward so both
+      # front shins arrive together. The legs are the weapon; there is no
+      # head to bite with.
+      - label: lunge
+        kind: melee
+        clip: attack
+        strike_frame: 7
+        lock_facing: true
+        animated_telegraph: true
+        damage: 8
+        hitbox_h: { x: 0.1, y: 0, width: 1.2, height: 0.6 }
+        cooldown_s: 1.5
+        windup_s: 0.2916667
+      # And the leap it crosses a gap with, the damage landing on touchdown.
+      - label: pounce
+        kind: jump_slam
+        clip: jump
+        strike_frame: 2
+        lock_facing: true
+        animated_telegraph: true
+        damage: 11
+        hitbox_h: { x: -0.4, y: 0, width: 1.3, height: 0.8 }
+        start_range_h: 5
+        cooldown_s: 3.4
+        windup_s: 0.25

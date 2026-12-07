@@ -19,6 +19,7 @@ mod player_controls;
 mod player_stances;
 mod procedural_movement;
 mod punch_sounds;
+mod quarry;
 mod slam_and_dash;
 mod slopes;
 mod variable_jump;

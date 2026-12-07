@@ -10,6 +10,7 @@ mod enemy_sheets;
 mod marsh_sheets;
 mod monster_sheets;
 mod player_sheets;
+mod quarry_sheets;
 
 pub(super) fn load_sprites(
     mut commands: Commands,
@@ -68,6 +69,7 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain(boss_sheets::sprites())
         .chain(monster_sheets::sprites())
         .chain(marsh_sheets::sprites())
+        .chain(quarry_sheets::sprites())
         .chain(effect_sheets::sprites())
         .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
         .chain(bonus_pickup_sheets(&data.gameplay))
@@ -169,6 +171,7 @@ mod tests {
             .chain(enemy_sheets::sprites())
             .chain(monster_sheets::sprites())
             .chain(marsh_sheets::sprites())
+            .chain(quarry_sheets::sprites())
             .map(|sheet| (sheet.key, sheet.frames))
             .collect::<BTreeMap<_, _>>();
         for (type_id, enemy) in &data.enemies.types {
@@ -312,6 +315,7 @@ mod tests {
             .chain(boss_sheets::sprites())
             .chain(monster_sheets::sprites())
             .chain(marsh_sheets::sprites())
+            .chain(quarry_sheets::sprites())
             .chain(effect_sheets::sprites())
             .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
             .chain(bonus_pickup_sheets(&data.gameplay));

@@ -164,6 +164,20 @@ quarry-concepts *names:
 quarry-moves *args:
     uv run --with numpy --with pillow python scripts/quarry_concepts/clips.py {{args}}
 
+# Render the Quarry bodies' sheets (src/assets/enemies/<type>/) from their
+# rigs in scripts/quarry_concepts/; the PNGs are committed, so only after a
+# move changes. It prints the lines quarry_sheets.rs and enemy_types.yaml
+# need.
+quarry-export *names:
+    uv run --with numpy --with pillow python scripts/quarry_concepts/export.py {{names}}
+
+# Make Chapter 4's backdrop (src/assets/background/quarry/) out of the city
+# pack's unused night-stars skyline: its rows recoloured into the Quarry's
+# blues with crystal grown out of their rooflines. The PNGs are committed,
+# so only after the script changes.
+quarry-backdrop:
+    uv run --with numpy --with pillow python scripts/quarry_concepts/backdrop.py
+
 # Look at the monsters' moves: a GIF and a grid of every frame of each clip
 # in target/monster-concepts/moves/. `just monster-moves catto attack` does
 # some; a bare name takes every clip of that monster.

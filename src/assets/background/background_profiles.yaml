@@ -139,6 +139,25 @@ profiles:
   # in the middle of the view, so the moon is drawn across that seam (the
   # pack's own layer rolled by half its width). The front row stops at 0.5
   # because rooms draw their own ground.
+  # Chapter 4's skyline: the city pack's night-stars rows, which no chapter
+  # played, recoloured into the Quarry's own blues with crystal grown out of
+  # their rooflines by `just quarry-backdrop`. The buildings are the pack's;
+  # only the colour and the seam are the chapter's.
+  quarry_cobalt:
+    backdrop: background/quarry/layer-1.png
+    source_size_px: { width: 576, height: 324 }
+    tile_h: 13.5
+    repeat_horizontal: true
+    filtering: nearest
+    layers:
+      - asset: background/quarry/layer-2.png
+        parallax: 0.08
+      - asset: background/quarry/layer-3.png
+        parallax: 0.18
+      - asset: background/quarry/layer-4.png
+        parallax: 0.32
+      - asset: background/quarry/layer-5.png
+        parallax: 0.5
   dead_city_ephemeral:
     backdrop: background/dead-city/ephemeral/layer-1.png
     source_size_px: { width: 1920, height: 1080 }

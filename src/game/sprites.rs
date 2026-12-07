@@ -97,6 +97,11 @@ impl EnemyTypeId {
             "hooded_warden" => "hooded_warden_idle",
             "reed_stilt" => "reed_stilt_idle",
             "wetlands_boss" => "wetlands_boss_idle",
+            // Chapter 4, the Cobalt Quarry.
+            "knapper" => "knapper_idle",
+            "anvil" => "anvil_idle",
+            "geode" => "geode_idle",
+            "splinter" => "splinter_idle",
             _ => "blade_unit_idle",
         }
     }

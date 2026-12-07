@@ -794,7 +794,9 @@ mod tests {
             .chunks(10)
         {
             let boss = chapter.last().expect("each chapter has a boss");
-            assert!(matches!(boss.room_id, 901 | 902));
+            // Every authored boss room but chapter 3's, which this test
+            // puts out of action.
+            assert!(matches!(boss.room_id, 901 | 902 | 904));
             assert!(chapter.iter().all(|room| {
                 data.rooms
                     .get(&room.room_id)
