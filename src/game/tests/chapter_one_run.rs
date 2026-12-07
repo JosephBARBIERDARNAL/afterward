@@ -12,6 +12,9 @@ use bevy::{
 
 const TEST_PILOT_COMBAT_DISTANCE_H: f32 = 0.65;
 
+/// How long one frame of the pilot's run lasts, as the harness steps it.
+const PILOT_FRAME_S: f32 = 0.05;
+
 type TestPilotPlayers<'w, 's> = Query<
     'w,
     's,
@@ -20,13 +23,27 @@ type TestPilotPlayers<'w, 's> = Query<
 >;
 type TestPilotEnemies<'w, 's> =
     Query<'w, 's, (&'static EnemyBody, &'static Transform), Without<PlayerBody>>;
+/// The shots in the air, which a melee pilot has to watch as much as the
+/// body in front of it.
+type TestPilotShots<'w, 's> =
+    Query<'w, 's, (&'static Transform, &'static combat::CombatProjectile)>;
 
-/// A scripted pilot plays all of Chapter 1, so this depends on every room's
-/// layout. It is ignored while the rooms are being designed: run it on demand
-/// with `just playthrough`.
+/// A scripted pilot plays all of Chapter 1 for several seeds, so this depends
+/// on every room's layout. The seeds draw the chapter's rooms and roll each
+/// enemy that walks into them, so one run says little on its own: a chapter
+/// the pilot can only sometimes finish is one the rooms or the tuning have
+/// outgrown. It is ignored while the rooms are being designed: run it on
+/// demand with `just playthrough`.
 #[test]
 #[ignore = "depends on the authored room layouts; run with `just playthrough`"]
-fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
+fn chapter_one_combat_runs_reach_completion_with_unique_bonus_choices() {
+    for seed in [0x4a75_6572_6e65_7974, 1, 2, 3] {
+        play_chapter_one(seed);
+    }
+}
+
+/// One run of Chapter 1 under `seed`, played to its last room.
+fn play_chapter_one(seed: u64) {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
@@ -86,7 +103,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         .init_resource::<menus::MenuFocus>()
         .init_resource::<UiScale>()
         .init_resource::<stats::PlayerStats>()
-        .insert_resource(RandomState(0x4a75_6572_6e65_7974))
+        .insert_resource(RandomState(seed))
         .insert_resource(PhaseTimer(Timer::from_seconds(1.0, TimerMode::Once)))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
@@ -159,7 +176,8 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                  session: Res<RunSession>,
                  mut keys: ResMut<ButtonInput<KeyCode>>,
                  players: TestPilotPlayers<'_, '_>,
-                 enemies: TestPilotEnemies<'_, '_>| {
+                 enemies: TestPilotEnemies<'_, '_>,
+                 projectiles: TestPilotShots<'_, '_>| {
                     // Keep holding jump like a player would: re-pressing it
                     // every frame would count as fresh presses.
                     let space_was_held = keys.pressed(KeyCode::Space);
@@ -177,20 +195,23 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                     let Ok((player_transform, player)) = players.single() else {
                         return;
                     };
+                    // The body to work on is the nearest, except that one
+                    // which shoots counts nearer than it stands: a rifle
+                    // across a long room lands more on the pilot than the
+                    // blade in front of it, and only closing on it stops the
+                    // shots.
+                    let press = |enemy: &EnemyBody, at: &Transform| {
+                        let shoots = enemy.attacks.iter().any(|attack| attack.hitbox.is_none());
+                        at.translation
+                            .truncate()
+                            .distance_squared(player_transform.translation.truncate())
+                            * if shoots { 0.25 } else { 1.0 }
+                    };
                     if let Some((enemy, enemy_transform)) = enemies
                         .iter()
                         .filter(|(enemy, _)| enemy.health > 0.0)
-                        .min_by(|(_, first), (_, second)| {
-                            first
-                                .translation
-                                .truncate()
-                                .distance_squared(player_transform.translation.truncate())
-                                .total_cmp(
-                                    &second
-                                        .translation
-                                        .truncate()
-                                        .distance_squared(player_transform.translation.truncate()),
-                                )
+                        .min_by(|(one, at), (other, at_other)| {
+                            press(one, at).total_cmp(&press(other, at_other))
                         })
                     {
                         let dx = enemy_transform.translation.x - player_transform.translation.x;
@@ -226,23 +247,67 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                         // on the ground runs off an edge, where one in
                         // mid-air holds the player level.
                         let dash = &data.gameplay.player.dash;
-                        let landing_h = (player_transform.translation.x
-                            + dx.signum() * dash.speed_h_s * dash.duration_s * H_WORLD_UNITS)
-                            / H_WORLD_UNITS;
                         let feet_h = player_transform.translation.y / H_WORLD_UNITS - 0.5;
-                        let dash_keeps_footing = !player.grounded
-                            || data.rooms.get(&session.room_id).is_some_and(|room| {
-                                room.platforms.iter().map(|block| block.rect_h).any(|rect| {
-                                    (rect.x..=rect.right()).contains(&landing_h)
-                                        && (rect.top() - feet_h).abs() <= 0.01
+                        let dash_keeps_footing = |direction: f32| {
+                            let landing_h = (player_transform.translation.x
+                                + direction * dash.speed_h_s * dash.duration_s * H_WORLD_UNITS)
+                                / H_WORLD_UNITS;
+                            !player.grounded
+                                || data.rooms.get(&session.room_id).is_some_and(|room| {
+                                    room.platforms.iter().map(|block| block.rect_h).any(|rect| {
+                                        (rect.x..=rect.right()).contains(&landing_h)
+                                            && (rect.top() - feet_h).abs() <= 0.01
+                                    })
                                 })
-                            });
+                        };
                         if enemy.windup_remaining > 0.0
                             && enemy.windup_remaining <= 0.2
                             && dx.abs() < H_WORLD_UNITS * 3.0
-                            && dash_keeps_footing
+                            && dash_keeps_footing(dx.signum())
                         {
                             keys.press(if dx >= 0.0 {
+                                KeyCode::KeyD
+                            } else {
+                                KeyCode::KeyA
+                            });
+                            keys.press(KeyCode::KeyL);
+                        }
+                        // A shot already in the air is the damage a melee
+                        // pilot never sees: the riflemen fire from across
+                        // the room while it works on the body in front of
+                        // it. A dash carries the player through a shot, so
+                        // it dashes into the one about to land.
+                        // The dash only turns a shot aside over its own
+                        // stretch of invulnerability, so the pilot waits
+                        // until the shot lands inside it.
+                        let incoming = projectiles
+                            .iter()
+                            .filter_map(|(shot, flight)| {
+                                let toward = shot.translation.x - player_transform.translation.x;
+                                let level = (shot.translation.y - player_transform.translation.y)
+                                    .abs()
+                                    < H_WORLD_UNITS * 0.75;
+                                // Closing: it lies the way it is not travelling.
+                                let closing = toward * flight.velocity_x < 0.0;
+                                // The press is read on the next frame, so the
+                                // shot is that much nearer by the time the dash
+                                // begins.
+                                let lands_in_s =
+                                    toward.abs() / flight.velocity_x.abs().max(1.0) - PILOT_FRAME_S;
+                                (level && closing).then_some((lands_in_s, toward))
+                            })
+                            // The soonest of them: one dash covers the rest of
+                            // that stretch.
+                            .filter(|(lands_in_s, _)| {
+                                *lands_in_s >= dash.invulnerable_from_s
+                                    && *lands_in_s <= dash.invulnerable_to_s
+                            })
+                            .min_by(|(one, _), (other, _)| one.total_cmp(other))
+                            .map(|(_, toward)| toward);
+                        if let Some(toward) = incoming
+                            && dash_keeps_footing(toward.signum())
+                        {
+                            keys.press(if toward >= 0.0 {
                                 KeyCode::KeyD
                             } else {
                                 KeyCode::KeyA
@@ -404,6 +469,10 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     let mut player_bodies = app.world_mut().query::<(&mut Transform, &mut PlayerBody)>();
     let mut last_progress = None;
     let mut frames_without_progress = 0;
+    // How many times running the pilot has been carried somewhere without
+    // the fight moving on: standing beside a body is no use when a wall
+    // stands between them, so after a few goes it is stood on the body.
+    let mut stranded = 0;
     // Melee fights through successive waves need more time than the old
     // ranged pilot, including the shortcuts between distant platforms.
     for _ in 0..30_000 {
@@ -429,9 +498,11 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
         } else {
             last_progress = Some(progress);
             frames_without_progress = 0;
+            stranded = 0;
         }
         if screen == GameScreen::Playing && frames_without_progress >= 120 {
             frames_without_progress = 0;
+            stranded += 1;
             let data = app.world().resource::<GameData>();
             let room = data.rooms.get(&room_id).expect("the room is in the data");
             let player_x = player_bodies
@@ -444,9 +515,15 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
             } else if room_cleared {
                 Some(Vec2::new(room.bonus.x_h, room.bonus.y_h))
             } else {
+                let any_grounded = targets
+                    .iter(app.world())
+                    .any(|(enemy, _)| enemy.health > 0.0 && enemy.grounded);
                 targets
                     .iter(app.world())
-                    .filter(|(enemy, _)| enemy.health > 0.0 && enemy.grounded)
+                    // A body standing on a floor is the one to walk to; one
+                    // still in the air is only walked to once no other is
+                    // left, so a wave that hangs does not strand the pilot.
+                    .filter(|(enemy, _)| enemy.health > 0.0 && (enemy.grounded || !any_grounded))
                     .min_by(|(_, first), (_, second)| {
                         (first.translation.x - player_x)
                             .abs()
@@ -455,8 +532,14 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
                     .map(|(enemy, transform)| {
                         let x_h = transform.translation.x / H_WORLD_UNITS;
                         let y_h = (transform.translation.y - enemy.feet_offset) / H_WORLD_UNITS;
-                        [-2.5, 2.5, -1.5, 1.5]
-                            .into_iter()
+                        let beside: &[f32] = if stranded > 3 {
+                            &[0.0]
+                        } else {
+                            &[-2.5, 2.5, -1.5, 1.5]
+                        };
+                        beside
+                            .iter()
+                            .copied()
                             .map(|offset| x_h + offset)
                             .find(|x_h| {
                                 // On a platform top, beside the enemy.
@@ -565,7 +648,7 @@ fn chapter_one_combat_run_reaches_completion_with_unique_bonus_choices() {
     assert_eq!(
         Some(session.room_id),
         session.room_order.last().map(|planned| planned.room_id),
-        "the input-driven run should end from Chapter 1's last room; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
+        "the run under seed {seed:#x} should end from Chapter 1's last room; room: {}, health: {}, bonuses: {:?}, living enemies: {}, enemy states: {:?}, way open: {}, player position: {:?}, velocity: {:?}, grounded: {}, facing: {}, left pressed: {}, right pressed: {}, current screen: {:?}, current offers: {:?}, interact binding: {}",
         session.room_id,
         session.health,
         session.owned_bonuses,
