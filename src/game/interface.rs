@@ -204,8 +204,7 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                     BackgroundColor(Color::srgb(0.235, 0.525, 0.961)),
                     ExperienceBarFill,
                 ));
-            // The level and the reading, centered over the bar the way the
-            // health readout is.
+            // The reading is centered over the bar like the health readout.
             parent
                 .spawn((
                     Node {
@@ -231,6 +230,25 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                     },
                     ExperienceBarText,
                 ));
+            parent.spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: px(0),
+                    top: px(28),
+                    ..default()
+                },
+                Text::new(""),
+                TextFont {
+                    font_size: FontSize::Px(14.0),
+                    ..default()
+                },
+                TextColor(Color::WHITE),
+                TextShadow {
+                    offset: Vec2::ONE,
+                    color: Color::srgba(0.0, 0.0, 0.0, 0.8),
+                },
+                ExperienceBarLevel,
+            ));
         });
 
     // How far into the run the player is: the rooms cleared, out of all of
@@ -387,9 +405,13 @@ pub(crate) struct ExperienceBarFrame;
 pub(super) struct ExperienceBarFill;
 #[derive(Component)]
 pub(super) struct ExperienceBarText;
+#[derive(Component)]
+pub(super) struct ExperienceBarLevel;
+
+type ExperienceBarLabels = Or<(With<ExperienceBarText>, With<ExperienceBarLevel>)>;
 
 /// Fills the Hub's experience bar to where the saved game stands and writes
-/// its level over it. It is shown only while the Hub itself is on screen:
+/// its level below it. It is shown only while the Hub itself is on screen:
 /// nothing is earned until a run ends, so a run has nothing to watch.
 pub(super) fn update_experience_bar(
     screen: Res<State<GameScreen>>,
@@ -398,14 +420,18 @@ pub(super) fn update_experience_bar(
     save: Res<PlayerSave>,
     mut frames: Query<&mut Visibility, With<ExperienceBarFrame>>,
     mut fills: Query<&mut Node, With<ExperienceBarFill>>,
-    mut readings: Query<&mut Text, With<ExperienceBarText>>,
+    mut readings: Query<(&mut Text, Has<ExperienceBarLevel>), ExperienceBarLabels>,
 ) {
     let standing = data.gameplay.progression.standing(save.slot().experience);
     for mut node in &mut fills {
         node.width = percent(standing.fraction() * 100.0);
     }
-    for mut text in &mut readings {
-        let reading = format!("LVL {}   {}", standing.level, standing.reading());
+    for (mut text, is_level) in &mut readings {
+        let reading = if is_level {
+            format!("LVL {}", standing.level)
+        } else {
+            standing.reading()
+        };
         if text.0 != reading {
             text.0 = reading;
         }

@@ -1,7 +1,7 @@
 use super::*;
 use crate::game::{
     audio::ExperienceSound,
-    interface::ExperienceBarFrame,
+    interface::{ExperienceBarFrame, ExperienceBarLevel, ExperienceBarText},
     progression::RunReward,
     run_end::{
         ExperienceBar, ExperienceFill, ExperienceLevel, ExperienceTotal, RunEndHero, RunEndPrompt,
@@ -190,6 +190,28 @@ fn the_experience_bar_shows_in_the_hub_alone() {
         shown(&mut game),
         Visibility::Visible,
         "the Hub shows where the saved game stands"
+    );
+    let standing = game
+        .data()
+        .gameplay
+        .progression
+        .standing(game.save().slot().experience);
+    let world = game.app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<&Text, With<ExperienceBarText>>()
+            .single(world)
+            .expect("the XP reading")
+            .0,
+        standing.reading()
+    );
+    assert_eq!(
+        world
+            .query_filtered::<&Text, With<ExperienceBarLevel>>()
+            .single(world)
+            .expect("the separate level label")
+            .0,
+        format!("LVL {}", standing.level)
     );
 }
 

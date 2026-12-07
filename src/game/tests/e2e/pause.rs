@@ -10,6 +10,13 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
 
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Paused);
+    let world = game.app.world_mut();
+    assert!(
+        world
+            .query::<&Text>()
+            .iter(world)
+            .all(|text| text.0 != "PAUSED")
+    );
     game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
     let music = game

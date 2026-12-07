@@ -277,7 +277,7 @@ impl MenuState<'_> {
                 corner: true,
                 ..plain("AFTERWARD", None)
             },
-            GameScreen::Paused => plain("PAUSED", None),
+            GameScreen::Paused => plain("", None),
             // A run given up pays no experience at all, which is worth
             // saying before it is: it is the one thing that cannot be
             // earned back by playing the same rooms again.
