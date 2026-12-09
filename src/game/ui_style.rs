@@ -204,7 +204,7 @@ pub(super) fn load_panel_frames(mut commands: Commands, asset_server: Res<AssetS
 /// A framed panel's node: its padding clears the frame
 /// (`PanelFrames::frame`, its first child).
 pub(super) fn panel_node(node: Node) -> Node {
-    let inset = px(PANEL_FRAME_BORDER_PX * PANEL_FRAME_SCALE + 10.0);
+    let inset = px(PANEL_FRAME_BORDER_PX * PANEL_FRAME_SCALE + 18.0);
     Node {
         padding: UiRect::all(inset),
         ..node

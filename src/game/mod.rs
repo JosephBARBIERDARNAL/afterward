@@ -246,7 +246,10 @@ impl Plugin for GamePlugin {
         .init_resource::<audio::SoundBank>()
         .init_resource::<RandomState>()
         .insert_resource(PhaseTimer(Timer::from_seconds(0.5, TimerMode::Once)))
-        .add_systems(PreStartup, fonts::load_the_game_fonts)
+        .add_systems(
+            PreStartup,
+            (fonts::load_the_game_fonts, ui_style::load_panel_frames),
+        )
         .add_systems(
             PreUpdate,
             (
@@ -271,7 +274,6 @@ impl Plugin for GamePlugin {
                 build_window::spawn_build_window,
                 shop::spawn_the_shop,
                 menus::spawn_menu,
-                ui_style::load_panel_frames,
                 skyline::spawn_the_skyline.after(shaders::initialize_shaded_quads),
                 title::spawn_the_title,
                 assets::load_sprites,
@@ -392,6 +394,7 @@ impl Plugin for GamePlugin {
                     .run_if(in_state(GameScreen::Shop)),
                 shop::open_the_shop_at_the_merchant.run_if(in_state(GameScreen::Playing)),
                 shop::update_the_shop,
+                shop::mark_the_ware,
                 glossary::update_glossary,
                 glossary_demo::play_demos,
                 bonus_text::write_descriptions.after(bonus_screen::update_bonus_screen),
@@ -459,6 +462,7 @@ impl Plugin for GamePlugin {
                 interface::update_room_transition_overlay,
                 interface::update_menu_modal,
                 bonus_screen::update_bonus_screen,
+                bonus_screen::light_the_offers,
                 camera::update_background_parallax,
                 interface::update_hud,
                 interface::update_chapter_pips,

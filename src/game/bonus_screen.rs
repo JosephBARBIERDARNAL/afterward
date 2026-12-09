@@ -2,9 +2,10 @@ use super::*;
 use crate::game::{
     bonus_text::Description,
     build_window::BuildFocus,
+    ui_motion::FocusBlend,
     ui_style::{
-        ACCENT, BORDER, DIMMED_EDGE_ALPHA, PANEL, PANEL_HIGHLIGHT, TEXT_MUTED, focus_ring,
-        overlay_root,
+        ACCENT, BODY_PX, BORDER, CAPTION_PX, DIMMED_EDGE_ALPHA, HEADING_PX, PANEL, PanelFrames,
+        TEXT, TEXT_MUTED, focus_ring, overlay_root, panel_node,
     },
 };
 use bevy::{picking::hover::Hovered, text::FontSize};
@@ -63,6 +64,22 @@ pub(super) struct OfferHalo(usize);
 /// How far an offer's halo stands out from its box, in pixels.
 const HALO_PX: f32 = 5.0;
 
+/// The frame of an offer's box, by its place: lit when the focus is on it.
+#[derive(Component)]
+pub(super) struct OfferFrame(usize);
+
+/// The stripe down an offer's left edge, in the colour of its rarity.
+#[derive(Component)]
+pub(super) struct OfferStripe(usize);
+
+/// The line marking the reroll when the focus stands on it, as in a list.
+#[derive(Component)]
+pub(super) struct RerollMark;
+
+/// How wide the rarity stripe and the reroll's line stand.
+const STRIPE_PX: f32 = 3.0;
+const REROLL_MARK_PX: f32 = 16.0;
+
 #[derive(Component)]
 pub(super) struct OfferDescription(usize);
 
@@ -77,9 +94,9 @@ pub(super) struct OwnedBonuses;
 #[require(Outline, Hovered)]
 pub(super) struct OwnedChip(pub(super) usize);
 
-const DESCRIPTION_FONT_PX: f32 = 17.0;
+const DESCRIPTION_FONT_PX: f32 = BODY_PX;
 
-pub(super) fn spawn_bonus_screen(mut commands: Commands) {
+pub(super) fn spawn_bonus_screen(mut commands: Commands, frames: Res<PanelFrames>) {
     commands
         .spawn((overlay_root(), BonusScreenRoot))
         .with_children(|parent| {
@@ -110,8 +127,6 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                     flex_direction: FlexDirection::Column,
                                     align_items: AlignItems::Stretch,
                                     padding: UiRect::all(px(HALO_PX)),
-                                    border: UiRect::all(px(2)),
-                                    border_radius: BorderRadius::all(px(12)),
                                     ..default()
                                 },
                                 BackgroundColor(Color::NONE),
@@ -122,21 +137,32 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                             halo.with_children(|parent| {
                                 parent
                                     .spawn((
-                                        Node {
+                                        panel_node(Node {
                                             flex_grow: 1.0,
                                             flex_direction: FlexDirection::Row,
                                             align_items: AlignItems::Center,
                                             column_gap: px(20),
-                                            padding: UiRect::axes(px(18), px(12)),
-                                            border: UiRect::all(px(2)),
-                                            border_radius: BorderRadius::all(px(8)),
                                             ..default()
-                                        },
-                                        BackgroundColor(PANEL),
-                                        BorderColor::all(BORDER),
+                                        }),
+                                        BackgroundColor(Color::NONE),
+                                        BorderColor::all(Color::NONE),
                                         BonusChoice::Offer(index),
                                     ))
                                     .with_children(|parent| {
+                                        parent.spawn((frames.frame(false), OfferFrame(index)));
+                                        parent.spawn((
+                                            Node {
+                                                position_type: PositionType::Absolute,
+                                                left: px(6),
+                                                top: px(6),
+                                                bottom: px(6),
+                                                width: px(STRIPE_PX),
+                                                ..default()
+                                            },
+                                            BackgroundColor(TEXT_MUTED),
+                                            OfferStripe(index),
+                                            Pickable::IGNORE,
+                                        ));
                                         parent
                                             .spawn((
                                                 Node {
@@ -153,26 +179,27 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                                 // face, and the words under it are
                                                 // read in the regular one (another
                                                 // bonus they name in bold).
+                                                // The rarity as a tag in the
+                                                // default bold, over the name.
                                                 parent.spawn(offer_text(18.0)).with_children(
                                                     |parent| {
-                                                        for (kind, font_size, role) in [
-                                                            (
-                                                                BonusSpanKind::Rarity,
-                                                                15.0,
-                                                                FontRole::Regular,
+                                                        parent.spawn(offer_span(
+                                                            BonusSpan {
+                                                                index,
+                                                                kind: BonusSpanKind::Rarity,
+                                                            },
+                                                            CAPTION_PX,
+                                                        ));
+                                                        parent.spawn((
+                                                            offer_span(
+                                                                BonusSpan {
+                                                                    index,
+                                                                    kind: BonusSpanKind::Name,
+                                                                },
+                                                                HEADING_PX + 4.0,
                                                             ),
-                                                            (
-                                                                BonusSpanKind::Name,
-                                                                28.0,
-                                                                FontRole::Display,
-                                                            ),
-                                                        ] {
-                                                            parent.spawn(offer_span(
-                                                                BonusSpan { index, kind },
-                                                                font_size,
-                                                                role,
-                                                            ));
-                                                        }
+                                                            FontRole::Display,
+                                                        ));
                                                     },
                                                 );
                                                 parent.spawn((
@@ -194,26 +221,36 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                 align_self: AlignSelf::Center,
                                 flex_direction: FlexDirection::Row,
                                 align_items: AlignItems::Center,
-                                column_gap: px(14),
-                                margin: UiRect::top(px(12)),
-                                padding: UiRect::axes(px(16), px(10)),
-                                border: UiRect::all(px(2)),
-                                border_radius: BorderRadius::all(px(8)),
+                                column_gap: px(12),
+                                margin: UiRect::top(px(8)),
+                                padding: UiRect::axes(px(8), px(8)),
                                 ..default()
                             },
-                            BackgroundColor(PANEL),
-                            BorderColor::all(ACCENT),
+                            BackgroundColor(Color::NONE),
+                            BorderColor::all(Color::NONE),
                             BonusChoice::Reroll,
+                            FocusBlend::default(),
                         ))
                         .with_children(|parent| {
                             parent.spawn((
+                                Node {
+                                    width: px(0),
+                                    height: px(2),
+                                    ..default()
+                                },
+                                BackgroundColor(ACCENT),
+                                RerollMark,
+                                Pickable::IGNORE,
+                            ));
+                            parent.spawn((
                                 Text::default(),
                                 TextFont {
-                                    font_size: FontSize::Px(20.0),
+                                    font_size: FontSize::Px(HEADING_PX),
                                     ..default()
                                 },
                                 TextLayout::justify(Justify::Left),
-                                TextColor(Color::WHITE),
+                                TextColor(TEXT),
+                                FontRole::Display,
                                 RerollLabel,
                                 Pickable::IGNORE,
                             ));
@@ -250,16 +287,15 @@ fn offer_text(font_px: f32) -> impl Bundle {
     )
 }
 
-fn offer_span(span: BonusSpan, font_px: f32, role: FontRole) -> impl Bundle {
+fn offer_span(span: BonusSpan, font_px: f32) -> impl Bundle {
     (
         TextSpan::default(),
         TextFont {
             font_size: FontSize::Px(font_px),
             ..default()
         },
-        TextColor(Color::WHITE),
+        TextColor(TEXT),
         span,
-        role,
     )
 }
 
@@ -281,7 +317,7 @@ pub(super) fn list_owned_bonuses(
                 Node {
                     padding: UiRect::axes(px(8), px(4)),
                     border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(5)),
+                    border_radius: BorderRadius::all(px(2)),
                     ..default()
                 },
                 BackgroundColor(PANEL),
@@ -314,11 +350,7 @@ pub(super) fn open_owned_bonus(
     chips: Query<&OwnedChip>,
 ) {
     for (hovered, mut outline) in &mut rings {
-        *outline = focus_ring(if hovered.get() {
-            Color::WHITE
-        } else {
-            Color::NONE
-        });
+        *outline = focus_ring(if hovered.get() { ACCENT } else { Color::NONE });
     }
     let Some(chip) = pointer_clicks
         .read()
@@ -405,8 +437,6 @@ pub(super) fn update_bonus_screen(
         .then(|| 1.0 - session.bonus_chosen_hold_remaining_s / hold_s);
     let flare = &data.gameplay.effects.bonus_pick;
     for (choice, mut node, mut border, mut background, mut outline, mut transform) in &mut boxes {
-        let enabled = matches!(choice, BonusChoice::Offer(_)) || can_reroll;
-        let lit = enabled && session.selected_choice == *choice;
         // Nothing left to offer in that place: the box stands down.
         node.display = match choice {
             BonusChoice::Offer(index) if !rerolling && *index >= session.offered_bonuses.len() => {
@@ -414,20 +444,16 @@ pub(super) fn update_bonus_screen(
             }
             _ => Display::Flex,
         };
-        // A box keeps its rarity's colour either way, and only comes up to
-        // full strength, ringed, under the focus.
+        // The frames, the stripes and the reroll's line show the focus
+        // (`light_the_offers`); a box draws nothing of its own but the flare
+        // of a choice made.
         let color = match choice {
             BonusChoice::Offer(index) => rarity_color(*index),
-            BonusChoice::Reroll if can_reroll => ACCENT,
-            BonusChoice::Reroll => TEXT_MUTED,
+            BonusChoice::Reroll => ACCENT,
         };
-        *border = BorderColor::all(if lit {
-            color
-        } else {
-            color.with_alpha(color.alpha() * DIMMED_EDGE_ALPHA)
-        });
-        *outline = focus_ring(if lit { color } else { Color::NONE });
-        background.0 = if lit { PANEL_HIGHLIGHT } else { PANEL };
+        border.set_if_neq(BorderColor::all(Color::NONE));
+        background.set_if_neq(BackgroundColor(Color::NONE));
+        outline.set_if_neq(focus_ring(Color::NONE));
         transform.scale = Vec2::ONE;
         let Some(progress) = picked else {
             continue;
@@ -437,20 +463,12 @@ pub(super) fn update_bonus_screen(
             // colour, while a ring of it spreads out from its edge and fades.
             let swell = (progress * std::f32::consts::PI).sin();
             transform.scale = Vec2::splat(1.0 + (flare.pulse_scale - 1.0) * swell);
-            *border = BorderColor::all(color);
-            background.0 = PANEL_HIGHLIGHT.mix(&color, 0.3 * (1.0 - progress));
+            background.0 = color.with_alpha(0.3 * (1.0 - progress));
             *outline = Outline {
                 width: px(1.0 + 3.0 * (1.0 - progress)),
                 offset: px(flare.ring_px * progress),
                 color: color.with_alpha(1.0 - progress),
             };
-        } else {
-            // The others step back.
-            *border = BorderColor::all(
-                color.with_alpha(color.alpha() * DIMMED_EDGE_ALPHA * (1.0 - progress)),
-            );
-            *outline = focus_ring(Color::NONE);
-            background.0 = PANEL;
         }
     }
     for (halo, mut node) in &mut halos {
@@ -465,17 +483,11 @@ pub(super) fn update_bonus_screen(
             let dots = usize::try_from((session.bonus_reroll_animation_remaining_s * 12.0) as i64)
                 .unwrap_or(0)
                 % 4;
-            (format!("REROLLING{}", ".".repeat(dots)), Color::WHITE)
+            (format!("REROLLING{}", ".".repeat(dots)), TEXT)
         } else if can_reroll {
-            (
-                format!("REROLL   @ {} remaining", session.rerolls),
-                Color::WHITE,
-            )
+            (format!("REROLL   {} LEFT", session.rerolls), TEXT)
         } else {
-            (
-                format!("REROLL UNAVAILABLE   @ {} remaining", session.rerolls),
-                TEXT_MUTED,
-            )
+            (format!("NO REROLL   {} LEFT", session.rerolls), TEXT_MUTED)
         };
         text.0 = content;
         color.0 = label_color;
@@ -483,12 +495,12 @@ pub(super) fn update_bonus_screen(
     for (span, mut text, mut color) in &mut spans {
         let (content, span_color) = match (offer(span.index), span.kind) {
             (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), TEXT_MUTED),
-            (None, _) => (String::new(), Color::WHITE),
+            (None, _) => (String::new(), TEXT),
             (Some((_, rarity)), BonusSpanKind::Rarity) => (
                 format!("{}\n", rarity.to_string().to_uppercase()),
                 rarity_color(span.index),
             ),
-            (Some((bonus, _)), BonusSpanKind::Name) => (bonus.name.clone(), Color::WHITE),
+            (Some((bonus, _)), BonusSpanKind::Name) => (bonus.name.to_uppercase(), TEXT),
         };
         text.0 = content;
         color.0 = span_color;
@@ -502,6 +514,65 @@ pub(super) fn update_bonus_screen(
             except,
             font_px: DESCRIPTION_FONT_PX,
         });
+    }
+}
+
+/// Lights the offer the focus stands on: its frame in the accent, its
+/// rarity stripe at full strength; and marks the reroll with a list's line.
+pub(super) fn light_the_offers(
+    resources: BonusScreenResources,
+    (frames, time): (Res<PanelFrames>, Res<Time<Real>>),
+    mut offer_frames: Query<(&OfferFrame, &mut ImageNode)>,
+    mut stripes: Query<(&OfferStripe, &mut BackgroundColor)>,
+    mut reroll: Query<&mut FocusBlend, With<BonusChoice>>,
+    mut marks: Query<&mut Node, With<RerollMark>>,
+) {
+    let BonusScreenResources {
+        screen,
+        session,
+        data,
+    } = resources;
+    if *screen.get() != GameScreen::Bonus {
+        return;
+    }
+    let rerolling = session.bonus_reroll_animation_remaining_s > 0.0;
+    let can_reroll = !rerolling && flow::reroll_available(&session, &data);
+    // Once a choice is made, only the box taken stays lit.
+    let picking = session.bonus_chosen_hold_remaining_s > 0.0;
+    let lit = |index: usize| {
+        if picking {
+            session.chosen_offers.contains(&index)
+        } else {
+            session.selected_choice == BonusChoice::Offer(index)
+        }
+    };
+    for (frame, mut image) in &mut offer_frames {
+        let framed = frames.image(lit(frame.0));
+        if image.image != framed.image {
+            image.image = framed.image;
+        }
+    }
+    for (stripe, mut color) in &mut stripes {
+        let rarity = session
+            .offered_bonuses
+            .get(stripe.0)
+            .filter(|_| !rerolling)
+            .map_or(TEXT_MUTED, |offer| {
+                Color::from(data.bonuses.rarities[offer.rarity].color)
+            });
+        let shown = if lit(stripe.0) {
+            rarity
+        } else {
+            rarity.with_alpha(rarity.alpha() * DIMMED_EDGE_ALPHA)
+        };
+        color.set_if_neq(BackgroundColor(shown));
+    }
+    let on_reroll = can_reroll && !picking && session.selected_choice == BonusChoice::Reroll;
+    for mut blend in &mut reroll {
+        blend.ease(on_reroll, time.delta_secs());
+        for mut node in &mut marks {
+            node.width = px(REROLL_MARK_PX * blend.shown());
+        }
     }
 }
 

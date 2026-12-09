@@ -350,7 +350,6 @@ pub(super) fn spawn_experience_panel(parent: &mut ChildSpawnerCommands) {
                             top: px(0),
                             bottom: px(0),
                             border: UiRect::all(px(BAR_BORDER_PX)),
-                            border_radius: BorderRadius::all(px(5)),
                             overflow: Overflow::clip(),
                             ..default()
                         },

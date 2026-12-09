@@ -7,9 +7,13 @@ use super::{
 };
 use crate::game::{
     run_end::Counting,
-    ui_style::{BORDER, PANEL, TEXT_BODY},
+    ui_style::{CAPTION_PX, PanelFrames, TEXT, TEXT_MUTED, panel_node},
 };
 use bevy::text::FontSize;
+
+/// The size of the table's words: larger than running text, the run being
+/// the one thing on the screen it ends on.
+const TABLE_PX: f32 = 20.0;
 
 /// A block of the table: a heading over named numbers.
 #[derive(Clone, Debug, PartialEq)]
@@ -75,12 +79,12 @@ impl StatsTable {
     }
 
     /// Lays the table out as one row of the menu, the whole width of it.
-    pub(crate) fn spawn(&self, parent: &mut ChildSpawnerCommands) {
+    pub(crate) fn spawn(&self, parent: &mut ChildSpawnerCommands, frames: &PanelFrames) {
         let text = |content: String, color: Color| {
             (
                 Text::new(content),
                 TextFont {
-                    font_size: FontSize::Px(24.0),
+                    font_size: FontSize::Px(TABLE_PX),
                     ..default()
                 },
                 TextColor(color),
@@ -103,24 +107,23 @@ impl StatsTable {
                 for panel in &self.0 {
                     table
                         .spawn((
-                            Node {
+                            panel_node(Node {
                                 width: percent(if self.0.len() == 1 { 100 } else { 49 }),
                                 flex_direction: FlexDirection::Column,
                                 row_gap: px(10),
-                                padding: UiRect::axes(px(24), px(24)),
-                                border: UiRect::all(px(2)),
-                                border_radius: BorderRadius::all(px(8)),
                                 ..default()
-                            },
-                            BackgroundColor(PANEL),
-                            BorderColor::all(BORDER),
+                            }),
                             Pickable::IGNORE,
                         ))
                         .with_children(|block| {
+                            block.spawn(frames.frame(false));
                             if !panel.heading.is_empty() {
                                 block.spawn((
-                                    text(panel.heading.clone(), TEXT_BODY),
-                                    FontRole::Display,
+                                    text(panel.heading.to_uppercase(), TEXT_MUTED),
+                                    TextFont {
+                                        font_size: FontSize::Px(CAPTION_PX),
+                                        ..default()
+                                    },
                                     Node {
                                         margin: UiRect::bottom(px(4)),
                                         ..default()
@@ -139,8 +142,7 @@ impl StatsTable {
                                     ))
                                     .with_children(|cells| {
                                         for (column, cell) in line.cells.iter().enumerate() {
-                                            let color =
-                                                if column == 0 { TEXT_BODY } else { Color::WHITE };
+                                            let color = if column == 0 { TEXT_MUTED } else { TEXT };
                                             // A number that counts up opens
                                             // at nothing; `run_end.rs` runs
                                             // it to what it reached.
@@ -177,6 +179,11 @@ impl StatsTable {
                                             ));
                                             if let Some(counting) = counting {
                                                 spawned.insert(counting);
+                                            }
+                                            // Names in the regular face,
+                                            // figures in the default bold.
+                                            if column == 0 {
+                                                spawned.insert(FontRole::Regular);
                                             }
                                         }
                                     });

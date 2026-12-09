@@ -24,16 +24,21 @@ use crate::{
     game::{
         bonus_text::Description,
         devices::Device,
+        ui_motion::{FocusBlend, mix},
         ui_style::{
-            ACCENT, BORDER, DIMMED_EDGE_ALPHA, PANEL, PANEL_HIGHLIGHT, TEXT_MUTED, focus_ring,
-            load_pixel_art, overlay_root,
+            ACCENT, BODY_PX, BORDER, CAPTION_PX, HEADING_PX, PanelFrames, TEXT, TEXT_MUTED,
+            focus_ring, load_pixel_art, overlay_root, panel_node,
         },
     },
 };
 use bevy::text::FontSize;
 
-const DESCRIPTION_FONT_PX: f32 = 16.0;
-const WARE_FONT_PX: f32 = 17.0;
+const DESCRIPTION_FONT_PX: f32 = BODY_PX;
+const WARE_FONT_PX: f32 = HEADING_PX - 2.0;
+/// The line marking the ware the focus stands on, as in a list, and how far
+/// its name steps aside.
+const WARE_MARK_PX: f32 = 16.0;
+const WARE_SHIFT_PX: f32 = 4.0;
 /// The shard, drawn at twice its pixels beside a count of them.
 const SHARD_IMAGE: &str = "ui/shard.png";
 const SHARD_SCALE: f32 = 2.0;
@@ -194,29 +199,31 @@ pub(super) struct ShopWareFill(pub(super) usize);
 #[derive(Component)]
 pub(super) struct ShopPriceShard(usize);
 
+/// The line marking a ware, by its place on the shelf.
+#[derive(Component)]
+pub(super) struct WareMark(pub(super) usize);
+
 /// The description of the ware under the focus.
 #[derive(Component)]
 pub(super) struct ShopDescription;
 
-pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServer>) {
+pub(super) fn spawn_the_shop(
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+    frames: Res<PanelFrames>,
+) {
     commands
         .spawn((overlay_root(), ShopRoot))
         .with_children(|root| {
-            root.spawn((
-                Node {
-                    width: px(PANEL_WIDTH_PX),
-                    height: px(PANEL_HEIGHT_PX),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: px(14),
-                    padding: UiRect::all(px(22)),
-                    border: UiRect::all(px(2)),
-                    border_radius: BorderRadius::all(px(10)),
-                    ..default()
-                },
-                BackgroundColor(PANEL),
-                BorderColor::all(BORDER),
-            ))
+            root.spawn(panel_node(Node {
+                width: px(PANEL_WIDTH_PX),
+                height: px(PANEL_HEIGHT_PX),
+                flex_direction: FlexDirection::Column,
+                row_gap: px(14),
+                ..default()
+            }))
             .with_children(|panel| {
+                panel.spawn(frames.frame(false));
                 // The shelves' tabs, with what is in hand at the right of
                 // the same row.
                 panel
@@ -240,7 +247,7 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                             .with_child((
                                 Text::default(),
                                 TextFont {
-                                    font_size: FontSize::Px(16.0),
+                                    font_size: FontSize::Px(BODY_PX),
                                     ..default()
                                 },
                                 TextColor(TEXT_MUTED),
@@ -261,11 +268,10 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                             in_hand.spawn((
                                 Text::default(),
                                 TextFont {
-                                    font_size: FontSize::Px(18.0),
+                                    font_size: FontSize::Px(HEADING_PX),
                                     ..default()
                                 },
-                                TextColor(Color::WHITE),
-                                FontRole::Display,
+                                TextColor(TEXT),
                                 ShopWords::Shards,
                                 Pickable::IGNORE,
                             ));
@@ -286,7 +292,7 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                 panel.spawn((
                     Text::default(),
                     TextFont {
-                        font_size: FontSize::Px(14.0),
+                        font_size: FontSize::Px(CAPTION_PX),
                         ..default()
                     },
                     TextColor(TEXT_MUTED),
@@ -382,16 +388,15 @@ pub(super) fn open_the_shelf(
                     Node {
                         flex_direction: FlexDirection::Row,
                         align_items: AlignItems::Center,
-                        justify_content: JustifyContent::SpaceBetween,
-                        column_gap: px(16),
-                        padding: UiRect::axes(px(12), px(7)),
-                        border: UiRect::all(px(2)),
-                        border_radius: BorderRadius::all(px(6)),
+                        column_gap: px(12),
+                        min_height: px(40),
+                        padding: UiRect::right(px(8)),
                         ..default()
                     },
-                    BackgroundColor(PANEL),
-                    BorderColor::all(BORDER),
+                    BackgroundColor(Color::NONE),
+                    BorderColor::all(Color::NONE),
                     ShopWare(index),
+                    FocusBlend::default(),
                 ))
                 .with_children(|ware| {
                     // Under the words: the gold the hold pours in from the
@@ -403,11 +408,21 @@ pub(super) fn open_the_shelf(
                             top: px(0),
                             bottom: px(0),
                             width: percent(0),
-                            border_radius: BorderRadius::all(px(6)),
                             ..default()
                         },
                         BackgroundColor(Color::NONE),
                         ShopWareFill(index),
+                        Pickable::IGNORE,
+                    ));
+                    ware.spawn((
+                        Node {
+                            width: px(0),
+                            height: px(2),
+                            flex_shrink: 0.0,
+                            ..default()
+                        },
+                        BackgroundColor(ACCENT),
+                        WareMark(index),
                         Pickable::IGNORE,
                     ));
                     ware.spawn((
@@ -418,6 +433,11 @@ pub(super) fn open_the_shelf(
                         },
                         TextColor(TEXT_MUTED),
                         FontRole::Display,
+                        Node {
+                            flex_grow: 1.0,
+                            ..default()
+                        },
+                        UiTransform::default(),
                         ShopWords::Name(index),
                         Pickable::IGNORE,
                     ));
@@ -432,11 +452,10 @@ pub(super) fn open_the_shelf(
                         price.spawn((
                             Text::default(),
                             TextFont {
-                                font_size: FontSize::Px(15.0),
+                                font_size: FontSize::Px(BODY_PX),
                                 ..default()
                             },
                             TextColor(TEXT_MUTED),
-                            FontRole::BoldItalic,
                             ShopWords::Price(index),
                             Pickable::IGNORE,
                         ));
@@ -444,6 +463,42 @@ pub(super) fn open_the_shelf(
                 });
         }
     });
+}
+
+/// Eases the focus from ware to ware: its line grows beside the ware the
+/// focus stands on, warming to the merchant's gold as the hold fills it,
+/// and its name steps aside.
+pub(super) fn mark_the_ware(
+    screen: Res<State<GameScreen>>,
+    (data, time): (Res<GameData>, Res<Time<Real>>),
+    (focus, purchase): (Res<ShopFocus>, Res<ShopPurchase>),
+    mut wares: Query<(&ShopWare, &mut FocusBlend)>,
+    mut marks: Query<(&WareMark, &mut Node, &mut BackgroundColor)>,
+    mut names: Query<(&ShopWords, &mut UiTransform)>,
+) {
+    if *screen.get() != GameScreen::Shop {
+        return;
+    }
+    let gold = Color::from(data.bonuses.paths.technique.color);
+    let mut shown = bevy::platform::collections::HashMap::<usize, f32>::default();
+    for (ware, mut blend) in &mut wares {
+        blend.ease(ware.0 == focus.index, time.delta_secs());
+        shown.insert(ware.0, blend.shown());
+    }
+    let shown = |index: usize| shown.get(&index).copied().unwrap_or(0.0);
+    for (mark, mut node, mut color) in &mut marks {
+        node.width = px(WARE_MARK_PX * shown(mark.0));
+        let filled = purchase.filled(&focus, &data, mark.0);
+        color.set_if_neq(BackgroundColor(mix(ACCENT, gold, filled)));
+    }
+    for (words, mut transform) in &mut names {
+        if let ShopWords::Name(index) = *words {
+            let shift = Val2::px(WARE_SHIFT_PX * shown(index), 0.0);
+            if transform.translation != shift {
+                transform.translation = shift;
+            }
+        }
+    }
 }
 
 /// A shelf was opened, or a ware on it bought: its wares are laid out
@@ -740,21 +795,17 @@ pub(super) fn update_the_shop(
     };
     for (said, mut text, mut color) in &mut words {
         let (written, shade) = match *said {
-            ShopWords::Shards => (save.slot().shards.to_string(), Color::WHITE),
+            ShopWords::Shards => (save.slot().shards.to_string(), TEXT),
             ShopWords::Tab(index) => (
                 shop.tabs.get(index).cloned().unwrap_or_default(),
-                if index == focus.tab {
-                    Color::WHITE
-                } else {
-                    TEXT_MUTED
-                },
+                if index == focus.tab { TEXT } else { TEXT_MUTED },
             ),
             ShopWords::Name(index) => match state(index) {
                 Some((bonus, ware)) => (
-                    bonus.name.clone(),
+                    bonus.name.to_uppercase(),
                     match ware {
                         WareState::Bought => gold,
-                        WareState::OnSale { .. } if index == focus.index => Color::WHITE,
+                        WareState::OnSale { .. } if index == focus.index => TEXT,
                         WareState::OnSale { .. } => TEXT_MUTED,
                     },
                 ),
@@ -764,7 +815,7 @@ pub(super) fn update_the_shop(
                 Some(WareState::Bought) => (String::from("OWNED"), gold),
                 Some(WareState::OnSale { affordable }) => (
                     shop.price.to_string(),
-                    if affordable { Color::WHITE } else { TEXT_MUTED },
+                    if affordable { TEXT } else { TEXT_MUTED },
                 ),
                 None => (String::new(), TEXT_MUTED),
             },
@@ -798,28 +849,16 @@ pub(super) fn update_the_shop(
     }
     for (tab, mut border) in &mut tabs {
         *border = BorderColor::all(if tab.0 == focus.tab {
-            gold
+            ACCENT
         } else {
             Color::NONE
         });
     }
-    for (ware, mut border, mut background, mut outline) in &mut ware_boxes {
-        let lit = ware.0 == focus.index;
-        let color = match state(ware.0).map(|(_, ware)| ware) {
-            Some(WareState::Bought) => gold,
-            Some(WareState::OnSale { affordable: true }) => ACCENT,
-            _ => TEXT_MUTED,
-        };
-        // The frame warms to the merchant's gold as the hold fills the ware.
-        let filled = purchase.filled(&focus, &data, ware.0);
-        let color = Color::from(color.to_linear().mix(&gold.to_linear(), filled));
-        *border = BorderColor::all(if lit {
-            color
-        } else {
-            color.with_alpha(color.alpha() * DIMMED_EDGE_ALPHA)
-        });
-        *outline = focus_ring(if lit { color } else { Color::NONE });
-        background.0 = if lit { PANEL_HIGHLIGHT } else { PANEL };
+    // A ware is words alone: the focus is the line beside it (`mark_the_ware`).
+    for (_, mut border, mut background, mut outline) in &mut ware_boxes {
+        border.set_if_neq(BorderColor::all(Color::NONE));
+        background.set_if_neq(BackgroundColor(Color::NONE));
+        outline.set_if_neq(focus_ring(Color::NONE));
     }
     // The gold pouring into the ware under the hold, from its left edge.
     for (fill, mut node, mut color) in &mut ware_fills {

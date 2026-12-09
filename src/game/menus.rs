@@ -748,7 +748,7 @@ impl MenuView {
                         // The table stands above the buttons, and the
                         // experience the run earned under it.
                         if let Some(table) = &self.table {
-                            table.spawn(rows);
+                            table.spawn(rows, frames);
                         }
                         if self.experience {
                             run_end::spawn_experience_panel(rows);
