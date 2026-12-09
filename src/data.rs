@@ -1255,6 +1255,7 @@ impl GameData {
         .chain(&recorded.punch_hits)
         .chain(&recorded.wreckage)
         .chain(&recorded.shatter)
+        .chain(&recorded.damage_stone)
         .chain(&recorded.fire_burst)
         .chain(&self.gameplay.audio.music_tracks)
         .chain([

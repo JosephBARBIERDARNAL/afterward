@@ -359,6 +359,7 @@ mod tests {
                 damage_neutral: sound(),
                 damage_metal: sound(),
                 damage_metal_armor: sound(),
+                damage_stone: Vec::new(),
                 punch_hits: Vec::new(),
                 punch_missed: sound(),
                 jump: sound(),

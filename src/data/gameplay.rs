@@ -106,6 +106,8 @@ pub struct RecordedEffects {
     pub damage_neutral: AudioAsset,
     /// A hit on the body of a metal enemy.
     pub damage_metal: AudioAsset,
+    /// A hit on the body of a stone enemy: one of them at random each time.
+    pub damage_stone: Vec<AudioAsset>,
     /// The hit that breaks a layer of an enemy's armor.
     pub damage_metal_armor: AudioAsset,
     /// Taking one of the two bonuses on offer.

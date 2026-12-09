@@ -131,6 +131,8 @@ pub(super) enum DamageSound {
     Metal,
     /// A layer of armor, as the hit breaks it, whatever is underneath.
     MetalArmor,
+    /// The body of a stone enemy.
+    Stone,
 }
 
 impl DamageSound {
@@ -139,6 +141,7 @@ impl DamageSound {
             (_, true) => Self::MetalArmor,
             (EnemyMaterial::Metal, false) => Self::Metal,
             (EnemyMaterial::Polymer, false) => Self::Neutral,
+            (EnemyMaterial::Stone, false) => Self::Stone,
         }
     }
 }
@@ -310,6 +313,12 @@ pub(super) fn initialize_sound_bank(
             .wreckage
             .iter()
             .map(|effect| (SoundCue::Wreckage, effect)),
+    )
+    .chain(
+        recorded
+            .damage_stone
+            .iter()
+            .map(|effect| (SoundCue::Damage(DamageSound::Stone), effect)),
     )
     .chain(
         recorded

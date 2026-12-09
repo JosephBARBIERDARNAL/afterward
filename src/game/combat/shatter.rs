@@ -11,10 +11,13 @@
 //! and crumble the same way.
 
 use super::*;
-use crate::game::{
-    collision::{PlatformSurface, Platforms},
-    random::RandomState,
-    world::RoomEntity,
+use crate::{
+    data::EnemyDeath,
+    game::{
+        collision::{PlatformSurface, Platforms},
+        random::RandomState,
+        world::RoomEntity,
+    },
 };
 use bevy::{
     asset::RenderAssetUsages,
@@ -74,6 +77,21 @@ pub(in crate::game) struct FaultLine {
     reached: f32,
 }
 
+/// The wear a body of stone shows as it is worn down, before it breaks: faint
+/// fault lines over it, each line from its frame's `from` to `to`, showing
+/// once the body has lost `reached` of its health or more.
+#[derive(Component)]
+pub(in crate::game) struct Weathered {
+    lines: Vec<(Entity, Vec2, Vec2, f32)>,
+}
+
+#[cfg(test)]
+impl Weathered {
+    pub(in crate::game) fn lines(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.lines.iter().map(|line| line.0)
+    }
+}
+
 /// A shard of a broken body, a splinter, grit or a pebble: how it flies and
 /// turns (radians a second), how long since it set off, and since when it
 /// crumbles.
@@ -131,6 +149,7 @@ type Cracked<'w, 's> = Query<
         &'static mut Sprite,
         &'static AnimatedSprite,
         &'static Anchor,
+        Option<&'static Weathered>,
     ),
     With<DeadEnemy>,
 >;
@@ -153,7 +172,35 @@ struct Frame<'a> {
     middle: Vec2,
 }
 
-impl Frame<'_> {
+impl<'a> Frame<'a> {
+    /// The frame `sprite` shows of the sheet `key`, for a body standing at
+    /// `at` at `scale`, drawn about `anchor`.
+    fn read(
+        art: &'a ShatterArt,
+        sprite: &Sprite,
+        key: &str,
+        at: Vec2,
+        scale: f32,
+        anchor: Vec2,
+    ) -> Option<Self> {
+        let sheet = art.sheets.0.get(key)?;
+        let atlas = sprite.texture_atlas.as_ref()?;
+        let layout = art.layouts.get(&atlas.layout)?;
+        Some(Self {
+            size: sheet.frame_size,
+            cell: *layout.textures.get(atlas.index)?,
+            sheet_size: layout.size.as_vec2(),
+            sheet: sheet.image.clone(),
+            image: art
+                .images
+                .get(&sheet.image)
+                .filter(|image| image.data.is_some()),
+            scale,
+            facing: if sprite.flip_x { -1.0 } else { 1.0 },
+            middle: at - anchor * sheet.frame_size * scale,
+        })
+    }
+
     fn drawn(&self, at: Vec2) -> bool {
         let Some(image) = self.image else {
             return true;
@@ -184,45 +231,31 @@ impl Frame<'_> {
 /// again.
 pub(in crate::game) fn shatter_the_dead(
     (mut commands, time, data): (Commands, Res<Time>, Res<GameData>),
-    (art, mut assets): (ShatterArt, ShatterAssets),
+    (art, mut assets, mut sounds): (ShatterArt, ShatterAssets, ResMut<SoundQueue>),
     mut dead: Cracked,
     mut faults: Query<(&FaultLine, &mut Transform), Without<DeadEnemy>>,
 ) {
     let config = &data.gameplay.moments.enemy_exit.shatter;
-    for (entity, enemy, mut shattering, mut transform, mut sprite, animation, anchor) in &mut dead {
+    for (entity, enemy, mut shattering, mut transform, mut sprite, animation, anchor, weathered) in
+        &mut dead
+    {
         if shattering.broken {
             sprite.color = sprite.color.with_alpha(0.0);
             continue;
         }
-        let Some(sheet) = art.sheets.0.get(&animation.sheet) else {
-            continue;
-        };
-        let Some((atlas, layout)) = sprite
-            .texture_atlas
-            .clone()
-            .and_then(|atlas| Some((atlas.clone(), art.layouts.get(&atlas.layout)?)))
-        else {
-            continue;
-        };
-        let Some(cell) = layout.textures.get(atlas.index).copied() else {
-            continue;
-        };
         let scale = transform.scale.x;
-        let frame = Frame {
-            size: sheet.frame_size,
-            cell,
-            sheet_size: layout.size.as_vec2(),
-            sheet: sheet.image.clone(),
-            image: art
-                .images
-                .get(&sheet.image)
-                .filter(|image| image.data.is_some()),
-            scale,
-            facing: if sprite.flip_x { -1.0 } else { 1.0 },
-            middle: Vec2::new(shattering.x, transform.translation.y)
-                - anchor.0 * sheet.frame_size * scale,
+        let at = Vec2::new(shattering.x, transform.translation.y);
+        let Some(frame) = Frame::read(&art, &sprite, &animation.sheet, at, scale, anchor.0) else {
+            continue;
         };
         if shattering.fracture.is_none() {
+            // What wear it showed goes, and the blow's own cracks run out.
+            if let Some(weathered) = weathered {
+                for line in &weathered.lines {
+                    commands.entity(line.0).despawn();
+                }
+                commands.entity(entity).remove::<Weathered>();
+            }
             let fracture = fracture(
                 &frame,
                 enemy,
@@ -286,6 +319,23 @@ pub(in crate::game) fn shatter_the_dead(
             (along, feet_y, z),
         );
         let wound = frame.world(fracture.wound);
+        // It bursts: the rock breaks with a sound of its own, the moment
+        // holds and shakes, the heavier the body the harder, and the crystal
+        // lights the room as it goes.
+        sounds.push(SoundCue::Shatter);
+        let tall_h = (enemy.feet_offset + enemy.visible_top_offset) / H_WORLD_UNITS;
+        commands.spawn(impact::Impact {
+            freeze_s: config.burst_freeze_s,
+            shake_h: config.burst_shake_h * tall_h,
+            along,
+            hold_s: 0.0,
+        });
+        lighting::flare(
+            &mut commands,
+            wound,
+            &data.gameplay.lighting.lights.kill,
+            Some(Color::from(config.crack_color)),
+        );
         throw_the_splinters(&mut commands, &mut assets, config, wound, along, z, scale);
         // Dust bursts off the floor where it stood, and rises off it.
         for (key, size_h) in [
@@ -441,8 +491,48 @@ fn solid_share(shape: &[Vec2], solid: &impl Fn(Vec2) -> bool) -> f32 {
     drawn as f32 / all.max(1) as f32
 }
 
-/// Draws the fault lines over the cracked body, along the shards' edges
-/// where the body is drawn, each to run out once the crack reaches it.
+/// The fault lines along the shards' edges where the body is drawn, and how
+/// far out from the wound each lies, from 0 to 1.
+fn fault_segments(frame: &Frame, fracture: &Fracture) -> Vec<(Vec2, Vec2, f32)> {
+    let reach = fracture
+        .shards
+        .iter()
+        .flatten()
+        .map(|point| point.distance(fracture.wound))
+        .fold(1.0, f32::max);
+    fracture
+        .shards
+        .iter()
+        .flat_map(|shard| shard.iter().zip(shard.iter().cycle().skip(1)))
+        .filter(|(from, to)| from.distance(**to) >= 2.0 && runs_over(frame, **from, **to))
+        .map(|(from, to)| {
+            let reached = from
+                .distance(fracture.wound)
+                .min(to.distance(fracture.wound))
+                / reach;
+            (*from, *to, reached)
+        })
+        .collect()
+}
+
+/// Whether a line of the frame runs over the body as it is drawn there.
+fn runs_over(frame: &Frame, from: Vec2, to: Vec2) -> bool {
+    [0.2, 0.5, 0.8]
+        .iter()
+        .all(|share| frame.drawn(from.lerp(to, *share)))
+}
+
+/// Where a line from `from` to `to` of the frame stands on the body drawn
+/// about `anchor`: about its origin, in its own pixels, which its scale is
+/// its own.
+fn line_on(frame: &Frame, anchor: Vec2, (from, to): (Vec2, Vec2)) -> Transform {
+    let way = frame.local(to) - frame.local(from);
+    Transform::from_translation((frame.local(from) - anchor * frame.size).extend(0.05))
+        .with_rotation(Quat::from_rotation_z(way.to_angle()))
+}
+
+/// Draws the fault lines over the cracked body, each to run out once the
+/// crack reaches it.
 fn fault_lines(
     commands: &mut Commands,
     body: Entity,
@@ -451,48 +541,21 @@ fn fault_lines(
     fracture: &Fracture,
     color: Color,
 ) -> Vec<Entity> {
-    let reach = fracture
-        .shards
-        .iter()
-        .flatten()
-        .map(|point| point.distance(fracture.wound))
-        .fold(1.0, f32::max);
-    let mut lines = Vec::new();
-    for shard in &fracture.shards {
-        for (from, to) in shard.iter().zip(shard.iter().cycle().skip(1)) {
-            let to = *to;
-            let length = from.distance(to);
-            if length < 2.0
-                || ![0.2, 0.5, 0.8]
-                    .iter()
-                    .all(|share| frame.drawn(from.lerp(to, *share)))
-            {
-                continue;
-            }
-            // About the body's origin, which `Anchor` sets off the middle of
-            // its frame; the body's scale is its own.
-            let start = frame.local(*from) - anchor * frame.size;
-            let way = frame.local(to) - frame.local(*from);
+    fault_segments(frame, fracture)
+        .into_iter()
+        .map(|(from, to, reached)| {
             let line = commands
                 .spawn((
-                    Sprite::from_color(color, Vec2::new(length, CRACK_PX)),
+                    Sprite::from_color(color, Vec2::new(from.distance(to), CRACK_PX)),
                     Anchor::CENTER_LEFT,
-                    Transform::from_translation(start.extend(0.05))
-                        .with_rotation(Quat::from_rotation_z(way.to_angle()))
-                        .with_scale(Vec3::new(0.0, 1.0, 1.0)),
-                    FaultLine {
-                        reached: from
-                            .distance(fracture.wound)
-                            .min(to.distance(fracture.wound))
-                            / reach,
-                    },
+                    line_on(frame, anchor, (from, to)).with_scale(Vec3::new(0.0, 1.0, 1.0)),
+                    FaultLine { reached },
                 ))
                 .id();
             commands.entity(body).add_child(line);
-            lines.push(line);
-        }
-    }
-    lines
+            line
+        })
+        .collect()
 }
 
 /// Breaks the body into its shards: each a piece of the frame it was drawn
@@ -554,7 +617,7 @@ fn throw_the_shards(
         let random = &mut assets.random;
         let near = 1.0 - at.distance(wound) / reach;
         let out = (at - wound).normalize_or(Vec2::Y);
-        let velocity = ((out * (0.5 + 0.9 * near) + along * 0.5) * config.push_h_s
+        let velocity = ((out * (0.3 + 0.4 * near) + along * (0.6 + 0.8 * near)) * config.push_h_s
             + Vec2::new(
                 (random.roll() - 0.5) * 0.6,
                 config.lift_h_s * (0.3 + 0.7 * random.roll()),
@@ -745,6 +808,100 @@ pub(in crate::game) fn crumble_the_rubble(
                 (size_h, piece.velocity.x < 0.0),
                 Color::from(config.dust_color),
             );
+        }
+    }
+}
+
+/// The living bodies of stone and the wear they show.
+type Wearing<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static EnemyBody,
+        &'static Transform,
+        &'static Sprite,
+        &'static AnimatedSprite,
+        &'static Anchor,
+        Option<&'static Weathered>,
+    ),
+    Without<DeadEnemy>,
+>;
+
+/// The faint fault lines the wear draws.
+type WearLines<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut Transform, &'static mut Sprite),
+    (Without<EnemyBody>, Without<FaultLine>),
+>;
+
+/// Wears cracks into every body of stone once it is hurt, more of them the
+/// more it has lost: faint fault lines run out from a spot of its body, and
+/// show only where the body is drawn on the frame it is drawn on this frame,
+/// following it as it moves.
+pub(in crate::game) fn weather_the_stone(
+    (mut commands, data): (Commands, Res<GameData>),
+    (art, mut random): (ShatterArt, ResMut<RandomState>),
+    bodies: Wearing,
+    mut lines: WearLines,
+) {
+    let config = &data.gameplay.moments.enemy_exit.shatter;
+    for (entity, enemy, transform, sprite, animation, anchor, weathered) in &bodies {
+        if !data
+            .enemies
+            .types
+            .get(&enemy.type_id)
+            .is_some_and(|profile| profile.death == EnemyDeath::Shatter)
+        {
+            continue;
+        }
+        let worn = 1.0 - enemy.health / enemy.max_health.max(f32::EPSILON);
+        if worn <= 0.0 {
+            continue;
+        }
+        let at = transform.translation.truncate();
+        let Some(frame) = Frame::read(
+            &art,
+            sprite,
+            &animation.sheet,
+            at,
+            transform.scale.x,
+            anchor.0,
+        ) else {
+            continue;
+        };
+        let Some(weathered) = weathered else {
+            // It starts wearing from a spot of its own, not from the blow.
+            let along = Vec2::from_angle(random.roll() * TAU);
+            let fracture = fracture(&frame, enemy, along, config.shard_px, &mut random);
+            let color = Color::from(config.crack_color).with_alpha(0.0);
+            let lines = fault_segments(&frame, &fracture)
+                .into_iter()
+                .map(|(from, to, reached)| {
+                    let line = commands
+                        .spawn((
+                            Sprite::from_color(color, Vec2::new(from.distance(to), CRACK_PX)),
+                            Anchor::CENTER_LEFT,
+                            line_on(&frame, anchor.0, (from, to)),
+                        ))
+                        .id();
+                    commands.entity(entity).add_child(line);
+                    (line, from, to, reached)
+                })
+                .collect();
+            commands.entity(entity).insert(Weathered { lines });
+            continue;
+        };
+        for (line, from, to, reached) in &weathered.lines {
+            let Ok((mut placed, mut drawn)) = lines.get_mut(*line) else {
+                continue;
+            };
+            *placed = line_on(&frame, anchor.0, (*from, *to));
+            let shown = *reached <= worn * config.wear_spread && runs_over(&frame, *from, *to);
+            drawn
+                .color
+                .set_alpha(if shown { config.wear_alpha } else { 0.0 });
         }
     }
 }

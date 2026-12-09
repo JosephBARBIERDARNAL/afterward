@@ -197,6 +197,7 @@ impl PartialEq<&str> for EnemyTypeId {
 pub enum EnemyMaterial {
     Polymer,
     Metal,
+    Stone,
 }
 
 #[derive(Debug, Deserialize)]

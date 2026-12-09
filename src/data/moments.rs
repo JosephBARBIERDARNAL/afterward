@@ -182,6 +182,15 @@ pub struct ShatterExitConfig {
     /// breaks; the colour it flares as it cracks.
     pub crack_s: f32,
     pub crack_color: HexColor,
+    /// How long the moment holds as it bursts, and how far the camera is
+    /// thrown along the blow, in H for each H the body stands.
+    pub burst_freeze_s: f32,
+    pub burst_shake_h: f32,
+    /// The wear a body shows before it breaks: how faint its fault lines
+    /// are, and how far out they have run once it has lost all its health
+    /// (past 1, they are all out before it is down).
+    pub wear_alpha: f32,
+    pub wear_spread: f32,
     /// How far it trembles while cracked.
     pub tremble_h: f32,
     /// About how wide the shards it breaks into are, in its source pixels:

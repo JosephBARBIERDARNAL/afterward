@@ -121,10 +121,11 @@ bonus: { x_h: 28, y_h: 1 }
     assert!(rubble(&mut game).is_empty(), "the pebbles crumble away");
 }
 
-/// A golem downed by the player's blow cracks with a sound of breaking rock:
-/// it stands whole for a beat while fault lines run over it, then breaks
-/// along them into shards of itself, with splinters and grit, that drop to
-/// the floor near where it stood and crumble away.
+/// A golem downed by the player's blow is struck as stone is, and seizes in
+/// the pose the blow caught it in: it stands whole for a beat while fault
+/// lines run over it, then bursts with a sound of breaking rock into shards
+/// of itself, with splinters and grit, that drop to the floor near where it
+/// stood and crumble away.
 #[test]
 fn a_downed_golem_cracks_then_breaks_into_shards_that_crumble_on_the_floor() {
     let mut game = HeadlessGame::new();
@@ -180,7 +181,19 @@ bonus: { x_h: 30, y_h: 1 }
         "audio/sfx/rock-2.wav",
         "audio/sfx/rock-3.wav",
     ];
-    assert_eq!(playing(&mut game, &rocks), 1, "with one crack of rock");
+    let stones = ["audio/sfx/stone-1.wav", "audio/sfx/stone-2.wav"];
+    assert_eq!(playing(&mut game, &stones), 1, "the blow lands on stone");
+    assert_eq!(playing(&mut game, &rocks), 0, "and nothing breaks yet");
+    {
+        let world = game.app.world_mut();
+        assert!(
+            world
+                .query_filtered::<&AnimatedSprite, With<Shattering>>()
+                .iter(world)
+                .all(|clip| clip.timer.is_paused()),
+            "it seizes in the pose the blow caught it in"
+        );
+    }
     let shown = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
@@ -215,6 +228,11 @@ bonus: { x_h: 30, y_h: 1 }
         "it stood cracked for its beat: {cracked_for} frames"
     );
     assert!(most_faults > 0, "fault lines ran over it as it stood");
+    assert_eq!(
+        playing(&mut game, &rocks),
+        1,
+        "it bursts with a crack of rock"
+    );
     assert_eq!(faults(&mut game), 0, "and went with the body");
     assert!(chunks.len() >= 4, "then it breaks into chunks: {chunks:?}");
     assert_eq!(
@@ -242,4 +260,66 @@ bonus: { x_h: 30, y_h: 1 }
 
     game.run_seconds(last_s);
     assert!(rubble(&mut game).is_empty(), "then they have crumbled away");
+}
+
+/// A golem worn down but standing wears faint cracks over its body, more of
+/// them the more it has lost.
+#[test]
+fn a_hurt_golem_wears_cracks_that_spread_as_it_loses_health() {
+    use crate::game::combat::Weathered;
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str::<RoomConfig>(
+            "
+room_id: 1
+size: { width_h: 40, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 40, height: 1 } }
+enemy_spawns:
+  - { type_id: knapper, position_h: { x: 4, y: 1 } }
+bonus: { x_h: 30, y_h: 1 }
+",
+        )
+        .expect("the test room should parse");
+    }
+    game.start_run();
+    game.give_up_every_bonus();
+    game.run_seconds(2.5);
+    let worn = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        let lines = world
+            .query::<&Weathered>()
+            .iter(world)
+            .flat_map(Weathered::lines)
+            .collect::<Vec<_>>();
+        lines
+            .into_iter()
+            .filter(|line| {
+                world
+                    .get::<Sprite>(*line)
+                    .is_some_and(|sprite| sprite.color.alpha() > 0.0)
+            })
+            .count()
+    };
+    assert_eq!(worn(&mut game), 0, "a whole golem shows no wear");
+
+    let set_health = |game: &mut HeadlessGame, share: f32| {
+        let world = game.app.world_mut();
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            enemy.health = enemy.max_health * share;
+        }
+    };
+    set_health(&mut game, 0.8);
+    game.run_seconds(0.1);
+    let first = worn(&mut game);
+    assert!(first > 0, "a hurt one wears a few cracks");
+    set_health(&mut game, 0.3);
+    game.run_seconds(0.1);
+    assert!(
+        worn(&mut game) > first,
+        "and more as it loses more: {first} then {}",
+        worn(&mut game)
+    );
 }
