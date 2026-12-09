@@ -83,6 +83,7 @@ mod silhouettes;
 mod stats;
 mod techniques;
 mod tells;
+mod wall_jumps;
 mod waves;
 mod welder;
 mod wreckage;

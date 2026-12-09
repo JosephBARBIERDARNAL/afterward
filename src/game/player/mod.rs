@@ -351,8 +351,19 @@ pub(super) fn update_player(
         (player.jump_buffer_s - dt).max(0.0)
     };
     let jump_asked = controllable && player.jump_buffer_s > 0.0;
+    // A wall is pushed off as soon as it is reached and steered into, even
+    // on the way up, before it is caught: a jump made against the next wall
+    // of a shaft is never swallowed while the rise runs out.
+    let wall_to_push_off = player.wall_cling.or_else(|| {
+        let feet = transform.translation.y - H_WORLD_UNITS / 2.0;
+        (!player.grounded
+            && player.wall_control_lock_s == 0.0
+            && direction != 0.0
+            && platforms.wall_beside(transform.translation.x, feet, direction))
+        .then_some(direction)
+    });
     if jump_asked && player.dash_s.is_none() {
-        if let Some(wall) = player.wall_cling {
+        if let Some(wall) = wall_to_push_off {
             player.jump_buffer_s = 0.0;
             // Pushing off a wall throws the player up and away from it, and
             // turns them to face the way they are thrown.
