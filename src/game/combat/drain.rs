@@ -67,8 +67,7 @@ pub(in crate::game) struct Body {
 pub(in crate::game) struct Core {
     pub(in crate::game) image: Handle<Image>,
     pub(in crate::game) middle: Vec2,
-    /// Its size, in source pixels, and its colour taken as a whole.
-    pub(in crate::game) size: Vec2,
+    /// Its colour taken as a whole.
     pub(in crate::game) color: Color,
     /// Its pixels about its middle.
     pub(in crate::game) pixels: Vec<(Vec2, Color)>,
@@ -157,7 +156,6 @@ pub(in crate::game) fn read_body(
                 RenderAssetUsages::default(),
             )),
             middle,
-            size: extent.as_vec2(),
             color: Color::from(LinearRgba::from_vec3(sum / glowing.len() as f32)),
             pixels: glowing
                 .iter()
@@ -333,19 +331,6 @@ pub(in crate::game) fn drain_the_dead(
             &data.gameplay.lighting.lights.kill,
             Some(core.color),
         );
-        let [red, green, _] = core.color.to_srgba().to_f32_array_no_alpha();
-        play_effect(
-            &mut commands,
-            &assets.sheets,
-            if red > green {
-                "crimson_marsh_orb_burst"
-            } else {
-                "marsh_orb_burst"
-            },
-            middle.extend(z + 0.05),
-            core.size.max_element() * (1.0 + config.swell) * 2.0 * scale / H_WORLD_UNITS,
-            false,
-        );
         for (pixel, color) in &core.pixels {
             let out = pixel.normalize_or(Vec2::from_angle(random.roll() * TAU));
             let velocity = (out * config.push_h_s * (0.4 + 0.6 * random.roll())
@@ -446,7 +431,6 @@ mod tests {
             let facing = if flip_x { -1.0 } else { 1.0 };
             let core = body.core.expect("two pixels glow");
             assert_eq!(core.pixels.len(), 2);
-            assert_eq!(core.size, Vec2::new(2.0, 1.0));
             assert_eq!(core.middle, Vec2::new(3.0 * facing, 2.5));
             assert_eq!(
                 images
