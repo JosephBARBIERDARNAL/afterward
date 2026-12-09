@@ -41,7 +41,7 @@ pub(super) const DIMMED_EDGE_ALPHA: f32 = 0.45;
 // does the rest). Eirian (`FontRole::Display`) is always uppercase; Space
 // Mono is sentence case, and bold for numbers.
 /// A screen's heading.
-pub(super) const TITLE_PX: f32 = 36.0;
+pub(super) const TITLE_PX: f32 = 44.0;
 /// Menu items, the names of bonuses and wares.
 pub(super) const HEADING_PX: f32 = 26.0;
 /// Descriptions and figures.

@@ -17,9 +17,9 @@ use crate::game::{
     title::{Title, TitleStage},
     ui_motion::{Appear, Disappear, FocusBlend, LIST_SLIDE_PX, PAGE_SLIDE_PX, PressFlash, mix},
     ui_style::{
-        ACCENT, BODY_PX, CAPTION_PX, HEADING_PX, KEY_BACKGROUND, PanelFrames, TEXT, TEXT_BODY,
-        TEXT_DIM, TEXT_MUTED, TITLE_PX, focus_ring, key_badge, label, overlay_root, panel_node,
-        text_shadow, title,
+        ACCENT, BODY_PX, HEADING_PX, KEY_BACKGROUND, PanelFrames, TEXT, TEXT_BODY, TEXT_DIM,
+        TEXT_MUTED, TITLE_PX, focus_ring, key_badge, label, overlay_root, panel_node, text_shadow,
+        title,
     },
 };
 use bevy::text::FontSize;
@@ -46,6 +46,14 @@ pub(super) struct RowLabel(usize);
 /// The frame of the save card at this index, lit when the focus is on it.
 #[derive(Component, Clone, Copy)]
 pub(super) struct CardFrame(usize);
+
+/// A menu's own sizes, larger than the type scale's: a menu is read from a
+/// sofa as often as from a desk. Its items, the two-column controls list's,
+/// what a row sets, and its section headers.
+const MENU_ITEM_PX: f32 = 34.0;
+const MENU_COMPACT_PX: f32 = 22.0;
+const MENU_VALUE_PX: f32 = 24.0;
+const MENU_SECTION_PX: f32 = 18.0;
 
 /// The line marking the focus: on the main menu, and in every other list.
 const CORNER_MARK_PX: f32 = 28.0;
@@ -752,7 +760,7 @@ impl MenuView {
         let (width, max_width) = match (self.corner, wide) {
             (true, _) => (40, 588),
             (false, true) if self.experience || self.save_cards => (90, 1200),
-            (false, true) => (90, 960),
+            (false, true) => (90, 1120),
             // A list that sets something leaves room for what it sets.
             (false, false)
                 if self
@@ -760,9 +768,9 @@ impl MenuView {
                     .iter()
                     .any(|row| row.slider.is_some() || row.switch) =>
             {
-                (78, 620)
+                (78, 780)
             }
-            (false, false) => (60, 400),
+            (false, false) => (60, 520),
         };
         parent
             .spawn((
@@ -810,7 +818,7 @@ impl MenuView {
                             .with_children(|question| {
                                 question.spawn(frames.frame(false));
                                 question.spawn((
-                                    label(subtitle.clone(), BODY_PX, TEXT_BODY),
+                                    label(subtitle.clone(), MENU_VALUE_PX, TEXT_BODY),
                                     FontRole::Regular,
                                 ));
                             });
@@ -876,7 +884,7 @@ impl MenuView {
                         for (index, row) in self.rows.iter().enumerate() {
                             if let Some(section) = row.section {
                                 rows.spawn((
-                                    label(section, CAPTION_PX, TEXT_MUTED),
+                                    label(section, MENU_SECTION_PX, TEXT_MUTED),
                                     text_shadow(),
                                     Node {
                                         width: percent(100),
@@ -946,12 +954,16 @@ impl MenuRow {
     /// line that marks it when the focus stands on it, and at its far end
     /// what it sets (a volume, a switch) or the key it is bound to.
     fn spawn(&self, parent: &mut ChildSpawnerCommands, index: usize, compact: bool) {
-        let label_px = if compact { BODY_PX } else { HEADING_PX };
+        let label_px = if compact {
+            MENU_COMPACT_PX
+        } else {
+            MENU_ITEM_PX
+        };
         parent
             .spawn((
                 Node {
                     width: percent(if compact { 49 } else { 100 }),
-                    min_height: px(if compact { 38 } else { 50 }),
+                    min_height: px(if compact { 44 } else { 62 }),
                     flex_direction: FlexDirection::Row,
                     align_items: AlignItems::Center,
                     column_gap: px(12),
@@ -992,15 +1004,15 @@ impl MenuRow {
                     RowLabel(index),
                 ));
                 if let Some(key) = &self.key {
-                    let (badge_px, key_px) = if compact { (28.0, 13.0) } else { (36.0, 16.0) };
+                    let (badge_px, key_px) = if compact { (36.0, 17.0) } else { (44.0, 20.0) };
                     row.spawn(key_badge(badge_px))
                         .with_child(label(key.clone(), key_px, TEXT));
                 }
                 if let Some(channel) = self.slider {
                     row.spawn((
                         Node {
-                            width: px(180),
-                            height: px(6),
+                            width: px(260),
+                            height: px(8),
                             ..default()
                         },
                         BackgroundColor(KEY_BACKGROUND),
@@ -1018,11 +1030,11 @@ impl MenuRow {
                         Pickable::IGNORE,
                     ));
                     row.spawn((
-                        label(String::new(), BODY_PX, TEXT_BODY),
+                        label(String::new(), MENU_VALUE_PX, TEXT_BODY),
                         text_shadow(),
                         TextLayout::justify(Justify::Right),
                         Node {
-                            min_width: px(56),
+                            min_width: px(72),
                             ..default()
                         },
                         VolumeReading(channel),
@@ -1030,11 +1042,11 @@ impl MenuRow {
                 }
                 if self.switch {
                     row.spawn((
-                        label(String::new(), BODY_PX, TEXT_BODY),
+                        label(String::new(), MENU_VALUE_PX, TEXT_BODY),
                         text_shadow(),
                         TextLayout::justify(Justify::Right),
                         Node {
-                            min_width: px(56),
+                            min_width: px(72),
                             ..default()
                         },
                         EnemyMarkersReading,
