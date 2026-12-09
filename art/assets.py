@@ -1,0 +1,228 @@
+"""Python entry points for the game's authored sprites and previews."""
+
+from __future__ import annotations
+
+import importlib
+from pathlib import Path
+
+import numpy as np
+
+from tinyworld import Animation, Frame
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "src/assets"
+FAMILIES = {
+    "robot": "robots",
+    "monster": "monsters",
+    "quarry": "quarry",
+    "foreman": "foreman",
+    "marsh": "marsh",
+    "hero": "hero",
+    "merchant": "merchant",
+}
+
+
+def export_robots(names=None, *, output=ASSETS):
+    from .robots import export as recipe
+
+    recipe.export(
+        list(recipe.ROBOTS) if names is None else names, Path(output) / "enemies"
+    )
+
+
+def export_monsters(names=None, *, output=ASSETS):
+    from .monsters import export as recipe
+
+    recipe.export(recipe.MONSTERS if names is None else names, Path(output) / "enemies")
+
+
+def export_quarry(names=None, *, output=ASSETS):
+    from .quarry import export as recipe
+
+    for vein in recipe.palette.VEINS:
+        recipe.export(
+            list(recipe.TYPES) if names is None else names,
+            vein,
+            Path(output) / "enemies",
+        )
+        recipe.shot_sheets(vein, Path(output) / "effects/quarry")
+
+
+def export_foreman(*, output=ASSETS):
+    from .foreman import d_export
+    from .foreman.palette import BOSS_CELL, use_cell
+
+    use_cell(BOSS_CELL)
+    d_export.export(Path(output) / "enemies/foreman")
+
+
+def export_hero(*, output=ASSETS):
+    from .hero import q_export
+    from .hero.space import space
+
+    space.resize(128, 128)
+    q_export.export(Path(output) / "player/sheets")
+
+
+def export_merchant(*, output=ASSETS):
+    from .merchant import export as recipe
+
+    recipe.oracle.space.resize(recipe.CELL, recipe.CELL)
+    recipe.export(Path(output) / "devices/merchant/oracle.png")
+
+
+def export_marsh(*, output=ASSETS, update_catalogs=False):
+    """Export sprites; opt in to updating the generated Rust/YAML catalogs."""
+    from .marsh import chapter_three_export
+
+    return chapter_three_export.export(Path(output), update_catalogs=update_catalogs)
+
+
+def export_backdrop(*, output=ASSETS):
+    from .quarry import backdrop
+
+    backdrop.export(Path(output) / "background/quarry")
+
+
+def export_all(*, output=ASSETS):
+    """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
+    for export in (
+        export_robots,
+        export_monsters,
+        export_foreman,
+        export_marsh,
+        export_quarry,
+        export_hero,
+        export_merchant,
+        export_backdrop,
+    ):
+        export(output=output)
+
+
+def _animation(draw, *, size, count, fps, loop):
+    def render(canvas, index):
+        frame = draw(index)
+        if isinstance(frame, Frame):
+            return frame
+        rgba, emissive = frame
+        return Frame(rgba, emissive)
+
+    return Animation(
+        render,
+        size=size,
+        frames=count,
+        fps=fps,
+        loop=loop,
+        poses=lambda t: round(t * (count if loop else max(1, count - 1))),
+    )
+
+
+def animation(family, actor=None, clip="idle", *, bare=False):
+    """Return a tinyworld animation for a current game actor, without writing files.
+
+    Family names: robot, monster, quarry, foreman, marsh, hero, merchant.
+    Actor names are recipe module stems, e.g. cutter, catto, a_knapper,
+    or the approved Marsh IDs such as crimson_duelist.
+    """
+    if family not in FAMILIES:
+        raise ValueError(f"Unknown family: {family!r}")
+    package = "art." + FAMILIES[family]
+    if family in ("robot", "monster", "quarry"):
+        if actor is None:
+            raise ValueError("An actor recipe name is required")
+        recipe = importlib.import_module(package + "." + actor)
+        palette = importlib.import_module(package + ".palette")
+        count, fps, loop = recipe.CLIPS[clip]
+
+        def draw(index):
+            palette.use_cell(recipe.CELL)
+            return recipe.draw(recipe.pose_at(clip, index)).render()
+
+        return _animation(
+            draw, size=(recipe.CELL, recipe.CELL), count=count, fps=fps, loop=loop
+        )
+    if family == "foreman":
+        from .foreman import d_export, d_moves, d_rig, palette
+
+        count, fps, loop = d_export.SHEETS_SPEC[clip]
+
+        def draw(index):
+            palette.use_cell(palette.BOSS_CELL)
+            return d_rig.draw(*d_moves.clip_frame(clip, index)).render()
+
+        return _animation(
+            draw, size=(palette.BOSS_CELL,) * 2, count=count, fps=fps, loop=loop
+        )
+    if family == "hero":
+        from .hero import q_export
+        from .hero.space import space
+
+        space.resize(128, 128)
+        spec = (q_export.BARE_ONLY if clip in q_export.BARE_ONLY else q_export.SPECS)[
+            clip
+        ]
+        frames = q_export.render_frames(q_export.frames_of(spec, bare=bare))
+        return _animation(
+            lambda i: frames[i][:2],
+            size=(128, 128),
+            count=spec.frames,
+            fps=spec.fps,
+            loop=spec.loop,
+        )
+    if family == "merchant":
+        from .merchant import k_ceiling_oracle as oracle
+        from .merchant import palette
+
+        def draw(index):
+            palette.use_cell(palette.CELL)
+            return oracle.frame(index / oracle.FRAMES).render()
+
+        return _animation(
+            draw,
+            size=(palette.CELL,) * 2,
+            count=oracle.FRAMES,
+            fps=oracle.FPS,
+            loop=True,
+        )
+    from .marsh import chapter_three_export as marsh
+
+    if actor not in marsh.ACTORS:
+        raise ValueError(f"Unknown Marsh actor: {actor!r}")
+    clips = {
+        "idle": (40, 20),
+        "walk": (16, 24),
+        "attack": (84 if actor == "chain_reaper" else 66, 30),
+        "jump": (12, 30),
+        "fall": (8, 30),
+        "land": (12, 30),
+        "hurt": (6, 24),
+        "dead": (24, 30),
+    }
+    if actor == "crimson_duelist":
+        clips.update(guard=(5, 30), counter=(22, 30), guard_miss=(10, 30))
+    count, fps = clips[clip]
+    marsh.palette.use_cell(marsh.CELL)
+    frames = [
+        np.asarray(image.convert("RGBA"))
+        for image in marsh.frames_for(actor, clip, count)
+    ]
+    return _animation(
+        lambda i: (frames[i], np.zeros(frames[i].shape[:2], dtype=bool)),
+        size=(marsh.CELL,) * 2,
+        count=count,
+        fps=fps,
+        loop=clip in ("idle", "walk", "fall"),
+    )
+
+
+def preview(family, actor=None, clip="idle", *, bare=False, output=None, scale=2):
+    """Save a GIF preview with tinyworld and return its path."""
+    asset = animation(family, actor, clip, bare=bare)
+    if output is None:
+        name = "_".join(
+            part for part in (family, actor, clip, "bare" if bare else None) if part
+        )
+        output = ROOT / "target/art-previews" / f"{name}.gif"
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    return asset.save_gif(output, scale=scale)

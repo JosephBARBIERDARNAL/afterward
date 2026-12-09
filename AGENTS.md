@@ -47,12 +47,58 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 
 ## Assets
 
-- `tinyworld/` is a separate Python package and Git repository for procedural pixel art, animations, sprite-sheet export, and browser previews. Use its drawing-function API for new Python-generated assets. Coding agents should feel free to fix bugs and add general-purpose features there when useful for Afterward; follow its own `AGENTS.md` and keep its commits separate. Preserve the existing Python asset scripts until their replacement is explicitly requested.
+- Python art is authored under `art/` using `tinyworld/`, a separate package and Git repository. The old `scripts/*_concepts/` generators and renderer have been replaced. Follow the Python art workflow below. Coding agents should feel free to fix bugs and add general-purpose tinyworld features when useful for Afterward; follow its own `AGENTS.md` and keep commits separate.
 - Keep asset sources and outputs together in version control. Preserve the source sheets and licenses needed to reproduce cuts. Verify the license before using a new pack. Pack sources live under `src/assets/packs/`.
 - Regenerate and commit the asset browser index after adding or changing assets. `just assets` generates [src/assets/index.md](src/assets/index.md) and serves the browser. Use it to find existing clips and check where they are used.
 - For Typst art under `art/`, run `just art-fmt` and `just art`. Commit the source and generated PNG. Use the Typst and typstyle versions pinned in [art.yml](.github/workflows/art.yml). Draw on whole pixels to keep edges crisp.
-- For hero animations, edit the rig or moves under `scripts/hero_concepts/`, inspect `just hero preview`, and regenerate with `just hero`. Update [animations.yaml](src/assets/player/animations.yaml) with the exported frame count and rate. Preserve one-shot gameplay durations and align each strike with its configured contact time.
+- For hero animations, edit `art/hero/q_moves.py` and the body/lighting in `art/hero/l_rig.py` and `q_rig.py`. Preview with `art.assets.preview("hero", clip="strike_1")` and regenerate with `art.assets.export_hero()`. Update [animations.yaml](src/assets/player/animations.yaml) with the exported frame count and rate. Preserve one-shot gameplay durations and align each strike with its configured contact time.
 - Use recorded audio. Leave cues without recordings silent.
+
+## Python art workflow
+
+- Run from this repository root. Keep the independent tinyworld checkout at `tinyworld/` (clone `https://github.com/josephbarbierdarnal/tinyworld` there if missing). `uv sync --group dev` installs the locked art environment. `uv run python` opens Python with the local tinyworld package available. After changing tinyworld, run `uv sync --reinstall-package tinyworld` so this environment uses its new code.
+- Creation, preview and export are Python APIs, with no asset CLI or argument parsing. `just art` still renders only Typst; pack slicing and asset-browser tools remain in `scripts/`.
+- `art/assets.py` is the entry point. Its `animation()` returns a tinyworld `Animation`; `preview()` saves a GIF under `target/art-previews/` and returns its path. Use the animation’s `save_gif()` directly to customize the preview. Native frames retain their source cell; game exporters apply the game's common height, centered crop and anchor.
+
+```python
+from art.assets import preview, export_robots, export_hero
+
+preview("robot", "cutter", clip="attack")
+preview("hero", clip="strike_1")
+preview("hero", bare=True)
+export_robots(["cutter"])  # Normal/dark clips and wreckage in src/assets/enemies/
+export_hero()             # Masked/bare clips and the lying mask
+```
+
+| Sources | Current recipes | Export function in `art.assets` |
+| --- | --- | --- |
+| `art/robots/` | `cutter`, `riveter`, `hauler`, `welder`; shared parts and palette | `export_robots(names=None)` |
+| `art/foreman/` | `d_rig.py`, `d_moves.py`, `d_export.py` | `export_foreman()` |
+| `art/monsters/` | `abomination`, `mage`, `catto`, `mad_ghost`; forged variants | `export_monsters(names=None)` |
+| `art/marsh/` | Approved actors in `chapter_three_rework.py`; energy and ivory/crimson variants | `export_marsh()` |
+| `art/quarry/` | `a_knapper`, `b_anvil`, `c_geode`, `d_splinter`, `e_lode`; both veins and shots | `export_quarry(names=None)` |
+| `art/hero/` | `q_moves.py`, `l_rig.py`, `q_rig.py`; game sampling in `q_export.py` | `export_hero()` |
+| `art/merchant/` | `k_ceiling_oracle.py` | `export_merchant()` |
+| `art/quarry/backdrop.py` | Recolored skyline and deterministic crystal masks | `export_backdrop()` |
+
+- For `animation()`, family names are `robot`, `foreman`, `monster`, `marsh`, `quarry`, `hero`, `merchant`. Pass a recipe stem as the actor for robot/monster/quarry, and an approved actor ID for Marsh (`crimson_duelist`, `hooded_warden`, `reed_stilt`, `chain_reaper`). Hero, Foreman and merchant need no actor argument. Historical concepts are preserved beside the active recipes and can be imported directly.
+- Export functions default to `src/assets/`; `export_all()` regenerates every authored Python asset, including effects, variants and the backdrop. Pass `output=Path("target/art-check")` to any exporter for isolated verification. `export_marsh(update_catalogs=True)` additionally updates its generated Rust/YAML catalogs; ordinary PNG regeneration leaves gameplay data and catalogs alone. Other exporters print their frame/anchor metadata for the corresponding `src/game/assets/*_sheets.rs` and YAML profiles.
+- New artwork should use tinyworld `Material`, `Style`, `Canvas` drawing functions and `Animation` with a `Timeline` or pose callback. Keep game-specific shapes, materials, seeds and poses in `art/`; general rendering/export improvements belong in tinyworld. Do not copy its rasterizer back into this repository.
+- Migrated rigs return tinyworld `Canvas` objects; `.render()` returns a tinyworld `Frame`. `art/pixels.py` exposes arrays for the game's custom postprocessing and gives each family an independent geometry grid. Use the public `animation()` wrapper when mixing families: it selects the correct cell. The hero's directional outline and cloth lighting remain specialized Canvas subclasses; historical Pillow masks retain exact borrowed-skyline pixel edges. Neither requires the removed renderer or global import aliases.
+- Preserve source pixel coordinates, facing, floors/anchors, random seeds, emissive masks, clip counts/FPS and strike/contact timing. Review previews after intentional changes, then export the source and generated PNGs together. Regenerate the asset-browser index with `uv run --with pyyaml python scripts/asset_browser.py` after asset/provenance changes.
+- Check Python changes with `uv run ruff check art`, `uv run ruff format --check art`, and `uv run python -m pytest`. These fast tests cover all recipe imports, each current family's preview path, independent geometry and representative committed PNGs. Also run `just check` for the main project.
+- For full parity, use the Python checks below. `frames.json` records all original frame pixels/emissive masks; `assets.json` records decoded committed PNG pixels. They were captured before this migration. Update references only for intentional art changes after reviewing previews; never regenerate them just to hide a migration regression.
+
+```python
+from pathlib import Path
+from art.assets import export_all
+from art.verify import verify_exports, verify_frames
+
+scratch = Path("target/art-check")
+export_all(output=scratch)
+verify_exports(scratch)
+verify_frames()  # All seven families; optionally families=["robot", "hero"]
+```
 
 ## Misc
 

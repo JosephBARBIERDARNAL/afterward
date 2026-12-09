@@ -141,7 +141,7 @@ profiles:
   # because rooms draw their own ground.
   # Chapter 4's skyline: the city pack's night-stars rows, which no chapter
   # played, recoloured into the Quarry's own blues with crystal grown out of
-  # their rooflines by `just quarry-backdrop`. The buildings are the pack's;
+  # their rooflines by `art.assets.export_backdrop()`. The buildings are the pack's;
   # only the colour and the seam are the chapter's.
   quarry_cobalt:
     backdrop: background/quarry/layer-1.png

@@ -141,9 +141,9 @@ idle_life:
 # frames after it are played out before the enemy moves again — its
 # follow-through is the opening it leaves.
 types:
-  # The chapter 1 robots, drawn on the rigs in scripts/robot_concepts/
+  # The chapter 1 robots, drawn on the rigs in art/robots/
   # (cutter.py, riveter.py, hauler.py) at the hero's 68 px to the H and
-  # written out by `just robot-export`, which prints their sprite and head_px
+  # written out by `art.assets.export_robots()`, which prints their sprite and head_px
   # lines. Each attack names the clip it plays and the frame its blow lands
   # on, so the wind-up the rig draws lasts exactly windup_s.
   #
@@ -391,7 +391,7 @@ types:
   # The dark robots: the four chassis above, rebuilt heavier. Each takes
   # more, hits harder, moves faster and winds up sooner than the one it is
   # drawn from, and their sheets are those robots' recoloured by
-  # `just robot-export`. They are meant to be met one or two to a room,
+  # `art.assets.export_robots()`. They are meant to be met one or two to a room,
   # under a few layers of armor given by their room spawn.
   dark_blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
@@ -702,7 +702,7 @@ types:
       - health_fraction_at_or_below: 0.5
         cooldown_multiplier: 0.75
   # The monsters: the four of Chapter 2, drawn on the rigs in
-  # scripts/monster_concepts/ (listed clip by clip in assets/monster_sheets.rs).
+  # art/monsters/ (listed clip by clip in assets/monster_sheets.rs).
   # They are not machines, and `polymer` only stands in for a flesh material
   # that has no sound yet. Every number here is a first guess, read off the
   # sheets rather than played. Each asks for one of the player's moves: the
@@ -1096,8 +1096,8 @@ types:
   # The Foreman: the boss of Chapter 1, and the one thing in it that is
   # warm. A cargo loader that kept working after the water came in, its chest
   # an open firebox behind a grate. It is drawn the way the hero is — posed on
-  # the rig in scripts/foreman_concepts/d_rig.py, keyed in d_moves.py, written
-  # out by `just foreman-export` — at the hero's own 68 px to the H, which is
+  # the rig in art/foreman/d_rig.py, keyed in d_moves.py, written
+  # out by `art.assets.export_foreman()` — at the hero's own 68 px to the H, which is
   # where the odd `scale` comes from (48 world units to the H over 68 px).
   #
   # Its fire is the telegraph: `burn` rises through every wind-up and peaks on
@@ -1462,8 +1462,8 @@ types:
         windup_s: 1.4666667
   # --- Chapter 4, the Cobalt Quarry -------------------------------------
   # Four golems of black quarry stone with cobalt crystal grown through
-  # them, drawn by the rigs in `scripts/quarry_concepts/` and written out
-  # by `just quarry-export`. The crystal is what the player hits: every one
+  # them, drawn by the rigs in `art/quarry/` and written out
+  # by `art.assets.export_quarry()`. The crystal is what the player hits: every one
   # of them wears its light where its weight is.
   #
   # The chapter's common body. A knuckle-walker, wide and low, that closes
@@ -1603,7 +1603,7 @@ types:
   # --- the stronger four, in the pack's Orange ----------------------------
   # Same bodies, same clips, same frames: only the vein changes, which is
   # all a stronger type in this game ever changes
-  # (`scripts/recolour_monsters.py`). `just quarry-export` writes both
+  # (`scripts/recolour_monsters.py`). `art.assets.export_quarry()` writes both
   # colourways off one rig, so a move drawn once is drawn for both.
   #
   # The seam has burnt through. At 48 px to the H a golem is a black

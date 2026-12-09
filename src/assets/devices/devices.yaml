@@ -134,7 +134,7 @@ kinds:
     fps: 1
   # The Hub's merchant, who sells what a run keeps: the Oracle, a face of
   # mint light thrown down by a hovering drone, its idle looped (drawn by
-  # `just merchant-export` at the hero's own 68 px to the H).
+  # `art.assets.export_merchant()` at the hero's own 68 px to the H).
   merchant:
     sheets:
       default: { sheet: devices/merchant/oracle.png, frames: 64 }

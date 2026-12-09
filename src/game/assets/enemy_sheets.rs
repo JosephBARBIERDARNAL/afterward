@@ -37,9 +37,9 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             first_cell: UVec2::ZERO,
         },
     ];
-    // The chapter 1 robots, drawn by the rigs in `scripts/robot_concepts/`
+    // The chapter 1 robots, drawn by the rigs in `art/robots/`
     // (`cutter.py`, `riveter.py`, `hauler.py`, `welder.py`) and written out by
-    // `just robot-export`, which prints exactly the lines below. Each is one
+    // `art.assets.export_robots()`, which prints exactly the lines below. Each is one
     // sheet per clip named `<type>_<clip>`, a row of cells with the body
     // standing on the middle of each, at the hero's own 68 px to the H. A
     // clip's cell is only as wide as that clip needs, but every clip of a

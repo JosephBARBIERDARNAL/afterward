@@ -1,0 +1,2378 @@
+{
+  "player/sheets/dash.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "13c1ff3fc14a056216056cd4fa29f8dd450a26b20b4f11c5dd9104fa69e54ed1"
+  },
+  "player/sheets/pounce.png": {
+    "size": [
+      128,
+      3072,
+      4
+    ],
+    "sha256": "a1837bc3c34a2f459cf2fd5af22f528d259682e5fa2e16554e07c99a92ab35d5"
+  },
+  "player/sheets/land.png": {
+    "size": [
+      128,
+      2176,
+      4
+    ],
+    "sha256": "70189e1860c3098e9b0ec0f096411c405e7b493b0403b5fd1dd974cf18babb7f"
+  },
+  "player/sheets/materialize.png": {
+    "size": [
+      128,
+      2560,
+      4
+    ],
+    "sha256": "fc4ef122b06702c0f078aa3b27abbfce2c8c91d15229517eed385e0a36991476"
+  },
+  "player/sheets/jump.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "691f0d57feac2207d665640043f9e6eac7ffc7f735e91e41c87723ab65b5d074"
+  },
+  "player/sheets/healing.png": {
+    "size": [
+      128,
+      3584,
+      4
+    ],
+    "sha256": "0ed1cd3d2ee5ebc51e8d983d26a77c763a2fbfaea70dd87ecd710b1f19a89d0c"
+  },
+  "player/sheets/idle.png": {
+    "size": [
+      128,
+      8192,
+      4
+    ],
+    "sha256": "f9bc8ce5e9c898668b6206a20f3f71bf61d33ca890bf455bd897255af4a3aa3a"
+  },
+  "player/sheets/wall_jump.png": {
+    "size": [
+      128,
+      768,
+      4
+    ],
+    "sha256": "e0d8e0ed39e45e426950469548790c7e65cb6cc0674a3c1a4d052fcc3c75565e"
+  },
+  "player/sheets/ascend.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "a209e5eaee8e114232a6e72b82b1fc6625e9468a539fc5e0cfa27f56489c7ea5"
+  },
+  "player/sheets/lying_mask.png": {
+    "size": [
+      128,
+      768,
+      4
+    ],
+    "sha256": "2f2dec59a7c6e58ff133ae485af9d93be59d3a9186ec79cfba138679f031fbf3"
+  },
+  "player/sheets/grab_whiff.png": {
+    "size": [
+      128,
+      2304,
+      4
+    ],
+    "sha256": "2cf591606da27769a73b6c0d2fb5f653f7f4f522fb6b53de204d32485bbcd603"
+  },
+  "player/sheets/summon.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "ea7d2e637542ce063d94c452b447e991c0975cee70373b3c44f99653740e90aa"
+  },
+  "player/sheets/wall_slide.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "3241da58ca3a8c2d8443be2a6b965fbd4f46be0b72427afb0d6adf2740cb17a8"
+  },
+  "player/sheets/hit.png": {
+    "size": [
+      128,
+      1280,
+      4
+    ],
+    "sha256": "b91b005751f0eda26cfffd510bcd72795f7773d7dc5db97edb7e263d73c7179b"
+  },
+  "player/sheets/walk.png": {
+    "size": [
+      128,
+      6144,
+      4
+    ],
+    "sha256": "d75f90e99ebae3b32695a295d1072ed30bfe5c7aad9ecc77afe0c14cfaa27504"
+  },
+  "player/sheets/strike_1.png": {
+    "size": [
+      128,
+      1792,
+      4
+    ],
+    "sha256": "ada703ffb02a623a51350d6e3ad744608fc4d62138a7984a892e917ee90ad728"
+  },
+  "player/sheets/uppercut.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "7e07b86ecebf847523b99dc7d78611481d089f516e1a15973b1635338ddd20bc"
+  },
+  "player/sheets/ground_slam.png": {
+    "size": [
+      128,
+      3072,
+      4
+    ],
+    "sha256": "a263440d630313c2aa52577b4f06c14ba5662400c2567fe1edba5f38bbaadba2"
+  },
+  "player/sheets/strike_2.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "d1d99a82a9835027923264b3607ea82cd09111dc004d9d037cc24f0f03467927"
+  },
+  "player/sheets/descend.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "0168034d89d6863543716d95e4cf47efb9b873ba38eefa75f795a50a9e671860"
+  },
+  "player/sheets/don.png": {
+    "size": [
+      128,
+      7680,
+      4
+    ],
+    "sha256": "98408b08dda78fa18dd7cb4808d2abc78f5804a74e46c12830d24fa870354d4b"
+  },
+  "player/sheets/grab.png": {
+    "size": [
+      128,
+      2816,
+      4
+    ],
+    "sha256": "82dec2e273947d114bd83f3e0d3c1ef10b3f4d578d4376314b0c5bcd1d223ffe"
+  },
+  "player/sheets/dissolve.png": {
+    "size": [
+      128,
+      2560,
+      4
+    ],
+    "sha256": "e168a595687774ed471541b362aa2e6269d9796e2f9ff046f895d7162490fca1"
+  },
+  "player/sheets/kick.png": {
+    "size": [
+      128,
+      1664,
+      4
+    ],
+    "sha256": "056687dde192caa106fb9cf6b835c23882dc1950fbae2ed863f5ea69fdaf5d15"
+  },
+  "player/sheets/death.png": {
+    "size": [
+      128,
+      10752,
+      4
+    ],
+    "sha256": "1d4aa060bad674e83a1d995f4e04d954018e147b492dc50f08bf88a698e632c4"
+  },
+  "player/sheets/jog.png": {
+    "size": [
+      128,
+      4096,
+      4
+    ],
+    "sha256": "4980c6e4ffdf1f2c8ac6d458c0a6ed7d409a5bb9eeb905071df73a69032d55db"
+  },
+  "player/sheets/empowered.png": {
+    "size": [
+      128,
+      5120,
+      4
+    ],
+    "sha256": "e13f1740741f4ace5d2e43b3cf7c42036ac827a27d39523c70f7ff68a4fc48f2"
+  },
+  "player/sheets/ledge_climb.png": {
+    "size": [
+      128,
+      1280,
+      4
+    ],
+    "sha256": "1b4eb4b8f1c277bd6e1cbcc3fa0d251524e4c83041ed77b575e30b231c403788"
+  },
+  "player/sheets/bare/land.png": {
+    "size": [
+      128,
+      2176,
+      4
+    ],
+    "sha256": "53a21a090a724a9570000992400d3bc283e58d8989396ed0f574b416f3effd81"
+  },
+  "player/sheets/bare/materialize.png": {
+    "size": [
+      128,
+      2560,
+      4
+    ],
+    "sha256": "dba4bd09823831d5c65b24234cff83deada4f1f06758c69b6a8fb35a4dbdc7cc"
+  },
+  "player/sheets/bare/jump.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "cd23120fb78eab4642c2a95633a167393c6502e357726db3aba73b11e08249a5"
+  },
+  "player/sheets/bare/idle.png": {
+    "size": [
+      128,
+      8192,
+      4
+    ],
+    "sha256": "72345ecdcdb3e9300577fa3b32f7ed598a5f38844c34c486df9f08c37fd35f0a"
+  },
+  "player/sheets/bare/wall_jump.png": {
+    "size": [
+      128,
+      768,
+      4
+    ],
+    "sha256": "3b3902999edb4eb444c4fe712ae21cd4118169e687842c3330143bf143f81e02"
+  },
+  "player/sheets/bare/ascend.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "866448619ae9092a5693ccf36492e49755c3a38f76ee8eefda833fa176ca2a98"
+  },
+  "player/sheets/bare/wall_slide.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "84050d624c2c4f0774b33f4e622ff3121826563078f39b688ffadae43ee2a9b4"
+  },
+  "player/sheets/bare/hit.png": {
+    "size": [
+      128,
+      1280,
+      4
+    ],
+    "sha256": "f2f10d6da03007b54e6693e46c8bd508fc6e783dfe59a5315325f34dda1b5a23"
+  },
+  "player/sheets/bare/walk.png": {
+    "size": [
+      128,
+      6144,
+      4
+    ],
+    "sha256": "15f1531093ead80e99e203d8a7f28e1c9359fde5a67df7bf606bc66f503dfe49"
+  },
+  "player/sheets/bare/descend.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "fc79b9fbd1f7c02c8f0d67e79ddd19fd90e5247732d0ba19dbba6f1d073c73d8"
+  },
+  "player/sheets/bare/fizzle.png": {
+    "size": [
+      128,
+      1792,
+      4
+    ],
+    "sha256": "63ffe3c539d64651f99cc16a95918e5d9c46f2b8dc8750e60e66d296aec5d391"
+  },
+  "player/sheets/bare/dissolve.png": {
+    "size": [
+      128,
+      2560,
+      4
+    ],
+    "sha256": "2a19b7ac2213b80e9512a664bf09ed9ec0e1a681e53406869fa9fd5954953029"
+  },
+  "player/sheets/bare/jog.png": {
+    "size": [
+      128,
+      4096,
+      4
+    ],
+    "sha256": "cc15c072b9033365c8d828e9070cb72208b7ad0653d596e7947e8a32aa37b7a2"
+  },
+  "player/sheets/bare/ledge_climb.png": {
+    "size": [
+      128,
+      1280,
+      4
+    ],
+    "sha256": "d23f099754d8b229bc94a683034f31602606fc53a99641392d89830fe74daf76"
+  },
+  "enemies/lode/buff.png": {
+    "size": [
+      187,
+      3520,
+      4
+    ],
+    "sha256": "61377e8620701f057c089f6ffec790f4d9bba920cc5da45f5c7b7ef75be4ce32"
+  },
+  "enemies/lode/quake.png": {
+    "size": [
+      187,
+      4840,
+      4
+    ],
+    "sha256": "fefa22777a63ad6c16fcbc171598be4d9df2f28b6260399d5766946a6a0fcfcd"
+  },
+  "enemies/lode/shards.png": {
+    "size": [
+      187,
+      3924,
+      4
+    ],
+    "sha256": "e402c98d18f88bf9c64970624e139fb143ae0e8a42a2a744840a3743485399d3"
+  },
+  "enemies/lode/idle.png": {
+    "size": [
+      187,
+      7704,
+      4
+    ],
+    "sha256": "b8ae4e565c59ba6f1ef36cc893b022acbd3b82732d5a1e1520f85dd1cd35cd2e"
+  },
+  "enemies/lode/sweep.png": {
+    "size": [
+      187,
+      4640,
+      4
+    ],
+    "sha256": "70f653b5e30a4275de14cb54785bf4596e79687ba6b17ca4ddcede40022264b2"
+  },
+  "enemies/lode/walk.png": {
+    "size": [
+      187,
+      4520,
+      4
+    ],
+    "sha256": "c02e10fab838a2c5c21c9b53a8c72b0631d279719515cf736bc60252ddad00fc"
+  },
+  "enemies/lode/dead.png": {
+    "size": [
+      187,
+      7260,
+      4
+    ],
+    "sha256": "010a3dd2671ecdd1e540f7867fdb5e8b626c417d11fda04e37d37e0b9dbbcae7"
+  },
+  "enemies/geode/idle.png": {
+    "size": [
+      86,
+      3024,
+      4
+    ],
+    "sha256": "b0370a6ff05e7882ea74f6d0fd3f747dcc20e0dd48237489d0acc9e320b0b8b9"
+  },
+  "enemies/geode/hurt.png": {
+    "size": [
+      86,
+      384,
+      4
+    ],
+    "sha256": "e04c4dccb7ea01d44a19d57e8a82b510b411c6b4a94d62eea3245659a2c7cb1e"
+  },
+  "enemies/geode/walk.png": {
+    "size": [
+      86,
+      1944,
+      4
+    ],
+    "sha256": "d0e84b2ca921496dca6f4373c50f36ecc45bf291d924fc89ca49b6e4948cec96"
+  },
+  "enemies/geode/dead.png": {
+    "size": [
+      86,
+      1680,
+      4
+    ],
+    "sha256": "4410d505a93584525b074052c8075aa59d8f128d24b7ad2cc7a8b54aaf1a4d4f"
+  },
+  "enemies/geode/attack.png": {
+    "size": [
+      86,
+      2288,
+      4
+    ],
+    "sha256": "73d93cf72d87ca906389e5a5b2971202058f285c757b526a5b585ad728396a8e"
+  },
+  "enemies/catto/pounce.png": {
+    "size": [
+      34,
+      740,
+      4
+    ],
+    "sha256": "8ef01774b4d8f1222aac2f7398386a04c1e7cce65f48e2ca07f385b67df17520"
+  },
+  "enemies/catto/jump.png": {
+    "size": [
+      34,
+      688,
+      4
+    ],
+    "sha256": "bdcec42ce1358cc197392a65ec00bc0650242820c8527932531279c00de5489d"
+  },
+  "enemies/catto/idle.png": {
+    "size": [
+      34,
+      2368,
+      4
+    ],
+    "sha256": "08a35f667497d6c3e0061e241ce2d5f52009d3840ad4fd3a36d6614c8d2a253e"
+  },
+  "enemies/catto/fall.png": {
+    "size": [
+      34,
+      516,
+      4
+    ],
+    "sha256": "92bb3b4485886cab226354e7c8ba8feb5c14cfad8161b868fbc94508a44539b7"
+  },
+  "enemies/catto/hurt.png": {
+    "size": [
+      34,
+      444,
+      4
+    ],
+    "sha256": "a950258c47ee072d64ec546d09d25be98bc9bf30898ad24655c479514f354ae0"
+  },
+  "enemies/catto/walk.png": {
+    "size": [
+      34,
+      960,
+      4
+    ],
+    "sha256": "200bb642eb96cce21f1a5556cb0092ceab659aee4402a157c04f0c6f156ba1ca"
+  },
+  "enemies/catto/dead.png": {
+    "size": [
+      34,
+      2112,
+      4
+    ],
+    "sha256": "39154ff5a2854b0466e0e6d0a8565e6dd3dd748fa3ec20f244f19c9920e9d4a0"
+  },
+  "enemies/catto/attack.png": {
+    "size": [
+      34,
+      1248,
+      4
+    ],
+    "sha256": "98141548f12656eb9019830deb21d6ca8f46082d25440f1ba79dea172646129b"
+  },
+  "enemies/ember_knapper/jump.png": {
+    "size": [
+      90,
+      704,
+      4
+    ],
+    "sha256": "075fdd07d9f22ebe24e9a1da315e253d59bbadd5f8d2ff0f5177a4abd7d4fb56"
+  },
+  "enemies/ember_knapper/idle.png": {
+    "size": [
+      90,
+      4224,
+      4
+    ],
+    "sha256": "28e17a2df96395adc4dfec246691cc65b895d2a444a8443b0a9f72a124ab489b"
+  },
+  "enemies/ember_knapper/fall.png": {
+    "size": [
+      90,
+      752,
+      4
+    ],
+    "sha256": "347132c6528f524055212aa85849cac66d25d165f73e63c8e0d9b0d49239debc"
+  },
+  "enemies/ember_knapper/hurt.png": {
+    "size": [
+      90,
+      492,
+      4
+    ],
+    "sha256": "bb4a1a6639e69f0b3f25dbdbe2448fa9e08464e87bfae006d1654db0900814c7"
+  },
+  "enemies/ember_knapper/walk.png": {
+    "size": [
+      90,
+      2816,
+      4
+    ],
+    "sha256": "0164fd86856df5e8edcce2dce251533095e630e706d69d97659a3fedaeaebd8b"
+  },
+  "enemies/ember_knapper/dead.png": {
+    "size": [
+      90,
+      3120,
+      4
+    ],
+    "sha256": "66d146c8990e94a21bd1817d11229bb134b4029af09cf08fd4d64edc9c01990a"
+  },
+  "enemies/ember_knapper/attack.png": {
+    "size": [
+      90,
+      1980,
+      4
+    ],
+    "sha256": "596e58cfc6c5f8d28d8b86de86ce5b67e645afd32e3f506c18996189e62ac924"
+  },
+  "enemies/chain_reaper/land.png": {
+    "size": [
+      134,
+      1824,
+      4
+    ],
+    "sha256": "fc2f6e421b2ca12e2db2e23948a504e68316c017f5018454fea4a676894d149c"
+  },
+  "enemies/chain_reaper/jump.png": {
+    "size": [
+      134,
+      1848,
+      4
+    ],
+    "sha256": "c1de23c1031254b565601d2dc317e09555bef852c81a5b546372e8cfe74c1ffc"
+  },
+  "enemies/chain_reaper/idle.png": {
+    "size": [
+      134,
+      5920,
+      4
+    ],
+    "sha256": "a301d6e6d960a155ed52a4b6e6ee6f6fcfa8ad1a4a49ce82981a1f7f59bed5e4"
+  },
+  "enemies/chain_reaper/fall.png": {
+    "size": [
+      134,
+      1232,
+      4
+    ],
+    "sha256": "2d657b6e33007bab90fedad50d46b1c92acf6e78543b4b80136db9633ba1aec7"
+  },
+  "enemies/chain_reaper/hurt.png": {
+    "size": [
+      134,
+      852,
+      4
+    ],
+    "sha256": "3b18c03bd3511f3c1ed7ad7706adbf33d35d95cd3c6144b5ad1f1bedbf1580b7"
+  },
+  "enemies/chain_reaper/walk.png": {
+    "size": [
+      134,
+      2432,
+      4
+    ],
+    "sha256": "b851d49ccd27eb040f4180e21a83c7346e817c17c2bbe46e19a9bb9c9169e689"
+  },
+  "enemies/chain_reaper/dead.png": {
+    "size": [
+      134,
+      4272,
+      4
+    ],
+    "sha256": "14ab3b64cc2aa7598c07d8e456467f3e39a2cfb4dd2ea294f62ec43d30b6dd52"
+  },
+  "enemies/chain_reaper/attack.png": {
+    "size": [
+      268,
+      16072,
+      4
+    ],
+    "sha256": "468176c494308a7b0c32cd090f1cf49e03004a9cfa9d04ccb7fcba4360ea8d42"
+  },
+  "enemies/dark_mage/idle.png": {
+    "size": [
+      74,
+      2304,
+      4
+    ],
+    "sha256": "4b888405d681cb3dd4b9f6e5d366fe5de2ef5f13f92038dea79765b9ddf1de1c"
+  },
+  "enemies/dark_mage/throw.png": {
+    "size": [
+      74,
+      1564,
+      4
+    ],
+    "sha256": "9ad66555dedfda22d590912c7293b3f73be5ca999d57959abc9b35c74da004c0"
+  },
+  "enemies/dark_mage/hurt.png": {
+    "size": [
+      74,
+      288,
+      4
+    ],
+    "sha256": "8d5a81276c18d472724094373cedeea62d8b9ed09cc6d507b1a0c2d02fcd9898"
+  },
+  "enemies/dark_mage/summon.png": {
+    "size": [
+      74,
+      1450,
+      4
+    ],
+    "sha256": "b4cddffcdcf7c415496aa83a655cf3371f13ea9624920d11bb732978d23eb03a"
+  },
+  "enemies/dark_mage/walk.png": {
+    "size": [
+      74,
+      1728,
+      4
+    ],
+    "sha256": "56726b0bff4cc880cf945f494eb189b23a14187afd4e1082f6de550d432d17c8"
+  },
+  "enemies/dark_mage/dead.png": {
+    "size": [
+      74,
+      1280,
+      4
+    ],
+    "sha256": "fe4638c4a9fb51728a6deb80295258b361aa0802892fd3c3f0acfc60258dae46"
+  },
+  "enemies/mage/idle.png": {
+    "size": [
+      74,
+      2304,
+      4
+    ],
+    "sha256": "52d7200aa2cd17b606155e4fbbdb91d8174188c3bad4e47c181206d881be993f"
+  },
+  "enemies/mage/throw.png": {
+    "size": [
+      74,
+      1564,
+      4
+    ],
+    "sha256": "4180a420efd60bdc105c260a1748f7747037821e5d10edcc7a25fb83ddfdba43"
+  },
+  "enemies/mage/hurt.png": {
+    "size": [
+      74,
+      288,
+      4
+    ],
+    "sha256": "8b679c5abbd7f1308ea50f917c1f5927db042097760de9919e08b77667177f27"
+  },
+  "enemies/mage/summon.png": {
+    "size": [
+      74,
+      1450,
+      4
+    ],
+    "sha256": "1009a7b2a1c5dba5a85731b332430f1b98a565d29f7893392f45e4a4dc88ec80"
+  },
+  "enemies/mage/walk.png": {
+    "size": [
+      74,
+      1728,
+      4
+    ],
+    "sha256": "52530b4fb639322d5ced7a5887d730dbd707f5fed695698e6b5a28a8e2af12ee"
+  },
+  "enemies/mage/dead.png": {
+    "size": [
+      74,
+      1280,
+      4
+    ],
+    "sha256": "6caae8ed3fa645ef91734725153fbb5434f63c492e1ee7385f7b374d4730e6ae"
+  },
+  "enemies/welder_unit/pieces.png": {
+    "size": [
+      32,
+      480,
+      4
+    ],
+    "sha256": "d063b575125aa4426892d5b2304e34088ec17609146be1a0e463974bc8ad921b"
+  },
+  "enemies/welder_unit/idle.png": {
+    "size": [
+      67,
+      2496,
+      4
+    ],
+    "sha256": "0470ccd5d4ef648f8d848ddccefa3c7e068194eed8e66079aa6bf7eda6aa02c8"
+  },
+  "enemies/welder_unit/hurt.png": {
+    "size": [
+      67,
+      520,
+      4
+    ],
+    "sha256": "6ff00818e397c59d9c795a5bf2a8278e8269f11d6994ee224e4cb53aebb11534"
+  },
+  "enemies/welder_unit/walk.png": {
+    "size": [
+      67,
+      1664,
+      4
+    ],
+    "sha256": "09bf29bee9aba65d7122bb71ff793659875c996c3f4f7c620f98d96dfedce531"
+  },
+  "enemies/welder_unit/dead.png": {
+    "size": [
+      67,
+      128,
+      4
+    ],
+    "sha256": "06b756dec0493b969362ccce119b305ac1f8ebab62d590b10d43c2ebbd083a0c"
+  },
+  "enemies/welder_unit/attack.png": {
+    "size": [
+      67,
+      1792,
+      4
+    ],
+    "sha256": "66d5ba697af9d47dc99fb4378d7ae07cad19475379397fb7ec63fb5606ec64a7"
+  },
+  "enemies/heavy_unit/pieces.png": {
+    "size": [
+      32,
+      480,
+      4
+    ],
+    "sha256": "f156a6dcef66e99c706faffee333248ad770707b8c8907409b9b0ac84edf8173"
+  },
+  "enemies/heavy_unit/idle.png": {
+    "size": [
+      78,
+      2064,
+      4
+    ],
+    "sha256": "b68e69e1ee699bc4e9ef1632b0d85e56a9f236237bb9b79e8a74fddbe0828f40"
+  },
+  "enemies/heavy_unit/hurt.png": {
+    "size": [
+      78,
+      430,
+      4
+    ],
+    "sha256": "9e591aa2650c14b03e62a7a38dc9e74f401ab4fbfa2a5947bc6519443555040d"
+  },
+  "enemies/heavy_unit/walk.png": {
+    "size": [
+      78,
+      1376,
+      4
+    ],
+    "sha256": "dce35c51b7981c9284ec4aa843d3790c80af8ec0a5e5ea6e7a5beed245cb0db0"
+  },
+  "enemies/heavy_unit/dead.png": {
+    "size": [
+      78,
+      160,
+      4
+    ],
+    "sha256": "4b7a1fdfa17ffedcc08bfa7b10df485b518c4bfeaa67d1ccad3ac4c62ef54287"
+  },
+  "enemies/heavy_unit/attack.png": {
+    "size": [
+      78,
+      1440,
+      4
+    ],
+    "sha256": "882e6ddc74719b92179b3368819d2680ac7819812aebbfaf1acbe2b7af2d8c9e"
+  },
+  "enemies/dark_heavy_unit/pieces.png": {
+    "size": [
+      32,
+      480,
+      4
+    ],
+    "sha256": "0f5362c37cd76ff81cf938273b65c4190b050f6900d8bc124188e764427719fd"
+  },
+  "enemies/dark_heavy_unit/idle.png": {
+    "size": [
+      78,
+      2064,
+      4
+    ],
+    "sha256": "1b839050c552fce8114a93ec1ca25e0c90384b4ec634680b0d85e4bb19011647"
+  },
+  "enemies/dark_heavy_unit/hurt.png": {
+    "size": [
+      78,
+      430,
+      4
+    ],
+    "sha256": "6dd6bf9d41db44ea61c3797b8b1b329960a5e357e98b29ec0989e4c29357afea"
+  },
+  "enemies/dark_heavy_unit/walk.png": {
+    "size": [
+      78,
+      1376,
+      4
+    ],
+    "sha256": "a77362c4bd6a9690998cc32487b418479a473421c32c06cec339edbf3c61ddb4"
+  },
+  "enemies/dark_heavy_unit/dead.png": {
+    "size": [
+      78,
+      160,
+      4
+    ],
+    "sha256": "4b7a1fdfa17ffedcc08bfa7b10df485b518c4bfeaa67d1ccad3ac4c62ef54287"
+  },
+  "enemies/dark_heavy_unit/attack.png": {
+    "size": [
+      78,
+      1440,
+      4
+    ],
+    "sha256": "98e1e6499131bc08c02b495d44288eef0980fe3521dd39f5db951f8e0962a27f"
+  },
+  "enemies/crimson_duelist/guard_miss.png": {
+    "size": [
+      158,
+      2600,
+      4
+    ],
+    "sha256": "af0fbe5d299252a8207009644f71f28e739b6decf88bd1cf1084eea1bb41f4f4"
+  },
+  "enemies/crimson_duelist/land.png": {
+    "size": [
+      158,
+      3168,
+      4
+    ],
+    "sha256": "01b439f3d3999a1cd5641220d8e2d04b5ae3d6a5070bbb097cd5400094a2c27e"
+  },
+  "enemies/crimson_duelist/jump.png": {
+    "size": [
+      158,
+      3192,
+      4
+    ],
+    "sha256": "1bc23076c40b3b4acad36a8e47d1fe5261c1d6fa7c58d79d63d29fb92b5408c5"
+  },
+  "enemies/crimson_duelist/idle.png": {
+    "size": [
+      158,
+      10480,
+      4
+    ],
+    "sha256": "1e5a3f5e411dfdbc8ffccf33bae15395a328d6f8283f7df0f7e8c94f201bf237"
+  },
+  "enemies/crimson_duelist/fall.png": {
+    "size": [
+      158,
+      2128,
+      4
+    ],
+    "sha256": "61807e50313a774845d89a18a44221f5de226532e14d5ffd08c8717ad01d0f13"
+  },
+  "enemies/crimson_duelist/hurt.png": {
+    "size": [
+      158,
+      1560,
+      4
+    ],
+    "sha256": "a25678d6871223992545e572c4bfc7910a5f31ffcdb0585dd4dbd96a7024f2ee"
+  },
+  "enemies/crimson_duelist/counter.png": {
+    "size": [
+      158,
+      6776,
+      4
+    ],
+    "sha256": "e7fa3ba5bdee5333259c30c783c4f5e5770f490bec6fca823cc048d026c9421b"
+  },
+  "enemies/crimson_duelist/guard.png": {
+    "size": [
+      158,
+      1300,
+      4
+    ],
+    "sha256": "8a14c38ea9b47eae9d202930ee063512f4fae219dbccfd90265a5ae863857f5c"
+  },
+  "enemies/crimson_duelist/walk.png": {
+    "size": [
+      158,
+      4384,
+      4
+    ],
+    "sha256": "2a0a3751d8f8b760ec2f2565049c74b165156d929d063e43bc2376c1a5072129"
+  },
+  "enemies/crimson_duelist/dead.png": {
+    "size": [
+      158,
+      6576,
+      4
+    ],
+    "sha256": "bedd2cd305e247e9f841028ff9b44e9769bd26a89a33dd8f577c8d01b8f8df86"
+  },
+  "enemies/crimson_duelist/attack.png": {
+    "size": [
+      316,
+      16328,
+      4
+    ],
+    "sha256": "09f0f84d0277cc0d5cebf25d9cb7b3980af245ee054ca94851705ccda72a2bc2"
+  },
+  "enemies/foreman/buff.png": {
+    "size": [
+      224,
+      3136,
+      4
+    ],
+    "sha256": "eb7378a574a1ec11d6a7c3e866f5a931af3d999411d53bfc1dae27a93a3885a8"
+  },
+  "enemies/foreman/jump.png": {
+    "size": [
+      224,
+      2688,
+      4
+    ],
+    "sha256": "92d7e6fa345df13cbb264f1c94cfe873988d2dfaa878b42a103dfb46701ff3ca"
+  },
+  "enemies/foreman/idle.png": {
+    "size": [
+      224,
+      5376,
+      4
+    ],
+    "sha256": "4d8927411c97dc630ffb4d420128de2c964def553263348b8fb81d081cd73992"
+  },
+  "enemies/foreman/fall.png": {
+    "size": [
+      224,
+      1344,
+      4
+    ],
+    "sha256": "01da897375d0852af4530a4368064714db74948b8176aec690d10a5c51a942cb"
+  },
+  "enemies/foreman/volley.png": {
+    "size": [
+      224,
+      3136,
+      4
+    ],
+    "sha256": "b36ef02b27968a1d518dc55a1d6df070c8cd35d9be4a983200bc237e246a5939"
+  },
+  "enemies/foreman/discharge.png": {
+    "size": [
+      224,
+      3808,
+      4
+    ],
+    "sha256": "addcd96c3116c57459996e924040f661f550067246b27ca0297bba43fa59499f"
+  },
+  "enemies/foreman/walk.png": {
+    "size": [
+      224,
+      3584,
+      4
+    ],
+    "sha256": "80c209d6008a2f055cb7f8612c25b7fd554e21d27769b8340772c7332a405e5a"
+  },
+  "enemies/foreman/dead.png": {
+    "size": [
+      224,
+      5376,
+      4
+    ],
+    "sha256": "46d9a49647701fe2ae922faa413c511fb4434d48e8263108888b4836574877eb"
+  },
+  "enemies/foreman/ram.png": {
+    "size": [
+      224,
+      4032,
+      4
+    ],
+    "sha256": "5aadf99fe24a2dcfba86a1e91d2b6ca15b74db29853ab08cc2cb77a6dc80952b"
+  },
+  "enemies/abomination/idle.png": {
+    "size": [
+      102,
+      4160,
+      4
+    ],
+    "sha256": "dd1d5247274dbc903f38069aa257ef49ab4b6267fd73a3ce86c710c3576b02b2"
+  },
+  "enemies/abomination/hurt.png": {
+    "size": [
+      102,
+      780,
+      4
+    ],
+    "sha256": "36430b67f3b95c911bdf505a3bac654cab75e4f877554aab0d45ad6b114a1aa3"
+  },
+  "enemies/abomination/walk.png": {
+    "size": [
+      102,
+      2088,
+      4
+    ],
+    "sha256": "2cf93f31f1275478499ed9d85131908e2e1ae8998c4f4805390f27e2b51693b0"
+  },
+  "enemies/abomination/dead.png": {
+    "size": [
+      102,
+      4080,
+      4
+    ],
+    "sha256": "300c81ba40697e913647f5c120bc5ba98171bf4d70092b98796af3890db1e76d"
+  },
+  "enemies/abomination/attack.png": {
+    "size": [
+      102,
+      9744,
+      4
+    ],
+    "sha256": "37c82a2f95ce8097f4048fc2328633d317f345487c26b673d9b5ec13cba2390d"
+  },
+  "enemies/ember_anvil/idle.png": {
+    "size": [
+      106,
+      5760,
+      4
+    ],
+    "sha256": "6bdffb437d23c252b789bc5f8271532514168d3297be6ae653b917c6bea014f9"
+  },
+  "enemies/ember_anvil/hurt.png": {
+    "size": [
+      106,
+      540,
+      4
+    ],
+    "sha256": "b4d68bb3e4b15766f6fcb8791b2c89fd5578aa0b382cb4ee8dcc0ae7849bcc6e"
+  },
+  "enemies/ember_anvil/walk.png": {
+    "size": [
+      106,
+      3760,
+      4
+    ],
+    "sha256": "353e788f76cac662906d4c93f69553b3d4ed04c205e31d8a5e6441de62c158e1"
+  },
+  "enemies/ember_anvil/dead.png": {
+    "size": [
+      106,
+      3840,
+      4
+    ],
+    "sha256": "46ebd98cfcbca13c49b3ee3e30231511f568361406935575905c55a287bf8f49"
+  },
+  "enemies/ember_anvil/attack.png": {
+    "size": [
+      106,
+      3692,
+      4
+    ],
+    "sha256": "789c0cda239eab81e58c6bc26cbf883a0cbd5d2c3bef479605ef5714bddb9293"
+  },
+  "enemies/dark_rifle_unit/pieces.png": {
+    "size": [
+      34,
+      408,
+      4
+    ],
+    "sha256": "1c1667aeb9c7c4f541995580af7213de4c6fdc854c1e8837d196bc7adc3f610f"
+  },
+  "enemies/dark_rifle_unit/idle.png": {
+    "size": [
+      78,
+      1920,
+      4
+    ],
+    "sha256": "d546137ba3f2f12685b28fdb989e5d55a40d009fb248edc4738d603b97f4ad73"
+  },
+  "enemies/dark_rifle_unit/hurt.png": {
+    "size": [
+      78,
+      400,
+      4
+    ],
+    "sha256": "14e64a37ef93a99fa55af3254d0d636c86a9ef1445ee15d54425923bab7e002b"
+  },
+  "enemies/dark_rifle_unit/walk.png": {
+    "size": [
+      78,
+      1280,
+      4
+    ],
+    "sha256": "9699035c944aca3a7d9ab4ed36a69f86a9ab64822b1a54fbcd4165cca38e0e30"
+  },
+  "enemies/dark_rifle_unit/dead.png": {
+    "size": [
+      78,
+      160,
+      4
+    ],
+    "sha256": "50a5959cc99c18483f3663a67516294331219dff33c16ae33242b90d57e8c567"
+  },
+  "enemies/dark_rifle_unit/attack.png": {
+    "size": [
+      78,
+      1056,
+      4
+    ],
+    "sha256": "b24b6252423d9353ca706f8afea6664c626c33cb71f1be7f2758dddae87178f9"
+  },
+  "enemies/dark_blade_unit/jump.png": {
+    "size": [
+      65,
+      360,
+      4
+    ],
+    "sha256": "e6b7399c94246a378c65c524dff89122f6e17f7e08c536c7363248302c07a17c"
+  },
+  "enemies/dark_blade_unit/pieces.png": {
+    "size": [
+      32,
+      448,
+      4
+    ],
+    "sha256": "0d533e76e30f064225129184580372a0f2b7f6e7fdd42e4a15039b284f62e661"
+  },
+  "enemies/dark_blade_unit/idle.png": {
+    "size": [
+      65,
+      2304,
+      4
+    ],
+    "sha256": "957df03608aeffbefef017e320532159298c30fbfbd43af9c39752a6162af836"
+  },
+  "enemies/dark_blade_unit/fall.png": {
+    "size": [
+      65,
+      392,
+      4
+    ],
+    "sha256": "6b5f88a8a791e0e33afc977ebd830ca0f7c3526ccbc085a2a6e016eac7ad77f2"
+  },
+  "enemies/dark_blade_unit/hurt.png": {
+    "size": [
+      65,
+      480,
+      4
+    ],
+    "sha256": "1d6d4f9f36ffab6b0d9c53c86a88ae50c50ec60f1bfab63d83e298f7bb610937"
+  },
+  "enemies/dark_blade_unit/walk.png": {
+    "size": [
+      65,
+      1224,
+      4
+    ],
+    "sha256": "956f3e9107ce1ac9cb9472668d5094e01d825f79025abe5323d8f1f83309391b"
+  },
+  "enemies/dark_blade_unit/dead.png": {
+    "size": [
+      65,
+      128,
+      4
+    ],
+    "sha256": "3bc9418ea02caaaf4c0cf212c77d3bcf2df2c05ea8c0ce736c26c98ff077de17"
+  },
+  "enemies/dark_blade_unit/lunge.png": {
+    "size": [
+      65,
+      1872,
+      4
+    ],
+    "sha256": "081e74993a48652945be828a67120aa65a7a8682b0f2c623869b3115f32e0957"
+  },
+  "enemies/dark_blade_unit/attack.png": {
+    "size": [
+      65,
+      1420,
+      4
+    ],
+    "sha256": "e1c8d6d3ef2b336ebf16b800afc3aa630d6e2c7325abcd4fccb99a7f1bbc581e"
+  },
+  "enemies/blade_unit/jump.png": {
+    "size": [
+      65,
+      360,
+      4
+    ],
+    "sha256": "df4034d5e3ce07c3bf35ef7eca45b37e845d63f00cfd0429a8cec4f71ddcb375"
+  },
+  "enemies/blade_unit/pieces.png": {
+    "size": [
+      32,
+      448,
+      4
+    ],
+    "sha256": "aa0908986d284b1a28849a87b0a00dec817b999ee01345884e243f38cc2182ab"
+  },
+  "enemies/blade_unit/idle.png": {
+    "size": [
+      65,
+      2304,
+      4
+    ],
+    "sha256": "b67b762a08a8b24a843ed77fd85693eea04162d5dd038e3341acc028996f0c90"
+  },
+  "enemies/blade_unit/fall.png": {
+    "size": [
+      65,
+      392,
+      4
+    ],
+    "sha256": "9cdd9578aab48a213a2731ef8ce9103761e4b8e125bb0e62f8a5485d957d2017"
+  },
+  "enemies/blade_unit/hurt.png": {
+    "size": [
+      65,
+      480,
+      4
+    ],
+    "sha256": "092bf9b054fb3cf60c402d6f432475dadca293bf5174f122e77569d6ec27926e"
+  },
+  "enemies/blade_unit/walk.png": {
+    "size": [
+      65,
+      1224,
+      4
+    ],
+    "sha256": "38b4bec0e67d0b0778a9c8b272095afc7f03c33b70b0d1bb37adcbaf6e73d339"
+  },
+  "enemies/blade_unit/dead.png": {
+    "size": [
+      65,
+      128,
+      4
+    ],
+    "sha256": "3bc9418ea02caaaf4c0cf212c77d3bcf2df2c05ea8c0ce736c26c98ff077de17"
+  },
+  "enemies/blade_unit/lunge.png": {
+    "size": [
+      65,
+      1872,
+      4
+    ],
+    "sha256": "b366919974a95adc19fa6e952194517031924cd2e44a5fee282320b27075c141"
+  },
+  "enemies/blade_unit/attack.png": {
+    "size": [
+      65,
+      1420,
+      4
+    ],
+    "sha256": "21361748b637209a25623b795d529c520d58c951ca446675a950b061c541f8e9"
+  },
+  "enemies/rifle_unit/pieces.png": {
+    "size": [
+      34,
+      408,
+      4
+    ],
+    "sha256": "a2ca41f53763bfc7316d6d71b581a6fc897bc3358fa61f57b462ea093635a331"
+  },
+  "enemies/rifle_unit/idle.png": {
+    "size": [
+      78,
+      1920,
+      4
+    ],
+    "sha256": "cde65c9c3b5b8cf2337f282ca8b9fb0dbd273808a05216bd7558de19a75bdeb0"
+  },
+  "enemies/rifle_unit/hurt.png": {
+    "size": [
+      78,
+      400,
+      4
+    ],
+    "sha256": "938339619639eea895c4786270415a6f5047461389b3e69b31a6df25c9427631"
+  },
+  "enemies/rifle_unit/walk.png": {
+    "size": [
+      78,
+      1280,
+      4
+    ],
+    "sha256": "57defe5c26be441b18694ddbaab3c413107543c009feb6fdab39ce1fd804278f"
+  },
+  "enemies/rifle_unit/dead.png": {
+    "size": [
+      78,
+      160,
+      4
+    ],
+    "sha256": "50a5959cc99c18483f3663a67516294331219dff33c16ae33242b90d57e8c567"
+  },
+  "enemies/rifle_unit/attack.png": {
+    "size": [
+      78,
+      1056,
+      4
+    ],
+    "sha256": "6a539b6a4f768d2e255078123c7add1dbb8b1771d039678e8ae3ead355fc53dc"
+  },
+  "enemies/dark_crimson_duelist/guard_miss.png": {
+    "size": [
+      158,
+      2600,
+      4
+    ],
+    "sha256": "c559cd6a39f3af389a5c47bc82e92a041b881a96be548db7c16a047ad8d6935e"
+  },
+  "enemies/dark_crimson_duelist/land.png": {
+    "size": [
+      158,
+      3168,
+      4
+    ],
+    "sha256": "60a3febb8610a5adca9538422ad1063cb00c77c5c9c7bcf2e824b5f5369e34cc"
+  },
+  "enemies/dark_crimson_duelist/jump.png": {
+    "size": [
+      158,
+      3192,
+      4
+    ],
+    "sha256": "b6d2d4b10bf427d6ba5803b27598e509498d084ef7cedcaa84d135143ec42ad1"
+  },
+  "enemies/dark_crimson_duelist/idle.png": {
+    "size": [
+      158,
+      10480,
+      4
+    ],
+    "sha256": "ddbb81b087c57c1294fd4b64e17fea8a659f810e1ebd5e8f4f1edc307bf6da20"
+  },
+  "enemies/dark_crimson_duelist/fall.png": {
+    "size": [
+      158,
+      2128,
+      4
+    ],
+    "sha256": "04e858333cd5e6b87a1f209dc134a140807001729d6a74a1e072d1e228efad13"
+  },
+  "enemies/dark_crimson_duelist/hurt.png": {
+    "size": [
+      158,
+      1560,
+      4
+    ],
+    "sha256": "a674574f32b32386283297b6d498af1aa7e5b41eb3a01f07177af49017525acd"
+  },
+  "enemies/dark_crimson_duelist/counter.png": {
+    "size": [
+      158,
+      6776,
+      4
+    ],
+    "sha256": "6d62fbfacdef7b16bdb343fa416240238e7a4aa60c7e8bf1740581fd53cd0a42"
+  },
+  "enemies/dark_crimson_duelist/guard.png": {
+    "size": [
+      158,
+      1300,
+      4
+    ],
+    "sha256": "759f0a7686749b6331e64f949480304975df9dd46dd8778d0a208a449b374eda"
+  },
+  "enemies/dark_crimson_duelist/walk.png": {
+    "size": [
+      158,
+      4384,
+      4
+    ],
+    "sha256": "955616ab92521788cf4bcc6b5c4aca48ea585af56c8ff4f80a0d25f73094970e"
+  },
+  "enemies/dark_crimson_duelist/dead.png": {
+    "size": [
+      158,
+      6576,
+      4
+    ],
+    "sha256": "cd8c114a0da14c5033626d40680ac935179db3ba3c6295dbe42c0a4816fdb8aa"
+  },
+  "enemies/dark_crimson_duelist/attack.png": {
+    "size": [
+      316,
+      16328,
+      4
+    ],
+    "sha256": "b1ec5b579e589f1c812e52b2497d2bd4431768ce3418a60c7b69c2dbb7387d65"
+  },
+  "enemies/dark_welder_unit/pieces.png": {
+    "size": [
+      32,
+      480,
+      4
+    ],
+    "sha256": "ccbfacfbe330d4671eb1e49211cfca925ca1ff13d20b82b9789a1b282e73e7b2"
+  },
+  "enemies/dark_welder_unit/idle.png": {
+    "size": [
+      67,
+      2496,
+      4
+    ],
+    "sha256": "18b352e8058c6b96adc5b7da20c59d556511318873abd437b84e09069e8a8f9c"
+  },
+  "enemies/dark_welder_unit/hurt.png": {
+    "size": [
+      67,
+      520,
+      4
+    ],
+    "sha256": "46ae4b0102a253d055db060f68c3ca0c1102f6b36031175fa2bcb7898bb2142c"
+  },
+  "enemies/dark_welder_unit/walk.png": {
+    "size": [
+      67,
+      1664,
+      4
+    ],
+    "sha256": "37ef6b9ea18629160a753f8ac5786bc02c7742237c60456d55d2ded88b64777f"
+  },
+  "enemies/dark_welder_unit/dead.png": {
+    "size": [
+      67,
+      128,
+      4
+    ],
+    "sha256": "06b756dec0493b969362ccce119b305ac1f8ebab62d590b10d43c2ebbd083a0c"
+  },
+  "enemies/dark_welder_unit/attack.png": {
+    "size": [
+      67,
+      1792,
+      4
+    ],
+    "sha256": "f998b6ac56f6e975b74fa37aa90c7df88ea5faafb764e35eac4cfc8035cd8e52"
+  },
+  "enemies/hooded_warden/land.png": {
+    "size": [
+      108,
+      1056,
+      4
+    ],
+    "sha256": "695b9a53b70f259b6b1b9b66ce709dec3caf952fc3387ab28a96596af2a8f0d4"
+  },
+  "enemies/hooded_warden/jump.png": {
+    "size": [
+      108,
+      1080,
+      4
+    ],
+    "sha256": "7bf7010900ae75ca55684bca90d3bbe337ffbfdf0e5751682cce3a9c46071e03"
+  },
+  "enemies/hooded_warden/idle.png": {
+    "size": [
+      108,
+      3360,
+      4
+    ],
+    "sha256": "074bf9dde087d6d0668f6c2296dcaad0644bd553a6f00a8c864bf3d78b0c40fe"
+  },
+  "enemies/hooded_warden/fall.png": {
+    "size": [
+      108,
+      720,
+      4
+    ],
+    "sha256": "00795093821732d7caed73265abb1a26bdbc836574b57c00e3451633e017a30e"
+  },
+  "enemies/hooded_warden/hurt.png": {
+    "size": [
+      108,
+      492,
+      4
+    ],
+    "sha256": "c7a731afc93db71e49b647af7f7ab3703604d768c7118973d4b50d0e50e611f6"
+  },
+  "enemies/hooded_warden/walk.png": {
+    "size": [
+      108,
+      1408,
+      4
+    ],
+    "sha256": "51ade10995bbf6c42d0d158f114eae6d837397377282c877006a7022ca35934f"
+  },
+  "enemies/hooded_warden/dead.png": {
+    "size": [
+      108,
+      2736,
+      4
+    ],
+    "sha256": "60a7c6a9372e1b67989f1484ad960b9ab7d29d69425c979d006f7eee1c7d1faa"
+  },
+  "enemies/hooded_warden/attack.png": {
+    "size": [
+      108,
+      9240,
+      4
+    ],
+    "sha256": "45b100e2e28d34cfaee4b527b45b36672587cf17fafd4bc01d49e47e8da7db1c"
+  },
+  "enemies/ember_splinter/jump.png": {
+    "size": [
+      60,
+      336,
+      4
+    ],
+    "sha256": "41b096950b39768c0c525ad1c276c98b5b61425e3cee0eff04198755cbda796a"
+  },
+  "enemies/ember_splinter/idle.png": {
+    "size": [
+      60,
+      1792,
+      4
+    ],
+    "sha256": "e19678472c40e4d10c4356ef6af80baedc885f03280501e1156f5b22e3dfcb3b"
+  },
+  "enemies/ember_splinter/fall.png": {
+    "size": [
+      60,
+      336,
+      4
+    ],
+    "sha256": "bcb1122cbecdf63ab69b25075d2f47f5379e2ba563e88d49913d08286071756c"
+  },
+  "enemies/ember_splinter/hurt.png": {
+    "size": [
+      60,
+      280,
+      4
+    ],
+    "sha256": "8a4e0de91e10bb7fe635dcd5141b1a98930a0e4ccff9dee14d84cbe416ed119e"
+  },
+  "enemies/ember_splinter/walk.png": {
+    "size": [
+      60,
+      1344,
+      4
+    ],
+    "sha256": "253f59c90ac0cab9909ee91d6267ffae0fdba6e4624cd7aa27ed37d36cd00277"
+  },
+  "enemies/ember_splinter/dead.png": {
+    "size": [
+      60,
+      1760,
+      4
+    ],
+    "sha256": "c21e7e61b5590f0825ec84cd29f38e3b79f8cf86ed931b967c145bc98744015c"
+  },
+  "enemies/ember_splinter/attack.png": {
+    "size": [
+      60,
+      1036,
+      4
+    ],
+    "sha256": "c47d3627595f5fd00c0efe2f14f1462129c0634bcf7726c5f375189dc0ca9579"
+  },
+  "enemies/dark_hooded_warden/land.png": {
+    "size": [
+      108,
+      1056,
+      4
+    ],
+    "sha256": "7db9748ff97cfef34358900e20505934b79500d789f5eb98f00e2768d8905831"
+  },
+  "enemies/dark_hooded_warden/jump.png": {
+    "size": [
+      108,
+      1080,
+      4
+    ],
+    "sha256": "749bc39faecdff5d5e090b84235d0bfc7e84f8199bf616aeaf759325de57416c"
+  },
+  "enemies/dark_hooded_warden/idle.png": {
+    "size": [
+      108,
+      3360,
+      4
+    ],
+    "sha256": "a00ce080b5c677d3c649c00f36095bc83ef62764ef5acf32ee064bc21d193419"
+  },
+  "enemies/dark_hooded_warden/fall.png": {
+    "size": [
+      108,
+      720,
+      4
+    ],
+    "sha256": "23fae90498a3c94939363ef0316c4f6b41e84344236cebff6f746b46bc6a52fa"
+  },
+  "enemies/dark_hooded_warden/hurt.png": {
+    "size": [
+      108,
+      492,
+      4
+    ],
+    "sha256": "c3bbaeb87ec34fe579ec4dbcee414348c382406cedad49c142afac4c12dd60a7"
+  },
+  "enemies/dark_hooded_warden/walk.png": {
+    "size": [
+      108,
+      1408,
+      4
+    ],
+    "sha256": "104a080503f1aaee42085d93648a3c0f0a1669168d52d24a0f82f6bbd51d8a2f"
+  },
+  "enemies/dark_hooded_warden/dead.png": {
+    "size": [
+      108,
+      2736,
+      4
+    ],
+    "sha256": "1ec2ec7de2448dd588b92e9a1579de50bf395b3716deb6365accb0727042facd"
+  },
+  "enemies/dark_hooded_warden/attack.png": {
+    "size": [
+      108,
+      9240,
+      4
+    ],
+    "sha256": "18d5d16c3ac18ec57fc9e807f6f3c80be54dc06f35cbd9d2712185eeb473abe8"
+  },
+  "enemies/dark_mad_ghost/idle.png": {
+    "size": [
+      93,
+      1792,
+      4
+    ],
+    "sha256": "70762c7d590000a1c5871eea91f1b92c39d91fdd2c40f253cdeb825665c1704d"
+  },
+  "enemies/dark_mad_ghost/hurt.png": {
+    "size": [
+      93,
+      312,
+      4
+    ],
+    "sha256": "6f5cc9e09131302e6469a55f0fc3d50fcfc80f90c4b7d9eb78fb29a8046411ef"
+  },
+  "enemies/dark_mad_ghost/blink.png": {
+    "size": [
+      93,
+      1120,
+      4
+    ],
+    "sha256": "4b9adb53699d5620003b5a1419103dc43befd6920793189fce49ffa5c32017b0"
+  },
+  "enemies/dark_mad_ghost/walk.png": {
+    "size": [
+      93,
+      1480,
+      4
+    ],
+    "sha256": "1fbee6fa1752fce7d8f64c5fc9f1e2c5a1fe70b1c8f14546b92311afd2fbafa5"
+  },
+  "enemies/dark_mad_ghost/dead.png": {
+    "size": [
+      93,
+      1824,
+      4
+    ],
+    "sha256": "ffbfc8d09b4198ae42d27384ca66292db0043f3c001e895b90ec32f567869b3c"
+  },
+  "enemies/dark_mad_ghost/attack.png": {
+    "size": [
+      93,
+      2640,
+      4
+    ],
+    "sha256": "e64aeafa9c7031c69f97bdfe20407709c448f4fbb7003e5d3b56200e8ac21113"
+  },
+  "enemies/ember_geode/idle.png": {
+    "size": [
+      86,
+      3024,
+      4
+    ],
+    "sha256": "e8933cbc565e58341b6412955d3b0bcfcd4fdfc386c5157810fdf813d33b153a"
+  },
+  "enemies/ember_geode/hurt.png": {
+    "size": [
+      86,
+      384,
+      4
+    ],
+    "sha256": "cc60d7c04afa8ed458045d9eb8bedb2e8956e46acfcff8475877c9a3576911ec"
+  },
+  "enemies/ember_geode/walk.png": {
+    "size": [
+      86,
+      1944,
+      4
+    ],
+    "sha256": "d73ada916495d37347a47ca0cb627647430206cc5fa250524a6626a4d4b9a91c"
+  },
+  "enemies/ember_geode/dead.png": {
+    "size": [
+      86,
+      1680,
+      4
+    ],
+    "sha256": "7b4ab4e0e64f185e4be204a88688a2315752180e9a1ea673f91c354601017569"
+  },
+  "enemies/ember_geode/attack.png": {
+    "size": [
+      86,
+      2288,
+      4
+    ],
+    "sha256": "9924e804b801e7589c3f7423e97ec29d624a0d604781f86e50ad7bd6323fd8b5"
+  },
+  "enemies/dark_catto/pounce.png": {
+    "size": [
+      34,
+      740,
+      4
+    ],
+    "sha256": "683066b529378aef84605341318c84a9fd6ba605a0d62ee81e5896dfa4d2d82b"
+  },
+  "enemies/dark_catto/jump.png": {
+    "size": [
+      34,
+      688,
+      4
+    ],
+    "sha256": "5e222da58ba7cda60bd4e5134bdd8df51db9f4bd429869a4bbef9e592bc0daeb"
+  },
+  "enemies/dark_catto/idle.png": {
+    "size": [
+      34,
+      2368,
+      4
+    ],
+    "sha256": "6dec6c27c2e8f36a5a98473f5098001dfe93a6c0d81724d00e8606491b2814cb"
+  },
+  "enemies/dark_catto/fall.png": {
+    "size": [
+      34,
+      516,
+      4
+    ],
+    "sha256": "2049a6d62c47f226c9dc42ec3c1f74f0ba46f0e64db50a1b300dc688818159f9"
+  },
+  "enemies/dark_catto/hurt.png": {
+    "size": [
+      34,
+      444,
+      4
+    ],
+    "sha256": "c755588b0079f6f8232c54bf458bb70336061482ddfde1dec84ea99f45b41865"
+  },
+  "enemies/dark_catto/walk.png": {
+    "size": [
+      34,
+      960,
+      4
+    ],
+    "sha256": "f334a30d577b666e2205ebd4f3fde5d4981de1516fb093d07a1b4e04e03bc165"
+  },
+  "enemies/dark_catto/dead.png": {
+    "size": [
+      34,
+      2112,
+      4
+    ],
+    "sha256": "7f89bc7cb585a165e9818456c5dc3902d6a83454d28db80b84d3bb59ddfd1b42"
+  },
+  "enemies/dark_catto/attack.png": {
+    "size": [
+      34,
+      1248,
+      4
+    ],
+    "sha256": "87fc3d129f634349b5d78b7ba99a7247d4e372dd17b0af47d67776ce00b23f48"
+  },
+  "enemies/reed_stilt/land.png": {
+    "size": [
+      109,
+      1224,
+      4
+    ],
+    "sha256": "d842dd724f1d969d832e363bd3d7c7f9ca3ebc0d59fda27fc6853f0c10c529ee"
+  },
+  "enemies/reed_stilt/jump.png": {
+    "size": [
+      109,
+      1248,
+      4
+    ],
+    "sha256": "d3dcb3effcfe754c603e2461e458fdcf2a2361e63473ce283d17c877daf2e455"
+  },
+  "enemies/reed_stilt/idle.png": {
+    "size": [
+      109,
+      4000,
+      4
+    ],
+    "sha256": "fb431fedcb00ad686c328001eafa2737203262611187f84f7b928b7bb3c55a9b"
+  },
+  "enemies/reed_stilt/fall.png": {
+    "size": [
+      109,
+      832,
+      4
+    ],
+    "sha256": "7554d3323beb011ab6788902e33e05f538f19c93cde17e028fb3f3236dba08dc"
+  },
+  "enemies/reed_stilt/hurt.png": {
+    "size": [
+      109,
+      588,
+      4
+    ],
+    "sha256": "8a7814e3639aad1c39b7ead1685f31294bbcf1a25e6ebe9a1810751bd7431d91"
+  },
+  "enemies/reed_stilt/walk.png": {
+    "size": [
+      109,
+      1728,
+      4
+    ],
+    "sha256": "4605aab53d0c25978b1f5490a73854aa680a5b92aab8bacc3df99c63b5c93693"
+  },
+  "enemies/reed_stilt/dead.png": {
+    "size": [
+      109,
+      3120,
+      4
+    ],
+    "sha256": "7d184c37daca29e40b43834d8ee49382f8b4fe0185cba9520ae3fe04e66b27f3"
+  },
+  "enemies/reed_stilt/attack.png": {
+    "size": [
+      109,
+      10164,
+      4
+    ],
+    "sha256": "a428ff7251c6b9ef612ec7dc0f7340055e6f4571650886adc0db70ca75d4ca4f"
+  },
+  "enemies/dark_reed_stilt/land.png": {
+    "size": [
+      109,
+      1224,
+      4
+    ],
+    "sha256": "37b7010de3eaab85101dcf34452071ac33f19e45334ec1d8ea3c1f2a149a6da9"
+  },
+  "enemies/dark_reed_stilt/jump.png": {
+    "size": [
+      109,
+      1248,
+      4
+    ],
+    "sha256": "415f6e7159efe4f9c87fa40879fc5f6db077f9f990e5096ce27bb39807021869"
+  },
+  "enemies/dark_reed_stilt/idle.png": {
+    "size": [
+      109,
+      4000,
+      4
+    ],
+    "sha256": "74a60f18ad4ec6537cb4dd8a27656449e52a76676e7862d770661731e211e2bc"
+  },
+  "enemies/dark_reed_stilt/fall.png": {
+    "size": [
+      109,
+      832,
+      4
+    ],
+    "sha256": "4dd17ed386adc74d5ed69db269de988b1941f89d30108e46ba909c357f74bd7e"
+  },
+  "enemies/dark_reed_stilt/hurt.png": {
+    "size": [
+      109,
+      588,
+      4
+    ],
+    "sha256": "5eb1e621a6c81104f3993f15e2b48a827affd0f0516bf6175d75c35dcc04b50d"
+  },
+  "enemies/dark_reed_stilt/walk.png": {
+    "size": [
+      109,
+      1728,
+      4
+    ],
+    "sha256": "d5dadb91e452aed893452a41c4266a963439ee7e712afea78127637f52af5c41"
+  },
+  "enemies/dark_reed_stilt/dead.png": {
+    "size": [
+      109,
+      3120,
+      4
+    ],
+    "sha256": "abae6ae8d5a9b7e54123d0271abcf9c09b44db8e3a371abef4972346400bc394"
+  },
+  "enemies/dark_reed_stilt/attack.png": {
+    "size": [
+      109,
+      10164,
+      4
+    ],
+    "sha256": "651ddedb8e76649bc6802b98e7a8cb3531f7b9b5638508e1975a30ceeb2f3b17"
+  },
+  "enemies/splinter/jump.png": {
+    "size": [
+      60,
+      336,
+      4
+    ],
+    "sha256": "bbbf8fcdec6e5bd7c7ac97c2fd2ec15cde163d386370f45fe36f8868616b1f0d"
+  },
+  "enemies/splinter/idle.png": {
+    "size": [
+      60,
+      1792,
+      4
+    ],
+    "sha256": "ec96a458af437ca32938db6029186ada5703318fae889f6a3e28544707853b0e"
+  },
+  "enemies/splinter/fall.png": {
+    "size": [
+      60,
+      336,
+      4
+    ],
+    "sha256": "54f29579f40ad52278ea769701dfd90c33e756dc39024180773a3f6f3db1093f"
+  },
+  "enemies/splinter/hurt.png": {
+    "size": [
+      60,
+      280,
+      4
+    ],
+    "sha256": "9fa4961529ca42e8cbd74ef1269a56fbc88dd3985350140356c2ccb85bb48e33"
+  },
+  "enemies/splinter/walk.png": {
+    "size": [
+      60,
+      1344,
+      4
+    ],
+    "sha256": "0dab50413d8e82c76d89d45cf14231d95d98aaddd6a5638eb15599347f7bf3b1"
+  },
+  "enemies/splinter/dead.png": {
+    "size": [
+      60,
+      1760,
+      4
+    ],
+    "sha256": "2303952421099f4cea0d6e866818f063e3ebd495c6113444a24cf93c725ed882"
+  },
+  "enemies/splinter/attack.png": {
+    "size": [
+      60,
+      1036,
+      4
+    ],
+    "sha256": "40a1f9adbb9571ea7434074b74291b4fbfd74c4db487e57de94ad53fa9436358"
+  },
+  "enemies/dark_abomination/idle.png": {
+    "size": [
+      102,
+      4160,
+      4
+    ],
+    "sha256": "fcd74f468388e03aa29e1f8005af20a29f186e7fcc6c9e2857098d11a33b1fa0"
+  },
+  "enemies/dark_abomination/hurt.png": {
+    "size": [
+      102,
+      780,
+      4
+    ],
+    "sha256": "f2a1863e39bc489ad5cbb47ffef3baf8c2be4d562a9c3bde618e65d7c26bc46d"
+  },
+  "enemies/dark_abomination/walk.png": {
+    "size": [
+      102,
+      2088,
+      4
+    ],
+    "sha256": "b869b9f589abe7a84080e2cd3e7776ce390f971ba3a0987efd6202f080c1688b"
+  },
+  "enemies/dark_abomination/dead.png": {
+    "size": [
+      102,
+      4080,
+      4
+    ],
+    "sha256": "be9d5332cf00d0e86957bfdd4ecc3c22b970fd9c2b681081c1bedb9ebd2627ec"
+  },
+  "enemies/dark_abomination/attack.png": {
+    "size": [
+      102,
+      9744,
+      4
+    ],
+    "sha256": "9f4a1da3854208b3cc75580b59c091275f1f8cde3b2f953e8cf832415f1e5e31"
+  },
+  "enemies/anvil/idle.png": {
+    "size": [
+      106,
+      5760,
+      4
+    ],
+    "sha256": "c46f893cbdea900cd76fb8b09c0b6aaaa072d7d71e370ee68434c5f7b023c85c"
+  },
+  "enemies/anvil/hurt.png": {
+    "size": [
+      106,
+      540,
+      4
+    ],
+    "sha256": "6bda239b35cc316f497c26fd65a217e8196174935c8fff5951ad5c098a0287a2"
+  },
+  "enemies/anvil/walk.png": {
+    "size": [
+      106,
+      3760,
+      4
+    ],
+    "sha256": "3f9134048a0428e46b55ba66ac43f686d9f0280cfb1f02b364e77bb79f742d97"
+  },
+  "enemies/anvil/dead.png": {
+    "size": [
+      106,
+      3840,
+      4
+    ],
+    "sha256": "57386820400dcf1b23fceaf99f64741784bef1a53cdc2c2bf5518c68ed521b60"
+  },
+  "enemies/anvil/attack.png": {
+    "size": [
+      106,
+      3692,
+      4
+    ],
+    "sha256": "e03b24d5a311691c5a976a8f20603be50acc0e0d8e4f530b122b7592ea03b239"
+  },
+  "enemies/dark_chain_reaper/land.png": {
+    "size": [
+      134,
+      1824,
+      4
+    ],
+    "sha256": "0abb61373256f6e1a0341e7b79a19c9ffb2d3ebf98d167a20378b7467333e67a"
+  },
+  "enemies/dark_chain_reaper/jump.png": {
+    "size": [
+      134,
+      1848,
+      4
+    ],
+    "sha256": "1d326b56a282fea289e8658d4b7c44539b9eae7c65f5d3199be008c135c6902c"
+  },
+  "enemies/dark_chain_reaper/idle.png": {
+    "size": [
+      134,
+      5920,
+      4
+    ],
+    "sha256": "a8a7bc20a5b33f7b2ae0011a6e2730e13c5f1befd7e429b9818d31caec1d53a9"
+  },
+  "enemies/dark_chain_reaper/fall.png": {
+    "size": [
+      134,
+      1232,
+      4
+    ],
+    "sha256": "8f3d0995bf3dd039ee6eea8355894feafb5a45e39a65924f37d11d08823e7125"
+  },
+  "enemies/dark_chain_reaper/hurt.png": {
+    "size": [
+      134,
+      852,
+      4
+    ],
+    "sha256": "bd3ddb2693cd90291c65ed5d36054a8b80e3bef2f3881b2234e7c0904d67db86"
+  },
+  "enemies/dark_chain_reaper/walk.png": {
+    "size": [
+      134,
+      2432,
+      4
+    ],
+    "sha256": "2dc8333fb95f7d37d0bfc908578f1de07e06bb1b0132ec4b3555167de1b651ef"
+  },
+  "enemies/dark_chain_reaper/dead.png": {
+    "size": [
+      134,
+      4272,
+      4
+    ],
+    "sha256": "5cbbec09fe525f63139bf91cf79d202ca485c274567fc4f32525b53df3e4b2f0"
+  },
+  "enemies/dark_chain_reaper/attack.png": {
+    "size": [
+      268,
+      16072,
+      4
+    ],
+    "sha256": "05cb1cc39d8d47ba317a5e2ca6a2e6399e5f5b3a7a24b3ee4d60f94e1fe3032c"
+  },
+  "enemies/mad_ghost/idle.png": {
+    "size": [
+      93,
+      1792,
+      4
+    ],
+    "sha256": "9c7ef9e52b346fd4076a7b9d2c870bb6b977fd0103f10f7eea7086b3bec32529"
+  },
+  "enemies/mad_ghost/hurt.png": {
+    "size": [
+      93,
+      312,
+      4
+    ],
+    "sha256": "cb0bc583abd870e6cd7bfc83d13bbcc440f26b325d35d9e778b82d21735820c5"
+  },
+  "enemies/mad_ghost/blink.png": {
+    "size": [
+      93,
+      1120,
+      4
+    ],
+    "sha256": "36b7f18cac7d7ec457ef4dfaa6eb976fd33ed2e259bf16f5b185d4ac75f7b203"
+  },
+  "enemies/mad_ghost/walk.png": {
+    "size": [
+      93,
+      1480,
+      4
+    ],
+    "sha256": "5d1ab1368f23a271a9eb29d365e42b7e574bd58c33d0b987d0acc38e64b579c6"
+  },
+  "enemies/mad_ghost/dead.png": {
+    "size": [
+      93,
+      1824,
+      4
+    ],
+    "sha256": "92297888a6521388e05154d6189e98b84a9c4382f268c038f41b6e51e72cb952"
+  },
+  "enemies/mad_ghost/attack.png": {
+    "size": [
+      93,
+      2640,
+      4
+    ],
+    "sha256": "3c0274a75e550280f6359318d153597b9bc693fa940086ac532791cc93715699"
+  },
+  "enemies/knapper/jump.png": {
+    "size": [
+      90,
+      704,
+      4
+    ],
+    "sha256": "bed9dbee0e0e18c562a61c0a39f3179db4e4fc7755fe02c41808fc93de852c9d"
+  },
+  "enemies/knapper/idle.png": {
+    "size": [
+      90,
+      4224,
+      4
+    ],
+    "sha256": "fde2b67ff7b82b8f7a969faab213b8334530c4401ccf737ef864573aa0c62169"
+  },
+  "enemies/knapper/fall.png": {
+    "size": [
+      90,
+      752,
+      4
+    ],
+    "sha256": "c33d39bf85efffe7d9cfa241a8328b3c989a2c1b6d9fffa6a603d8620bc3c432"
+  },
+  "enemies/knapper/hurt.png": {
+    "size": [
+      90,
+      492,
+      4
+    ],
+    "sha256": "19e9a65afaf7a7892036daf278f258b4911a713d5b46356bbca4864cfa19859d"
+  },
+  "enemies/knapper/walk.png": {
+    "size": [
+      90,
+      2816,
+      4
+    ],
+    "sha256": "cb53900ab5ca0d7b457aef1650efecde42ca630d08f1f8f0d160679d029b1f81"
+  },
+  "enemies/knapper/dead.png": {
+    "size": [
+      90,
+      3120,
+      4
+    ],
+    "sha256": "5e51ab6b5be5f71e9806e476be0f2d45ba6c124633a7169e7bbdf42ba125f4a4"
+  },
+  "enemies/knapper/attack.png": {
+    "size": [
+      90,
+      1980,
+      4
+    ],
+    "sha256": "f9f897f84c4f74cfb022f74a36ff99fe5028e5ec6bf4cdfbb65901381fefada3"
+  },
+  "devices/merchant/oracle.png": {
+    "size": [
+      154,
+      4224,
+      4
+    ],
+    "sha256": "304b461dd96b414444a89dbf832a8381cfd1e820380d1069ca22d5ca0ace5fa3"
+  },
+  "effects/marsh/crimson_marsh_spirit.png": {
+    "size": [
+      64,
+      1536,
+      4
+    ],
+    "sha256": "d1236742e60418c458dfc88938f03d946afcea98fe7e8541d6fb6302149bbe74"
+  },
+  "effects/marsh/marsh_orb.png": {
+    "size": [
+      20,
+      240,
+      4
+    ],
+    "sha256": "5fee9601280547e9c6ec5216dc8dd4b24761250441dc43e39429e46cc6145337"
+  },
+  "effects/marsh/marsh_spirit.png": {
+    "size": [
+      64,
+      1536,
+      4
+    ],
+    "sha256": "47570bf383115273c5b033c0a4e91e962c251faf8f0f0c95f4b81215ed503c22"
+  },
+  "effects/marsh/marsh_orb_burst.png": {
+    "size": [
+      28,
+      280,
+      4
+    ],
+    "sha256": "76fa796b916b852278e48ca7ad088b6f69e22219a5d2f3a47b471a46331c3a7e"
+  },
+  "effects/marsh/crimson_marsh_orb_burst.png": {
+    "size": [
+      28,
+      280,
+      4
+    ],
+    "sha256": "b38c5a94835b15ccd05b5f9eb2b43c1929a3bcddffb772a6ce407ed771cbb7a0"
+  },
+  "effects/marsh/crimson_marsh_orb.png": {
+    "size": [
+      20,
+      240,
+      4
+    ],
+    "sha256": "03dae254e3cba856d8586ef6d55a861d203eb307fa2e3cc8f3fc258c79f1d35f"
+  },
+  "effects/quarry/quarry_shard.png": {
+    "size": [
+      24,
+      288,
+      4
+    ],
+    "sha256": "2347ef293722f29b5452243afb7003e469e5b489eafc629642186f95aa1d1117"
+  },
+  "effects/quarry/ember_shard_burst.png": {
+    "size": [
+      28,
+      224,
+      4
+    ],
+    "sha256": "468cc7b42d3face3a86979c56066938d7bc5a4d4169f8dc4a498395d4ce67c96"
+  },
+  "effects/quarry/quarry_shard_burst.png": {
+    "size": [
+      28,
+      224,
+      4
+    ],
+    "sha256": "ae99bb6e79438fbb0cd7fbb54b0f26e8b8b90574996130b963941ccdfb2e3c26"
+  },
+  "effects/quarry/ember_shard.png": {
+    "size": [
+      24,
+      288,
+      4
+    ],
+    "sha256": "9c61e9123d227a3518706fc148cf76820114a3513105ad7de30c51fbbbcb138f"
+  },
+  "background/quarry/preview.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "99701399bccfef1a6a33af7765da1158468f71dffac26e11a5d2ee34e3b2628f"
+  },
+  "background/quarry/layer-1.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "f33dd3df88f25416ab92ed96563b6ed06a541a76bdef751a7556159e99d21492"
+  },
+  "background/quarry/layer-3.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "27663033b7f5316dc17fa9fcbd1cd1e419f06cdebe43d3c61eb5995be2b3c488"
+  },
+  "background/quarry/layer-2.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "9a51a7ad48b91452f53c2eafac49fa31c5ef344b77505263d101377d3b3e1144"
+  },
+  "background/quarry/layer-5.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "049d8c158836cd4b89fa11d7921c9384f40a61702c1be82a729d43db27f4c437"
+  },
+  "background/quarry/layer-4.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "f9e74e5ce5a67d7731403d6d56ab96cfb147ca6ebb6abaf5df9c961b068c72dd"
+  }
+}

@@ -8,4 +8,4 @@ The loose effect sheets in `../effects/` are cut from three free Craftpix
 License: https://craftpix.net/file-licenses/
 
 The player's sprite sheets in `sheets/` came from the same packs once; they
-are now the game's own, rendered from `scripts/hero_concepts/` (`just hero`).
+are now the game's own, rendered from `art/hero/` (`art.assets.export_hero()`).

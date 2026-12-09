@@ -1,5 +1,5 @@
 # Player sprite sheets, posed on a skeleton and rendered by
-# `scripts/hero_concepts/q_export.py` (`just hero`), one sheet per clip; the
+# `art/hero/q_export.py` (`art.assets.export_hero()`), one sheet per clip; the
 # frame counts and paces below are what it prints. Every sheet is a row of
 # equally sized frames. A clip reads `frames` frames from row `row` (default
 # 0) of its sheet, starting at column `first_frame` (default 0), so several

@@ -36,7 +36,7 @@ config name it.
 
 ## Player
 
-Clips of `player/animations.yaml`, posed on a skeleton and rendered by `scripts/hero_concepts/q_export.py` (`just hero`).
+Clips of `player/animations.yaml`, posed on a skeleton and rendered by `art/hero/q_export.py` (`art.assets.export_hero()`).
 
 <div class="ab-grid" markdown="0">
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite ab-anim" style="--w:128;--h:128;--x:0;--y:0;--n:64;--s:1;background-image:url('player/sheets/idle.png');--d:2.667s;"></div></div><code>idle</code><small>player/sheets/idle.png · 64 frames · 24 fps</small></div>
@@ -239,7 +239,7 @@ Loose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:12;--h:12;--x:0;--y:0;--n:1;--s:4;background-image:url('ui/panel_frame.png');"></div></div><code>panel_frame</code><small>ui/panel_frame.png</small><small>where: ui_style.rs</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:12;--h:12;--x:0;--y:0;--n:1;--s:4;background-image:url('ui/panel_frame_focus.png');"></div></div><code>panel_frame_focus</code><small>ui/panel_frame_focus.png</small><small>where: ui_style.rs</small></div>
 <div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:3;--h:7;--x:0;--y:0;--n:1;--s:4;background-image:url('ui/round.png');"></div></div><code>round</code><small>ui/round.png</small><small>where: config/bonuses.yaml, config/gameplay.yaml, camera.rs, collision.rs …</small></div>
-<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:9;--h:13;--x:0;--y:0;--n:1;--s:4;background-image:url('ui/shard.png');"></div></div><code>shard</code><small>ui/shard.png</small><small>where: config/bonuses.yaml, config/gameplay.yaml, combat/shatter.rs, mod.rs …</small></div>
+<div class="ab-card"><div class="ab-stage"><div class="ab-sprite" style="--w:9;--h:13;--x:0;--y:0;--n:1;--s:4;background-image:url('ui/shard.png');"></div></div><code>shard</code><small>ui/shard.png</small><small>where: config/bonuses.yaml, config/gameplay.yaml, combat/shatter.rs, interface.rs …</small></div>
 </div>
 
 ## Props

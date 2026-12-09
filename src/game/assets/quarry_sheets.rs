@@ -7,7 +7,7 @@ use super::super::{SpriteSheetSpec, UVec2};
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     type Clips = &'static [(&'static str, u32, usize, f32)];
     // Chapter 4's four bodies, drawn by the rigs in
-    // `scripts/quarry_concepts/` and written out by `just quarry-export`,
+    // `art/quarry/` and written out by `art.assets.export_quarry()`,
     // which prints exactly the lines below. Each is one sheet per clip, a
     // row of cells with the body standing on the middle of each, at the
     // hero's own 68 px to the H. A clip's cell is only as wide as that clip
@@ -68,7 +68,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ],
         ),
     ];
-    // The chapter's boss, from `scripts/quarry_concepts/e_lode.py`. It has
+    // The chapter's boss, from `art/quarry/e_lode.py`. It has
     // no `hurt` — every path that sets a flinch skips a boss — and no jump
     // or fall, since it never leaves the floor. `buff` is the phase turn,
     // and `enemies/enemy_types.yaml` names `sweep`, `quake` and `shards` on
@@ -88,7 +88,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     );
     // Each of the four is cut twice: once in the chapter's cobalt and once
     // in the golem pack's Orange, which is what its stronger type wears.
-    // Same rig, same clips, same frames — `just quarry-export` writes both
+    // Same rig, same clips, same frames — `art.assets.export_quarry()` writes both
     // off one body, so the sizes below hold for either.
     let veins = ["", "ember_"];
     golems

@@ -6,7 +6,7 @@ use super::super::{SpriteSheetSpec, UVec2};
 /// facing right.
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     // The four monsters of chapter 2 and up, drawn by the rigs in
-    // `scripts/monster_concepts/` and written out by `just monster-export`,
+    // `art/monsters/` and written out by `art.assets.export_monsters()`,
     // which prints exactly the lines below. Each is one sheet per clip, a
     // row of cells with the body standing on the middle of each, at the
     // hero's own 68 px to the H. A clip's cell is only as wide as that clip

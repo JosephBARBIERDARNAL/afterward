@@ -21,3 +21,6 @@ __pycache__/
 
 # Independent Python package repository.
 /tinyworld/
+
+# Python art environment.
+/.venv/
