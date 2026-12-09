@@ -366,18 +366,16 @@ fn the_build_window_opens_over_the_offers_and_closes_back_to_them() {
         "the offers are untouched"
     );
 
-    let chip = {
+    let prompt = {
         let world = game.app.world_mut();
         world
-            .query::<(Entity, &OwnedChip)>()
-            .iter(world)
-            .max_by_key(|(_, chip)| chip.0)
-            .map(|(entity, chip)| (entity, chip.0))
+            .query_filtered::<Entity, With<BuildPrompt>>()
+            .single(world)
+            .expect("the offers name the key that opens the build")
     };
-    let (entity, index) = chip.expect("the owned bonuses are listed under the offers");
-    game.click_mouse_on(entity, Vec2::new(640.0, 600.0));
+    game.click_mouse_on(prompt, Vec2::new(640.0, 600.0));
     assert_eq!(game.screen(), GameScreen::Build);
-    assert_eq!(focus(&game), index, "the window opens on the bonus clicked");
+    assert_eq!(focus(&game), 0, "the window opens on the first bonus");
     game.tap(KeyCode::Tab);
     assert_eq!(game.screen(), GameScreen::Bonus, "its key goes back too");
 

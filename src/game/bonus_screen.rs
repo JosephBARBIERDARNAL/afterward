@@ -4,8 +4,8 @@ use crate::game::{
     build_window::BuildFocus,
     ui_motion::FocusBlend,
     ui_style::{
-        ACCENT, BODY_PX, BORDER, CAPTION_PX, DIMMED_EDGE_ALPHA, HEADING_PX, PANEL, PanelFrames,
-        TEXT, TEXT_MUTED, focus_ring, overlay_root, panel_node,
+        ACCENT, BODY_PX, CAPTION_PX, DIMMED_FRAME, HEADING_PX, PanelFrames, TEXT, TEXT_MUTED,
+        focus_ring, key_badge, label, overlay_root, panel_node,
     },
 };
 use bevy::{picking::hover::Hovered, text::FontSize};
@@ -68,31 +68,27 @@ const HALO_PX: f32 = 5.0;
 #[derive(Component)]
 pub(super) struct OfferFrame(usize);
 
-/// The stripe down an offer's left edge, in the colour of its rarity.
-#[derive(Component)]
-pub(super) struct OfferStripe(usize);
-
 /// The line marking the reroll when the focus stands on it, as in a list.
 #[derive(Component)]
 pub(super) struct RerollMark;
 
-/// How wide the rarity stripe and the reroll's line stand.
-const STRIPE_PX: f32 = 3.0;
+/// How long the reroll's line stands under the focus.
 const REROLL_MARK_PX: f32 = 16.0;
 
 #[derive(Component)]
 pub(super) struct OfferDescription(usize);
 
-/// Where the bonuses the run already owns are listed, under the offers, so
-/// the choice is made knowing the build it joins.
+/// The prompt under the offers naming the key that opens the build window,
+/// where the bonuses the run owns are described; clicked, it opens it too.
 #[derive(Component)]
-pub(super) struct OwnedBonuses;
+#[require(Hovered)]
+pub(super) struct BuildPrompt;
 
-/// An owned bonus listed under the offers, by its place in the build: clicked,
-/// it opens the build window on that bonus, described in full.
+/// The key on that prompt's badge, and the word beside it.
 #[derive(Component)]
-#[require(Outline, Hovered)]
-pub(super) struct OwnedChip(pub(super) usize);
+pub(super) struct BuildPromptKey;
+#[derive(Component)]
+pub(super) struct BuildPromptWords;
 
 const DESCRIPTION_FONT_PX: f32 = BODY_PX;
 
@@ -149,20 +145,7 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands, frames: Res<PanelFrames
                                         BonusChoice::Offer(index),
                                     ))
                                     .with_children(|parent| {
-                                        parent.spawn((frames.frame(false), OfferFrame(index)));
-                                        parent.spawn((
-                                            Node {
-                                                position_type: PositionType::Absolute,
-                                                left: px(6),
-                                                top: px(6),
-                                                bottom: px(6),
-                                                width: px(STRIPE_PX),
-                                                ..default()
-                                            },
-                                            BackgroundColor(TEXT_MUTED),
-                                            OfferStripe(index),
-                                            Pickable::IGNORE,
-                                        ));
+                                        parent.spawn((frames.frame(true), OfferFrame(index)));
                                         parent
                                             .spawn((
                                                 Node {
@@ -255,21 +238,29 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands, frames: Res<PanelFrames
                                 Pickable::IGNORE,
                             ));
                         });
-                    // The build is only shown here: its key (or a click on
-                    // one of them) opens the build window over the offers,
-                    // where each is described in full.
-                    parent.spawn((
-                        Node {
-                            flex_direction: FlexDirection::Row,
-                            flex_wrap: FlexWrap::Wrap,
-                            align_items: AlignItems::Center,
-                            column_gap: px(6),
-                            row_gap: px(6),
-                            margin: UiRect::top(px(10)),
-                            ..default()
-                        },
-                        OwnedBonuses,
-                    ));
+                    // The build is not listed here: its key (or a click on
+                    // the prompt) opens the build window over the offers.
+                    parent
+                        .spawn((
+                            Node {
+                                align_self: AlignSelf::Center,
+                                flex_direction: FlexDirection::Row,
+                                align_items: AlignItems::Center,
+                                column_gap: px(10),
+                                ..default()
+                            },
+                            BuildPrompt,
+                        ))
+                        .with_children(|prompt| {
+                            prompt
+                                .spawn(key_badge(28.0))
+                                .with_child((label("", CAPTION_PX, TEXT), BuildPromptKey));
+                            prompt.spawn((
+                                label("BONUSES", CAPTION_PX + 2.0, TEXT_MUTED),
+                                FontRole::Display,
+                                BuildPromptWords,
+                            ));
+                        });
                 });
         });
 }
@@ -299,74 +290,43 @@ fn offer_span(span: BonusSpan, font_px: f32) -> impl Bundle {
     )
 }
 
-/// Lists the bonuses the run owns as the bonus screen opens, each in the
-/// colour of the rarity it was taken at, in the order they were taken.
-pub(super) fn list_owned_bonuses(
-    mut commands: Commands,
-    data: Res<GameData>,
-    session: Res<RunSession>,
-    lists: Query<Entity, With<OwnedBonuses>>,
+/// The build prompt names the key bound to the build window as the bonus
+/// screen opens.
+pub(super) fn name_the_build_key(
+    controls: Res<ControlBindings>,
+    mut keys: Query<&mut Text, With<BuildPromptKey>>,
 ) {
-    let Ok(list) = lists.single() else {
-        return;
-    };
-    commands.entity(list).despawn_children();
-    commands.entity(list).with_children(|list| {
-        for (index, (bonus, rarity)) in session.owned(&data).enumerate() {
-            list.spawn((
-                Node {
-                    padding: UiRect::axes(px(8), px(4)),
-                    border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(2)),
-                    ..default()
-                },
-                BackgroundColor(PANEL),
-                BorderColor::all(BORDER),
-                OwnedChip(index),
-            ))
-            .with_child((
-                Text::new(bonus.name.clone()),
-                TextFont {
-                    font_size: FontSize::Px(14.0),
-                    ..default()
-                },
-                TextColor(Color::from(data.bonuses.rarities[rarity].color)),
-                FontRole::Display,
-                Pickable::IGNORE,
-            ));
-        }
-    });
+    for mut text in &mut keys {
+        text.0 = controls.primary_label(GameAction::ShowBuild);
+    }
 }
 
-/// A click on an owned bonus opens the build window on it, over the offers;
-/// pointing at one rings it, so it reads as something to click.
-pub(super) fn open_owned_bonus(
+/// A click on the build prompt opens the build window over the offers;
+/// pointing at it lights its word, so it reads as something to click.
+pub(super) fn open_the_build_from_the_offers(
     session: Res<RunSession>,
     mut focus: ResMut<BuildFocus>,
     mut next_screen: ResMut<NextState<GameScreen>>,
     mut sounds: ResMut<SoundQueue>,
-    mut rings: Query<(&Hovered, &mut Outline), With<OwnedChip>>,
+    prompts: Query<&Hovered, With<BuildPrompt>>,
+    mut words: Query<&mut TextColor, With<BuildPromptWords>>,
     mut pointer_clicks: MessageReader<PointerClick>,
-    chips: Query<&OwnedChip>,
 ) {
-    for (hovered, mut outline) in &mut rings {
-        *outline = focus_ring(if hovered.get() { ACCENT } else { Color::NONE });
+    let hovered = prompts.iter().any(|hovered| hovered.get());
+    for mut color in &mut words {
+        color.set_if_neq(TextColor(if hovered { TEXT } else { TEXT_MUTED }));
     }
-    let Some(chip) = pointer_clicks
+    let clicked = pointer_clicks
         .read()
         .filter(|click| click.button == PointerButton::Primary)
-        .filter_map(|click| chips.get(click.entity).ok())
-        .last()
-    else {
-        return;
-    };
-    if session.bonus_chosen_hold_remaining_s > 0.0 {
+        .any(|click| prompts.contains(click.entity));
+    if !clicked || session.bonus_chosen_hold_remaining_s > 0.0 {
         return;
     }
-    focus.index = chip.0;
+    focus.index = 0;
     focus.over_the_offers = true;
     next_screen.set(GameScreen::Build);
-    sounds.push(SoundCue::UiConfirm);
+    sounds.push(SoundCue::UiOpen);
 }
 
 #[derive(SystemParam)]
@@ -517,13 +477,13 @@ pub(super) fn update_bonus_screen(
     }
 }
 
-/// Lights the offer the focus stands on: its frame in the accent, its
-/// rarity stripe at full strength; and marks the reroll with a list's line.
+/// Edges each offer in its rarity's colour, at full strength where the
+/// focus stands and dimmed elsewhere; and marks the reroll with a list's
+/// line.
 pub(super) fn light_the_offers(
     resources: BonusScreenResources,
-    (frames, time): (Res<PanelFrames>, Res<Time<Real>>),
+    time: Res<Time<Real>>,
     mut offer_frames: Query<(&OfferFrame, &mut ImageNode)>,
-    mut stripes: Query<(&OfferStripe, &mut BackgroundColor)>,
     mut reroll: Query<&mut FocusBlend, With<BonusChoice>>,
     mut marks: Query<&mut Node, With<RerollMark>>,
 ) {
@@ -547,25 +507,22 @@ pub(super) fn light_the_offers(
         }
     };
     for (frame, mut image) in &mut offer_frames {
-        let framed = frames.image(lit(frame.0));
-        if image.image != framed.image {
-            image.image = framed.image;
-        }
-    }
-    for (stripe, mut color) in &mut stripes {
         let rarity = session
             .offered_bonuses
-            .get(stripe.0)
+            .get(frame.0)
             .filter(|_| !rerolling)
             .map_or(TEXT_MUTED, |offer| {
                 Color::from(data.bonuses.rarities[offer.rarity].color)
             });
-        let shown = if lit(stripe.0) {
+        let tint = if lit(frame.0) {
             rarity
         } else {
-            rarity.with_alpha(rarity.alpha() * DIMMED_EDGE_ALPHA)
+            let dimmed = rarity.to_srgba() * DIMMED_FRAME;
+            Color::srgb(dimmed.red, dimmed.green, dimmed.blue)
         };
-        color.set_if_neq(BackgroundColor(shown));
+        if image.color != tint {
+            image.color = tint;
+        }
     }
     let on_reroll = can_reroll && !picking && session.selected_choice == BonusChoice::Reroll;
     for mut blend in &mut reroll {

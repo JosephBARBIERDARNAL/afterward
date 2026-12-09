@@ -18,8 +18,8 @@ use crate::game::{
     bonus_text::Description,
     tells::{Line, lines},
     ui_style::{
-        BORDER, DIMMED_EDGE_ALPHA, PANEL, PANEL_HIGHLIGHT, TEXT_MUTED, focus_ring, overlay_root,
-        title,
+        BODY_PX, BORDER, CAPTION_PX, DIMMED_EDGE_ALPHA, HEADING_PX, PANEL, PANEL_HIGHLIGHT,
+        PanelFrames, TEXT, TEXT_MUTED, focus_ring, overlay_root, panel_node, title,
     },
 };
 use bevy::text::FontSize;
@@ -85,31 +85,25 @@ pub(super) enum DetailSpan {
 #[derive(Component)]
 pub(super) struct DetailDescription;
 
-const DESCRIPTION_FONT_PX: f32 = 16.0;
+const DESCRIPTION_FONT_PX: f32 = BODY_PX;
 
-const CHIP_FONT_PX: f32 = 15.0;
+const CHIP_FONT_PX: f32 = BODY_PX;
 
-pub(super) fn spawn_build_window(mut commands: Commands) {
+pub(super) fn spawn_build_window(mut commands: Commands, frames: Res<PanelFrames>) {
     commands
         .spawn((overlay_root(), BuildRoot))
         .with_children(|root| {
-            root.spawn((
-                Node {
-                    width: percent(58),
-                    max_width: px(860),
-                    // Clear of the glossary's column at the bottom right.
-                    margin: UiRect::right(px(300)),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: px(14),
-                    padding: UiRect::all(px(22)),
-                    border: UiRect::all(px(2)),
-                    border_radius: BorderRadius::all(px(10)),
-                    ..default()
-                },
-                BackgroundColor(PANEL),
-                BorderColor::all(BORDER),
-            ))
+            root.spawn(panel_node(Node {
+                width: percent(58),
+                max_width: px(900),
+                // Clear of the glossary's column at the bottom right.
+                margin: UiRect::right(px(300)),
+                flex_direction: FlexDirection::Column,
+                row_gap: px(14),
+                ..default()
+            }))
             .with_children(|panel| {
+                panel.spawn(frames.frame(false));
                 panel.spawn(title("BONUSES"));
                 panel.spawn((
                     Node {
@@ -153,14 +147,18 @@ pub(super) fn spawn_build_window(mut commands: Commands) {
                                     font_size: FontSize::Px(font_px),
                                     ..default()
                                 },
-                                TextColor(Color::WHITE),
+                                TextColor(TEXT),
                                 kind,
                                 role,
                             )
                         };
-                        detail.spawn(text(16.0)).with_children(|heading| {
-                            heading.spawn(span(DetailSpan::Heading, 14.0, FontRole::Regular));
-                            heading.spawn(span(DetailSpan::Name, 26.0, FontRole::Display));
+                        detail.spawn(text(BODY_PX)).with_children(|heading| {
+                            heading.spawn(span(DetailSpan::Heading, CAPTION_PX, FontRole::Regular));
+                            heading.spawn(span(
+                                DetailSpan::Name,
+                                HEADING_PX + 4.0,
+                                FontRole::Display,
+                            ));
                         });
                         detail.spawn((
                             Pickable::IGNORE,
@@ -170,10 +168,10 @@ pub(super) fn spawn_build_window(mut commands: Commands) {
                             },
                             DetailDescription,
                         ));
-                        detail.spawn(text(15.0)).with_child(span(
+                        detail.spawn(text(CAPTION_PX)).with_child(span(
                             DetailSpan::State,
-                            15.0,
-                            FontRole::BoldItalic,
+                            CAPTION_PX,
+                            FontRole::Regular,
                         ));
                     });
             });
@@ -236,7 +234,6 @@ pub(super) fn open_build_window(
                 Node {
                     padding: UiRect::axes(px(10), px(6)),
                     border: UiRect::all(px(2)),
-                    border_radius: BorderRadius::all(px(6)),
                     ..default()
                 },
                 BackgroundColor(PANEL),
@@ -244,7 +241,7 @@ pub(super) fn open_build_window(
                 BuildChip(index),
             ))
             .with_child((
-                Text::new(bonus.name.clone()),
+                Text::new(bonus.name.to_uppercase()),
                 TextFont {
                     font_size: FontSize::Px(CHIP_FONT_PX),
                     ..default()
@@ -485,7 +482,7 @@ pub(super) fn update_build_window(
         } else {
             edge.with_alpha(edge.alpha() * DIMMED_EDGE_ALPHA)
         });
-        *outline = focus_ring(if lit { Color::WHITE } else { Color::NONE });
+        *outline = focus_ring(if lit { TEXT } else { Color::NONE });
         background.0 = if lit { PANEL_HIGHLIGHT } else { PANEL };
     }
 
@@ -504,12 +501,14 @@ pub(super) fn update_build_window(
     let focused = focus.focused(&data);
     for (kind, mut span, mut color) in &mut spans {
         let (content, tint) = match (focused, kind) {
-            (None, _) => (String::new(), Color::WHITE),
+            (None, _) => (String::new(), TEXT),
             (Some((_, rarity)), DetailSpan::Heading) => (
                 format!("{}\n", rarity.to_string().to_uppercase()),
                 rarity_color(rarity),
             ),
-            (Some((bonus, rarity)), DetailSpan::Name) => (bonus.name.clone(), rarity_color(rarity)),
+            (Some((bonus, rarity)), DetailSpan::Name) => {
+                (bonus.name.to_uppercase(), rarity_color(rarity))
+            }
             (Some((bonus, _)), DetailSpan::State) => (
                 if session.in_the_test_room() {
                     let owned = if session.has_bonus(&bonus.id) {

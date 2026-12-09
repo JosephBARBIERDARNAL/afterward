@@ -12,7 +12,7 @@ use super::super::*;
 use crate::game::{
     audio::{AudioClass, ManagedAudio},
     bonus_pickup::BonusPickup,
-    bonus_screen::{BonusChoice, OwnedChip},
+    bonus_screen::{BonusChoice, BuildPrompt},
     build_window::{BuildChip, BuildFocus},
     combat::{CombatProjectile, DamageNumber},
     glossary::Glossary,

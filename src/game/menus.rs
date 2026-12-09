@@ -18,7 +18,8 @@ use crate::game::{
     ui_motion::{Appear, Disappear, FocusBlend, LIST_SLIDE_PX, PAGE_SLIDE_PX, PressFlash, mix},
     ui_style::{
         ACCENT, BODY_PX, CAPTION_PX, HEADING_PX, KEY_BACKGROUND, PanelFrames, TEXT, TEXT_BODY,
-        TEXT_MUTED, TITLE_PX, focus_ring, key_badge, label, overlay_root, panel_node, title,
+        TEXT_DIM, TEXT_MUTED, TITLE_PX, focus_ring, key_badge, label, overlay_root, panel_node,
+        text_shadow, title,
     },
 };
 use bevy::text::FontSize;
@@ -653,7 +654,7 @@ pub(super) fn highlight_menu_buttons(
         let dim = if corner {
             TEXT_BODY.with_alpha(CORNER_DIM_ALPHA)
         } else {
-            TEXT_MUTED
+            TEXT_DIM
         };
         color.set_if_neq(TextColor(if flashing == Some(label.0) {
             ACCENT
@@ -759,9 +760,9 @@ impl MenuView {
                     .iter()
                     .any(|row| row.slider.is_some() || row.switch) =>
             {
-                (78, 520)
+                (78, 620)
             }
-            (false, false) => (60, 340),
+            (false, false) => (60, 400),
         };
         parent
             .spawn((
@@ -876,6 +877,7 @@ impl MenuView {
                             if let Some(section) = row.section {
                                 rows.spawn((
                                     label(section, CAPTION_PX, TEXT_MUTED),
+                                    text_shadow(),
                                     Node {
                                         width: percent(100),
                                         margin: UiRect::top(px(if index == 0 { 0 } else { 10 })),
@@ -949,7 +951,7 @@ impl MenuRow {
             .spawn((
                 Node {
                     width: percent(if compact { 49 } else { 100 }),
-                    min_height: px(if compact { 34 } else { 44 }),
+                    min_height: px(if compact { 38 } else { 50 }),
                     flex_direction: FlexDirection::Row,
                     align_items: AlignItems::Center,
                     column_gap: px(12),
@@ -978,7 +980,8 @@ impl MenuRow {
                     Pickable::IGNORE,
                 ));
                 row.spawn((
-                    label(self.label.to_uppercase(), label_px, TEXT_MUTED),
+                    label(self.label.to_uppercase(), label_px, TEXT_DIM),
+                    text_shadow(),
                     FontRole::Display,
                     Node {
                         flex_grow: 1.0,
@@ -1016,6 +1019,7 @@ impl MenuRow {
                     ));
                     row.spawn((
                         label(String::new(), BODY_PX, TEXT_BODY),
+                        text_shadow(),
                         TextLayout::justify(Justify::Right),
                         Node {
                             min_width: px(56),
@@ -1027,6 +1031,7 @@ impl MenuRow {
                 if self.switch {
                     row.spawn((
                         label(String::new(), BODY_PX, TEXT_BODY),
+                        text_shadow(),
                         TextLayout::justify(Justify::Right),
                         Node {
                             min_width: px(56),

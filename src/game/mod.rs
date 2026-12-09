@@ -378,7 +378,7 @@ impl Plugin for GamePlugin {
         .add_systems(PostUpdate, mask::show_the_face)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
         .add_systems(OnEnter(GameScreen::Shop), shop::open_the_shelf)
-        .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::list_owned_bonuses)
+        .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::name_the_build_key)
         .add_systems(
             Update,
             (
@@ -601,7 +601,10 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            (flow::handle_bonus_input, bonus_screen::open_owned_bonus)
+            (
+                flow::handle_bonus_input,
+                bonus_screen::open_the_build_from_the_offers,
+            )
                 .run_if(in_state(GameScreen::Bonus)),
         )
         .add_systems(

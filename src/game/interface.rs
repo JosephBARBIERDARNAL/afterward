@@ -399,8 +399,8 @@ enum Backdrop {
     /// Veiled and blurred: the menus and screens that stop the game. Over
     /// the skyline, which is pixel art and stays crisp, veiled alone.
     Muffled,
-    /// Veiled lighter and kept sharp: the build window and the shop, which
-    /// look over a run that stays in sight behind them.
+    /// Veiled lighter and kept sharp: the shop, where the Hub goes on
+    /// moving behind the merchant's shelves.
     Dimmed,
 }
 
@@ -414,8 +414,9 @@ impl Backdrop {
             | GameScreen::Saves
             | GameScreen::Dead
             | GameScreen::Complete
-            | GameScreen::Bonus => Self::Muffled,
-            GameScreen::Build | GameScreen::Shop => Self::Dimmed,
+            | GameScreen::Bonus
+            | GameScreen::Build => Self::Muffled,
+            GameScreen::Shop => Self::Dimmed,
             _ => Self::Scene,
         }
     }
@@ -423,8 +424,8 @@ impl Backdrop {
 
 /// The veil's colour, and how strongly each backdrop lays it.
 const VEIL: Color = Color::srgb(0.027, 0.024, 0.051);
-const MUFFLED_VEIL_ALPHA: f32 = 0.55;
-const MUFFLED_SKYLINE_VEIL_ALPHA: f32 = 0.45;
+const MUFFLED_VEIL_ALPHA: f32 = 0.68;
+const MUFFLED_SKYLINE_VEIL_ALPHA: f32 = 0.55;
 const DIMMED_VEIL_ALPHA: f32 = 0.7;
 /// The blur behind a muffled screen, in pixels at the interface's reference
 /// height (`UiScale` does the rest).
