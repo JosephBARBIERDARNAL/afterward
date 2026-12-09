@@ -119,10 +119,10 @@ fn a_run_left_is_given_up_and_the_next_one_starts_over() {
     game.wait_for_screen(GameScreen::Playing, 3.0);
     assert_eq!(game.session().owned_bonuses.len(), 1, "room 1's bonus");
 
-    // Restarted, the run given up makes way for a new one, which starts
+    // Given up, the run makes way for a new one in the Hub, which starts
     // over with nothing of its own yet.
     game.tap(KeyCode::Escape);
-    game.press_menu(MenuAction::Restart);
+    game.press_menu(MenuAction::GiveUp);
     game.press_menu(MenuAction::ConfirmLeave);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(
@@ -136,10 +136,11 @@ fn a_run_left_is_given_up_and_the_next_one_starts_over() {
     );
     assert_eq!(game.save().slot().deaths, 0, "giving up is not dying");
 
-    // Left for the main menu, it is given up too.
+    // The Hub is left for the main menu without asking, and the run waiting
+    // there is given up too.
+    assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
     game.tap(KeyCode::Escape);
-    game.press_menu(MenuAction::LeaveRun);
-    game.press_menu(MenuAction::ConfirmLeave);
+    game.press_menu(MenuAction::MainMenu);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     assert!(
         game.stats().ended.is_some(),

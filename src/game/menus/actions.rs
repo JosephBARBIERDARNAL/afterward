@@ -29,21 +29,26 @@ pub(in crate::game) enum MenuAction {
     /// run begins.
     ReturnToHub,
     Continue,
+    /// Starts the run over in the room it was started in, offered only where
+    /// that is not the Hub (`just run <room>`).
     Restart,
     OpenSettings,
     OpenControls,
     /// Debug builds only; the editor is compiled out of release builds.
     OpenEditor,
-    LeaveRun,
-    /// Gives up the run, the way `PendingLeave` holds: restarted or left.
+    /// Gives the run up for the Hub, where the next one begins.
+    GiveUp,
+    /// From the Hub, where no run is under way, back to the main menu.
+    MainMenu,
+    /// Gives up the run, the way `PendingLeave` holds: restarted or given up.
     ConfirmLeave,
     /// Debug builds only.
     Quit,
     /// A volume slider, which the left and right keys move.
     Volume(VolumeChannel),
     ToggleFullscreen,
-    /// Shows or hides the markers pointing at enemies out of view.
-    ToggleEnemyMarkers,
+    /// Flips a setting that is on or off.
+    Toggle(Switch),
     /// Rebinds one action's key, on the controls screen.
     Rebind(GameAction),
     RestoreDefaultBindings,
@@ -52,7 +57,7 @@ pub(in crate::game) enum MenuAction {
 }
 
 /// What the run would be given up for, while `GameScreen::ConfirmLeave`
-/// asks: `MenuAction::Restart` or `MenuAction::LeaveRun`.
+/// asks: `MenuAction::Restart` or `MenuAction::GiveUp`.
 #[derive(Resource, Default)]
 pub(in crate::game) struct PendingLeave(pub(in crate::game) Option<MenuAction>);
 
@@ -75,6 +80,25 @@ pub(in crate::game) enum SlotPurpose {
     New,
 }
 
+/// Where the game was paused, which says how the pause menu leaves it: a
+/// run under way is given up for the Hub (or restarted where it was started
+/// elsewhere than the Hub), and the Hub itself is left for the main menu.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(in crate::game) struct PausedIn {
+    pub(in crate::game) hub: bool,
+    pub(in crate::game) restartable: bool,
+}
+
+impl PausedIn {
+    pub(in crate::game) fn of(session: &RunSession, start_room: StartRoom) -> Self {
+        let hub = session.room_id == RoomConfig::HUB_ID;
+        Self {
+            hub,
+            restartable: !hub && start_room.room_id != RoomConfig::HUB_ID,
+        }
+    }
+}
+
 /// The two volume sliders of the settings screen.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::game) enum VolumeChannel {
@@ -86,12 +110,14 @@ impl MenuAction {
     /// The buttons of `screen`, in the order they are drawn. The menu draws
     /// this list and the input walks it, so the two never disagree about which
     /// button is where.
-    /// The main menu offers Continue only while a game is saved, and the
-    /// saves screen lists the slots `choice` is picking from.
+    /// The main menu offers Continue only while a game is saved, the saves
+    /// screen lists the slots `choice` is picking from, and the pause menu
+    /// leaves the way `paused` says.
     pub(in crate::game) fn of(
         screen: GameScreen,
         save: &PlayerSave,
         choice: &SlotChoice,
+        paused: PausedIn,
     ) -> Vec<Self> {
         // The editor, and quitting from a menu, are for debug builds only.
         let debug = || {
@@ -121,19 +147,21 @@ impl MenuAction {
                         .chain(save.saved(index).map(|_| Self::DeleteSlot(index)))
                 })
                 .collect(),
-            GameScreen::Paused => [
-                Self::Continue,
-                Self::OpenSettings,
-                Self::Restart,
-                Self::LeaveRun,
-            ]
-            .into_iter()
-            .chain(debug())
-            .collect(),
+            GameScreen::Paused => [Self::Continue, Self::OpenSettings]
+                .into_iter()
+                .chain(paused.restartable.then_some(Self::Restart))
+                .chain([if paused.hub {
+                    Self::MainMenu
+                } else {
+                    Self::GiveUp
+                }])
+                .chain(debug())
+                .collect(),
             GameScreen::Settings => vec![
                 Self::Volume(VolumeChannel::Music),
                 Self::Volume(VolumeChannel::Sound),
-                Self::ToggleEnemyMarkers,
+                Self::Toggle(Switch::EnemyMarkers),
+                Self::Toggle(Switch::RunTimer),
                 Self::OpenControls,
                 Self::ToggleFullscreen,
                 Self::Back,
@@ -145,7 +173,7 @@ impl MenuAction {
                 .collect(),
             // The way back first, so a press made by mistake keeps the run.
             GameScreen::ConfirmLeave => vec![Self::Back, Self::ConfirmLeave],
-            GameScreen::Complete => vec![Self::Back],
+            GameScreen::Complete => vec![Self::ReturnToHub],
             _ => Vec::new(),
         }
     }
@@ -206,32 +234,60 @@ mod tests {
         let save = PlayerSave::default();
         let choice = SlotChoice::default();
         assert_eq!(
-            MenuAction::of(GameScreen::Settings, &save, &choice).first(),
+            MenuAction::of(GameScreen::Settings, &save, &choice, PausedIn::default()).first(),
             Some(&MenuAction::Volume(VolumeChannel::Music))
         );
         assert_eq!(
-            MenuAction::of(GameScreen::Settings, &save, &choice).last(),
+            MenuAction::of(GameScreen::Settings, &save, &choice, PausedIn::default()).last(),
             Some(&MenuAction::Back)
         );
         assert_eq!(
-            MenuAction::of(GameScreen::Controls, &save, &choice).len(),
+            MenuAction::of(GameScreen::Controls, &save, &choice, PausedIn::default()).len(),
             GameAction::ALL.len() + 2,
             "every binding, then restore-defaults and back"
         );
         assert_eq!(
-            MenuAction::of(GameScreen::Dead, &save, &choice),
+            MenuAction::of(GameScreen::Dead, &save, &choice, PausedIn::default()),
             Vec::new(),
             "death continues through the bottom prompt without a menu button"
         );
         assert!(
-            MenuAction::of(GameScreen::Playing, &save, &choice).is_empty(),
+            MenuAction::of(GameScreen::Playing, &save, &choice, PausedIn::default()).is_empty(),
             "the game itself has no menu buttons"
         );
         assert_eq!(
-            MenuAction::of(GameScreen::MainMenu, &save, &choice).first(),
+            MenuAction::of(GameScreen::MainMenu, &save, &choice, PausedIn::default()).first(),
             Some(&MenuAction::NewGame),
             "no game saved, nothing to continue"
         );
+    }
+
+    #[test]
+    fn the_pause_menu_restarts_only_a_run_started_out_of_the_hub() {
+        let save = PlayerSave::default();
+        let choice = SlotChoice::default();
+        let paused = |room_id, start_room| {
+            MenuAction::of(
+                GameScreen::Paused,
+                &save,
+                &choice,
+                PausedIn::of(
+                    &RunSession {
+                        room_id,
+                        ..default()
+                    },
+                    StartRoom::new(start_room),
+                ),
+            )
+        };
+        let hub = RoomConfig::HUB_ID;
+        assert!(!paused(3, hub).contains(&MenuAction::Restart));
+        assert!(paused(3, hub).contains(&MenuAction::GiveUp));
+        assert!(paused(3, 2).contains(&MenuAction::Restart));
+        assert!(paused(3, 2).contains(&MenuAction::GiveUp));
+        assert!(paused(hub, 2).contains(&MenuAction::MainMenu));
+        assert!(!paused(hub, 2).contains(&MenuAction::GiveUp));
+        assert!(!paused(hub, 2).contains(&MenuAction::Restart));
     }
 
     #[test]

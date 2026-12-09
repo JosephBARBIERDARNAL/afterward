@@ -129,6 +129,11 @@ impl PlayerStats {
         self.ended = Some(run);
     }
 
+    /// How long the run being played has been played, while it is counted.
+    pub(crate) fn run_time_s(&self) -> Option<f32> {
+        self.tracking.as_ref().map(|tracker| tracker.run.time_s)
+    }
+
     /// Adds what the room being played has added up to the run.
     fn commit(&mut self, cleared: bool) {
         let Some(tracker) = self.tracking.as_mut() else {

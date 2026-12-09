@@ -28,7 +28,7 @@ mod actions;
 mod input;
 
 pub(super) use actions::{
-    MenuAction, MenuFocus, PendingLeave, SlotChoice, SlotPurpose, VolumeChannel,
+    MenuAction, MenuFocus, PausedIn, PendingLeave, SlotChoice, SlotPurpose, VolumeChannel,
 };
 pub(super) use input::{MenuPressed, navigate_menus};
 
@@ -85,9 +85,9 @@ pub(super) struct VolumeFill(VolumeChannel);
 #[derive(Component, Clone, Copy)]
 pub(super) struct VolumeReading(VolumeChannel);
 
-/// The ON or OFF beside the enemy markers' switch.
+/// The ON or OFF beside a switch.
 #[derive(Component, Clone, Copy)]
-pub(super) struct EnemyMarkersReading;
+pub(super) struct SwitchReading(Switch);
 
 /// How much larger the main menu's buttons, and its title, stand than any
 /// other menu's.
@@ -133,7 +133,7 @@ pub(super) struct MenuRow {
     /// Volume rows draw a bar, whose level is dressed on separately.
     slider: Option<VolumeChannel>,
     /// The enemy markers' row reads ON or OFF, dressed on separately too.
-    switch: bool,
+    switch: Option<Switch>,
     action: MenuAction,
 }
 
@@ -205,7 +205,7 @@ impl MenuRow {
             detail: None,
             aside: None,
             slider: None,
-            switch: false,
+            switch: None,
             action,
         }
     }
@@ -220,14 +220,14 @@ impl MenuRow {
             detail: None,
             aside: None,
             slider: Some(channel),
-            switch: false,
+            switch: None,
             action: MenuAction::Volume(channel),
         }
     }
 
     /// A row that is on or off, flipped by pressing it or by the left and
     /// right keys.
-    fn switch(label: &str, action: MenuAction) -> Self {
+    fn switch(label: &str, switch: Switch) -> Self {
         Self {
             section: None,
             key: None,
@@ -235,8 +235,8 @@ impl MenuRow {
             detail: None,
             aside: None,
             slider: None,
-            switch: true,
-            action,
+            switch: Some(switch),
+            action: MenuAction::Toggle(switch),
         }
     }
 
@@ -260,6 +260,7 @@ pub(super) struct MenuState<'w> {
     title: Res<'w, Title>,
     save: Res<'w, PlayerSave>,
     choice: Res<'w, SlotChoice>,
+    start_room: Res<'w, StartRoom>,
 }
 
 impl MenuState<'_> {
@@ -268,9 +269,14 @@ impl MenuState<'_> {
         // The buttons, their order and their look all come from one list, so
         // what is drawn and what the arrows walk can never disagree.
         let rows = || {
-            MenuAction::of(screen, &self.save, &self.choice)
-                .into_iter()
-                .map(|action| self.row(action))
+            MenuAction::of(
+                screen,
+                &self.save,
+                &self.choice,
+                PausedIn::of(&self.session, *self.start_room),
+            )
+            .into_iter()
+            .map(|action| self.row(action))
         };
         let plain = |title, subtitle| MenuView {
             title,
@@ -305,10 +311,14 @@ impl MenuState<'_> {
                 if self.pending_leave.0 == Some(MenuAction::Restart) {
                     "RESTART?"
                 } else {
-                    "LEAVE THE RUN?"
+                    "GIVE UP?"
                 },
                 Some(String::from(
-                    "Your current run, and the experience it earned, will be lost.",
+                    if self.pending_leave.0 == Some(MenuAction::Restart) {
+                        "Your current run, and the experience it earned, will be lost."
+                    } else {
+                        "Back to the Hub: this run, and the experience it earned, will be lost."
+                    },
                 )),
             ),
             GameScreen::Settings => plain("SETTINGS", None),
@@ -434,10 +444,11 @@ impl MenuState<'_> {
             MenuAction::Restart => row("Restart"),
             MenuAction::OpenSettings => row("Settings"),
             MenuAction::OpenEditor => row("Debug editor"),
-            MenuAction::LeaveRun => row("Main menu"),
+            MenuAction::GiveUp => row("Give up"),
+            MenuAction::MainMenu => row("Main menu"),
             MenuAction::ConfirmLeave => match self.pending_leave.0 {
                 Some(MenuAction::Restart) => row("Restart"),
-                _ => row("Main menu"),
+                _ => row("Give up"),
             },
             MenuAction::Quit => row("Quit"),
             MenuAction::Volume(VolumeChannel::Music) => {
@@ -446,9 +457,10 @@ impl MenuState<'_> {
             MenuAction::Volume(VolumeChannel::Sound) => {
                 MenuRow::volume("Sound", VolumeChannel::Sound)
             }
-            MenuAction::ToggleEnemyMarkers => {
-                MenuRow::switch("Enemy markers", action).opening("GAMEPLAY")
+            MenuAction::Toggle(Switch::EnemyMarkers) => {
+                MenuRow::switch("Enemy markers", Switch::EnemyMarkers).opening("GAMEPLAY")
             }
+            MenuAction::Toggle(Switch::RunTimer) => MenuRow::switch("Run timer", Switch::RunTimer),
             MenuAction::OpenControls => row("Controls").opening("SYSTEM"),
             MenuAction::ToggleFullscreen => row("Fullscreen"),
             MenuAction::Rebind(bound) => MenuRow {
@@ -462,13 +474,11 @@ impl MenuState<'_> {
                 aside: None,
                 section: None,
                 slider: None,
-                switch: false,
+                switch: None,
                 action,
             },
             MenuAction::RestoreDefaultBindings => row("Restore defaults"),
-            // A won run has nowhere to go back to but the menu.
             MenuAction::Back => match self.screen.get() {
-                GameScreen::Complete => row("Return to menu"),
                 GameScreen::ConfirmLeave => row("Keep playing"),
                 GameScreen::Saves
                     if self.choice.overwriting.is_some() || self.choice.deleting.is_some() =>
@@ -562,7 +572,7 @@ pub(super) fn update_menu(
                             VolumeBar,
                             VolumeFill,
                             VolumeReading,
-                            EnemyMarkersReading,
+                            SwitchReading,
                         )>()
                         .insert(Pickable::IGNORE);
                 }
@@ -716,8 +726,8 @@ pub(super) fn light_card_frames(
 pub(super) fn update_setting_readings(
     settings: Res<PlayerSettings>,
     mut fills: Query<(&VolumeFill, &mut Node)>,
-    mut readings: Query<(&VolumeReading, &mut Text), Without<EnemyMarkersReading>>,
-    mut switches: Query<&mut Text, With<EnemyMarkersReading>>,
+    mut readings: Query<(&VolumeReading, &mut Text), Without<SwitchReading>>,
+    mut switches: Query<(&SwitchReading, &mut Text)>,
 ) {
     for (fill, mut node) in &mut fills {
         node.width = percent(f32::from(settings.volume_of(fill.0)));
@@ -728,8 +738,12 @@ pub(super) fn update_setting_readings(
             text.0 = reading;
         }
     }
-    let reading = if settings.enemy_markers { "ON" } else { "OFF" };
-    for mut text in &mut switches {
+    for (switch, mut text) in &mut switches {
+        let reading = if settings.switch(switch.0) {
+            "ON"
+        } else {
+            "OFF"
+        };
         if text.0 != reading {
             text.0 = reading.to_owned();
         }
@@ -766,7 +780,7 @@ impl MenuView {
                 if self
                     .rows
                     .iter()
-                    .any(|row| row.slider.is_some() || row.switch) =>
+                    .any(|row| row.slider.is_some() || row.switch.is_some()) =>
             {
                 (78, 780)
             }
@@ -1040,7 +1054,7 @@ impl MenuRow {
                         VolumeReading(channel),
                     ));
                 }
-                if self.switch {
+                if let Some(switch) = self.switch {
                     row.spawn((
                         label(String::new(), MENU_VALUE_PX, TEXT_BODY),
                         text_shadow(),
@@ -1049,7 +1063,7 @@ impl MenuRow {
                             min_width: px(72),
                             ..default()
                         },
-                        EnemyMarkersReading,
+                        SwitchReading(switch),
                     ));
                 }
             });

@@ -33,8 +33,11 @@ fn the_main_menus_scene_shows_only_while_the_main_menu_is_up() {
     );
 
     game.tap(KeyCode::Escape);
-    game.press_menu(MenuAction::LeaveRun);
+    game.press_menu(MenuAction::GiveUp);
     game.press_menu(MenuAction::ConfirmLeave);
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    game.tap(KeyCode::Escape);
+    game.press_menu(MenuAction::MainMenu);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     game.app.update();
     assert_eq!(

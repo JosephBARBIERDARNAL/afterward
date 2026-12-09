@@ -166,7 +166,7 @@ pub(super) fn handle_screen_input(
             Some(MenuAction::Back)
         }
         GameScreen::Complete if controls.just_pressed(GameAction::Back, &keys) => {
-            Some(MenuAction::Back)
+            Some(MenuAction::ReturnToHub)
         }
         _ => None,
     };
@@ -190,7 +190,7 @@ pub(super) fn handle_screen_input(
         match action {
             // Restarting or leaving gives the run up, so the pause menu asks
             // first.
-            MenuAction::Restart | MenuAction::LeaveRun if screen == GameScreen::Paused => {
+            MenuAction::Restart | MenuAction::GiveUp if screen == GameScreen::Paused => {
                 pending_leave.0 = Some(action);
                 next_screen.set(GameScreen::ConfirmLeave);
                 sounds.push(SoundCue::UiConfirm);
@@ -276,9 +276,10 @@ pub(super) fn handle_screen_input(
                 focus.point_at(0);
                 sounds.push(SoundCue::UiCancel);
             }
-            // Death leads back to the Hub, whatever room runs were
-            // started in, and the next run begins there.
-            MenuAction::ReturnToHub => {
+            // Death, a won run and a run given up all lead back to the Hub,
+            // whatever room runs were started in, and the next run begins
+            // there: the hero forms out of the smoke on its spawn.
+            MenuAction::ReturnToHub | MenuAction::GiveUp => {
                 let hub = StartRoom::default();
                 next_screen.set(reset_run(
                     &mut session,
@@ -328,7 +329,7 @@ pub(super) fn handle_screen_input(
             }
             #[cfg(not(debug_assertions))]
             MenuAction::OpenEditor => {}
-            MenuAction::LeaveRun => {
+            MenuAction::MainMenu => {
                 next_screen.set(GameScreen::MainMenu);
                 sounds.push(SoundCue::UiCancel);
             }
@@ -346,8 +347,8 @@ pub(super) fn handle_screen_input(
                     sounds.push(SoundCue::UiMove);
                 }
             }
-            MenuAction::ToggleEnemyMarkers => {
-                settings.enemy_markers = !settings.enemy_markers;
+            MenuAction::Toggle(switch) => {
+                settings.flip(switch);
                 settings::save_settings(&settings, &preferences);
                 sounds.push(SoundCue::UiConfirm);
             }

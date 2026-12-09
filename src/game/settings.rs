@@ -13,6 +13,16 @@ pub(super) struct PlayerSettings {
     /// Whether the enemies of the wave out of view are pointed at from the
     /// edge of the screen (`enemy_markers.rs`).
     pub enemy_markers: bool,
+    /// Whether the run's clock stands in the bottom right corner
+    /// (`run_timer.rs`).
+    pub run_timer: bool,
+}
+
+/// A setting that is on or off, flipped from its row of the settings screen.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Switch {
+    EnemyMarkers,
+    RunTimer,
 }
 
 impl Default for PlayerSettings {
@@ -21,6 +31,7 @@ impl Default for PlayerSettings {
             music_volume_percent: 100,
             sfx_volume_percent: 100,
             enemy_markers: true,
+            run_timer: false,
         }
     }
 }
@@ -32,6 +43,7 @@ struct SavedSettings {
     music_volume_percent: Option<u8>,
     sfx_volume_percent: Option<u8>,
     enemy_markers: Option<bool>,
+    run_timer: Option<bool>,
 }
 
 impl PlayerSettings {
@@ -47,6 +59,21 @@ impl PlayerSettings {
             VolumeChannel::Music => &mut self.music_volume_percent,
             VolumeChannel::Sound => &mut self.sfx_volume_percent,
         }
+    }
+
+    pub(super) fn switch(&self, switch: Switch) -> bool {
+        match switch {
+            Switch::EnemyMarkers => self.enemy_markers,
+            Switch::RunTimer => self.run_timer,
+        }
+    }
+
+    pub(super) fn flip(&mut self, switch: Switch) {
+        let on = match switch {
+            Switch::EnemyMarkers => &mut self.enemy_markers,
+            Switch::RunTimer => &mut self.run_timer,
+        };
+        *on = !*on;
     }
 
     /// Moves a volume one step, the way an arrow key does.
@@ -115,6 +142,9 @@ pub(super) fn initialize_settings(
     }
     if let Some(on) = saved.enemy_markers {
         settings.enemy_markers = on;
+    }
+    if let Some(on) = saved.run_timer {
+        settings.run_timer = on;
     }
 }
 

@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
+fn the_pause_menu_adjusts_settings_resumes_and_gives_the_run_up_for_the_hub() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.hit_player(10.0);
@@ -37,26 +37,49 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::Playing);
 
-    // Restart asks first, and Escape keeps the run.
+    // Mid-run the pause menu gives the run up rather than restarting it or
+    // leaving for the main menu.
     game.tap(KeyCode::Escape);
-    game.press_menu(MenuAction::Restart);
+    let offered = MenuAction::of(
+        GameScreen::Paused,
+        game.save(),
+        game.app.world().resource::<SlotChoice>(),
+        PausedIn::of(game.session(), *game.app.world().resource::<StartRoom>()),
+    );
+    assert!(offered.contains(&MenuAction::GiveUp));
+    assert!(!offered.contains(&MenuAction::Restart));
+    assert!(!offered.contains(&MenuAction::MainMenu));
+
+    // Giving up asks first: Enter stands on the way back, and so does
+    // Escape.
+    game.press_menu(MenuAction::GiveUp);
     assert_eq!(game.screen(), GameScreen::ConfirmLeave);
+    game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::Paused, "Enter keeps playing");
+    game.press_menu(MenuAction::GiveUp);
     game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Paused);
     assert!(game.session().health < max_health, "the run goes on");
 
-    // Its own letter again restarts the run in the start room, at full health.
-    game.press_menu(MenuAction::Restart);
+    // Confirmed, the run is given up for the Hub, where the hero forms out
+    // of the smoke rather than falling in from the roof, at full health.
+    game.press_menu(MenuAction::GiveUp);
     game.press_menu(MenuAction::ConfirmLeave);
+    assert_eq!(game.screen(), GameScreen::RoomIntro);
+    assert_eq!(
+        game.session().room_id,
+        RoomConfig::HUB_ID,
+        "back in the Hub"
+    );
+    assert!(!game.session().falling_in, "formed in, not fallen into");
+    assert!(game.enemies().is_empty(), "the room given up is taken down");
     game.wait_for_screen(GameScreen::Playing, 10.0);
-    assert_eq!(game.session().room_id, 0, "back in the opening room");
-    // The new run starts over at the starting max health.
     let starting = game.data().gameplay.player.max_health;
     assert_eq!(game.session().max_health, starting);
     assert_eq!(game.session().health, starting);
     assert!(
         game.session().owned_bonuses.is_empty(),
-        "the bonus taken in room 0 went with the run"
+        "what the run held went with it"
     );
     assert_eq!(
         game.layers(AudioClass::Music),
@@ -66,21 +89,14 @@ fn the_pause_menu_adjusts_settings_resumes_restarts_and_leaves() {
     assert_eq!(
         game.layers(AudioClass::IntroMusic),
         1,
-        "and the opening music carries the opening room again"
+        "and the opening music carries the Hub again"
     );
 
-    // Leaving asks too: Enter stands on the way back, and the second
-    // button gives the run up.
+    // In the Hub there is no run to give up: the pause menu leaves for the
+    // main menu, without asking.
     game.tap(KeyCode::Escape);
-    game.press_menu(MenuAction::LeaveRun);
-    assert_eq!(game.screen(), GameScreen::ConfirmLeave);
-    game.tap(KeyCode::Enter);
-    assert_eq!(game.screen(), GameScreen::Paused, "Enter keeps playing");
-    game.press_menu(MenuAction::LeaveRun);
-    game.tap(KeyCode::ArrowDown);
-    game.tap(KeyCode::Enter);
+    game.press_menu(MenuAction::MainMenu);
     assert_eq!(game.screen(), GameScreen::MainMenu);
-    assert!(game.enemies().is_empty(), "leaving the run clears the room");
 }
 
 // Quit is on the menus of debug builds only.

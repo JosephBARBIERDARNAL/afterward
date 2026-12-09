@@ -54,6 +54,7 @@ mod room_intro;
 mod room_shot;
 mod room_won;
 mod run_end;
+mod run_timer;
 mod save;
 mod screens;
 mod session;
@@ -101,7 +102,7 @@ use player::{PlayerAction, PlayerBody, Strike};
 use random::RandomState;
 use save::PlayerSave;
 use session::{BonusPick, PlannedRoom, RunSession};
-use settings::{PlayerSettings, PreferencesDir, SettingsReturn};
+use settings::{PlayerSettings, PreferencesDir, SettingsReturn, Switch};
 use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
 use skyline::SkylineVeil;
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
@@ -271,6 +272,7 @@ impl Plugin for GamePlugin {
                 boss_bar::spawn_boss_bars,
                 bonus_screen::spawn_bonus_screen,
                 glossary::spawn_glossary,
+                run_timer::spawn_run_timer,
                 build_window::spawn_build_window,
                 shop::spawn_the_shop,
                 menus::spawn_menu,
@@ -361,6 +363,20 @@ impl Plugin for GamePlugin {
                 entered: GameScreen::RoomIntro,
             },
             stats::begin_a_run,
+        )
+        // A won run leads back to the Hub too: the room it was won in stood
+        // behind the screen it ended on, and goes now.
+        .add_systems(
+            OnTransition {
+                exited: GameScreen::Complete,
+                entered: GameScreen::RoomIntro,
+            },
+            (
+                world::cleanup_room,
+                audio::start_intro_music,
+                camera::let_go_of_the_camera,
+                stats::begin_a_run,
+            ),
         )
         // Death leads back to the Hub, where the next run begins. The
         // room was taken down as the run ended.
@@ -466,6 +482,7 @@ impl Plugin for GamePlugin {
                 bonus_screen::light_the_offers,
                 camera::update_background_parallax,
                 interface::update_hud,
+                run_timer::update_run_timer,
                 interface::update_chapter_pips,
                 interface::update_health_bar,
                 interface::show_earned_shards,
@@ -725,7 +742,7 @@ enum GameScreen {
     Playing,
     Paused,
     /// Asks, over the paused run, whether to give it up: the pause menu's
-    /// Restart and Main menu both end the run being played.
+    /// Restart and Give up both end the run being played.
     ConfirmLeave,
     Bonus,
     /// Every bonus the run owns and what each is doing, over the paused

@@ -17,6 +17,7 @@ use crate::game::{
     combat::{CombatProjectile, DamageNumber},
     glossary::Glossary,
     interact::{InteractPrompt, InteractVerb},
+    menus::PausedIn,
     menus::{MenuAction, MenuButton, MenuRoot},
     shaders::GlowAttached,
     skyline::Skyline,
@@ -75,6 +76,7 @@ mod progression;
 mod quarry;
 mod rolls;
 mod run;
+mod run_timer;
 mod saves;
 mod shop;
 mod silhouettes;
@@ -356,6 +358,7 @@ impl HeadlessGame {
             self.screen(),
             self.save(),
             self.app.world().resource::<SlotChoice>(),
+            PausedIn::of(self.session(), *self.app.world().resource::<StartRoom>()),
         );
         assert!(
             actions.contains(&action),

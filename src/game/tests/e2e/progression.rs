@@ -116,10 +116,9 @@ fn a_run_restarted_or_left_pays_nothing_at_all() {
     let mut game = in_the_hall();
     punch_two_down(&mut game);
 
-    // Restarted from the pause menu: the run is given up, and with it
-    // everything it had earned.
+    // Given up from the pause menu, and with it everything it had earned.
     game.tap(KeyCode::Escape);
-    game.press_menu(MenuAction::Restart);
+    game.press_menu(MenuAction::GiveUp);
     game.press_menu(MenuAction::ConfirmLeave);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(

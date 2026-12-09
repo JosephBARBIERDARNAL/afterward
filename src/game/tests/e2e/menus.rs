@@ -15,7 +15,7 @@ fn the_arrows_walk_a_menu_and_the_confirm_key_presses_the_button_reached() {
     game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::Playing);
 
-    // Two buttons down from Continue is Restart; Enter presses that instead,
+    // Two buttons down from Continue is Give up; Enter presses that instead,
     // and once more on the button under it confirms it.
     game.tap(KeyCode::Escape);
     game.tap(KeyCode::ArrowDown);
@@ -25,7 +25,7 @@ fn the_arrows_walk_a_menu_and_the_confirm_key_presses_the_button_reached() {
     game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::Enter);
     game.wait_for_screen(GameScreen::Playing, 10.0);
-    assert_eq!(game.session().room_id, 0, "back in the opening room");
+    assert_eq!(game.session().room_id, 0, "back in the Hub");
 
     // The walk wraps, and each menu opens on its own first button again.
     game.tap(KeyCode::Escape);
@@ -36,7 +36,8 @@ fn the_arrows_walk_a_menu_and_the_confirm_key_presses_the_button_reached() {
         MenuAction::of(
             GameScreen::Paused,
             game.save(),
-            game.app.world().resource::<SlotChoice>()
+            game.app.world().resource::<SlotChoice>(),
+            PausedIn::of(game.session(), *game.app.world().resource::<StartRoom>())
         )
         .len()
             - 1,
@@ -155,7 +156,8 @@ fn a_page_given_up_for_another_goes_out_without_answering_the_menu() {
         MenuAction::of(
             GameScreen::Settings,
             game.save(),
-            game.app.world().resource::<SlotChoice>()
+            game.app.world().resource::<SlotChoice>(),
+            PausedIn::of(game.session(), *game.app.world().resource::<StartRoom>())
         ),
         "only the settings' own buttons answer"
     );

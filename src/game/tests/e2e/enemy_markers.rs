@@ -75,7 +75,7 @@ fn an_enemy_out_of_view_is_pointed_at_from_the_edge_until_the_markers_are_turned
     game.tap(KeyCode::Escape);
     game.press_menu(MenuAction::OpenSettings);
     assert_eq!(game.screen(), GameScreen::Settings);
-    let switch = game.menu_button(MenuAction::ToggleEnemyMarkers);
+    let switch = game.menu_button(MenuAction::Toggle(Switch::EnemyMarkers));
     game.click_mouse_on(switch, Vec2::ZERO);
     assert!(!game.app.world().resource::<PlayerSettings>().enemy_markers);
     game.tap(KeyCode::Escape);

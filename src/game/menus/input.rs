@@ -27,6 +27,8 @@ pub(in crate::game) struct MenuInput<'w, 's> {
     sounds: ResMut<'w, SoundQueue>,
     save: Res<'w, PlayerSave>,
     choice: Res<'w, SlotChoice>,
+    session: Res<'w, RunSession>,
+    start_room: Res<'w, StartRoom>,
     buttons: Query<'w, 's, (Entity, &'static MenuButton)>,
     bars: Query<
         'w,
@@ -56,12 +58,14 @@ pub(in crate::game) fn navigate_menus(
         mut sounds,
         save,
         choice,
+        session,
+        start_room,
         buttons,
         bars,
         pointer,
     } = input;
     let screen = *screen.get();
-    let actions = MenuAction::of(screen, &save, &choice);
+    let actions = MenuAction::of(screen, &save, &choice, PausedIn::of(&session, *start_room));
     let Some(standing_on) = focus.settle(screen, actions.len()) else {
         return;
     };
@@ -136,11 +140,11 @@ pub(in crate::game) fn navigate_menus(
         }
     }
     // They flip a switch too, either way.
-    if actions.get(standing_on) == Some(&MenuAction::ToggleEnemyMarkers)
+    if let Some(&MenuAction::Toggle(switch)) = actions.get(standing_on)
         && (controls.just_pressed(GameAction::MoveRight, &keys)
             || controls.just_pressed(GameAction::MoveLeft, &keys))
     {
-        settings.enemy_markers = !settings.enemy_markers;
+        settings.flip(switch);
         settings::save_settings(&settings, &preferences);
         sounds.push(SoundCue::UiMove);
     }
