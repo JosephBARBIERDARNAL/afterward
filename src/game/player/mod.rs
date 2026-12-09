@@ -70,11 +70,6 @@ pub(super) fn update_player(
         player.action = None;
     }
     player.wall_control_lock_s = (player.wall_control_lock_s - dt).max(0.0);
-    player.wall_push_s = (player.wall_push_s - dt).max(0.0);
-    player.left_wall = player
-        .left_wall
-        .map(|(wall, left_s)| (wall, left_s - dt))
-        .filter(|(_, left_s)| *left_s > 0.0);
     // The dash runs on its own clock for `dash.duration_s`, and the next one
     // waits out the cooldown from the moment it ends.
     let dash = &tuning.dash;
@@ -292,9 +287,7 @@ pub(super) fn update_player(
         player.trail_run = 0.0;
         player.trail_lit = false;
         player.wall_cling = None;
-        player.left_wall = None;
         player.wall_control_lock_s = 0.0;
-        player.wall_push_s = 0.0;
         player.start_action(
             PlayerAction::Dash {
                 speed: clips.dash.duration_s() / dash.duration_s,
@@ -303,25 +296,9 @@ pub(super) fn update_player(
         );
     }
 
-    // A clung wall is let go of by steering away from it for a moment, which
-    // leaves time to press Jump after it, or at once by Down. Jump can still
-    // push off it for a moment after.
-    if let Some(wall) = player.wall_cling {
-        player.wall_release_s = if (direction + wall).abs() < f32::EPSILON {
-            player.wall_release_s + dt
-        } else {
-            0.0
-        };
-        if held(GameAction::MoveDown) || player.wall_release_s >= wall_tuning.release_s {
-            player.wall_cling = None;
-            player.wall_release_s = 0.0;
-            player.left_wall = Some((wall, wall_tuning.coyote_s));
-        }
-    }
-
-    // A shove owns the player until its lock runs out: no steering then, and
-    // no drag either, so it carries them clear instead of being rubbed out
-    // the frame it is given.
+    // The push off a wall owns the player until its lock runs out: no
+    // steering then, and no drag either, so the shove carries them clear
+    // instead of being rubbed out the frame it is given.
     if player.slamming {
         // The slam is a straight drop: nothing steers it.
         player.velocity.x = 0.0;
@@ -338,17 +315,11 @@ pub(super) fn update_player(
         .wall_cling
         .is_some_and(|wall| (direction - wall).abs() > f32::EPSILON)
     {
-        // A clung wall holds the player until it is let go of above.
+        // A clung wall holds the player: steering away from it does not pull
+        // them off, Jump does, throwing them the other way.
         player.velocity.x = 0.0;
     } else if player.wall_control_lock_s == 0.0 {
-        // Just pushed off a wall, steering pulls only gently, so the push
-        // carries the player clear and the way they face holds.
-        let control = if player.wall_push_s > 0.0 {
-            wall_tuning.push_control
-        } else {
-            1.0
-        };
-        if direction != 0.0 && player.wall_push_s == 0.0 {
+        if direction != 0.0 {
             player.facing = direction.signum();
         }
         let max_speed_h_s = if player.grounded {
@@ -368,7 +339,7 @@ pub(super) fn update_player(
                 * controls.move_pace(&keys)
                 * movement_multiplier
                 * H_WORLD_UNITS,
-            rate_h_s2 * control * H_WORLD_UNITS * dt,
+            rate_h_s2 * H_WORLD_UNITS * dt,
         );
     }
 
@@ -381,28 +352,15 @@ pub(super) fn update_player(
     };
     let jump_asked = controllable && player.jump_buffer_s > 0.0;
     if jump_asked && player.dash_s.is_none() {
-        let wall_to_push_off = player
-            .wall_cling
-            .or(player.left_wall.map(|(wall, _)| wall))
-            .filter(|_| !player.grounded);
-        if let Some(wall) = wall_to_push_off {
+        if let Some(wall) = player.wall_cling {
             player.jump_buffer_s = 0.0;
             // Pushing off a wall throws the player up and away from it, and
-            // turns them to face the way they are thrown. Still steered
-            // into, the wall is hopped up instead: steeper and nearer, so
-            // steering brings the player back onto it higher up.
-            let (impulse_h_s, push_h_s) = if (direction - wall).abs() < f32::EPSILON {
-                (wall_tuning.climb_impulse_h_s, wall_tuning.climb_push_h_s)
-            } else {
-                (wall_tuning.jump_impulse_h_s, wall_tuning.jump_push_h_s)
-            };
-            player.velocity.y = impulse_h_s * H_WORLD_UNITS;
-            player.velocity.x = -wall * push_h_s * H_WORLD_UNITS;
+            // turns them to face the way they are thrown.
+            player.velocity.y = wall_tuning.jump_impulse_h_s * H_WORLD_UNITS;
+            player.velocity.x = -wall * wall_tuning.jump_push_h_s * H_WORLD_UNITS;
             player.facing = -wall;
             player.wall_cling = None;
-            player.left_wall = None;
-            player.wall_release_s = 0.0;
-            player.wall_push_s = wall_tuning.push_control_s;
+            player.wall_control_lock_s = wall_tuning.control_lock_s;
             // The push is the jump: the one a takeoff gives is spent on it,
             // and only what Double Jump adds is left for the air.
             player.jumps_used = tuning.jumps_per_takeoff;
@@ -565,7 +523,6 @@ pub(super) fn update_player(
     let pressed_into_side = !player.grounded
         && player.dash_s.is_none()
         && player.wall_control_lock_s == 0.0
-        && !held(GameAction::MoveDown)
         && direction != 0.0
         && platforms.wall_beside(transform.translation.x, feet, direction);
     let ledge = (pressed_into_side && alive && !player.slamming && player.strike.is_none())
@@ -608,10 +565,6 @@ pub(super) fn update_player(
 
     if player.grounded || player.wall_cling.is_some() {
         player.air_dashes_used = 0;
-        player.left_wall = None;
-    }
-    if player.wall_cling.is_none() {
-        player.wall_release_s = 0.0;
     }
     if player.wall_cling.is_some() {
         // A wall is left by pushing off it: one slid off or let go of leaves

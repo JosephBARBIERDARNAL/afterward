@@ -538,24 +538,13 @@ pub struct StatusColors {
 pub struct WallConfig {
     /// How fast the player slides down a wall they are pressed against.
     pub slide_speed_h_s: f32,
-    /// The push off a wall with the wall not steered into: up, and away.
+    /// Upward part of the push off a wall.
     pub jump_impulse_h_s: f32,
+    /// Sideways part, away from the wall.
     pub jump_push_h_s: f32,
-    /// The hop off a wall still steered into: steeper and nearer, so the
-    /// player comes back onto the same wall higher up.
-    pub climb_impulse_h_s: f32,
-    pub climb_push_h_s: f32,
-    /// For this long after a wall jump, steering moves the player only at
-    /// `push_control` of its usual pull, so the push carries them clear
-    /// without taking the controls away.
-    pub push_control_s: f32,
-    pub push_control: f32,
-    /// How long steering away from a clung wall takes to let go of it, which
-    /// leaves time to press Jump after it. Down lets go at once.
-    pub release_s: f32,
-    /// How long after leaving a wall without jumping off it (let go of, or
-    /// slid off its foot) Jump still pushes off it.
-    pub coyote_s: f32,
+    /// Seconds after a wall jump during which movement input is ignored, so
+    /// the player actually leaves the wall instead of sticking to it.
+    pub control_lock_s: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
