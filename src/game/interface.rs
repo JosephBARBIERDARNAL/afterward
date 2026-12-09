@@ -1,5 +1,9 @@
 use super::*;
-use crate::game::ui_style::{ACCENT, BORDER, CAPTION_PX, DANGER, TEXT, TEXT_MUTED, load_pixel_art};
+use crate::game::{
+    save::PlayerSave,
+    ui_motion::UiOpacity,
+    ui_style::{ACCENT, BORDER, CAPTION_PX, DANGER, HEADING_PX, TEXT, TEXT_MUTED, load_pixel_art},
+};
 use bevy::{
     camera::{RenderTarget, Viewport},
     text::FontSize,
@@ -282,6 +286,106 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
         ChapterPips,
         Pickable::IGNORE,
     ));
+
+    // The shards in hand, shown under the pips a while after one is earned.
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                right: px(24),
+                top: px(52),
+                column_gap: px(8),
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            UiOpacity(0.0),
+            Visibility::Hidden,
+            EarnedShards,
+            Pickable::IGNORE,
+        ))
+        .with_children(|row| {
+            row.spawn((
+                Node {
+                    width: px(9.0 * 2.0),
+                    height: px(13.0 * 2.0),
+                    ..default()
+                },
+                ImageNode::new(load_pixel_art(&asset_server, SHARD_IMAGE)),
+                Pickable::IGNORE,
+            ));
+            row.spawn((
+                Text::new(""),
+                TextFont {
+                    font_size: FontSize::Px(HEADING_PX),
+                    ..default()
+                },
+                TextColor(SHARD_GOLD),
+                TextShadow {
+                    offset: Vec2::ONE,
+                    color: Color::srgba(0.0, 0.0, 0.0, 0.8),
+                },
+                UiTransform::default(),
+                EarnedShardCount,
+                Pickable::IGNORE,
+            ));
+        });
+}
+
+/// The shards in hand, under the pips: shown only a while after one is
+/// earned, its count popping as it ticks up.
+#[derive(Component)]
+pub(crate) struct EarnedShards;
+#[derive(Component)]
+pub(super) struct EarnedShardCount;
+
+const SHARD_IMAGE: &str = "ui/shard.png";
+const SHARD_GOLD: Color = Color::srgb(0.91, 0.722, 0.29);
+/// How long the count shows once a shard is earned, how long it then takes
+/// to fade, and how large it pops as it ticks.
+const SHARDS_HELD_S: f32 = 2.5;
+const SHARDS_FADE_S: f32 = 0.4;
+const SHARDS_POP: f32 = 1.15;
+const SHARDS_POP_S: f32 = 0.2;
+
+/// Shows the shards in hand when the run earns one, then lets them go.
+pub(super) fn show_earned_shards(
+    screen: Res<State<GameScreen>>,
+    save: Res<PlayerSave>,
+    time: Res<Time<Real>>,
+    mut rows: Query<(&mut UiOpacity, &mut Visibility), With<EarnedShards>>,
+    mut counts: Query<(&mut Text, &mut UiTransform), With<EarnedShardCount>>,
+    // The shards last counted, and how long ago one was earned.
+    mut seen: Local<(Option<u32>, Option<f32>)>,
+) {
+    let shards = save.slot().shards;
+    let (counted, since) = &mut *seen;
+    if counted.is_some_and(|counted| shards > counted) && screen.get().shows_the_hud() {
+        *since = Some(0.0);
+    }
+    *counted = Some(shards);
+    let shown_s = since.map(|since| since + time.delta_secs());
+    *since = shown_s.filter(|shown_s| *shown_s < SHARDS_HELD_S + SHARDS_FADE_S);
+    let opacity = since.map_or(0.0, |shown_s| {
+        1.0 - ((shown_s - SHARDS_HELD_S) / SHARDS_FADE_S).clamp(0.0, 1.0)
+    });
+    for (mut row_opacity, mut visibility) in &mut rows {
+        row_opacity.0 = opacity;
+        visibility.set_if_neq(if opacity > 0.0 && screen.get().shows_the_hud() {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        });
+    }
+    let pop = since.map_or(1.0, |shown_s| {
+        1.0 + (SHARDS_POP - 1.0) * (1.0 - (shown_s / SHARDS_POP_S).clamp(0.0, 1.0))
+    });
+    for (mut text, mut transform) in &mut counts {
+        let reading = shards.to_string();
+        if text.0 != reading {
+            text.0 = reading;
+        }
+        transform.scale = Vec2::splat(pop);
+    }
 }
 
 #[derive(Component)]

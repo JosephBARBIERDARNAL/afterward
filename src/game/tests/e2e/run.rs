@@ -207,3 +207,28 @@ fn a_hit_thrown_on_the_run_only_nudges_the_player_on() {
         "the hit braked the run and carried the player only a little: {moved_h} H"
     );
 }
+
+#[test]
+fn a_shard_earned_shows_under_the_pips_and_then_goes() {
+    use crate::game::interface::EarnedShards;
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    let shown = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<&Visibility, With<EarnedShards>>()
+            .single(world)
+            .is_ok_and(|visibility| *visibility == Visibility::Visible)
+    };
+    game.run_seconds(0.1);
+    assert!(!shown(&mut game), "nothing to show until one is earned");
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .slot_mut()
+        .shards += 1;
+    game.run_seconds(0.1);
+    assert!(shown(&mut game), "the shard earned shows");
+    game.run_seconds(3.5);
+    assert!(!shown(&mut game), "and goes after a while");
+}

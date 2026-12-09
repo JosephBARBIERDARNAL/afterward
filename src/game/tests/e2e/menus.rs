@@ -131,3 +131,42 @@ fn the_controls_screen_rebinds_from_a_click_and_restores_its_defaults() {
         "Space"
     );
 }
+
+#[test]
+fn a_page_given_up_for_another_goes_out_without_answering_the_menu() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.tap(KeyCode::Escape);
+    game.press_menu(MenuAction::OpenSettings);
+    assert_eq!(game.screen(), GameScreen::Settings);
+    let world = game.app.world_mut();
+    let leaving = world
+        .query_filtered::<Entity, With<crate::game::menus::LeavingPage>>()
+        .iter(world)
+        .count();
+    assert_eq!(leaving, 1, "the pause page goes out as settings comes in");
+    let buttons: Vec<MenuAction> = world
+        .query::<&MenuButton>()
+        .iter(world)
+        .map(|button| button.action)
+        .collect();
+    assert_eq!(
+        buttons,
+        MenuAction::of(
+            GameScreen::Settings,
+            game.save(),
+            game.app.world().resource::<SlotChoice>()
+        ),
+        "only the settings' own buttons answer"
+    );
+    game.run_seconds(0.5);
+    let world = game.app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<Entity, With<crate::game::menus::LeavingPage>>()
+            .iter(world)
+            .count(),
+        0,
+        "and is gone once it has faded"
+    );
+}

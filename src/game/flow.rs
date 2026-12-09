@@ -102,6 +102,7 @@ pub(super) struct BonusInputResources<'w> {
 }
 
 pub(super) fn handle_bonus_input(
+    mut commands: Commands,
     resources: BonusInputResources,
     choices: Query<(Entity, &BonusChoice)>,
     mut pointer_overs: MessageReader<PointerOver>,
@@ -190,6 +191,12 @@ pub(super) fn handle_bonus_input(
     let BonusChoice::Offer(chosen_index) = chosen else {
         if !can_reroll {
             sounds.push(SoundCue::UiInvalid);
+            for (entity, _) in choices
+                .iter()
+                .filter(|(_, choice)| **choice == BonusChoice::Reroll)
+            {
+                commands.entity(entity).insert(ui_motion::Shake::default());
+            }
             return;
         }
         session.rerolls -= 1;

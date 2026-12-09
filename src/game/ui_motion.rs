@@ -18,6 +18,15 @@ pub(super) const LIST_SLIDE_PX: f32 = 8.0;
 pub(super) const PAGE_SLIDE_PX: f32 = 24.0;
 /// How long the focus takes to settle on a button, or leave it.
 pub(super) const FOCUS_S: f32 = 0.09;
+/// How long a page takes to go as the next comes in.
+const DISAPPEAR_S: f32 = 0.12;
+/// A refused press: how far and how long the piece shakes, and how many
+/// times it swings.
+const SHAKE_PX: f32 = 3.0;
+const SHAKE_S: f32 = 0.12;
+const SHAKE_SWINGS: f32 = 3.0;
+/// How long a pressed button flashes in the accent.
+pub(super) const PRESS_FLASH_S: f32 = 0.06;
 
 pub(super) fn ease_out_cubic(t: f32) -> f32 {
     1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
@@ -69,6 +78,82 @@ pub(super) fn animate_appearing(
             commands.entity(entity).remove::<(Appear, UiOpacity)>();
         } else {
             commands.entity(entity).insert(UiOpacity(shown));
+        }
+    }
+}
+
+/// Goes out towards `to` (in pixels), fading away, then is despawned.
+#[derive(Component)]
+#[require(UiTransform)]
+pub(super) struct Disappear {
+    to: Vec2,
+    elapsed_s: f32,
+}
+
+impl Disappear {
+    pub(super) fn to(to: Vec2) -> Self {
+        Self { to, elapsed_s: 0.0 }
+    }
+}
+
+pub(super) fn animate_disappearing(
+    mut commands: Commands,
+    time: Res<Time<Real>>,
+    mut pieces: Query<(Entity, &mut Disappear, &mut UiTransform)>,
+) {
+    for (entity, mut disappear, mut transform) in &mut pieces {
+        disappear.elapsed_s += time.delta_secs();
+        let gone = ease_out_cubic(disappear.elapsed_s / DISAPPEAR_S);
+        if gone >= 1.0 {
+            commands.entity(entity).despawn();
+            continue;
+        }
+        let offset = disappear.to * gone;
+        transform.translation = Val2::px(offset.x, offset.y);
+        commands.entity(entity).insert(UiOpacity(1.0 - gone));
+    }
+}
+
+/// Shakes a piece side to side, dying away: a press that cannot be carried
+/// out.
+#[derive(Component, Default)]
+#[require(UiTransform)]
+pub(super) struct Shake {
+    elapsed_s: f32,
+}
+
+pub(super) fn animate_shaking(
+    mut commands: Commands,
+    time: Res<Time<Real>>,
+    mut pieces: Query<(Entity, &mut Shake, &mut UiTransform)>,
+) {
+    for (entity, mut shake, mut transform) in &mut pieces {
+        shake.elapsed_s += time.delta_secs();
+        let t = (shake.elapsed_s / SHAKE_S).min(1.0);
+        let swing = (t * SHAKE_SWINGS * std::f32::consts::TAU).sin() * (1.0 - t);
+        transform.translation = Val2::px(SHAKE_PX * swing, 0.0);
+        if t >= 1.0 {
+            transform.translation = Val2::ZERO;
+            commands.entity(entity).remove::<Shake>();
+        }
+    }
+}
+
+/// A button just pressed, flashing in the accent for `PRESS_FLASH_S`.
+#[derive(Component, Default)]
+pub(super) struct PressFlash {
+    elapsed_s: f32,
+}
+
+pub(super) fn tick_press_flashes(
+    mut commands: Commands,
+    time: Res<Time<Real>>,
+    mut flashes: Query<(Entity, &mut PressFlash)>,
+) {
+    for (entity, mut flash) in &mut flashes {
+        flash.elapsed_s += time.delta_secs();
+        if flash.elapsed_s >= PRESS_FLASH_S {
+            commands.entity(entity).remove::<PressFlash>();
         }
     }
 }

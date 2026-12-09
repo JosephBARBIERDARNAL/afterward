@@ -449,6 +449,7 @@ impl Plugin for GamePlugin {
                     title::wake_the_title,
                     title::land_the_leap,
                     menus::navigate_menus.run_if(title::menu_is_up),
+                    menus::flash_pressed_buttons,
                     screens::handle_screen_input.run_if(title::menu_is_up),
                     menus::update_menu,
                     (
@@ -467,6 +468,7 @@ impl Plugin for GamePlugin {
                 interface::update_hud,
                 interface::update_chapter_pips,
                 interface::update_health_bar,
+                interface::show_earned_shards,
                 interface::update_experience_bar,
                 boss_bar::update_boss_bars,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
@@ -667,6 +669,9 @@ impl Plugin for GamePlugin {
                 wash::wash_the_screen,
                 ui_style::fit_the_interface,
                 ui_motion::animate_appearing,
+                ui_motion::animate_disappearing,
+                ui_motion::animate_shaking,
+                ui_motion::tick_press_flashes,
             ),
         )
         .add_systems(

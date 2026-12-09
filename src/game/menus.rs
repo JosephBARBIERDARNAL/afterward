@@ -15,7 +15,7 @@ use super::*;
 use crate::game::stats::StatsTable;
 use crate::game::{
     title::{Title, TitleStage},
-    ui_motion::{Appear, FocusBlend, LIST_SLIDE_PX, PAGE_SLIDE_PX, mix},
+    ui_motion::{Appear, Disappear, FocusBlend, LIST_SLIDE_PX, PAGE_SLIDE_PX, PressFlash, mix},
     ui_style::{
         ACCENT, BODY_PX, CAPTION_PX, HEADING_PX, KEY_BACKGROUND, PanelFrames, TEXT, TEXT_BODY,
         TEXT_MUTED, TITLE_PX, focus_ring, key_badge, label, overlay_root, panel_node, title,
@@ -49,6 +49,8 @@ pub(super) struct CardFrame(usize);
 /// The line marking the focus: on the main menu, and in every other list.
 const CORNER_MARK_PX: f32 = 28.0;
 const ROW_MARK_PX: f32 = 16.0;
+/// The line's length on a button just pressed.
+const PRESSED_MARK_PX: f32 = 20.0;
 /// How far a list's words step aside as the focus comes onto them.
 const ROW_SHIFT_PX: f32 = 4.0;
 /// How strongly the main menu's words show while the focus is elsewhere.
@@ -131,7 +133,9 @@ impl MenuRow {
         parent
             .spawn((
                 Node {
-                    align_self: AlignSelf::Center,
+                    // At the card's right edge, clear of the hero sitting
+                    // on the roof below the first.
+                    align_self: AlignSelf::FlexEnd,
                     align_items: AlignItems::Center,
                     column_gap: px(8),
                     border: UiRect::bottom(px(1)),
@@ -481,11 +485,16 @@ fn menu_depth(screen: GameScreen) -> Option<u8> {
     }
 }
 
+/// A page on its way out as the next comes in, laid out where it stood.
+#[derive(Component)]
+pub(super) struct LeavingPage;
+
 pub(super) fn update_menu(
     mut commands: Commands,
     state: MenuState,
     frames: Res<PanelFrames>,
-    mut roots: Query<(Entity, &mut Visibility, &mut Node), With<MenuRoot>>,
+    mut roots: Query<(Entity, &mut Visibility, &mut Node, Option<&Children>), With<MenuRoot>>,
+    (leaving, descendants): (Query<(), With<LeavingPage>>, Query<&Children>),
     mut shown: Local<Option<MenuView>>,
     mut shown_on: Local<Option<GameScreen>>,
 ) {
@@ -499,9 +508,57 @@ pub(super) fn update_menu(
         (Some(was), Some(now)) if now < was => -PAGE_SLIDE_PX,
         _ => 0.0,
     };
+    // A page that gives way to another goes out the way the new one does
+    // not come in; a menu that closes, or opens, does so at once.
+    let crossing = shown.is_some() && view.is_some();
     *shown_on = Some(screen);
     let corner = view.as_ref().is_some_and(|view| view.corner);
-    for (root, mut visibility, mut node) in &mut roots {
+    for (root, mut visibility, mut node, children) in &mut roots {
+        if crossing {
+            let page = commands
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: px(0),
+                        right: px(0),
+                        top: px(0),
+                        bottom: px(0),
+                        flex_direction: node.flex_direction,
+                        justify_content: node.justify_content,
+                        align_items: node.align_items,
+                        padding: node.padding,
+                        ..default()
+                    },
+                    Disappear::to(Vec2::new(-slide, 0.0)),
+                    LeavingPage,
+                    Pickable::IGNORE,
+                    ChildOf(root),
+                ))
+                .id();
+            for child in children
+                .iter()
+                .flat_map(|children| children.iter())
+                .filter(|child| !leaving.contains(*child))
+            {
+                commands.entity(child).insert(ChildOf(page));
+                // Nothing of it answers the focus or the mouse any more.
+                for piece in std::iter::once(child).chain(descendants.iter_descendants(child)) {
+                    commands
+                        .entity(piece)
+                        .remove::<(
+                            MenuButton,
+                            RowMark,
+                            RowLabel,
+                            CardFrame,
+                            VolumeBar,
+                            VolumeFill,
+                            VolumeReading,
+                            EnemyMarkersReading,
+                        )>()
+                        .insert(Pickable::IGNORE);
+                }
+            }
+        }
         *visibility = if view.is_some() {
             Visibility::Visible
         } else {
@@ -528,7 +585,9 @@ pub(super) fn update_menu(
         node.align_items = align;
         node.padding = padding;
         let mut root = commands.entity(root);
-        root.despawn_children();
+        if !crossing {
+            root.despawn_children();
+        }
         if let Some(view) = &view {
             root.with_children(|parent| view.spawn(parent, &frames, slide));
         }
@@ -546,6 +605,7 @@ type DressedButton = (
     &'static mut BackgroundColor,
     &'static mut BorderColor,
     &'static mut Outline,
+    Has<PressFlash>,
 );
 
 pub(super) fn highlight_menu_buttons(
@@ -559,10 +619,14 @@ pub(super) fn highlight_menu_buttons(
     let on = focus.lit(*screen.get());
     let corner = *screen.get() == GameScreen::MainMenu;
     let mut blends = bevy::platform::collections::HashMap::<usize, f32>::default();
-    for (button, mut blend, mut background, mut border, mut outline) in &mut buttons {
+    let mut flashing = None;
+    for (button, mut blend, mut background, mut border, mut outline, pressed) in &mut buttons {
         let lit = on == Some(button.index);
         blend.ease(lit, time.delta_secs());
         blends.insert(button.index, blend.shown());
+        if pressed {
+            flashing = Some(button.index);
+        }
         background.set_if_neq(BackgroundColor(Color::NONE));
         outline.set_if_neq(focus_ring(Color::NONE));
         border.set_if_neq(BorderColor::all(
@@ -575,7 +639,11 @@ pub(super) fn highlight_menu_buttons(
     }
     let blend = |index: usize| blends.get(&index).copied().unwrap_or(0.0);
     for (mark, mut node) in &mut marks {
-        let width = px(blend(mark.0) * if corner { CORNER_MARK_PX } else { ROW_MARK_PX });
+        let width = px(if flashing == Some(mark.0) && !corner {
+            PRESSED_MARK_PX
+        } else {
+            blend(mark.0) * if corner { CORNER_MARK_PX } else { ROW_MARK_PX }
+        });
         if node.width != width {
             node.width = width;
         }
@@ -587,12 +655,33 @@ pub(super) fn highlight_menu_buttons(
         } else {
             TEXT_MUTED
         };
-        color.set_if_neq(TextColor(mix(dim, TEXT, shown)));
+        color.set_if_neq(TextColor(if flashing == Some(label.0) {
+            ACCENT
+        } else {
+            mix(dim, TEXT, shown)
+        }));
         if !corner {
             let shift = Val2::px(ROW_SHIFT_PX * shown, 0.0);
             if transform.translation != shift {
                 transform.translation = shift;
             }
+        }
+    }
+}
+
+/// Flashes the button just pressed, the one the press was made on.
+pub(super) fn flash_pressed_buttons(
+    mut commands: Commands,
+    focus: Res<MenuFocus>,
+    mut presses: MessageReader<MenuPressed>,
+    buttons: Query<(Entity, &MenuButton)>,
+) {
+    for press in presses.read() {
+        for (entity, _) in buttons
+            .iter()
+            .filter(|(_, button)| button.action == press.action && button.index == focus.index)
+        {
+            commands.entity(entity).insert(PressFlash::default());
         }
     }
 }
