@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::impact::{Held, Impact, Recoil};
+use crate::game::impact::{Held, Impact, Recoil, Shake};
 
 /// A landed blow holds the whole game still for a moment, and the game always
 /// comes back out of it — even when the player pauses in the middle of one.
@@ -103,4 +103,69 @@ fn a_landed_punch_squashes_the_body_and_holds_the_fighters() {
         "the body has sprung back"
     );
     assert_eq!(enemy_scale(&mut game), at_rest, "to its own shape");
+}
+
+/// A wound holds the game still, throws the camera and flares the hero, who
+/// then blinks while nothing can hurt them and is drawn as ever after.
+#[test]
+fn a_wound_freezes_the_game_flares_the_hero_and_blinks_them() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+",
+    )
+    .expect("the hall should parse");
+    game.start_run();
+    game.run_seconds(1.0);
+    let frozen = |game: &HeadlessGame| game.app.world().resource::<Time<Virtual>>().is_paused();
+    let hero = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<&Sprite, With<PlayerBody>>()
+            .single(world)
+            .expect("one hero")
+            .color
+            .to_srgba()
+    };
+    let at_rest = hero(&mut game);
+    assert_eq!(at_rest.alpha, 1.0, "the hero is drawn as ever");
+
+    game.hit_player(1.0);
+    game.app.update();
+    assert!(frozen(&game), "the wound holds the game still");
+    let world = game.app.world_mut();
+    let thrown = world
+        .query::<&Shake>()
+        .iter(world)
+        .any(|shake| shake.offset_h != Vec2::ZERO);
+    assert!(thrown, "and throws the camera");
+    assert!(hero(&mut game).red > 1.5, "the hero flares");
+
+    let hurt_s = game.data().gameplay.player.hurt.invulnerability_s;
+    let mut blinked = false;
+    for _ in 0..usize::try_from((hurt_s / FRAME_S) as i64).unwrap_or(0) {
+        game.app.update();
+        blinked |= hero(&mut game).alpha < 1.0;
+    }
+    assert!(!frozen(&game), "the moment has passed");
+    assert!(blinked, "the hero blinks while nothing can hurt them");
+    game.run_seconds(0.3);
+    let after = hero(&mut game);
+    assert!(
+        (after.alpha - 1.0).abs() < 1e-3 && (after.red - 1.0).abs() < 1e-3,
+        "and is drawn as ever after: {after:?}"
+    );
 }

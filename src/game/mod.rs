@@ -531,6 +531,7 @@ impl Plugin for GamePlugin {
                     entrances::dress_the_entrances,
                     impact::give_under_blows,
                     impact::let_go_of_the_held,
+                    player::show_the_wound,
                 )
                     .chain(),
                 bonus_pickup::spawn_bonus_pickup,

@@ -62,6 +62,9 @@ pub(crate) struct PlayerBody {
     /// Held by a staged moment (taking the bonus item): no control answers.
     pub(crate) held_still: bool,
     pub(crate) invulnerability_timer: f32,
+    /// What is left of the last wound's flare and blink
+    /// (`player::show_the_wound`).
+    pub(crate) wound_s: f32,
     /// The leap of a Pounce under way.
     pub(crate) pounce: Option<PounceLeap>,
     /// A Pounce reached the enemy it leapt at this frame:
@@ -111,6 +114,7 @@ impl Default for PlayerBody {
             dying_s: None,
             held_still: false,
             invulnerability_timer: 0.0,
+            wound_s: 0.0,
             pounce: None,
             pounce_landed: None,
             grab_cooldown_s: 0.0,

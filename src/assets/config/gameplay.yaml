@@ -68,7 +68,20 @@ player:
   # A Jump pressed this long before it can be obeyed (still falling, still
   # dashing) is remembered and thrown the moment it can.
   jump_buffer_s: 0.1
-  damage_invulnerability_s: 0.55
+  # A wound taken: the whole game holds still `freeze_s`, the camera is
+  # thrown `shake_h` along the blow and settles over `melee.impact.shake_s`,
+  # and the hero flares `flash_brightness` times brighter for `flash_s`,
+  # fading as it goes. Nothing can hurt them again for `invulnerability_s`,
+  # and they blink `blink_hz` times a second, down to `blink_alpha`, for what
+  # is left of it once the flare is out.
+  hurt:
+    invulnerability_s: 0.55
+    freeze_s: 0.08
+    shake_h: 0.09
+    flash_s: 0.1
+    flash_brightness: 3
+    blink_hz: 12
+    blink_alpha: 0.3
   # The player's only weapon: their fists. Each press of Attack lands the
   # next hit of `steps`, a combo of three; once a hit ends there is
   # `combo_window_s` to ask for the next, and letting that lapse drops the

@@ -87,6 +87,9 @@ struct PlayerDamageResources<'a, 'w, 's> {
 struct PlayerDamageTarget<'a> {
     player: &'a mut PlayerBody,
     transform: &'a Transform,
+    /// The way the blow went, which the camera is thrown along; zero when
+    /// it has none.
+    along: Vec2,
 }
 
 /// What became of a hit aimed at the player.
@@ -112,7 +115,11 @@ fn apply_player_damage(
         session,
         sounds,
     } = resources;
-    let PlayerDamageTarget { player, transform } = target;
+    let PlayerDamageTarget {
+        player,
+        transform,
+        along,
+    } = target;
     if player.dying_s.is_some() || player.invulnerability_timer > 0.0 || player.pounce.is_some() {
         return Hurt::Missed;
     }
@@ -136,7 +143,16 @@ fn apply_player_damage(
         damage: reduced_damage,
         cause,
     });
-    player.invulnerability_timer = tuning.damage_invulnerability_s;
+    player.invulnerability_timer = tuning.hurt.invulnerability_s;
+    // The moment holds and the camera is thrown along the blow; the hero
+    // flares, then blinks while nothing can hurt them.
+    player.wound_s = tuning.hurt.invulnerability_s;
+    commands.spawn(impact::Impact {
+        freeze_s: tuning.hurt.freeze_s,
+        shake_h: tuning.hurt.shake_h,
+        along: along.normalize_or_zero(),
+        hold_s: 0.0,
+    });
     spawn_damage_number(
         commands,
         &data.gameplay.effects.tells,

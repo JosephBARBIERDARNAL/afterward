@@ -283,13 +283,29 @@ pub struct PlayerConfig {
     pub jump_release_velocity_multiplier: f32,
     /// How long a Jump that cannot be obeyed yet is remembered.
     pub jump_buffer_s: f32,
-    pub damage_invulnerability_s: f32,
+    pub hurt: HurtConfig,
     pub melee: MeleeConfig,
     pub dash: DashConfig,
     pub techniques: TechniquesConfig,
     pub wall: WallConfig,
     pub climb: ClimbConfig,
     pub ledge: LedgeConfig,
+}
+
+/// What a wound taken does to the moment and to the hero as drawn.
+#[derive(Debug, Deserialize)]
+pub struct HurtConfig {
+    /// How long nothing can hurt the player again.
+    pub invulnerability_s: f32,
+    /// How long the game holds still, and how far the camera is thrown, in H.
+    pub freeze_s: f32,
+    pub shake_h: f32,
+    /// How long the hero flares, and how much brighter.
+    pub flash_s: f32,
+    pub flash_brightness: f32,
+    /// How often the hero blinks while nothing can hurt them, and how faint.
+    pub blink_hz: f32,
+    pub blink_alpha: f32,
 }
 
 /// Climbing over the edge of a platform caught in mid-air.

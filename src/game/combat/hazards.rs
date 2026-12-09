@@ -185,6 +185,7 @@ pub(in crate::game) fn update_hazards(
                 PlayerDamageTarget {
                     player: &mut player,
                     transform: player_transform,
+                    along: player_transform.translation.truncate() - hazard.area.center(),
                 },
                 hazard.damage,
                 (None, hazard.cause.clone()),

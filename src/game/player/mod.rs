@@ -3,10 +3,12 @@ use super::*;
 mod animation;
 mod body;
 mod feel;
+mod wound;
 
 use animation::{AnimationState, PlayerSprite};
 pub(super) use body::{LedgeClimb, PlayerAction, PlayerBody, PounceLeap, Strike, Thrown};
 pub(super) use feel::feel_the_weight;
+pub(super) use wound::show_the_wound;
 
 #[derive(SystemParam)]
 pub(super) struct PlayerUpdateResources<'w> {

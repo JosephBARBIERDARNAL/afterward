@@ -28,6 +28,13 @@ bonus: { x_h: 20, y_h: 1 }
     .expect("the test room should parse");
     game.start_run();
     game.give_up_every_bonus();
+    // Bodies alone are tried here: a wound would cut the dash short.
+    game.app
+        .world_mut()
+        .query::<&mut PlayerBody>()
+        .single_mut(game.app.world_mut())
+        .expect("the player stands in the room")
+        .invulnerability_timer = 1000.0;
     let positions = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         let player = world

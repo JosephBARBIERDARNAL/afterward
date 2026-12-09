@@ -72,6 +72,7 @@ pub(in crate::game) fn update_projectiles(
                 PlayerDamageTarget {
                     player: &mut player,
                     transform: player_transform,
+                    along: velocity,
                 },
                 projectile.damage,
                 (None, projectile.cause.clone()),

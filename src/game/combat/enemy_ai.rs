@@ -236,6 +236,7 @@ pub(in crate::game) fn update_enemy_ai(
                     PlayerDamageTarget {
                         player: &mut player,
                         transform: player_transform,
+                        along: (player_transform.translation - transform.translation).truncate(),
                     },
                     attack.damage,
                     (entity, &mut *enemy),
@@ -676,6 +677,8 @@ pub(in crate::game) fn update_enemy_ai(
                             PlayerDamageTarget {
                                 player: &mut player,
                                 transform: player_transform,
+                                along: (player_transform.translation - transform.translation)
+                                    .truncate(),
                             },
                             attack.damage,
                             (entity, &mut *enemy),

@@ -79,6 +79,8 @@ pub(in crate::game) fn hurt_by_devices(
                 PlayerDamageTarget {
                     player: &mut player,
                     transform: player_transform,
+                    along: player_transform.translation.truncate()
+                        - hurt.corners.iter().sum::<Vec2>() / 4.0,
                 },
                 hurt.damage,
                 (None, hurt.cause.clone()),
