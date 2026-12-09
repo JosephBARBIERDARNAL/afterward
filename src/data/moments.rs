@@ -186,10 +186,12 @@ pub struct ShatterExitConfig {
     /// thrown along the blow, in H for each H the body stands.
     pub burst_freeze_s: f32,
     pub burst_shake_h: f32,
-    /// The wear a body shows before it breaks: how faint its fault lines
-    /// are, and how far out they have run once it has lost all its health
-    /// (past 1, they are all out before it is down).
+    /// The wear a body shows before it breaks: how strongly its fault lines
+    /// show once open, how long they flash as they open, and how many of
+    /// them are open once it has lost all its health (past 1, they are all
+    /// open before it is down; each blow opens at least two).
     pub wear_alpha: f32,
+    pub wear_flash_s: f32,
     pub wear_spread: f32,
     /// How far it trembles while cracked.
     pub tremble_h: f32,

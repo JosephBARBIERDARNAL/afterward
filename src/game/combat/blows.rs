@@ -350,6 +350,15 @@ pub(crate) fn land_the_blow(
         if enemy.health > 0.0 {
             if !tick {
                 sounds.push(SoundCue::Damage(DamageSound::of(enemy.material, false)));
+                // Stone wears cracks where the blow went in.
+                if data
+                    .enemies
+                    .types
+                    .get(&enemy.type_id)
+                    .is_some_and(|profile| profile.death == EnemyDeath::Shatter)
+                {
+                    commands.entity(entity).insert(Chipped { along });
+                }
                 // A wound flares on the body that survives it;
                 // `update_enemy_ai` puts the flare out.
                 enemy.flash_s = melee.impact.flash_s;

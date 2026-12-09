@@ -934,9 +934,10 @@ moments:
   # over its own colour, across `edge_width` of its reach from the wound.
   # The last body of a fight is never taken this way: the win has it
   # (`moments.room_won`). `shatter`, for the golems of Chapter 4, wears
-  # cracks before it breaks: once hurt, faint fault lines (`wear_alpha`)
-  # run out over it as its health goes, all of them out by the time it has
-  # lost 1 / `wear_spread` of it. The killing blow seizes it in the pose it
+  # cracks before it breaks: each blow that leaves it standing opens the
+  # fault lines nearest where it went in, flashing for `wear_flash_s` and
+  # staying at `wear_alpha`, as many as it has lost of its health times
+  # `wear_spread` (and two a blow at least). The killing blow seizes it in the pose it
   # caught it in: for `crack_s` it trembles up to `tremble_h`, whole, while
   # fault lines of `crack_color` run out over it from the wound. Then it
   # bursts with the rock's sound, the moment holding `burst_freeze_s` and
@@ -959,11 +960,12 @@ moments:
       edge_strength: 0.9
       edge_width: 0.07
     shatter:
-      crack_s: 0.15
+      crack_s: 0.12
       crack_color: "#BFE6FF"
       burst_freeze_s: 0.05
       burst_shake_h: 0.1
-      wear_alpha: 0.3
+      wear_alpha: 0.6
+      wear_flash_s: 0.25
       wear_spread: 1.3
       tremble_h: 0.035
       shard_px: 11
@@ -1123,8 +1125,8 @@ audio:
     # A hit on the body of a stone enemy (the golems of Chapter 4): one of
     # these at random each time.
     damage_stone:
-      - { asset: audio/sfx/stone-1.wav, gain: 0.45 }
-      - { asset: audio/sfx/stone-2.wav, gain: 0.45 }
+      - { asset: audio/sfx/stone-1.wav, gain: 0.25 }
+      - { asset: audio/sfx/stone-2.wav, gain: 0.25 }
     # A bonus taken on the bonus screen, heard with the spark thrown on the
     # box that was pressed.
     bonus_chosen: { asset: audio/sfx/buy-bonus.wav, gain: 0.35 }

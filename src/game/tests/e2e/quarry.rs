@@ -262,14 +262,19 @@ bonus: { x_h: 30, y_h: 1 }
     assert!(rubble(&mut game).is_empty(), "then they have crumbled away");
 }
 
-/// A golem worn down but standing wears faint cracks over its body, more of
-/// them the more it has lost.
+/// Each blow that leaves a golem standing opens cracks over its body where
+/// it went in, and the next opens more.
 #[test]
-fn a_hurt_golem_wears_cracks_that_spread_as_it_loses_health() {
+fn each_blow_on_a_golem_opens_cracks_where_it_lands() {
     use crate::game::combat::Weathered;
     let mut game = HeadlessGame::new();
     {
         let mut data = game.app.world_mut().resource_mut::<GameData>();
+        data.enemies
+            .types
+            .get_mut("knapper")
+            .expect("the knapper should exist")
+            .health = 400.0;
         *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str::<RoomConfig>(
             "
 room_id: 1
@@ -287,7 +292,7 @@ bonus: { x_h: 30, y_h: 1 }
     game.start_run();
     game.give_up_every_bonus();
     game.run_seconds(2.5);
-    let worn = |game: &mut HeadlessGame| {
+    let open = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         let lines = world
             .query::<&Weathered>()
@@ -303,23 +308,31 @@ bonus: { x_h: 30, y_h: 1 }
             })
             .count()
     };
-    assert_eq!(worn(&mut game), 0, "a whole golem shows no wear");
-
-    let set_health = |game: &mut HeadlessGame, share: f32| {
+    let health = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
-        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
-            enemy.health = enemy.max_health * share;
-        }
+        world
+            .query::<&EnemyBody>()
+            .iter(world)
+            .map(|enemy| enemy.health)
+            .next()
+            .expect("the golem stands")
     };
-    set_health(&mut game, 0.8);
-    game.run_seconds(0.1);
-    let first = worn(&mut game);
-    assert!(first > 0, "a hurt one wears a few cracks");
-    set_health(&mut game, 0.3);
-    game.run_seconds(0.1);
+    assert_eq!(open(&mut game), 0, "a whole golem shows no cracks");
+
+    let full = health(&mut game);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.5);
+    assert!(health(&mut game) < full, "the blow lands");
+    let first = open(&mut game);
+    assert!(first >= 2, "and opens cracks where it went in: {first}");
+
+    let hit = health(&mut game);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.5);
+    assert!(health(&mut game) < hit, "the next blow lands");
     assert!(
-        worn(&mut game) > first,
-        "and more as it loses more: {first} then {}",
-        worn(&mut game)
+        open(&mut game) > first,
+        "and opens more: {first} then {}",
+        open(&mut game)
     );
 }

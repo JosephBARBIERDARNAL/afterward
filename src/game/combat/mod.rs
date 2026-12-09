@@ -68,9 +68,9 @@ pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::{Bolt, dress_the_bolts, update_projectiles};
 use routes::{JumpArc, Reach, Routes, Step};
+pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};
 #[cfg(test)]
 pub(in crate::game) use shatter::{FaultLine, Weathered};
-pub(in crate::game) use shatter::{Rubble, Shattering};
 pub(super) use shatter::{crumble_the_rubble, shatter_the_dead, weather_the_stone};
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
