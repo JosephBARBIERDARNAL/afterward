@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     data::RoomConfig,
-    game::combat::{DeadEnemy, Rubble, Shattering},
+    game::combat::{DeadEnemy, FaultLine, Rubble, Shattering},
 };
 use bevy::audio::AudioPlayer;
 
@@ -121,11 +121,12 @@ bonus: { x_h: 28, y_h: 1 }
     assert!(rubble(&mut game).is_empty(), "the pebbles crumble away");
 }
 
-/// A golem downed by the player's blow cracks with a sound of breaking rock,
-/// stands whole for a beat, then breaks into chunks of itself that drop to
+/// A golem downed by the player's blow cracks with a sound of breaking rock:
+/// it stands whole for a beat while fault lines run over it, then breaks
+/// along them into shards of itself, with splinters and grit, that drop to
 /// the floor near where it stood and crumble away.
 #[test]
-fn a_downed_golem_cracks_then_breaks_into_chunks_that_crumble_on_the_floor() {
+fn a_downed_golem_cracks_then_breaks_into_shards_that_crumble_on_the_floor() {
     let mut game = HeadlessGame::new();
     {
         let mut data = game.app.world_mut().resource_mut::<GameData>();
@@ -193,9 +194,15 @@ bonus: { x_h: 30, y_h: 1 }
 
     // The blow's hit-stop holds the game still first, so the crack's
     // beat is counted on from there.
+    let faults = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world.query::<&FaultLine>().iter(world).count()
+    };
     let mut cracked_for = 0;
+    let mut most_faults = 0;
     let mut chunks = Vec::new();
     for _ in 0..60 {
+        most_faults = most_faults.max(faults(&mut game));
         game.run_seconds(FRAME_S);
         chunks = rubble(&mut game);
         if !chunks.is_empty() {
@@ -207,6 +214,8 @@ bonus: { x_h: 30, y_h: 1 }
         cracked_for as f32 * FRAME_S >= crack_s - FRAME_S,
         "it stood cracked for its beat: {cracked_for} frames"
     );
+    assert!(most_faults > 0, "fault lines ran over it as it stood");
+    assert_eq!(faults(&mut game), 0, "and went with the body");
     assert!(chunks.len() >= 4, "then it breaks into chunks: {chunks:?}");
     assert_eq!(
         shown(&mut game),
@@ -226,8 +235,8 @@ bonus: { x_h: 30, y_h: 1 }
         lying
             .iter()
             .all(|chunk| chunk.y >= floor - 0.1 * H_WORLD_UNITS
-                && chunk.y < floor + 0.5 * H_WORLD_UNITS
-                && (chunk.x - 4.0 * H_WORLD_UNITS).abs() < 2.0 * H_WORLD_UNITS),
+                && chunk.y < floor + H_WORLD_UNITS
+                && (chunk.x - 4.0 * H_WORLD_UNITS).abs() < 4.0 * H_WORLD_UNITS),
         "they drop to the floor near where it stood: {lying:?}"
     );
 

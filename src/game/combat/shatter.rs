@@ -1,9 +1,11 @@
-//! A body of stone breaking as it dies (`EnemyDeath::Shatter`): it cracks,
-//! flaring and trembling whole for a beat, then breaks into chunks cut out
-//! of the very frame it is drawn on. The chunks mostly drop where they were,
-//! nudged away from the blow, and crumble to dust where they land, unlike
-//! a robot's wreckage, thrown to spin and bounce. Tuned from
-//! `moments.enemy_exit.shatter` of `config/gameplay.yaml`.
+//! A body of stone and crystal breaking as it dies (`EnemyDeath::Shatter`).
+//! The blow cracks it: fault lines of light run out over it from the wound
+//! while it trembles, whole. Then it breaks along them into angular shards
+//! of the very frame it is drawn on, flashing as they part, with splinters of
+//! ice and grit thrown out of the wound and dust billowing off it. The shards
+//! fall, knock once on the floor, lie a beat and crumble away, unlike a
+//! robot's wreckage, thrown in its own cut pieces to spin and bounce. Tuned
+//! from `moments.enemy_exit.shatter` of `config/gameplay.yaml`.
 //!
 //! The pebbles the `heave` entrance spits out of the floor are rubble too,
 //! and crumble the same way.
@@ -14,12 +16,22 @@ use crate::game::{
     random::RandomState,
     world::RoomEntity,
 };
-use bevy::sprite::Anchor;
+use bevy::{
+    asset::RenderAssetUsages,
+    mesh::{Indices, PrimitiveTopology},
+    sprite::Anchor,
+};
 use std::f32::consts::TAU;
 
-/// The least share of a chunk's pixels that must be drawn for it to be cut
-/// out at all: the rest is the air about the body.
-const SOLID_SHARE: f32 = 0.2;
+/// The least share of a shard that must be drawn for it to break off at all:
+/// the rest of the frame is the air about the body.
+const SOLID_SHARE: f32 = 0.25;
+/// How long a shard flashes the crack's colour as it parts.
+const FLASH_S: f32 = 0.14;
+/// How much of the dust clips shows through: a haze, not a wall.
+const DUST_ALPHA: f32 = 0.6;
+/// How thick a fault line is, in the body's source pixels.
+const CRACK_PX: f32 = 1.0;
 
 /// A body cracked by the blow that downed it, to break once it has stood
 /// its beat.
@@ -30,6 +42,9 @@ pub(in crate::game) struct Shattering {
     /// Where it stood, which it trembles about.
     x: f32,
     since_s: f32,
+    /// The shards it will break into, in the pixels of its frame (down from
+    /// its top), and where the wound is among them; worked out as it cracks.
+    fracture: Option<Fracture>,
     broken: bool,
 }
 
@@ -39,14 +54,29 @@ impl Shattering {
             along: along.normalize_or_zero(),
             x,
             since_s: 0.0,
+            fracture: None,
             broken: false,
         }
     }
 }
 
-/// A chunk of a broken body, or a pebble: how it flies and turns (radians
-/// a second), how long since it set off, and since when it has lain
-/// crumbling.
+struct Fracture {
+    shards: Vec<Vec<Vec2>>,
+    wound: Vec2,
+    /// The fault lines drawn over the body while it stands cracked.
+    cracks: Vec<Entity>,
+}
+
+/// A fault line running over a cracked body, shown once the crack has run
+/// `reached` of its way out from the wound.
+#[derive(Component)]
+pub(in crate::game) struct FaultLine {
+    reached: f32,
+}
+
+/// A shard of a broken body, a splinter, grit or a pebble: how it flies and
+/// turns (radians a second), how long since it set off, and since when it
+/// crumbles.
 #[derive(Component)]
 pub(in crate::game) struct Rubble {
     velocity: Vec2,
@@ -56,6 +86,8 @@ pub(in crate::game) struct Rubble {
     scale: f32,
     age_s: f32,
     crumbling_from_s: Option<f32>,
+    /// A shard flashes as it parts, and puffs dust where it lands.
+    shard: Option<Handle<ColorMaterial>>,
 }
 
 impl Rubble {
@@ -67,16 +99,23 @@ impl Rubble {
             scale,
             age_s: 0.0,
             crumbling_from_s: None,
+            shard: None,
         }
     }
 }
 
-/// What breaking a body needs to cut it up.
+/// What breaking a body needs to read it, and to throw its pieces.
 #[derive(SystemParam)]
-pub(in crate::game) struct ShatterAssets<'w> {
+pub(in crate::game) struct ShatterArt<'w> {
     sheets: Res<'w, SpriteSheets>,
     layouts: Res<'w, Assets<TextureAtlasLayout>>,
     images: Res<'w, Assets<Image>>,
+}
+
+#[derive(SystemParam)]
+pub(in crate::game) struct ShatterAssets<'w> {
+    meshes: ResMut<'w, Assets<Mesh>>,
+    materials: ResMut<'w, Assets<ColorMaterial>>,
     random: ResMut<'w, RandomState>,
 }
 
@@ -85,6 +124,7 @@ type Cracked<'w, 's> = Query<
     'w,
     's,
     (
+        Entity,
         &'static EnemyBody,
         &'static mut Shattering,
         &'static mut Transform,
@@ -95,198 +135,545 @@ type Cracked<'w, 's> = Query<
     With<DeadEnemy>,
 >;
 
+/// How a body's frame lies: its source pixels, how it is drawn, and which
+/// of its pixels are drawn at all.
+struct Frame<'a> {
+    size: Vec2,
+    /// The frame's cell on its sheet, and the sheet's size, for the shards'
+    /// art.
+    cell: URect,
+    sheet_size: Vec2,
+    sheet: Handle<Image>,
+    /// The art as loaded on this side, where it is: without it, every pixel
+    /// of the hurtbox's width counts as drawn.
+    image: Option<&'a Image>,
+    scale: f32,
+    facing: f32,
+    /// Where its middle stands in the world.
+    middle: Vec2,
+}
+
+impl Frame<'_> {
+    fn drawn(&self, at: Vec2) -> bool {
+        let Some(image) = self.image else {
+            return true;
+        };
+        let at = at.clamp(Vec2::ZERO, self.size - 1.0).as_uvec2() + self.cell.min;
+        image
+            .get_color_at(at.x, at.y)
+            .is_ok_and(|color| color.alpha() > 0.5)
+    }
+
+    /// A point of the frame in the world.
+    fn world(&self, at: Vec2) -> Vec2 {
+        self.middle + self.local(at) * self.scale
+    }
+
+    /// A point of the frame about the middle of the frame, in its pixels,
+    /// facing the way the body does, up the world.
+    fn local(&self, at: Vec2) -> Vec2 {
+        Vec2::new(
+            (at.x - self.size.x * 0.5) * self.facing,
+            self.size.y * 0.5 - at.y,
+        )
+    }
+}
+
 /// Cracks every body downed to shatter, then breaks it once it has stood
 /// its beat. Runs after `update_dead_enemies`, which would show the body
 /// again.
 pub(in crate::game) fn shatter_the_dead(
     (mut commands, time, data): (Commands, Res<Time>, Res<GameData>),
-    mut assets: ShatterAssets,
+    (art, mut assets): (ShatterArt, ShatterAssets),
     mut dead: Cracked,
+    mut faults: Query<(&FaultLine, &mut Transform), Without<DeadEnemy>>,
 ) {
     let config = &data.gameplay.moments.enemy_exit.shatter;
-    for (enemy, mut shattering, mut transform, mut sprite, animation, anchor) in &mut dead {
+    for (entity, enemy, mut shattering, mut transform, mut sprite, animation, anchor) in &mut dead {
         if shattering.broken {
             sprite.color = sprite.color.with_alpha(0.0);
             continue;
         }
+        let Some(sheet) = art.sheets.0.get(&animation.sheet) else {
+            continue;
+        };
+        let Some((atlas, layout)) = sprite
+            .texture_atlas
+            .clone()
+            .and_then(|atlas| Some((atlas.clone(), art.layouts.get(&atlas.layout)?)))
+        else {
+            continue;
+        };
+        let Some(cell) = layout.textures.get(atlas.index).copied() else {
+            continue;
+        };
+        let scale = transform.scale.x;
+        let frame = Frame {
+            size: sheet.frame_size,
+            cell,
+            sheet_size: layout.size.as_vec2(),
+            sheet: sheet.image.clone(),
+            image: art
+                .images
+                .get(&sheet.image)
+                .filter(|image| image.data.is_some()),
+            scale,
+            facing: if sprite.flip_x { -1.0 } else { 1.0 },
+            middle: Vec2::new(shattering.x, transform.translation.y)
+                - anchor.0 * sheet.frame_size * scale,
+        };
+        if shattering.fracture.is_none() {
+            let fracture = fracture(
+                &frame,
+                enemy,
+                shattering.along,
+                config.shard_px,
+                &mut assets.random,
+            );
+            let glow = Color::from(
+                (LinearRgba::from(Color::from(config.crack_color)) * 1.4).with_alpha(0.85),
+            );
+            let cracks = fault_lines(&mut commands, entity, &frame, anchor.0, &fracture, glow);
+            shattering.fracture = Some(Fracture { cracks, ..fracture });
+        }
+
         shattering.since_s += time.delta_secs();
-        if shattering.since_s < config.crack_s {
-            // Cracked: lit from within and trembling, still whole.
-            let crack = LinearRgba::from(Color::from(config.crack_color)) * 2.5;
-            sprite.color = Color::from(crack.with_alpha(1.0));
+        let cracked = shattering.since_s / config.crack_s.max(f32::EPSILON);
+        if cracked < 1.0 {
+            // It stands whole, trembling, while the fault lines run out over
+            // it from the wound.
+            for crack in shattering
+                .fracture
+                .iter()
+                .flat_map(|fracture| &fracture.cracks)
+            {
+                if let Ok((fault, mut line)) = faults.get_mut(*crack) {
+                    line.scale.x = ((cracked * 1.4 - fault.reached) / 0.25).clamp(0.0, 1.0);
+                }
+            }
             let side = if (shattering.since_s * 30.0).fract() < 0.5 {
                 1.0
             } else {
                 -1.0
             };
-            transform.translation.x = shattering.x + side * config.tremble_h * H_WORLD_UNITS;
+            transform.translation.x =
+                shattering.x + side * config.tremble_h * H_WORLD_UNITS * cracked;
+            // Lit a little from within as it gives.
+            sprite.color = Color::WHITE
+                .mix(&Color::from(config.crack_color), 0.35 * cracked)
+                .with_alpha(1.0);
             continue;
         }
+
         shattering.broken = true;
         transform.translation.x = shattering.x;
         sprite.color = sprite.color.with_alpha(0.0);
-        let Some(sheet) = assets.sheets.0.get(&animation.sheet) else {
+        let Some(fracture) = shattering.fracture.take() else {
             continue;
         };
-        let Some(atlas) = sprite.texture_atlas.as_ref() else {
-            continue;
-        };
-        let cell = assets
-            .layouts
-            .get(&sheet.layout)
-            .and_then(|layout| layout.textures.get(atlas.index).copied());
-        // The art is read where it is loaded on this side, so chunks of
-        // air are left out; without it, only the hurtbox's width is cut.
-        let image = assets
-            .images
-            .get(&sheet.image)
-            .filter(|image| image.data.is_some());
-        let scale = transform.scale.x;
-        let facing = if sprite.flip_x { -1.0 } else { 1.0 };
-        let frame = sheet.frame_size;
-        // The middle of the frame in the world.
-        let middle = transform.translation.truncate() - anchor.0 * frame * scale;
-        let feet_y = enemy.home_y - enemy.feet_offset;
-        let top_px = (frame.y * 0.5 - (enemy.home_y + enemy.visible_top_offset - middle.y) / scale)
-            .clamp(0.0, frame.y);
-        let (left_px, right_px) = if image.is_some() {
-            (0.0, frame.x)
-        } else {
-            let half = enemy.hurtbox_size.x * 0.5 / scale;
-            (frame.x * 0.5 - half, frame.x * 0.5 + half)
-        };
-        let cuts = |from: f32, to: f32, random: &mut RandomState| {
-            let mut cuts = vec![from];
-            let mut at = from;
-            while at < to {
-                at = (at + config.chunk_px * (0.7 + 0.6 * random.roll())).min(to);
-                cuts.push(at.round());
-            }
-            cuts
-        };
-        let across = cuts(left_px, right_px, &mut assets.random);
-        let down = cuts(top_px, frame.y, &mut assets.random);
-        let z = transform.translation.z + 0.1;
-        for (top, bottom) in down.iter().zip(down.iter().skip(1)) {
-            for (left, right) in across.iter().zip(across.iter().skip(1)) {
-                let rect = Rect::new(*left, *top, *right, *bottom);
-                if rect.width() < 1.0 || rect.height() < 1.0 {
-                    continue;
-                }
-                if let (Some(image), Some(cell)) = (image, cell)
-                    && solid_share(
-                        image,
-                        cell.min + rect.min.as_uvec2(),
-                        rect.size().as_uvec2(),
-                    ) < SOLID_SHARE
-                {
-                    continue;
-                }
-                let local = Vec2::new(
-                    (rect.center().x - frame.x * 0.5) * facing,
-                    frame.y * 0.5 - rect.center().y,
-                ) * scale;
-                let radius = rect.size().max_element() * 0.5 * scale;
-                let at = Vec2::new(
-                    middle.x + local.x,
-                    (middle.y + local.y).max(feet_y + radius),
-                );
-                // Nudged along the blow and out from the middle, the
-                // higher ones a little harder; mostly they drop.
-                let height = ((at.y - feet_y) / H_WORLD_UNITS).clamp(0.0, 1.5);
-                let random = &mut assets.random;
-                let out = local.x / (frame.x * 0.5 * scale).max(f32::EPSILON);
-                let velocity = (shattering.along * (0.4 + 0.6 * random.roll())
-                    + Vec2::new(0.5 * out + 0.4 * (random.roll() - 0.5), 0.0))
-                    * config.push_h_s
-                    * (0.5 + 0.5 * height)
-                    + Vec2::Y * config.lift_h_s * random.roll();
-                commands.spawn((
-                    Sprite {
-                        rect: Some(rect),
-                        flip_x: sprite.flip_x,
-                        ..Sprite::from_atlas_image(sheet.image.clone(), atlas.clone())
-                    },
-                    Transform::from_translation(at.extend(z)).with_scale(Vec3::splat(scale)),
-                    Rubble::new(
-                        velocity * H_WORLD_UNITS,
-                        (random.roll() * 2.0 - 1.0) * config.spin_turns_s * TAU,
-                        radius,
-                        scale,
-                    ),
-                    RoomEntity,
-                ));
-            }
+        for crack in &fracture.cracks {
+            commands.entity(*crack).despawn();
         }
-        // A puff of dust off the whole body, and glints of crystal thrown
-        // out of it.
-        let height = enemy.feet_offset + enemy.visible_top_offset;
-        let random = &mut assets.random;
-        for _ in 0..config.dust {
-            let from = Vec2::new(
-                shattering.x + (random.roll() - 0.5) * enemy.hurtbox_size.x,
-                feet_y + random.roll() * height,
-            );
-            let to = Vec2::new(
-                from.x + (random.roll() - 0.5) * 1.6 * H_WORLD_UNITS,
-                from.y.min(feet_y + 0.3 * H_WORLD_UNITS) + 0.1 * random.roll() * H_WORLD_UNITS,
-            );
-            motes::Mote::send(
+        let along = shattering.along;
+        let z = transform.translation.z + 0.1;
+        let feet_y = enemy.home_y - enemy.feet_offset;
+        throw_the_shards(
+            &mut commands,
+            &mut assets,
+            config,
+            &frame,
+            &fracture,
+            (along, feet_y, z),
+        );
+        let wound = frame.world(fracture.wound);
+        throw_the_splinters(&mut commands, &mut assets, config, wound, along, z, scale);
+        // Dust bursts off the floor where it stood, and rises off it.
+        for (key, size_h) in [
+            ("vfx_dust_land", config.dust_h),
+            ("vfx_dust_jump", config.dust_h * 1.3),
+        ] {
+            dust(
                 &mut commands,
-                (from, to),
-                (random.roll() - 0.5) * 0.8,
-                false,
-                (random.roll() * 0.1, 0.5 + 0.5 * random.roll()),
+                &art.sheets,
+                key,
+                Vec3::new(
+                    shattering.x,
+                    feet_y + size_h * 0.5 * H_WORLD_UNITS,
+                    z + 0.05,
+                ),
+                (size_h, along.x < 0.0),
                 Color::from(config.dust_color),
             );
         }
-        for _ in 0..config.glints {
-            let from = Vec2::new(shattering.x, feet_y + (0.3 + 0.5 * random.roll()) * height);
-            let to = from
-                + (shattering.along * 0.6
-                    + Vec2::new(random.roll() - 0.5, 0.3 + random.roll()) * 0.9)
-                    * H_WORLD_UNITS;
-            motes::Mote::send(
-                &mut commands,
-                (from, to),
-                (random.roll() - 0.5) * 1.5,
-                false,
-                (0.0, 0.3 + 0.3 * random.roll()),
-                Color::from(config.glint_color),
-            );
-        }
     }
 }
 
-/// The share of the pixels of `size` from `min` on the image that are drawn.
-fn solid_share(image: &Image, min: UVec2, size: UVec2) -> f32 {
-    let (mut solid, mut all) = (0u32, 0u32);
-    for y in min.y..min.y + size.y {
-        for x in min.x..min.x + size.x {
-            all += 1;
-            if image
-                .get_color_at(x, y)
-                .is_ok_and(|color| color.alpha() > 0.5)
-            {
-                solid += 1;
+/// Works out where a body breaks: shards gathered about the wound, smaller
+/// there, larger away from it, each a convex piece of the frame cut by the
+/// points it lies nearest. Pieces of air are left out.
+fn fracture(
+    frame: &Frame,
+    enemy: &EnemyBody,
+    along: Vec2,
+    shard_px: f32,
+    random: &mut RandomState,
+) -> Fracture {
+    let top = (frame.size.y * 0.5
+        - (enemy.home_y + enemy.visible_top_offset - frame.middle.y) / frame.scale)
+        .clamp(0.0, frame.size.y - 1.0);
+    let half = if frame.image.is_some() {
+        frame.size.x * 0.5
+    } else {
+        enemy.hurtbox_size.x * 0.5 / frame.scale
+    };
+    let region = Rect::new(
+        frame.size.x * 0.5 - half,
+        top,
+        frame.size.x * 0.5 + half,
+        frame.size.y,
+    );
+    // The blow went in on the side it came from: the frame is drawn the way
+    // the body faces, and measured down from its top.
+    let wound =
+        region.center() + Vec2::new(-along.x * frame.facing, along.y) * region.half_size() * 0.45;
+    let solid = |at: Vec2| frame.drawn(at);
+    let pick = |random: &mut RandomState, near: bool| {
+        for _ in 0..10 {
+            let at = if near {
+                wound
+                    + Vec2::from_angle(random.roll() * TAU) * shard_px * 1.6 * random.roll().sqrt()
+            } else {
+                region.min + region.size() * Vec2::new(random.roll(), random.roll())
+            };
+            let at = at.clamp(region.min, region.max);
+            if solid(at) {
+                return Some(at);
             }
         }
+        None
+    };
+    let count = usize::try_from(
+        (region.width().min(frame.size.x) * region.height() / (shard_px * shard_px)).round() as i64,
+    )
+    .unwrap_or(0)
+    .clamp(8, 40);
+    let seeds = (0..count)
+        .filter_map(|index| pick(random, index * 5 < count * 2))
+        .collect::<Vec<_>>();
+    let corners = vec![
+        region.min,
+        Vec2::new(region.max.x, region.min.y),
+        region.max,
+        Vec2::new(region.min.x, region.max.y),
+    ];
+    let shards = seeds
+        .iter()
+        .map(|seed| {
+            seeds
+                .iter()
+                .filter(|other| *other != seed)
+                .fold(corners.clone(), |shard, other| {
+                    clip(shard, (*seed + *other) * 0.5, *other - *seed)
+                })
+        })
+        .filter(|shard| shard.len() >= 3 && solid_share(shard, &solid) >= SOLID_SHARE)
+        .collect();
+    Fracture {
+        shards,
+        wound,
+        cracks: Vec::new(),
     }
-    solid as f32 / all.max(1) as f32
 }
 
-/// Drops the rubble: falling and turning until it lands, then lying and
-/// crumbling away, puffing dust as it starts to.
+/// What of a convex `shape` lies on the near side of the line through `at`
+/// across `normal`.
+fn clip(shape: Vec<Vec2>, at: Vec2, normal: Vec2) -> Vec<Vec2> {
+    let side = |point: Vec2| (point - at).dot(normal);
+    let mut kept = Vec::with_capacity(shape.len() + 1);
+    for (point, next) in shape.iter().zip(shape.iter().cycle().skip(1)) {
+        let (point, next) = (point, *next);
+        let (here, there) = (side(*point), side(next));
+        if here <= 0.0 {
+            kept.push(*point);
+        }
+        if (here < 0.0) != (there < 0.0) && (here - there).abs() > f32::EPSILON {
+            kept.push(*point + (next - *point) * (here / (here - there)));
+        }
+    }
+    kept
+}
+
+/// The middle of a shape, as the average of its corners.
+fn centroid(shape: &[Vec2]) -> Vec2 {
+    shape.iter().sum::<Vec2>() / shape.len().max(1) as f32
+}
+
+/// The share of a convex shape whose pixels are drawn, sampled every other
+/// pixel.
+fn solid_share(shape: &[Vec2], solid: &impl Fn(Vec2) -> bool) -> f32 {
+    let (min, max) = shape
+        .iter()
+        .fold((Vec2::MAX, Vec2::MIN), |(min, max), point| {
+            (min.min(*point), max.max(*point))
+        });
+    let inside = |at: Vec2| {
+        shape
+            .iter()
+            .zip(shape.iter().cycle().skip(1))
+            .all(|(point, next)| (*next - *point).perp_dot(at - *point) >= 0.0)
+    };
+    let (mut drawn, mut all) = (0u32, 0u32);
+    let mut y = min.y + 1.0;
+    while y < max.y {
+        let mut x = min.x + 1.0;
+        while x < max.x {
+            let at = Vec2::new(x, y);
+            if inside(at) {
+                all += 1;
+                if solid(at) {
+                    drawn += 1;
+                }
+            }
+            x += 2.0;
+        }
+        y += 2.0;
+    }
+    drawn as f32 / all.max(1) as f32
+}
+
+/// Draws the fault lines over the cracked body, along the shards' edges
+/// where the body is drawn, each to run out once the crack reaches it.
+fn fault_lines(
+    commands: &mut Commands,
+    body: Entity,
+    frame: &Frame,
+    anchor: Vec2,
+    fracture: &Fracture,
+    color: Color,
+) -> Vec<Entity> {
+    let reach = fracture
+        .shards
+        .iter()
+        .flatten()
+        .map(|point| point.distance(fracture.wound))
+        .fold(1.0, f32::max);
+    let mut lines = Vec::new();
+    for shard in &fracture.shards {
+        for (from, to) in shard.iter().zip(shard.iter().cycle().skip(1)) {
+            let to = *to;
+            let length = from.distance(to);
+            if length < 2.0
+                || ![0.2, 0.5, 0.8]
+                    .iter()
+                    .all(|share| frame.drawn(from.lerp(to, *share)))
+            {
+                continue;
+            }
+            // About the body's origin, which `Anchor` sets off the middle of
+            // its frame; the body's scale is its own.
+            let start = frame.local(*from) - anchor * frame.size;
+            let way = frame.local(to) - frame.local(*from);
+            let line = commands
+                .spawn((
+                    Sprite::from_color(color, Vec2::new(length, CRACK_PX)),
+                    Anchor::CENTER_LEFT,
+                    Transform::from_translation(start.extend(0.05))
+                        .with_rotation(Quat::from_rotation_z(way.to_angle()))
+                        .with_scale(Vec3::new(0.0, 1.0, 1.0)),
+                    FaultLine {
+                        reached: from
+                            .distance(fracture.wound)
+                            .min(to.distance(fracture.wound))
+                            / reach,
+                    },
+                ))
+                .id();
+            commands.entity(body).add_child(line);
+            lines.push(line);
+        }
+    }
+    lines
+}
+
+/// Breaks the body into its shards: each a piece of the frame it was drawn
+/// on, flashing as it parts, flung out from the wound, hardest nearest it.
+fn throw_the_shards(
+    commands: &mut Commands,
+    assets: &mut ShatterAssets,
+    config: &crate::data::ShatterExitConfig,
+    frame: &Frame,
+    fracture: &Fracture,
+    (along, feet_y, z): (Vec2, f32, f32),
+) {
+    let wound = frame.world(fracture.wound);
+    let reach = fracture
+        .shards
+        .iter()
+        .map(|shard| frame.world(centroid(shard)).distance(wound))
+        .fold(f32::EPSILON, f32::max);
+    let flash = LinearRgba::from(Color::from(config.crack_color)) * 2.0;
+    for shard in &fracture.shards {
+        let middle = centroid(shard);
+        let positions = shard
+            .iter()
+            .map(|point| ((frame.local(*point) - frame.local(middle)) * frame.scale).extend(0.0))
+            .collect::<Vec<_>>();
+        let uvs = shard
+            .iter()
+            .map(|point| ((frame.cell.min.as_vec2() + *point) / frame.sheet_size).to_array())
+            .collect::<Vec<_>>();
+        let radius = positions
+            .iter()
+            .map(|point| point.truncate().length())
+            .fold(0.0, f32::max);
+        // A fan from the first corner, wound the way it is drawn.
+        let mut indices = Vec::new();
+        for corner in 1..u32::try_from(shard.len()).unwrap_or(0).saturating_sub(1) {
+            if frame.facing > 0.0 {
+                indices.extend([0, corner + 1, corner]);
+            } else {
+                indices.extend([0, corner, corner + 1]);
+            }
+        }
+        let mesh = Mesh::new(
+            PrimitiveTopology::TriangleList,
+            RenderAssetUsages::default(),
+        )
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
+        .with_inserted_indices(Indices::U32(indices));
+        let material = assets.materials.add(ColorMaterial {
+            color: Color::from(flash.with_alpha(1.0)),
+            alpha_mode: bevy::sprite_render::AlphaMode2d::Blend,
+            texture: Some(frame.sheet.clone()),
+            ..default()
+        });
+        // None starts in the floor, or it would never land on it.
+        let at = frame.world(middle);
+        let at = Vec2::new(at.x, at.y.max(feet_y + radius));
+        let random = &mut assets.random;
+        let near = 1.0 - at.distance(wound) / reach;
+        let out = (at - wound).normalize_or(Vec2::Y);
+        let velocity = ((out * (0.5 + 0.9 * near) + along * 0.5) * config.push_h_s
+            + Vec2::new(
+                (random.roll() - 0.5) * 0.6,
+                config.lift_h_s * (0.3 + 0.7 * random.roll()),
+            ))
+            * H_WORLD_UNITS;
+        commands.spawn((
+            Mesh2d(assets.meshes.add(mesh)),
+            MeshMaterial2d(material.clone()),
+            Transform::from_translation(at.extend(z)),
+            Rubble {
+                shard: Some(material),
+                ..Rubble::new(
+                    velocity,
+                    (random.roll() * 2.0 - 1.0) * config.spin_turns_s * TAU,
+                    radius,
+                    1.0,
+                )
+            },
+            RoomEntity,
+        ));
+    }
+}
+
+/// Throws splinters of ice and grit out of the wound, faster and further
+/// than the shards.
+fn throw_the_splinters(
+    commands: &mut Commands,
+    assets: &mut ShatterAssets,
+    config: &crate::data::ShatterExitConfig,
+    wound: Vec2,
+    along: Vec2,
+    z: f32,
+    scale: f32,
+) {
+    let splinter = assets.meshes.add(Triangle2d::new(
+        Vec2::new(0.0, 2.6),
+        Vec2::new(-0.9, -1.3),
+        Vec2::new(1.0, -0.9),
+    ));
+    let ice = assets.materials.add(ColorMaterial::from(Color::from(
+        (LinearRgba::from(Color::from(config.splinter_color)) * 1.6).with_alpha(1.0),
+    )));
+    let random = &mut assets.random;
+    let fling = |random: &mut RandomState, hard: f32| {
+        (along * (0.6 + 0.6 * random.roll())
+            + Vec2::new((random.roll() - 0.5) * 1.6, 0.4 + random.roll()))
+            * config.push_h_s
+            * hard
+            * H_WORLD_UNITS
+    };
+    for _ in 0..config.splinters {
+        let size = scale * (0.8 + 0.8 * random.roll());
+        commands.spawn((
+            Mesh2d(splinter.clone()),
+            MeshMaterial2d(ice.clone()),
+            Transform::from_translation(wound.extend(z + 0.02))
+                .with_rotation(Quat::from_rotation_z(random.roll() * TAU))
+                .with_scale(Vec3::splat(size)),
+            Rubble::new(
+                fling(random, 1.7),
+                (random.roll() * 2.0 - 1.0) * config.spin_turns_s * 3.0 * TAU,
+                1.3 * size,
+                size,
+            ),
+            RoomEntity,
+        ));
+    }
+    for _ in 0..config.grit {
+        commands.spawn((
+            Sprite::from_color(Color::from(config.grit_color), Vec2::splat(1.5)),
+            Transform::from_translation(wound.extend(z + 0.01)).with_scale(Vec3::splat(scale)),
+            Rubble::new(fling(random, 1.3), 0.0, 0.75 * scale, scale),
+            RoomEntity,
+        ));
+    }
+}
+
+/// Plays a dust clip `size_h` tall at `at`, mirrored when asked, in the
+/// stone's own dust colour.
+fn dust(
+    commands: &mut Commands,
+    sheets: &SpriteSheets,
+    key: &str,
+    at: Vec3,
+    (size_h, flip_x): (f32, bool),
+    color: Color,
+) {
+    if let Some(played) = play_effect(commands, sheets, key, at, size_h, flip_x) {
+        commands
+            .entity(played)
+            .entry::<Sprite>()
+            .and_modify(move |mut sprite| sprite.color = color.with_alpha(DUST_ALPHA));
+    }
+}
+
+/// Drops the rubble: falling and turning, knocking once on what it lands on
+/// and settling, then lying a beat and crumbling away; a shard flashes as it
+/// parts and puffs dust where it first lands.
 pub(in crate::game) fn crumble_the_rubble(
     (mut commands, time, data): (Commands, Res<Time>, Res<GameData>),
+    (sheets, mut materials): (Res<SpriteSheets>, ResMut<Assets<ColorMaterial>>),
     surfaces: Query<&PlatformSurface>,
     mut rubble: Query<(Entity, &mut Rubble, &mut Transform)>,
 ) {
     let config = &data.gameplay.moments.enemy_exit.shatter;
     let platforms = Platforms(surfaces.iter().collect());
     let delta_s = time.delta_secs();
+    let flash = Color::from(config.crack_color);
     for (entity, mut piece, mut transform) in &mut rubble {
         piece.age_s += delta_s;
+        if let Some(material) = piece.shard.as_ref()
+            && piece.age_s <= FLASH_S * 2.0
+            && let Some(mut material) = materials.get_mut(material)
+        {
+            let lit = (1.0 - piece.age_s / FLASH_S).max(0.0);
+            material.color = Color::from(LinearRgba::from(flash) * (1.0 + lit))
+                .mix(&Color::WHITE, 1.0 - lit)
+                .with_alpha(1.0);
+        }
         // One still falling when its time is near up crumbles in the air.
         if piece.crumbling_from_s.is_none() && piece.age_s >= config.last_s - config.crumble_s {
             piece.crumbling_from_s = Some(piece.age_s);
@@ -308,6 +695,9 @@ pub(in crate::game) fn crumble_the_rubble(
                 continue;
             }
         }
+        if piece.velocity == Vec2::ZERO {
+            continue;
+        }
         piece.velocity.y -= config.gravity_h_s2 * H_WORLD_UNITS * delta_s;
         let before = transform.translation.y - piece.radius;
         transform.translation += (piece.velocity * delta_s).extend(0.0);
@@ -324,23 +714,37 @@ pub(in crate::game) fn crumble_the_rubble(
         ) else {
             continue;
         };
-        // It lands and lies, and starts crumbling with a puff of dust.
         transform.translation.y = floor + piece.radius;
-        piece.velocity = Vec2::ZERO;
-        let side = if piece.spin >= 0.0 { 1.0 } else { -1.0 };
-        piece.spin = 0.0;
-        let landed_s = piece.age_s;
-        piece
-            .crumbling_from_s
-            .get_or_insert(landed_s + config.lies_s);
-        let at = transform.translation.truncate();
-        motes::Mote::send(
-            &mut commands,
-            (at, at + Vec2::new(side * 0.2, 0.05) * H_WORLD_UNITS),
-            0.0,
-            false,
-            (0.0, 0.3),
-            Color::from(config.dust_color),
-        );
+        let rebound = -piece.velocity.y * config.bounce;
+        let first = piece.crumbling_from_s.is_none();
+        if rebound > 1.5 * H_WORLD_UNITS {
+            // It knocks once on the floor and skids.
+            piece.velocity = Vec2::new(piece.velocity.x * 0.5, rebound);
+            piece.spin *= 0.5;
+        } else {
+            piece.velocity = Vec2::ZERO;
+            piece.spin = 0.0;
+            let landed_s = piece.age_s;
+            piece
+                .crumbling_from_s
+                .get_or_insert(landed_s + config.lies_s);
+        }
+        // A shard puffs dust off the floor where it first lands, the more
+        // the larger it is.
+        if first && piece.shard.is_some() {
+            let size_h = (piece.radius / H_WORLD_UNITS).clamp(0.1, 0.3);
+            dust(
+                &mut commands,
+                &sheets,
+                "vfx_dust_land",
+                Vec3::new(
+                    transform.translation.x,
+                    floor + size_h * 0.5 * H_WORLD_UNITS,
+                    transform.translation.z + 0.05,
+                ),
+                (size_h, piece.velocity.x < 0.0),
+                Color::from(config.dust_color),
+            );
+        }
     }
 }

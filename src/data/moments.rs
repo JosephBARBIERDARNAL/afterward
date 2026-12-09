@@ -184,29 +184,35 @@ pub struct ShatterExitConfig {
     pub crack_color: HexColor,
     /// How far it trembles while cracked.
     pub tremble_h: f32,
-    /// The size of the chunks it breaks into, in its source pixels, before
-    /// each is cut a little larger or smaller.
-    pub chunk_px: f32,
-    /// How hard the chunks are pushed along the blow and out from the
-    /// middle, and up, at most.
+    /// About how wide the shards it breaks into are, in its source pixels:
+    /// smaller about the wound, larger away from it.
+    pub shard_px: f32,
+    /// How hard the shards are flung out from the wound and along the blow,
+    /// and up, at most.
     pub push_h_s: f32,
     pub lift_h_s: f32,
-    /// How fast they turn at most, and fall.
+    /// How fast they turn at most, and fall, and how much of the speed they
+    /// fall at they knock back up with.
     pub spin_turns_s: f32,
     pub gravity_h_s2: f32,
+    pub bounce: f32,
     /// How long a chunk lies where it landed, then how long it takes to
     /// crumble away; one still in the air `last_s` after it broke off
     /// crumbles there.
     pub lies_s: f32,
     pub crumble_s: f32,
     pub last_s: f32,
-    /// The dust bursting off the body as it breaks, and off each chunk that
-    /// crumbles, and its colour.
-    pub dust: u16,
+    /// How tall the dust bursting off the floor as it breaks stands, in H,
+    /// and the colour it is tinted; each shard puffs a little where it
+    /// lands.
+    pub dust_h: f32,
     pub dust_color: HexColor,
-    /// The glints of crystal thrown off as it breaks, and their colour.
-    pub glints: u16,
-    pub glint_color: HexColor,
+    /// The splinters of ice and the grit thrown out of the wound, and their
+    /// colours.
+    pub splinters: u16,
+    pub splinter_color: HexColor,
+    pub grit: u16,
+    pub grit_color: HexColor,
 }
 
 /// A body eaten away from the wound the killing blow left (`EnemyDeath::

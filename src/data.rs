@@ -189,7 +189,7 @@ impl GameData {
             moments.enemy_entrance.ripple.width_h,
             moments.enemy_entrance.ripple.height_h,
             moments.enemy_entrance.heave.pebble_px,
-            moments.enemy_exit.shatter.chunk_px,
+            moments.enemy_exit.shatter.shard_px,
             moments.enemy_exit.shatter.crumble_s,
             moments.enemy_exit.shatter.last_s,
         ]

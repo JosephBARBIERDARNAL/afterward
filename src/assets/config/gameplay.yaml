@@ -934,15 +934,18 @@ moments:
   # over its own colour, across `edge_width` of its reach from the wound.
   # The last body of a fight is never taken this way: the win has it
   # (`moments.room_won`). `shatter`, for the golems of Chapter 4, cracks
-  # the body: it flares `crack_color` and trembles `tremble_h` for
-  # `crack_s`, whole; then it breaks into chunks of itself about `chunk_px`
-  # source pixels across. Unlike a robot's wreckage, thrown to bounce, they
-  # mostly drop where they were, pushed up to `push_h_s` along the blow and
-  # out from the middle and up to `lift_h_s` up, turning up to
-  # `spin_turns_s`, falling under `gravity_h_s2`, puff dust where they
-  # land, lie there `lies_s` and crumble over `crumble_s` (gone `last_s`
-  # after they broke off at the latest). As it breaks it bursts into `dust` motes of
-  # `dust_color` and throws `glints` of `glint_color`.
+  # the body: for `crack_s` it trembles up to `tremble_h`, whole, while
+  # fault lines of `crack_color` run out over it from the wound. Then it
+  # breaks along them into angular shards of itself, about `shard_px`
+  # source pixels across (smaller about the wound), flashing as they part.
+  # Unlike a robot's wreckage, thrown in its cut pieces, they are flung out
+  # from the wound up to `push_h_s`, and up to `lift_h_s`, turning up to
+  # `spin_turns_s`, falling under `gravity_h_s2`; they knock once on the
+  # floor (`bounce` of their speed), puff dust, lie `lies_s` and crumble
+  # over `crumble_s` (gone `last_s` after they broke off at the latest).
+  # The wound throws `splinters` of `splinter_color` ice and `grit` of
+  # `grit_color`, and dust tinted `dust_color` bursts `dust_h` tall off
+  # the floor where it stood.
   enemy_exit:
     dissolve:
       eats_over: 0.72
@@ -951,21 +954,24 @@ moments:
       edge_strength: 0.9
       edge_width: 0.07
     shatter:
-      crack_s: 0.12
-      crack_color: "#CFE4FF"
-      tremble_h: 0.03
-      chunk_px: 9
-      push_h_s: 2.2
-      lift_h_s: 2.5
-      spin_turns_s: 0.6
-      gravity_h_s2: 30
-      lies_s: 0.45
+      crack_s: 0.2
+      crack_color: "#BFE6FF"
+      tremble_h: 0.035
+      shard_px: 11
+      push_h_s: 2.4
+      lift_h_s: 3
+      spin_turns_s: 1.2
+      gravity_h_s2: 32
+      bounce: 0.3
+      lies_s: 0.5
       crumble_s: 0.4
-      last_s: 1.6
-      dust: 12
-      dust_color: "#8C93A6"
-      glints: 8
-      glint_color: "#7FC4FF"
+      last_s: 1.8
+      dust_h: 0.55
+      dust_color: "#A9B4CC"
+      splinters: 10
+      splinter_color: "#8FD3FF"
+      grit: 10
+      grit_color: "#2E3344"
 
 # While a wave is being fought, every one of its enemies out of view is
 # pointed at by a ring on the edge of the screen, in its direction, with its
@@ -1150,9 +1156,9 @@ audio:
     # A golem of stone shattering as it dies (`death: shatter`), as it
     # cracks: one of these at random each time.
     shatter:
-      - { asset: audio/sfx/rock-1.wav, gain: 0.5 }
-      - { asset: audio/sfx/rock-2.wav, gain: 0.5 }
-      - { asset: audio/sfx/rock-3.wav, gain: 0.5 }
+      - { asset: audio/sfx/rock-1.wav, gain: 0.3 }
+      - { asset: audio/sfx/rock-2.wav, gain: 0.3 }
+      - { asset: audio/sfx/rock-3.wav, gain: 0.3 }
     # A dash setting off along the floor (one in mid-air pushes off the air,
     # and is seen rather than heard).
     dash: { asset: audio/sfx/dash.wav, gain: 0.35 }
@@ -1166,7 +1172,7 @@ audio:
     # The same for the `glitch` entrance (Chapter 1's).
     enemies_materialized: { asset: audio/sfx/hologram.wav, gain: 0.2 }
     # The same for the `heave` entrance (Chapter 4's).
-    enemies_heaved: { asset: audio/sfx/chapter-4-ground.wav, gain: 0.4 }
+    enemies_heaved: { asset: audio/sfx/chapter-4-ground.wav, gain: 0.25 }
     # Electricity going off (a Shock arc, bolt or burst): one of these at
     # random each time.
     electricity:
