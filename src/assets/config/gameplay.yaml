@@ -1043,7 +1043,10 @@ enemy_markers:
   appear_s: 0.22
   fade_s: 0.16
   fade_scale: 0.8
-  follow_per_s: 16.0
+  # Slow and slack, so the marker holds still while its enemy paces or hops
+  # and slides only once that enemy has truly moved.
+  follow_per_s: 6.0
+  hold_px: 28
   spread_deg: 9.0
 
 # The fonts the game is written in. `default` writes every text that names no

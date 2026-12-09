@@ -8,9 +8,11 @@
 //! while it still wears armor, and in the colors of the chapter's own
 //! colorway. It lights up over a short flash each time its enemy winds an
 //! attack up, which off the screen is the only warning of the blow. A marker
-//! pops as it appears, slides and turns after its enemy rather than snapping
-//! to it, fades as it goes, and stands smaller and fainter the further past
-//! the edge its enemy is, so a glance says how near the fight has come.
+//! pops as it appears and fades as it goes. In between it keeps still: it
+//! follows its enemy on a slack leash (`hold_px`), easing after it rather
+//! than snapping to it, so an enemy pacing or hopping, the camera trailing
+//! the hero, and the camera's shake leave it where it stands. It stands
+//! smaller and fainter the further past the edge its enemy is, so a glance says how near the fight has come.
 //! Markers that would pile up off one corner are turned apart along the rim.
 //!
 //! Tuned from `enemy_markers:` of `config/gameplay.yaml`, and turned off in
@@ -52,10 +54,13 @@ pub(super) struct EnemyMarker {
     pointer: Entity,
     disc: Entity,
     head: Entity,
-    /// Where the marker's middle stands, eased toward the spot on the rim
-    /// its enemy asks for.
+    /// Where the marker's middle stands, eased toward `anchor`.
     spot: Vec2,
-    /// The way the arrowhead points, eased toward its enemy's direction.
+    /// Where the marker is headed: the spot on the rim its enemy asks for,
+    /// held still until that spot has wandered `hold_px` away, then dragged
+    /// along behind it at that distance.
+    anchor: Vec2,
+    /// The way the arrowhead points, eased toward the anchor's direction.
     aim: Rot2,
     /// How far out the marker is: it pops up to 1 as it appears and falls
     /// back to 0 once `leaving`, when it despawns.
@@ -123,7 +128,7 @@ pub(super) struct MarkerResources<'w, 's> {
     screen: Res<'w, State<GameScreen>>,
     /// The camera drawing the interface, whose view the markers stand in.
     screen_camera: Query<'w, 's, &'static Camera, With<ScreenCamera>>,
-    camera: Query<'w, 's, &'static Transform, With<RoomCamera>>,
+    camera: Query<'w, 's, (&'static Transform, Option<&'static impact::Shake>), With<RoomCamera>>,
     enemies: MarkedEnemies<'w, 's>,
     settings: Res<'w, PlayerSettings>,
     data: Res<'w, GameData>,
@@ -165,10 +170,16 @@ pub(super) fn update_enemy_markers(
         .and_then(|id| data.colorways.colorways.get(id));
 
     let mut out_of_view: HashMap<Entity, Marked> = HashMap::new();
+    // The middle of the screen, which every spot on the rim lies around.
+    let mut middle = Vec2::ZERO;
     if settings.enemy_markers
         && *screen.get() == GameScreen::Playing
-        && let Ok(camera_transform) = camera.single()
+        && let Ok((camera_transform, shake)) = camera.single()
     {
+        // Where the camera stands without its shake, which the markers sit
+        // out rather than trembling along the rim.
+        let camera_at = camera_transform.translation.truncate()
+            - shake.map_or(Vec2::ZERO, |shake| shake.offset_h) * H_WORLD_UNITS;
         // The view is the fixed 24 by 13.5 H around the camera, whatever the
         // window; a headless game has no screen, and its world units stand in
         // for the pixels.
@@ -184,7 +195,7 @@ pub(super) fn update_enemy_markers(
             .and_then(Camera::logical_viewport_size)
             .map_or(world_view, |view| view / ui_scale.0.max(f32::EPSILON));
         let pixels_per_unit = view / world_view;
-        let middle = view / 2.0;
+        middle = view / 2.0;
         // The ring's middle keeps this far inside each edge.
         let reach = (middle - Vec2::splat(config.edge_margin_px + radius)).max(Vec2::ZERO);
         let mut marked = Vec::new();
@@ -194,7 +205,7 @@ pub(super) fn update_enemy_markers(
             if enemy.health <= 0.0 || sprite.color.alpha() <= 0.05 {
                 continue;
             }
-            let offset = (transform.translation - camera_transform.translation).truncate();
+            let offset = transform.translation.truncate() - camera_at;
             let past = (offset.abs() - world_view / 2.0).max(Vec2::ZERO);
             if past.cmple(Vec2::ZERO).all() {
                 continue;
@@ -231,7 +242,7 @@ pub(super) fn update_enemy_markers(
     let follow = 1.0 - (-config.follow_per_s * delta).exp();
     for (marker_entity, mut marker, mut node, mut turn) in &mut markers {
         if let Some(seen) = out_of_view.remove(&marker.enemy) {
-            marker.follow(&seen, follow, config.telegraph_flash_s);
+            marker.follow(&seen, follow, middle, config);
             marker.show = (marker.show + delta / config.appear_s).min(1.0);
         } else {
             marker.leaving = true;
@@ -391,6 +402,7 @@ pub(super) fn update_enemy_markers(
                     disc,
                     head,
                     spot: seen.spot,
+                    anchor: seen.spot,
                     aim,
                     show: 0.0,
                     leaving: false,
@@ -409,20 +421,30 @@ pub(super) fn update_enemy_markers(
 
 impl EnemyMarker {
     /// Takes in what its enemy looks like this frame, easing after it rather
-    /// than snapping to it.
-    fn follow(&mut self, seen: &Marked, follow: f32, flash_s: f32) {
+    /// than snapping to it, and only once it has moved past the slack.
+    /// `middle` is the middle of the screen, which the rim's spots lie
+    /// around.
+    fn follow(&mut self, seen: &Marked, follow: f32, middle: Vec2, config: &EnemyMarkersConfig) {
         self.leaving = false;
-        self.spot = self.spot.lerp(seen.spot, follow);
+        let wandered = seen.spot - self.anchor;
+        let past_slack = wandered.length() - config.hold_px;
+        if past_slack > 0.0 {
+            self.anchor += wandered.normalize_or_zero() * past_slack;
+        }
+        self.spot = self.spot.lerp(self.anchor, follow);
+        // The arrowhead is held by the same leash: it points out of the
+        // middle of the screen through the anchor, the enemy's way.
         self.aim = self
             .aim
-            .nlerp(Rot2::radians(seen.toward.to_angle()), follow);
-        self.beyond_h = seen.beyond_h;
+            .nlerp(Rot2::radians((self.anchor - middle).to_angle()), follow);
+        // How far off the enemy is eases too, so its size breathes no faster.
+        self.beyond_h += (seen.beyond_h - self.beyond_h) * follow;
         self.armored = seen.armored;
         self.facing_left = seen.facing_left;
         self.frame = seen.frame;
         // One wind-up strikes one flash, however long the wind-up runs.
         if seen.winding && !self.winding {
-            self.flash = flash_s;
+            self.flash = config.telegraph_flash_s;
         }
         self.winding = seen.winding;
     }
@@ -569,9 +591,8 @@ mod tests {
         assert!(most > 1.0, "it swings past its size on the way: {most}");
     }
 
-    #[test]
-    fn markers_off_one_corner_are_turned_apart() {
-        let config = EnemyMarkersConfig {
+    fn config() -> EnemyMarkersConfig {
+        EnemyMarkersConfig {
             on_by_default: true,
             diameter_px: 54.0,
             edge_margin_px: 18.0,
@@ -588,9 +609,71 @@ mod tests {
             appear_s: 0.22,
             fade_s: 0.16,
             fade_scale: 0.8,
-            follow_per_s: 16.0,
+            follow_per_s: 6.0,
+            hold_px: 28.0,
             spread_deg: 9.0,
+        }
+    }
+
+    #[test]
+    fn a_marker_holds_still_while_its_enemy_paces_and_follows_once_it_moves_off() {
+        let config = config();
+        let middle = Vec2::new(640.0, 360.0);
+        let start = Vec2::new(1222.0, 300.0);
+        let seen_at = |spot: Vec2| Marked {
+            toward: spot - middle,
+            spot,
+            beyond_h: 4.0,
+            facing_left: false,
+            armored: false,
+            winding: false,
+            frame: 0,
         };
+        let mut marker = EnemyMarker {
+            enemy: Entity::PLACEHOLDER,
+            ring: Entity::PLACEHOLDER,
+            pointer: Entity::PLACEHOLDER,
+            disc: Entity::PLACEHOLDER,
+            head: Entity::PLACEHOLDER,
+            spot: start,
+            anchor: start,
+            aim: Rot2::radians((start - middle).to_angle()),
+            show: 1.0,
+            leaving: false,
+            flash: 0.0,
+            winding: false,
+            beyond_h: 4.0,
+            armored: false,
+            facing_left: false,
+            frame: 0,
+        };
+        let follow = 1.0 - (-config.follow_per_s / 60.0).exp();
+        // A second of an enemy pacing and hopping inside the slack.
+        for frame in 0..60 {
+            let sway = Vec2::new(0.0, 20.0 * (frame as f32 * 0.7).sin());
+            marker.follow(&seen_at(start + sway), follow, middle, &config);
+        }
+        assert!(
+            marker.spot.distance(start) < 0.5,
+            "the marker stood still: {:?}",
+            marker.spot
+        );
+        // The enemy walks well off along the edge: the marker follows it,
+        // stopping the slack short of it.
+        let far = start + Vec2::new(0.0, 200.0);
+        for _ in 0..120 {
+            marker.follow(&seen_at(far), follow, middle, &config);
+        }
+        assert!(
+            marker.spot.distance(far) <= config.hold_px + 0.5,
+            "the marker followed: {:?}",
+            marker.spot
+        );
+    }
+
+    #[test]
+    fn markers_off_one_corner_are_turned_apart() {
+        let config = config();
         let middle = Vec2::new(640.0, 360.0);
         let reach = middle - Vec2::splat(config.edge_margin_px + config.diameter_px / 2.0);
         // Three enemies behind the same corner, near enough to pile up.

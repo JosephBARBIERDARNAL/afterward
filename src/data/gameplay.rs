@@ -1075,6 +1075,10 @@ pub struct EnemyMarkersConfig {
     /// How fast a marker slides to its spot and turns to its enemy, as the
     /// share of the way left it covers each second.
     pub follow_per_s: f32,
+    /// How far the spot its enemy asks for may wander before the marker
+    /// follows: an enemy pacing, bobbing or hopping, or the camera trailing
+    /// the hero, moves it only once it has left this slack behind.
+    pub hold_px: f32,
     /// How far one pass turns two markers whose rings lie on top of each
     /// other apart, in degrees.
     pub spread_deg: f32,
