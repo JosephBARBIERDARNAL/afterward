@@ -95,7 +95,7 @@ fn the_saves_screen_tells_each_game_and_an_empty_slot_starts_a_new_one() {
             .map(|text| text.0.clone())
             .collect()
     };
-    for expected in ["Save 1", "Save 2", "Save 3", "Empty: starts a new game"] {
+    for expected in ["SAVE 1", "SAVE 2", "SAVE 3", "Empty: starts a new game"] {
         assert!(
             words.iter().any(|word| word == expected),
             "{expected} shown"
@@ -110,7 +110,7 @@ fn the_saves_screen_tells_each_game_and_an_empty_slot_starts_a_new_one() {
     assert!(
         !words
             .iter()
-            .any(|word| word == "Back" || word.contains("shards") || word.contains("chapters"))
+            .any(|word| word == "BACK" || word.contains("shards") || word.contains("chapters"))
     );
     game.tap(KeyCode::ArrowRight);
     assert_eq!(

@@ -25,8 +25,8 @@ use crate::{
         bonus_text::Description,
         devices::Device,
         ui_style::{
-            ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED,
-            focus_ring, load_pixel_art, overlay_root,
+            ACCENT, BORDER, DIMMED_EDGE_ALPHA, PANEL, PANEL_HIGHLIGHT, TEXT_MUTED, focus_ring,
+            load_pixel_art, overlay_root,
         },
     },
 };
@@ -213,8 +213,8 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                     border_radius: BorderRadius::all(px(10)),
                     ..default()
                 },
-                BackgroundColor(CARD_BACKGROUND),
-                BorderColor::all(MUTED),
+                BackgroundColor(PANEL),
+                BorderColor::all(BORDER),
             ))
             .with_children(|panel| {
                 // The shelves' tabs, with what is in hand at the right of
@@ -234,7 +234,7 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                                     border: UiRect::bottom(px(2)),
                                     ..default()
                                 },
-                                BorderColor::all(MUTED),
+                                BorderColor::all(BORDER),
                                 ShopTab(index),
                             ))
                             .with_child((
@@ -243,7 +243,7 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                                     font_size: FontSize::Px(16.0),
                                     ..default()
                                 },
-                                TextColor(MUTED),
+                                TextColor(TEXT_MUTED),
                                 FontRole::Display,
                                 ShopWords::Tab(index),
                                 Pickable::IGNORE,
@@ -289,7 +289,7 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                         font_size: FontSize::Px(14.0),
                         ..default()
                     },
-                    TextColor(MUTED),
+                    TextColor(TEXT_MUTED),
                     FontRole::Italic,
                     ShopWords::Hint,
                     Pickable::IGNORE,
@@ -304,7 +304,7 @@ pub(super) fn spawn_the_shop(mut commands: Commands, asset_server: Res<AssetServ
                             border: UiRect::top(px(1)),
                             ..default()
                         },
-                        BorderColor::all(MUTED),
+                        BorderColor::all(BORDER),
                         Pickable::IGNORE,
                     ))
                     .with_child((
@@ -373,7 +373,7 @@ pub(super) fn open_the_shelf(
                     font_size: FontSize::Px(16.0),
                     ..default()
                 },
-                TextColor(MUTED),
+                TextColor(TEXT_MUTED),
             ));
         }
         for index in 0..focus.wares.len() {
@@ -389,8 +389,8 @@ pub(super) fn open_the_shelf(
                         border_radius: BorderRadius::all(px(6)),
                         ..default()
                     },
-                    BackgroundColor(CARD_BACKGROUND),
-                    BorderColor::all(MUTED),
+                    BackgroundColor(PANEL),
+                    BorderColor::all(BORDER),
                     ShopWare(index),
                 ))
                 .with_children(|ware| {
@@ -416,7 +416,7 @@ pub(super) fn open_the_shelf(
                             font_size: FontSize::Px(WARE_FONT_PX),
                             ..default()
                         },
-                        TextColor(MUTED),
+                        TextColor(TEXT_MUTED),
                         FontRole::Display,
                         ShopWords::Name(index),
                         Pickable::IGNORE,
@@ -435,7 +435,7 @@ pub(super) fn open_the_shelf(
                                 font_size: FontSize::Px(15.0),
                                 ..default()
                             },
-                            TextColor(MUTED),
+                            TextColor(TEXT_MUTED),
                             FontRole::BoldItalic,
                             ShopWords::Price(index),
                             Pickable::IGNORE,
@@ -746,7 +746,7 @@ pub(super) fn update_the_shop(
                 if index == focus.tab {
                     Color::WHITE
                 } else {
-                    MUTED
+                    TEXT_MUTED
                 },
             ),
             ShopWords::Name(index) => match state(index) {
@@ -755,18 +755,18 @@ pub(super) fn update_the_shop(
                     match ware {
                         WareState::Bought => gold,
                         WareState::OnSale { .. } if index == focus.index => Color::WHITE,
-                        WareState::OnSale { .. } => MUTED,
+                        WareState::OnSale { .. } => TEXT_MUTED,
                     },
                 ),
-                None => (String::new(), MUTED),
+                None => (String::new(), TEXT_MUTED),
             },
             ShopWords::Price(index) => match state(index).map(|(_, ware)| ware) {
                 Some(WareState::Bought) => (String::from("OWNED"), gold),
                 Some(WareState::OnSale { affordable }) => (
                     shop.price.to_string(),
-                    if affordable { Color::WHITE } else { MUTED },
+                    if affordable { Color::WHITE } else { TEXT_MUTED },
                 ),
-                None => (String::new(), MUTED),
+                None => (String::new(), TEXT_MUTED),
             },
             ShopWords::Hint => (
                 match state(focus.index).map(|(_, ware)| ware) {
@@ -776,7 +776,7 @@ pub(super) fn update_the_shop(
                     ),
                     _ => String::new(),
                 },
-                MUTED,
+                TEXT_MUTED,
             ),
         };
         text.0 = written;
@@ -807,8 +807,8 @@ pub(super) fn update_the_shop(
         let lit = ware.0 == focus.index;
         let color = match state(ware.0).map(|(_, ware)| ware) {
             Some(WareState::Bought) => gold,
-            Some(WareState::OnSale { affordable: true }) => ACTIVE_BORDER,
-            _ => MUTED,
+            Some(WareState::OnSale { affordable: true }) => ACCENT,
+            _ => TEXT_MUTED,
         };
         // The frame warms to the merchant's gold as the hold fills the ware.
         let filled = purchase.filled(&focus, &data, ware.0);
@@ -819,11 +819,7 @@ pub(super) fn update_the_shop(
             color.with_alpha(color.alpha() * DIMMED_EDGE_ALPHA)
         });
         *outline = focus_ring(if lit { color } else { Color::NONE });
-        background.0 = if lit {
-            CARD_HIGHLIGHT_BACKGROUND
-        } else {
-            CARD_BACKGROUND
-        };
+        background.0 = if lit { PANEL_HIGHLIGHT } else { PANEL };
     }
     // The gold pouring into the ware under the hold, from its left edge.
     for (fill, mut node, mut color) in &mut ware_fills {

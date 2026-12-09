@@ -67,6 +67,7 @@ mod stats;
 mod tells;
 mod title;
 mod touch;
+mod ui_motion;
 mod ui_style;
 mod visual_walkthrough;
 mod wash;
@@ -248,7 +249,14 @@ impl Plugin for GamePlugin {
         .add_systems(PreStartup, fonts::load_the_game_fonts)
         .add_systems(
             PreUpdate,
-            controls::read_gamepads.after(bevy::input::InputSystems),
+            (
+                controls::read_gamepads.after(bevy::input::InputSystems),
+                ui_motion::restore_faded_colors,
+            ),
+        )
+        .add_systems(
+            PostUpdate,
+            ui_motion::apply_ui_opacity.before(bevy::ui::UiSystems::Prepare),
         )
         .add_systems(
             Startup,
@@ -263,6 +271,7 @@ impl Plugin for GamePlugin {
                 build_window::spawn_build_window,
                 shop::spawn_the_shop,
                 menus::spawn_menu,
+                ui_style::load_panel_frames,
                 skyline::spawn_the_skyline.after(shaders::initialize_shaded_quads),
                 title::spawn_the_title,
                 assets::load_sprites,
@@ -441,6 +450,7 @@ impl Plugin for GamePlugin {
                     menus::update_menu,
                     (
                         menus::highlight_menu_buttons,
+                        menus::light_card_frames,
                         menus::update_setting_readings,
                     ),
                     title::ease_the_menu_in.run_if(in_state(GameScreen::MainMenu)),
@@ -451,6 +461,8 @@ impl Plugin for GamePlugin {
                 bonus_screen::update_bonus_screen,
                 camera::update_background_parallax,
                 interface::update_hud,
+                interface::update_chapter_pips,
+                interface::update_health_bar,
                 interface::update_experience_bar,
                 boss_bar::update_boss_bars,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
@@ -650,6 +662,7 @@ impl Plugin for GamePlugin {
                 tells::update_the_tray,
                 wash::wash_the_screen,
                 ui_style::fit_the_interface,
+                ui_motion::animate_appearing,
             ),
         )
         .add_systems(

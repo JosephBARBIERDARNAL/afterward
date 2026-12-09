@@ -73,7 +73,7 @@ fn a_lethal_hit_plays_the_death_then_ends_the_run_and_a_new_run_starts_fresh() {
         assert!(
             !words
                 .iter()
-                .any(|text| matches!(*text, "RUN ENDED" | "THIS RUN" | "Continue"))
+                .any(|text| matches!(*text, "RUN ENDED" | "THIS RUN" | "CONTINUE"))
         );
     }
 

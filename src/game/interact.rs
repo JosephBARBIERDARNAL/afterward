@@ -5,7 +5,7 @@
 //! names the key, and what it does, at the bottom of the screen.
 
 use super::*;
-use crate::game::ui_style::{DESCRIPTION_COLOR, key_badge};
+use crate::game::ui_style::{TEXT_BODY, key_badge};
 use bevy::text::{FontSize, FontWeight};
 
 /// Something used with Interact rather than by walking into it.
@@ -100,7 +100,7 @@ pub(super) fn spawn_interact_prompt(mut commands: Commands, data: Res<GameData>)
                     font_size: FontSize::Px(config.prompt_key_px * 0.5),
                     ..default()
                 },
-                TextColor(DESCRIPTION_COLOR),
+                TextColor(TEXT_BODY),
                 Pickable::IGNORE,
                 InteractVerb,
             ));

@@ -44,6 +44,10 @@ pub(super) enum SoundCue {
     UiConfirm,
     UiCancel,
     UiInvalid,
+    /// A menu opening over the game: the pause menu, the build window.
+    UiOpen,
+    /// That menu closing back onto the game.
+    UiClose,
     Jump,
     Landing,
     /// A dash setting off along the floor.
@@ -173,7 +177,12 @@ impl SoundCue {
     fn is_interface(self) -> bool {
         matches!(
             self,
-            Self::UiMove | Self::UiConfirm | Self::UiCancel | Self::UiInvalid
+            Self::UiMove
+                | Self::UiConfirm
+                | Self::UiCancel
+                | Self::UiInvalid
+                | Self::UiOpen
+                | Self::UiClose
         )
     }
 
@@ -255,6 +264,12 @@ pub(super) fn initialize_sound_bank(
 ) {
     let recorded = &data.gameplay.audio.recorded_effects;
     for (cue, effect) in [
+        (SoundCue::UiMove, &recorded.ui_move),
+        (SoundCue::UiConfirm, &recorded.ui_confirm),
+        (SoundCue::UiCancel, &recorded.ui_cancel),
+        (SoundCue::UiInvalid, &recorded.ui_invalid),
+        (SoundCue::UiOpen, &recorded.ui_open),
+        (SoundCue::UiClose, &recorded.ui_close),
         (SoundCue::DoorOpen, &recorded.door_open),
         (
             SoundCue::Damage(DamageSound::Neutral),

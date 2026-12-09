@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::interface::RoomCounter;
+use crate::game::interface::RoomPip;
 
 #[test]
 fn a_run_reuses_rooms_and_finishes_only_after_all_100_rooms() {
@@ -60,24 +60,21 @@ bonus: { x_h: 20, y_h: 1 }
 #[test]
 fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     let mut game = HeadlessGame::new();
-    // The top right counts the rooms of the run cleared so far.
+    // The top right lays a pip for each room of the chapter, lit as the
+    // rooms are cleared: how many are cleared, out of how many.
     let counter = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
-        world
-            .query_filtered::<&Text, With<RoomCounter>>()
-            .single(world)
-            .map(|text| text.0.clone())
-            .expect("one room counter")
+        let pips: Vec<RoomPip> = world.query::<&RoomPip>().iter(world).copied().collect();
+        (
+            pips.iter().filter(|pip| **pip == RoomPip::Cleared).count(),
+            pips.len(),
+        )
     };
     game.start_run();
     assert_eq!(game.session().room_id, 1);
-    let played = usize::from(game.data().gameplay.room_flow.chapter_rooms_played)
-        * usize::from(RoomConfig::CHAPTERS);
-    assert_eq!(
-        counter(&mut game),
-        format!("0 / {played} rooms"),
-        "room 0 is not counted"
-    );
+    game.app.update();
+    let played = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
+    assert_eq!(counter(&mut game), (0, played), "room 0 is not counted");
     let roster = game
         .data()
         .rooms
@@ -104,7 +101,7 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
     game.app.update();
     assert_eq!(
         counter(&mut game),
-        format!("1 / {played} rooms"),
+        (1, played),
         "clearing it bumps the count"
     );
     game.take_bonus();
@@ -145,7 +142,7 @@ fn a_run_goes_from_the_menu_through_combat_and_the_bonus_to_room_two() {
         .expect("the run orders its rooms")
         .room_id;
     assert_eq!(game.session().room_id, second);
-    assert_eq!(counter(&mut game), format!("1 / {played} rooms"));
+    assert_eq!(counter(&mut game), (1, played));
     assert_eq!(
         game.session().owned_bonuses,
         [carried, offers.get(2..).expect("three offers").to_vec()].concat(),

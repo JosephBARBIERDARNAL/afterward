@@ -9,7 +9,7 @@
 //! node each in a wrapping row, the gap between them a space wide.
 
 use super::*;
-use crate::game::ui_style::{ACTIVE_BORDER, DESCRIPTION_COLOR, KEY_BACKGROUND, load_pixel_art};
+use crate::game::ui_style::{ACCENT, KEY_BACKGROUND, TEXT_BODY, load_pixel_art};
 use bevy::text::FontSize;
 
 /// A text written as a bonus description: `text`, written for the bonus
@@ -155,11 +155,7 @@ pub(super) fn write_descriptions(
                                     font_size: FontSize::Px(font_px),
                                     ..default()
                                 },
-                                TextColor(if bold {
-                                    Color::WHITE
-                                } else {
-                                    DESCRIPTION_COLOR
-                                }),
+                                TextColor(if bold { Color::WHITE } else { TEXT_BODY }),
                                 Pickable::IGNORE,
                             ));
                             // A bonus named is left in the default face, the
@@ -179,7 +175,7 @@ pub(super) fn write_descriptions(
                                             font_size: FontSize::Px(font_px * 0.8),
                                             ..default()
                                         },
-                                        TextColor(DESCRIPTION_COLOR),
+                                        TextColor(TEXT_BODY),
                                         Node {
                                             margin: UiRect::horizontal(px(2)),
                                             ..default()
@@ -220,7 +216,7 @@ pub(super) fn write_descriptions(
                                             ..default()
                                         },
                                         BackgroundColor(KEY_BACKGROUND),
-                                        BorderColor::all(ACTIVE_BORDER),
+                                        BorderColor::all(ACCENT),
                                         Pickable::IGNORE,
                                     ))
                                     .with_child((

@@ -8,17 +8,42 @@ use bevy::{
     text::FontSize,
 };
 
-// The cards are semi-transparent, so the skyline behind the main menu (and the
-// blurred room behind the other menus) shows through them.
-pub(super) const CARD_BACKGROUND: Color = Color::srgba(0.03, 0.035, 0.07, 0.7);
-pub(super) const CARD_HIGHLIGHT_BACKGROUND: Color = Color::srgba(0.17, 0.19, 0.3, 0.94);
+// The interface's palette. Panels are semi-transparent, so the scene behind
+// them shows through; the crimson of the hero's threads marks the focus.
+pub(super) const PANEL: Color = Color::srgba(0.051, 0.059, 0.09, 0.88);
+/// A panel the focus stands on: the panel washed with the accent.
+pub(super) const PANEL_HIGHLIGHT: Color = Color::srgba(0.15, 0.08, 0.12, 0.92);
+pub(super) const BORDER: Color = Color::srgb(0.361, 0.337, 0.502);
+pub(super) const ACCENT: Color = Color::srgb(0.851, 0.22, 0.322);
+pub(super) const TEXT: Color = Color::srgb(0.925, 0.922, 0.957);
+/// Running text: descriptions, details.
+pub(super) const TEXT_BODY: Color = Color::srgb(0.84, 0.86, 0.92);
+/// What the focus is not on, section headers, hints.
+pub(super) const TEXT_MUTED: Color = Color::srgb(0.541, 0.518, 0.659);
+pub(super) const DANGER: Color = Color::srgb(1.0, 0.302, 0.369);
 pub(super) const KEY_BACKGROUND: Color = Color::srgba(1.0, 1.0, 1.0, 0.1);
-pub(super) const ACTIVE_BORDER: Color = Color::srgba(0.92, 0.94, 1.0, 0.85);
-pub(super) const MUTED: Color = Color::srgba(0.6, 0.62, 0.7, 0.55);
 /// How strongly a button's own edge colour shows while the focus is elsewhere.
 pub(super) const DIMMED_EDGE_ALPHA: f32 = 0.45;
-pub(super) const DESCRIPTION_COLOR: Color = Color::srgb(0.84, 0.86, 0.92);
-pub(super) const TITLE_FONT_PX: f32 = 32.0;
+
+// The type scale (the game's name on the main menu stands apart, larger), in pixels at the interface's reference height (`UiScale`
+// does the rest). Eirian (`FontRole::Display`) is always uppercase; Space
+// Mono is sentence case, and bold for numbers.
+/// A screen's heading.
+pub(super) const TITLE_PX: f32 = 32.0;
+/// Menu items, the names of bonuses and wares.
+pub(super) const HEADING_PX: f32 = 22.0;
+/// Descriptions and figures.
+pub(super) const BODY_PX: f32 = 16.0;
+/// Section headers, tags, hints.
+pub(super) const CAPTION_PX: f32 = 14.0;
+
+/// The frame of every panel the interface reads from (`art/ui/`), nine-sliced
+/// around its fill: `PANEL_FRAME_BORDER_PX` image pixels of frame, drawn
+/// `PANEL_FRAME_SCALE` times larger. The focus variant is lit in the accent.
+const PANEL_FRAME_IMAGE: &str = "ui/panel_frame.png";
+const PANEL_FRAME_FOCUS_IMAGE: &str = "ui/panel_frame_focus.png";
+const PANEL_FRAME_BORDER_PX: f32 = 3.0;
+const PANEL_FRAME_SCALE: f32 = 2.0;
 
 /// Scales the whole interface (`UiScale`) to the height of the letterboxed
 /// view, along `window.ui_scale`, so the HUD and the menus neither crowd a
@@ -74,11 +99,11 @@ pub(super) fn title(text: impl Into<String>) -> impl Bundle {
     (
         Text::new(text),
         TextFont {
-            font_size: FontSize::Px(TITLE_FONT_PX),
+            font_size: FontSize::Px(TITLE_PX),
             ..default()
         },
         TextLayout::justify(Justify::Center),
-        TextColor(Color::WHITE),
+        TextColor(TEXT),
         FontRole::Display,
         // The main menu's title stands over moving water, which is bright
         // where its web of light crosses.
@@ -109,7 +134,7 @@ pub(super) fn key_badge(size: f32) -> impl Bundle {
             ..default()
         },
         BackgroundColor(KEY_BACKGROUND),
-        BorderColor::all(ACTIVE_BORDER),
+        BorderColor::all(BORDER),
         Pickable::IGNORE,
     )
 }
@@ -126,4 +151,76 @@ pub(super) fn load_pixel_art(
             settings.sampler = ImageSampler::nearest();
         })
         .load(path)
+}
+
+/// The two looks of the panel frame, loaded once.
+#[derive(Resource)]
+pub(super) struct PanelFrames {
+    plain: Handle<Image>,
+    focus: Handle<Image>,
+}
+
+impl PanelFrames {
+    /// The frame image, sliced, for a panel the focus is or is not on.
+    pub(super) fn image(&self, focused: bool) -> ImageNode {
+        ImageNode::new(if focused {
+            self.focus.clone()
+        } else {
+            self.plain.clone()
+        })
+        .with_mode(NodeImageMode::Sliced(TextureSlicer {
+            border: BorderRect::all(PANEL_FRAME_BORDER_PX),
+            max_corner_scale: PANEL_FRAME_SCALE,
+            ..default()
+        }))
+    }
+
+    /// The frame, as the first child of a `panel_node`: a UI image is drawn
+    /// inside its node's padding, so the frame is a node of its own,
+    /// stretched over its panel's whole box behind what the panel holds.
+    pub(super) fn frame(&self, focused: bool) -> impl Bundle {
+        (
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(0),
+                right: px(0),
+                top: px(0),
+                bottom: px(0),
+                ..default()
+            },
+            self.image(focused),
+            Pickable::IGNORE,
+        )
+    }
+}
+
+pub(super) fn load_panel_frames(mut commands: Commands, asset_server: Res<AssetServer>) {
+    commands.insert_resource(PanelFrames {
+        plain: load_pixel_art(&asset_server, PANEL_FRAME_IMAGE),
+        focus: load_pixel_art(&asset_server, PANEL_FRAME_FOCUS_IMAGE),
+    });
+}
+
+/// A framed panel's node: its padding clears the frame
+/// (`PanelFrames::frame`, its first child).
+pub(super) fn panel_node(node: Node) -> Node {
+    let inset = px(PANEL_FRAME_BORDER_PX * PANEL_FRAME_SCALE + 10.0);
+    Node {
+        padding: UiRect::all(inset),
+        ..node
+    }
+}
+
+/// A text in the default face (Space Mono Bold); a `FontRole` beside it
+/// picks another.
+pub(super) fn label(content: impl Into<String>, font_px: f32, color: Color) -> impl Bundle {
+    (
+        Text::new(content),
+        TextFont {
+            font_size: FontSize::Px(font_px),
+            ..default()
+        },
+        TextColor(color),
+        Pickable::IGNORE,
+    )
 }

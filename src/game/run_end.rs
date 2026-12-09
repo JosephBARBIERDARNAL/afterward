@@ -18,7 +18,7 @@ use crate::{
     data::RunSummaryConfig,
     game::{
         progression::RunReward,
-        ui_style::{CARD_BACKGROUND, DESCRIPTION_COLOR, MUTED},
+        ui_style::{BORDER, PANEL, TEXT_BODY, TEXT_MUTED},
     },
 };
 use bevy::text::FontSize;
@@ -273,7 +273,7 @@ pub(super) fn open_the_run_end(
                     font_size: FontSize::Px(14.0),
                     ..default()
                 },
-                TextColor(DESCRIPTION_COLOR.with_alpha(0.65)),
+                TextColor(TEXT_BODY.with_alpha(0.65)),
                 TextLayout::justify(Justify::Center),
                 FontRole::Italic,
                 RunEndPrompt,
@@ -354,8 +354,8 @@ pub(super) fn spawn_experience_panel(parent: &mut ChildSpawnerCommands) {
                             overflow: Overflow::clip(),
                             ..default()
                         },
-                        BackgroundColor(CARD_BACKGROUND),
-                        BorderColor::all(MUTED),
+                        BackgroundColor(PANEL),
+                        BorderColor::all(BORDER),
                         ExperienceTrough,
                         Pickable::IGNORE,
                     ))
@@ -565,7 +565,7 @@ pub(super) fn show_the_run_end(screen: RunEndScreen, mut widgets: ExperienceWidg
     for mut border in &mut widgets.troughs {
         let flare = tally.flare_s / summary.flare_s.max(f32::EPSILON);
         border.set_if_neq(BorderColor::all(Color::from(
-            MUTED.to_linear().mix(&glow.to_linear(), flare),
+            TEXT_MUTED.to_linear().mix(&glow.to_linear(), flare),
         )));
     }
     for mut text in &mut widgets.levels {

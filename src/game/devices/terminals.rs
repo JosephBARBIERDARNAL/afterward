@@ -5,7 +5,7 @@
 //! once more closes the bubble; walking out of reach closes it too.
 
 use super::*;
-use crate::game::{interact::InReach, ui_style::MUTED};
+use crate::game::{interact::InReach, ui_style::TEXT_MUTED};
 use bevy::{
     sprite::Anchor,
     text::{FontSize, TextBounds, TextLayoutInfo},
@@ -157,7 +157,7 @@ fn spawn_bubble(commands: &mut Commands, point: Vec2, text: &str) -> Entity {
         ))
         .with_children(|bubble| {
             bubble.spawn((
-                Sprite::from_color(MUTED, Vec2::ZERO),
+                Sprite::from_color(TEXT_MUTED, Vec2::ZERO),
                 Transform::default(),
                 BubblePart::Edge,
             ));
@@ -199,7 +199,7 @@ fn spawn_bubble(commands: &mut Commands, point: Vec2, text: &str) -> Entity {
                 below += step.y;
                 let y = -below + step.y / 2.0 + EDGE;
                 bubble.spawn((
-                    Sprite::from_color(MUTED, step + Vec2::new(2.0 * EDGE, EDGE)),
+                    Sprite::from_color(TEXT_MUTED, step + Vec2::new(2.0 * EDGE, EDGE)),
                     Transform::from_xyz(0.0, y - EDGE / 2.0, 0.0),
                 ));
                 bubble.spawn((

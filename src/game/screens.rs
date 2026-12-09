@@ -128,22 +128,22 @@ pub(super) fn handle_screen_input(
             build.index = 0;
             build.over_the_offers = screen == GameScreen::Bonus;
             next_screen.set(GameScreen::Build);
-            sounds.push(SoundCue::UiConfirm);
+            sounds.push(SoundCue::UiOpen);
             return;
         }
         GameScreen::Build if showing_build || leaving => {
             next_screen.set(build.opened_from());
-            sounds.push(SoundCue::UiCancel);
+            sounds.push(SoundCue::UiClose);
             return;
         }
         GameScreen::Playing if pausing => {
             next_screen.set(GameScreen::Paused);
-            sounds.push(SoundCue::UiCancel);
+            sounds.push(SoundCue::UiOpen);
             return;
         }
         GameScreen::Paused if leaving => {
             next_screen.set(GameScreen::Playing);
-            sounds.push(SoundCue::UiConfirm);
+            sounds.push(SoundCue::UiClose);
             return;
         }
         _ => {}

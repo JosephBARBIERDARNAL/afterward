@@ -566,8 +566,8 @@ progression:
     hero_scale: 4.5
     # The experience total standing off the bar's right end, turned this far.
     total_turn_deg: -7
-    bar_color: "#3C86F5"
-    bar_glow: "#9FD0FF"
+    bar_color: "#D93852"
+    bar_glow: "#FF9AAA"
     level_color: "#FFD36A"
 
 # The Hub's merchant and what they sell (`shop.rs`). Everything costs
@@ -1118,6 +1118,14 @@ audio:
   # cue with no file here stays silent. Paths are under src/assets/; gain
   # multiplies the sound-effects volume setting.
   recorded_effects:
+    # The interface, from Kenney's UI Audio (packs/kenney_ui_audio/, CC0).
+    # Cancel, invalid and close are pitched down in the WAV itself.
+    ui_move: { asset: audio/sfx/ui-move.wav, gain: 0.25 }
+    ui_confirm: { asset: audio/sfx/ui-confirm.wav, gain: 0.5 }
+    ui_cancel: { asset: audio/sfx/ui-cancel.wav, gain: 0.35 }
+    ui_invalid: { asset: audio/sfx/ui-invalid.wav, gain: 0.4 }
+    ui_open: { asset: audio/sfx/ui-open.wav, gain: 0.35 }
+    ui_close: { asset: audio/sfx/ui-close.wav, gain: 0.3 }
     door_open: { asset: audio/sfx/door-open.wav, gain: 0.3 }
     damage_neutral: { asset: audio/sfx/damage-neutral.wav, gain: 0.45 }
     damage_metal: { asset: audio/sfx/damage-metal.wav, gain: 0.45 }

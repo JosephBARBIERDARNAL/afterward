@@ -3,8 +3,8 @@ use crate::game::{
     bonus_text::Description,
     build_window::BuildFocus,
     ui_style::{
-        ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED,
-        focus_ring, overlay_root,
+        ACCENT, BORDER, DIMMED_EDGE_ALPHA, PANEL, PANEL_HIGHLIGHT, TEXT_MUTED, focus_ring,
+        overlay_root,
     },
 };
 use bevy::{picking::hover::Hovered, text::FontSize};
@@ -132,8 +132,8 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                             border_radius: BorderRadius::all(px(8)),
                                             ..default()
                                         },
-                                        BackgroundColor(CARD_BACKGROUND),
-                                        BorderColor::all(MUTED),
+                                        BackgroundColor(PANEL),
+                                        BorderColor::all(BORDER),
                                         BonusChoice::Offer(index),
                                     ))
                                     .with_children(|parent| {
@@ -201,8 +201,8 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands) {
                                 border_radius: BorderRadius::all(px(8)),
                                 ..default()
                             },
-                            BackgroundColor(CARD_BACKGROUND),
-                            BorderColor::all(ACTIVE_BORDER),
+                            BackgroundColor(PANEL),
+                            BorderColor::all(ACCENT),
                             BonusChoice::Reroll,
                         ))
                         .with_children(|parent| {
@@ -284,8 +284,8 @@ pub(super) fn list_owned_bonuses(
                     border_radius: BorderRadius::all(px(5)),
                     ..default()
                 },
-                BackgroundColor(CARD_BACKGROUND),
-                BorderColor::all(MUTED),
+                BackgroundColor(PANEL),
+                BorderColor::all(BORDER),
                 OwnedChip(index),
             ))
             .with_child((
@@ -394,7 +394,7 @@ pub(super) fn update_bonus_screen(
     };
     // A bonus is painted by the rarity it was drawn at, and by nothing else.
     let rarity_color = |index: usize| {
-        offer(index).map_or(MUTED, |(_, rarity)| {
+        offer(index).map_or(TEXT_MUTED, |(_, rarity)| {
             Color::from(data.bonuses.rarities[rarity].color)
         })
     };
@@ -418,8 +418,8 @@ pub(super) fn update_bonus_screen(
         // full strength, ringed, under the focus.
         let color = match choice {
             BonusChoice::Offer(index) => rarity_color(*index),
-            BonusChoice::Reroll if can_reroll => ACTIVE_BORDER,
-            BonusChoice::Reroll => MUTED,
+            BonusChoice::Reroll if can_reroll => ACCENT,
+            BonusChoice::Reroll => TEXT_MUTED,
         };
         *border = BorderColor::all(if lit {
             color
@@ -427,11 +427,7 @@ pub(super) fn update_bonus_screen(
             color.with_alpha(color.alpha() * DIMMED_EDGE_ALPHA)
         });
         *outline = focus_ring(if lit { color } else { Color::NONE });
-        background.0 = if lit {
-            CARD_HIGHLIGHT_BACKGROUND
-        } else {
-            CARD_BACKGROUND
-        };
+        background.0 = if lit { PANEL_HIGHLIGHT } else { PANEL };
         transform.scale = Vec2::ONE;
         let Some(progress) = picked else {
             continue;
@@ -442,7 +438,7 @@ pub(super) fn update_bonus_screen(
             let swell = (progress * std::f32::consts::PI).sin();
             transform.scale = Vec2::splat(1.0 + (flare.pulse_scale - 1.0) * swell);
             *border = BorderColor::all(color);
-            background.0 = CARD_HIGHLIGHT_BACKGROUND.mix(&color, 0.3 * (1.0 - progress));
+            background.0 = PANEL_HIGHLIGHT.mix(&color, 0.3 * (1.0 - progress));
             *outline = Outline {
                 width: px(1.0 + 3.0 * (1.0 - progress)),
                 offset: px(flare.ring_px * progress),
@@ -454,7 +450,7 @@ pub(super) fn update_bonus_screen(
                 color.with_alpha(color.alpha() * DIMMED_EDGE_ALPHA * (1.0 - progress)),
             );
             *outline = focus_ring(Color::NONE);
-            background.0 = CARD_BACKGROUND;
+            background.0 = PANEL;
         }
     }
     for (halo, mut node) in &mut halos {
@@ -478,7 +474,7 @@ pub(super) fn update_bonus_screen(
         } else {
             (
                 format!("REROLL UNAVAILABLE   @ {} remaining", session.rerolls),
-                MUTED,
+                TEXT_MUTED,
             )
         };
         text.0 = content;
@@ -486,7 +482,7 @@ pub(super) fn update_bonus_screen(
     }
     for (span, mut text, mut color) in &mut spans {
         let (content, span_color) = match (offer(span.index), span.kind) {
-            (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), MUTED),
+            (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), TEXT_MUTED),
             (None, _) => (String::new(), Color::WHITE),
             (Some((_, rarity)), BonusSpanKind::Rarity) => (
                 format!("{}\n", rarity.to_string().to_uppercase()),

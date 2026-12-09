@@ -15,9 +15,10 @@ use super::*;
 use crate::game::stats::StatsTable;
 use crate::game::{
     title::{Title, TitleStage},
+    ui_motion::{Appear, FocusBlend, LIST_SLIDE_PX, PAGE_SLIDE_PX, mix},
     ui_style::{
-        ACTIVE_BORDER, CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DESCRIPTION_COLOR,
-        KEY_BACKGROUND, MUTED, TITLE_FONT_PX, focus_ring, key_badge, overlay_root, title,
+        ACCENT, BODY_PX, CAPTION_PX, HEADING_PX, KEY_BACKGROUND, PanelFrames, TEXT, TEXT_BODY,
+        TEXT_MUTED, TITLE_PX, focus_ring, key_badge, label, overlay_root, panel_node, title,
     },
 };
 use bevy::text::FontSize;
@@ -33,23 +34,29 @@ pub(super) use input::{MenuPressed, navigate_menus};
 #[derive(Component)]
 pub(super) struct MenuRoot;
 
-/// The main menu's buttons are words with no card: the one the focus stands
-/// on is lit and marked by a short crimson line beside it, the others dim.
+/// A list's buttons are words with no card: the one the focus stands on is
+/// lit and marked by a short crimson line beside it, the others dim.
 /// The line, and the words, of the button at this index.
 #[derive(Component, Clone, Copy)]
-pub(super) struct CornerMark(usize);
+pub(super) struct RowMark(usize);
 #[derive(Component, Clone, Copy)]
-pub(super) struct CornerLabel(usize);
+pub(super) struct RowLabel(usize);
 
-/// The crimson of the hero's threads, marking the main menu's focus.
-const CORNER_MARK_COLOR: Color = Color::srgb(0.85, 0.22, 0.32);
+/// The frame of the save card at this index, lit when the focus is on it.
+#[derive(Component, Clone, Copy)]
+pub(super) struct CardFrame(usize);
+
+/// The line marking the focus: on the main menu, and in every other list.
 const CORNER_MARK_PX: f32 = 28.0;
+const ROW_MARK_PX: f32 = 16.0;
+/// How far a list's words step aside as the focus comes onto them.
+const ROW_SHIFT_PX: f32 = 4.0;
 /// How strongly the main menu's words show while the focus is elsewhere.
 const CORNER_DIM_ALPHA: f32 = 0.5;
 
 /// A menu button: what it does, and where it stands in its menu.
 #[derive(Component, Clone, Copy)]
-#[require(Outline)]
+#[require(Outline, FocusBlend)]
 pub(super) struct MenuButton {
     pub(super) action: MenuAction,
     pub(super) index: usize,
@@ -167,12 +174,12 @@ impl MenuRow {
                                     height: px(height),
                                     ..default()
                                 },
-                                BackgroundColor(CORNER_MARK_COLOR),
+                                BackgroundColor(ACCENT),
                                 Pickable::IGNORE,
                             ));
                         }
                     });
-                button.spawn(text(&self.label, 18.0, CORNER_MARK_COLOR));
+                button.spawn(text(&self.label, 18.0, ACCENT));
             });
     }
 
@@ -461,16 +468,38 @@ impl MenuState<'_> {
     }
 }
 
+/// How deep in the menus a screen stands: a page deeper than the last
+/// slides in from the right, one shallower from the left.
+fn menu_depth(screen: GameScreen) -> Option<u8> {
+    match screen {
+        GameScreen::MainMenu | GameScreen::Paused | GameScreen::Dead | GameScreen::Complete => {
+            Some(0)
+        }
+        GameScreen::Saves | GameScreen::Settings | GameScreen::ConfirmLeave => Some(1),
+        GameScreen::Controls => Some(2),
+        _ => None,
+    }
+}
+
 pub(super) fn update_menu(
     mut commands: Commands,
     state: MenuState,
+    frames: Res<PanelFrames>,
     mut roots: Query<(Entity, &mut Visibility, &mut Node), With<MenuRoot>>,
     mut shown: Local<Option<MenuView>>,
+    mut shown_on: Local<Option<GameScreen>>,
 ) {
     let view = state.view();
     if *shown == view {
         return;
     }
+    let screen = *state.screen.get();
+    let slide = match (shown_on.and_then(menu_depth), menu_depth(screen)) {
+        (Some(was), Some(now)) if now > was => PAGE_SLIDE_PX,
+        (Some(was), Some(now)) if now < was => -PAGE_SLIDE_PX,
+        _ => 0.0,
+    };
+    *shown_on = Some(screen);
     let corner = view.as_ref().is_some_and(|view| view.corner);
     for (root, mut visibility, mut node) in &mut roots {
         *visibility = if view.is_some() {
@@ -501,7 +530,7 @@ pub(super) fn update_menu(
         let mut root = commands.entity(root);
         root.despawn_children();
         if let Some(view) = &view {
-            root.with_children(|parent| view.spawn(parent));
+            root.with_children(|parent| view.spawn(parent, &frames, slide));
         }
     }
     *shown = view;
@@ -510,61 +539,77 @@ pub(super) fn update_menu(
 /// Lights the button the player is on. The standing buttons are dressed each
 /// frame rather than rebuilt, so pointing at one never pulls it out from under
 /// the pointer.
+/// What `highlight_menu_buttons` dresses on a button.
+type DressedButton = (
+    &'static MenuButton,
+    &'static mut FocusBlend,
+    &'static mut BackgroundColor,
+    &'static mut BorderColor,
+    &'static mut Outline,
+);
+
 pub(super) fn highlight_menu_buttons(
     screen: Res<State<GameScreen>>,
     focus: Res<MenuFocus>,
-    mut buttons: Query<(
-        &MenuButton,
-        &mut BackgroundColor,
-        &mut BorderColor,
-        &mut Outline,
-    )>,
-    mut marks: Query<(&CornerMark, &mut Node), Without<MenuButton>>,
-    mut labels: Query<(&CornerLabel, &mut TextColor)>,
+    time: Res<Time<Real>>,
+    mut buttons: Query<DressedButton>,
+    mut marks: Query<(&RowMark, &mut Node), Without<MenuButton>>,
+    mut labels: Query<(&RowLabel, &mut TextColor, &mut UiTransform)>,
 ) {
     let on = focus.lit(*screen.get());
+    let corner = *screen.get() == GameScreen::MainMenu;
+    let mut blends = bevy::platform::collections::HashMap::<usize, f32>::default();
+    for (button, mut blend, mut background, mut border, mut outline) in &mut buttons {
+        let lit = on == Some(button.index);
+        blend.ease(lit, time.delta_secs());
+        blends.insert(button.index, blend.shown());
+        background.set_if_neq(BackgroundColor(Color::NONE));
+        outline.set_if_neq(focus_ring(Color::NONE));
+        border.set_if_neq(BorderColor::all(
+            if lit && matches!(button.action, MenuAction::DeleteSlot(_)) {
+                ACCENT
+            } else {
+                Color::NONE
+            },
+        ));
+    }
+    let blend = |index: usize| blends.get(&index).copied().unwrap_or(0.0);
     for (mark, mut node) in &mut marks {
-        let width = px(if on == Some(mark.0) {
-            CORNER_MARK_PX
-        } else {
-            0.0
-        });
+        let width = px(blend(mark.0) * if corner { CORNER_MARK_PX } else { ROW_MARK_PX });
         if node.width != width {
             node.width = width;
         }
     }
-    for (label, mut color) in &mut labels {
-        color.set_if_neq(TextColor(if on == Some(label.0) {
-            Color::WHITE
+    for (label, mut color, mut transform) in &mut labels {
+        let shown = blend(label.0);
+        let dim = if corner {
+            TEXT_BODY.with_alpha(CORNER_DIM_ALPHA)
         } else {
-            DESCRIPTION_COLOR.with_alpha(CORNER_DIM_ALPHA)
-        }));
-    }
-    for (button, mut background, mut border, mut outline) in &mut buttons {
-        let lit = on == Some(button.index);
-        // The main menu's buttons are words alone.
-        if *screen.get() == GameScreen::MainMenu
-            || matches!(button.action, MenuAction::DeleteSlot(_))
-        {
-            background.set_if_neq(BackgroundColor(Color::NONE));
-            border.set_if_neq(BorderColor::all(
-                if lit && matches!(button.action, MenuAction::DeleteSlot(_)) {
-                    CORNER_MARK_COLOR
-                } else {
-                    Color::NONE
-                },
-            ));
-            outline.set_if_neq(focus_ring(Color::NONE));
-            continue;
+            TEXT_MUTED
+        };
+        color.set_if_neq(TextColor(mix(dim, TEXT, shown)));
+        if !corner {
+            let shift = Val2::px(ROW_SHIFT_PX * shown, 0.0);
+            if transform.translation != shift {
+                transform.translation = shift;
+            }
         }
-        background.set_if_neq(BackgroundColor(if lit {
-            CARD_HIGHLIGHT_BACKGROUND
-        } else {
-            CARD_BACKGROUND
-        }));
-        let color = if lit { ACTIVE_BORDER } else { MUTED };
-        border.set_if_neq(BorderColor::all(color));
-        outline.set_if_neq(focus_ring(if lit { color } else { Color::NONE }));
+    }
+}
+
+/// Lights the frame of the save card the focus stands on.
+pub(super) fn light_card_frames(
+    screen: Res<State<GameScreen>>,
+    focus: Res<MenuFocus>,
+    frames: Res<PanelFrames>,
+    mut card_frames: Query<(&CardFrame, &mut ImageNode)>,
+) {
+    let on = focus.lit(*screen.get());
+    for (frame, mut image) in &mut card_frames {
+        let framed = frames.image(on == Some(frame.0));
+        if image.image != framed.image {
+            image.image = framed.image;
+        }
     }
 }
 
@@ -606,7 +651,10 @@ fn text(content: impl Into<String>, font_px: f32, color: Color) -> impl Bundle {
 }
 
 impl MenuView {
-    fn spawn(&self, parent: &mut ChildSpawnerCommands) {
+    /// Lays the menu out. A page a level deeper slides in from the right
+    /// (`slide` > 0), one back out from the left; its rows come in one
+    /// beat after another.
+    fn spawn(&self, parent: &mut ChildSpawnerCommands, frames: &PanelFrames, slide: f32) {
         let compact = self.two_columns;
         let wide = compact || self.table.is_some() || self.experience || self.save_cards;
         // The main menu's buttons stand larger, alone in their corner.
@@ -615,7 +663,16 @@ impl MenuView {
             (true, _) => (40, 588),
             (false, true) if self.experience || self.save_cards => (90, 1200),
             (false, true) => (90, 960),
-            (false, false) => (78, 560),
+            // A list that sets something leaves room for what it sets.
+            (false, false)
+                if self
+                    .rows
+                    .iter()
+                    .any(|row| row.slider.is_some() || row.switch) =>
+            {
+                (78, 520)
+            }
+            (false, false) => (60, 340),
         };
         parent
             .spawn((
@@ -630,6 +687,8 @@ impl MenuView {
                 },
                 Pickable::IGNORE,
             ))
+            // The main menu comes in on its own (`title::ease_the_menu_in`).
+            .insert_if(Appear::from(Vec2::new(slide, 0.0)), || !self.corner)
             .with_children(|panel| {
                 if !self.title.is_empty() {
                     let mut heading = panel.spawn(title(self.title));
@@ -637,27 +696,36 @@ impl MenuView {
                         heading.insert((
                             TextLayout::justify(Justify::Right),
                             TextFont {
-                                font_size: FontSize::Px(TITLE_FONT_PX * CORNER_TITLE_SCALE),
+                                font_size: FontSize::Px(TITLE_PX * CORNER_TITLE_SCALE),
                                 ..default()
                             },
                         ));
                     }
                 }
-                if let Some(subtitle) = &self.subtitle {
-                    panel.spawn((
-                        text(
-                            subtitle.clone(),
-                            if self.experience { 30.0 } else { 18.0 },
-                            DESCRIPTION_COLOR,
-                        ),
-                        TextLayout::justify(Justify::Center),
-                        // An aside under the title, not a row to act on.
-                        FontRole::Italic,
-                        Node {
-                            margin: UiRect::bottom(px(8)),
-                            ..default()
-                        },
-                    ));
+                match &self.subtitle {
+                    // How a run ended is the screen's heading.
+                    Some(subtitle) if self.experience => {
+                        panel.spawn(title(subtitle.to_uppercase()));
+                    }
+                    // A question put before its answers, read in a panel.
+                    Some(subtitle) => {
+                        panel
+                            .spawn((
+                                panel_node(Node {
+                                    margin: UiRect::bottom(px(8)),
+                                    ..default()
+                                }),
+                                Pickable::IGNORE,
+                            ))
+                            .with_children(|question| {
+                                question.spawn(frames.frame(false));
+                                question.spawn((
+                                    label(subtitle.clone(), BODY_PX, TEXT_BODY),
+                                    FontRole::Regular,
+                                ));
+                            });
+                    }
+                    None => {}
                 }
                 panel
                     .spawn((
@@ -666,8 +734,8 @@ impl MenuView {
                             flex_wrap: FlexWrap::Wrap,
                             justify_content: JustifyContent::SpaceBetween,
                             row_gap: px(if compact {
-                                8.0
-                            } else if self.corner {
+                                2.0
+                            } else if self.corner || !self.save_cards {
                                 0.0
                             } else {
                                 12.0 * scale
@@ -700,8 +768,9 @@ impl MenuView {
                                     },
                                     Pickable::IGNORE,
                                 ))
+                                .insert(Appear::row(Vec2::new(0.0, LIST_SLIDE_PX), index))
                                 .with_children(|column| {
-                                    row.spawn(column, index, false, 1.25);
+                                    row.spawn_card(column, index, frames);
                                     if let MenuAction::PickSlot(slot) = row.action
                                         && let Some((index, delete)) =
                                             self.rows.iter().enumerate().find(|(_, row)| {
@@ -717,19 +786,19 @@ impl MenuView {
                         for (index, row) in self.rows.iter().enumerate() {
                             if let Some(section) = row.section {
                                 rows.spawn((
-                                    text(section, 15.0, DESCRIPTION_COLOR),
-                                    FontRole::Display,
+                                    label(section, CAPTION_PX, TEXT_MUTED),
                                     Node {
                                         width: percent(100),
-                                        margin: UiRect::top(px(if index == 0 { 0 } else { 6 })),
+                                        margin: UiRect::top(px(if index == 0 { 0 } else { 10 })),
                                         ..default()
                                     },
+                                    Appear::row(Vec2::new(LIST_SLIDE_PX, 0.0), index),
                                 ));
                             }
                             if self.corner {
                                 row.spawn_in_the_corner(rows, index, scale);
                             } else {
-                                row.spawn(rows, index, compact, scale);
+                                row.spawn(rows, index, compact);
                             }
                         }
                     });
@@ -766,8 +835,8 @@ impl MenuRow {
                         height: px(2),
                         ..default()
                     },
-                    BackgroundColor(CORNER_MARK_COLOR),
-                    CornerMark(index),
+                    BackgroundColor(ACCENT),
+                    RowMark(index),
                     Pickable::IGNORE,
                 ));
                 row.spawn((
@@ -777,137 +846,151 @@ impl MenuRow {
                         color: Color::srgba(0.0, 0.0, 0.0, 0.6),
                     },
                     FontRole::Display,
-                    CornerLabel(index),
+                    RowLabel(index),
                 ));
             });
     }
 
-    fn spawn(&self, parent: &mut ChildSpawnerCommands, index: usize, compact: bool, scale: f32) {
-        let mut row = parent.spawn((
-            Node {
-                width: percent(if compact { 49 } else { 100 }),
-                // Rows without a key badge (the volume sliders) keep the
-                // height of the rows that have one.
-                min_height: px(if matches!(self.action, MenuAction::PickSlot(_)) {
-                    260.0
-                } else if compact {
-                    48.0
-                } else {
-                    72.0 * scale
-                }),
-                flex_direction: if matches!(self.action, MenuAction::PickSlot(_)) {
-                    FlexDirection::Column
-                } else {
-                    FlexDirection::Row
-                },
-                align_items: if matches!(self.action, MenuAction::PickSlot(_)) {
-                    AlignItems::Stretch
-                } else {
-                    AlignItems::Center
-                },
-                row_gap: px(24),
-                column_gap: px(16.0 * scale),
-                padding: UiRect::axes(
-                    px(16.0 * scale),
-                    px(if compact { 6.0 } else { 12.0 * scale }),
-                ),
-                border: UiRect::all(px(2)),
-                border_radius: BorderRadius::all(px(8)),
-                ..default()
-            },
-            BackgroundColor(CARD_BACKGROUND),
-            BorderColor::all(MUTED),
-            // No `Pickable::IGNORE` here, and one on everything inside:
-            // the row is what the mouse points at and clicks.
-            MenuButton {
-                action: self.action,
-                index,
-            },
-        ));
-        row.with_children(|row| {
-            let (badge_px, key_font_px, label_font_px) = if compact {
-                (32.0, 15.0, 16.0)
-            } else {
-                (44.0 * scale, 20.0 * scale, 22.0 * scale)
-            };
-            if let Some(key) = &self.key {
-                row.spawn(key_badge(badge_px)).with_child(text(
-                    key.clone(),
-                    key_font_px,
-                    Color::WHITE,
-                ));
-            }
-            let detail_font_px = label_font_px * 0.72;
-            row.spawn((
+    /// A button of a list: its words alone, in the display face, with the
+    /// line that marks it when the focus stands on it, and at its far end
+    /// what it sets (a volume, a switch) or the key it is bound to.
+    fn spawn(&self, parent: &mut ChildSpawnerCommands, index: usize, compact: bool) {
+        let label_px = if compact { BODY_PX } else { HEADING_PX };
+        parent
+            .spawn((
                 Node {
-                    flex_grow: 1.0,
-                    min_width: px(0),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: px(4),
+                    width: percent(if compact { 49 } else { 100 }),
+                    min_height: px(if compact { 34 } else { 44 }),
+                    flex_direction: FlexDirection::Row,
+                    align_items: AlignItems::Center,
+                    column_gap: px(12),
                     ..default()
                 },
-                Pickable::IGNORE,
+                BackgroundColor(Color::NONE),
+                BorderColor::all(Color::NONE),
+                // No `Pickable::IGNORE` here, and one on everything inside:
+                // the row is what the mouse points at and clicks.
+                MenuButton {
+                    action: self.action,
+                    index,
+                },
+                Appear::row(Vec2::new(LIST_SLIDE_PX, 0.0), index),
             ))
-            .with_children(|words| {
-                words.spawn(text(self.label.clone(), label_font_px, Color::WHITE));
-                if let Some(detail) = &self.detail {
-                    words.spawn((
-                        text(detail.clone(), detail_font_px, DESCRIPTION_COLOR),
-                        FontRole::Regular,
+            .with_children(|row| {
+                row.spawn((
+                    Node {
+                        width: px(0),
+                        height: px(2),
+                        flex_shrink: 0.0,
+                        ..default()
+                    },
+                    BackgroundColor(ACCENT),
+                    RowMark(index),
+                    Pickable::IGNORE,
+                ));
+                row.spawn((
+                    label(self.label.to_uppercase(), label_px, TEXT_MUTED),
+                    FontRole::Display,
+                    Node {
+                        flex_grow: 1.0,
+                        min_width: px(0),
+                        ..default()
+                    },
+                    UiTransform::default(),
+                    RowLabel(index),
+                ));
+                if let Some(key) = &self.key {
+                    let (badge_px, key_px) = if compact { (28.0, 13.0) } else { (36.0, 16.0) };
+                    row.spawn(key_badge(badge_px))
+                        .with_child(label(key.clone(), key_px, TEXT));
+                }
+                if let Some(channel) = self.slider {
+                    row.spawn((
+                        Node {
+                            width: px(180),
+                            height: px(6),
+                            ..default()
+                        },
+                        BackgroundColor(KEY_BACKGROUND),
+                        VolumeBar(channel),
+                        Pickable::IGNORE,
+                    ))
+                    .with_child((
+                        Node {
+                            width: percent(0),
+                            height: percent(100),
+                            ..default()
+                        },
+                        BackgroundColor(ACCENT),
+                        VolumeFill(channel),
+                        Pickable::IGNORE,
+                    ));
+                    row.spawn((
+                        label(String::new(), BODY_PX, TEXT_BODY),
+                        TextLayout::justify(Justify::Right),
+                        Node {
+                            min_width: px(56),
+                            ..default()
+                        },
+                        VolumeReading(channel),
+                    ));
+                }
+                if self.switch {
+                    row.spawn((
+                        label(String::new(), BODY_PX, TEXT_BODY),
+                        TextLayout::justify(Justify::Right),
+                        Node {
+                            min_width: px(56),
+                            ..default()
+                        },
+                        EnemyMarkersReading,
                     ));
                 }
             });
-            if let Some(aside) = &self.aside {
-                row.spawn((
-                    text(aside.clone(), detail_font_px, DESCRIPTION_COLOR),
-                    TextLayout::justify(Justify::Left),
-                    FontRole::Regular,
-                ));
-            }
-            if let Some(channel) = self.slider {
-                row.spawn((
+    }
+
+    /// A save, as a framed card: its number, when it was last played, and
+    /// at its foot how long it was played and how far it went.
+    fn spawn_card(&self, parent: &mut ChildSpawnerCommands, index: usize, frames: &PanelFrames) {
+        parent
+            .spawn((
+                panel_node(Node {
+                    width: percent(100),
+                    min_height: px(220),
+                    flex_direction: FlexDirection::Column,
+                    justify_content: JustifyContent::SpaceBetween,
+                    row_gap: px(16),
+                    ..default()
+                }),
+                BackgroundColor(Color::NONE),
+                BorderColor::all(Color::NONE),
+                MenuButton {
+                    action: self.action,
+                    index,
+                },
+            ))
+            .with_children(|card| {
+                card.spawn((frames.frame(false), CardFrame(index)));
+                card.spawn((
                     Node {
-                        width: px(180),
-                        height: px(12),
-                        border_radius: BorderRadius::all(px(3)),
+                        flex_direction: FlexDirection::Column,
+                        row_gap: px(6),
                         ..default()
                     },
-                    BackgroundColor(KEY_BACKGROUND),
-                    VolumeBar(channel),
                     Pickable::IGNORE,
                 ))
-                .with_child((
-                    Node {
-                        width: percent(0),
-                        height: percent(100),
-                        border_radius: BorderRadius::all(px(3)),
-                        ..default()
-                    },
-                    BackgroundColor(ACTIVE_BORDER),
-                    VolumeFill(channel),
-                    Pickable::IGNORE,
-                ));
-                row.spawn((
-                    text(String::new(), label_font_px, DESCRIPTION_COLOR),
-                    TextLayout::justify(Justify::Right),
-                    Node {
-                        min_width: px(64),
-                        ..default()
-                    },
-                    VolumeReading(channel),
-                ));
-            }
-            if self.switch {
-                row.spawn((
-                    text(String::new(), label_font_px, DESCRIPTION_COLOR),
-                    TextLayout::justify(Justify::Right),
-                    Node {
-                        min_width: px(64),
-                        ..default()
-                    },
-                    EnemyMarkersReading,
-                ));
-            }
-        });
+                .with_children(|words| {
+                    words.spawn((
+                        label(self.label.to_uppercase(), HEADING_PX, TEXT),
+                        FontRole::Display,
+                    ));
+                    if let Some(detail) = &self.detail {
+                        words.spawn((label(detail.clone(), BODY_PX, TEXT_BODY), FontRole::Regular));
+                    }
+                });
+                if let Some(aside) = &self.aside {
+                    card.spawn((label(aside.clone(), BODY_PX, TEXT_MUTED), FontRole::Regular));
+                }
+            });
     }
 }

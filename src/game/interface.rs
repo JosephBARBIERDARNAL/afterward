@@ -1,13 +1,10 @@
 use super::*;
-use crate::game::ui_style::load_pixel_art;
+use crate::game::ui_style::{ACCENT, BORDER, CAPTION_PX, DANGER, TEXT, TEXT_MUTED, load_pixel_art};
 use bevy::{
     camera::{RenderTarget, Viewport},
     text::FontSize,
     window::PrimaryWindow,
 };
-
-/// Blur behind the bonus screen and the menus, so their cards stand out.
-const MODAL_BLUR_RADIUS_PX: f32 = 18.0;
 
 /// The health bar's frame, nine-sliced around the fill: its outer
 /// `HEALTH_FRAME_BORDER_PX` image pixels are the frame, drawn
@@ -15,8 +12,6 @@ const MODAL_BLUR_RADIUS_PX: f32 = 18.0;
 const HEALTH_FRAME_IMAGE: &str = "ui/health_frame.png";
 const HEALTH_FRAME_BORDER_PX: f32 = 3.0;
 const HEALTH_FRAME_SCALE: f32 = 2.0;
-/// How dark the room goes behind the merchant's shelves.
-const SHOP_VEIL_ALPHA: f32 = 0.8;
 
 pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn((
@@ -28,7 +23,7 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
             bottom: px(0),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.015, 0.02, 0.04, 0.0)),
+        BackgroundColor(Color::NONE),
         Visibility::Hidden,
         MenuBackdrop,
         Pickable::IGNORE,
@@ -46,20 +41,6 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
         BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.0)),
         Visibility::Hidden,
         RoomTransitionOverlay,
-        Pickable::IGNORE,
-    ));
-
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(0),
-            right: px(0),
-            top: px(0),
-            bottom: px(0),
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0.02, 0.025, 0.05, 0.0)),
-        Visibility::Hidden,
         Pickable::IGNORE,
     ));
 
@@ -120,24 +101,38 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                     bottom: inset,
                     ..default()
                 })
-                .with_child((
-                    Node {
-                        width: percent(100),
-                        height: percent(100),
-                        ..default()
-                    },
-                    BackgroundColor(Color::srgb(0.77, 0.18, 0.26)),
-                    HealthFill,
-                ));
-            // The health readout, centered over the whole bar. Text draws at
-            // the top of its own node, so a full-size parent centers it.
+                .with_children(|trough| {
+                    // What a hit took, lingering behind the fill a moment
+                    // before it drains away.
+                    trough.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            width: percent(100),
+                            height: percent(100),
+                            ..default()
+                        },
+                        BackgroundColor(HEALTH_GHOST),
+                        HealthGhost,
+                    ));
+                    trough.spawn((
+                        Node {
+                            width: percent(100),
+                            height: percent(100),
+                            ..default()
+                        },
+                        BackgroundColor(HEALTH_COLOR),
+                        HealthFill,
+                    ));
+                });
+            // The health readout, beside the bar. Text draws at the top of
+            // its own node, so a full-height parent centers it.
             parent
                 .spawn((
                     Node {
                         position_type: PositionType::Absolute,
-                        width: percent(100),
+                        left: percent(100),
                         height: percent(100),
-                        justify_content: JustifyContent::Center,
+                        margin: UiRect::left(px(10)),
                         align_items: AlignItems::Center,
                         ..default()
                     },
@@ -146,10 +141,10 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 .with_child((
                     Text::new(""),
                     TextFont {
-                        font_size: FontSize::Px(14.0),
+                        font_size: FontSize::Px(CAPTION_PX),
                         ..default()
                     },
-                    TextColor(Color::WHITE),
+                    TextColor(TEXT_MUTED),
                     TextShadow {
                         offset: Vec2::ONE,
                         color: Color::srgba(0.0, 0.0, 0.0, 0.8),
@@ -251,8 +246,8 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
             ));
         });
 
-    // How far into the run the player is: the rooms cleared, out of all of
-    // them.
+    // The test room says how to look over the bonuses it hands out; a
+    // room of the run says nothing here (the pips below count it).
     commands.spawn((
         Node {
             position_type: PositionType::Absolute,
@@ -273,60 +268,112 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
         RoomCounter,
         Pickable::IGNORE,
     ));
+
+    // How far into its chapter the run is: a pip a room, the boss's last.
+    commands.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            right: px(24),
+            top: px(26),
+            column_gap: px(PIP_GAP_PX),
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        ChapterPips,
+        Pickable::IGNORE,
+    ));
 }
 
 #[derive(Component)]
 pub(super) struct MenuBackdrop;
 
-pub(super) fn update_menu_modal(
-    screen: Res<State<GameScreen>>,
-    settings_return: Res<SettingsReturn>,
-    mut backdrop: Query<(&mut BackgroundColor, &mut Visibility), With<MenuBackdrop>>,
-    mut camera_blur: Query<&mut pause_blur::PauseBlur, With<lighting::UnlitCamera>>,
-) {
-    let is_modal = matches!(
-        screen.get(),
-        GameScreen::MainMenu
-            | GameScreen::Paused
+/// How a screen treats the game behind it.
+#[derive(Clone, Copy, PartialEq)]
+enum Backdrop {
+    /// Left as it is: the main menu's scene, the game itself.
+    Scene,
+    /// Veiled and blurred: the menus and screens that stop the game. Over
+    /// the skyline, which is pixel art and stays crisp, veiled alone.
+    Muffled,
+    /// Veiled lighter and kept sharp: the build window and the shop, which
+    /// look over a run that stays in sight behind them.
+    Dimmed,
+}
+
+impl Backdrop {
+    fn of(screen: GameScreen) -> Self {
+        match screen {
+            GameScreen::Paused
             | GameScreen::ConfirmLeave
             | GameScreen::Settings
             | GameScreen::Controls
             | GameScreen::Saves
             | GameScreen::Dead
             | GameScreen::Complete
-    );
-    // The build window dims the room without blurring it: it is the run
-    // being looked over, and stays in sight behind the list.
-    // The main menu's scene is left bright: its buttons stand on cards.
-    let is_veiled = matches!(
-        screen.get(),
-        GameScreen::Bonus | GameScreen::Build | GameScreen::Shop
-    ) || (is_modal && *screen.get() != GameScreen::MainMenu);
-    // The blur muffles the room behind a menu. The screens standing over the
-    // skyline have no room behind them, but that city, which is pixel art and
-    // stays crisp.
-    let is_blurred = is_veiled
-        && !matches!(screen.get(), GameScreen::Build | GameScreen::Shop)
-        && !settings_return.over_the_skyline(*screen.get());
-
-    // The merchant's shelves darken the Hub further, so the wares stand
-    // out against it while it goes on moving behind them.
-    let veil_alpha = if *screen.get() == GameScreen::Shop {
-        SHOP_VEIL_ALPHA
-    } else {
-        0.36
-    };
-    for (mut color, mut visibility) in &mut backdrop {
-        if is_veiled {
-            color.0 = Color::srgba(0.015, 0.02, 0.04, veil_alpha);
-            *visibility = Visibility::Visible;
-        } else {
-            *visibility = Visibility::Hidden;
+            | GameScreen::Bonus => Self::Muffled,
+            GameScreen::Build | GameScreen::Shop => Self::Dimmed,
+            _ => Self::Scene,
         }
     }
+}
+
+/// The veil's colour, and how strongly each backdrop lays it.
+const VEIL: Color = Color::srgb(0.027, 0.024, 0.051);
+const MUFFLED_VEIL_ALPHA: f32 = 0.55;
+const MUFFLED_SKYLINE_VEIL_ALPHA: f32 = 0.45;
+const DIMMED_VEIL_ALPHA: f32 = 0.7;
+/// The blur behind a muffled screen, in pixels at the interface's reference
+/// height (`UiScale` does the rest).
+const MUFFLED_BLUR_PX: f32 = 6.0;
+/// How long a backdrop takes to come in, and to go.
+const BACKDROP_IN_S: f32 = 0.18;
+const BACKDROP_OUT_S: f32 = 0.12;
+
+/// Lays each screen's backdrop over the game, easing it in and out.
+pub(super) fn update_menu_modal(
+    screen: Res<State<GameScreen>>,
+    settings_return: Res<SettingsReturn>,
+    time: Res<Time<Real>>,
+    scale: Res<UiScale>,
+    mut backdrop: Query<(&mut BackgroundColor, &mut Visibility), With<MenuBackdrop>>,
+    mut camera_blur: Query<&mut pause_blur::PauseBlur, With<lighting::UnlitCamera>>,
+    // The veil's alpha and the blur's share of its full radius, as shown.
+    mut shown: Local<(f32, f32)>,
+) {
+    let screen = *screen.get();
+    let over_the_skyline = settings_return.over_the_skyline(screen);
+    let (veil, blur) = match Backdrop::of(screen) {
+        Backdrop::Scene => (0.0, 0.0),
+        Backdrop::Muffled if over_the_skyline => (MUFFLED_SKYLINE_VEIL_ALPHA, 0.0),
+        Backdrop::Muffled => (MUFFLED_VEIL_ALPHA, 1.0),
+        Backdrop::Dimmed => (DIMMED_VEIL_ALPHA, 0.0),
+    };
+    let toward = |from: f32, to: f32, span: f32| {
+        let step = time.delta_secs()
+            / if to > from {
+                BACKDROP_IN_S
+            } else {
+                BACKDROP_OUT_S
+            };
+        if to > from {
+            (from + step * span).min(to)
+        } else {
+            (from - step * span).max(to)
+        }
+    };
+    shown.0 = toward(shown.0, veil, MUFFLED_VEIL_ALPHA.max(DIMMED_VEIL_ALPHA));
+    shown.1 = toward(shown.1, blur, 1.0);
+    for (mut color, mut visibility) in &mut backdrop {
+        color.set_if_neq(BackgroundColor(VEIL.with_alpha(shown.0)));
+        visibility.set_if_neq(if shown.0 > 0.0 {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        });
+    }
     for mut blur in &mut camera_blur {
-        (blur.radius_pixels, blur.edges_only) = if is_blurred {
-            (MODAL_BLUR_RADIUS_PX, 0.0)
+        (blur.radius_pixels, blur.edges_only) = if shown.1 > 0.0 {
+            (MUFFLED_BLUR_PX * scale.0 * shown.1, 0.0)
         } else {
             (0.0, 1.0)
         };
@@ -394,7 +441,7 @@ pub(super) fn update_letterbox(
 }
 
 /// What of the HUD is shown only while a run is being played.
-type HudPieces = Or<(With<HealthBarFrame>, With<RoomCounter>)>;
+type HudPieces = Or<(With<HealthBarFrame>, With<RoomCounter>, With<ChapterPips>)>;
 
 /// The experience bar under the health bar, which only the Hub shows: a run
 /// earns nothing until it ends, so there is nothing to watch while one is
@@ -451,41 +498,217 @@ pub(super) fn update_hud(
     session: Res<RunSession>,
     controls: Res<ControlBindings>,
     mut text_query: Query<&mut Text, With<HealthText>>,
-    mut fill_query: Query<&mut Node, With<HealthFill>>,
     mut bar_visibility: Query<&mut Visibility, HudPieces>,
     mut counters: Query<&mut Text, (With<RoomCounter>, Without<HealthText>)>,
 ) {
     for mut text in &mut text_query {
-        text.0 = format!("{:.0}/{:.0}", session.health, session.max_health);
+        let reading = format!("{:.0}/{:.0}", session.health, session.max_health);
+        if text.0 != reading {
+            text.0 = reading;
+        }
     }
     for mut text in &mut counters {
-        text.0 = if session.in_the_test_room() {
+        let reading = if session.in_the_test_room() {
             format!(
                 "test room: {} for bonuses",
                 controls.primary_label(GameAction::ShowBuild)
             )
         } else {
-            format!(
-                "{} / {} rooms",
-                session.rooms_cleared(),
-                session.rooms_in_the_run()
-            )
+            String::new()
         };
-    }
-    let health_fraction = if session.max_health > 0.0 {
-        session.health / session.max_health
-    } else {
-        0.0
-    };
-    for mut node in &mut fill_query {
-        node.width = percent((health_fraction.clamp(0.0, 1.0) * 100.0).round());
+        if text.0 != reading {
+            text.0 = reading;
+        }
     }
     for mut visibility in &mut bar_visibility {
-        *visibility = if screen.get().shows_the_hud() {
+        visibility.set_if_neq(if screen.get().shows_the_hud() {
             Visibility::Visible
         } else {
             Visibility::Hidden
+        });
+    }
+}
+
+/// Fills the health bar, lets what a hit took linger behind the fill, and
+/// pulses the bar in danger when little is left.
+pub(super) fn update_health_bar(
+    session: Res<RunSession>,
+    time: Res<Time<Real>>,
+    mut fill_query: Query<(&mut Node, &mut BackgroundColor), With<HealthFill>>,
+    mut ghost_query: Query<&mut Node, (With<HealthGhost>, Without<HealthFill>)>,
+    mut ghost: Local<HealthGhostState>,
+) {
+    let health_fraction = if session.max_health > 0.0 {
+        (session.health / session.max_health).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    ghost.follow(health_fraction, time.delta_secs());
+    let low = health_fraction > 0.0 && health_fraction < LOW_HEALTH_FRACTION;
+    let fill_color = if low {
+        let pulse = (time.elapsed_secs() * LOW_HEALTH_PULSE_HZ * std::f32::consts::TAU).sin();
+        let lit = 1.0 + LOW_HEALTH_PULSE * pulse;
+        let danger = DANGER.to_srgba();
+        Color::srgb(danger.red * lit, danger.green * lit, danger.blue * lit)
+    } else {
+        HEALTH_COLOR
+    };
+    for (mut node, mut color) in &mut fill_query {
+        node.width = percent((health_fraction * 100.0).round());
+        color.set_if_neq(BackgroundColor(fill_color));
+    }
+    for mut node in &mut ghost_query {
+        node.width = percent(ghost.shown * 100.0);
+    }
+}
+
+/// The health bar's red, and what a hit took, lingering behind it.
+const HEALTH_COLOR: Color = Color::srgb(0.77, 0.18, 0.26);
+const HEALTH_GHOST: Color = Color::srgba(0.925, 0.922, 0.957, 0.6);
+/// How long what a hit took lingers, then how long it takes to drain.
+const HEALTH_GHOST_HOLD_S: f32 = 0.35;
+const HEALTH_GHOST_DRAIN_S: f32 = 0.3;
+/// Under this share of health the bar turns to danger and pulses, by this
+/// much of its brightness, this many times a second.
+const LOW_HEALTH_FRACTION: f32 = 0.3;
+const LOW_HEALTH_PULSE: f32 = 0.15;
+const LOW_HEALTH_PULSE_HZ: f32 = 1.2;
+
+/// The ghost behind the health bar: the share of health it shows, how long
+/// it holds there yet, and how fast it drains once it lets go.
+#[derive(Default)]
+pub(super) struct HealthGhostState {
+    shown: f32,
+    holding_s: f32,
+    drain_per_s: f32,
+}
+
+impl HealthGhostState {
+    fn follow(&mut self, health: f32, delta_s: f32) {
+        if health >= self.shown {
+            // Healing, or a fresh bar: nothing lingers.
+            *self = Self {
+                shown: health,
+                ..default()
+            };
+            return;
+        }
+        if self.holding_s <= 0.0 && self.drain_per_s <= 0.0 {
+            self.holding_s = HEALTH_GHOST_HOLD_S;
+        }
+        if self.holding_s > 0.0 {
+            self.holding_s -= delta_s;
+            if self.holding_s <= 0.0 {
+                self.drain_per_s = (self.shown - health) / HEALTH_GHOST_DRAIN_S;
+            }
+            return;
+        }
+        self.shown = (self.shown - self.drain_per_s * delta_s).max(health);
+        if self.shown <= health {
+            self.drain_per_s = 0.0;
+        }
+    }
+}
+
+/// Where each room of the chapter being played stands, by its pip.
+#[derive(Component, Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum RoomPip {
+    Cleared,
+    Current,
+    Ahead,
+}
+
+/// The pips' size and the gap between them, and the colours of a pip ahead.
+const PIP_PX: f32 = 12.0;
+const PIP_GAP_PX: f32 = 8.0;
+const PIP_AHEAD: Color = Color::srgb(0.165, 0.153, 0.251);
+
+/// The rooms of the chapter being played, the Hub's and the test room's
+/// aside, by where each stands.
+fn chapter_progress(session: &RunSession) -> Vec<RoomPip> {
+    let place = usize::from(session.room_place());
+    let Some(here) = session
+        .room_order
+        .get(place)
+        .filter(|room| room.room_id != RoomConfig::HUB_ID)
+    else {
+        return Vec::new();
+    };
+    session
+        .room_order
+        .iter()
+        .enumerate()
+        .filter(|(_, room)| {
+            room.room_id != RoomConfig::HUB_ID && room.chapter_id == here.chapter_id
+        })
+        .map(|(at, _)| match at.cmp(&place) {
+            std::cmp::Ordering::Less => RoomPip::Cleared,
+            std::cmp::Ordering::Equal if session.room_cleared => RoomPip::Cleared,
+            std::cmp::Ordering::Equal => RoomPip::Current,
+            std::cmp::Ordering::Greater => RoomPip::Ahead,
+        })
+        .collect()
+}
+
+/// Lays a pip for each room of the chapter, and lights them by how far in
+/// the run is. The last, the boss's, stands on its corner.
+pub(super) fn update_chapter_pips(
+    mut commands: Commands,
+    session: Res<RunSession>,
+    rows: Query<(Entity, Option<&Children>), With<ChapterPips>>,
+    mut pips: Query<(&mut RoomPip, &mut BackgroundColor, &mut BorderColor)>,
+) {
+    let progress = if session.in_the_test_room() {
+        Vec::new()
+    } else {
+        chapter_progress(&session)
+    };
+    for (row, children) in &rows {
+        let laid = children.map_or(0, |children| children.len());
+        if laid != progress.len() {
+            commands
+                .entity(row)
+                .despawn_children()
+                .with_children(|row| {
+                    for at in 0..progress.len() {
+                        let boss = at + 1 == progress.len();
+                        row.spawn((
+                            Node {
+                                width: px(PIP_PX),
+                                height: px(PIP_PX),
+                                border: UiRect::all(px(2)),
+                                ..default()
+                            },
+                            UiTransform::from_rotation(if boss {
+                                Rot2::degrees(45.0)
+                            } else {
+                                Rot2::IDENTITY
+                            }),
+                            BackgroundColor(PIP_AHEAD),
+                            BorderColor::all(BORDER),
+                            RoomPip::Ahead,
+                            Pickable::IGNORE,
+                        ));
+                    }
+                });
+            continue;
+        }
+        let Some(children) = children else {
+            continue;
         };
+        for (child, stands) in children.iter().zip(&progress) {
+            let Ok((mut pip, mut background, mut border)) = pips.get_mut(child) else {
+                continue;
+            };
+            pip.set_if_neq(*stands);
+            let (fill, edge) = match stands {
+                RoomPip::Cleared => (TEXT, TEXT),
+                RoomPip::Current => (ACCENT, ACCENT),
+                RoomPip::Ahead => (PIP_AHEAD, BORDER),
+            };
+            background.set_if_neq(BackgroundColor(fill));
+            border.set_if_neq(BorderColor::all(edge));
+        }
     }
 }
 
@@ -527,6 +750,13 @@ pub(crate) struct HealthText;
 
 #[derive(Component)]
 pub(crate) struct HealthFill;
+
+#[derive(Component)]
+pub(crate) struct HealthGhost;
+
+/// The row of pips counting the chapter's rooms, at the top right.
+#[derive(Component)]
+pub(crate) struct ChapterPips;
 
 #[derive(Component)]
 pub(crate) struct HealthBarFrame;

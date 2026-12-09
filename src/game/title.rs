@@ -14,8 +14,8 @@
 use super::*;
 use crate::game::{
     fonts::FontRole,
-    menus::{CornerLabel, MenuButton, MenuRoot},
-    ui_style::DESCRIPTION_COLOR,
+    menus::{MenuButton, MenuRoot, RowLabel},
+    ui_style::TEXT_BODY,
 };
 use bevy::{
     input::gamepad::Gamepad,
@@ -182,7 +182,7 @@ pub(super) fn spawn_the_title(
             ..default()
         },
         TextLayout::justify(Justify::Center),
-        TextColor(DESCRIPTION_COLOR),
+        TextColor(TEXT_BODY),
         TextShadow {
             offset: Vec2::splat(2.0),
             color: Color::srgba(0.0, 0.0, 0.0, 0.7),
@@ -333,7 +333,7 @@ pub(super) fn blink_the_prompt(
         } else {
             Visibility::Hidden
         });
-        color.0 = DESCRIPTION_COLOR.with_alpha(alpha);
+        color.0 = TEXT_BODY.with_alpha(alpha);
     }
 }
 
@@ -369,7 +369,7 @@ pub(super) fn ease_the_menu_in(
     title: Res<Title>,
     roots: Query<Entity, With<MenuRoot>>,
     children: Query<&Children>,
-    (buttons, labels): (Query<&MenuButton>, Query<(), With<CornerLabel>>),
+    (buttons, labels): (Query<&MenuButton>, Query<(), With<RowLabel>>),
     mut pieces: Query<MenuPiece>,
 ) {
     let now = time.elapsed_secs_wrapped();

@@ -7,7 +7,7 @@ use super::{
 };
 use crate::game::{
     run_end::Counting,
-    ui_style::{CARD_BACKGROUND, DESCRIPTION_COLOR, MUTED},
+    ui_style::{BORDER, PANEL, TEXT_BODY},
 };
 use bevy::text::FontSize;
 
@@ -112,14 +112,14 @@ impl StatsTable {
                                 border_radius: BorderRadius::all(px(8)),
                                 ..default()
                             },
-                            BackgroundColor(CARD_BACKGROUND),
-                            BorderColor::all(MUTED),
+                            BackgroundColor(PANEL),
+                            BorderColor::all(BORDER),
                             Pickable::IGNORE,
                         ))
                         .with_children(|block| {
                             if !panel.heading.is_empty() {
                                 block.spawn((
-                                    text(panel.heading.clone(), DESCRIPTION_COLOR),
+                                    text(panel.heading.clone(), TEXT_BODY),
                                     FontRole::Display,
                                     Node {
                                         margin: UiRect::bottom(px(4)),
@@ -139,11 +139,8 @@ impl StatsTable {
                                     ))
                                     .with_children(|cells| {
                                         for (column, cell) in line.cells.iter().enumerate() {
-                                            let color = if column == 0 {
-                                                DESCRIPTION_COLOR
-                                            } else {
-                                                Color::WHITE
-                                            };
+                                            let color =
+                                                if column == 0 { TEXT_BODY } else { Color::WHITE };
                                             // A number that counts up opens
                                             // at nothing; `run_end.rs` runs
                                             // it to what it reached.

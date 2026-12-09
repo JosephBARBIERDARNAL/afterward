@@ -233,6 +233,7 @@ impl RunSession {
         self.place += 1;
     }
 
+    #[cfg(test)]
     /// How many rooms of the run (room 0 aside) are behind the player: those
     /// before the room being played, and that one once it is cleared.
     pub(crate) fn rooms_cleared(&self) -> u16 {
@@ -345,6 +346,7 @@ impl RunSession {
         self.room_order = order;
     }
 
+    #[cfg(test)]
     /// How many rooms of the run there are to clear, room 0 aside.
     pub(crate) fn rooms_in_the_run(&self) -> u16 {
         u16::try_from(self.room_order.len().saturating_sub(1)).unwrap_or(u16::MAX)

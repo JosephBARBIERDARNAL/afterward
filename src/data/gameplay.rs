@@ -101,6 +101,18 @@ pub struct AudioConfig {
 /// yet and stay silent.
 #[derive(Debug, Deserialize)]
 pub struct RecordedEffects {
+    /// The menu focus moving to another button.
+    pub ui_move: AudioAsset,
+    /// A menu button pressed.
+    pub ui_confirm: AudioAsset,
+    /// Going back out of a menu.
+    pub ui_cancel: AudioAsset,
+    /// A press that cannot be carried out, such as a ware too dear.
+    pub ui_invalid: AudioAsset,
+    /// A menu opening over the game.
+    pub ui_open: AudioAsset,
+    /// That menu closing back onto the game.
+    pub ui_close: AudioAsset,
     pub door_open: AudioAsset,
     /// A hit on the player, or on an enemy of polymer.
     pub damage_neutral: AudioAsset,

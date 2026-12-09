@@ -18,8 +18,8 @@ use crate::game::{
     bonus_text::Description,
     tells::{Line, lines},
     ui_style::{
-        CARD_BACKGROUND, CARD_HIGHLIGHT_BACKGROUND, DIMMED_EDGE_ALPHA, MUTED, focus_ring,
-        overlay_root, title,
+        BORDER, DIMMED_EDGE_ALPHA, PANEL, PANEL_HIGHLIGHT, TEXT_MUTED, focus_ring, overlay_root,
+        title,
     },
 };
 use bevy::text::FontSize;
@@ -106,8 +106,8 @@ pub(super) fn spawn_build_window(mut commands: Commands) {
                     border_radius: BorderRadius::all(px(10)),
                     ..default()
                 },
-                BackgroundColor(CARD_BACKGROUND),
-                BorderColor::all(MUTED),
+                BackgroundColor(PANEL),
+                BorderColor::all(BORDER),
             ))
             .with_children(|panel| {
                 panel.spawn(title("BONUSES"));
@@ -131,7 +131,7 @@ pub(super) fn spawn_build_window(mut commands: Commands) {
                             border: UiRect::top(px(1)),
                             ..default()
                         },
-                        BorderColor::all(MUTED),
+                        BorderColor::all(BORDER),
                         Pickable::IGNORE,
                     ))
                     .with_children(|detail| {
@@ -225,7 +225,7 @@ pub(super) fn open_build_window(
                     font_size: FontSize::Px(16.0),
                     ..default()
                 },
-                TextColor(MUTED),
+                TextColor(TEXT_MUTED),
             ));
         }
         for (index, pick) in focus.order.iter().enumerate() {
@@ -239,8 +239,8 @@ pub(super) fn open_build_window(
                     border_radius: BorderRadius::all(px(6)),
                     ..default()
                 },
-                BackgroundColor(CARD_BACKGROUND),
-                BorderColor::all(MUTED),
+                BackgroundColor(PANEL),
+                BorderColor::all(BORDER),
                 BuildChip(index),
             ))
             .with_child((
@@ -249,7 +249,7 @@ pub(super) fn open_build_window(
                     font_size: FontSize::Px(CHIP_FONT_PX),
                     ..default()
                 },
-                TextColor(MUTED),
+                TextColor(TEXT_MUTED),
                 FontRole::Display,
                 ChipName(index),
                 Pickable::IGNORE,
@@ -475,18 +475,18 @@ pub(super) fn update_build_window(
             || (session.in_the_test_room() && session.has_bonus(&bonus.id));
         // A bonus at work is edged in its rarity's colour, the rest are
         // muted; either comes up to full strength under the focus.
-        let edge = if working { rarity_color(rarity) } else { MUTED };
+        let edge = if working {
+            rarity_color(rarity)
+        } else {
+            TEXT_MUTED
+        };
         *border = BorderColor::all(if lit || working {
             edge
         } else {
             edge.with_alpha(edge.alpha() * DIMMED_EDGE_ALPHA)
         });
         *outline = focus_ring(if lit { Color::WHITE } else { Color::NONE });
-        background.0 = if lit {
-            CARD_HIGHLIGHT_BACKGROUND
-        } else {
-            CARD_BACKGROUND
-        };
+        background.0 = if lit { PANEL_HIGHLIGHT } else { PANEL };
     }
 
     // A bonus the test room lists but the run does not own is muted.
@@ -497,7 +497,7 @@ pub(super) fn update_build_window(
         color.0 = if session.has_bonus(&pick.id) {
             rarity_color(pick.rarity)
         } else {
-            MUTED
+            TEXT_MUTED
         };
     }
 

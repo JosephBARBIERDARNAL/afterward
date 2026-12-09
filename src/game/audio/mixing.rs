@@ -341,6 +341,12 @@ mod tests {
             mask_tension_peak_s: 3.2,
             energy_hum_fade_s: 1.5,
             recorded_effects: RecordedEffects {
+                ui_move: sound(),
+                ui_confirm: sound(),
+                ui_cancel: sound(),
+                ui_invalid: sound(),
+                ui_open: sound(),
+                ui_close: sound(),
                 door_open: sound(),
                 boss_phase: sound(),
                 boss_phase_burst: sound(),
