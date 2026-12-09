@@ -53,9 +53,16 @@ pub(crate) struct PlayerBody {
     pub(crate) climbing: Option<Rect>,
     /// Climbing over the edge of a platform, while it lasts.
     pub(crate) ledge_climb: Option<LedgeClimb>,
-    /// Seconds left of the lock a wall jump puts on movement input, so the
-    /// push actually carries the player off the wall.
+    /// Seconds left of the lock a shove (a heavy blow, Phase Shift) puts on
+    /// movement input, so it actually carries the player.
     pub(crate) wall_control_lock_s: f32,
+    /// Seconds left of the softened steering a wall jump leaves.
+    pub(crate) wall_push_s: f32,
+    /// How long the player has steered away from the wall they cling to.
+    pub(crate) wall_release_s: f32,
+    /// A wall left without jumping off it, and the seconds left in which
+    /// Jump still pushes off it.
+    pub(crate) left_wall: Option<(f32, f32)>,
     /// Seconds since the player died, while the death scene plays
     /// (`death.rs`).
     pub(crate) dying_s: Option<f32>,
@@ -111,6 +118,9 @@ impl Default for PlayerBody {
             climbing: None,
             ledge_climb: None,
             wall_control_lock_s: 0.0,
+            wall_push_s: 0.0,
+            wall_release_s: 0.0,
+            left_wall: None,
             dying_s: None,
             held_still: false,
             invulnerability_timer: 0.0,

@@ -299,14 +299,19 @@ impl GameData {
             wall.slide_speed_h_s,
             wall.jump_impulse_h_s,
             wall.jump_push_h_s,
+            wall.climb_impulse_h_s,
+            wall.climb_push_h_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
-            || !(wall.control_lock_s.is_finite() && wall.control_lock_s >= 0.0)
+            || [wall.push_control_s, wall.release_s, wall.coyote_s]
+                .iter()
+                .any(|value| !value.is_finite() || *value < 0.0)
+            || !(0.0..=1.0).contains(&wall.push_control)
         {
             return Err(InvalidGameData::from(
-                "wall sliding and the push off a wall need positive speeds and a \
-                 nonnegative control lock",
+                "wall sliding and the pushes off a wall need positive speeds, \
+                 nonnegative times and a push control between 0 and 1",
             ));
         }
         let animations = &self.player_animations;
