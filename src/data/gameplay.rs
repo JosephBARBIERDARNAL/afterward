@@ -124,9 +124,6 @@ pub struct RecordedEffects {
     pub damage_metal_armor: AudioAsset,
     /// Taking one of the two bonuses on offer.
     pub bonus_chosen: AudioAsset,
-    /// That choice settling, as the bonus screen lets go of the room
-    /// (`room_flow.bonus_chosen_hold_s` after the bonus was taken).
-    pub bonus_settled: AudioAsset,
     /// Taking the bonus item: the air drawn in as it opens.
     pub bonus_taken: AudioAsset,
     /// The player taking in what the bonus item held, as its glass shatters.

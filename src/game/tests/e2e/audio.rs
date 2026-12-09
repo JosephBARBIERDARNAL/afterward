@@ -147,19 +147,16 @@ bonus: {{ x_h: 20, y_h: 1 }}
     }
 }
 
-/// The bonus screen is heard twice: the spark as the box is pressed, and the
-/// choice settling as the screen lets go and the room comes back
-/// (`room_flow.bonus_chosen_hold_s` later).
+/// Choosing a bonus is heard once, on the press, while the screen holds for
+/// the spark; nothing more as it lets go.
 #[test]
-fn choosing_a_bonus_sounds_the_press_and_then_the_choice_settling() {
-    let press = "audio/sfx/buy-bonus.wav";
-    let settled = "audio/sfx/buy-bonus-final.wav";
+fn choosing_a_bonus_is_heard_on_the_press_alone() {
+    let chosen = "audio/sfx/buy-bonus-final.wav";
     let mut game = HeadlessGame::new();
     game.start_run();
     game.defeat_enemies();
     game.take_bonus();
-    let before_press = sound_count(&mut game, press);
-    assert_eq!(sound_count(&mut game, settled), 0);
+    let before = sound_count(&mut game, chosen);
 
     game.choose_bonus(0);
     assert_eq!(
@@ -167,10 +164,25 @@ fn choosing_a_bonus_sounds_the_press_and_then_the_choice_settling() {
         GameScreen::Bonus,
         "the screen holds a moment"
     );
-    assert_eq!(sound_count(&mut game, press), before_press + 1);
-    assert_eq!(sound_count(&mut game, settled), 0, "the hold is not out");
+    assert_eq!(sound_count(&mut game, chosen), before + 1);
 
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.app.update();
-    assert_eq!(sound_count(&mut game, settled), 1);
+    assert_eq!(
+        sound_count(&mut game, chosen),
+        before + 1,
+        "nothing more as it lets go"
+    );
+}
+
+/// Walking the offers is heard, like walking a menu.
+#[test]
+fn walking_the_offers_is_heard() {
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    game.defeat_enemies();
+    game.take_bonus();
+    let before = sound_count(&mut game, "audio/sfx/ui-move.wav");
+    game.tap(KeyCode::ArrowDown);
+    assert_eq!(sound_count(&mut game, "audio/sfx/ui-move.wav"), before + 1);
 }

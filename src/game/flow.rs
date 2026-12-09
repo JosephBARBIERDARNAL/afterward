@@ -143,7 +143,6 @@ pub(super) fn handle_bonus_input(
         session.bonus_chosen_hold_remaining_s =
             (session.bonus_chosen_hold_remaining_s - time.delta_secs().min(0.05)).max(0.0);
         if session.bonus_chosen_hold_remaining_s <= 0.0 {
-            sounds.push(SoundCue::BonusSettled);
             next_screen.set(GameScreen::Playing);
         }
         return;
@@ -222,7 +221,6 @@ pub(super) fn handle_bonus_input(
     session.way_open = true;
     session.bonus_chosen_hold_remaining_s = data.gameplay.room_flow.bonus_chosen_hold_s;
     if session.bonus_chosen_hold_remaining_s <= 0.0 {
-        sounds.push(SoundCue::BonusSettled);
         next_screen.set(GameScreen::Playing);
     }
 }

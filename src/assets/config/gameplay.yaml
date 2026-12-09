@@ -1120,12 +1120,14 @@ audio:
   recorded_effects:
     # The interface, from Kenney's UI Audio (packs/kenney_ui_audio/, CC0).
     # Cancel, invalid and close are pitched down in the WAV itself.
-    ui_move: { asset: audio/sfx/ui-move.wav, gain: 0.25 }
-    ui_confirm: { asset: audio/sfx/ui-confirm.wav, gain: 0.5 }
-    ui_cancel: { asset: audio/sfx/ui-cancel.wav, gain: 0.35 }
-    ui_invalid: { asset: audio/sfx/ui-invalid.wav, gain: 0.4 }
-    ui_open: { asset: audio/sfx/ui-open.wav, gain: 0.35 }
-    ui_close: { asset: audio/sfx/ui-close.wav, gain: 0.3 }
+    # The recordings are quiet next to the game's own, so they stand near
+    # full gain.
+    ui_move: { asset: audio/sfx/ui-move.wav, gain: 1.0 }
+    ui_confirm: { asset: audio/sfx/ui-confirm.wav, gain: 1.0 }
+    ui_cancel: { asset: audio/sfx/ui-cancel.wav, gain: 0.9 }
+    ui_invalid: { asset: audio/sfx/ui-invalid.wav, gain: 0.8 }
+    ui_open: { asset: audio/sfx/ui-open.wav, gain: 0.9 }
+    ui_close: { asset: audio/sfx/ui-close.wav, gain: 0.8 }
     door_open: { asset: audio/sfx/door-open.wav, gain: 0.3 }
     damage_neutral: { asset: audio/sfx/damage-neutral.wav, gain: 0.45 }
     damage_metal: { asset: audio/sfx/damage-metal.wav, gain: 0.45 }
@@ -1135,12 +1137,10 @@ audio:
     damage_stone:
       - { asset: audio/sfx/stone-1.wav, gain: 0.25 }
       - { asset: audio/sfx/stone-2.wav, gain: 0.25 }
-    # A bonus taken on the bonus screen, heard with the spark thrown on the
-    # box that was pressed.
-    bonus_chosen: { asset: audio/sfx/buy-bonus.wav, gain: 0.35 }
-    # That choice settling, heard as the screen lets go and the room comes
-    # back (`room_flow.bonus_chosen_hold_s` after the press).
-    bonus_settled: { asset: audio/sfx/buy-bonus-final.wav, gain: 0.7 }
+    # A bonus taken on the bonus screen, heard on the press, with the spark
+    # thrown on the box that was pressed. Nothing more is heard as the screen
+    # lets go.
+    bonus_chosen: { asset: audio/sfx/buy-bonus-final.wav, gain: 0.6 }
     # The bonus item taken: the air drawn in, peaking as it gives way
     # (`moments.bonus_opening.duration_s` in).
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }

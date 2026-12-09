@@ -102,9 +102,8 @@ pub(super) enum SoundCue {
     Drift,
     /// A door device opening at its button.
     DoorOpen,
+    /// A bonus chosen on the bonus screen, heard on the press.
     BonusSelected,
-    /// The choice settling, as the bonus screen lets go of the room.
-    BonusSettled,
     BonusRerolled,
     /// The bonus item taken, drawing the air in as it opens.
     BonusTaken,
@@ -281,7 +280,6 @@ pub(super) fn initialize_sound_bank(
             &recorded.damage_metal_armor,
         ),
         (SoundCue::BonusSelected, &recorded.bonus_chosen),
-        (SoundCue::BonusSettled, &recorded.bonus_settled),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
         (SoundCue::Empowered, &recorded.empowered),
         (SoundCue::MaskOn, &recorded.mask_on),
