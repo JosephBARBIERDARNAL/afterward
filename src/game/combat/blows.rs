@@ -385,11 +385,21 @@ pub(crate) fn land_the_blow(
             let profile = data.enemies.types.get(&enemy.type_id);
             // A body that is eaten away rather than left lying is eaten from
             // the side this blow came in on.
-            if profile.is_some_and(|profile| profile.death == EnemyDeath::Dissolve) {
-                commands.entity(entity).insert(Dissolving::from_the_blow(
-                    along,
-                    data.gameplay.moments.enemy_exit.dissolve.wound_offset,
-                ));
+            match profile.map(|profile| profile.death) {
+                Some(EnemyDeath::Dissolve) => {
+                    commands.entity(entity).insert(Dissolving::from_the_blow(
+                        along,
+                        data.gameplay.moments.enemy_exit.dissolve.wound_offset,
+                    ));
+                }
+                // A body of stone cracks along the blow, with a crack of rock.
+                Some(EnemyDeath::Shatter) => {
+                    commands
+                        .entity(entity)
+                        .insert(Shattering::new(along, enemy_transform.translation.x));
+                    sounds.push(SoundCue::Shatter);
+                }
+                Some(EnemyDeath::Lie) | None => {}
             }
             let middle = enemy.hurtbox(&enemy_transform).center();
             // A type that comes apart stands its pieces up where it fell,

@@ -23,6 +23,9 @@ pub enum EnemyDeath {
     /// It is eaten away from the wound the killing blow left, the art pixels
     /// nearest the blow going first (`moments.enemy_exit.dissolve`).
     Dissolve,
+    /// It cracks, then breaks into chunks of its own body that fall and
+    /// crumble to dust where they land (`moments.enemy_exit.shatter`).
+    Shatter,
 }
 
 #[derive(Debug, Deserialize)]

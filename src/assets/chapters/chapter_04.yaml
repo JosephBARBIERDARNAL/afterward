@@ -3,7 +3,7 @@ name: Cobalt Quarry
 look:
   background_profiles: [quarry_cobalt]
   colorway: frost
-enemy_entrance: summoning
+enemy_entrance: heave
 # The stronger of each pair is the same body with the seam burnt through:
 # the golem pack ships its Blue and its Orange side by side, and so does
 # the chapter.

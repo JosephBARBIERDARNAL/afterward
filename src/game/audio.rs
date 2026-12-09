@@ -69,6 +69,8 @@ pub(super) enum SoundCue {
     EnemiesSummoned,
     /// Enemies coming in by the `glitch` entrance.
     EnemiesMaterialized,
+    /// Enemies coming in by the `heave` entrance.
+    EnemiesHeaved,
     /// Electricity going off: a Shock arc, bolt or burst.
     Electricity,
     /// Blazing Dash catching fire, as a dash lays its first flames.
@@ -78,6 +80,8 @@ pub(super) enum SoundCue {
     EnemyDeath(EnemySoundStyle),
     /// A body breaking into pieces as it dies.
     Wreckage,
+    /// A body of stone shattering as it dies.
+    Shatter,
     BossPhase,
     /// A staged phase turn letting go in its burst.
     BossPhaseBurst,
@@ -187,6 +191,7 @@ impl SoundCue {
         match chapter.enemy_entrance {
             EntranceStyle::Summoning => Self::EnemiesSummoned,
             EntranceStyle::Glitch => Self::EnemiesMaterialized,
+            EntranceStyle::Heave => Self::EnemiesHeaved,
             EntranceStyle::Rise | EntranceStyle::Ripple => Self::EnemiesAppear,
         }
     }
@@ -283,6 +288,7 @@ pub(super) fn initialize_sound_bank(
             SoundCue::EnemiesMaterialized,
             &recorded.enemies_materialized,
         ),
+        (SoundCue::EnemiesHeaved, &recorded.enemies_heaved),
     ]
     .into_iter()
     .chain(
@@ -304,6 +310,12 @@ pub(super) fn initialize_sound_bank(
             .wreckage
             .iter()
             .map(|effect| (SoundCue::Wreckage, effect)),
+    )
+    .chain(
+        recorded
+            .shatter
+            .iter()
+            .map(|effect| (SoundCue::Shatter, effect)),
     )
     .chain(
         recorded

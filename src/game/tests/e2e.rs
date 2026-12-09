@@ -72,6 +72,7 @@ mod pause;
 mod pickups;
 mod powers;
 mod progression;
+mod quarry;
 mod rolls;
 mod run;
 mod saves;

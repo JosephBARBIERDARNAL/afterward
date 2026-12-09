@@ -385,6 +385,7 @@ impl Field {
                     EntranceStyle::Glitch,
                     EntranceStyle::Summoning,
                     EntranceStyle::Ripple,
+                    EntranceStyle::Heave,
                 ];
                 let index = styles
                     .iter()

@@ -188,6 +188,10 @@ impl GameData {
             moments.enemy_entrance.glitch.steps_per_s,
             moments.enemy_entrance.ripple.width_h,
             moments.enemy_entrance.ripple.height_h,
+            moments.enemy_entrance.heave.pebble_px,
+            moments.enemy_exit.shatter.chunk_px,
+            moments.enemy_exit.shatter.crumble_s,
+            moments.enemy_exit.shatter.last_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
@@ -196,13 +200,16 @@ impl GameData {
             || !(0.0..1.0).contains(&moments.enemy_entrance.glitch.open_fraction)
             || !(0.0..1.0).contains(&moments.enemy_entrance.ripple.spread_fraction)
             || moments.enemy_entrance.ripple.spread_fraction == 0.0
+            || !(0.0..1.0).contains(&moments.enemy_entrance.heave.tremble_fraction)
             || death.vanish_at_s < 0.0
         {
             return Err(InvalidGameData::from(
                 "moments: the bonus opening and the death scene need positive lengths and zooms, \
                  a pull from 0 to 1, the bonus item a shatter frame inside its open clip (not \
                  its first), the glitch entrance an opening share below 1, and the ripple \
-                 entrance positive dimensions and a spreading share strictly between 0 and 1",
+                 entrance positive dimensions and a spreading share strictly between 0 and 1, the \
+                 heave entrance a trembling share below 1 and pebbles of a positive size, and the \
+                 shatter positive chunks and lengths",
             ));
         }
         let melee = &player.melee;
@@ -1242,10 +1249,12 @@ impl GameData {
             &recorded.footstep,
             &recorded.fire_trail_lit,
             &recorded.fire_trail,
+            &recorded.enemies_heaved,
         ]
         .into_iter()
         .chain(&recorded.punch_hits)
         .chain(&recorded.wreckage)
+        .chain(&recorded.shatter)
         .chain(&recorded.fire_burst)
         .chain(&self.gameplay.audio.music_tracks)
         .chain([

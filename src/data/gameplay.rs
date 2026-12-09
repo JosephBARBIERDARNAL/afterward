@@ -139,6 +139,9 @@ pub struct RecordedEffects {
     /// A body breaking into pieces as it dies (a type's `wreckage`): one of
     /// them at random each time.
     pub wreckage: Vec<AudioAsset>,
+    /// A body of stone shattering as it dies (`death: shatter`): one of them
+    /// at random each time.
+    pub shatter: Vec<AudioAsset>,
     /// A dash setting off along the floor.
     pub dash: AudioAsset,
     /// One step of the player running on the ground, on any surface.
@@ -147,6 +150,8 @@ pub struct RecordedEffects {
     pub enemies_summoned: AudioAsset,
     /// Enemies coming into a room by the `glitch` entrance.
     pub enemies_materialized: AudioAsset,
+    /// Enemies coming into a room by the `heave` entrance.
+    pub enemies_heaved: AudioAsset,
     /// Electricity going off: one of them at random each time.
     pub electricity: Vec<AudioAsset>,
     /// A boss turning into its next phase, heard as it lets go.

@@ -564,6 +564,10 @@ pub(super) fn spawn_enemy(
                 } else {
                     data.gameplay.room_flow.room_intro.enemy_appear_s
                 },
+                (
+                    sheet.frame_size,
+                    (frame_bottom_padding_px + origin_above_feet_px) / sheet.frame_size.y - 0.5,
+                ),
             ),
             RoomEntity,
         ))

@@ -514,6 +514,8 @@ impl Plugin for GamePlugin {
                     combat::tumble_the_wreckage,
                     combat::update_dead_enemies,
                     combat::eat_the_dead,
+                    combat::shatter_the_dead,
+                    combat::crumble_the_rubble,
                     combat::update_impact_effects,
                     combat::shake_the_floor,
                     combat::arc_over_a_turned_boss,

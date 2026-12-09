@@ -381,6 +381,7 @@ impl Display for EntranceStyle {
             Self::Glitch => "glitch",
             Self::Summoning => "summoning",
             Self::Ripple => "ripple",
+            Self::Heave => "heave",
         })
     }
 }

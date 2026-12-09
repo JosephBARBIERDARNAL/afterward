@@ -112,6 +112,30 @@ pub struct EnemyEntranceConfig {
     pub glitch: GlitchEntranceConfig,
     pub summoning: SummoningEntranceConfig,
     pub ripple: RippleEntranceConfig,
+    pub heave: HeaveEntranceConfig,
+}
+
+/// Heaved up out of the floor: the ground trembles and spits dust and
+/// pebbles, then the body pushes up through it, cut off where the floor is,
+/// shaking as it comes, rising a little past its height and dropping back.
+#[derive(Debug, Deserialize)]
+pub struct HeaveEntranceConfig {
+    /// The share of the entrance the floor trembles before the body breaks
+    /// through it.
+    pub tremble_fraction: f32,
+    /// How far the body shakes sideways as it comes up, at its start.
+    pub shake_h: f32,
+    /// How far past its height it is heaved before it drops back.
+    pub overshoot_h: f32,
+    /// How hard the camera trembles as the ground opens.
+    pub camera_shake_h: f32,
+    /// The dust puffed off the floor to either side, and its colour.
+    pub dust: u16,
+    pub dust_color: HexColor,
+    /// The pebbles spat out of the ground, how big, and their colour.
+    pub pebbles: u16,
+    pub pebble_px: f32,
+    pub pebble_color: HexColor,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,6 +160,8 @@ pub enum EntranceStyle {
     Summoning,
     /// A black ink pool spreads on the floor, then the body rises from it.
     Ripple,
+    /// Heaved up out of the floor through dust and pebbles.
+    Heave,
 }
 
 /// How the dead leave a room, where they do not simply lie and fade: what a
@@ -143,6 +169,44 @@ pub enum EntranceStyle {
 #[derive(Debug, Deserialize)]
 pub struct EnemyExitConfig {
     pub dissolve: DissolveExitConfig,
+    pub shatter: ShatterExitConfig,
+}
+
+/// A body that cracks and breaks into chunks of itself (`EnemyDeath::
+/// Shatter`): unlike the wreckage of a robot, which is thrown and bounces,
+/// the chunks mostly drop where they were, nudged away from the blow, and
+/// crumble to dust where they land.
+#[derive(Debug, Deserialize)]
+pub struct ShatterExitConfig {
+    /// How long the body stands cracked and trembling, whole, before it
+    /// breaks; the colour it flares as it cracks.
+    pub crack_s: f32,
+    pub crack_color: HexColor,
+    /// How far it trembles while cracked.
+    pub tremble_h: f32,
+    /// The size of the chunks it breaks into, in its source pixels, before
+    /// each is cut a little larger or smaller.
+    pub chunk_px: f32,
+    /// How hard the chunks are pushed along the blow and out from the
+    /// middle, and up, at most.
+    pub push_h_s: f32,
+    pub lift_h_s: f32,
+    /// How fast they turn at most, and fall.
+    pub spin_turns_s: f32,
+    pub gravity_h_s2: f32,
+    /// How long a chunk lies where it landed, then how long it takes to
+    /// crumble away; one still in the air `last_s` after it broke off
+    /// crumbles there.
+    pub lies_s: f32,
+    pub crumble_s: f32,
+    pub last_s: f32,
+    /// The dust bursting off the body as it breaks, and off each chunk that
+    /// crumbles, and its colour.
+    pub dust: u16,
+    pub dust_color: HexColor,
+    /// The glints of crystal thrown off as it breaks, and their colour.
+    pub glints: u16,
+    pub glint_color: HexColor,
 }
 
 /// A body eaten away from the wound the killing blow left (`EnemyDeath::

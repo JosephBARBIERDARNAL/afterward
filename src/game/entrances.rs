@@ -3,7 +3,8 @@
 //! in a way of their own, selected by their chapter and tuned in
 //! `moments.enemy_entrance` of `config/gameplay.yaml`: the robots of Chapter 1
 //! glitch on like a screen, the dark things of Chapter 2 rise out of a pool
-//! of shadow among its tendrils, and Chapter 3 emerges from spreading ink.
+//! of shadow among its tendrils, Chapter 3 emerges from spreading ink, and
+//! the golems of Chapter 4 are heaved up out of the floor.
 //!
 //! An entrance is a pose, worked out afresh each frame from how far it has
 //! come (`EnemyEntrance::pose`), and what it lays down around the body the
@@ -55,6 +56,11 @@ pub(super) struct EnemyEntrance {
     style: EntranceStyle,
     /// How long it lasts, which its flicker is paced by.
     length_s: f32,
+    /// The size of the body's frame in its source pixels, and how far up it
+    /// the body is drawn about (its `Anchor`): what a body heaved out of the
+    /// floor is cut off by.
+    frame_px: Vec2,
+    anchor_y: f32,
     spot_x: f32,
     /// Seeds its flicker, so no two glitch alike.
     seed: u32,
@@ -64,12 +70,20 @@ pub(super) struct EnemyEntrance {
 }
 
 impl EnemyEntrance {
-    pub(super) fn new(base_scale: Vec3, spot_x: f32, arrival: Arrival, length_s: f32) -> Self {
+    pub(super) fn new(
+        base_scale: Vec3,
+        spot_x: f32,
+        arrival: Arrival,
+        length_s: f32,
+        (frame_px, anchor_y): (Vec2, f32),
+    ) -> Self {
         Self {
             base_scale,
             delay_s: arrival.delay_s,
             style: arrival.style,
             length_s,
+            frame_px,
+            anchor_y,
             spot_x,
             seed: (spot_x.to_bits() ^ arrival.delay_s.to_bits().rotate_left(13))
                 .wrapping_mul(0x9E37_79B9),
@@ -159,6 +173,54 @@ impl EnemyEntrance {
                 sprite.color = Color::from(split)
                     .mix(&Color::WHITE, appear.powf(1.5).max(1.0 - open))
                     .with_alpha(alpha * (appear * 6.0).min(1.0));
+            }
+            EntranceStyle::Heave => {
+                let heave = &config.heave;
+                transform.scale = base;
+                if appear >= 1.0 {
+                    sprite.rect = None;
+                    transform.translation.x = self.spot_x;
+                    stand(transform, 1.0);
+                    sprite.color = Color::WHITE;
+                    return;
+                }
+                // Under the floor while it trembles, then pushed up through
+                // it, heaved a little past its height and dropped back.
+                let rise = ((appear - heave.tremble_fraction) / (1.0 - heave.tremble_fraction))
+                    .clamp(0.0, 1.0);
+                let eased = 1.0 - (1.0 - rise).powi(3);
+                let tall = enemy.feet_offset + enemy.visible_top_offset + enemy.hover;
+                let sunk = (1.0 - eased) * tall
+                    - heave.overshoot_h
+                        * H_WORLD_UNITS
+                        * (std::f32::consts::PI * rise).sin()
+                        * rise;
+                let floor = enemy.home_y - enemy.feet_offset - enemy.hover;
+                let frame_h = self.frame_px.y * base.y;
+                let at = enemy.home_y - sunk;
+                // What stands above the floor is all that is drawn.
+                let shown =
+                    ((at + (0.5 - self.anchor_y) * frame_h - floor) / frame_h).clamp(0.0, 1.0);
+                if shown >= 1.0 {
+                    sprite.rect = None;
+                    transform.translation.y = at;
+                } else {
+                    sprite.rect = Some(Rect::new(
+                        0.0,
+                        0.0,
+                        self.frame_px.x,
+                        (self.frame_px.y * shown).max(f32::EPSILON),
+                    ));
+                    transform.translation.y = floor + (self.anchor_y + 0.5) * shown * frame_h;
+                }
+                // It shakes as it comes, less and less, on whole pixels.
+                let step = u32::try_from((appear * self.length_s * 30.0) as i64).unwrap_or(0);
+                let (jump, _) = self.noise(step);
+                transform.translation.x = self.spot_x
+                    + ((jump - 0.5) * 2.0 * heave.shake_h * H_WORLD_UNITS * (1.0 - rise)).round();
+                sprite.color = Color::from(heave.dust_color)
+                    .mix(&Color::WHITE, eased)
+                    .with_alpha(if rise > 0.0 { 1.0 } else { 0.0 });
             }
             EntranceStyle::Summoning => {
                 let summoning = &config.summoning;
@@ -286,6 +348,55 @@ pub(super) fn dress_the_entrances(
                 ));
             }
             EntranceStyle::Rise => {}
+            EntranceStyle::Heave => {
+                let heave = &config.heave;
+                // The ground trembles, puffs dust to either side and spits
+                // pebbles before the body breaks through it.
+                commands.spawn(impact::Impact {
+                    freeze_s: 0.0,
+                    shake_h: heave.camera_shake_h,
+                    along: Vec2::ZERO,
+                    hold_s: 0.0,
+                });
+                let length_s = entrance.length_s * (1.0 - entrance.appear);
+                let rise_at_s = length_s * heave.tremble_fraction;
+                let color = Color::from(heave.dust_color);
+                for index in 0..heave.dust {
+                    let side = if index % 2 == 0 { -1.0 } else { 1.0 };
+                    let from = feet + Vec2::X * side * random.roll() * 0.4 * H_WORLD_UNITS;
+                    let to = from
+                        + Vec2::new(
+                            side * (0.4 + 0.8 * random.roll()),
+                            0.15 + 0.5 * random.roll(),
+                        ) * H_WORLD_UNITS;
+                    let timing = (random.roll() * rise_at_s * 1.4, 0.5 + 0.5 * random.roll());
+                    motes::Mote::send(&mut commands, (from, to), side * 0.4, false, timing, color);
+                }
+                let size = Vec2::splat(heave.pebble_px);
+                let scale = entrance.base_scale.x;
+                for index in 0..heave.pebbles {
+                    let side = if index % 2 == 0 { -1.0 } else { 1.0 };
+                    let velocity = Vec2::new(
+                        side * (0.4 + 1.6 * random.roll()),
+                        3.0 + 3.5 * random.roll(),
+                    ) * H_WORLD_UNITS;
+                    commands.spawn((
+                        Sprite::from_color(Color::from(heave.pebble_color), size),
+                        Transform::from_translation(
+                            (feet + Vec2::Y * heave.pebble_px * scale)
+                                .extend(transform.translation.z + 0.1),
+                        )
+                        .with_scale(Vec3::splat(scale)),
+                        combat::Rubble::new(
+                            velocity,
+                            (random.roll() - 0.5) * 4.0 * std::f32::consts::TAU,
+                            heave.pebble_px * 0.5 * scale,
+                            scale,
+                        ),
+                        RoomEntity,
+                    ));
+                }
+            }
             EntranceStyle::Glitch => {
                 for side in [-1.0, 1.0] {
                     commands.entity(entity).with_child((
