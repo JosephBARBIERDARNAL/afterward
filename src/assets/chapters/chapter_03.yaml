@@ -3,7 +3,7 @@ name: Lantern Marsh
 look:
   background_profiles: [city_teal_evening]
   colorway: jade
-enemy_entrance: ripple
+enemy_entrance: kindle
 enemy_slots:
   - { base: crimson_duelist, stronger: dark_crimson_duelist }
   - { base: hooded_warden, stronger: dark_hooded_warden }

@@ -26,6 +26,10 @@ pub enum EnemyDeath {
     /// It cracks, then breaks into chunks of its own body that fall and
     /// crumble to dust where they land (`moments.enemy_exit.shatter`).
     Shatter,
+    /// Its glowing core drinks the light out of the rest of it, overloads
+    /// and bursts, and the dark husk left crumbles to ash
+    /// (`moments.enemy_exit.drain`).
+    Drain,
 }
 
 #[derive(Debug, Deserialize)]

@@ -203,7 +203,7 @@ impl SoundCue {
             EntranceStyle::Summoning => Self::EnemiesSummoned,
             EntranceStyle::Glitch => Self::EnemiesMaterialized,
             EntranceStyle::Heave => Self::EnemiesHeaved,
-            EntranceStyle::Rise | EntranceStyle::Ripple => Self::EnemiesAppear,
+            EntranceStyle::Rise | EntranceStyle::Kindle => Self::EnemiesAppear,
         }
     }
 

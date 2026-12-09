@@ -1,8 +1,11 @@
 use super::*;
-use crate::game::{combat::Hazard, entrances::InkPool};
+use crate::game::{
+    combat::{DeadEnemy, Draining, Hazard},
+    entrances::EnemyEntrance,
+};
 
 #[test]
-fn marsh_enemies_rise_from_ink_in_the_intro_and_in_later_waves() {
+fn marsh_enemies_are_kindled_from_their_core_in_the_intro_and_in_later_waves() {
     let mut game = HeadlessGame::new();
     let room = yaml_serde::from_str(
         "
@@ -52,33 +55,51 @@ bonus: { x_h: 28, y_h: 1 }
     );
     game.put_on_the_mask();
     game.wait_for_screen(GameScreen::RoomIntro, 8.0);
-    let pools = |game: &mut HeadlessGame| {
+    // The husk is not drawn while the core shows alone, then comes in dark
+    // and is lit into its own colours. (The core is cut out of the art,
+    // which a headless game does not load.)
+    let husks = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
-            .query_filtered::<&Transform, With<InkPool>>()
+            .query_filtered::<&Sprite, With<EnemyBody>>()
             .iter(world)
-            .map(|transform| transform.scale.x)
+            .map(|sprite| sprite.color)
             .collect::<Vec<_>>()
     };
+    let core_fraction = game
+        .data()
+        .gameplay
+        .moments
+        .enemy_entrance
+        .kindle
+        .core_fraction;
+    let mut alone = false;
+    let mut dark = false;
     for _ in 0..300 {
-        if !pools(&mut game).is_empty() {
+        let world = game.app.world_mut();
+        alone |=
+            world
+                .query::<(&EnemyEntrance, &Sprite)>()
+                .iter(world)
+                .any(|(entrance, sprite)| {
+                    (0.0..core_fraction).contains(&entrance.appear)
+                        && entrance.appear > 0.0
+                        && sprite.color.alpha() == 0.0
+                });
+        dark |= husks(&mut game)
+            .iter()
+            .any(|color| color.alpha() > 0.5 && color.to_srgba().red < 0.5);
+        if game.screen() == GameScreen::Playing {
             break;
         }
         game.app.update();
     }
-    let first = pools(&mut game);
-    assert_eq!(first.len(), 1, "one ink pool precedes the first enemy");
-    game.run_seconds(0.05);
-    assert!(
-        pools(&mut game)
-            .first()
-            .is_some_and(|width| *width > *first.first().expect("one pool")),
-        "the ink spreads"
-    );
+    assert!(alone, "the husk is not drawn while its core shows alone");
+    assert!(dark, "the husk comes in dark, before it is lit");
     game.wait_for_screen(GameScreen::Playing, 5.0);
     assert!(
-        pools(&mut game).is_empty(),
-        "the ink leaves no entity behind"
+        husks(&mut game).iter().all(|color| *color == Color::WHITE),
+        "the husk is lit into its own colours"
     );
     assert_eq!(game.enemies().len(), 1);
     {
@@ -88,15 +109,20 @@ bonus: { x_h: 28, y_h: 1 }
             enemy.health = 0.0;
         }
     }
-    let mut seen = 0;
+    let mut dark = 0;
     for _ in 0..300 {
-        seen = seen.max(pools(&mut game).len());
+        dark = dark.max(
+            husks(&mut game)
+                .iter()
+                .filter(|color| color.alpha() > 0.5 && color.to_srgba().red < 0.5)
+                .count(),
+        );
         game.app.update();
-        if seen > 0 && pools(&mut game).is_empty() {
-            break;
-        }
     }
-    assert_eq!(seen, 3, "all three later arrivals receive an ink pool");
+    assert_eq!(
+        dark, 3,
+        "all three later arrivals are kindled from dark husks"
+    );
     let world = game.app.world_mut();
     let types = world
         .query::<&EnemyBody>()
@@ -110,6 +136,82 @@ bonus: { x_h: 28, y_h: 1 }
             .map(String::from)
             .into()
     );
+}
+
+/// A downed Marsh body seizes, darkens while its core drinks its light,
+/// then it is no longer drawn: its core has burst and its husk crumbled.
+#[test]
+fn a_downed_marsh_body_is_drained_by_its_core_then_crumbles() {
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        data.enemies
+            .types
+            .get_mut("hooded_warden")
+            .expect("the warden should exist")
+            .health = 1.0;
+        // A second body far off, facing away, so the first is not the room's
+        // last and is not held for the win.
+        data.rooms.insert(
+            1,
+            yaml_serde::from_str(
+                "
+room_id: 1
+size: { width_h: 40, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 40, height: 1 } }
+enemy_spawns:
+  - { type_id: hooded_warden, position_h: { x: 4, y: 1 } }
+  - { type_id: reed_stilt, position_h: { x: 36, y: 1 }, facing: right }
+bonus: { x_h: 30, y_h: 1 }
+",
+            )
+            .expect("inline drain hall"),
+        );
+    }
+    let drain_s = game.data().gameplay.moments.enemy_exit.drain.drain_s;
+    game.start_run();
+    game.give_up_every_bonus();
+    game.run_seconds(2.5);
+
+    game.tap(KeyCode::KeyJ);
+    let mut downed = false;
+    for _ in 0..40 {
+        game.run_seconds(FRAME_S);
+        let world = game.app.world_mut();
+        downed = world
+            .query_filtered::<(), With<DeadEnemy>>()
+            .iter(world)
+            .next()
+            .is_some();
+        if downed {
+            break;
+        }
+    }
+    assert!(downed, "the blow should down the warden");
+    let drained = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<(&Sprite, &AnimatedSprite), With<Draining>>()
+            .iter(world)
+            .map(|(sprite, clip)| (sprite.color, clip.timer.is_paused()))
+            .next()
+    };
+    let (_, seized) = drained(&mut game).expect("the warden is drained");
+    assert!(seized, "it seizes in the pose the blow caught it in");
+    game.run_seconds(drain_s * 0.6);
+    let (color, _) = drained(&mut game).expect("still standing");
+    assert!(
+        color.alpha() > 0.99 && color.to_srgba().red < 0.8,
+        "it darkens to a husk while its core drinks: {color:?}"
+    );
+
+    game.run_seconds(drain_s);
+    let (color, _) = drained(&mut game).expect("its body lingers, unseen");
+    assert_eq!(color.alpha(), 0.0, "the body is no longer drawn");
+    // Its core and husk are read from the art, which a headless game does
+    // not load: `combat::drain` tests the reading.
 }
 
 #[test]

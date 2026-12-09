@@ -1330,10 +1330,13 @@ types:
     phases:
       - health_fraction_at_or_below: 0.5
         cooldown_multiplier: 0.7
-  # Approved Marsh bodies; timings match the exported contact frames.
+  # Approved Marsh bodies; timings match the exported contact frames. Each
+  # is a husk held up by the light of its glowing core: downed, the core
+  # drinks that light, bursts, and the dark husk crumbles (`death: drain`).
   crimson_duelist:
     health: 190
     xp: 3
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 2.6
@@ -1368,6 +1371,7 @@ types:
   hooded_warden:
     health: 90
     xp: 2
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.45, height: 0.98 }
     movement_speed_h_s: 1.2
@@ -1408,6 +1412,7 @@ types:
   reed_stilt:
     health: 50
     xp: 1
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 3.4
@@ -1440,6 +1445,7 @@ types:
   chain_reaper:
     health: 110
     xp: 3
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.65, height: 0.8 }
     movement_speed_h_s: 2.4
@@ -1870,6 +1876,7 @@ types:
   dark_crimson_duelist:
     health: 190
     xp: 3
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 2.6
@@ -1904,6 +1911,7 @@ types:
   dark_hooded_warden:
     health: 90
     xp: 2
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.45, height: 0.98 }
     movement_speed_h_s: 1.2
@@ -1944,6 +1952,7 @@ types:
   dark_reed_stilt:
     health: 50
     xp: 1
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 3.4
@@ -1976,6 +1985,7 @@ types:
   dark_chain_reaper:
     health: 110
     xp: 3
+    death: drain
     material: polymer
     hurtbox_h: { width: 0.65, height: 0.8 }
     movement_speed_h_s: 2.4

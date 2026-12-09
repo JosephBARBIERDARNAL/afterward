@@ -881,8 +881,10 @@ moments:
   # `tendrils_size_h` tall, played over `tendrils_length` times the entrance)
   # curl up round it; it flares `flare` as they clench, then lightens into
   # its own colours as they sink back, `smoke` motes of `smoke_color` peeling
-  # off it. `ripple`, for Chapter 3, spreads a black ink pool over
-  # `spread_fraction` of the entrance before the body rises from it.
+  # off it. `kindle`, for Chapter 3, shows the glowing core alone first,
+  # pulsing `pulse` of its size, for `core_fraction` of the entrance; then a
+  # husk of `husk_color` fades in around it and `motes` of its light pour
+  # out into it, lighting it into its own colours.
   # `heave`, for the golems of Chapter 4, is pushed up out of the floor: the
   # ground trembles for `tremble_fraction` of the entrance, the camera
   # shaking `camera_shake_h`, puffing `dust` motes of `dust_color` and
@@ -891,11 +893,11 @@ moments:
   # `shake_h` sideways, heaved `overshoot_h` past its height and dropped
   # back onto its feet.
   enemy_entrance:
-    ripple:
-      color: "#020807"
-      width_h: 1.8
-      height_h: 0.18
-      spread_fraction: 0.25
+    kindle:
+      core_fraction: 0.3
+      pulse: 0.2
+      husk_color: "#1C2826"
+      motes: 14
     heave:
       tremble_fraction: 0.3
       shake_h: 0.06
@@ -951,7 +953,16 @@ moments:
   # over `crumble_s` (gone `last_s` after they broke off at the latest).
   # The wound throws `splinters` of `splinter_color` ice and `grit` of
   # `grit_color`, and dust tinted `dust_color` bursts `dust_h` tall off
-  # the floor where it stood.
+  # the floor where it stood. `drain`, for the Marsh folk of Chapter 3,
+  # seizes the body in the pose the blow caught it in; for `drain_s` its
+  # glowing core drinks the light out of the rest of it, which darkens to
+  # `husk_color` while `motes` of that light are drawn into the core, and
+  # the core swells by `swell` of its size, flickering. Then the core bursts
+  # into shards of its own pixels, flung up to `push_h_s` out and `lift_h_s`
+  # up, the moment holding `burst_freeze_s` and the camera thrown
+  # `burst_shake_h` for each H the body stands; the husk crumbles into specks
+  # of ash `ash_px` source pixels wide. Shards and ash fall and crumble as
+  # the shatter's rubble does.
   enemy_exit:
     dissolve:
       eats_over: 0.72
@@ -983,6 +994,16 @@ moments:
       splinter_color: "#8FD3FF"
       grit: 10
       grit_color: "#2E3344"
+    drain:
+      drain_s: 0.34
+      husk_color: "#1C2826"
+      motes: 22
+      swell: 0.5
+      burst_freeze_s: 0.06
+      burst_shake_h: 0.08
+      push_h_s: 3.2
+      lift_h_s: 2.4
+      ash_px: 3
 
 # While a wave is being fought, every one of its enemies out of view is
 # pointed at by a ring on the edge of the screen, in its direction, with its

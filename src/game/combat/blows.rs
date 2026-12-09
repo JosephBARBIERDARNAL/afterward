@@ -388,11 +388,15 @@ pub(crate) fn land_the_blow(
                 SoundCue::EnemyDeath(style)
             });
             let profile = data.enemies.types.get(&enemy.type_id);
-            if profile.is_some_and(|profile| profile.death == EnemyDeath::Shatter) {
+            let death = profile.map(|profile| profile.death);
+            if death == Some(EnemyDeath::Shatter) {
                 // Stone seizes in the pose the blow caught it in, and the
                 // blow lands on it as on any other.
                 animation.timer.pause();
                 sounds.push(SoundCue::Damage(DamageSound::of(enemy.material, false)));
+            } else if death == Some(EnemyDeath::Drain) {
+                // Its core drinks the light out of the pose it was caught in.
+                animation.timer.pause();
             } else {
                 set_enemy_animation(&mut sprite, &mut animation, sheets, &enemy.type_id, "dead");
             }
@@ -401,7 +405,7 @@ pub(crate) fn land_the_blow(
             });
             // A body that is eaten away rather than left lying is eaten from
             // the side this blow came in on.
-            match profile.map(|profile| profile.death) {
+            match death {
                 Some(EnemyDeath::Dissolve) => {
                     commands.entity(entity).insert(Dissolving::from_the_blow(
                         along,
@@ -414,6 +418,9 @@ pub(crate) fn land_the_blow(
                     commands
                         .entity(entity)
                         .insert(Shattering::new(along, enemy_transform.translation.x));
+                }
+                Some(EnemyDeath::Drain) => {
+                    commands.entity(entity).insert(Draining::new());
                 }
                 Some(EnemyDeath::Lie) | None => {}
             }

@@ -111,7 +111,7 @@ impl DeathSceneConfig {
 pub struct EnemyEntranceConfig {
     pub glitch: GlitchEntranceConfig,
     pub summoning: SummoningEntranceConfig,
-    pub ripple: RippleEntranceConfig,
+    pub kindle: KindleEntranceConfig,
     pub heave: HeaveEntranceConfig,
 }
 
@@ -138,13 +138,19 @@ pub struct HeaveEntranceConfig {
     pub pebble_color: HexColor,
 }
 
+/// Kindled by its glowing core (`EntranceStyle::Kindle`): the core comes
+/// first, alone, then pours its light into a dark husk that lights up.
 #[derive(Debug, Deserialize)]
-pub struct RippleEntranceConfig {
-    pub color: HexColor,
-    pub width_h: f32,
-    pub height_h: f32,
-    /// The pool spreads before the body begins to rise.
-    pub spread_fraction: f32,
+pub struct KindleEntranceConfig {
+    /// The share of the entrance the core shows alone, pulsing.
+    pub core_fraction: f32,
+    /// How far the core swells and shrinks as it pulses, as a share of its
+    /// size.
+    pub pulse: f32,
+    /// The colour of the husk before the light reaches it.
+    pub husk_color: HexColor,
+    /// How many motes of light the core pours out into the husk.
+    pub motes: u16,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -158,8 +164,8 @@ pub enum EntranceStyle {
     /// Risen out of a pool of shadow among its tendrils: a silhouette that
     /// flares awake as they clench, smoke peeling off it.
     Summoning,
-    /// A black ink pool spreads on the floor, then the body rises from it.
-    Ripple,
+    /// Its glowing core comes first and pours its light into a dark husk.
+    Kindle,
     /// Heaved up out of the floor through dust and pebbles.
     Heave,
 }
@@ -170,6 +176,34 @@ pub enum EntranceStyle {
 pub struct EnemyExitConfig {
     pub dissolve: DissolveExitConfig,
     pub shatter: ShatterExitConfig,
+    pub drain: DrainExitConfig,
+}
+
+/// A body whose glowing core drinks its light (`EnemyDeath::Drain`): the
+/// rest of it goes dark while motes of its light are drawn into the core,
+/// which swells and flickers, then bursts into shards of itself; the husk
+/// left crumbles to ash. The shards and the ash fall as rubble
+/// (`moments.enemy_exit.shatter`).
+#[derive(Debug, Deserialize)]
+pub struct DrainExitConfig {
+    /// How long the core drinks before it bursts.
+    pub drain_s: f32,
+    /// The colour the husk is drained to.
+    pub husk_color: HexColor,
+    /// How many motes of light are drawn into the core.
+    pub motes: u16,
+    /// How far the core has swelled when it bursts, as a share of its size.
+    pub swell: f32,
+    /// How long the moment holds as it bursts, and how far the camera is
+    /// thrown, in H for each H the body stands.
+    pub burst_freeze_s: f32,
+    pub burst_shake_h: f32,
+    /// How hard its shards are flung out of the core, and how far up.
+    pub push_h_s: f32,
+    pub lift_h_s: f32,
+    /// How wide each speck of ash is, in the body's source pixels: the husk
+    /// crumbles into one for every square of it this wide.
+    pub ash_px: u16,
 }
 
 /// A body that cracks and breaks into chunks of itself (`EnemyDeath::

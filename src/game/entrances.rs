@@ -3,8 +3,9 @@
 //! in a way of their own, selected by their chapter and tuned in
 //! `moments.enemy_entrance` of `config/gameplay.yaml`: the robots of Chapter 1
 //! glitch on like a screen, the dark things of Chapter 2 rise out of a pool
-//! of shadow among its tendrils, Chapter 3 emerges from spreading ink, and
-//! the golems of Chapter 4 are heaved up out of the floor.
+//! of shadow among its tendrils, the Marsh folk of Chapter 3 are kindled
+//! by their glowing core, and the golems of Chapter 4 are heaved up out of
+//! the floor.
 //!
 //! An entrance is a pose, worked out afresh each frame from how far it has
 //! come (`EnemyEntrance::pose`), and what it lays down around the body the
@@ -12,6 +13,7 @@
 
 use super::*;
 use crate::data::{EnemyEntranceConfig, EntranceStyle};
+use bevy::sprite::Anchor;
 
 /// Shadow tint a rising enemy comes up from before settling on its own
 /// colours.
@@ -109,17 +111,20 @@ impl EnemyEntrance {
             transform.translation.y = enemy.home_y - enemy.feet_offset * (1.0 - height);
         };
         match self.style {
-            EntranceStyle::Ripple => {
-                let rise = ((appear - config.ripple.spread_fraction)
-                    / (1.0 - config.ripple.spread_fraction))
-                    .clamp(0.0, 1.0);
-                let height = rise * rise * (3.0 - 2.0 * rise);
-                transform.scale = Vec3::new(base.x, base.y * height, base.z);
-                stand(transform, height);
-                transform.translation.y -= enemy.hover * (1.0 - height);
-                sprite.color = Color::from(config.ripple.color)
-                    .mix(&Color::WHITE, height)
-                    .with_alpha((rise * 4.0).min(1.0));
+            EntranceStyle::Kindle => {
+                // A dark husk fades in about the core, which came first, and
+                // lights into its own colours as the core's light pours in.
+                transform.scale = base;
+                stand(transform, 1.0);
+                if appear >= 1.0 {
+                    sprite.color = Color::WHITE;
+                    return;
+                }
+                let husk = Self::kindled(appear, config.kindle.core_fraction);
+                let lit = ((husk - 0.3) / 0.7).clamp(0.0, 1.0);
+                sprite.color = Color::from(config.kindle.husk_color)
+                    .mix(&Color::WHITE, lit * lit * (3.0 - 2.0 * lit))
+                    .with_alpha((husk * 3.0).min(1.0));
             }
             EntranceStyle::Rise => {
                 let rise = Self::overshoot(appear);
@@ -250,6 +255,12 @@ impl EnemyEntrance {
         }
     }
 
+    /// How far a kindled husk has come, 0 to 1, once its core has shown
+    /// alone for `core_fraction` of the entrance.
+    fn kindled(appear: f32, core_fraction: f32) -> f32 {
+        ((appear - core_fraction) / (1.0 - core_fraction)).clamp(0.0, 1.0)
+    }
+
     /// From 0 to just past 1 and back to 1: the rise of a body coming up.
     fn overshoot(appear: f32) -> f32 {
         let remaining = appear - 1.0;
@@ -280,22 +291,37 @@ pub(super) struct GlitchPiece {
     side: f32,
 }
 
-/// A flattened ink disc anchored to the spawn's feet while the body rises.
+/// The glowing core a kindled body comes from, drawn over it, alone at
+/// first, until the husk about it is lit.
 #[derive(Component)]
-pub(in crate::game) struct InkPool {
+pub(in crate::game) struct KindledCore {
     enemy: Entity,
 }
 
-type InkPools<'w, 's> = Query<
+type KindledCores<'w, 's> = Query<
     'w,
     's,
     (
         Entity,
-        &'static InkPool,
+        &'static KindledCore,
         &'static mut Transform,
-        &'static MeshMaterial2d<ColorMaterial>,
+        &'static mut Sprite,
     ),
     (Without<EnemyEntrance>, Without<GlitchPiece>),
+>;
+
+type Entering<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static EnemyBody,
+        &'static mut EnemyEntrance,
+        &'static Transform,
+        &'static Sprite,
+        &'static AnimatedSprite,
+        &'static Anchor,
+    ),
 >;
 
 #[derive(SystemParam)]
@@ -303,29 +329,30 @@ pub(super) struct EntranceResources<'w> {
     data: Res<'w, GameData>,
     sheets: Res<'w, SpriteSheets>,
     random: ResMut<'w, RandomState>,
-    meshes: ResMut<'w, Assets<Mesh>>,
-    materials: ResMut<'w, Assets<ColorMaterial>>,
+    layouts: Res<'w, Assets<TextureAtlasLayout>>,
+    images: ResMut<'w, Assets<Image>>,
 }
 
 /// Lays down what an entrance brings with it the moment it begins — the
 /// split copies and the scan of a glitch, the shadow pool, its tendrils and
-/// the smoke of a summoning — and moves the glitch's pieces with the body until it is whole.
+/// the smoke of a summoning, the core a body is kindled from — and moves
+/// the glitch's pieces with the body until it is whole.
 pub(super) fn dress_the_entrances(
     mut commands: Commands,
     resources: EntranceResources,
-    mut enemies: Query<(Entity, &EnemyBody, &mut EnemyEntrance, &Transform, &Sprite)>,
+    mut enemies: Entering,
     mut pieces: Query<(Entity, &GlitchPiece, &mut Transform, &mut Sprite), Without<EnemyEntrance>>,
-    mut pools: InkPools,
+    mut cores: KindledCores,
 ) {
     let EntranceResources {
         data,
         sheets,
         mut random,
-        mut meshes,
-        mut materials,
+        layouts,
+        mut images,
     } = resources;
     let config = &data.gameplay.moments.enemy_entrance;
-    for (entity, enemy, mut entrance, transform, sprite) in &mut enemies {
+    for (entity, enemy, mut entrance, transform, sprite, animation, anchor) in &mut enemies {
         if entrance.begun || entrance.appear <= 0.0 || entrance.appear >= 1.0 {
             continue;
         }
@@ -335,17 +362,55 @@ pub(super) fn dress_the_entrances(
             enemy.home_y - enemy.feet_offset - enemy.hover,
         );
         match entrance.style {
-            EntranceStyle::Ripple => {
+            EntranceStyle::Kindle => {
+                let kindle = &config.kindle;
+                let Some(body) = sheets.0.get(&animation.sheet).and_then(|sheet| {
+                    combat::read_body(
+                        (sprite, sheet, anchor.0),
+                        &layouts,
+                        &mut images,
+                        &data.gameplay.lighting.emissive,
+                        data.gameplay.moments.enemy_exit.drain.ash_px,
+                    )
+                }) else {
+                    continue;
+                };
+                let Some(core) = body.core else {
+                    continue;
+                };
                 commands.spawn((
-                    Mesh2d(meshes.add(Circle::new(0.5))),
-                    MeshMaterial2d(
-                        materials.add(ColorMaterial::from(Color::from(config.ripple.color))),
-                    ),
-                    Transform::from_translation(feet.extend(transform.translation.z - 0.1))
-                        .with_scale(Vec3::splat(0.0)),
-                    InkPool { enemy: entity },
-                    RoomEntity,
+                    Sprite {
+                        image: core.image,
+                        flip_x: sprite.flip_x,
+                        color: Color::NONE,
+                        ..default()
+                    },
+                    Transform::from_translation(core.middle.extend(0.05)),
+                    KindledCore { enemy: entity },
+                    ChildOf(entity),
                 ));
+                // Once it has shown alone, its light pours out into the husk.
+                let scale = transform.scale.x;
+                let at = transform.translation.truncate();
+                let length_s = entrance.length_s * (1.0 - entrance.appear);
+                let from = at + core.middle * scale;
+                for _ in 0..kindle.motes {
+                    let Some((speck, _)) = body.husk.get(random.index(body.husk.len())) else {
+                        break;
+                    };
+                    let timing = (
+                        length_s * (kindle.core_fraction + 0.15 * random.roll()),
+                        length_s * (1.0 - kindle.core_fraction) * 0.7,
+                    );
+                    motes::Mote::send(
+                        &mut commands,
+                        (from, at + *speck * scale),
+                        (random.roll() - 0.5) * 1.2,
+                        false,
+                        timing,
+                        core.color,
+                    );
+                }
             }
             EntranceStyle::Rise => {}
             EntranceStyle::Heave => {
@@ -457,8 +522,10 @@ pub(super) fn dress_the_entrances(
         }
     }
 
-    for (entity, pool, mut transform, material) in &mut pools {
-        let Ok((_, _, entrance, _, _)) = enemies.get(pool.enemy) else {
+    // A kindled core shows alone, swelling once as it pulses, then fades as
+    // the husk about it is lit and shows its own.
+    for (entity, core, mut transform, mut sprite) in &mut cores {
+        let Ok((_, _, entrance, ..)) = enemies.get(core.enemy) else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -466,24 +533,18 @@ pub(super) fn dress_the_entrances(
             commands.entity(entity).despawn();
             continue;
         }
-        let progress = entrance.appear;
-        let spread = (progress / config.ripple.spread_fraction).min(1.0);
-        let spread = 1.0 - (1.0 - spread).powi(3);
-        let ripple = 1.0 + 0.06 * (progress * std::f32::consts::TAU * 3.0).sin();
-        transform.scale = Vec3::new(
-            config.ripple.width_h * spread * ripple * H_WORLD_UNITS,
-            config.ripple.height_h * spread * H_WORLD_UNITS,
-            1.0,
-        );
-        if let Some(mut material) = materials.get_mut(&material.0) {
-            material.color.set_alpha(((1.0 - progress) / 0.25).min(1.0));
-        }
+        let kindle = &config.kindle;
+        let alone = (entrance.appear / kindle.core_fraction).min(1.0);
+        let lit = ((EnemyEntrance::kindled(entrance.appear, kindle.core_fraction) - 0.3) / 0.7)
+            .clamp(0.0, 1.0);
+        transform.scale = Vec3::splat(1.0 + kindle.pulse * (alone * std::f32::consts::PI).sin());
+        sprite.color = Color::WHITE.with_alpha((alone * 2.0).min(1.0) * (1.0 - lit));
     }
 
     // A glitch's pieces follow the body, fading as it settles, and go once it
     // is whole.
     for (piece_entity, piece, mut piece_transform, mut piece_sprite) in &mut pieces {
-        let Ok((_, enemy, entrance, transform, sprite)) = enemies.get(piece.enemy) else {
+        let Ok((_, enemy, entrance, transform, sprite, ..)) = enemies.get(piece.enemy) else {
             commands.entity(piece_entity).despawn();
             continue;
         };

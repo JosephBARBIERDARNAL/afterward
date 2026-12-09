@@ -6,6 +6,7 @@ mod cleanup;
 mod components;
 mod damage;
 mod dissolve;
+mod drain;
 mod enemy_ai;
 mod enemy_body;
 mod falls;
@@ -42,6 +43,8 @@ pub(super) use damage::set_enemy_animation;
 pub(in crate::game) use damage::{Number, spawn_damage_number};
 pub(in crate::game) use dissolve::Dissolving;
 pub(super) use dissolve::eat_the_dead;
+pub(super) use drain::drain_the_dead;
+pub(in crate::game) use drain::{Draining, read_body};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,

@@ -186,8 +186,7 @@ impl GameData {
             death.lift_s,
             death.enemies_fade_s,
             moments.enemy_entrance.glitch.steps_per_s,
-            moments.enemy_entrance.ripple.width_h,
-            moments.enemy_entrance.ripple.height_h,
+            moments.enemy_exit.drain.drain_s,
             moments.enemy_entrance.heave.pebble_px,
             moments.enemy_exit.shatter.shard_px,
             moments.enemy_exit.shatter.crumble_s,
@@ -198,18 +197,18 @@ impl GameData {
             || !(0.0..=1.0).contains(&opening.pull)
             || !(1..bonus_item.open_frames).contains(&bonus_item.shatter_frame)
             || !(0.0..1.0).contains(&moments.enemy_entrance.glitch.open_fraction)
-            || !(0.0..1.0).contains(&moments.enemy_entrance.ripple.spread_fraction)
-            || moments.enemy_entrance.ripple.spread_fraction == 0.0
+            || !(0.0..1.0).contains(&moments.enemy_entrance.kindle.core_fraction)
+            || moments.enemy_exit.drain.ash_px == 0
             || !(0.0..1.0).contains(&moments.enemy_entrance.heave.tremble_fraction)
             || death.vanish_at_s < 0.0
         {
             return Err(InvalidGameData::from(
                 "moments: the bonus opening and the death scene need positive lengths and zooms, \
                  a pull from 0 to 1, the bonus item a shatter frame inside its open clip (not \
-                 its first), the glitch entrance an opening share below 1, and the ripple \
-                 entrance positive dimensions and a spreading share strictly between 0 and 1, the \
-                 heave entrance a trembling share below 1 and pebbles of a positive size, and the \
-                 shatter positive chunks and lengths",
+                 its first), the glitch entrance an opening share below 1, the kindle entrance a \
+                 core share below 1, the heave entrance a trembling share below 1 and pebbles of a \
+                 positive size, the shatter positive chunks and lengths, and the drain a positive \
+                 length and ash",
             ));
         }
         let melee = &player.melee;
