@@ -80,7 +80,8 @@ pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_ene
 #[cfg(test)]
 pub(super) use smoke::Wisp;
 pub(super) use smoke::{
-    Shedding, SmokeMoment, answer_the_smoke, release_the_smoke, shed_the_smoke, take_back_the_wisps,
+    Shedding, SmokeMoment, answer_the_smoke, dress_the_wisps, drift_the_puffs, release_the_smoke,
+    shed_the_smoke, take_back_the_wisps,
 };
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
 pub(super) use statuses::Statuses;

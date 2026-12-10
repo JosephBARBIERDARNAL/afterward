@@ -182,6 +182,16 @@ pub struct RecordedEffects {
     pub boss_charge: AudioAsset,
     /// Slow Fuse catching fire, as a Release lays its flames.
     pub fire_trail_lit: AudioAsset,
+    /// The hero's smoke: drawn in, brimming, let go (a whoosh over a low
+    /// blow, and a heavier blow on top when it went brimming), knocked out
+    /// by a wound, and too little for what was asked.
+    pub smoke_gained: AudioAsset,
+    pub smoke_brimming: AudioAsset,
+    pub smoke_release: AudioAsset,
+    pub smoke_release_boom: AudioAsset,
+    pub smoke_release_full: AudioAsset,
+    pub smoke_lost: AudioAsset,
+    pub smoke_refused: AudioAsset,
     /// Slow Fuse's fire burning on the floor: a loop heard for as long as
     /// any of it lies there.
     pub fire_trail: AudioAsset,
@@ -547,6 +557,17 @@ pub struct SmokeConfig {
     pub release: ReleaseConfig,
     pub costs: TechniqueCosts,
     pub shed: SmokeShedConfig,
+    pub sound: SmokeSoundConfig,
+    /// The violets the smoke is drawn in, in turn.
+    pub colors: Vec<HexColor>,
+}
+
+/// How the smoke is heard.
+#[derive(Debug, Deserialize)]
+pub struct SmokeSoundConfig {
+    /// The least time between two `smoke_gained` sounds, so a flurry of
+    /// blows is not drowned in them.
+    pub gained_every_s: f32,
 }
 
 /// What fighting pays into the smoke.
@@ -599,8 +620,15 @@ pub struct TechniqueCosts {
 /// The smoke the hero sheds, the more the more they hold.
 #[derive(Debug, Deserialize)]
 pub struct SmokeShedConfig {
-    /// Specks a second off a brimming hero.
-    pub motes_per_s: f32,
+    /// Puffs a second off a brimming hero, fewer the less they hold.
+    pub puffs_per_s: f32,
+    /// How tall a puff is drawn, the least and the most, how fast it rises,
+    /// and how opaque it starts.
+    pub puff_h: [f32; 2],
+    pub rise_h_s: f32,
+    pub alpha: f32,
+    /// How tall the flames a brimming hero wears are drawn.
+    pub aura_h: f32,
     /// The glow a brimming hero wears.
     pub glow_radius_h: f32,
     pub glow_brightness: f32,

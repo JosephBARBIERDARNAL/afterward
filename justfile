@@ -13,7 +13,8 @@ boss chapter="1":
     cargo run -- --room {{ shell("echo $((900 + $1))", chapter) }}
 
 # Capture screenshots of part of a run into target/visual-walkthrough:
-# `just walkthrough menus`, `just walkthrough 3`, `just walkthrough 3-5`;
+# `just walkthrough menus`, `just walkthrough 3`, `just walkthrough 3-5`,
+# `just walkthrough smoke` (the hero's smoke staged beat by beat in room 1);
 # `just walkthrough 1 --bonuses all` plays it holding every bonus.
 walkthrough what *args:
     cargo run -- --visual-walkthrough {{what}} {{args}}

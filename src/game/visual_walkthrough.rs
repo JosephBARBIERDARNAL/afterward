@@ -24,7 +24,26 @@ pub enum WalkthroughScope {
     /// first frame of the room behind it: what a room leaves standing only
     /// shows once it is meant to be gone.
     Rooms { first: u16, last: u16 },
+    /// The hero's smoke in room 1, staged beat by beat (`SMOKE_BEATS`): half
+    /// full, brimming, let go, knocked out by a wound, drawn in, refused.
+    Smoke,
 }
+
+/// The smoke walkthrough's beats: at what second of room 1 each shot is
+/// taken, and its name.
+const SMOKE_SHOTS: [(f32, &str); 11] = [
+    (1.6, "smoke-half"),
+    (2.25, "smoke-brimming-flare"),
+    (2.9, "smoke-brimming"),
+    (3.38, "smoke-release-1"),
+    (3.48, "smoke-release-2"),
+    (3.62, "smoke-release-3"),
+    (3.85, "smoke-release-4"),
+    (4.32, "smoke-wound"),
+    (4.9, "smoke-wisps"),
+    (5.42, "smoke-gain"),
+    (6.05, "smoke-refused"),
+];
 
 impl std::str::FromStr for WalkthroughScope {
     type Err = String;
@@ -33,11 +52,14 @@ impl std::str::FromStr for WalkthroughScope {
         if value == "menus" {
             return Ok(Self::Menus);
         }
+        if value == "smoke" {
+            return Ok(Self::Smoke);
+        }
         let (first, last) = value.split_once('-').unwrap_or((value, value));
         match (first.parse(), last.parse()) {
             (Ok(first), Ok(last)) if first <= last => Ok(Self::Rooms { first, last }),
             _ => Err(format!(
-                "--visual-walkthrough expects `menus`, a room ID such as 3, \
+                "--visual-walkthrough expects `menus`, `smoke`, a room ID such as 3, \
                  or a span of rooms such as 3-5, got {value:?}"
             )),
         }
@@ -64,6 +86,8 @@ impl Plugin for VisualWalkthroughPlugin {
             offers_build_shown: false,
             shop_shown: false,
             saves_shown: self.scope != WalkthroughScope::Menus,
+            smoke_s: 0.0,
+            smoke_shots: 0,
         })
         .add_systems(Startup, initialize_visual_walkthrough)
         .add_systems(
@@ -96,6 +120,10 @@ struct VisualWalkthrough {
     shop_shown: bool,
     /// The saves Continue lists have had their shot, with the menus.
     saves_shown: bool,
+    /// How long the smoke walkthrough has played room 1, and how many of
+    /// its shots are taken.
+    smoke_s: f32,
+    smoke_shots: usize,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -247,6 +275,22 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     }
     walkthrough.elapsed_s += time.delta_secs().min(0.05);
 
+    // The smoke is staged on room 1 by its own clock, its shots taken as
+    // they come rather than as screens change.
+    if walkthrough.scope == WalkthroughScope::Smoke
+        && scene.screen == GameScreen::Playing
+        && scene.room_id == 1
+    {
+        stage_the_smoke(
+            &mut commands,
+            &time,
+            (&mut session, &data, &mut walkthrough),
+            &mut players,
+            &mut keys,
+        );
+        return;
+    }
+
     // Stand within reach of whatever the shot is about, so the camera has
     // settled on it, and it wears its key, by the time the screenshot is taken.
     if scene.screen == GameScreen::Playing
@@ -361,6 +405,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                     WalkthroughScope::Menus => {
                         scene.screen == GameScreen::Dead && scene.run_end == RunEndStage::Stood
                     }
+                    WalkthroughScope::Smoke => false,
                     WalkthroughScope::Rooms { last, .. } => {
                         scene.screen == GameScreen::Playing && scene.room_id > last
                     }
@@ -483,4 +528,83 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         }
         _ => {}
     }
+}
+
+/// One frame of the smoke walkthrough: the smoke set to what each beat asks,
+/// Attack held to let it go, a shot fired into the hero, and the beat's
+/// screenshot taken.
+fn stage_the_smoke(
+    commands: &mut Commands,
+    time: &Time,
+    (session, data, walkthrough): (&mut RunSession, &GameData, &mut VisualWalkthrough),
+    players: &mut Query<&mut Transform, With<PlayerBody>>,
+    keys: &mut ButtonInput<KeyCode>,
+) {
+    let before = walkthrough.smoke_s;
+    walkthrough.smoke_s += time.delta_secs().min(0.05);
+    let now = walkthrough.smoke_s;
+    let crossed = |at: f32| before < at && now >= at;
+    session.playtest.infinite_health = true;
+    let hero = players
+        .single()
+        .map(|transform| transform.translation)
+        .unwrap_or_default();
+    if crossed(1.0) {
+        session.smoke = 45.0;
+    }
+    if crossed(2.0) {
+        session.smoke = session.smoke_capacity(data);
+    }
+    // Attack held until it goes, then let up.
+    if (3.0..3.8).contains(&now) {
+        keys.press(KeyCode::KeyJ);
+    } else if keys.pressed(KeyCode::KeyJ) {
+        keys.release(KeyCode::KeyJ);
+    }
+    if crossed(4.2) {
+        session.smoke = 80.0;
+        commands.spawn((
+            Transform::from_translation(hero + Vec3::X * 10.0),
+            combat::CombatProjectile {
+                velocity_x: -H_WORLD_UNITS,
+                velocity_y: 0.0,
+                damage: 1.0,
+                life_s: 1.0,
+                remaining_range: H_WORLD_UNITS,
+                half_size: Vec2::splat(4.0),
+                cause: Cause::default(),
+            },
+        ));
+    }
+    if crossed(5.3) {
+        let at = hero.truncate() + Vec2::new(3.0, 0.5) * H_WORLD_UNITS;
+        session.smoke = (session.smoke + 10.0).min(session.smoke_capacity(data));
+        commands.write_message(combat::SmokeMoment::Gained {
+            amount: 10.0,
+            overflow: 0.0,
+            at,
+        });
+    }
+    // Too little to let go, however the fight pays meanwhile.
+    if (5.6..6.0).contains(&now) {
+        session.smoke = 3.0;
+        keys.press(KeyCode::KeyJ);
+    }
+    let Some(&(at_s, name)) = SMOKE_SHOTS.get(walkthrough.smoke_shots) else {
+        return;
+    };
+    if now < at_s {
+        return;
+    }
+    walkthrough.smoke_shots += 1;
+    let path = walkthrough.output_dir.join(format!("{name}.png"));
+    let last = walkthrough.smoke_shots == SMOKE_SHOTS.len();
+    commands.spawn(Screenshot::primary_window()).observe(
+        move |captured: On<ScreenshotCaptured>, mut app_exit: MessageWriter<AppExit>| {
+            save_to_disk(&path)(captured);
+            if last {
+                app_exit.write(AppExit::Success);
+            }
+        },
+    );
 }

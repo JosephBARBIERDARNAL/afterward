@@ -14,7 +14,7 @@ use super::{
     statuses::{Infliction, PowerKind, Powers},
     *,
 };
-use crate::game::motes::Mote;
+use crate::game::motes::{Mote, Speck};
 
 /// What became of the smoke, answered by `answer_the_smoke`: the motes it is
 /// seen with, and what the bonuses make of it.
@@ -31,6 +31,68 @@ pub(crate) enum SmokeMoment {
     Spent { amount: f32, at: Vec2 },
     /// There was not enough for what was asked.
     Refused { at: Vec2 },
+    /// A wound knocked `amount` out of the hero at `at`.
+    Lost { amount: f32, at: Vec2 },
+}
+
+/// A puff of smoke drifting away as it plays (`puff`), fading as it goes.
+#[derive(Component)]
+pub(crate) struct Drifting {
+    velocity: Vec2,
+    alpha: f32,
+    age_s: f32,
+    life_s: f32,
+}
+
+/// Plays a puff of the smoke cloud at `at`, `size_h` tall, tinted `color`
+/// and starting `alpha` opaque, drifting `velocity` (world units a second)
+/// and slowing as it fades.
+pub(super) fn puff(
+    commands: &mut Commands,
+    sheets: &SpriteSheets,
+    at: Vec3,
+    size_h: f32,
+    (color, alpha): (Color, f32),
+    velocity: Vec2,
+) {
+    const SHEET: &str = "vfx_smoke_puff";
+    let Some(life_s) = sheets
+        .0
+        .get(SHEET)
+        .map(|sheet| sheet.frames as f32 / sheet.fps)
+    else {
+        return;
+    };
+    let flip = (at.x * 0.37 + at.y * 0.11).sin() > 0.0;
+    let Some(played) = play_effect(commands, sheets, SHEET, at, size_h, flip) else {
+        return;
+    };
+    commands.entity(played).insert(Drifting {
+        velocity,
+        alpha,
+        age_s: 0.0,
+        life_s,
+    });
+    commands
+        .entity(played)
+        .entry::<Sprite>()
+        .and_modify(move |mut sprite| sprite.color = color.with_alpha(alpha));
+}
+
+/// Carries every puff along its drift, slowing, and fades it out.
+pub(in crate::game) fn drift_the_puffs(
+    time: Res<Time>,
+    mut puffs: Query<(&mut Drifting, &mut Transform, &mut Sprite)>,
+) {
+    let dt = time.delta_secs().min(0.05);
+    for (mut drifting, mut transform, mut sprite) in &mut puffs {
+        drifting.age_s += dt;
+        let velocity = drifting.velocity;
+        drifting.velocity = velocity * (1.0 - 1.5 * dt).max(0.0);
+        transform.translation += velocity.extend(0.0) * dt;
+        let left = (1.0 - drifting.age_s / drifting.life_s).clamp(0.0, 1.0);
+        sprite.color = sprite.color.with_alpha(drifting.alpha * left.sqrt());
+    }
 }
 
 /// Pays `amount` into the smoke, as far as there is room for it.
@@ -119,7 +181,7 @@ pub(super) fn knock_out(
     let count = (lost / 4.0).ceil().clamp(1.0, f32::from(wisps));
     let life_s =
         smoke.wisps.life_s * session.bonus_multiplier(data, "tight_seal", "wisp_life_multiplier");
-    let colors = &data.gameplay.room_flow.drift.colors;
+    let colors = &data.gameplay.smoke.colors;
     let count_whole = u8::try_from(count as i64).unwrap_or(1);
     for k in 0..count_whole {
         // Thrown out to both sides and a little up, so they hang where a
@@ -132,15 +194,15 @@ pub(super) fn knock_out(
         let color = colors
             .get(usize::from(k) % colors.len().max(1))
             .map_or(Color::WHITE, |color| Color::from(*color));
+        // `take_back_the_wisps` dresses it in the smoke's cloud.
         commands.spawn((
-            Sprite::from_color(color, Vec2::splat(smoke.wisps.size_h * H_WORLD_UNITS)),
-            Transform::from_translation(at.extend(9.5))
-                .with_rotation(Quat::from_rotation_z(std::f32::consts::FRAC_PI_4)),
+            Transform::from_translation(at.extend(7.3)),
+            Visibility::default(),
             Unlit,
             Glowing {
                 color,
-                radius_h: smoke.wisps.size_h * 2.0,
-                brightness: 0.6,
+                radius_h: smoke.wisps.size_h * 1.2,
+                brightness: 1.0,
             },
             Wisp {
                 amount: lost / count,
@@ -151,6 +213,7 @@ pub(super) fn knock_out(
             RoomEntity,
         ));
     }
+    commands.write_message(SmokeMoment::Lost { amount: lost, at });
     if session.has_bonus("grounded") {
         commands.write_message(Power::Bolt {
             target: attacker,
@@ -169,6 +232,35 @@ pub(crate) struct Wisp {
     velocity: Vec2,
     left_s: f32,
     life_s: f32,
+}
+
+/// A wisp not yet drawn: it takes the colour of its glow.
+type BareWisps<'w, 's> = Query<'w, 's, (Entity, &'static Glowing), (With<Wisp>, Without<Sprite>)>;
+
+/// Dresses each wisp a wound threw in a small cloud of the smoke, held on its
+/// thickest frame.
+pub(in crate::game) fn dress_the_wisps(
+    mut commands: Commands,
+    data: Res<GameData>,
+    sheets: Res<SpriteSheets>,
+    bare: BareWisps,
+) {
+    if let Some(sheet) = sheets.0.get("vfx_smoke_puff") {
+        let size_h = data.gameplay.smoke.wisps.size_h;
+        for (entity, glow) in &bare {
+            let mut sprite = Sprite::from_atlas_image(
+                sheet.image.clone(),
+                TextureAtlas {
+                    layout: sheet.layout.clone(),
+                    index: 4,
+                },
+            );
+            sprite.custom_size =
+                Some(sheet.frame_size * size_h * H_WORLD_UNITS / sheet.frame_size.y);
+            sprite.color = glow.color;
+            commands.entity(entity).insert(sprite);
+        }
+    }
 }
 
 /// The wisps drift to a hang and fade; the hero takes one back by touching it.
@@ -196,11 +288,13 @@ pub(in crate::game) fn take_back_the_wisps(
         // Thrown out, slowing hard, then bobbing where it came to hang.
         let velocity = wisp.velocity;
         wisp.velocity = velocity * (1.0 - 4.0 * dt).max(0.0);
-        let bob = (wisp.left_s * 5.0 + entity.index_u32() as f32).sin();
-        transform.translation += (velocity + Vec2::Y * bob * 0.15 * H_WORLD_UNITS).extend(0.0) * dt;
-        transform.rotate_z(2.0 * dt);
+        let phase = wisp.left_s * 5.0 + entity.index_u32() as f32;
+        transform.translation +=
+            (velocity + Vec2::Y * phase.sin() * 0.15 * H_WORLD_UNITS).extend(0.0) * dt;
+        // It breathes, and thins as it fades.
+        transform.scale = Vec3::splat(1.0 + 0.12 * (phase * 1.3).sin());
         let shown = (wisp.left_s / wisp.life_s * 3.0).min(1.0);
-        sprite.color = sprite.color.with_alpha(shown);
+        sprite.color = sprite.color.with_alpha(0.9 * shown);
         if let Some(hero) = hero
             && wisp.life_s - wisp.left_s >= config.grace_s
             && transform.translation.truncate().distance(hero) <= reach
@@ -212,9 +306,9 @@ pub(in crate::game) fn take_back_the_wisps(
     }
 }
 
-/// The colours of the hero's smoke, in turn.
+/// The violets of the hero's smoke, in turn.
 fn smoke_color(data: &GameData, k: usize) -> Color {
-    let colors = &data.gameplay.room_flow.drift.colors;
+    let colors = &data.gameplay.smoke.colors;
     colors
         .get(k % colors.len().max(1))
         .map_or(Color::WHITE, |color| Color::from(*color))
@@ -226,6 +320,7 @@ pub(in crate::game) struct AnswerResources<'w> {
     time: Res<'w, Time>,
     data: Res<'w, GameData>,
     session: Res<'w, RunSession>,
+    sheets: Res<'w, SpriteSheets>,
     sounds: ResMut<'w, SoundQueue>,
 }
 
@@ -237,13 +332,16 @@ pub(in crate::game) fn answer_the_smoke(
     mut moments: MessageReader<SmokeMoment>,
     mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
     mut enemies: Query<&mut EnemyBody>,
+    mut heard_s: Local<f32>,
 ) {
     let AnswerResources {
         time,
         data,
         session,
+        sheets,
         mut sounds,
     } = resources;
+    *heard_s = (*heard_s - time.delta_secs()).max(0.0);
     let Ok((mut player, transform)) = players.single_mut() else {
         moments.clear();
         return;
@@ -259,19 +357,30 @@ pub(in crate::game) fn answer_the_smoke(
                 overflow,
                 at,
             } => {
-                // Drawn in to the hero from where it came from.
-                let motes =
-                    usize::try_from((amount / 2.0).ceil().clamp(1.0, 6.0) as i64).unwrap_or(1);
-                for m in 0..motes {
-                    let spread = Vec2::from_angle(m as f32 * 2.4 + k as f32) * 0.25 * H_WORLD_UNITS;
-                    Mote::send(
-                        &mut commands,
-                        (at + spread, hero),
-                        1.2,
-                        true,
-                        (m as f32 * 0.03, 0.35),
-                        smoke_color(&data, m + k),
-                    );
+                // Drawn in to the hero from where it came from: a stream of
+                // embers, heard as a short draw of breath.
+                if amount > 0.0 {
+                    let motes =
+                        usize::try_from((amount / 1.5).ceil().clamp(2.0, 10.0) as i64).unwrap_or(2);
+                    for m in 0..motes {
+                        let spread =
+                            Vec2::from_angle(m as f32 * 2.4 + k as f32) * 0.35 * H_WORLD_UNITS;
+                        let mote = Mote::send(
+                            &mut commands,
+                            (at + spread, hero),
+                            1.4,
+                            true,
+                            (m as f32 * 0.025, 0.32),
+                            smoke_color(&data, m + k),
+                        );
+                        commands
+                            .entity(mote)
+                            .insert(Speck::new(0.035 + 0.01 * (m % 2) as f32, m as f32));
+                    }
+                    if *heard_s <= 0.0 {
+                        *heard_s = data.gameplay.smoke.sound.gained_every_s;
+                        sounds.push(SoundCue::SmokeGained);
+                    }
                 }
                 if overflow <= 0.0 || !fighting {
                     continue;
@@ -297,22 +406,19 @@ pub(in crate::game) fn answer_the_smoke(
                 }
             }
             SmokeMoment::Spent { amount, at } => {
-                // Thrown out of the hero.
-                let motes =
-                    usize::try_from((amount / 2.5).ceil().clamp(2.0, 24.0) as i64).unwrap_or(2);
-                for m in 0..motes {
-                    let way =
-                        Vec2::from_angle(m as f32 * std::f32::consts::TAU / motes as f32 + 0.3);
-                    Mote::send(
+                // Thrown out of the hero in a few puffs (a Release throws
+                // its own wave besides).
+                let puffs =
+                    usize::try_from((amount / 12.0).ceil().clamp(1.0, 4.0) as i64).unwrap_or(1);
+                for m in 0..puffs {
+                    let way = Vec2::from_angle(0.6 + m as f32 * 1.9);
+                    puff(
                         &mut commands,
-                        (
-                            at,
-                            at + way * (0.6 + 0.4 * ((m * 7) % 5) as f32 / 5.0) * H_WORLD_UNITS,
-                        ),
-                        0.6,
-                        false,
-                        (0.0, 0.4),
-                        smoke_color(&data, m),
+                        &sheets,
+                        (at + way * 0.2 * H_WORLD_UNITS).extend(7.3),
+                        0.4,
+                        (smoke_color(&data, m), 0.5),
+                        way * 1.0 * H_WORLD_UNITS,
                     );
                 }
                 if session.has_bonus("discharge") && fighting {
@@ -330,45 +436,77 @@ pub(in crate::game) fn answer_the_smoke(
                 }
             }
             SmokeMoment::Refused { at } => {
-                // A short puff, nothing more.
-                for m in 0..5 {
-                    let way = Vec2::from_angle(1.2 + m as f32 * 0.35);
-                    Mote::send(
+                // A grey puff out of the chest, nothing more.
+                puff(
+                    &mut commands,
+                    &sheets,
+                    (at + Vec2::Y * 0.15 * H_WORLD_UNITS).extend(7.3),
+                    0.5,
+                    (Color::srgb(0.6, 0.6, 0.66), 0.7),
+                    Vec2::Y * 0.6 * H_WORLD_UNITS,
+                );
+                sounds.push(SoundCue::SmokeRefused);
+            }
+            SmokeMoment::Lost { amount, at } => {
+                // Torn out of the hero in a burst of puffs.
+                let puffs =
+                    usize::try_from((amount / 6.0).ceil().clamp(2.0, 6.0) as i64).unwrap_or(2);
+                for m in 0..puffs {
+                    let way =
+                        Vec2::from_angle(0.4 + m as f32 * std::f32::consts::TAU / puffs as f32);
+                    puff(
                         &mut commands,
-                        (at, at + way * 0.45 * H_WORLD_UNITS),
-                        0.4,
-                        false,
-                        (0.0, 0.3),
-                        smoke_color(&data, m),
+                        &sheets,
+                        (at + way * 0.25 * H_WORLD_UNITS).extend(7.3),
+                        0.45,
+                        (smoke_color(&data, m), 0.6),
+                        way * 1.6 * H_WORLD_UNITS,
                     );
                 }
-                sounds.push(SoundCue::MeleeMiss);
+                sounds.push(SoundCue::SmokeLost);
             }
         }
     }
 }
 
-/// The glow a brimming hero wears.
+/// What a brimming hero wears: the glow and the flames round them.
 #[derive(Component)]
 pub(crate) struct BrimGlow;
 
-/// How many specks the hero has shed, and how many more are owed.
+/// How many puffs the hero has shed, and how many more are owed.
 #[derive(Resource, Default)]
 pub(in crate::game) struct Shedding {
     shed: u32,
     owed: f32,
 }
 
-/// The hero sheds smoke the more they hold, and glows brimming.
+/// What `shed_the_smoke` reads.
+#[derive(SystemParam)]
+pub(in crate::game) struct ShedResources<'w> {
+    time: Res<'w, Time>,
+    data: Res<'w, GameData>,
+    session: Res<'w, RunSession>,
+    sheets: Res<'w, SpriteSheets>,
+    sounds: ResMut<'w, SoundQueue>,
+    shedding: ResMut<'w, Shedding>,
+}
+
+/// The hero sheds puffs of smoke the more they hold, and brimming, wears
+/// violet flames and a glow, the moment they brim heard and seen.
 pub(in crate::game) fn shed_the_smoke(
     mut commands: Commands,
-    time: Res<Time>,
-    data: Res<GameData>,
-    session: Res<RunSession>,
-    mut shedding: ResMut<Shedding>,
+    resources: ShedResources,
     players: Query<(Entity, &PlayerBody, &Transform, Has<BareFace>)>,
-    glows: Query<Entity, With<BrimGlow>>,
+    worn: Query<Entity, With<BrimGlow>>,
 ) {
+    let ShedResources {
+        time,
+        data,
+        session,
+        sheets,
+        mut sounds,
+        mut shedding,
+    } = resources;
     let Ok((entity, player, transform, bare_faced)) = players.single() else {
         return;
     };
@@ -380,8 +518,9 @@ pub(in crate::game) fn shed_the_smoke(
         (session.smoke / capacity).clamp(0.0, 1.0)
     };
     let brimming = held > 0.0 && session.brimming(&data);
-    match (brimming, glows.single()) {
-        (true, Err(_)) => {
+    let middle = transform.translation.truncate();
+    match (brimming, worn.is_empty()) {
+        (true, true) => {
             commands.entity(entity).with_child((
                 Transform::from_xyz(0.0, 0.0, -0.05),
                 Visibility::default(),
@@ -392,35 +531,79 @@ pub(in crate::game) fn shed_the_smoke(
                 },
                 BrimGlow,
             ));
+            // The flames, standing on the hero's feet, behind the body.
+            if let Some(aura) = play_effect(
+                &mut commands,
+                &sheets,
+                "vfx_smoke_aura",
+                Vec3::new(0.0, (shed.aura_h / 2.0 - 0.5) * H_WORLD_UNITS, -0.1),
+                shed.aura_h,
+                false,
+            ) {
+                commands
+                    .entity(aura)
+                    .remove::<(HitEffect, RoomEntity, Unlit)>()
+                    .insert(BrimGlow);
+                commands
+                    .entity(aura)
+                    .entry::<AnimatedSprite>()
+                    .and_modify(|mut animation| animation.looping = true);
+                commands
+                    .entity(aura)
+                    .entry::<Sprite>()
+                    .and_modify(|mut sprite| sprite.color = sprite.color.with_alpha(0.6));
+                commands.entity(entity).add_child(aura);
+            }
+            // Brimming: the smoke flares round the hero, and is heard.
+            for m in 0..10 {
+                let way = Vec2::from_angle(m as f32 * std::f32::consts::TAU / 10.0);
+                let mote = Mote::send(
+                    &mut commands,
+                    (middle + way * 0.9 * H_WORLD_UNITS, middle),
+                    1.0,
+                    true,
+                    (0.0, 0.3),
+                    smoke_color(&data, m),
+                );
+                commands.entity(mote).insert(Speck::new(0.04, m as f32));
+            }
+            lighting::flare(
+                &mut commands,
+                middle,
+                &data.gameplay.lighting.lights.power,
+                Some(smoke_color(&data, 1)),
+            );
+            sounds.push(SoundCue::SmokeBrimming);
         }
-        (false, Ok(glow)) => commands.entity(glow).despawn(),
+        (false, false) => {
+            for worn in &worn {
+                commands.entity(worn).despawn();
+            }
+        }
         _ => {}
     }
-    shedding.owed += time.delta_secs() * shed.motes_per_s * held * held;
-    let middle = transform.translation.truncate();
+    shedding.owed += time.delta_secs() * shed.puffs_per_s * held;
     while shedding.owed >= 1.0 {
         shedding.owed -= 1.0;
         shedding.shed = shedding.shed.wrapping_add(1);
         let along = (shedding.shed as f32 * 0.618_034).fract();
-        // Off anywhere on the body, rising and curling away from where it
+        // Off the body, behind it, rising and drifting away from where it
         // faces.
         let from = middle
             + Vec2::new(
-                (along - 0.5) * 0.45 * H_WORLD_UNITS,
-                ((along * 7.0).fract() - 0.5) * 0.9 * H_WORLD_UNITS,
+                (along - 0.5) * 0.4 * H_WORLD_UNITS,
+                ((along * 7.0).fract() - 0.6) * 0.8 * H_WORLD_UNITS,
             );
-        let to = from
-            + Vec2::new(
-                -player.facing * (0.15 + 0.3 * (along * 3.0).fract()),
-                0.5 + 0.6 * (along * 5.0).fract(),
-            ) * H_WORLD_UNITS;
-        Mote::send(
+        let [least, most] = shed.puff_h;
+        puff(
             &mut commands,
-            (from, to),
-            0.8 * (along - 0.5),
-            false,
-            (0.0, 0.7 + 0.5 * (along * 11.0).fract()),
-            smoke_color(&data, shedding.shed as usize),
+            &sheets,
+            from.extend(transform.translation.z - 0.2),
+            least + (most - least) * (along * 3.0).fract(),
+            (smoke_color(&data, shedding.shed as usize), shed.alpha),
+            Vec2::new(-player.facing * (0.1 + 0.3 * (along * 5.0).fract()), 1.0)
+                * shed.rise_h_s
+                * H_WORLD_UNITS,
         );
     }
 }
@@ -531,36 +714,73 @@ pub(in crate::game) fn release_the_smoke(
         PlayerAction::Release,
         data.player_animations.clips.release.duration_s(),
     );
-    sounds.push(SoundCue::Drift);
 
-    // Seen: the smoke thrown out in a ring to the wave's reach, the room lit
-    // by it, the camera thrown.
-    let rays = usize::try_from((24.0 + 24.0 * past) as i64).unwrap_or(24);
-    for m in 0..rays {
-        let way = Vec2::from_angle(m as f32 * std::f32::consts::TAU / rays as f32);
-        let reach = radius * (0.75 + 0.25 * ((m * 5) % 4) as f32 / 4.0);
-        Mote::send(
-            &mut commands,
-            (middle + way * 0.2 * H_WORLD_UNITS, middle + way * reach),
-            0.5,
-            false,
-            ((m % 3) as f32 * 0.02, 0.4),
-            smoke_color(&data, m),
-        );
-    }
-    if let Some(ring) = play_effect(
+    // Seen: the swirl on the hero bursting, a ring swept along the floor to
+    // the wave's reach, the smoke thrown out in clouds and embers, the room
+    // lit by it and the camera thrown; heard as a whoosh over a low blow,
+    // and a heavier blow on top when it went brimming.
+    let feet = middle - Vec2::Y * 0.5 * H_WORLD_UNITS;
+    if let Some(cast) = play_effect(
         &mut commands,
         &sheets,
-        "vfx_emp_pulse",
-        middle.extend(7.2),
-        radius_h * 2.0,
-        false,
+        "vfx_smoke_cast",
+        middle.extend(7.4),
+        (1.6 + 0.6 * past).min(2.6),
+        player.facing < 0.0,
     ) {
-        let tint = smoke_color(&data, 1);
+        // From where the swirl has gathered, so it bursts as the wave goes.
         commands
-            .entity(ring)
+            .entity(cast)
+            .entry::<AnimatedSprite>()
+            .and_modify(|mut animation| animation.frame = 4);
+        commands
+            .entity(cast)
             .entry::<Sprite>()
-            .and_modify(move |mut sprite| sprite.color = tint);
+            .and_modify(|mut sprite| {
+                if let Some(atlas) = sprite.texture_atlas.as_mut() {
+                    atlas.index = 4;
+                }
+            });
+    }
+    // The ring's frame is 120 by 52 pixels, the ring itself 100 across.
+    play_effect(
+        &mut commands,
+        &sheets,
+        "vfx_smoke_ring",
+        (feet + Vec2::Y * 0.1 * H_WORLD_UNITS).extend(7.2),
+        radius_h * 2.0 * 52.0 / 100.0,
+        false,
+    );
+    // A few clouds thrown low along the floor to either side, rolling out
+    // to the wave's reach.
+    let clouds = usize::try_from((4.0 + 4.0 * past.min(1.0)) as i64).unwrap_or(4);
+    for m in 0..clouds {
+        let side = if m % 2 == 0 { 1.0 } else { -1.0 };
+        let out = 0.15 + 0.2 * (m / 2) as f32;
+        puff(
+            &mut commands,
+            &sheets,
+            (feet + Vec2::new(side * out * radius, 0.25 * H_WORLD_UNITS)).extend(7.3),
+            0.5 + 0.25 * past.min(1.0),
+            (smoke_color(&data, m), 0.55),
+            Vec2::new(side * (0.9 - 0.15 * (m / 2) as f32), 0.15) * radius * 1.4,
+        );
+    }
+    let rays = usize::try_from((20.0 + 20.0 * past) as i64).unwrap_or(20);
+    for m in 0..rays {
+        let way = Vec2::from_angle(m as f32 * std::f32::consts::TAU / rays as f32);
+        let reach = radius * (0.8 + 0.3 * ((m * 5) % 4) as f32 / 4.0);
+        let mote = Mote::send(
+            &mut commands,
+            (middle + way * 0.3 * H_WORLD_UNITS, middle + way * reach),
+            0.4,
+            false,
+            ((m % 3) as f32 * 0.02, 0.45),
+            smoke_color(&data, m),
+        );
+        commands
+            .entity(mote)
+            .insert(Speck::new(0.03 + 0.01 * (m % 3) as f32, m as f32));
     }
     lighting::flare(
         &mut commands,
@@ -568,12 +788,22 @@ pub(in crate::game) fn release_the_smoke(
         &data.gameplay.lighting.lights.power,
         Some(smoke_color(&data, 0)),
     );
+    let impact = &data.gameplay.player.melee.impact;
     commands.spawn(impact::Impact {
-        freeze_s: 0.04,
-        shake_h: data.gameplay.player.melee.impact.shake_h,
+        freeze_s: if brimming { 0.08 } else { 0.04 },
+        shake_h: if brimming {
+            impact.heavy_shake_h * 1.5
+        } else {
+            impact.heavy_shake_h
+        },
         along: Vec2::ZERO,
         hold_s: 0.0,
     });
+    sounds.push(SoundCue::SmokeRelease);
+    sounds.push(SoundCue::SmokeReleaseBoom);
+    if brimming {
+        sounds.push(SoundCue::SmokeReleaseFull);
+    }
 
     // What the bonuses on spending make of it, before the wave lands.
     let reached = living(&enemies)

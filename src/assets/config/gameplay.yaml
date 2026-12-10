@@ -325,7 +325,7 @@ smoke:
     grace_s: 0.35
     reach_h: 0.6
     scatter_h_s: 6
-    size_h: 0.14
+    size_h: 0.32
   # Release: Attack held `hold_s` lets everything held go at once, as long as
   # there is `least`. It reaches `radius_h` (with `least`, then with
   # `capacity`, and further past it), dealing `damage_at_full` for
@@ -340,9 +340,21 @@ smoke:
   # What each technique spends, besides its cooldown; one there is not
   # enough smoke for is refused with a puff.
   costs: { slam: 30, grab: 25, pounce: 25 }
-  # A hero sheds specks the more they hold, `motes_per_s` brimming, when they
-  # also wear a glow `glow_radius_h` wide.
-  shed: { motes_per_s: 30, glow_radius_h: 1.1, glow_brightness: 0.55 }
+  # A hero sheds puffs of smoke the more they hold, `puffs_per_s` brimming:
+  # each `puff_h` tall (from the least to the most), rising `rise_h_s` and
+  # fading from `alpha`. Brimming, they also wear violet flames `aura_h`
+  # tall and a glow `glow_radius_h` wide.
+  shed:
+    puffs_per_s: 6
+    puff_h: [0.25, 0.45]
+    rise_h_s: 0.8
+    alpha: 0.45
+    aura_h: 1.25
+    glow_radius_h: 1.1
+    glow_brightness: 0.55
+  sound: { gained_every_s: 0.15 }
+  # The violets the smoke's puffs, embers and wisps are drawn in, in turn.
+  colors: ["#8B5CF6", "#A984FF", "#C4A8FF", "#6A44D6"]
 
 room_flow:
   # A chapter finished - its boss down - pays one shard the first time it is,
@@ -1287,6 +1299,20 @@ audio:
     # Kept low, under the fight, but there to be heard.
     fire_trail_lit: { asset: audio/sfx/fire-dash-start.wav, gain: 0.35 }
     fire_trail: { asset: audio/sfx/fire-dash-loop.wav, gain: 0.12 }
+    # The hero's smoke (`combat/smoke.rs`). Drawn in: the tail of the bonus
+    # item's suction, cut short, heard at most every
+    # `smoke.sound.gained_every_s` under the punches. Brimming: a bright
+    # shimmer as the gauge fills. Let go: a whoosh over a low blow, and a
+    # heavy impact on top of both when it went brimming. Knocked out by a
+    # wound: a dark hiss, cut short. Too little for what was asked: the
+    # menus' refusal.
+    smoke_gained: { asset: audio/sfx/smoke-gain.wav, gain: 0.22 }
+    smoke_brimming: { asset: audio/aaa.mp3, gain: 0.3 }
+    smoke_release: { asset: audio/dragon-studio-epic-whoosh-478371.mp3, gain: 0.45 }
+    smoke_release_boom: { asset: audio/sfx/slow-time-in.wav, gain: 0.6 }
+    smoke_release_full: { asset: audio/dragon-studio-heavy-impact-loud-515259.mp3, gain: 0.22 }
+    smoke_lost: { asset: audio/sfx/smoke-lost.wav, gain: 0.3 }
+    smoke_refused: { asset: audio/sfx/ui-invalid.wav, gain: 0.35 }
     # Any other fire going off (Combustion, a fire power's burst, a burning
     # patch erupting): one of these at random each time.
     fire_burst:

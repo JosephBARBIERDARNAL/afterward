@@ -64,6 +64,8 @@ impl Appear {
     }
 }
 
+/// A piece may be taken away the frame it moves (a menu rebuilt): what is
+/// asked of it then is let go rather than failing.
 pub(super) fn animate_appearing(
     mut commands: Commands,
     time: Res<Time<Real>>,
@@ -75,9 +77,9 @@ pub(super) fn animate_appearing(
         let offset = appear.from * (1.0 - shown);
         transform.translation = Val2::px(offset.x, offset.y);
         if shown >= 1.0 {
-            commands.entity(entity).remove::<(Appear, UiOpacity)>();
+            commands.entity(entity).try_remove::<(Appear, UiOpacity)>();
         } else {
-            commands.entity(entity).insert(UiOpacity(shown));
+            commands.entity(entity).try_insert(UiOpacity(shown));
         }
     }
 }
@@ -110,7 +112,7 @@ pub(super) fn animate_disappearing(
         }
         let offset = disappear.to * gone;
         transform.translation = Val2::px(offset.x, offset.y);
-        commands.entity(entity).insert(UiOpacity(1.0 - gone));
+        commands.entity(entity).try_insert(UiOpacity(1.0 - gone));
     }
 }
 

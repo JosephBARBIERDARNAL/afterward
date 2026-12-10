@@ -166,7 +166,7 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 left: px(24),
                 top: px(48),
                 width: px(240),
-                height: px(14),
+                height: px(20),
                 ..default()
             },
             ImageNode::new(load_pixel_art(&asset_server, HEALTH_FRAME_IMAGE)).with_mode(
@@ -751,26 +751,49 @@ pub(super) struct SmokeText;
 /// The smoke's violet, and the light it brims with.
 const SMOKE_COLOR: Color = Color::srgb(0.545, 0.361, 0.965);
 const SMOKE_BRIMMING: Color = Color::srgb(0.769, 0.659, 1.0);
+/// How long the bar flares as smoke comes in.
+const SMOKE_FLASH_S: f32 = 0.18;
 
 /// Fills the smoke bar to what the hero holds, glowing while they brim, and
 /// shows it through a run but in the Hub.
+/// What `update_smoke_bar` reads.
+#[derive(SystemParam)]
+pub(super) struct SmokeBarResources<'w> {
+    screen: Res<'w, State<GameScreen>>,
+    session: Res<'w, RunSession>,
+    data: Res<'w, GameData>,
+    time: Res<'w, Time<Real>>,
+}
+
 pub(super) fn update_smoke_bar(
-    screen: Res<State<GameScreen>>,
-    session: Res<RunSession>,
-    data: Res<GameData>,
-    time: Res<Time<Real>>,
+    resources: SmokeBarResources,
     mut frames: Query<&mut Visibility, With<SmokeBarFrame>>,
     mut fills: Query<(&mut Node, &mut BackgroundColor), With<SmokeFill>>,
     mut readings: Query<&mut Text, With<SmokeText>>,
+    mut flash: Local<(f32, f32)>,
 ) {
+    let SmokeBarResources {
+        screen,
+        session,
+        data,
+        time,
+    } = resources;
     let capacity = session.smoke_capacity(&data).max(1.0);
     let held = (session.smoke / capacity).clamp(0.0, 1.0);
+    // The bar flares white a moment whenever smoke comes in.
+    let (last, flash_s) = &mut *flash;
+    if session.smoke > *last + 0.01 {
+        *flash_s = SMOKE_FLASH_S;
+    }
+    *last = session.smoke;
+    *flash_s = (*flash_s - time.delta_secs()).max(0.0);
     let color = if session.brimming(&data) {
         let pulse = 0.5 + 0.5 * (time.elapsed_secs() * 4.0).sin();
         SMOKE_COLOR.mix(&SMOKE_BRIMMING, pulse)
     } else {
         SMOKE_COLOR
-    };
+    }
+    .mix(&Color::WHITE, 0.7 * *flash_s / SMOKE_FLASH_S);
     for (mut node, mut fill) in &mut fills {
         node.width = percent((held * 100.0).round());
         fill.set_if_neq(BackgroundColor(color));

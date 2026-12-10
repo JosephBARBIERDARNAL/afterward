@@ -79,6 +79,16 @@ pub(super) enum SoundCue {
     Electricity,
     /// Slow Fuse catching fire, as a Release lays its flames.
     FireTrailLit,
+    /// The hero's smoke (`combat/smoke.rs`): drawn in, brimming, let go
+    /// (the whoosh, the low blow under it, and the heavier blow of a full
+    /// gauge), knocked out by a wound, and too little for what was asked.
+    SmokeGained,
+    SmokeBrimming,
+    SmokeRelease,
+    SmokeReleaseBoom,
+    SmokeReleaseFull,
+    SmokeLost,
+    SmokeRefused,
     /// Any other fire going off: a fire power's blast, a patch erupting.
     FireBurst,
     EnemyDeath(EnemySoundStyle),
@@ -300,6 +310,13 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
         (SoundCue::FireTrailLit, &recorded.fire_trail_lit),
+        (SoundCue::SmokeGained, &recorded.smoke_gained),
+        (SoundCue::SmokeBrimming, &recorded.smoke_brimming),
+        (SoundCue::SmokeRelease, &recorded.smoke_release),
+        (SoundCue::SmokeReleaseBoom, &recorded.smoke_release_boom),
+        (SoundCue::SmokeReleaseFull, &recorded.smoke_release_full),
+        (SoundCue::SmokeLost, &recorded.smoke_lost),
+        (SoundCue::SmokeRefused, &recorded.smoke_refused),
         (
             SoundCue::EnemiesMaterialized,
             &recorded.enemies_materialized,

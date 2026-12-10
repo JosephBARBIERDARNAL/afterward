@@ -31,7 +31,7 @@ pub(crate) fn spawn_the_tray(mut commands: Commands) {
             Node {
                 position_type: PositionType::Absolute,
                 left: px(26),
-                top: px(72),
+                top: px(78),
                 flex_direction: FlexDirection::Column,
                 row_gap: px(3),
                 ..default()

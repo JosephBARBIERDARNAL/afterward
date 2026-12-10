@@ -529,6 +529,7 @@ impl Plugin for GamePlugin {
                 (
                     combat::release_the_powers,
                     combat::run_the_statuses,
+                    combat::dress_the_wisps,
                     combat::take_back_the_wisps,
                     combat::answer_the_smoke,
                 )
@@ -717,6 +718,7 @@ impl Plugin for GamePlugin {
                 assets::animate_sprites,
                 combat::update_hit_effects,
                 motes::drift_the_motes,
+                combat::drift_the_puffs,
             )
                 .run_if(
                     in_state(GameScreen::Playing)
