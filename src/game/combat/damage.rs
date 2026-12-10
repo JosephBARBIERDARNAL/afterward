@@ -24,9 +24,8 @@ pub(in crate::game) enum Number {
         power: Option<Color>,
         critical: bool,
     },
-    /// The damage the player (or their double) took, and how much more a
-    /// bonus soaked, written beside it.
-    Taken { damage: f32, soaked: f32 },
+    /// The damage the player (or their double) took.
+    Taken { damage: f32 },
     /// Health given back.
     Healed(f32),
 }
@@ -102,30 +101,6 @@ pub(in crate::game) fn spawn_damage_number(
     if let Some(role) = role {
         spawned.insert(role);
     }
-    // What a bonus soaked rides beside the damage that got through.
-    if let Number::Taken { soaked, .. } = number
-        && soaked >= 0.5
-    {
-        let color = Color::from(tells.soaked_color);
-        commands.spawn((
-            Text2d::new(format!("-{soaked:.0} soaked")),
-            TextFont {
-                font_size: FontSize::Px(tells.soaked_px * fonts::FLOATING_TEXT_RESOLUTION),
-                ..default()
-            },
-            TextColor(color),
-            FontRole::BoldItalic,
-            Transform::from_translation(position + Vec3::new(0.0, 18.0, 20.0))
-                .with_scale(Vec3::splat(fonts::FLOATING_TEXT_RESOLUTION.recip())),
-            DamageNumber {
-                timer: Timer::from_seconds(0.8, TimerMode::Once),
-                color,
-                slam: 1.0,
-            },
-            Unlit,
-            RoomEntity,
-        ));
-    }
 }
 
 pub(in crate::game) fn set_enemy_animation(
@@ -171,7 +146,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn received_damage_is_red_and_a_soaked_share_is_written_beside_it() {
+    fn received_damage_is_red() {
         let data =
             GameData::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
                 .expect("the game data should be valid");
@@ -182,10 +157,7 @@ mod tests {
                 &mut commands,
                 &data.gameplay.effects.tells,
                 Vec3::ZERO,
-                Number::Taken {
-                    damage: 8.0,
-                    soaked: 2.0,
-                },
+                Number::Taken { damage: 8.0 },
             );
         });
         app.update();
@@ -196,6 +168,5 @@ mod tests {
             .map(|(text, color)| (text.0.clone(), color.0))
             .collect::<BTreeMap<_, _>>();
         assert_eq!(colors.get("8"), Some(&Color::srgb(1.0, 0.15, 0.18)));
-        assert!(colors.contains_key("-2 soaked"));
     }
 }

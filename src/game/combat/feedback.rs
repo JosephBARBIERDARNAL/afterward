@@ -115,8 +115,7 @@ pub(in crate::game) fn play_effect_over(
 
 /// Stands every number that appeared this frame a little to one side of its
 /// spot, by `effects.tells.number_scatter_h` at most, so a run of hits does
-/// not stack its numbers in one column. Those of one frame move together: the
-/// damage a bonus soaked keeps riding beside the damage it soaked.
+/// not stack its numbers in one column. Those of one frame move together.
 pub(in crate::game) fn scatter_the_numbers(
     data: Res<GameData>,
     mut random: ResMut<RandomState>,

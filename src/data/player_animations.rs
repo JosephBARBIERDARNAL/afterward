@@ -59,6 +59,7 @@ impl PlayerAnimations {
             ("player_empowered", &clips.empowered),
             ("player_don", &clips.don),
             ("player_fizzle", &clips.fizzle),
+            ("player_release", &clips.release),
             ("player_lying_mask", &clips.lying_mask),
         ]
         .into_iter()
@@ -99,6 +100,7 @@ pub struct PlayerAnimationClips {
     pub empowered: AnimationClip,
     pub don: AnimationClip,
     pub fizzle: AnimationClip,
+    pub release: AnimationClip,
     pub lying_mask: AnimationClip,
 }
 

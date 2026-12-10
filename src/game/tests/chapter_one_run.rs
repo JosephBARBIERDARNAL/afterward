@@ -108,6 +108,7 @@ fn play_chapter_one(seed: u64) {
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
+        .add_message::<combat::SmokeMoment>()
         .add_message::<mask::MaskMoment>()
         .add_message::<menus::MenuPressed>()
         .add_message::<combat::Power>()
@@ -407,11 +408,11 @@ fn play_chapter_one(seed: u64) {
                     keys.clear();
                     if *screen.get() == GameScreen::Bonus {
                         let preferred_bonus = [
-                            "thick_skin",
-                            "heavy_hands",
-                            "quick_hands",
+                            "hardened",
+                            "breath",
+                            "hungry",
+                            "deep_lungs",
                             "second_wind",
-                            "vitality",
                             "fire_fists",
                         ]
                         .into_iter()

@@ -91,6 +91,10 @@ clips:
   # Attack bare-faced: a blow pushed out with nothing behind it, the fist's
   # smoke coming apart. Only ever drawn bare.
   fizzle: { sheet: player/sheets/bare/fizzle.png, frames: 14, fps: 30 }
+  # Attack held: the smoke held let go at once, the body sinking to gather
+  # it and throwing itself open as it bursts out (`combat/smoke.rs`), on its
+  # frame 8.
+  release: { sheet: player/sheets/release.png, frames: 20, fps: 48 }
   # The mask lying where the Hub keeps it, eye out, not a clip but its
   # stages: unmarked, then with one more scar each (`room_flow.hub.mask`).
   lying_mask: { sheet: player/sheets/lying_mask.png, frames: 6, fps: 1 }

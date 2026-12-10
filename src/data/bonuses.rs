@@ -265,6 +265,34 @@ pub struct BonusPathConfig {
     pub color: HexColor,
 }
 
+/// What a bonus does with the hero's smoke: how it fills, what holding it
+/// does, what spending it does, what comes of more than can be held, or what
+/// a wound costs. The bonus screen tags a bonus with it.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BonusVerb {
+    Gain,
+    Hold,
+    Spend,
+    Overflow,
+    Lose,
+    /// Every arc, whatever set it off.
+    Any,
+}
+
+impl Display for BonusVerb {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Gain => "gain",
+            Self::Hold => "hold",
+            Self::Spend => "spend",
+            Self::Overflow => "overflow",
+            Self::Lose => "lose",
+            Self::Any => "any",
+        })
+    }
+}
+
 /// The move whose blows carry a power bonus's effects.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -359,6 +387,9 @@ pub struct BonusConfig {
     pub id: String,
     pub name: String,
     pub path: BonusPath,
+    /// What it does with the smoke; a technique does nothing with it.
+    #[serde(default)]
+    pub verb: Option<BonusVerb>,
     /// The move whose blows carry its power, for a bonus that puts one on a
     /// move.
     #[serde(default)]
@@ -405,10 +436,23 @@ impl BonusConfig {
             .map(|effect| effect.0)
     }
 
-    /// The description of the version at `rarity`, its numbers written in.
+    /// The line over the bonus's name: its rarity, and what it does with the
+    /// smoke.
+    pub(crate) fn heading(&self, rarity: BonusRarity) -> String {
+        match self.verb {
+            Some(verb) => format!("{rarity} - {verb}").to_uppercase(),
+            None => rarity.to_string().to_uppercase(),
+        }
+    }
+
+    /// The description of the version at `rarity`, its numbers written in,
+    /// and the clauses of effects that version has.
     pub(crate) fn describe(&self, rarity: BonusRarity) -> String {
-        self.description
-            .0
+        self.write(&self.description.0, rarity)
+    }
+
+    fn write(&self, pieces: &[TextPiece], rarity: BonusRarity) -> String {
+        pieces
             .iter()
             .map(|piece| match piece {
                 TextPiece::Words(words) => words.clone(),
@@ -416,6 +460,13 @@ impl BonusConfig {
                     .effect(rarity, effect)
                     .map(|value| shown.write(value))
                     .unwrap_or_default(),
+                TextPiece::Clause { effect, pieces } => {
+                    if self.effect(rarity, effect).is_some() {
+                        self.write(pieces, rarity)
+                    } else {
+                        String::new()
+                    }
+                }
             })
             .collect()
     }
@@ -441,7 +492,8 @@ impl TryFrom<f64> for BonusEffect {
 /// A description with the numbers of a version left open: `{effect}` writes
 /// the effect as it is, `{effect:%}` as a share (0.04 is 4%), `{effect:+%}`
 /// as what a multiplier adds (1.2 is 20%), `{effect:-%}` as what it takes
-/// away (0.9 is 10%).
+/// away (0.9 is 10%). `[effect: words]` writes the words only for a version
+/// that has `effect`: what a rarer version adds.
 #[derive(Debug, Deserialize)]
 #[serde(try_from = "String")]
 pub struct BonusText(Vec<TextPiece>);
@@ -449,7 +501,14 @@ pub struct BonusText(Vec<TextPiece>);
 #[derive(Debug)]
 enum TextPiece {
     Words(String),
-    Value { effect: String, shown: Shown },
+    Value {
+        effect: String,
+        shown: Shown,
+    },
+    Clause {
+        effect: String,
+        pieces: Vec<TextPiece>,
+    },
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -480,6 +539,33 @@ impl TryFrom<String> for BonusText {
     fn try_from(text: String) -> Result<Self, Self::Error> {
         let mut pieces = Vec::new();
         let mut rest = text.as_str();
+        while let Some((before, opened)) = rest.split_once('[') {
+            let (inside, after) = opened
+                .split_once(']')
+                .ok_or_else(|| format!("an unclosed [ in the bonus description {text:?}"))?;
+            let (effect, words) = inside.split_once(':').ok_or_else(|| {
+                format!("the clause [{inside}] of {text:?} names no effect before a colon")
+            })?;
+            if effect.is_empty() || effect.contains(char::is_whitespace) {
+                return Err(format!("the clause [{inside}] of {text:?} names no effect"));
+            }
+            pieces.extend(Self::values(before, &text)?);
+            pieces.push(TextPiece::Clause {
+                effect: effect.to_owned(),
+                pieces: Self::values(words, &text)?,
+            });
+            rest = after;
+        }
+        pieces.extend(Self::values(rest, &text)?);
+        Ok(Self(pieces))
+    }
+}
+
+impl BonusText {
+    /// The words and numbers of a stretch of `text` with no clause in it.
+    fn values(stretch: &str, text: &str) -> Result<Vec<TextPiece>, String> {
+        let mut pieces = Vec::new();
+        let mut rest = stretch;
         while let Some((words, opened)) = rest.split_once('{') {
             if !words.is_empty() {
                 pieces.push(TextPiece::Words(words.to_owned()));
@@ -511,17 +597,29 @@ impl TryFrom<String> for BonusText {
         if !rest.is_empty() {
             pieces.push(TextPiece::Words(rest.to_owned()));
         }
-        Ok(Self(pieces))
+        Ok(pieces)
     }
-}
 
-impl BonusText {
-    /// The effects the description writes in.
-    pub(crate) fn effects(&self) -> impl Iterator<Item = &str> {
-        self.0.iter().filter_map(|piece| match piece {
-            TextPiece::Value { effect, .. } => Some(effect.as_str()),
-            TextPiece::Words(_) => None,
-        })
+    /// The effects the description writes in, each with the effect of the
+    /// clause it stands in, if any: a version has to have it only where it
+    /// has that one.
+    pub(crate) fn effects(&self) -> Vec<(Option<&str>, &str)> {
+        self.0
+            .iter()
+            .flat_map(|piece| match piece {
+                TextPiece::Value { effect, .. } => vec![(None, effect.as_str())],
+                TextPiece::Clause { effect, pieces } => pieces
+                    .iter()
+                    .filter_map(|inner| match inner {
+                        TextPiece::Value { effect: value, .. } => {
+                            Some((Some(effect.as_str()), value.as_str()))
+                        }
+                        _ => None,
+                    })
+                    .collect(),
+                TextPiece::Words(_) => Vec::new(),
+            })
+            .collect()
     }
 }
 
@@ -555,7 +653,7 @@ mod tests {
         );
         assert_eq!(
             titles("combustion"),
-            ["Burn"],
+            ["Burn", "Smoke"],
             "a word of a term explains it, where it stands"
         );
     }
@@ -564,19 +662,29 @@ mod tests {
     fn each_version_writes_its_own_numbers_into_the_description() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
-        let heavy_hands = data.bonuses.bonus("heavy_hands").expect("in the pool");
+        let hungry = data.bonuses.bonus("hungry").expect("in the pool");
         assert_eq!(
-            heavy_hands.describe(BonusRarity::Common),
-            "Your hits deal 6% more damage."
+            hungry.describe(BonusRarity::Common),
+            "Your blows give 25% more Smoke."
         );
         assert_eq!(
-            heavy_hands.describe(BonusRarity::Legendary),
-            "Your hits deal 15% more damage."
+            hungry.describe(BonusRarity::Legendary),
+            "Your blows give 65% more Smoke."
         );
-        let thick_skin = data.bonuses.bonus("thick_skin").expect("in the pool");
+        let tight_seal = data.bonuses.bonus("tight_seal").expect("in the pool");
         assert_eq!(
-            thick_skin.describe(BonusRarity::Common),
-            "Take 5% less damage."
+            tight_seal.describe(BonusRarity::Common),
+            "A wound knocks 20% less Smoke out of you, and its wisps hang 1.5 times as long."
+        );
+        // A rarer version says what it adds in a clause of its own.
+        let second_wind = data.bonuses.bonus("second_wind").expect("in the pool");
+        assert_eq!(
+            second_wind.describe(BonusRarity::Common),
+            "Dashing through an attack gives 30% more Smoke."
+        );
+        assert_eq!(
+            second_wind.describe(BonusRarity::Rare),
+            "Dashing through an attack gives 50% more Smoke. It gives your dash back at once."
         );
         let combustion = data.bonuses.bonus("combustion").expect("in the pool");
         assert_eq!(
@@ -590,10 +698,10 @@ mod tests {
     fn a_description_marks_every_other_bonus_it_names() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
-        let text = "Fire Fists and Kindling together: Kindling burns.";
+        let text = "Fire Fists and Pyre together: Pyre burns.";
         let named = data
             .bonuses
-            .mentions(text, "stoke")
+            .mentions(text, "inferno")
             .into_iter()
             .map(|(at, bonus)| (text.get(at).unwrap_or_default(), bonus.id.as_str()))
             .collect::<Vec<_>>();
@@ -601,8 +709,8 @@ mod tests {
             named,
             [
                 ("Fire Fists", "fire_fists"),
-                ("Kindling", "kindling"),
-                ("Kindling", "kindling"),
+                ("Pyre", "pyre"),
+                ("Pyre", "pyre"),
             ]
         );
         assert!(

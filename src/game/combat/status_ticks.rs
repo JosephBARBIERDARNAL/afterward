@@ -4,17 +4,19 @@
 
 use super::{
     blows::{BlowSource, LandingResources, MeleeEnemiesQuery},
-    powers::{Ground, Power, PowerResources, living, strike},
+    powers::{Ground, PowerResources, strike},
+    smoke,
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
 };
 
-/// A burn ticks; Inferno and Storm do what they do over time; and the fire
-/// lying on the floor burns whoever stands in it.
+/// A burn ticks (and Fire Fists at its rarer feeds the smoke on each);
+/// Inferno grows it, brimming; and the fire lying on the floor burns whoever
+/// stands in it.
 pub(in crate::game) fn run_the_statuses(
     mut commands: Commands,
     resources: PowerResources,
-    mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
+    mut players: Query<&mut PlayerBody, Without<EnemyBody>>,
     mut enemies: MeleeEnemiesQuery,
     mut ground: Query<(Entity, &mut Ground)>,
 ) {
@@ -26,7 +28,7 @@ pub(in crate::game) fn run_the_statuses(
         sheets,
         mut sounds,
     } = resources;
-    let Ok((mut player, player_transform)) = players.single_mut() else {
+    let Ok(mut player) = players.single_mut() else {
         return;
     };
     let dt = time.delta_secs().min(0.05);
@@ -60,7 +62,6 @@ pub(in crate::game) fn run_the_statuses(
         }
     }
 
-    let bodies = living(&enemies);
     let mut ticks = Vec::new();
     for (entity, mut enemy, transform, ..) in enemies.iter_mut() {
         if enemy.health <= 0.0 {
@@ -87,7 +88,9 @@ pub(in crate::game) fn run_the_statuses(
             }
         }
     }
+    let per_tick = session.bonus_effect(&data, "fire_fists", "smoke_per_tick");
     for (entity, body, damage) in ticks {
+        smoke::gain(&mut commands, &data, &mut session, per_tick, body.center());
         strike(
             LandingResources {
                 commands: &mut commands,
@@ -103,19 +106,6 @@ pub(in crate::game) fn run_the_statuses(
             (BlowSource::Tick(PowerKind::Fire), Infliction::default()),
             &mut enemies,
         );
-    }
-    // Storm: lightning on the nearest enemy, while there is one to fight.
-    if session.has_bonus("storm") && !bodies.is_empty() {
-        player.storm_s -= dt;
-        if player.storm_s <= 0.0 {
-            player.storm_s = session.bonus_effect(&data, "storm", "storm_interval_s");
-            commands.write_message(Power::Bolt {
-                target: None,
-                near: player_transform.translation.truncate(),
-                reach_h: session.bonus_effect(&data, "storm", "storm_reach_h"),
-                damage: session.bonus_effect(&data, "storm", "bolt_damage"),
-            });
-        }
     }
 }
 

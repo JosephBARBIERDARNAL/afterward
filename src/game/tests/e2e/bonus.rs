@@ -433,9 +433,9 @@ fn a_legendary_offer_stays_still() {
         .world_mut()
         .resource_mut::<RunSession>()
         .offered_bonuses = vec![
-        BonusPick::new("heavy_hands", BonusRarity::Common),
-        BonusPick::new("vitality", BonusRarity::Legendary),
-        BonusPick::new("thick_skin", BonusRarity::Rare),
+        BonusPick::new("hungry", BonusRarity::Common),
+        BonusPick::new("deep_lungs", BonusRarity::Legendary),
+        BonusPick::new("tight_seal", BonusRarity::Rare),
     ];
     let haloed = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
@@ -509,15 +509,7 @@ fn a_chapter_finished_leaves_max_health_alone_and_pays_its_shard() {
     session.place = u16::try_from(boss_place).expect("a place in the run");
     game.defeat_enemies();
     game.take_bonus();
-    // Vitality raises max health itself, so choose any other offer.
-    let key = game
-        .session()
-        .offered_bonuses
-        .iter()
-        .zip(0..3)
-        .find_map(|(offer, key)| (offer.id != "vitality").then_some(key))
-        .expect("one offer besides Vitality");
-    game.choose_bonus(key);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(1.0);
     assert_eq!(
@@ -535,15 +527,7 @@ fn a_room_inside_a_chapter_leaves_max_health_alone() {
     let starting = game.data().gameplay.player.max_health;
     game.defeat_enemies();
     game.take_bonus();
-    // Vitality raises max health itself, so choose any other offer.
-    let key = game
-        .session()
-        .offered_bonuses
-        .iter()
-        .zip(0..3)
-        .find_map(|(offer, key)| (offer.id != "vitality").then_some(key))
-        .expect("one offer besides Vitality");
-    game.choose_bonus(key);
+    game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(1.0);
     assert!(game.session().way_open);

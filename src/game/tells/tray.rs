@@ -31,7 +31,7 @@ pub(crate) fn spawn_the_tray(mut commands: Commands) {
             Node {
                 position_type: PositionType::Absolute,
                 left: px(26),
-                top: px(52),
+                top: px(72),
                 flex_direction: FlexDirection::Column,
                 row_gap: px(3),
                 ..default()
@@ -133,14 +133,6 @@ pub(crate) fn lines(session: &RunSession, data: &GameData, player: &PlayerBody) 
                 left: Some(left_s / full_s.max(f32::EPSILON)),
             });
         }
-    }
-    if session.has_bonus("storm") {
-        let every_s = session.bonus_effect(data, "storm", "storm_interval_s");
-        lines.push(Line {
-            bonus: "storm",
-            value: format!("{:.1}s", player.storm_s.max(0.0)),
-            left: Some(player.storm_s.max(0.0) / every_s.max(f32::EPSILON)),
-        });
     }
     lines
 }

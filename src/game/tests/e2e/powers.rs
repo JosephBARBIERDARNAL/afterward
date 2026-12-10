@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::{audio::FireTrailSound, combat::DamageNumber};
+use crate::game::combat::DamageNumber;
 use bevy::text::FontSize;
 
 /// A hall of its own, with a row of enemies ahead of the player: the first
@@ -93,83 +93,6 @@ fn a_burn_waits_for_armor_to_go() {
             .iter()
             .all(|(health, max_health)| health < max_health),
         "once the armor is gone, they tick"
-    );
-}
-
-#[test]
-fn blazing_dash_fire_is_heard_while_it_burns_and_dies_away_after() {
-    let mut game = HeadlessGame::new();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(
-        "
-room_id: 1
-size: { width_h: 24, height_h: 13.5 }
-player_spawn: { x_h: 3, y_h: 1 }
-platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
-enemy_spawns:
-  - { type_id: heavy_unit, position_h: { x: 22, y: 1 } }
-bonus: { x_h: 20, y_h: 1 }
-",
-    )
-    .expect("the hall should parse");
-    game.start_run();
-    let mut session = game.app.world_mut().resource_mut::<RunSession>();
-    session.owned_bonuses = vec![BonusPick::new("blazing_dash", BonusRarity::Common)];
-    session.playtest.infinite_health = true;
-    let heard = |game: &mut HeadlessGame| {
-        let world = game.app.world_mut();
-        world.query::<&FireTrailSound>().iter(world).count()
-    };
-    assert_eq!(heard(&mut game), 0, "no fire, nothing burning is heard");
-
-    game.tap(KeyCode::KeyL);
-    game.run_seconds(0.3);
-    assert_eq!(heard(&mut game), 1, "the fire laid is heard burning, once");
-    game.run_seconds(3.0);
-    assert_eq!(heard(&mut game), 0, "once it is out, its sound dies away");
-}
-
-#[test]
-fn spark_dash_wounds_the_enemies_near_where_a_dash_ends() {
-    let mut game = HeadlessGame::new();
-    // This scenario measures health damage, so armor must not absorb the arc.
-    game.app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .gameplay
-        .room_flow
-        .enemy_rolls
-        .armor
-        .clear();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
-    game.start_run();
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .owned_bonuses = vec![BonusPick::new("spark_dash", BonusRarity::Rare)];
-
-    game.tap(KeyCode::KeyL);
-    game.run_seconds(1.0);
-    let wounded = game
-        .enemies()
-        .into_iter()
-        .filter(|(health, max_health)| health < max_health)
-        .count();
-    assert!(
-        wounded >= 2,
-        "the arc leaps from the first enemy to the next: {wounded} wounded"
     );
 }
 

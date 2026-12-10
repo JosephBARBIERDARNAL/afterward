@@ -7,7 +7,7 @@
 use super::grab_hook::{GrabHook, HookAim};
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    powers::{Ground, Power},
+    smoke,
     statuses::Infliction,
     *,
 };
@@ -244,7 +244,16 @@ pub(in crate::game) fn use_the_techniques(
         return;
     }
     let pressed = |action| controls.just_pressed(action, &keys);
-    if pressed(GameAction::Grab) && session.has_bonus("grab") && player.grab_cooldown_s == 0.0 {
+    let costs = &data.gameplay.smoke.costs;
+    let (grab_cost, pounce_cost) = (
+        smoke::cost(&session, &data, costs.grab),
+        smoke::cost(&session, &data, costs.pounce),
+    );
+    if pressed(GameAction::Grab)
+        && session.has_bonus("grab")
+        && player.grab_cooldown_s == 0.0
+        && smoke::spend(&mut commands, &mut session, grab_cost, middle)
+    {
         let count = usize::try_from(session.bonus_effect(&data, "double_grab", "grabbed") as i64)
             .unwrap_or(0)
             .max(1);
@@ -358,7 +367,10 @@ pub(in crate::game) fn use_the_techniques(
             sounds.push(sound);
         }
     }
-    if pressed(GameAction::Pounce) && session.has_bonus("pounce") && player.pounce_cooldown_s == 0.0
+    if pressed(GameAction::Pounce)
+        && session.has_bonus("pounce")
+        && player.pounce_cooldown_s == 0.0
+        && smoke::spend(&mut commands, &mut session, pounce_cost, middle)
     {
         let target = in_sight(
             &enemies,
@@ -425,9 +437,7 @@ fn leap_at(
     );
 }
 
-/// What a dash carries: Blazing Dash's fire along the floor it crossed, Dash
-/// Strike's blow on every enemy it passes through, and Spark Dash's arc
-/// where it ends.
+/// What a dash carries: Dash Strike's blow on every enemy it passes through.
 pub(in crate::game) fn power_the_dash(
     mut commands: Commands,
     resources: TechniqueResources,
@@ -435,7 +445,6 @@ pub(in crate::game) fn power_the_dash(
     mut enemies: MeleeEnemiesQuery,
 ) {
     let TechniqueResources {
-        time,
         data,
         mut session,
         mut random,
@@ -446,31 +455,8 @@ pub(in crate::game) fn power_the_dash(
     let Ok((mut player, transform)) = players.single_mut() else {
         return;
     };
-    let dt = time.delta_secs().min(0.05);
     let feet = transform.translation.truncate() - Vec2::new(0.0, 0.5 * H_WORLD_UNITS);
-    let effect = |session: &RunSession, id: &str, key: &str| session.bonus_effect(&data, id, key);
     if player.dash_s.is_some() {
-        // Blazing Dash: fire every `spacing_h` along the floor crossed.
-        let spacing = data.gameplay.statuses.fire_trail.spacing_h * H_WORLD_UNITS;
-        player.trail_run += player.velocity.x.abs() * dt;
-        while player.trail_run >= spacing {
-            player.trail_run -= spacing;
-            if player.grounded && session.has_bonus("blazing_dash") {
-                let direction = if player.velocity.x < 0.0 { -1.0 } else { 1.0 };
-                if !player.trail_lit {
-                    player.trail_lit = true;
-                    sounds.push(SoundCue::FireTrailLit);
-                }
-                Ground::fire(
-                    &mut commands,
-                    &data,
-                    &sheets,
-                    (feet, direction),
-                    effect(&session, "blazing_dash", "burn_dps"),
-                    effect(&session, "blazing_dash", "trail_s"),
-                );
-            }
-        }
         // Every enemy the dash passes through, once a dash.
         let striking = session.has_bonus("dash_strike");
         let strike_damage = data.gameplay.player.techniques.dash_strike.damage
@@ -512,22 +498,5 @@ pub(in crate::game) fn power_the_dash(
                 &mut enemies,
             );
         }
-    }
-    if player.dash_ended && session.has_bonus("spark_dash") {
-        commands.write_message(Power::Arc {
-            from: feet + Vec2::new(0.0, 0.5 * H_WORLD_UNITS),
-            damage: effect(&session, "spark_dash", "arc_damage"),
-            jumps: u8::try_from(effect(&session, "spark_dash", "arc_jumps") as i64).unwrap_or(0),
-            hit: Vec::new(),
-        });
-        play_effect(
-            &mut commands,
-            &sheets,
-            "vfx_electric_burst",
-            transform.translation.with_z(6.5),
-            0.8,
-            false,
-        );
-        sounds.push(SoundCue::Electricity);
     }
 }

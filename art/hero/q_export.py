@@ -48,7 +48,7 @@ SHEETS = ROOT / "src" / "assets" / "player" / "sheets"
 CENTRE_SHIFT = -3
 # Whose embers and motes are the body's own (the rest are thrown into the
 # world: sparks off a wall, light drawn in by a bonus).
-BODY_MOTES = {"death", "healing", "dissolve"}
+BODY_MOTES = {"death", "healing", "dissolve", "release"}
 
 
 @dataclass
@@ -102,6 +102,9 @@ SPECS = {
     # 60 frames keep the sheet within a texture's 8192 px; the source's frame
     # 42 (the mask meeting the face) falls on the sheet's frame 35.
     "don": Sheet("don", 60, 24, (0, 70.8)),
+    # Release: the gather, the burst on the source's frame 8, and the
+    # settle, 0.42 s in all.
+    "release": Sheet("release", 20, 48, (0, 20)),
 }
 # The sheets drawn again with the face bare, for the hero before the mask
 # is on: whatever it can do in the Hub.

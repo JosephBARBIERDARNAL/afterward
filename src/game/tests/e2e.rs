@@ -80,6 +80,7 @@ mod run_timer;
 mod saves;
 mod shop;
 mod silhouettes;
+mod smoke;
 mod stats;
 mod techniques;
 mod tells;

@@ -15,6 +15,12 @@ pub(crate) struct PlayerBody {
     pub(crate) jump_buffer_s: f32,
     /// What is left of an Attack pressed before it could be thrown.
     pub(crate) attack_buffer_s: f32,
+    /// How long Attack has been held down: long enough, and the smoke goes
+    /// (Release, `combat/smoke.rs`).
+    pub(crate) attack_held_s: f32,
+    /// The hold under way may still let the smoke go: once it has (or was
+    /// refused), Attack has to be let up first.
+    pub(crate) release_ready: bool,
     /// The blow being thrown, if any.
     pub(crate) strike: Option<Strike>,
     /// Which hit of the combo the next press of Attack throws.
@@ -26,8 +32,7 @@ pub(crate) struct PlayerBody {
     pub(crate) slamming: bool,
     /// The slam reached the floor this frame and has yet to break it.
     pub(crate) slam_landed: bool,
-    /// A dash came to its end this frame: `combat::techniques` takes it, for
-    /// the arc Spark Dash leaves there.
+    /// A dash came to its end this frame.
     pub(crate) dash_ended: bool,
     /// How far into the dash the player is, while one is under way.
     pub(crate) dash_s: Option<f32>,
@@ -40,12 +45,9 @@ pub(crate) struct PlayerBody {
     /// The enemies the dash under way has passed through, each struck (Dash
     /// Strike) once.
     pub(crate) dashed_through: Vec<Entity>,
-    /// How far the dash under way has run since it last left fire on the
-    /// floor (Blazing Dash), in world units.
-    pub(crate) trail_run: f32,
-    /// Whether the dash under way has laid fire yet: its first flames are
-    /// heard catching.
-    pub(crate) trail_lit: bool,
+    /// The dash under way has passed through an attack and been paid its
+    /// smoke for it: one dash pays once.
+    pub(crate) dodge_paid: bool,
     /// Clinging to a platform's side in mid-air, and which way that wall lies
     /// (-1 for a wall on the player's left).
     pub(crate) wall_cling: Option<f32>,
@@ -73,7 +75,7 @@ pub(crate) struct PlayerBody {
     /// What is left of each technique's wait before it can be used again.
     pub(crate) grab_cooldown_s: f32,
     pub(crate) pounce_cooldown_s: f32,
-    /// Until Storm next calls lightning down.
+    /// Until Storm may next call lightning down.
     pub(crate) storm_s: f32,
     /// One-shot animation playing over the movement clips.
     pub(crate) action: Option<PlayerAction>,
@@ -94,6 +96,8 @@ impl Default for PlayerBody {
             jump_held: false,
             jump_buffer_s: 0.0,
             attack_buffer_s: 0.0,
+            attack_held_s: 0.0,
+            release_ready: true,
             strike: None,
             combo_step: 0,
             combo_window_s: 0.0,
@@ -105,8 +109,7 @@ impl Default for PlayerBody {
             dash_cooldown_s: 0.0,
             air_dashes_used: 0,
             dashed_through: Vec::new(),
-            trail_run: 0.0,
-            trail_lit: false,
+            dodge_paid: false,
             wall_cling: None,
             climbing: None,
             ledge_climb: None,
@@ -206,4 +209,6 @@ pub(crate) enum PlayerAction {
     Don,
     /// Attack bare-faced: a blow that comes to nothing (`mask.rs`).
     Fizzle,
+    /// Attack held: the smoke held let go at once (`combat/smoke.rs`).
+    Release,
 }

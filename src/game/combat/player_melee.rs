@@ -1,5 +1,6 @@
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
+    smoke,
     statuses::Infliction,
     *,
 };
@@ -224,10 +225,21 @@ pub(in crate::game) fn player_melee(
     }
     player.attack_buffer_s = 0.0;
 
+    // A slam there is not smoke enough for is refused, and the press
+    // throws nothing.
     if !player.grounded
         && session.has_bonus("slam")
         && controls.pressed(GameAction::MoveDown, &keys)
     {
+        let cost = smoke::cost(&session, &data, data.gameplay.smoke.costs.slam);
+        if !smoke::spend(
+            &mut commands,
+            &mut session,
+            cost,
+            transform.translation.truncate(),
+        ) {
+            return;
+        }
         player.slamming = true;
         player.velocity = Vec2::new(0.0, -melee.slam.drop_speed_h_s * H_WORLD_UNITS);
         player.start_action(
@@ -238,7 +250,6 @@ pub(in crate::game) fn player_melee(
         return;
     }
 
-    let speed = session.bonus_multiplier(&data, "quick_hands", "attack_speed_multiplier");
     let (thrown, step) = if controls.pressed(GameAction::MoveUp, &keys) {
         // The uppercut ends the combo.
         player.combo_step = 0;
@@ -253,15 +264,15 @@ pub(in crate::game) fn player_melee(
     };
     player.strike = Some(Strike {
         thrown,
-        contact_in_s: step.contact_s / speed,
+        contact_in_s: step.contact_s,
     });
     player.combo_window_s = 0.0;
     player.start_action(
         PlayerAction::Strike {
             strike: step.strike,
-            speed,
+            speed: 1.0,
         },
-        step.strike.clip(&data.player_animations.clips).duration_s() / speed,
+        step.strike.clip(&data.player_animations.clips).duration_s(),
     );
     sounds.push(SoundCue::MeleeSwing);
 }

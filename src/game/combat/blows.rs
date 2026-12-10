@@ -5,6 +5,7 @@
 
 use super::{
     powers::Power,
+    smoke,
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
 };
@@ -42,6 +43,8 @@ pub(crate) enum BlowSource {
     Pounce,
     /// A dash passing through the body (Dash Strike).
     DashStrike,
+    /// The smoke let go at once (Release, `smoke.rs`).
+    Release,
     /// A power striking at once: an arc, a bolt, a blast.
     Power(PowerKind),
     /// A burn's tick: never on armor, never interrupting.
@@ -60,6 +63,12 @@ impl BlowSource {
             Self::Attack { last, .. } => last,
             other => other.felt(),
         }
+    }
+
+    /// Fills the smoke as it lands: the player's own blows, but the smoke
+    /// let go.
+    fn feeds_smoke(self) -> bool {
+        self.felt() && self != Self::Release
     }
 
     /// Breaks a guard rather than being turned aside by it: every blow but
@@ -85,6 +94,7 @@ impl BlowSource {
             Self::Grab => "grab",
             Self::Pounce => "pounce",
             Self::DashStrike => "dash_strike",
+            Self::Release => "release",
             Self::Power(kind) | Self::Tick(kind) => kind.stat_key(),
         }
     }
@@ -154,14 +164,14 @@ pub(crate) fn land_the_blow(
     let mut killed = false;
     // Where the blow landed, for the idle enemies standing near enough to hear it.
     let mut struck = Vec::new();
-    let heavy_hands = session.bonus_multiplier(data, "heavy_hands", "hit_damage_multiplier");
     // Any of the player's own blows may land as a critical hit: Precision
-    // makes it likelier, Brutality heavier.
+    // makes it likelier.
     let critical = &melee.critical;
     let crit_chance = critical.chance + session.bonus_effect(data, "precision", "crit_chance");
-    let crit_multiplier = critical.damage_multiplier
-        * session.bonus_multiplier(data, "brutality", "crit_damage_multiplier");
+    let crit_multiplier = critical.damage_multiplier;
     let mut crit_landed = false;
+    // What the bodies killed pay into the smoke, Combustion's included.
+    let mut kill_smoke = 0.0;
     // Every body it lands on, and the way it went: they give along it.
     let mut landed = Vec::new();
     let uppercut = matches!(
@@ -300,7 +310,7 @@ pub(crate) fn land_the_blow(
         let boost = match blow.source {
             BlowSource::Tick(_) => 1.0,
             BlowSource::Power(_) => 1.0,
-            _ => heavy_hands * powers.hit_multiplier(&enemy.statuses),
+            _ => powers.hit_multiplier(&enemy.statuses),
         };
         let crit = blow.source.felt() && random.roll() < crit_chance;
         crit_landed |= crit;
@@ -534,6 +544,10 @@ pub(crate) fn land_the_blow(
             }
             // What a kill sets off: the powers that go off as a body dies.
             let statuses = enemy.statuses.clone();
+            kill_smoke += data.gameplay.smoke.gain.kill;
+            if statuses.burning() {
+                kill_smoke += session.bonus_effect(data, "combustion", "kill_smoke");
+            }
             release_the_dying(commands, data, session, (entity, middle), &statuses);
             // Dash Strike+: a kill with Dash Strike gives the dash back.
             if blow.source == BlowSource::DashStrike && session.has_bonus("relentless") {
@@ -552,6 +566,22 @@ pub(crate) fn land_the_blow(
             combo: matches!(blow.source, BlowSource::Attack { .. }),
         });
     }
+    // A blow of the player's own that lands fills the smoke, once however
+    // many it reaches: Hungry fills it more, Static Fists' 3rd hit and
+    // Precision's critical hits more still.
+    let mut paid = kill_smoke;
+    if connected && blow.source.feeds_smoke() {
+        let mut hit = data.gameplay.smoke.gain.hit
+            * session.bonus_multiplier(data, "hungry", "hit_smoke_multiplier");
+        if matches!(blow.source, BlowSource::Attack { last: true, .. }) {
+            hit *= session.bonus_multiplier(data, "static_fists", "third_hit_smoke_multiplier");
+        }
+        if crit_landed {
+            hit *= session.bonus_multiplier(data, "precision", "crit_smoke_multiplier");
+        }
+        paid += hit;
+    }
+    smoke::gain(commands, data, session, paid, blow.area.center());
     if !connected {
         if matches!(blow.source, BlowSource::Attack { .. }) {
             sounds.push(SoundCue::MeleeMiss);
@@ -656,7 +686,7 @@ pub(crate) fn land_the_blow(
 }
 
 /// What goes off as a body dies, by what it carried and what the run holds:
-/// Combustion and Static Release.
+/// Combustion.
 fn release_the_dying(
     commands: &mut Commands,
     data: &GameData,
@@ -676,14 +706,6 @@ fn release_the_dying(
             },
             kind: PowerKind::Fire,
             spare: Some(entity),
-        });
-    }
-    if session.has_bonus("static_release") {
-        commands.write_message(Power::Arc {
-            from: middle,
-            damage: effect("static_release", "arc_damage"),
-            jumps: u8::try_from(effect("static_release", "arc_jumps") as i64).unwrap_or(0),
-            hit: vec![entity],
         });
     }
 }

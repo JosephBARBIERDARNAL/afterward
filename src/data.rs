@@ -785,12 +785,18 @@ impl GameData {
                     bonus.id
                 )));
             }
-            if let Some(missing) = bonus.description.effects().find(|effect| {
+            if let Some((_, missing)) =
                 bonus
-                    .rarities
-                    .keys()
-                    .any(|rarity| bonus.effect(*rarity, effect).is_none())
-            }) {
+                    .description
+                    .effects()
+                    .into_iter()
+                    .find(|(gate, effect)| {
+                        bonus.rarities.keys().any(|rarity| {
+                            gate.is_none_or(|gate| bonus.effect(*rarity, gate).is_some())
+                                && bonus.effect(*rarity, effect).is_none()
+                        })
+                    })
+            {
                 return Err(InvalidGameData::from(format!(
                     "the description of the bonus {} writes in {missing}, \
                      which one of its rarities lacks",

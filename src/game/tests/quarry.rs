@@ -76,6 +76,7 @@ bonus: {{ x_h: 43, y_h: 1 }}
             .init_resource::<SoundQueue>()
             .add_message::<BonusTell>()
             .add_message::<Tally>()
+            .add_message::<combat::SmokeMoment>()
             .add_systems(
                 Startup,
                 |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {

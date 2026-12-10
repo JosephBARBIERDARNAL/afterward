@@ -73,12 +73,15 @@ bonus: { x_h: 20, y_h: 1 }
             room_id: 1,
             // The slam is a technique, earned from a chapter's boss.
             owned_bonuses: vec![BonusPick::new("slam", BonusRarity::Epic)],
+            // and spends smoke.
+            smoke: 100.0,
             ..default()
         })
         .insert_resource(RandomState(0x736c_616d_726f_6c6c))
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
+        .add_message::<combat::SmokeMoment>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()

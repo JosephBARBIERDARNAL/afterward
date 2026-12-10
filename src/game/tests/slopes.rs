@@ -59,6 +59,7 @@ fn a_gentle_slope_is_walked_and_a_steep_one_is_a_wall() {
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
+        .add_message::<combat::SmokeMoment>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()
@@ -249,6 +250,7 @@ bonus: { x_h: 43, y_h: 1 }
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
+        .add_message::<combat::SmokeMoment>()
         .add_systems(
             Startup,
             |mut commands: Commands, data: Res<GameData>, sheets: Res<SpriteSheets>| {

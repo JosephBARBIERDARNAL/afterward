@@ -166,6 +166,9 @@ pub(crate) struct RunSession {
     pub(crate) playtest: Playtest,
     pub(crate) health: f32,
     pub(crate) max_health: f32,
+    /// The smoke the hero holds (`combat/smoke.rs`): kept from room to
+    /// room, and empty as a run starts.
+    pub(crate) smoke: f32,
     pub(crate) rerolls: u8,
     pub(crate) owned_bonuses: Vec<BonusPick>,
     pub(crate) offered_bonuses: Vec<BonusPick>,
@@ -398,6 +401,17 @@ impl RunSession {
         }
     }
 
+    /// The most smoke the hero holds: `smoke.capacity`, and what Deep Lungs
+    /// adds.
+    pub(crate) fn smoke_capacity(&self, data: &GameData) -> f32 {
+        data.gameplay.smoke.capacity + self.bonus_effect(data, "deep_lungs", "extra_capacity")
+    }
+
+    /// Whether the hero holds all the smoke they can.
+    pub(crate) fn brimming(&self, data: &GameData) -> bool {
+        self.smoke >= self.smoke_capacity(data) - 0.01
+    }
+
     /// Whether the run holds a bonus of `path`.
     pub(crate) fn holds_path(&self, data: &GameData, path: BonusPath) -> bool {
         self.owned(data).any(|(bonus, _)| bonus.path == path)
@@ -454,9 +468,6 @@ impl RunSession {
             return;
         };
         let effect = |key| bonus.effect(pick.rarity, key).unwrap_or_default();
-        // Health rises with the maximum it raises.
-        self.max_health += effect("max_health_increase");
-        self.health += effect("max_health_increase");
         self.rerolls = self.rerolls.saturating_add(
             u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
         );
@@ -473,8 +484,7 @@ impl RunSession {
             return;
         };
         let effect = |key| bonus.effect(pick.rarity, key).unwrap_or_default();
-        self.max_health -= effect("max_health_increase");
-        self.health = self.health.min(self.max_health);
+        self.smoke = self.smoke.min(self.smoke_capacity(data));
         self.rerolls = self.rerolls.saturating_sub(
             u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
         );
@@ -563,6 +573,7 @@ impl Default for RunSession {
             playtest: Playtest::default(),
             health: 100.0,
             max_health: 100.0,
+            smoke: 0.0,
             rerolls: 3,
             owned_bonuses: Vec::new(),
             offered_bonuses: Vec::new(),
@@ -587,6 +598,24 @@ impl Default for RunSession {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn deep_lungs_holds_more_smoke_and_giving_it_up_spills_what_no_longer_fits() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let mut session = RunSession::default();
+        let base = data.gameplay.smoke.capacity;
+        assert_eq!(session.smoke, 0.0, "a run starts with no smoke");
+        assert_eq!(session.smoke_capacity(&data), base);
+        session.take(&data, BonusPick::new("deep_lungs", BonusRarity::Rare));
+        let deeper = session.smoke_capacity(&data);
+        assert!(deeper > base);
+        session.smoke = deeper;
+        assert!(session.brimming(&data));
+        session.give_up(&data, "deep_lungs");
+        assert_eq!(session.smoke, base, "what no longer fits is let go");
+        assert!(session.brimming(&data));
+    }
 
     #[test]
     fn duos_wait_for_both_powers_and_the_screen_says_what_a_bonus_works_with() {
@@ -614,8 +643,9 @@ mod tests {
         assert!(session.may_be_offered(&data, bonus("seismic_slam")));
         assert!(!session.may_be_offered(&data, bonus("ricochet")));
         assert!(session.works_with_the_build(&data, bonus("seismic_slam")));
-        assert!(session.works_with_the_build(&data, bonus("fire_techniques")));
-        assert!(!session.works_with_the_build(&data, bonus("kindling")));
+        assert!(session.works_with_the_build(&data, bonus("smoulder")));
+        assert!(session.works_with_the_build(&data, bonus("pyre")));
+        assert!(!session.works_with_the_build(&data, bonus("inferno")));
         session.take(&data, BonusPick::new("static_fists", BonusRarity::Common));
         assert!(session.may_be_offered(&data, bonus("plasma")));
         assert!(session.works_with_the_build(&data, bonus("plasma")));

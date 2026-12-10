@@ -242,6 +242,8 @@ impl Plugin for GamePlugin {
         .init_resource::<PlayerSave>()
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
+        .add_message::<combat::SmokeMoment>()
+        .init_resource::<combat::Shedding>()
         .init_resource::<ControlBindings>()
         .init_resource::<SoundQueue>()
         .init_resource::<audio::SoundBank>()
@@ -485,6 +487,7 @@ impl Plugin for GamePlugin {
                 run_timer::update_run_timer,
                 interface::update_chapter_pips,
                 interface::update_health_bar,
+                interface::update_smoke_bar,
                 interface::show_earned_shards,
                 interface::update_experience_bar,
                 boss_bar::update_boss_bars,
@@ -518,10 +521,18 @@ impl Plugin for GamePlugin {
                 combat::use_the_techniques,
                 combat::fly_the_grab_hooks,
                 combat::power_the_dash,
-                combat::player_melee,
+                // Attack held past the combo's press lets the smoke go.
+                (combat::player_melee, combat::release_the_smoke).chain(),
                 // What the blows set off goes off the frame after, and the
-                // statuses tick before the enemies act at the pace they set.
-                (combat::release_the_powers, combat::run_the_statuses).chain(),
+                // statuses tick before the enemies act at the pace they set;
+                // then what became of the smoke is seen and answered.
+                (
+                    combat::release_the_powers,
+                    combat::run_the_statuses,
+                    combat::take_back_the_wisps,
+                    combat::answer_the_smoke,
+                )
+                    .chain(),
                 (
                     combat::deal_the_turns,
                     combat::update_enemy_ai,
@@ -561,6 +572,7 @@ impl Plugin for GamePlugin {
                     combat::drop_health_pickups,
                     combat::update_health_pickups,
                     combat::update_heal_effects,
+                    combat::shed_the_smoke,
                 )
                     .chain(),
                 death::stage_the_death,

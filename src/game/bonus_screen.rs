@@ -456,8 +456,8 @@ pub(super) fn update_bonus_screen(
         let (content, span_color) = match (offer(span.index), span.kind) {
             (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), TEXT_MUTED),
             (None, _) => (String::new(), TEXT),
-            (Some((_, rarity)), BonusSpanKind::Rarity) => (
-                format!("{}\n", rarity.to_string().to_uppercase()),
+            (Some((bonus, rarity)), BonusSpanKind::Rarity) => (
+                format!("{}\n", bonus.heading(rarity)),
                 rarity_color(span.index),
             ),
             (Some((bonus, _)), BonusSpanKind::Name) => (bonus.name.to_uppercase(), TEXT),

@@ -96,8 +96,8 @@ CLIPS = {
     # Fire (`combat/statuses.rs`, `combat/powers.rs`): what a burning body
     # wears, a spinning column of flame; a burning enemy killed blowing
     # apart (Combustion); flames bursting out of the floor round a body
-    # (Scorched Skin); and the jets of fire a dash lays along the floor
-    # (Blazing Dash), blowing right.
+    # (Flashover); and the jets of fire Slow Fuse lays along the floor,
+    # blowing right.
     "fire_tornado": (PVFX, pvfx("fire/fire-tornado"), 48, 80, 8, range(16)),
     "mech_explosion": (PVFX, pvfx("scifi/mech-explosion"), 120, 128, 8, range(19)),
     "lava_burst": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(23)),
@@ -201,6 +201,18 @@ RECOLOUR = {
 }
 
 
+# Clips whose coloured pixels alone are turned round the colour wheel by
+# this share of a turn, their greys (smoke, rubble) left as they are. The
+# hero's fire is their smoke set alight: turned from the packs' orange
+# toward violet.
+HUE_TURN = {
+    "fire_tornado": 0.74,
+    "lava_burst": 0.74,
+    "flamethrower": 0.74,
+    "mech_explosion": 0.74,
+}
+
+
 # Clips whose white-hot pixels are turned a pale yellow after they are cut,
 # so the charge reads blue and yellow.
 YELLOW_CORE = {"robot_bolt", "robot_bolt_hit", "robot_plasma", "robot_dash", "robot_arc"}
@@ -221,6 +233,13 @@ def main(names):
             crops += ["(", str(source), "-crop", f"{width}x{kept}+{x}+{y}", "+repage", ")"]
         target = OUT / f"{name}.png"
         recolour = ["-modulate", RECOLOUR[name]] if name in RECOLOUR else []
+        if name in HUE_TURN:
+            recolour += [
+                "-colorspace", "HSL", "-channel", "R",
+                "-fx",
+                f"u.g > 0.25 ? (u.r + {HUE_TURN[name]} > 1 ? u.r + {HUE_TURN[name] - 1} : u.r + {HUE_TURN[name]}) : u.r",
+                "+channel", "-colorspace", "sRGB",
+            ]
         if name in YELLOW_CORE:
             recolour += ["-channel", "RGB", "-fx", "intensity>0.8 ? channel(1.0,0.95,0.7,1) : u", "+channel"]
         subprocess.run(

@@ -56,7 +56,7 @@ pub(crate) struct Infliction {
     /// Lightning called down on the body.
     pub(crate) bolt_damage: f32,
     /// Flames bursting round the body, this far in H, burning every enemy
-    /// they reach for `burn_dps` (Rising Flame).
+    /// they reach for `burn_dps` (Fire Fists, brimming).
     pub(crate) blast_radius_h: f32,
 }
 
@@ -72,7 +72,11 @@ impl Infliction {
             let effect = |key| bonus.effect(rarity, key).unwrap_or_default();
             inflicts.burn_dps = inflicts.burn_dps.max(effect("burn_dps"));
             inflicts.bolt_damage += effect("bolt_damage");
-            inflicts.blast_radius_h = inflicts.blast_radius_h.max(effect("blast_radius_h"));
+            // Fire Fists at its rarest: brimming, its fire catches the
+            // bodies round the one hit.
+            if session.brimming(data) {
+                inflicts.blast_radius_h = inflicts.blast_radius_h.max(effect("spread_h"));
+            }
             let arc = effect("arc_damage");
             if arc > 0.0 {
                 let (damage, jumps) = inflicts.arc.unwrap_or_default();
@@ -120,10 +124,11 @@ impl Infliction {
 pub(crate) struct Powers {
     pub(crate) burn_s: f32,
     pub(crate) tick_s: f32,
-    /// Inferno: burn never goes out, growing this much hotter a second.
+    /// Inferno, brimming: burn never goes out, growing this much hotter a
+    /// second.
     pub(crate) inferno_dps_per_s: Option<f32>,
-    /// Stoke: how much hotter a hit makes a burn, and up to how much.
-    pub(crate) stoke: (f32, f32),
+    /// Banked Coals, while enough smoke is held: how much harder a hit lands
+    /// on a burning body.
     pub(crate) burning_damage: f32,
     pub(crate) arc_reach: f32,
     pub(crate) extra_jumps: u8,
@@ -137,20 +142,21 @@ impl Powers {
         let statuses = &data.gameplay.statuses;
         let effect = |id: &str, key: &str| session.bonus_effect(data, id, key);
         let multiplier = |id: &str, key: &str| session.bonus_multiplier(data, id, key);
+        let banked =
+            session.smoke >= effect("banked_coals", "threshold") * session.smoke_capacity(data);
         Self {
             burn_s: statuses.burn.duration_s,
             tick_s: statuses.tick_s,
-            inferno_dps_per_s: session
-                .has_bonus("inferno")
+            inferno_dps_per_s: (session.has_bonus("inferno") && session.brimming(data))
                 .then(|| effect("inferno", "inferno_dps_per_s")),
-            stoke: (
-                effect("stoke", "stoke_dps"),
-                effect("stoke", "stoke_max_dps"),
-            ),
-            burning_damage: multiplier("kindling", "burning_damage_multiplier"),
+            burning_damage: if banked {
+                multiplier("banked_coals", "burning_damage_multiplier")
+            } else {
+                1.0
+            },
             arc_reach: statuses.shock.reach_h * multiplier("conductor", "arc_reach_multiplier"),
             extra_jumps: u8::try_from(effect("conductor", "extra_jumps") as i64).unwrap_or(0),
-            arc_flinch_s: statuses.shock.flinch_s.max(effect("overload", "stun_s")),
+            arc_flinch_s: statuses.shock.flinch_s,
             shock_burns: effect("plasma", "burn_dps"),
         }
     }
@@ -179,7 +185,7 @@ impl Powers {
 pub(crate) struct Statuses {
     pub(crate) burn_dps: f32,
     pub(crate) burn_s: f32,
-    /// The strongest burn put on the body since it caught fire: what Stoke
+    /// The strongest burn put on the body since it caught fire: what Pyre
     /// heats it above, never more than `stoke_max_dps` over it.
     pub(crate) burn_base: f32,
     /// Until the next tick of burn.
@@ -206,16 +212,17 @@ impl Statuses {
     /// its armor.
     pub(super) fn inflict(&mut self, inflicts: Infliction, powers: &Powers) {
         if inflicts.burn_dps > 0.0 {
-            if self.burning() {
-                // A hit on a burning body stokes it, up to `most` over the
-                // strongest burn put on it; a burn already hotter (Inferno)
-                // is left as it is.
-                let (stoke, most) = powers.stoke;
-                let ceiling = self.burn_base.max(inflicts.burn_dps) + most;
-                self.burn_dps = self.burn_dps.max((self.burn_dps + stoke).min(ceiling));
-            }
             self.kindle(inflicts.burn_dps, powers);
         }
+    }
+
+    /// Pyre: makes a burn `stoke` hotter, up to `most` over the strongest
+    /// burn put on the body (a burn already hotter, Inferno's, is left as it
+    /// is), and lights it again for its whole time.
+    pub(super) fn stoke(&mut self, stoke: f32, most: f32, powers: &Powers) {
+        let ceiling = self.burn_base + most;
+        self.burn_dps = self.burn_dps.max((self.burn_dps + stoke).min(ceiling));
+        self.burn_s = self.burn_s.max(powers.burn_s);
     }
 }
 
@@ -226,11 +233,11 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn a_hit_stokes_a_burn_and_fire_on_the_floor_only_keeps_it_lit() {
+    fn pyre_stokes_a_burn_up_to_its_most_and_fire_on_the_floor_only_keeps_it_lit() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let session = RunSession {
-            owned_bonuses: vec![BonusPick::new("stoke", BonusRarity::Rare)],
+            owned_bonuses: vec![BonusPick::new("pyre", BonusRarity::Rare)],
             ..default()
         };
         let powers = Powers::of(&session, &data);
@@ -238,18 +245,21 @@ mod tests {
             burn_dps: 5.0,
             ..default()
         };
+        let stoke = session.bonus_effect(&data, "pyre", "stoke_dps");
+        let most = session.bonus_effect(&data, "pyre", "stoke_max_dps");
 
-        // Stoke: a hit on a burning body makes it hotter, up to its most
-        // over the burn put on it, however many hits land.
+        // A hit only lights a burn again; Pyre makes it hotter, up to its
+        // most over the burn put on it, however often it stokes.
         let mut body = Statuses::default();
         body.inflict(burn, &powers);
-        let before = body.burn_dps;
         body.inflict(burn, &powers);
-        assert!(body.burn_dps > before);
+        assert_eq!(body.burn_dps, burn.burn_dps);
+        body.stoke(stoke, most, &powers);
+        assert!(body.burn_dps > burn.burn_dps);
         for _ in 0..100 {
-            body.inflict(burn, &powers);
+            body.stoke(stoke, most, &powers);
         }
-        assert_eq!(body.burn_dps, burn.burn_dps + powers.stoke.1);
+        assert_eq!(body.burn_dps, burn.burn_dps + most);
         // Fire on the floor keeps a body burning without stoking it.
         let mut standing = Statuses::default();
         for _ in 0..100 {

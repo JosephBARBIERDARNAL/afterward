@@ -16,6 +16,7 @@ pub struct GameplayConfig {
     pub player: PlayerConfig,
     pub health_pickup: HealthPickupConfig,
     pub statuses: StatusesConfig,
+    pub smoke: SmokeConfig,
     pub room_flow: RoomFlowConfig,
     pub progression: ProgressionConfig,
     pub shop: ShopConfig,
@@ -81,7 +82,7 @@ pub struct AudioConfig {
     pub ambience: AudioAsset,
     /// How long the city takes to rise to its gain when a run opens.
     pub ambience_fade_in_s: f32,
-    /// How long Blazing Dash's fire takes to rise under its lighting, and to
+    /// How long Slow Fuse's fire takes to rise under its lighting, and to
     /// die away once the last of it is out.
     pub fire_trail_fade_s: f32,
     /// How long the charge a turned boss wears takes to rise, and to die
@@ -179,9 +180,9 @@ pub struct RecordedEffects {
     /// The charge a boss wears once it has turned: a loop under the fight,
     /// rising as it turns and dying away as it falls.
     pub boss_charge: AudioAsset,
-    /// Blazing Dash catching fire, as a dash lays its first flames.
+    /// Slow Fuse catching fire, as a Release lays its flames.
     pub fire_trail_lit: AudioAsset,
-    /// Blazing Dash's fire burning on the floor: a loop heard for as long as
+    /// Slow Fuse's fire burning on the floor: a loop heard for as long as
     /// any of it lies there.
     pub fire_trail: AudioAsset,
     /// Any other fire going off: one of them at random each time.
@@ -510,7 +511,7 @@ pub struct BurnConfig {
     pub worn_h: f32,
     /// How tall a burning enemy blowing apart (Combustion) is drawn.
     pub explosion_h: f32,
-    /// How tall the flames bursting out of the floor (Scorched Skin) are.
+    /// How tall the flames bursting out of the floor (Flashover) are.
     pub burst_h: f32,
 }
 
@@ -531,6 +532,78 @@ pub struct FireTrailConfig {
 #[derive(Debug, Deserialize)]
 pub struct StatusColors {
     pub burn: HexColor,
+}
+
+/// The hero's smoke (`combat/smoke.rs`): what fighting fills it with, what a
+/// wound knocks out of it, and what spends it.
+#[derive(Debug, Deserialize)]
+pub struct SmokeConfig {
+    /// The most the hero holds without bonuses: brimming, at that.
+    pub capacity: f32,
+    pub gain: SmokeGainConfig,
+    /// The share of what is held a wound knocks out.
+    pub lost_share: f32,
+    pub wisps: WispConfig,
+    pub release: ReleaseConfig,
+    pub costs: TechniqueCosts,
+    pub shed: SmokeShedConfig,
+}
+
+/// What fighting pays into the smoke.
+#[derive(Debug, Deserialize)]
+pub struct SmokeGainConfig {
+    /// A blow of the player's own that lands.
+    pub hit: f32,
+    pub kill: f32,
+    /// A dash through an attack that would have landed, once a dash.
+    pub dodge: f32,
+}
+
+/// The smoke a wound knocks out, hanging where the hero was hurt.
+#[derive(Debug, Deserialize)]
+pub struct WispConfig {
+    /// The most wisps one wound scatters; what was lost is shared among them.
+    pub most: u8,
+    pub life_s: f32,
+    /// How long one is thrown before it can be taken back.
+    pub grace_s: f32,
+    /// How near the hero's middle a wisp must come to be taken back.
+    pub reach_h: f32,
+    /// How fast they are thrown out, before they slow to a hang.
+    pub scatter_h_s: f32,
+    pub size_h: f32,
+}
+
+/// Attack held: everything held let go at once around the hero.
+#[derive(Debug, Deserialize)]
+pub struct ReleaseConfig {
+    /// How long Attack is held before it goes.
+    pub hold_s: f32,
+    /// The least smoke it goes with.
+    pub least: f32,
+    /// How far it reaches with `least`, and with `capacity`.
+    pub radius_h: [f32; 2],
+    /// What it deals with `capacity` spent, the less for less.
+    pub damage_at_full: f32,
+    pub flinch_s: f32,
+}
+
+/// What each technique spends, on top of its cooldown.
+#[derive(Debug, Deserialize)]
+pub struct TechniqueCosts {
+    pub slam: f32,
+    pub grab: f32,
+    pub pounce: f32,
+}
+
+/// The smoke the hero sheds, the more the more they hold.
+#[derive(Debug, Deserialize)]
+pub struct SmokeShedConfig {
+    /// Specks a second off a brimming hero.
+    pub motes_per_s: f32,
+    /// The glow a brimming hero wears.
+    pub glow_radius_h: f32,
+    pub glow_brightness: f32,
 }
 
 /// Clinging to a platform's side and pushing off it.
@@ -819,7 +892,6 @@ pub struct TellsConfig {
     pub taken_px: f32,
     pub healed_px: f32,
     pub power_px: f32,
-    pub soaked_px: f32,
     pub afterimage_s: f32,
     pub afterimage_every_s: f32,
     pub afterimage_alpha: f32,
@@ -827,7 +899,6 @@ pub struct TellsConfig {
     pub boosted_number_max: f32,
     pub boosted_color: HexColor,
     pub healed_color: HexColor,
-    pub soaked_color: HexColor,
     /// A critical hit's number: how tall it is written in pixels, and how
     /// many times that it lands from. Its colour is whatever dealt it.
     pub critical_px: f32,

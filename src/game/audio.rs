@@ -77,7 +77,7 @@ pub(super) enum SoundCue {
     EnemiesHeaved,
     /// Electricity going off: a Shock arc, bolt or burst.
     Electricity,
-    /// Blazing Dash catching fire, as a dash lays its first flames.
+    /// Slow Fuse catching fire, as a Release lays its flames.
     FireTrailLit,
     /// Any other fire going off: a fire power's blast, a patch erupting.
     FireBurst,
@@ -223,7 +223,7 @@ pub(super) struct SoundBank {
     ambience: Option<Layer>,
     /// The typing heard while a terminal writes its words out.
     typing: Option<(Handle<AudioSource>, f32)>,
-    /// Blazing Dash's fire burning on the floor.
+    /// Slow Fuse's fire burning on the floor.
     fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The charge a boss wears once it has turned.
     boss_charge: Option<(Handle<AudioSource>, f32)>,
@@ -382,11 +382,11 @@ pub(super) fn initialize_sound_bank(
     bank.energy_hum = effect(&recorded.energy_hum);
 }
 
-/// The fire Blazing Dash leaves on the floor, heard burning.
+/// The fire Slow Fuse leaves on the floor, heard burning.
 #[derive(Component)]
 pub(super) struct FireTrailSound;
 
-/// Keeps Blazing Dash's fire heard for as long as any of it lies on the
+/// Keeps Slow Fuse's fire heard for as long as any of it lies on the
 /// floor: the loop rises over `audio.fire_trail_fade_s` under the fire
 /// catching (`SoundCue::FireTrailLit`), and dies away over as long once the
 /// last flame is out, coming back up if more is laid meanwhile.

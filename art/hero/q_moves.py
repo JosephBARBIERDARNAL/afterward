@@ -2077,6 +2077,91 @@ def empower_game_fx(i, p):
     return fx
 
 
+# --- release: the smoke held let go all at once ------------------------------
+# Attack held: the body sinks and draws its fists in to the chest, the smoke
+# gathering into it, then throws itself open, chest to the sky and arms flung
+# wide and low, the smoke bursting out of it; it settles back to guard. The
+# game throws the wave itself (`combat/smoke.rs`); the sheet keeps the body's
+# own light and the puffs leaving it.
+
+RELEASE_GATHER = pose(
+    pelvis=(65, 106),
+    chest=(68, 88),
+    head=(75, 78),
+    n_fist=(63, 90),
+    n_elbow=(-1, 0.6),
+    f_fist=(73, 88),
+    f_elbow=(1, 0.6),
+    n_ankle=(58, 125),
+    f_ankle=(76, 125),
+    wind_rot=-0.3,
+    wind_len=0.8,
+    n_hot=0.6,
+    f_hot=0.6,
+)
+RELEASE_OPEN = pose(
+    pelvis=(66, 99),
+    chest=(64, 79),
+    head=(68, 68),
+    n_fist=(44, 95),
+    n_elbow=(-1, 0.2),
+    f_fist=(91, 93),
+    f_elbow=(1, 0.2),
+    n_ankle=(55, 125),
+    f_ankle=(79, 125),
+    wind_rot=-1.3,
+    wind_len=1.5,
+    n_hot=1.0,
+    f_hot=1.0,
+)
+RELEASE = [
+    (0, G, "linear"),
+    (6, RELEASE_GATHER, "inout"),
+    (8, RELEASE_OPEN, "snap"),
+    (
+        13,
+        RELEASE_OPEN.moved(upper_dy=1),
+        "linear",
+    ),
+    (20, G, "inout"),
+]
+RELEASE_FRAMES = 21
+RELEASE_AT = 8
+
+
+def release_fx(i, p):
+    """Motes drawn in to the chest, then the light and smoke thrown out."""
+    fx = Fx()
+    tor = Torso(rint(p.pelvis), rint(p.chest))
+    heart = tor.at((68, 86))
+    if 1 <= i < RELEASE_AT:
+        for k in range(12):
+            a = k * math.tau / 12 + 0.5 * math.sin(k * 2.3)
+            u = (i - 1 - (k % 3) * 0.6) / (RELEASE_AT - 1)
+            if 0 <= u < 1:
+                r = 26 * (1 - u) ** 1.4 + 1
+                fx.motes.append(
+                    (
+                        (heart[0] + r * math.cos(a), heart[1] + r * 0.8 * math.sin(a)),
+                        0.3 + 0.7 * u,
+                    )
+                )
+    if RELEASE_AT <= i < RELEASE_AT + 7:
+        age = (i - RELEASE_AT) / 7
+        fx.glows.append((heart, age, 2.0, 0.7))
+        for k in range(10):
+            a = k * math.tau / 10 + 0.3
+            r = 8 + 30 * age
+            fx.puffs.append(
+                (
+                    (heart[0] + r * math.cos(a), heart[1] + r * 0.7 * math.sin(a)),
+                    age,
+                    k * 0.37,
+                )
+            )
+    return fx
+
+
 # --- the frames ---------------------------------------------------------------
 
 
@@ -2129,6 +2214,7 @@ LENGTH = {
     "dissolve": DISSOLVE_FRAMES,
     "don": DON_FRAMES,
     "fizzle": FIZZLE_FRAMES,
+    "release": RELEASE_FRAMES,
 }
 
 
@@ -2266,6 +2352,9 @@ def clip_frame(name, i):
         return p, t, don_fx(i, p), don_shown(round(i), p)
     if name == "fizzle":
         return keyed(FIZZLE, i), t, fizzle_fx(i), Shown(face=False)
+    if name == "release":
+        p = keyed(RELEASE, i)
+        return p, t, release_fx(i, p), Shown()
     if name == "dissolve":
         p = idle_pose(0)
         return p, i * TICK, dissolve_fx(i, p), dissolve_shown(i)
@@ -2297,4 +2386,5 @@ CLIPS = [
     "death",
     "don",
     "fizzle",
+    "release",
 ]

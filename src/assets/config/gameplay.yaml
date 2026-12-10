@@ -165,7 +165,7 @@ player:
       drop_speed_h_s: 22
     # Any of the player's own blows (not a power's) lands as a critical hit
     # `chance` of the time (Precision adds to it), dealing `damage_multiplier`
-    # times its damage (Brutality more). It is felt harder: the game holds
+    # times its damage. It is felt harder: the game holds
     # still `freeze_s`, the camera is thrown `shake_h`, and a flare
     # (`vfx_charge_flare`) `flare_size_h` tall bursts where it landed. Its
     # number is `effects.tells.critical_*`.
@@ -189,9 +189,10 @@ player:
     invulnerable_to_s: 0.26
     cooldown_s: 0.35
     air_dashes: 1
-  # The techniques a chapter's boss gives, each on its own key (Slam is
-  # Attack with Down held in mid-air, see `melee.slam`). Their upgrades are
-  # bonuses of `config/bonuses.yaml`, whose effects say what they add.
+  # The techniques bought at the Hub, each on its own key (Slam is Attack
+  # with Down held in mid-air, see `melee.slam`). Each spends smoke too
+  # (`smoke.costs`). Their upgrades are bonuses of `config/bonuses.yaml`,
+  # whose effects say what they add.
   techniques:
     # Grab: the nearest enemy in sight within `range_h` (not a boss, nor one
     # with armor up) is hauled in front of the player over `haul_s`, takes
@@ -206,7 +207,7 @@ player:
       haul_s: 0.16
       damage: 6
       stun_s: 0.7
-      cooldown_s: 2.5
+      cooldown_s: 0.8
       # With no one to haul (none in sight, or all armored or bosses) the
       # hook is still thrown straight ahead: the first body in its way is
       # struck with `damage` (a strike costs `cooldown_s`), and with no one
@@ -220,7 +221,7 @@ player:
     pounce:
       range_h: 8
       leap_s: 0.2
-      cooldown_s: 2
+      cooldown_s: 0.8
       whiff_h: 2.5
       whiff_cooldown_s: 0.6
       blow:
@@ -278,8 +279,9 @@ statuses:
   # replaces it, a cooler one only lights it again. A burning body wears a
   # column of flame `worn_h` tall (`vfx_fire_tornado`), a burning enemy
   # killed under Combustion blows apart `explosion_h` tall
-  # (`vfx_mech_explosion`), and the flames Scorched Skin throws out burst
-  # out of the floor `burst_h` tall (`vfx_lava_burst`).
+  # (`vfx_mech_explosion`), and the burns Flashover sets off burst out of the
+  # floor `burst_h` tall (`vfx_lava_burst`). The hero's fire is their smoke
+  # set alight: violet (`scripts/cut_vfx.py` turns the packs' orange).
   burn:
     duration_s: 3
     worn_h: 1.3
@@ -290,17 +292,57 @@ statuses:
   shock:
     reach_h: 3.5
     flinch_s: 0.12
-  # The fire Blazing Dash leaves on the floor: a patch every `spacing_h`
-  # along the dash, each `size_h` across. Kept small: a dash is used often.
-  # Each is drawn as a jet of fire `jet_h` tall (`vfx_flamethrower`) blowing
-  # the way the dash went, from the patch's back edge.
+  # The fire Slow Fuse leaves on the floor round a Release: a patch every
+  # `spacing_h` out to the wave's reach, each `size_h` across. Each is drawn
+  # as a jet of fire `jet_h` tall (`vfx_flamethrower`) blowing away from the
+  # hero, from the patch's back edge.
   fire_trail:
     spacing_h: 0.7
     size_h: { width: 0.7, height: 0.45 }
     jet_h: 0.6
   # The tint a status lays over a body, strongest at its deepest.
   colors:
-    burn: "#FF9A5C"
+    burn: "#D9A2FF"
+
+# The hero's smoke (`combat/smoke.rs`), the one thing a run's bonuses all
+# work on: fighting fills it, a wound knocks some out, and the techniques and
+# Release spend it. It is kept from room to room and starts each run empty.
+# The hero holds `capacity` at most, brimming then.
+smoke:
+  capacity: 100
+  # A blow of the player's own that lands pays `hit` (once a blow, however
+  # many it reaches), a kill `kill`, and a dash through an attack that would
+  # have landed `dodge`, once a dash.
+  gain: { hit: 4, kill: 10, dodge: 15 }
+  # A wound knocks out `lost_share` of what is held, as up to `most` wisps
+  # thrown out at `scatter_h_s` that hang `life_s` where they slow, `size_h`
+  # across; the hero takes one back coming within `reach_h` of it, once it
+  # has been out `grace_s`.
+  lost_share: 0.25
+  wisps:
+    most: 8
+    life_s: 1.8
+    grace_s: 0.35
+    reach_h: 0.6
+    scatter_h_s: 6
+    size_h: 0.14
+  # Release: Attack held `hold_s` lets everything held go at once, as long as
+  # there is `least`. It reaches `radius_h` (with `least`, then with
+  # `capacity`, and further past it), dealing `damage_at_full` for
+  # `capacity` spent, less for less, and the bodies it reaches flinch
+  # `flinch_s`.
+  release:
+    hold_s: 0.35
+    least: 20
+    radius_h: [1.4, 3]
+    damage_at_full: 30
+    flinch_s: 0.45
+  # What each technique spends, besides its cooldown; one there is not
+  # enough smoke for is refused with a puff.
+  costs: { slam: 30, grab: 25, pounce: 25 }
+  # A hero sheds specks the more they hold, `motes_per_s` brimming, when they
+  # also wear a glow `glow_radius_h` wide.
+  shed: { motes_per_s: 30, glow_radius_h: 1.1, glow_brightness: 0.55 }
 
 room_flow:
   # A chapter finished - its boss down - pays one shard the first time it is,
@@ -645,21 +687,18 @@ effects:
     afterimage_s: 0.24
     afterimage_every_s: 0.05
     afterimage_alpha: 0.5
-    # Display sizes of floating damage, healing, and absorbed damage labels.
+    # Display sizes of floating damage and healing labels.
     dealt_px: 12
     taken_px: 15
     healed_px: 12
     power_px: 10
-    soaked_px: 9
     # A damage number grows by this much of its size for every 100% a bonus
     # added to the blow, up to `boosted_number_max` times its size.
     boosted_number_growth: 0.9
     boosted_number_max: 1.9
-    # The colour of a blow a bonus made heavier, of a healed number, and of
-    # the damage a bonus soaked, shown beside the damage taken.
+    # The colour of a blow a bonus made heavier, and of a healed number.
     boosted_color: "#FFC94A"
     healed_color: "#6BE38A"
-    soaked_color: "#7FB6FF"
     # A damage number is written in the colour of whatever dealt it: the
     # hero's own steel white, a blow a bonus made heavier `boosted_color`,
     # a power its path's own colour (`paths` of `config/bonuses.yaml`).
@@ -1130,7 +1169,7 @@ audio:
   # its gain to hear more of the street, lower it to leave only a hum.
   ambience: { asset: audio/ambience/city.mp3, gain: 0.16 }
   ambience_fade_in_s: 2
-  # Blazing Dash's fire (`recorded_effects.fire_trail`) rises over this as a
+  # Slow Fuse's fire (`recorded_effects.fire_trail`) rises over this as a
   # dash lays it, and dies away over it once the last flame is out.
   fire_trail_fade_s: 0.4
   boss_charge_fade_s: 0.8
@@ -1243,7 +1282,7 @@ audio:
     # The charge a boss wears once it has turned (`boss_charge_fade_s`): a
     # loop kept well under the fight, there to be felt rather than heard.
     boss_charge: { asset: audio/ambience/ambiant-elec.mp3, gain: 0.15 }
-    # Blazing Dash: the fire catching as a dash lays its first flames, then
+    # Slow Fuse: the fire catching as a Release lays its flames, then
     # the fire on the floor, a loop heard for as long as any of it burns.
     # Kept low, under the fight, but there to be heard.
     fire_trail_lit: { asset: audio/sfx/fire-dash-start.wav, gain: 0.35 }

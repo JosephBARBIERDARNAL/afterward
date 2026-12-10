@@ -372,7 +372,7 @@ mod tests {
             room_id: 3,
             owned_bonuses: vec![
                 BonusPick::new("static_fists", BonusRarity::Common),
-                BonusPick::new("kindling", BonusRarity::Rare),
+                BonusPick::new("banked_coals", BonusRarity::Rare),
             ],
             ..default()
         };
@@ -395,7 +395,7 @@ mod tests {
             "a duo whose powers are both held comes up"
         );
         assert!(
-            !seen.contains("fire_techniques"),
+            !seen.contains("smoulder"),
             "a power on the techniques waits for one"
         );
         // Chapter 1's boss room, at the chapter's last place: a boss's room

@@ -502,10 +502,9 @@ pub(super) fn update_build_window(
     for (kind, mut span, mut color) in &mut spans {
         let (content, tint) = match (focused, kind) {
             (None, _) => (String::new(), TEXT),
-            (Some((_, rarity)), DetailSpan::Heading) => (
-                format!("{}\n", rarity.to_string().to_uppercase()),
-                rarity_color(rarity),
-            ),
+            (Some((bonus, rarity)), DetailSpan::Heading) => {
+                (format!("{}\n", bonus.heading(rarity)), rarity_color(rarity))
+            }
             (Some((bonus, rarity)), DetailSpan::Name) => {
                 (bonus.name.to_uppercase(), rarity_color(rarity))
             }

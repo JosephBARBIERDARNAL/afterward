@@ -6,9 +6,6 @@ pub(super) struct AnimationState {
     pub(super) moving: bool,
     /// Horizontal speed (world units/s) from which the jog cycle replaces the walk.
     pub(super) jog_speed: f32,
-    /// How many times its clip's pace the ladder is climbed at, as fast as
-    /// the bonuses speed the player's run.
-    pub(super) climb_pace: f32,
     /// How long a climb over a ledge takes, which its clip is fitted to.
     pub(super) ledge_climb_s: f32,
 }
@@ -85,6 +82,7 @@ impl PlayerSprite<'_> {
                 PlayerAction::WallJump => "player_wall_jump",
                 PlayerAction::Don => "player_don",
                 PlayerAction::Fizzle => "player_fizzle",
+                PlayerAction::Release => "player_release",
             };
             if restart {
                 self.restart(key, false);
@@ -108,7 +106,7 @@ impl PlayerSprite<'_> {
             // Hanging still on the ladder holds the frame the climb is on.
             if self.animation.sheet != "player_climb" {
                 self.play("player_climb", true);
-                self.pace("player_climb", state.climb_pace);
+                self.pace("player_climb", 1.0);
             }
             if player.velocity.y == 0.0 {
                 self.animation.timer.reset();

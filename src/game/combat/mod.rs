@@ -25,6 +25,7 @@ mod reactions;
 mod routes;
 mod shatter;
 mod shield;
+mod smoke;
 mod status_ticks;
 mod statuses;
 mod techniques;
@@ -76,8 +77,13 @@ pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};
 pub(in crate::game) use shatter::{FaultLine, Weathered};
 pub(super) use shatter::{crumble_the_rubble, shatter_the_dead, weather_the_stone};
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
+#[cfg(test)]
+pub(super) use smoke::Wisp;
+pub(super) use smoke::{
+    Shedding, SmokeMoment, answer_the_smoke, release_the_smoke, shed_the_smoke, take_back_the_wisps,
+};
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
-pub(super) use statuses::{PowerKind, Statuses};
+pub(super) use statuses::Statuses;
 pub(super) use techniques::{power_the_dash, use_the_techniques};
 pub(super) use traps::{Hurts, hurt_by_devices};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
@@ -134,23 +140,32 @@ fn apply_player_damage(
     let tuning = &data.gameplay.player;
     // The middle of a dash is the one stretch nothing can reach the player
     // through, which is what a melee fighter has instead of range.
+    // A dash through it pays smoke, once a dash.
     if player.dash_s.is_some_and(|elapsed_s| {
         (tuning.dash.invulnerable_from_s..=tuning.dash.invulnerable_to_s).contains(&elapsed_s)
     }) {
+        smoke::dodged(
+            commands,
+            data,
+            session,
+            player,
+            transform.translation.truncate(),
+        );
         return Hurt::Missed;
     }
-    let reduced_damage =
-        damage * session.bonus_multiplier(data, "thick_skin", "damage_taken_multiplier");
-    // What Thick Skin took off.
-    let soaked = damage - reduced_damage;
+    // Hardened: a hero holding enough smoke takes less of a blow.
+    let damage = if session.smoke
+        >= session.bonus_effect(data, "hardened", "threshold") * session.smoke_capacity(data)
+    {
+        damage * session.bonus_multiplier(data, "hardened", "damage_taken_multiplier")
+    } else {
+        damage
+    };
     if !session.playtest.infinite_health {
-        session.health = (session.health - reduced_damage).max(0.0);
+        session.health = (session.health - damage).max(0.0);
     }
     session.untouched = false;
-    commands.write_message(Tally::Taken {
-        damage: reduced_damage,
-        cause,
-    });
+    commands.write_message(Tally::Taken { damage, cause });
     player.invulnerability_timer = tuning.hurt.invulnerability_s;
     // The moment holds and the camera is thrown along the blow; the hero
     // flares, then blinks while nothing can hurt them.
@@ -165,37 +180,17 @@ fn apply_player_damage(
         commands,
         &data.gameplay.effects.tells,
         transform.translation,
-        Number::Taken {
-            damage: reduced_damage,
-            soaked,
-        },
+        Number::Taken { damage },
     );
     sounds.push(SoundCue::Damage(DamageSound::Neutral));
-    // What a wound sets off around the player: Scorched Skin and Lightning
-    // Rod.
-    let middle = transform.translation.truncate();
-    let effect = |id: &str, key: &str| session.bonus_effect(data, id, key);
-    if session.has_bonus("scorched_skin") {
-        commands.write_message(Power::Blast {
-            at: middle,
-            radius_h: effect("scorched_skin", "blast_radius_h"),
-            damage: 0.0,
-            inflicts: statuses::Infliction {
-                burn_dps: effect("scorched_skin", "burn_dps"),
-                ..default()
-            },
-            kind: PowerKind::Fire,
-            spare: None,
-        });
-    }
-    if session.has_bonus("lightning_rod") {
-        commands.write_message(Power::Bolt {
-            target: attacker,
-            near: middle,
-            reach_h: data.gameplay.statuses.shock.reach_h,
-            damage: effect("lightning_rod", "bolt_damage"),
-        });
-    }
+    // A wound knocks smoke out of the hero (and Grounded strikes back).
+    smoke::knock_out(
+        commands,
+        data,
+        session,
+        transform.translation.truncate(),
+        attacker,
+    );
     if session.health == 0.0 {
         // The death scene plays out before the run ends (`death.rs`).
         player.dying_s = Some(0.0);

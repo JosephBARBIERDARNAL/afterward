@@ -127,6 +127,8 @@ fn a_technique_waits_in_the_tray() {
         .world_mut()
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
+    // Techniques spend smoke.
+    game.app.world_mut().resource_mut::<RunSession>().smoke = 100.0;
     game.tap(KeyCode::KeyU);
     game.run_seconds(0.1);
     let tray = game

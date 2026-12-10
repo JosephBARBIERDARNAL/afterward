@@ -80,11 +80,8 @@ pub(super) fn update_player(
         .map(|elapsed_s| elapsed_s + dt)
         .filter(|elapsed_s| *elapsed_s < dash.duration_s);
     player.dash_ended = was_dashing && player.dash_s.is_none();
-    // Second Wind shortens the wait for the next dash.
-    let dash_cooldown_s = dash.cooldown_s
-        * session.bonus_multiplier(&data, "second_wind", "dash_cooldown_multiplier");
     player.dash_cooldown_s = if player.dash_ended {
-        dash_cooldown_s
+        dash.cooldown_s
     } else {
         (player.dash_cooldown_s - dt).max(0.0)
     };
@@ -108,12 +105,8 @@ pub(super) fn update_player(
     let previous_feet = transform.translation.y - H_WORLD_UNITS / 2.0;
     let previous_x = transform.translation.x;
 
-    let movement_multiplier =
-        session.bonus_multiplier(&data, "fleet_feet", "movement_speed_multiplier");
-    let jog_speed = data.player_animations.jog_speed_fraction
-        * tuning.max_speed_h_s
-        * movement_multiplier
-        * H_WORLD_UNITS;
+    let jog_speed =
+        data.player_animations.jog_speed_fraction * tuning.max_speed_h_s * H_WORLD_UNITS;
     let mut direction: f32 = 0.0;
     if held(GameAction::MoveLeft) {
         direction -= 1.0;
@@ -124,7 +117,6 @@ pub(super) fn update_player(
     let animation_state = |moving| AnimationState {
         moving,
         jog_speed,
-        climb_pace: movement_multiplier,
         ledge_climb_s: tuning.ledge.climb_s,
     };
     // Climbing over a ledge: the body is carried up beside the edge, then
@@ -192,7 +184,7 @@ pub(super) fn update_player(
     // climbs it nothing but the ladder holds them up. What speeds the run
     // speeds the climb.
     let climb = &tuning.climb;
-    let climb_speed = climb.speed_h_s * movement_multiplier * H_WORLD_UNITS;
+    let climb_speed = climb.speed_h_s * H_WORLD_UNITS;
     let feet_now = transform.translation.y - H_WORLD_UNITS / 2.0;
     if player.climbing.is_none()
         && alive
@@ -237,10 +229,7 @@ pub(super) fn update_player(
             // Left or Right alone lets go of the ladder that way: the player
             // drops off it already moving.
             player.climbing = None;
-            player.velocity = Vec2::new(
-                direction * tuning.air_max_speed_h_s * movement_multiplier * H_WORLD_UNITS,
-                0.0,
-            );
+            player.velocity = Vec2::new(direction * tuning.air_max_speed_h_s * H_WORLD_UNITS, 0.0);
         } else if (at_top && direction != 0.0)
             || (at_bottom && held(GameAction::MoveDown))
             || !ladders.iter().any(|other| other.area == ladder)
@@ -284,8 +273,7 @@ pub(super) fn update_player(
         player.dash_s = Some(0.0);
         sounds.push(SoundCue::Dash);
         player.dashed_through.clear();
-        player.trail_run = 0.0;
-        player.trail_lit = false;
+        player.dodge_paid = false;
         player.wall_cling = None;
         player.wall_control_lock_s = 0.0;
         player.start_action(
@@ -334,11 +322,7 @@ pub(super) fn update_player(
         };
         player.velocity.x = move_towards(
             player.velocity.x,
-            direction
-                * max_speed_h_s
-                * controls.move_pace(&keys)
-                * movement_multiplier
-                * H_WORLD_UNITS,
+            direction * max_speed_h_s * controls.move_pace(&keys) * H_WORLD_UNITS,
             rate_h_s2 * H_WORLD_UNITS * dt,
         );
     }
@@ -483,7 +467,7 @@ pub(super) fn update_player(
     if player.dash_s.is_some() && (x - (previous_x + dx)).abs() > f32::EPSILON {
         player.dash_s = None;
         player.dash_ended = true;
-        player.dash_cooldown_s = dash_cooldown_s;
+        player.dash_cooldown_s = dash.cooldown_s;
         if matches!(player.action, Some(PlayerAction::Dash { .. })) {
             player.action = None;
         }

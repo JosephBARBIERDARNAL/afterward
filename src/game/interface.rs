@@ -157,6 +157,79 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 ));
         });
 
+    // The smoke the hero holds, in a thinner bar under the health bar, shown
+    // through a run (the Hub has the experience bar there instead).
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(24),
+                top: px(48),
+                width: px(240),
+                height: px(14),
+                ..default()
+            },
+            ImageNode::new(load_pixel_art(&asset_server, HEALTH_FRAME_IMAGE)).with_mode(
+                NodeImageMode::Sliced(TextureSlicer {
+                    border: BorderRect::all(HEALTH_FRAME_BORDER_PX),
+                    max_corner_scale: HEALTH_FRAME_SCALE,
+                    ..default()
+                }),
+            ),
+            Visibility::Hidden,
+            SmokeBarFrame,
+            Pickable::IGNORE,
+        ))
+        .with_children(|parent| {
+            let inset = px(HEALTH_FRAME_BORDER_PX * HEALTH_FRAME_SCALE);
+            parent
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: inset,
+                        right: inset,
+                        top: inset,
+                        bottom: inset,
+                        ..default()
+                    },
+                    Pickable::IGNORE,
+                ))
+                .with_child((
+                    Node {
+                        width: percent(0),
+                        height: percent(100),
+                        ..default()
+                    },
+                    BackgroundColor(SMOKE_COLOR),
+                    SmokeFill,
+                ));
+            parent
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: percent(100),
+                        height: percent(100),
+                        margin: UiRect::left(px(10)),
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    Pickable::IGNORE,
+                ))
+                .with_child((
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(CAPTION_PX),
+                        ..default()
+                    },
+                    TextColor(TEXT_MUTED),
+                    TextShadow {
+                        offset: Vec2::ONE,
+                        color: Color::srgba(0.0, 0.0, 0.0, 0.8),
+                    },
+                    SmokeText,
+                ));
+        });
+
     // The experience bar matches the health bar, in blue, shown
     // standing in the Hub alone.
     commands
@@ -664,6 +737,57 @@ pub(super) fn update_health_bar(
     }
     for mut node in &mut ghost_query {
         node.width = percent(ghost.shown * 100.0);
+    }
+}
+
+/// The bar of the smoke the hero holds, under the health bar.
+#[derive(Component)]
+pub(crate) struct SmokeBarFrame;
+#[derive(Component)]
+pub(super) struct SmokeFill;
+#[derive(Component)]
+pub(super) struct SmokeText;
+
+/// The smoke's violet, and the light it brims with.
+const SMOKE_COLOR: Color = Color::srgb(0.545, 0.361, 0.965);
+const SMOKE_BRIMMING: Color = Color::srgb(0.769, 0.659, 1.0);
+
+/// Fills the smoke bar to what the hero holds, glowing while they brim, and
+/// shows it through a run but in the Hub.
+pub(super) fn update_smoke_bar(
+    screen: Res<State<GameScreen>>,
+    session: Res<RunSession>,
+    data: Res<GameData>,
+    time: Res<Time<Real>>,
+    mut frames: Query<&mut Visibility, With<SmokeBarFrame>>,
+    mut fills: Query<(&mut Node, &mut BackgroundColor), With<SmokeFill>>,
+    mut readings: Query<&mut Text, With<SmokeText>>,
+) {
+    let capacity = session.smoke_capacity(&data).max(1.0);
+    let held = (session.smoke / capacity).clamp(0.0, 1.0);
+    let color = if session.brimming(&data) {
+        let pulse = 0.5 + 0.5 * (time.elapsed_secs() * 4.0).sin();
+        SMOKE_COLOR.mix(&SMOKE_BRIMMING, pulse)
+    } else {
+        SMOKE_COLOR
+    };
+    for (mut node, mut fill) in &mut fills {
+        node.width = percent((held * 100.0).round());
+        fill.set_if_neq(BackgroundColor(color));
+    }
+    for mut text in &mut readings {
+        let reading = format!("{:.0}", session.smoke.floor());
+        if text.0 != reading {
+            text.0 = reading;
+        }
+    }
+    let shown = screen.get().shows_the_hud() && session.room_id != RoomConfig::HUB_ID;
+    for mut visibility in &mut frames {
+        visibility.set_if_neq(if shown {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        });
     }
 }
 
