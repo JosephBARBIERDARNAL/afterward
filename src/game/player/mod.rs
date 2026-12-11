@@ -583,26 +583,28 @@ pub(super) fn update_player(
         player.action = None;
     }
     let moving = player.velocity.x.abs() > MOVING_SPEED_THRESHOLD;
-    if player.grounded && moving {
-        player.footstep_timer = if was_grounded {
-            (player.footstep_timer - dt).max(0.0)
-        } else {
-            data.gameplay.audio.footstep_interval_s
-        };
-        if player.footstep_timer == 0.0 {
-            if let Some(footstep) = grounded_footstep {
-                sounds.push(SoundCue::Footstep(footstep));
-            }
-            player.footstep_timer = data.gameplay.audio.footstep_interval_s;
-        }
-    } else {
-        player.footstep_timer = 0.0;
-    }
-
     sprite_view.update(
         &mut player,
         &data.player_animations,
         &animation_state(moving),
     );
     sprite_view.sprite.flip_x = player.facing < 0.0;
+
+    // A step is heard as the walk or jog comes to a frame a foot comes down
+    // on, not as either clip begins.
+    let shown = &sprite_view.animation;
+    let stride = [("player_walk", &clips.walk), ("player_jog", &clips.jog)]
+        .into_iter()
+        .find(|(key, _)| shown.sheet == *key)
+        .filter(|_| player.grounded && moving)
+        .map(|(key, clip)| (key, shown.frame, clip));
+    if let (Some((key, frame, clip)), Some(footstep)) = (stride, grounded_footstep)
+        && player
+            .stride_frame
+            .is_some_and(|(last_key, last_frame)| last_key == key && last_frame != frame)
+        && clip.footfalls.contains(&frame)
+    {
+        sounds.push(SoundCue::Footstep(footstep));
+    }
+    player.stride_frame = stride.map(|(key, frame, _)| (key, frame));
 }

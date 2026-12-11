@@ -28,8 +28,12 @@ jog_speed_fraction: 0.6
 clips:
   # Standing still, at ease and breathing.
   idle: { sheet: player/sheets/idle.png, frames: 64, fps: 24, bare: true }
-  walk: { sheet: player/sheets/walk.png, frames: 48, fps: 40, bare: true }
-  jog: { sheet: player/sheets/jog.png, frames: 32, fps: 40, bare: true }
+  # Each foot comes down on the first frame of its half-stride (the
+  # gaits' phase 0 in art/hero/q_moves.py), heard as a step.
+  walk:
+    { sheet: player/sheets/walk.png, frames: 48, fps: 40, bare: true, footfalls: [0, 12, 24, 36] }
+  jog:
+    { sheet: player/sheets/jog.png, frames: 32, fps: 40, bare: true, footfalls: [0, 8, 16, 24] }
   # Take-off, then the rising loop until the player starts falling.
   jump: { sheet: player/sheets/jump.png, frames: 12, fps: 48, bare: true }
   ascend: { sheet: player/sheets/ascend.png, frames: 16, fps: 24, bare: true }

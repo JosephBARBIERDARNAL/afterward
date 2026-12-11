@@ -329,6 +329,11 @@ impl GameData {
                     "{key} needs at least one frame and a positive frame rate"
                 )));
             }
+            if clip.footfalls.iter().any(|&frame| frame >= clip.frames) {
+                return Err(InvalidGameData::from(format!(
+                    "{key} has a footfall past its last frame"
+                )));
+            }
             for sheet in [Some(clip.sheet.clone()), clip.bare_sheet()]
                 .into_iter()
                 .flatten()

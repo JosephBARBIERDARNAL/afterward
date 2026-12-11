@@ -83,7 +83,9 @@ pub(crate) struct PlayerBody {
     pub(crate) action_animation_timer: f32,
     /// `action` (re)started since the animation last showed it.
     pub(crate) action_started: bool,
-    pub(crate) footstep_timer: f32,
+    /// The walk or jog clip and its frame as last shown, so a step is heard
+    /// once as the clip comes to a footfall.
+    pub(crate) stride_frame: Option<(&'static str, usize)>,
 }
 
 impl Default for PlayerBody {
@@ -126,7 +128,7 @@ impl Default for PlayerBody {
             action: None,
             action_animation_timer: 0.0,
             action_started: false,
-            footstep_timer: 0.0,
+            stride_frame: None,
         }
     }
 }

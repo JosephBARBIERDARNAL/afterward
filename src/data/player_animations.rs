@@ -166,6 +166,9 @@ pub struct AnimationClip {
     /// Also drawn with the face bare, from `bare/` beside its sheet.
     #[serde(default)]
     pub bare: bool,
+    /// The frames a foot comes down on, each heard as a step.
+    #[serde(default)]
+    pub footfalls: Vec<usize>,
 }
 
 impl AnimationClip {

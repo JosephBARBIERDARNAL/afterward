@@ -186,3 +186,62 @@ fn walking_the_offers_is_heard() {
     game.tap(KeyCode::ArrowDown);
     assert_eq!(sound_count(&mut game, "audio/sfx/ui-move.wav"), before + 1);
 }
+
+/// A step is heard as a foot comes down in the run's clip, not on a clock
+/// of its own: every one falls on a footfall frame, one per half-stride.
+#[test]
+fn running_steps_are_heard_on_the_clips_footfalls() {
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 48, height_h: 13.5 }
+player_spawn: { x_h: 2.5, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 44, y_h: 1 }
+",
+    )
+    .expect("the room should parse");
+    game.start_run();
+    let step = "audio/sfx/footstep.wav";
+    let jog = &game.data().player_animations.clips.jog;
+    let (footfalls, frames) = (jog.footfalls.clone(), jog.frames);
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.run_seconds(0.3);
+
+    let mut heard = sound_count(&mut game, step);
+    let mut steps = 0;
+    for _ in 0..90 {
+        game.app.update();
+        let now = sound_count(&mut game, step);
+        if now > heard {
+            let world = game.app.world_mut();
+            let shown = world
+                .query_filtered::<&AnimatedSprite, With<PlayerBody>>()
+                .single(world)
+                .expect("one player should spawn");
+            assert_eq!(shown.sheet, "player_jog");
+            // The clip may move on a frame within the update the step is
+            // heard in.
+            assert!(
+                footfalls
+                    .iter()
+                    .any(|&fall| shown.frame == fall || shown.frame == (fall + 1) % frames),
+                "a step heard on frame {} of the jog",
+                shown.frame
+            );
+            steps += now - heard;
+            heard = now;
+        }
+    }
+    // 1.5 s of a 0.8 s clip with four footfalls.
+    assert!((7..=8).contains(&steps), "{steps} steps in 1.5 s");
+}

@@ -1261,8 +1261,8 @@ audio:
     # A dash setting off along the floor (one in mid-air pushes off the air,
     # and is seen rather than heard).
     dash: { asset: audio/sfx/dash.wav, gain: 0.35 }
-    # One step of the player running on the ground, every
-    # `footstep_interval_s`: kept low, since it repeats as long as they run.
+    # One step of the player on the ground, on each footfall of the walk or
+    # jog clip: kept low, since it repeats as long as they run.
     footstep: { asset: audio/sfx/footstep.wav, gain: 0.25 }
     # Enemies coming into a room by the `summoning` entrance
     # (`enemy_entrance` of Chapter 2), as it opens and
