@@ -181,7 +181,6 @@ struct VisualWalkthroughResources<'w, 's> {
 
 /// A run as the walkthrough shows it ending: far enough in to have earned
 /// a level and a little over, so the bar crosses one while it is watched.
-#[cfg(debug_assertions)]
 fn staged_run(data: &GameData) -> RunSummary {
     let mut run = RunSummary {
         rooms_cleared: 23,

@@ -123,7 +123,6 @@ impl PlayerStats {
 
     /// Stands `run` as the run that just ended, for the walkthrough, which
     /// shows the screen a run ends on without playing a run out to reach it.
-    #[cfg(debug_assertions)]
     pub(crate) fn stage_an_ended_run(&mut self, run: RunSummary) {
         self.tracking = None;
         self.ended = Some(run);
