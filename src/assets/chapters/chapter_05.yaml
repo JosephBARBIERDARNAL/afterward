@@ -3,8 +3,7 @@ name: Glass Dunes
 look:
   background_profiles: [dunes_glass]
   colorway: sandstone
-# Until the chapter's own `mirage` entrance is made.
-enemy_entrance: heave
+enemy_entrance: mirage
 # No stronger type is drawn yet: each body stands on both halves of its slot.
 enemy_slots:
   - { base: burrower, stronger: burrower }

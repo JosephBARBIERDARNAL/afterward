@@ -2111,7 +2111,7 @@ types:
   # player along the floor and rakes them with its snout and claws.
   burrower:
     health: 80
-    death: dissolve
+    death: erode
     material: stone
     hurtbox_h: { width: 1.4, height: 0.9 }
     movement_speed_h_s: 2.4
@@ -2136,7 +2136,7 @@ types:
   # player and bites as it comes down.
   scarab:
     health: 30
-    death: dissolve
+    death: erode
     material: metal
     hurtbox_h: { width: 0.75, height: 0.45 }
     movement_speed_h_s: 3.8
@@ -2161,7 +2161,7 @@ types:
   # `hover_h`; it still follows the floor as every ground body does.
   heliograph:
     health: 90
-    death: dissolve
+    death: erode
     material: metal
     hurtbox_h: { width: 0.75, height: 1.2 }
     movement_speed_h_s: 1.4
@@ -2197,7 +2197,7 @@ types:
   # caution.
   lancer:
     health: 220
-    death: dissolve
+    death: erode
     material: metal
     hurtbox_h: { width: 0.6, height: 1.55 }
     # Its walk's stride: faster and the feet slide.
