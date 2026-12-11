@@ -81,13 +81,12 @@ pub(super) enum SoundCue {
     FireTrailLit,
     /// The hero's dust (`combat/dust.rs`): drawn in, a unit filled, let go
     /// (the whoosh, the low blow under it, and the heavier blow of a full
-    /// gauge), knocked out by a wound, and too little for what was asked.
+    /// gauge), and too little for what was asked.
     DustGained,
     DustUnitFilled,
     DustRelease,
     DustReleaseBoom,
     DustReleaseFull,
-    DustLost,
     DustRefused,
     /// Any other fire going off: a fire power's blast, a patch erupting.
     FireBurst,
@@ -302,7 +301,6 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::DustRelease, &recorded.dust_release),
         (SoundCue::DustReleaseBoom, &recorded.dust_release_boom),
         (SoundCue::DustReleaseFull, &recorded.dust_release_full),
-        (SoundCue::DustLost, &recorded.dust_lost),
         (SoundCue::DustRefused, &recorded.dust_refused),
         (
             SoundCue::EnemiesMaterialized,

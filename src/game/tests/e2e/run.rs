@@ -2,7 +2,7 @@ use super::*;
 use crate::game::interface::RoomPip;
 
 #[test]
-fn a_run_reuses_rooms_and_finishes_only_after_all_100_rooms() {
+fn a_run_reuses_rooms_and_finishes_only_after_all_70_rooms() {
     let mut game = HeadlessGame::new();
     let inline: RoomConfig = yaml_serde::from_str(
         "
@@ -31,16 +31,16 @@ bonus: { x_h: 20, y_h: 1 }
         data.bonuses.bonuses.clear();
     }
     game.begin_run();
-    assert_eq!(game.session().rooms_in_the_run(), 100);
+    assert_eq!(game.session().rooms_in_the_run(), 70);
     game.put_on_the_mask();
     game.drift_on();
-    for place in 1..=100 {
+    for place in 1..=70 {
         game.wait_for_screen(GameScreen::Playing, 10.0);
         assert_eq!(game.session().room_place(), place);
-        assert_eq!(u16::from(game.session().chapter_id), (place - 1) / 10 + 1);
+        assert_eq!(u16::from(game.session().chapter_id), (place - 1) / 7 + 1);
         game.wait_for_the_clear(2.0);
         assert_eq!(game.session().rooms_cleared(), place);
-        if place < 100 {
+        if place < 70 {
             game.drift_on();
         }
     }

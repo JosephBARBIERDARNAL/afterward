@@ -180,7 +180,7 @@ pub(super) fn update_enemy_markers(
         // out rather than trembling along the rim.
         let camera_at = camera_transform.translation.truncate()
             - shake.map_or(Vec2::ZERO, |shake| shake.offset_h) * H_WORLD_UNITS;
-        // The view is the fixed 24 by 13.5 H around the camera, whatever the
+        // The view is the fixed 20 by 11.25 H around the camera, whatever the
         // window; a headless game has no screen, and its world units stand in
         // for the pixels.
         let world_view = Vec2::new(

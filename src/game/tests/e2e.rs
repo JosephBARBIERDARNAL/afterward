@@ -429,7 +429,13 @@ impl HeadlessGame {
             .iter()
             .position(|planned| planned.room_id == 1)
         {
-            Some(at) => session.room_order.swap(at, 1),
+            // Only the rooms trade places: each place keeps its chapter.
+            Some(at) => {
+                let order = &mut session.room_order;
+                let first = order.get(1).expect("a first drawn room").room_id;
+                order.get_mut(at).expect("room 1's place").room_id = first;
+                order.get_mut(1).expect("a first drawn room").room_id = 1;
+            }
             None => match session.room_order.get_mut(1) {
                 Some(first) => *first = room_1,
                 None => session.room_order.push(room_1),

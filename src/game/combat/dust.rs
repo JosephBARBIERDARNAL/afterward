@@ -444,7 +444,6 @@ pub(in crate::game) fn answer_the_dust(
                     (4.0 * H_WORLD_UNITS, 4.0, 0.8),
                     (0.5, 0.1),
                 );
-                sounds.push(SoundCue::DustLost);
             }
         }
     }

@@ -858,7 +858,7 @@ mod tests {
     }
 
     #[test]
-    fn unfinished_chapters_reuse_playable_boss_rooms_to_reach_room_100() {
+    fn unfinished_chapters_reuse_playable_boss_rooms_to_reach_room_70() {
         let mut data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         data.rooms
@@ -867,7 +867,7 @@ mod tests {
             .playable = false;
         let mut session = RunSession::default();
         session.draw_room_order(&data, &mut RandomState(3));
-        assert_eq!(session.rooms_in_the_run(), 100);
+        assert_eq!(session.rooms_in_the_run(), 70);
         assert_eq!(
             session.room_order.last().map(|room| room.chapter_id),
             Some(10)
@@ -877,7 +877,7 @@ mod tests {
             .iter()
             .skip(1)
             .collect::<Vec<_>>()
-            .chunks(10)
+            .chunks(7)
         {
             let boss = chapter.last().expect("each chapter has a boss");
             // Every authored boss room but chapter 3's, which this test
@@ -930,7 +930,7 @@ mod tests {
         assert_eq!(session.room_place(), 1);
         assert_eq!(session.chapter_id, 1);
         assert!(session.in_a_boss_room());
-        assert_eq!(session.rooms_in_the_run(), 91);
+        assert_eq!(session.rooms_in_the_run(), 64);
         assert_eq!(
             session.next_room().map(|planned| planned.chapter_id),
             Some(2),
@@ -952,6 +952,6 @@ mod tests {
         };
         session.draw_room_order(&data, &mut RandomState(5));
         assert_eq!(session.chapter_id, 10);
-        assert_eq!(session.rooms_in_the_run(), 10);
+        assert_eq!(session.rooms_in_the_run(), 7);
     }
 }

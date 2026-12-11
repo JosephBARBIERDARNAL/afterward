@@ -179,14 +179,13 @@ pub struct RecordedEffects {
     /// Slow Fuse catching fire, as a Release lays its flames.
     pub fire_trail_lit: AudioAsset,
     /// The hero's dust: drawn in, a unit filled, let go (a whoosh over a low
-    /// blow, and a heavier blow on top when it went brimming), knocked out
-    /// by a wound, and too little for what was asked.
+    /// blow, and a heavier blow on top when it went brimming), and too little
+    /// for what was asked.
     pub dust_gained: AudioAsset,
     pub dust_unit_filled: AudioAsset,
     pub dust_release: AudioAsset,
     pub dust_release_boom: AudioAsset,
     pub dust_release_full: AudioAsset,
-    pub dust_lost: AudioAsset,
     pub dust_refused: AudioAsset,
     /// Slow Fuse's fire burning on the floor: a loop heard for as long as
     /// any of it lies there.

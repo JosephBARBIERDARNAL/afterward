@@ -7,7 +7,7 @@ fn hall(props: &str) -> RoomConfig {
     yaml_serde::from_str(&format!(
         "
 room_id: 1
-size: {{ width_h: 60, height_h: 13.5 }}
+size: {{ width_h: 60, height_h: 11.25 }}
 player_spawn: {{ x_h: 30, y_h: 1 }}
 platforms:
   - {{ material: sci_fi_riveted_wall, rect_h: {{ x: 0, y: 0, width: 60, height: 1 }} }}

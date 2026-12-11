@@ -403,7 +403,7 @@ Pictures loaded by name from the code rather than as a sheet: the planes in the 
 Recordings named under `audio:` of `config/gameplay.yaml`.
 
 <div class="ab-grid" markdown="0">
-<div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/aaa.mp3"></audio></div><code>aaa</code><small>audio/aaa.mp3</small><small>where: dust_brimming</small></div>
+<div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/aaa.mp3"></audio></div><code>aaa</code><small>audio/aaa.mp3</small><small>where: dust_unit_filled</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/ambience/ambiant-elec.mp3"></audio></div><code>ambiant-elec</code><small>audio/ambience/ambiant-elec.mp3</small><small>where: boss_charge</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/ambience/city.mp3"></audio></div><code>city</code><small>audio/ambience/city.mp3</small><small>where: ambience</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/death-enemy-chapter-2.wav"></audio></div><code>death-enemy-chapter-2</code><small>audio/death-enemy-chapter-2.wav</small><small>where: —</small></div>
@@ -435,7 +435,6 @@ Recordings named under `audio:` of `config/gameplay.yaml`.
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/sfx/death-whoosh.wav"></audio></div><code>death-whoosh</code><small>audio/sfx/death-whoosh.wav</small><small>where: death_vanish</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/sfx/door-open.wav"></audio></div><code>door-open</code><small>audio/sfx/door-open.wav</small><small>where: door_open</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/sfx/dust-gain.wav"></audio></div><code>dust-gain</code><small>audio/sfx/dust-gain.wav</small><small>where: dust_gained</small></div>
-<div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/sfx/dust-lost.wav"></audio></div><code>dust-lost</code><small>audio/sfx/dust-lost.wav</small><small>where: dust_lost</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/sfx/electric-burst-2.wav"></audio></div><code>electric-burst-2</code><small>audio/sfx/electric-burst-2.wav</small><small>where: boss_death</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/sfx/electric-shock.wav"></audio></div><code>electric-shock</code><small>audio/sfx/electric-shock.wav</small><small>where: boss_phase</small></div>
 <div class="ab-card"><div class="ab-stage" style="min-height:0;background:none"><audio controls preload="none" src="audio/sfx/electricity-1.wav"></audio></div><code>electricity-1</code><small>audio/sfx/electricity-1.wav</small><small>where: electricity</small></div>

@@ -1,8 +1,8 @@
 viewport:
   aspect_ratio: { width: 16, height: 9 }
   # The player is 1 H tall, so a taller view shows them (and the enemies)
-  # smaller. 13.5 H keeps the viewport a whole 24 H wide.
-  height_h: 13.5
+  # smaller. 11.25 H keeps the viewport a whole 20 H wide.
+  height_h: 11.25
 
 # The camera follows the player on both axes, clamped to the room bounds. It
 # moves vertically only once the player is this far above or below the
@@ -16,7 +16,8 @@ camera:
   # second (an exponential ease), so it trails a little behind and is felt
   # moving, and swings across smoothly when they turn and walk back.
   dead_zone_width: 0.2
-  look_ahead_h: 2.4
+  # No further than the band's edge, or the camera never comes to rest.
+  look_ahead_h: 2.0
   # Ignore brief turns until the player travels this far back, then ease
   # the look-ahead across more slowly than the camera follows movement.
   turn_distance_h: 0.75
@@ -380,7 +381,7 @@ room_flow:
   # thrown on the box that was pressed plays out, and the box flares
   # (`effects.bonus_pick`), before the room comes back.
   bonus_chosen_hold_s: 0.7
-  # The screen going black as the run is left (after room 100).
+  # The screen going black as the run is left (after its last room).
   run_end_fade_s: 0.4
   # Room entrance, played every time a room opens: the hero forms out of smoke
   # on `player_spawn` over `player_form_s` (input locked), holds idle, then the
@@ -553,7 +554,7 @@ room_flow:
   # pool (`rooms/`, those marked `playable`) as it starts, no room twice
   # while the pool has rooms left. The run ends with the last chapter whose
   # boss room is playable.
-  chapter_rooms_played: 10
+  chapter_rooms_played: 7
   # Rooms are chapter-agnostic and far from the same size: the playable pool
   # runs from twenty bodies to nearly forty. Drawn flat, a chapter can open
   # on its heaviest room, leaving a build with one bonus in a room meant for
@@ -1287,7 +1288,6 @@ audio:
     dust_release: { asset: audio/dragon-studio-epic-whoosh-478371.mp3, gain: 0.85 }
     dust_release_boom: { asset: audio/sfx/slow-time-in.wav, gain: 1.0 }
     dust_release_full: { asset: audio/dragon-studio-heavy-impact-loud-515259.mp3, gain: 0.4 }
-    dust_lost: { asset: audio/sfx/dust-lost.wav, gain: 0.3 }
     dust_refused: { asset: audio/sfx/ui-invalid.wav, gain: 0.35 }
     # Any other fire going off (Combustion, a fire power's burst, a burning
     # patch erupting): one of these at random each time.

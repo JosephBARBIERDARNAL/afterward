@@ -382,7 +382,6 @@ mod tests {
                 dust_release: sound(),
                 dust_release_boom: sound(),
                 dust_release_full: sound(),
-                dust_lost: sound(),
                 dust_refused: sound(),
                 fire_trail: sound(),
                 fire_burst: Vec::new(),
