@@ -7,6 +7,7 @@ mod dunes;
 mod e2e;
 mod enemy_jumping;
 mod enemy_minds;
+mod enemy_movement;
 mod enemy_shield;
 mod enemy_tactics;
 mod enemy_vision;

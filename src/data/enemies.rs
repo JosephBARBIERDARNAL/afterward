@@ -42,6 +42,9 @@ pub struct EnemyTypes {
     pub jumping: EnemyJumpingConfig,
     pub tactics: EnemyTacticsConfig,
     pub idle_life: IdleLifeConfig,
+    /// How the types that do not walk get about: flying, climbing, walking
+    /// walls.
+    pub movement: EnemyMovementConfig,
     /// How the pieces a body comes apart into fly, land and go.
     pub wreckage: WreckageMotionConfig,
     pub types: BTreeMap<EnemyTypeId, EnemyTypeConfig>,
@@ -109,6 +112,60 @@ pub struct EnemyJumpingConfig {
     /// The head start the way an enemy already set out on keeps over the
     /// others, so it never turns back and forth between two about as quick.
     pub route_commitment_s: f32,
+}
+
+/// How a type gets about a room. Every type walks its floor and steps off
+/// ledges after the player, apart from the ones that cannot.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EnemyMovement {
+    /// It walks, and steps off ledges, but never leaves the floor.
+    #[default]
+    Walk,
+    /// It walks, and leaps up onto ledges and across gaps.
+    Jump,
+    /// It stands where it was put, turning only to face the player.
+    Stationary,
+    /// It flies, around the platforms rather than through them.
+    Fly,
+    /// It walks, and climbs a ledge's side to its top rather than leaping.
+    Climb,
+    /// It walks platforms' whole outlines: floors, sides and undersides.
+    WallWalk,
+}
+
+/// How the types that do not keep to the floor get about.
+#[derive(Debug, Deserialize)]
+pub struct EnemyMovementConfig {
+    pub flight: EnemyFlightConfig,
+    pub climb: EnemyClimbConfig,
+    pub wall_walk: EnemyWallWalkConfig,
+}
+
+/// A flier holds `cruise_height_h` above the player's feet while it shoots
+/// (one that strikes up close comes down level with them), and finds its way
+/// there through a grid of cells `cell_h` across.
+#[derive(Debug, Deserialize)]
+pub struct EnemyFlightConfig {
+    pub cruise_height_h: f32,
+    pub cell_h: f32,
+}
+
+/// A climber goes up a ledge's side at `speed_h_s`, onto a top no more than
+/// `max_height_h` above its feet, and takes `pull_over_s` to haul itself over
+/// the lip.
+#[derive(Debug, Deserialize)]
+pub struct EnemyClimbConfig {
+    pub speed_h_s: f32,
+    pub max_height_h: f32,
+    pub pull_over_s: f32,
+}
+
+/// A wall walker turns onto a new face in `turn_s`, and lets go of a wall or
+/// an underside to drop onto the floor below as a way to the player.
+#[derive(Debug, Deserialize)]
+pub struct EnemyWallWalkConfig {
+    pub turn_s: f32,
 }
 
 /// How enemies share a fight: only `max_attackers` of those that strike up
@@ -219,6 +276,9 @@ pub struct EnemyTypeConfig {
     #[serde(default)]
     pub hover_h: f32,
     pub jump_height_h: Option<f32>,
+    /// How it gets about the room; left out, it walks.
+    #[serde(default)]
+    pub movement: EnemyMovement,
     pub behavior: String,
     /// Where bullets hit the enemy: centered on the body, from the feet up.
     pub hurtbox_h: SizeH,

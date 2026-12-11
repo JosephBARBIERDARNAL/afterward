@@ -3,6 +3,7 @@ use super::*;
 mod attack_art;
 mod blows;
 mod cleanup;
+mod climbing;
 mod components;
 mod damage;
 mod dissolve;
@@ -14,6 +15,7 @@ mod erode;
 mod falls;
 mod feedback;
 mod flecks;
+mod flight;
 pub(super) mod grab_hook;
 mod hazards;
 mod hitboxes;
@@ -33,12 +35,14 @@ mod statuses;
 mod techniques;
 mod traps;
 mod vision;
+mod wall_walk;
 mod waves;
 mod wreckage;
 
 use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
 pub(super) use cleanup::clear_room_combat_effects;
+use climbing::Climb;
 pub(super) use components::{
     CombatProjectile, DamageNumber, HealEffect, HealthPickup, HitEffect, ImpactEffect,
 };

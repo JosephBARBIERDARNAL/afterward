@@ -5,11 +5,11 @@ use std::{path::Path, time::Duration};
 use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateStrategy};
 
 #[test]
-fn ground_enemy_climbs_the_staircase_to_a_player_on_a_higher_platform() {
+fn jumping_enemy_climbs_the_staircase_to_a_player_on_a_higher_platform() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     // A fixed layout, independent of the authored rooms: a floor, two plank
-    // steps, and a walkway whose top is 7 H up, with one ground blade unit.
+    // steps, and a walkway whose top is 7 H up, with one crimson duelist, which jumps.
     let room = data.rooms.get_mut(&3).expect("room 3 should exist");
     let layout: RoomConfig = yaml_serde::from_str(
         "
@@ -22,7 +22,7 @@ platforms:
   - { material: city_plating, rect_h: { x: 6, y: 2.75, width: 3, height: 0.25 } }
   - { material: city_plating, rect_h: { x: 10, y: 4.75, width: 3, height: 0.25 } }
 enemy_spawns:
-  - { type_id: blade_unit, position_h: { x: 8, y: 1 } }
+  - { type_id: crimson_duelist, position_h: { x: 8, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
 ",
     )
@@ -109,7 +109,7 @@ bonus: { x_h: 43, y_h: 1 }
         let enemy = app
             .world()
             .get::<EnemyBody>(climber)
-            .expect("the blade unit should remain spawned");
+            .expect("the duelist should remain spawned");
         jumped |= enemy.jump.is_some();
         let feet_y = enemy.home_y - enemy.feet_offset;
         if enemy.grounded && (feet_y - player_feet_y).abs() <= 1.0 {
@@ -117,13 +117,10 @@ bonus: { x_h: 43, y_h: 1 }
             break;
         }
     }
-    assert!(
-        jumped,
-        "the blade unit should jump instead of waiting below"
-    );
+    assert!(jumped, "the duelist should jump instead of waiting below");
     assert!(
         reached_player_level,
-        "the blade unit should climb onto the player's platform"
+        "the duelist should climb onto the player's platform"
     );
 }
 

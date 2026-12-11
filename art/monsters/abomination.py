@@ -61,6 +61,7 @@ CLIPS = {
     "attack": (28, 20.0, False),
     "hurt": (6, 24.0, False),
     "dead": (24, 18.0, False),
+    "climb": (16, 16.0, False),
 }
 # The frame the lash lands on: everything before it is the gather, which the
 # game spreads over `windup_s` (enemies/enemy_types.yaml), so the tendrils are
@@ -75,6 +76,9 @@ MID = 176.0
 CORE_Y = 108.0
 FLOOR = 158.5
 LASH_REACH = 157.0  # 2.3 H ahead of the core, where the hitbox ends
+# Where the face of a ledge it climbs stands, from the middle of the cell: the
+# game holds its middle half a body's collision width (0.3 H) off the side.
+WALL_PX = 20.0
 
 # The body's colours: the palette's hide a step lighter, so the mass holds
 # its shape against the chapter's dark, and a fleshier step for the brow
@@ -678,6 +682,38 @@ def key(clip: str, x: float) -> Pose:
             gape=k["gape"],
             glow=k["glow"],
             eyes=k["eyes"],
+        )
+    if clip == "climb":
+        # Hauling itself up a ledge's side, which stands ahead of it: the
+        # game raises it along the side and pulls it over the lip, spreading
+        # the clip over the whole climb. It hangs reared back off the face,
+        # the front feet planted on it and walked up hand over hand, the
+        # hind ones scrabbling under it and the forward tendrils hooked up
+        # over the lip; over the last part it tips forward onto the top and
+        # its legs come back under it.
+        k = x / (frames - 1)
+        over = smooth((k - 0.72) / 0.28)
+        hold = 1 - over
+        haul = math.tau * 3 * min(k, 0.72) / 0.72
+        feet = []
+        for _, _, rest, _, at in LEGS:
+            beat = math.sin(haul + math.tau * at)
+            if rest > 0:
+                on_face = (WALL_PX, 34.0 + 9.0 * beat)
+            else:
+                on_face = (rest * 0.45 + 12.0, 6.0 + 5.0 * max(0.0, beat))
+            feet.append((rest + (on_face[0] - rest) * hold, on_face[1] * hold))
+        return Pose(
+            mid=MID - 9.0 * hold,
+            sink=1.0 + 1.6 * math.sin(haul) * hold,
+            rot=-0.5 * hold + 0.18 * math.sin(math.pi * over),
+            squash=1.0 - 0.05 * hold,
+            wobble=0.3 * abs(math.sin(haul)) * hold + 0.4 * math.sin(math.pi * over),
+            writhe=t,
+            coil=0.55 * hold,
+            flinch=0.3 * hold,
+            gape=0.85,
+            feet=tuple(feet),
         )
     if clip == "hurt":
         k = x / (frames - 1)

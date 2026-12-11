@@ -16,16 +16,16 @@ pub(crate) fn player_hurtbox(center: Vec3, data: &GameData) -> Rect {
 }
 
 impl EnemyBody {
-    /// Where bullets hit this enemy, standing at `transform`.
+    /// Where bullets hit this enemy, standing at `transform`: from its feet
+    /// out the way its body stands (`up`), lying along a side it holds to.
     pub(crate) fn hurtbox(&self, transform: &Transform) -> Rect {
-        let feet = Vec2::new(
-            transform.translation.x,
-            transform.translation.y - self.feet_offset,
-        );
-        Rect::from_corners(
-            feet - Vec2::new(self.hurtbox_size.x / 2.0, 0.0),
-            feet + Vec2::new(self.hurtbox_size.x / 2.0, self.hurtbox_size.y),
-        )
+        let feet = transform.translation.truncate() - self.up * self.feet_offset;
+        let half = if self.up.x.abs() > self.up.y.abs() {
+            Vec2::new(self.hurtbox_size.y, self.hurtbox_size.x) / 2.0
+        } else {
+            self.hurtbox_size / 2.0
+        };
+        Rect::from_center_half_size(feet + self.up * self.hurtbox_size.y / 2.0, half)
     }
 }
 

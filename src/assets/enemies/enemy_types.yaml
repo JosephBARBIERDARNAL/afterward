@@ -22,9 +22,9 @@ detection:
   hearing_range_h: 8
   retain_target: true
 damage_triggers_combat: true
-# Shared enemy jumping. Engaged enemies jump onto a platform (up onto it, or
-# across a gap) only when it is reachable within jump_height_h and
-# air_speed_h_s with nothing in the way of the arc. The player counts as on
+# Shared enemy jumping. Engaged enemies that jump (`movement: jump`) leap
+# onto a platform (up onto it, or across a gap) only when it is reachable
+# within jump_height_h and air_speed_h_s with nothing in the way of the arc. The player counts as on
 # another level once their grounded feet differ from the enemy's by more than
 # level_change_threshold_h. Each type may override jump_height_h.
 # An enemy keeps to the floor it stands on: it stops at a ledge rather than
@@ -62,7 +62,7 @@ wreckage:
   last_s: 1.8
   fade_s: 0.6
 # How a fight is shared out. Of the engaged enemies that strike up close
-# (melee_pursuit, not flying), only the max_attackers nearest have their turn
+# (melee_pursuit), only the max_attackers nearest have their turn
 # at once; the others wait theirs, spread to both sides of the player,
 # wait_distance_h from them and each wait_spacing_h behind the last on its
 # side, and close in as a turn comes free. One whose turn it is counts as
@@ -90,6 +90,35 @@ idle_life:
   look_back_chance: 0.35
   startle_hop_h: 0.3
   alert_effect: { sheet: vfx_alert, size_h: 0.42 }
+# How a type gets about (its `movement`; left out, it walks):
+# - walk: along its floor and off ledges after the player, never leaving it
+#   otherwise.
+# - jump: as a walker, and it also leaps up onto ledges and across gaps
+#   (`jumping`).
+# - stationary: it stays where it was put, turning only to face the player.
+#   No blow shoves it.
+# - fly: it hangs in the air, flying round platforms rather than through
+#   them on a grid of cells cell_h across. One that shoots holds
+#   cruise_height_h above the player's feet, at its preferred distance, where
+#   it sees them; one that strikes comes down level with them. Its shots are
+#   aimed at the player. Killed, it falls.
+# - climb: as a walker, and it hauls itself up a ledge's side onto a top no
+#   more than max_height_h above its feet, at speed_h_s, taking pull_over_s
+#   over the lip, playing its `climb` clip over the whole of it.
+# - wall_walk: it runs the whole outline of the platforms, floors, sides and
+#   undersides, turning onto a new face in turn_s (playing its `turn` clip).
+#   From a side or an underside it may let go and drop to the floor below,
+#   which is how it falls on a player under it. It strikes only from a floor.
+movement:
+  flight:
+    cruise_height_h: 1.75
+    cell_h: 0.5
+  climb:
+    speed_h_s: 1.8
+    max_height_h: 4.5
+    pull_over_s: 0.35
+  wall_walk:
+    turn_s: 0.16
 # Hitboxes, in H (B in debug builds draws them all over the game):
 # - hurtbox_h: where bullets hit the enemy, centered on it, from its feet up.
 # - an attack's hitbox_h: where its strike (or a slam's landing) hurts the
@@ -368,6 +397,7 @@ types:
           [5, 46],
         ]
     movement_speed_h_s: 1.2
+    movement: stationary
     behavior: ranged_keep_distance
     preferred_distance_h: 5
     backs_away_within_h: 3
@@ -589,6 +619,7 @@ types:
           [5, 46],
         ]
     movement_speed_h_s: 1.6
+    movement: stationary
     behavior: ranged_keep_distance
     preferred_distance_h: 5
     backs_away_within_h: 3
@@ -617,6 +648,7 @@ types:
     material: metal
     head_px: { x: 68, y: 29, size: 16 }
     movement_speed_h_s: 3.2
+    movement: jump
     jump_height_h: 2.75
     behavior: boss
     # Drawn at 1.8 world units a pixel: 31 px of knight stand 1.14 H tall.
@@ -733,6 +765,7 @@ types:
     death: dissolve
     head_px: { x: 37, y: 21, size: 56 }
     movement_speed_h_s: 1.4
+    movement: climb
     behavior: melee_pursuit
     berserk:
       health_fraction: 0.35
@@ -775,6 +808,7 @@ types:
     death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
+    movement: fly
     behavior: ranged_keep_distance
     sprite:
       {
@@ -828,6 +862,7 @@ types:
     death: dissolve
     head_px: { x: 42, y: 1, size: 24 }
     movement_speed_h_s: 4
+    movement: jump
     behavior: melee_pursuit
     dodge:
       {
@@ -876,6 +911,7 @@ types:
     death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
     movement_speed_h_s: 2.8
+    movement: fly
     behavior: melee_pursuit
     dodge:
       {
@@ -928,6 +964,7 @@ types:
     death: dissolve
     head_px: { x: 37, y: 21, size: 56 }
     movement_speed_h_s: 1.4
+    movement: climb
     behavior: melee_pursuit
     berserk:
       health_fraction: 0.35
@@ -965,6 +1002,7 @@ types:
     death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
+    movement: fly
     behavior: ranged_keep_distance
     sprite:
       {
@@ -1014,6 +1052,7 @@ types:
     death: dissolve
     head_px: { x: 42, y: 1, size: 24 }
     movement_speed_h_s: 4
+    movement: jump
     behavior: melee_pursuit
     dodge:
       {
@@ -1058,6 +1097,7 @@ types:
     death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
     movement_speed_h_s: 2.8
+    movement: fly
     behavior: melee_pursuit
     dodge:
       {
@@ -1127,6 +1167,7 @@ types:
     material: metal
     head_px: { x: 92, y: 56, size: 84 }
     movement_speed_h_s: 1.6
+    movement: jump
     behavior: boss
     # origin_above_feet_px is half an H up rather than mid-body: a shot
     # leaves the origin and flies level, so any higher and the volley would
@@ -1298,6 +1339,7 @@ types:
     material: metal
     head_px: { x: 178, y: 139, size: 44 }
     movement_speed_h_s: 1.5
+    movement: jump
     behavior: boss
     sprite:
       {
@@ -1431,6 +1473,7 @@ types:
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 2.6
+    movement: jump
     behavior: melee_pursuit
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 81, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 136, "y": 80, "size": 18}
@@ -1507,6 +1550,7 @@ types:
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 3.4
+    movement: jump
     jump_height_h: 3.5
     behavior: melee_pursuit
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 31, "bottom_padding_px": 0, "origin_above_feet_px": 34}
@@ -1665,8 +1709,8 @@ types:
     material: stone
     hurtbox_h: { width: 0.75, height: 0.6 }
     movement_speed_h_s: 3.6
-    # Well over the 2.25 H every other body shares, so it reaches ledges
-    # they stop at.
+    movement: wall_walk
+    # How high its pounce arcs: it gets about on its legs, along the walls.
     jump_height_h: 3.4
     behavior: melee_pursuit
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 30 }
@@ -1793,6 +1837,7 @@ types:
     material: stone
     hurtbox_h: { width: 0.75, height: 0.6 }
     movement_speed_h_s: 3.9
+    movement: wall_walk
     jump_height_h: 3.4
     behavior: melee_pursuit
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 30 }
@@ -1832,6 +1877,7 @@ types:
     material: stone
     head_px: { x: 169, y: 91, size: 64 }
     movement_speed_h_s: 1.4
+    movement: jump
     behavior: boss
     # Well under half the drawn height on purpose: a shot leaves the origin
     # and flies level, and this body is drawn two and a half H tall, so an
@@ -1971,6 +2017,7 @@ types:
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 2.6
+    movement: jump
     behavior: melee_pursuit
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 81, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 136, "y": 80, "size": 18}
@@ -2047,6 +2094,7 @@ types:
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
     movement_speed_h_s: 3.4
+    movement: jump
     jump_height_h: 3.5
     behavior: melee_pursuit
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 31, "bottom_padding_px": 0, "origin_above_feet_px": 34}
@@ -2139,6 +2187,7 @@ types:
     material: metal
     hurtbox_h: { width: 0.75, height: 0.45 }
     movement_speed_h_s: 3.8
+    movement: wall_walk
     behavior: melee_pursuit
     sprite: { scale: 0.7058824, top_padding_px: 33, bottom_padding_px: 0, origin_above_feet_px: 16 }
     head_px: { x: 46, y: 39, size: 22 }
@@ -2157,13 +2206,15 @@ types:
   # The chapter's range: a fan of glass panes behind a bronze drum, drawn
   # hanging in the air over its plumb-bob. It keeps its distance and turns
   # the sun on the player. The float is in its sheets, so it needs no
-  # `hover_h`; it still follows the floor as every ground body does.
+  # `hover_h`; it stands on its floor until it notices the player, then
+  # takes to the air.
   heliograph:
     health: 90
     death: erode
     material: metal
     hurtbox_h: { width: 0.75, height: 1.2 }
     movement_speed_h_s: 1.4
+    movement: fly
     behavior: ranged_keep_distance
     preferred_distance_h: 7
     backs_away_within_h: 3
@@ -2247,6 +2298,7 @@ types:
     material: metal
     hurtbox_h: { width: 0.75, height: 0.45 }
     movement_speed_h_s: 3.8
+    movement: wall_walk
     behavior: melee_pursuit
     sprite: { scale: 0.7058824, top_padding_px: 33, bottom_padding_px: 0, origin_above_feet_px: 16 }
     head_px: { x: 46, y: 39, size: 22 }
@@ -2268,6 +2320,7 @@ types:
     material: metal
     hurtbox_h: { width: 0.75, height: 1.2 }
     movement_speed_h_s: 1.4
+    movement: fly
     behavior: ranged_keep_distance
     preferred_distance_h: 7
     backs_away_within_h: 3
@@ -2335,6 +2388,7 @@ types:
     material: stone
     head_px: { x: 280, y: 193, size: 72 }
     movement_speed_h_s: 1.4
+    movement: jump
     behavior: boss
     sprite:
       {

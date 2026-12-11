@@ -635,6 +635,22 @@ impl GameData {
                 "enemy jumping tuning values must be finite and positive",
             ));
         }
+        let movement = &self.enemies.movement;
+        if !(movement.flight.cruise_height_h >= 0.0 && movement.flight.cruise_height_h.is_finite())
+            || ![
+                movement.flight.cell_h,
+                movement.climb.speed_h_s,
+                movement.climb.max_height_h,
+                movement.climb.pull_over_s,
+                movement.wall_walk.turn_s,
+            ]
+            .into_iter()
+            .all(|value| value.is_finite() && value > 0.0)
+        {
+            return Err(InvalidGameData::from(
+                "enemy movement tuning values must be finite and positive (a cruise height may be 0)",
+            ));
+        }
         let positive = |width: f32, height: f32| {
             width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0
         };

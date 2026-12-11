@@ -519,6 +519,10 @@ pub(super) fn spawn_enemy(
                     .unwrap_or(data.enemies.jumping.jump_height_h),
                 jump_cooldown: 0.0,
                 jump: None,
+                movement: profile.movement,
+                up: Vec2::Y,
+                clinging: false,
+                climb: None,
                 behavior: profile.behavior.clone(),
                 procedural_movement: profile.procedural_movement.as_ref().map(|movement| {
                     ProceduralMovementState {

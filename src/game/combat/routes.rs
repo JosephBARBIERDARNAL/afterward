@@ -5,7 +5,9 @@
 //! on it or a ceiling hangs too low over it. Stretches are joined three ways:
 //! walking on (the next platform at the same height), stepping off a lip onto
 //! the floor below, and leaping (up onto a ledge, or across a gap), every
-//! leap's arc checked against what it would pass through. An enemy searches
+//! leap's arc checked against what it would pass through; a climber
+//! (`movement: climb`) hauls itself up a ledge's side instead, and a type
+//! that does neither only walks and steps off. An enemy searches
 //! that graph for the quickest way to the stretch the player stands on and
 //! takes its first step; one that cannot get there goes as near as it can.
 //! A way already taken is given a head start (`route_commitment_s`), so two
@@ -60,14 +62,17 @@ impl JumpArc {
     }
 }
 
-/// What an enemy can do to get about: how high and how far it leaps, and how
-/// far it drops.
+/// What an enemy can do to get about: how high and how far it leaps (not at
+/// all with no `jump_height`), how high and how quickly it climbs (not at all
+/// with no `climb_height`), and how far it drops.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct Reach {
     pub(super) jump_height: f32,
     pub(super) air_speed: f32,
     pub(super) gravity: f32,
     pub(super) max_drop: f32,
+    pub(super) climb_height: f32,
+    pub(super) climb_speed: f32,
 }
 
 /// A stretch of floor a body walks from end to end.
@@ -123,6 +128,8 @@ enum Crossing {
     Leap {
         apex: f32,
     },
+    /// Up a ledge's side, standing against it at the take-off.
+    Climb,
 }
 
 struct Edge {
@@ -156,6 +163,8 @@ pub(super) enum Step {
     /// Walks this way, and off the end of its floor.
     WalkOff(f32),
     Leap(JumpArc),
+    /// Climbs the ledge it stands against, onto this spot of its top.
+    Climb(Vec2),
 }
 
 /// Every floor of a room, and every way from one to another, for one reach.
@@ -181,6 +190,7 @@ impl<'a> Routes<'a> {
                 for (to, other) in floors.iter().enumerate() {
                     if !std::ptr::eq(other.platform, floor.platform) {
                         ways.extend(leaps(floor, to, other, platforms, reach));
+                        ways.extend(climbs(floor, to, other, platforms, reach));
                     }
                 }
                 ways
@@ -270,7 +280,7 @@ impl<'a> Routes<'a> {
                     continue;
                 }
                 let mut next = cost + (x - edge.takeoff).abs() / speed + edge.air_s;
-                if matches!(edge.crossing, Crossing::Leap { .. }) {
+                if matches!(edge.crossing, Crossing::Leap { .. } | Crossing::Climb) {
                     next += leap_cost_s;
                 }
                 let first = if at == start { (start, index) } else { first };
@@ -329,9 +339,12 @@ impl<'a> Routes<'a> {
         };
         let step = match edge.crossing {
             Crossing::Off(direction) => Step::WalkOff(direction),
-            Crossing::Leap { .. } if (edge.takeoff - feet.x).abs() > TAKEOFF_TOLERANCE => {
+            Crossing::Leap { .. } | Crossing::Climb
+                if (edge.takeoff - feet.x).abs() > TAKEOFF_TOLERANCE =>
+            {
                 Step::WalkTo(edge.takeoff)
             }
+            Crossing::Climb => Step::Climb(edge.landing),
             Crossing::Leap { apex } => Step::Leap(JumpArc::between(
                 feet,
                 edge.landing,
@@ -445,7 +458,10 @@ fn leaps(
     let mut found = Vec::new();
     // A turned platform is walked onto, never leapt at: its bounds say
     // nothing of where its slope could be landed on.
-    if other.platform.tilt.is_some() || other.right - other.left <= 2.0 * INSET {
+    if reach.jump_height <= 0.0
+        || other.platform.tilt.is_some()
+        || other.right - other.left <= 2.0 * INSET
+    {
         return found;
     }
     let (low, high) = floor.footing();
@@ -518,6 +534,63 @@ fn leaps(
     found
 }
 
+/// The climbs from one floor onto another: up the side under either of its
+/// open ends, from where the floor meets that side, onto the top just inside
+/// it, when the column the body rises in is clear (`Platforms::ledge`).
+fn climbs(
+    floor: &Floor,
+    to: usize,
+    other: &Floor,
+    platforms: &Platforms,
+    reach: Reach,
+) -> Vec<Edge> {
+    let mut found = Vec::new();
+    if reach.climb_height <= 0.0 || other.platform.tilt.is_some() {
+        return found;
+    }
+    let (stand_left, stand_right) = floor.stands();
+    let (land_left, land_right) = other.footing();
+    for (open, direction) in other.open.into_iter().zip([-1.0, 1.0]) {
+        if !open {
+            continue;
+        }
+        let end = if direction < 0.0 {
+            other.left
+        } else {
+            other.right
+        };
+        let wall_x = end + direction * HALF_BODY_WIDTH;
+        if !(stand_left - 1.0..=stand_right + 1.0).contains(&wall_x) {
+            continue;
+        }
+        let feet_y = floor.height(wall_x);
+        let rise = other.platform.top - feet_y;
+        if !(0.25 * H_WORLD_UNITS..=reach.climb_height).contains(&rise) {
+            continue;
+        }
+        let Some(over) = platforms.ledge(wall_x, feet_y, -direction, reach.climb_height) else {
+            continue;
+        };
+        // The top the climb comes out on must be this floor's.
+        if (over.y - other.height(over.x)).abs() > 1.0 {
+            continue;
+        }
+        let landing_x = if direction < 0.0 {
+            land_left
+        } else {
+            land_right
+        };
+        found.push(Edge {
+            to,
+            takeoff: wall_x,
+            landing: Vec2::new(landing_x, over.y),
+            air_s: rise / reach.climb_speed.max(1.0),
+            crossing: Crossing::Climb,
+        });
+    }
+    found
+}
+
 /// Whether a body leaping from `from` along `arc` passes clear of every
 /// platform on its way down to `landing_y`.
 fn clear_arc(
@@ -571,6 +644,8 @@ mod tests {
             air_speed: 5.0 * H,
             gravity: 32.0 * H,
             max_drop: 5.0 * H,
+            climb_height: 0.0,
+            climb_speed: 0.0,
         }
     }
 

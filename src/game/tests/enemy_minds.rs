@@ -143,11 +143,11 @@ bonus: { x_h: 43, y_h: 1 }
 }
 
 #[test]
-fn a_mage_steps_back_from_a_player_too_near_while_its_spell_cools() {
+fn a_hooded_warden_steps_back_from_a_player_too_near_while_its_spell_cools() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("the data should load");
     data.enemies.idle_life.startle_hop_h = 0.0;
-    // A flat street, the player 1.5 H from a mage.
+    // A flat street, the player 1.5 H from a hooded warden.
     *data.rooms.get_mut(&3).expect("room 3 should exist") = yaml_serde::from_str(
         "
 room_id: 3
@@ -156,7 +156,7 @@ player_spawn: { x_h: 18.5, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
 enemy_spawns:
-  - { type_id: mage, position_h: { x: 20, y: 1 } }
+  - { type_id: hooded_warden, position_h: { x: 20, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
 ",
     )
@@ -164,10 +164,10 @@ bonus: { x_h: 43, y_h: 1 }
     let within_h = data
         .enemies
         .types
-        .get("mage")
+        .get("hooded_warden")
         .expect("the type is in the data")
         .backs_away_within_h
-        .expect("the mage should mind its distance");
+        .expect("the warden should mind its distance");
     let placeholder_sheet = SpriteSheet {
         image: Handle::default(),
         layout: Handle::default(),
@@ -233,7 +233,7 @@ bonus: { x_h: 43, y_h: 1 }
         let (enemy, transform) = world
             .query::<(&EnemyBody, &Transform)>()
             .single(world)
-            .expect("the mage should still be in the room");
+            .expect("the warden should still be in the room");
         assert!(
             (enemy.home_y - enemy.feet_offset - H_WORLD_UNITS).abs() < 0.5,
             "stepping back keeps it on its floor"
@@ -242,7 +242,7 @@ bonus: { x_h: 43, y_h: 1 }
     }
     assert!(
         furthest_h >= within_h - 0.3,
-        "the mage should have stepped back to about {within_h} H off, but got {furthest_h} H"
+        "the warden should have stepped back to about {within_h} H off, but got {furthest_h} H"
     );
 }
 

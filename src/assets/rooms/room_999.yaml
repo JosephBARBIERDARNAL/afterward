@@ -118,16 +118,36 @@ enemy_spawns:
     position_h: { x: 23, y: 1 }
     facing: left
     wave: 3
+  - label: scarab, runs the pillar
+    type_id: scarab
+    position_h: { x: 23, y: 1 }
+    facing: left
+    wave: 4
+  - label: splinter, runs the walls
+    type_id: splinter
+    position_h: { x: 33, y: 8.5 }
+    facing: left
+    wave: 4
+  - label: heliograph, flies
+    type_id: heliograph
+    position_h: { x: 17, y: 1 }
+    facing: left
+    wave: 4
+  - label: welder, stands its ground
+    type_id: welder_unit
+    position_h: { x: 20.25, y: 2.5 }
+    facing: left
+    wave: 4
   - label: knight drawn on sight
     type_id: black_knight
     position_h: { x: 22, y: 1 }
     facing: left
-    wave: 4
+    wave: 5
   - label: the foreman
     type_id: foreman
     position_h: { x: 22, y: 1 }
     facing: left
-    wave: 5
+    wave: 6
 # The bonus item: never laid here, as the test room's waves start over.
 bonus:
   x_h: 32

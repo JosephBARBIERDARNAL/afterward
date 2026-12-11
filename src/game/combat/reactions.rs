@@ -4,6 +4,7 @@
 //! (`berserk`).
 
 use super::*;
+use crate::data::EnemyMovement;
 
 /// What a dodging enemy reads of the fight.
 pub(super) struct Threat<'a> {
@@ -44,6 +45,13 @@ pub(super) fn dodge(threat: Threat, enemy: &mut EnemyBody, mind: &mut EnemyMind,
         || !near
         || mind.dodge_cooldown_s > 0.0
         || !enemy.grounded
+        // A flier has no floor to hop on, one standing its ground stands
+        // it, and a wall walker hops only off a floor.
+        || matches!(
+            enemy.movement,
+            EnemyMovement::Fly | EnemyMovement::Stationary
+        )
+        || enemy.up.y < 0.7
         || enemy.windup_remaining > 0.0
         || enemy.stance.is_some()
         || enemy.armor > 0

@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::data::{
-    BossPhase, EffectConfig, EnemyGuardConfig, HazardConfig, HeavyBlowConfig, ShockwaveConfig,
-    ShotArt, ShotSound,
+    BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, HazardConfig, HeavyBlowConfig,
+    ShockwaveConfig, ShotArt, ShotSound,
 };
 
 #[derive(Component)]
@@ -28,6 +28,15 @@ pub(crate) struct EnemyBody {
     pub(crate) jump_height_h: f32,
     pub(crate) jump_cooldown: f32,
     pub(crate) jump: Option<EnemyJump>,
+    /// How it gets about the room.
+    pub(crate) movement: EnemyMovement,
+    /// The way its body stands out from the face its feet are on: up, but
+    /// for a wall walker holding to a side or an underside.
+    pub(crate) up: Vec2,
+    /// A wall walker held to the faces it runs along rather than by gravity.
+    pub(crate) clinging: bool,
+    /// A climber's haul up a ledge's side, while it lasts.
+    pub(crate) climb: Option<Climb>,
     pub(crate) behavior: String,
     pub(crate) procedural_movement: Option<ProceduralMovementState>,
     pub(crate) preferred_distance_h: Option<f32>,

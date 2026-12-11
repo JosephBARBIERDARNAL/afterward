@@ -5,6 +5,7 @@
 
 use super::mind::Idle;
 use super::*;
+use crate::data::EnemyMovement;
 
 /// The world an idle enemy wanders in this frame.
 pub(super) struct Surroundings<'a> {
@@ -58,6 +59,9 @@ pub(super) fn wander(world: Surroundings, body: Wanderer) {
     // anyone.
     if patrol_h <= 0.0
         || enemy.behavior == "boss"
+        || enemy.movement == EnemyMovement::Stationary
+        // A wall walker left on a side or an underside stays there.
+        || enemy.up.y < 0.7
         || !enemy.grounded
         || enemy.type_id.idle_sheet().ends_with("unarmed_idle")
     {
@@ -145,7 +149,10 @@ pub(super) fn startle(
     if enemy.behavior == "boss" || !enemy.grounded {
         return;
     }
-    if idle.startle_hop_h > 0.0 {
+    // A flier and a wall walker, held up by themselves, do not hop.
+    if idle.startle_hop_h > 0.0
+        && !matches!(enemy.movement, EnemyMovement::Fly | EnemyMovement::WallWalk)
+    {
         let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
         enemy.vertical_velocity = (2.0 * gravity * idle.startle_hop_h * H_WORLD_UNITS).sqrt();
         enemy.grounded = false;

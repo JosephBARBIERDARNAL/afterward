@@ -270,6 +270,40 @@ impl PlatformSurface {
         entry <= exit
     }
 
+    /// Its four corners, counter-clockwise from its lower left.
+    pub(super) fn corners(&self) -> [Vec2; 4] {
+        self.tilt.map_or(
+            [
+                Vec2::new(self.left, self.bottom),
+                Vec2::new(self.right, self.bottom),
+                Vec2::new(self.right, self.top),
+                Vec2::new(self.left, self.top),
+            ],
+            |tilt| tilt.corners,
+        )
+    }
+
+    /// Whether it takes up any of `area`, more than touching its edges.
+    pub(super) fn overlaps(&self, area: Rect) -> bool {
+        area.min.x < self.right
+            && area.max.x > self.left
+            && area.min.y < self.top
+            && area.max.y > self.bottom
+            && self.tilt.is_none_or(|tilt| {
+                tilt.faces().all(|(from, to)| {
+                    let inward = (to - from).perp();
+                    [
+                        area.min,
+                        area.max,
+                        Vec2::new(area.min.x, area.max.y),
+                        Vec2::new(area.max.x, area.min.y),
+                    ]
+                    .into_iter()
+                    .any(|corner| (corner - from).dot(inward) > 0.0)
+                })
+            })
+    }
+
     /// Whether a projectile sweeping from `start` to `end` runs into this
     /// platform.
     pub(super) fn intersects_projectile(&self, start: Vec2, end: Vec2, half_size: Vec2) -> bool {
@@ -300,6 +334,11 @@ impl PlatformSurface {
 pub(super) struct Platforms<'a>(pub(super) Vec<&'a PlatformSurface>);
 
 impl<'a> Platforms<'a> {
+    /// Whether any platform takes up some of `area`.
+    pub(super) fn overlap(&self, area: Rect) -> bool {
+        self.0.iter().any(|platform| platform.overlaps(area))
+    }
+
     /// Whether any platform hides `to` from an eye at `from`.
     pub(super) fn blocks_sight(&self, from: Vec2, to: Vec2) -> bool {
         self.0

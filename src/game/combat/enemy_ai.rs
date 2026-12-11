@@ -1,4 +1,5 @@
 use super::*;
+use crate::data::EnemyMovement;
 
 /// How far an enemy may have stepped along a slope between two frames, in
 /// world units: its walk and its feet are moved by different systems, so the
@@ -54,6 +55,7 @@ pub(in crate::game) fn update_enemy_ai(
     mut player_query: EnemyAiPlayerQuery,
     mut enemies: EnemyAiEnemiesQuery,
     platforms: Query<&PlatformSurface>,
+    (mut skies, mut rails): (Local<flight::Skies>, Local<wall_walk::RailsCache>),
 ) {
     let EnemyAiResources {
         time,
@@ -67,14 +69,16 @@ pub(in crate::game) fn update_enemy_ai(
         return;
     };
     let dt = time.delta_secs().min(0.05);
-    let Some(room_width) = data
+    let Some(room) = data
         .rooms
         .get(&session.room_id)
-        .map(|room| room.size.width_h * H_WORLD_UNITS)
+        .map(|room| Vec2::new(room.size.width_h, room.size.height_h) * H_WORLD_UNITS)
     else {
         return;
     };
+    let room_width = room.x;
     let tactics = &data.enemies.tactics;
+    let getting_about = &data.enemies.movement;
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
     let jumping = &data.enemies.jumping;
     let surfaces = Platforms(platforms.iter().collect());
@@ -112,6 +116,18 @@ pub(in crate::game) fn update_enemy_ai(
         if enemy.health <= 0.0 || player.dying_s.is_some() || enemy.hauled.is_some() || held {
             continue;
         }
+        // Halfway up a ledge's side, it carries on up whatever else happens.
+        if enemy.climb.is_some() {
+            climbing::climb_on(
+                &mut enemy,
+                &mut transform,
+                &mut sprite,
+                &mut animation,
+                &sheets,
+                dt,
+            );
+            continue;
+        }
         let blow_started = player.strike.is_some() && !mind.saw_a_blow;
         mind.saw_a_blow = player.strike.is_some();
         mind.dodge_cooldown_s = (mind.dodge_cooldown_s - dt).max(0.0);
@@ -120,6 +136,11 @@ pub(in crate::game) fn update_enemy_ai(
         enemy.attack_cooldown = (enemy.attack_cooldown - dt).max(0.0);
         enemy.hurt_timer = (enemy.hurt_timer - dt).max(0.0);
         enemy.jump_cooldown = (enemy.jump_cooldown - dt).max(0.0);
+        // Nothing shoves one that stands its ground, nor one held to a side
+        // or an underside.
+        if enemy.movement == EnemyMovement::Stationary || enemy.up.y < 0.7 {
+            enemy.knockback_velocity = 0.0;
+        }
         if enemy.knockback_velocity.abs() > 0.01 {
             // A shove stops against a platform's side and the room's edge,
             // as a walk does.
@@ -203,6 +224,8 @@ pub(in crate::game) fn update_enemy_ai(
 
         // Airborne after a jump or a step off a ledge: physics owns the motion.
         if !enemy.grounded {
+            enemy.clinging = false;
+            enemy.up = Vec2::Y;
             transform.translation.y = enemy.home_y;
             transform.rotation = Quat::IDENTITY;
             let action = if enemy.vertical_velocity > 0.0 {
@@ -595,7 +618,10 @@ pub(in crate::game) fn update_enemy_ai(
                         },
                     );
                     let speed = attack.projectile_speed_h_s * H_WORLD_UNITS;
-                    let velocity = if attack.shot.as_ref().is_some_and(|art| art.aim_at_player) {
+                    // A flier shooting down at the player aims every shot.
+                    let aimed = enemy.movement == EnemyMovement::Fly
+                        || attack.shot.as_ref().is_some_and(|art| art.aim_at_player);
+                    let velocity = if aimed {
                         (mark.hurtbox.center() - muzzle.truncate()).normalize_or_zero() * speed
                     } else {
                         Vec2::new(direction * speed, 0.0)
@@ -803,9 +829,14 @@ pub(in crate::game) fn update_enemy_ai(
         }
 
         // Only a grounded player defines a level; a mid-jump player does not
-        // send enemies scrambling for platforms.
+        // send enemies scrambling for platforms. A flier gets to any of them,
+        // and a wall walker off the floor is on none.
         let rise = mark.feet.y - feet.y;
-        let on_another_floor = mark.grounded && rise.abs() > level_change_threshold;
+        let on_another_floor = match enemy.movement {
+            EnemyMovement::Fly => false,
+            EnemyMovement::WallWalk if enemy.up.y < 0.7 => true,
+            _ => mark.grounded && rise.abs() > level_change_threshold,
+        };
         let (place, chosen) = enemy.choose_attack(distance_h, on_another_floor);
         let cycle_len = enemy.cycle().len().max(1);
         let Some(attack) = enemy.attacks.get(chosen).cloned() else {
@@ -844,11 +875,139 @@ pub(in crate::game) fn update_enemy_ai(
         } else {
             -dx
         };
-        let should_approach = if repositioning {
-            backs_away || post_gap.abs() > 0.3 * H_WORLD_UNITS
+        let should_approach = enemy.movement != EnemyMovement::Stationary
+            && if repositioning {
+                backs_away || post_gap.abs() > 0.3 * H_WORLD_UNITS
+            } else {
+                distance_h > maximum_distance || other_level
+            };
+        let target = if waits_its_turn {
+            Vec2::new(mind.waiting_post(mark.feet.x, tactics), mark.feet.y)
         } else {
-            distance_h > maximum_distance || other_level
+            mark.feet
         };
+        let cooldown_multiplier =
+            enemy.cooldown_multiplier() * reactions::cooldown_multiplier(&data, &enemy, &mind);
+        // A flier makes for its spot by the player, and strikes or shoots
+        // once it is near enough, on the way or there.
+        if enemy.movement == EnemyMovement::Fly {
+            let flight = &getting_about.flight;
+            let body = flight::body_size(&enemy);
+            let Some(sky) = skies.for_body(&surfaces, room, flight.cell_h * H_WORLD_UNITS, body)
+            else {
+                continue;
+            };
+            let air = flight::Air {
+                sky,
+                platforms: &surfaces,
+                room,
+                body,
+            };
+            let shoots = enemy.behavior == "ranged_keep_distance";
+            let spot_distance_h = if waits_its_turn {
+                0.0
+            } else if shoots {
+                0.95 * maximum_distance
+            } else {
+                (0.8 * opens_at_h).max(0.3)
+            };
+            let spot = air.spot(
+                feet,
+                target,
+                (spot_distance_h, flight.cruise_height_h, shoots),
+            );
+            let flown = air.fly(feet, spot, enemy.movement_speed_h_s * H_WORLD_UNITS, dt);
+            if let Some(next) = flown {
+                transform.translation.x = next.x;
+                enemy.home_y = next.y + enemy.feet_offset + enemy.hover;
+                transform.translation.y = enemy.home_y;
+            }
+            let up_close = !(attack.kind.contains("projectile")
+                || attack.kind == "hazard"
+                || attack.kind == "blink");
+            let in_reach = if up_close {
+                feet.distance(spot) <= 0.5 * H_WORLD_UNITS && distance_h <= opens_at_h
+            } else {
+                distance_h <= 1.25 * maximum_distance.max(opens_at_h)
+                    && !surfaces
+                        .blocks_sight(enemy.hurtbox(&transform).center(), mark.hurtbox.center())
+            };
+            if enemy.attack_cooldown <= 0.0 && in_reach && !waits_its_turn {
+                begin_the_attack(
+                    &mut enemy,
+                    (place, chosen, cycle_len),
+                    &attack,
+                    cooldown_multiplier,
+                    &mut sounds,
+                    (&mut sprite, &mut animation, &sheets),
+                );
+            } else if flown.is_some() {
+                set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "walk");
+            } else if set_enemy_animation(
+                &mut sprite,
+                &mut animation,
+                &sheets,
+                &enemy.type_id,
+                "idle",
+            ) {
+                sounds.push(SoundCue::enemy_idle(&enemy.type_id));
+            }
+            continue;
+        }
+        // A wall walker runs the outlines to the floor the player stands on,
+        // and fights as the others do once on it and near enough.
+        if enemy.movement == EnemyMovement::WallWalk && enemy.grounded {
+            enemy.clinging = true;
+            let turning = wall_walk::turn_toward_its_face(
+                &enemy,
+                &mut transform,
+                &mut sprite,
+                &mut animation,
+                &sheets,
+                (getting_about.wall_walk.turn_s, dt),
+            );
+            if should_approach || enemy.up.y < 0.7 {
+                let rails = rails.rails(&surfaces, room);
+                let speed = enemy.movement_speed_h_s * H_WORLD_UNITS;
+                match wall_walk::crawl(rails, &mut enemy, &mut transform, target, speed, dt) {
+                    wall_walk::Crawl::Moved { flip } => {
+                        sprite.flip_x = flip;
+                        if !turning {
+                            set_enemy_animation(
+                                &mut sprite,
+                                &mut animation,
+                                &sheets,
+                                &enemy.type_id,
+                                "walk",
+                            );
+                        }
+                    }
+                    wall_walk::Crawl::Dropped => {
+                        set_enemy_animation(
+                            &mut sprite,
+                            &mut animation,
+                            &sheets,
+                            &enemy.type_id,
+                            "fall",
+                        );
+                    }
+                    wall_walk::Crawl::Stayed if !turning => {
+                        set_enemy_animation(
+                            &mut sprite,
+                            &mut animation,
+                            &sheets,
+                            &enemy.type_id,
+                            "idle",
+                        );
+                    }
+                    wall_walk::Crawl::Stayed => {}
+                }
+                continue;
+            }
+            if turning {
+                continue;
+            }
+        }
         let mut direction = if repositioning {
             post_gap.signum()
         } else {
@@ -858,11 +1017,26 @@ pub(in crate::game) fn update_enemy_ai(
         // the room's floors (`routes.rs`); once on theirs, it closes in.
         let step = match standing {
             Some(_) if should_approach && !repositioning => {
+                let climbs = enemy.movement == EnemyMovement::Climb;
                 let reach = Reach {
-                    jump_height: enemy.jump_height_h * H_WORLD_UNITS,
+                    jump_height: if enemy.movement == EnemyMovement::Jump {
+                        enemy.jump_height_h * H_WORLD_UNITS
+                    } else {
+                        0.0
+                    },
                     air_speed: jumping.air_speed_h_s * H_WORLD_UNITS,
                     gravity,
                     max_drop: jumping.max_drop_h * H_WORLD_UNITS,
+                    climb_height: if climbs {
+                        getting_about.climb.max_height_h * H_WORLD_UNITS
+                    } else {
+                        0.0
+                    },
+                    climb_speed: if climbs {
+                        getting_about.climb.speed_h_s * H_WORLD_UNITS
+                    } else {
+                        0.0
+                    },
                 };
                 let known = routes.iter().position(|routes| routes.reach == reach);
                 let routes = match known {
@@ -909,6 +1083,18 @@ pub(in crate::game) fn update_enemy_ai(
                 continue;
             }
             Step::Leap(_) => waiting = true,
+            Step::Climb(landing) => {
+                enemy.climb = Some(Climb::up(feet, landing, &getting_about.climb));
+                climbing::climb_on(
+                    &mut enemy,
+                    &mut transform,
+                    &mut sprite,
+                    &mut animation,
+                    &sheets,
+                    0.0,
+                );
+                continue;
+            }
             Step::WalkTo(takeoff_x) => {
                 direction = (takeoff_x - feet.x).signum();
                 ledge_margin = 0.0;
@@ -976,26 +1162,22 @@ pub(in crate::game) fn update_enemy_ai(
             }
             // Held where it stands with the player out of its reach, only a
             // shot is worth throwing.
-            let in_reach = distance_h <= maximum_distance || attack.kind.contains("projectile");
+            // One that stands its ground throws what reaches from afar at a
+            // player anywhere it would see.
+            let in_reach = distance_h <= maximum_distance
+                || attack.kind.contains("projectile")
+                || (enemy.movement == EnemyMovement::Stationary
+                    && attack.kind == "hazard"
+                    && distance_h <= data.enemies.detection.range_h);
             if enemy.attack_cooldown <= 0.0 && !other_level && in_reach && !waits_its_turn {
-                enemy.movement_sound_timer = 0.0;
-                enemy.active_attack = chosen;
-                enemy.next_attack = (place + 1) % cycle_len;
-                enemy.windup_remaining = attack.windup_s;
-                enemy.attack_cooldown = attack.cooldown_s
-                    * enemy.cooldown_multiplier()
-                    * reactions::cooldown_multiplier(&data, &enemy, &mind);
-                sounds.push(SoundCue::EnemyTelegraph(audio::EnemySoundStyle::from(
-                    &enemy.type_id,
-                )));
-                let action = match (&attack.clip, attack.kind.as_str()) {
-                    (Some(clip), _) => clip,
-                    // A boss gathers for its leap in the air clip; anything else
-                    // that leaps winds up as it does for a strike.
-                    (None, "jump_slam") if enemy.behavior == "boss" => "jump",
-                    _ => "attack",
-                };
-                set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, action);
+                begin_the_attack(
+                    &mut enemy,
+                    (place, chosen, cycle_len),
+                    &attack,
+                    cooldown_multiplier,
+                    &mut sounds,
+                    (&mut sprite, &mut animation, &sheets),
+                );
             } else {
                 enemy.movement_sound_timer = 0.0;
                 // Heard as it comes to rest, not for as long as it stands.
@@ -1006,6 +1188,35 @@ pub(in crate::game) fn update_enemy_ai(
             }
         }
     }
+}
+
+/// Starts the attack at `chosen` of its attacks, at `place` of its cycle of
+/// `cycle_len`: its wind-up, its cooldown (`cooldown_multiplier` of its own),
+/// its warning and its clip.
+fn begin_the_attack(
+    enemy: &mut EnemyBody,
+    (place, chosen, cycle_len): (usize, usize, usize),
+    attack: &EnemyAttack,
+    cooldown_multiplier: f32,
+    sounds: &mut SoundQueue,
+    (sprite, animation, sheets): (&mut Sprite, &mut AnimatedSprite, &SpriteSheets),
+) {
+    enemy.movement_sound_timer = 0.0;
+    enemy.active_attack = chosen;
+    enemy.next_attack = (place + 1) % cycle_len;
+    enemy.windup_remaining = attack.windup_s;
+    enemy.attack_cooldown = attack.cooldown_s * cooldown_multiplier;
+    sounds.push(SoundCue::EnemyTelegraph(audio::EnemySoundStyle::from(
+        &enemy.type_id,
+    )));
+    let action = match (&attack.clip, attack.kind.as_str()) {
+        (Some(clip), _) => clip,
+        // A boss gathers for its leap in the air clip; anything else
+        // that leaps winds up as it does for a strike.
+        (None, "jump_slam") if enemy.behavior == "boss" => "jump",
+        _ => "attack",
+    };
+    set_enemy_animation(sprite, animation, sheets, &enemy.type_id, action);
 }
 
 pub(in crate::game) fn update_enemy_platform_physics(
@@ -1027,12 +1238,34 @@ pub(in crate::game) fn update_enemy_platform_physics(
     let surfaces = Platforms(platforms.iter().collect());
 
     for (mut enemy, mut transform) in &mut enemies {
+        if enemy.health <= 0.0 || enemy.hauled.is_some() {
+            // Nothing holds a corpse up, nor a body being hauled: it lets go
+            // of any wall and stops any climb.
+            enemy.climb = None;
+            if enemy.clinging || enemy.up != Vec2::Y {
+                enemy.clinging = false;
+                enemy.up = Vec2::Y;
+                enemy.home_y = transform.translation.y;
+                transform.rotation = Quat::IDENTITY;
+            }
+        }
         if enemy.health <= 0.0 {
             // Corpses drop straight down instead of finishing a leap.
             enemy.jump = None;
         }
         // A body Grab is hauling is carried.
         if enemy.hauled.is_some() {
+            continue;
+        }
+        // A climber on its way up, a wall walker held to its faces and a
+        // flier in the fight hold themselves up.
+        let held_up = enemy.climb.is_some()
+            || (enemy.clinging && enemy.grounded)
+            || (enemy.movement == EnemyMovement::Fly && enemy.engaged);
+        if enemy.health > 0.0 && held_up {
+            enemy.grounded = true;
+            enemy.vertical_velocity = 0.0;
+            enemy.jump = None;
             continue;
         }
         let gait_offset = transform.translation.y - enemy.home_y;

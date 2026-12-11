@@ -25,6 +25,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("attack", 348, 28, 20.0),
                 ("hurt", 130, 6, 24.0),
                 ("dead", 170, 24, 18.0),
+                ("climb", 130, 16, 16.0),
             ]
             .as_slice(),
         ),
