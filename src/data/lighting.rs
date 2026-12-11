@@ -100,7 +100,9 @@ pub struct LightPresets {
 /// in the air: `count` in view, `alpha` and `size_px` (art pixels) at random
 /// between the two, drifting at `velocity_h_s`, wandering by `wander_h_s`, at
 /// a depth (parallax) between the two of `depth`; one that `glows` is a light
-/// of its own, the others only show in one. The silhouette props a room
+/// of its own, the others only show in one; a `streak` above 0 draws each
+/// that many times as long as wide along its drift, as wind-blown sand. The
+/// silhouette props a room
 /// places pass in front of it as `foreground` says, `parallax` times as fast,
 /// tinted `color`, at `opacity`. `sky` is what lives behind the city:
 /// searchlights sweeping it, `beacons` blinking on the tips of each skyline
@@ -178,6 +180,13 @@ pub struct ParticlesConfig {
     #[serde(default)]
     pub glows: bool,
     pub twinkle_s: f32,
+    /// Drawn this many times as long as wide, along its drift; round at 0.
+    #[serde(default, skip_serializing_if = "is_round")]
+    pub streak: f32,
+}
+
+fn is_round(streak: &f32) -> bool {
+    *streak <= 0.0
 }
 
 /// How the silhouette props a room places pass in front of it.

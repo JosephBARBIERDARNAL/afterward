@@ -5,6 +5,7 @@ use crate::{
 };
 
 mod boss_sheets;
+mod dunes_sheets;
 mod effect_sheets;
 mod enemy_sheets;
 mod marsh_sheets;
@@ -70,6 +71,7 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain(monster_sheets::sprites())
         .chain(marsh_sheets::sprites())
         .chain(quarry_sheets::sprites())
+        .chain(dunes_sheets::sprites())
         .chain(effect_sheets::sprites())
         .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
         .chain(bonus_pickup_sheets(&data.gameplay))
@@ -172,6 +174,7 @@ mod tests {
             .chain(monster_sheets::sprites())
             .chain(marsh_sheets::sprites())
             .chain(quarry_sheets::sprites())
+            .chain(dunes_sheets::sprites())
             .map(|sheet| (sheet.key, sheet.frames))
             .collect::<BTreeMap<_, _>>();
         for (type_id, enemy) in &data.enemies.types {
@@ -316,6 +319,7 @@ mod tests {
             .chain(monster_sheets::sprites())
             .chain(marsh_sheets::sprites())
             .chain(quarry_sheets::sprites())
+            .chain(dunes_sheets::sprites())
             .chain(effect_sheets::sprites())
             .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
             .chain(bonus_pickup_sheets(&data.gameplay));

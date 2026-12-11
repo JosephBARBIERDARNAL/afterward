@@ -1,0 +1,83 @@
+chapter_id: 5
+name: Glass Dunes
+look:
+  background_profiles: [dunes_glass]
+  colorway: sandstone
+# Until the chapter's own `mirage` entrance is made.
+enemy_entrance: heave
+# No stronger type is drawn yet: each body stands on both halves of its slot.
+enemy_slots:
+  - { base: burrower, stronger: burrower }
+  - { base: scarab, stronger: scarab }
+  - { base: heliograph, stronger: heliograph }
+  - { base: lancer, stronger: lancer }
+# A placeholder until the chapter's own boss is designed, as chapter 4 once
+# borrowed it.
+boss: black_knight
+mood:
+  ambient: "#FFF0D2"
+  ambient_level: 0.86
+  backdrop: "#FFF2DA"
+  backdrop_level: 0.92
+  backdrop_light: 0.34
+  haze: "#E6C68C"
+  haze_far: 0.2
+  haze_near: 0.06
+  floor_mist: { height_h: 1.2, opacity: 0.1, drift_h: 0.8 }
+  backdrop_grade: { saturation: 0.85, contrast: 0.6, pivot: 0.055 }
+  saturation: 0.96
+  contrast: 1.04
+  tint: "#FFC870"
+  tint_strength: 0.05
+  vignette: 0.16
+  shafts:
+    per_view: 1.4
+    color: "#FFE6A8"
+    intensity: 0.26
+    width_h: [1.2, 2.8]
+    angle_deg: 8
+    length_h: 16
+  particles:
+    - count: 14
+      color: "#BFE8FF"
+      alpha: [0.35, 0.9]
+      size_px: [0.7, 1.2]
+      velocity_h_s: [0.05, 0.03]
+      wander_h_s: 0.14
+      depth: [0.85, 1.15]
+      glows: true
+      twinkle_s: 2.2
+    # The sandstorm: thin streaks of sand blown fast across the front of the
+    # room, faint enough that the fight reads through them.
+    - count: 90
+      color: "#F4DCA8"
+      alpha: [0.12, 0.32]
+      size_px: [0.6, 1.0]
+      velocity_h_s: [5.5, -0.6]
+      wander_h_s: 0.3
+      depth: [1.12, 1.24]
+      twinkle_s: 1.6
+      streak: 6
+    - count: 40
+      color: "#E8C88E"
+      alpha: [0.2, 0.45]
+      size_px: [1.0, 1.6]
+      velocity_h_s: [8.0, -0.9]
+      wander_h_s: 0.4
+      depth: [1.3, 1.6]
+      twinkle_s: 1.2
+      streak: 4
+  foreground:
+    parallax: 1.35
+    color: "#C49A62"
+    opacity: 0.95
+  sky:
+    searchlights: 0
+    searchlight_color: "#FFE6A8"
+    searchlight_alpha: 0
+    searchlight_sweep_s: 18
+    beacons: 0
+    beacon_color: "#8CCBF5"
+    beacon_period_s: 3
+    flyers: 0
+    flyer_speed_h_s: 1

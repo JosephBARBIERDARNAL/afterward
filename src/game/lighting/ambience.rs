@@ -392,10 +392,18 @@ fn lay_the_specks(
             // One drifting close past the eye is a wide faint blur; the rest
             // are motes. The soft edge takes most of an image, so each is
             // drawn larger than the speck it shows.
-            let (image, drawn, faint) = if depth > 1.25 {
+            let (image, mut drawn, faint) = if depth > 1.25 {
                 (&shapes.blur, Vec2::splat(size * 3.5), 0.1)
             } else {
                 (&shapes.mote, Vec2::splat(size * 2.6), 1.0)
+            };
+            let drift = Vec2::from(particles.velocity_h_s);
+            // A streak of sand lies along the wind that carries it.
+            let lean = if particles.streak > 0.0 {
+                drawn.x *= particles.streak;
+                Quat::from_rotation_z(drift.y.atan2(drift.x))
+            } else {
+                Quat::IDENTITY
             };
             commands.spawn((
                 Sprite {
@@ -414,15 +422,14 @@ fn lay_the_specks(
                     } else {
                         SPECK_AMONG_Z
                     },
-                ),
+                )
+                .with_rotation(lean),
                 Speck {
                     home: Vec2::new(
                         scatter.between([0.0, spread.x]),
                         scatter.between([0.0, spread.y]),
                     ),
-                    velocity: Vec2::from(particles.velocity_h_s)
-                        * H_WORLD_UNITS
-                        * scatter.between([0.6, 1.4]),
+                    velocity: drift * H_WORLD_UNITS * scatter.between([0.6, 1.4]),
                     wander: particles.wander_h_s * H_WORLD_UNITS,
                     depth,
                     alpha: scatter.between(particles.alpha) * faint,

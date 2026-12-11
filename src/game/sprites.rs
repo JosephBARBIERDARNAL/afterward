@@ -111,6 +111,11 @@ impl EnemyTypeId {
             "ember_anvil" => "ember_anvil_idle",
             "ember_geode" => "ember_geode_idle",
             "ember_splinter" => "ember_splinter_idle",
+            // Chapter 5, the Glass Dunes.
+            "burrower" => "burrower_idle",
+            "scarab" => "scarab_idle",
+            "heliograph" => "heliograph_idle",
+            "lancer" => "lancer_idle",
             _ => "blade_unit_idle",
         }
     }

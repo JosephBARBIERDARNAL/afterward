@@ -94,6 +94,34 @@ colorways:
         rotate_deg: -60
         saturation: 0.7
 
+  # Sandstone steel, light-blue trim and glass: a sun-bleached
+  # quarter half buried in dunes. Made for Chapter 5, the Glass Dunes.
+  sandstone:
+    swatch: "#C8A064"
+    shifts:
+      - label: glow
+        hue_deg: [165, 200]
+        min_saturation: 0.6
+        rotate_deg: 22
+        saturation: 0.85
+        lightness: 1.1
+      - label: steel
+        hue_deg: [195, 260]
+        rotate_deg: 168
+        saturation: 0.45
+        lightness: 1.5
+      - label: trim
+        hue_deg: [85, 195]
+        min_saturation: 0.25
+        rotate_deg: 55
+        saturation: 0.8
+        lightness: 1.25
+      - label: warm
+        hue_deg: [330, 45]
+        min_saturation: 0.25
+        rotate_deg: 8
+        saturation: 0.75
+
   # Charcoal steel, sulfur-yellow trim: an industrial, poisoned quarter.
   sulfur:
     swatch: "#D8C23A"

@@ -852,7 +852,11 @@ mod tests {
         let all = order.iter().skip(1).map(|planned| planned.room_id);
         assert_eq!(
             all.collect::<BTreeSet<_>>().len(),
-            12 + data.chapters.len(),
+            12 + data
+                .rooms
+                .keys()
+                .filter(|id| RoomConfig::boss_room_of(**id).is_some())
+                .count(),
             "every pool room is played before one comes back: {order:?}"
         );
     }

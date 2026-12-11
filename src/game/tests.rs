@@ -3,6 +3,7 @@ mod black_knight;
 mod bonus_screen_idle;
 mod chapter_one_run;
 mod control_bindings;
+mod dunes;
 mod e2e;
 mod enemy_jumping;
 mod enemy_minds;

@@ -15,6 +15,7 @@ FAMILIES = {
     "robot": "robots",
     "monster": "monsters",
     "quarry": "quarry",
+    "dunes": "dunes",
     "foreman": "foreman",
     "marsh": "marsh",
     "hero": "hero",
@@ -46,6 +47,14 @@ def export_quarry(names=None, *, output=ASSETS):
             Path(output) / "enemies",
         )
         recipe.shot_sheets(vein, Path(output) / "effects/quarry")
+
+
+def export_dunes(names=None, *, output=ASSETS):
+    from .dunes import export as recipe
+
+    recipe.export(
+        list(recipe.TYPES) if names is None else names, Path(output) / "enemies"
+    )
 
 
 def export_foreman(*, output=ASSETS):
@@ -91,6 +100,12 @@ def export_backdrop(*, output=ASSETS):
     backdrop.export(Path(output) / "background/quarry")
 
 
+def export_dunes_backdrop(*, output=ASSETS):
+    from .dunes import backdrop
+
+    backdrop.export(Path(output) / "background/dunes")
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -100,9 +115,11 @@ def export_all(*, output=ASSETS):
         export_marsh,
         export_drowned_bell,
         export_quarry,
+        export_dunes,
         export_hero,
         export_merchant,
         export_backdrop,
+        export_dunes_backdrop,
     ):
         export(output=output)
 
@@ -128,14 +145,14 @@ def _animation(draw, *, size, count, fps, loop):
 def animation(family, actor=None, clip="idle", *, bare=False):
     """Return a tinyworld animation for a current game actor, without writing files.
 
-    Family names: robot, monster, quarry, foreman, marsh, hero, merchant.
-    Actor names are recipe module stems, e.g. cutter, catto, a_knapper,
+    Family names: robot, monster, quarry, dunes, foreman, marsh, hero, merchant.
+    Actor names are recipe module stems, e.g. cutter, catto, a_knapper, b_scarab,
     or the approved Marsh IDs such as crimson_duelist.
     """
     if family not in FAMILIES:
         raise ValueError(f"Unknown family: {family!r}")
     package = "art." + FAMILIES[family]
-    if family in ("robot", "monster", "quarry"):
+    if family in ("robot", "monster", "quarry", "dunes"):
         if actor is None:
             raise ValueError("An actor recipe name is required")
         recipe = importlib.import_module(package + "." + actor)

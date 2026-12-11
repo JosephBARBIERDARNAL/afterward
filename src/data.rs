@@ -90,8 +90,9 @@ impl GameData {
             }
             read_room(room_id)?;
         }
-        // Chapters are made in order, each with its boss room: the first one
-        // missing ends the list.
+        // Chapters are made in order: the first one missing ends the list. A
+        // chapter's boss room may be made after it; until then the run fights
+        // its boss in an earlier chapter's arena.
         let mut chapters = BTreeMap::new();
         for chapter_id in 1..=RoomConfig::CHAPTERS {
             let path = ChapterConfig::file_path(asset_root, chapter_id);
@@ -100,7 +101,10 @@ impl GameData {
             }
             let chapter: ChapterConfig = read_yaml(&path)?;
             chapters.insert(chapter_id, chapter);
-            read_room(RoomConfig::boss_room_id(chapter_id))?;
+            let boss_room = RoomConfig::boss_room_id(chapter_id);
+            if RoomConfig::file_path(asset_root, boss_room).is_file() {
+                read_room(boss_room)?;
+            }
         }
 
         let data = Self {
@@ -784,7 +788,11 @@ impl GameData {
         }
 
         let pool = self.pool().count();
-        let boss_rooms = self.chapters.keys().map(|id| RoomConfig::boss_room_id(*id));
+        let boss_rooms = self
+            .chapters
+            .keys()
+            .map(|id| RoomConfig::boss_room_id(*id))
+            .filter(|id| self.rooms.contains_key(id));
         let expected = [RoomConfig::HUB_ID]
             .into_iter()
             .chain(1..=u16::try_from(pool).unwrap_or(u16::MAX))
@@ -793,7 +801,7 @@ impl GameData {
         if !self.rooms.keys().copied().eq(expected) {
             return Err(InvalidGameData::from(format!(
                 "the room data must contain the Hub (room 0), the pool's rooms numbered from 1 \
-                 with no gap, each chapter's boss room and the test room {}",
+                 with no gap, the boss rooms of chapters made and the test room {}",
                 RoomConfig::TEST_ROOM_ID
             )));
         }
@@ -1440,8 +1448,14 @@ mod tests {
 
         assert_eq!(
             data.rooms.len(),
-            data.pool().count() + data.chapters.len() + 2,
-            "the Hub, the pool, a boss room for each chapter and the test room"
+            data.pool().count()
+                + data
+                    .rooms
+                    .keys()
+                    .filter(|id| RoomConfig::boss_room_of(**id).is_some())
+                    .count()
+                + 2,
+            "the Hub, the pool, the boss rooms made and the test room"
         );
         assert_eq!(
             data.surfaces.materials.len(),

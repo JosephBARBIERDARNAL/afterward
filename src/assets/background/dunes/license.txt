@@ -1,0 +1,5 @@
+Derived from background/city/peach-sunset by art/dunes/backdrop.py:
+the same craftpix skyline, recoloured, broken and buried in sand, with
+glass drawn over it. The pack's own licence governs it.
+
+https://craftpix.net/file-licenses/

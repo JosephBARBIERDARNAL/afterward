@@ -158,6 +158,24 @@ profiles:
         parallax: 0.32
       - asset: background/quarry/layer-5.png
         parallax: 0.5
+  # Chapter 5's backdrop: the unused peach-sunset skyline, recoloured into
+  # sand, its nearer towers broken and buried in dunes, a few glass pillars
+  # standing in the sand, by `art.assets.export_dunes_backdrop()`.
+  dunes_glass:
+    backdrop: background/dunes/layer-1.png
+    source_size_px: { width: 576, height: 324 }
+    tile_h: 13.5
+    repeat_horizontal: true
+    filtering: nearest
+    layers:
+      - asset: background/dunes/layer-2.png
+        parallax: 0.08
+      - asset: background/dunes/layer-3.png
+        parallax: 0.18
+      - asset: background/dunes/layer-4.png
+        parallax: 0.32
+      - asset: background/dunes/layer-5.png
+        parallax: 0.5
   dead_city_ephemeral:
     backdrop: background/dead-city/ephemeral/layer-1.png
     source_size_px: { width: 1920, height: 1080 }
