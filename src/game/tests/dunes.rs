@@ -1,5 +1,6 @@
-//! The Glass Dunes' bodies (`assets/dunes_sheets.rs`): each finds a
-//! standing player and wounds them with the attacks its type is given.
+//! The Glass Dunes' bodies and their boss (`assets/dunes_sheets.rs`): each
+//! finds a standing player and wounds them with the attacks its type is
+//! given.
 //!
 //! Written like the monsters' own scenario, on an inline hall rather than an
 //! authored room, so a layout edit never breaks it. The hall is wide enough
@@ -12,7 +13,13 @@ use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateSt
 
 #[test]
 fn every_dunes_body_reaches_a_standing_player() {
-    for body in ["burrower", "scarab", "heliograph", "lancer"] {
+    for body in [
+        "burrower",
+        "scarab",
+        "heliograph",
+        "lancer",
+        "glass_serpent",
+    ] {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let mut data = GameData::load(&asset_root).expect("the game data should load");
         *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(&format!(

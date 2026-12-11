@@ -122,3 +122,69 @@ def export(names, output=ASSETS):
             f"    head_px: {{ x: {hx - (mid - idle_half)}, y: {hy - top}, size: {hs} }}"
         )
         print()
+
+
+# The chapter's boss, its type, the column it is anchored on and the square
+# of its first idle frame the screen-edge marker shows, in cell pixels. The
+# rig draws the body in the left third of a 576 px cell, so the strike and
+# the sweep have room to its right: the anchor is the reared S's base, over
+# the middle of the coil, not the cell's middle.
+BOSS = ("boss_serpent", "glass_serpent", 175, (262, 430, 72))
+
+
+def export_boss(output=ASSETS):
+    """The Glass Serpent's sheets: one per clip, the anchor on the middle
+    column of every frame. A clip's cell is as wide as its farthest reach
+    from the anchor either way, which pads the side the body does not reach
+    with empty columns; a clip too long for one row of 16384 px wraps onto
+    the next, as `atlas_layout` reads it. No amethyst variant: a chapter
+    fights its boss once."""
+    name, type_id, mid, (hx, hy, hs) = BOSS
+    mod = importlib.import_module("." + name, __package__)
+    shots = {
+        clip: [as_pixels(mod.draw(mod.pose_at(clip, i)).render())[0] for i in range(n)]
+        for clip, (n, _, _) in mod.CLIPS.items()
+    }
+    ink = np.zeros((mod.CELL, mod.CELL), dtype=bool)
+    for frames in shots.values():
+        for img in frames:
+            ink |= img[..., 3] > 0
+    # The drift lies on the cell's bottom row: the floor is under it.
+    floor_row = mod.CELL - 1
+    top = int(np.nonzero(ink.any(axis=1))[0].min())
+    height = floor_row + 1 - top
+    out = output / type_id
+    out.mkdir(parents=True, exist_ok=True)
+    lines = []
+    widths = {}
+    for clip, frames in shots.items():
+        cols = np.zeros(mod.CELL, dtype=bool)
+        for img in frames:
+            cols |= (img[..., 3] > 0).any(axis=0)
+        used = np.nonzero(cols)[0]
+        half = max(mid - int(used.min()), int(used.max()) + 1 - mid) + 2
+        pad = max(0, half - min(mid, mod.CELL - mid))
+        cut = (slice(top, floor_row + 1), slice(pad + mid - half, pad + mid + half))
+        width = 2 * half
+        per_row = min(len(frames), 16384 // width)
+        rows = -(-len(frames) // per_row)
+        sheet = np.zeros((height * rows, width * per_row, 4), dtype=np.uint8)
+        for k, img in enumerate(frames):
+            r, c = divmod(k, per_row)
+            sheet[r * height : (r + 1) * height, c * width : (c + 1) * width] = np.pad(
+                img, ((0, 0), (pad, pad), (0, 0))
+            )[cut]
+        Image.fromarray(sheet).save(out / f"{clip}.png")
+        n, fps, _ = mod.CLIPS[clip]
+        widths[clip] = width
+        lines.append(f'        ("{clip}", {width}, {n}, {fps:.1f}),')
+    idle_half = widths["idle"] // 2
+    print(f"--- {type_id} ({mod.TITLE}, {mod.HEIGHT_H} H, cell {mod.CELL}) ---")
+    print(f"dunes_sheets.rs: height {height}")
+    print("\n".join(lines))
+    print("enemy_types.yaml:")
+    print(
+        f"    sprite: {{ scale: {SCALE:.7f}, top_padding_px: 0, "
+        f"bottom_padding_px: 0, origin_above_feet_px: {round(height / 2)} }}"
+    )
+    print(f"    head_px: {{ x: {hx - (mid - idle_half)}, y: {hy - top}, size: {hs} }}")

@@ -352,3 +352,88 @@ bonus: { x_h: 30, y_h: 1 }
     let (_, motes, shards) = count(&mut game);
     assert_eq!((motes, shards), (0, 0), "the sand and the glass are gone");
 }
+
+/// The Glass Serpent fights a hero who stands still: it spits glass at range,
+/// strikes along the floor, dives under the sand and comes up beside them,
+/// and sweeps — and every one of those is its own clip.
+#[test]
+fn the_glass_serpent_spits_strikes_dives_beside_the_hero_and_sweeps() {
+    let mut game = HeadlessGame::new();
+    let room = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 32, height_h: 13.5 }
+player_spawn: { x_h: 6, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 32, height: 1 } }
+enemy_spawns:
+  - { type_id: glass_serpent, position_h: { x: 16, y: 1 }, facing: left }
+bonus: { x_h: 28, y_h: 1 }
+",
+    )
+    .expect("inline serpent hall");
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .insert(1, room);
+    game.start_run();
+    let mut played = BTreeSet::new();
+    let mut launched = BTreeSet::new();
+    let mut seen = BTreeSet::new();
+    let mut wounded = false;
+    let mut dived_beside = false;
+    for _ in 0..3000 {
+        let world = game.app.world_mut();
+        let (sheet, x) = world
+            .query_filtered::<(&AnimatedSprite, &Transform), With<EnemyBody>>()
+            .single(world)
+            .map(|(clip, transform)| (clip.sheet.clone(), transform.translation.x))
+            .expect("one boss");
+        let hero_x = world
+            .query_filtered::<&Transform, With<PlayerBody>>()
+            .single(world)
+            .expect("one hero")
+            .translation
+            .x;
+        let fresh = world
+            .query_filtered::<Entity, With<CombatProjectile>>()
+            .iter(world)
+            .filter(|projectile| seen.insert(*projectile))
+            .count();
+        if let Some(clip) = sheet.strip_prefix("glass_serpent_") {
+            played.insert(clip.to_string());
+            if fresh > 0 {
+                launched.insert(clip.to_string());
+            }
+            // Under the sand it is moved past the hero, who started on its
+            // left and stands still.
+            dived_beside |= clip == "dive" && x < hero_x;
+        }
+        // The hero is kept alive to see every move through.
+        let mut session = world.resource_mut::<RunSession>();
+        wounded |= session.health < session.max_health;
+        session.health = session.max_health;
+        if ["spit", "strike", "dive", "sweep"]
+            .iter()
+            .all(|clip| played.contains(*clip))
+            && launched.contains("spit")
+            && dived_beside
+            && wounded
+        {
+            break;
+        }
+        game.app.update();
+    }
+    assert!(
+        launched.contains("spit"),
+        "at range it spits glass: {played:?} {launched:?}"
+    );
+    assert!(played.contains("strike"), "it strikes: {played:?}");
+    assert!(
+        dived_beside,
+        "it dives and comes up past the hero: {played:?}"
+    );
+    assert!(played.contains("sweep"), "it sweeps: {played:?}");
+    assert!(wounded, "it wounds a hero who stands still");
+}

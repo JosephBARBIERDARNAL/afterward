@@ -59,6 +59,13 @@ def export_dunes(names=None, *, output=ASSETS):
     export_shots(Path(output))
 
 
+def export_dunes_boss(*, output=ASSETS):
+    """The Glass Dunes' boss, the Glass Serpent: slow, about ten minutes."""
+    from .dunes import export as recipe
+
+    recipe.export_boss(Path(output) / "enemies")
+
+
 def export_foreman(*, output=ASSETS):
     from .foreman import d_export
     from .foreman.palette import BOSS_CELL, use_cell
@@ -118,6 +125,7 @@ def export_all(*, output=ASSETS):
         export_drowned_bell,
         export_quarry,
         export_dunes,
+        export_dunes_boss,
         export_hero,
         export_merchant,
         export_backdrop,

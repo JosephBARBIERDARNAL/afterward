@@ -10,9 +10,7 @@ enemy_slots:
   - { base: scarab, stronger: amethyst_scarab }
   - { base: heliograph, stronger: amethyst_heliograph }
   - { base: lancer, stronger: amethyst_lancer }
-# A placeholder until the chapter's own boss is designed, as chapter 4 once
-# borrowed it.
-boss: black_knight
+boss: glass_serpent
 mood:
   ambient: "#FFF0D2"
   ambient_level: 0.86

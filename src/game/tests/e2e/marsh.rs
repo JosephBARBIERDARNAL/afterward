@@ -49,7 +49,7 @@ bonus: { x_h: 28, y_h: 1 }
         game.session()
             .room_order
             .last()
-            .is_some_and(|room| [901, 902, 903].contains(&room.room_id)),
+            .is_some_and(|room| [901, 902, 903, 904, 905].contains(&room.room_id)),
         "the run ends on a playable boss arena: {:?}",
         game.session().room_order.last()
     );

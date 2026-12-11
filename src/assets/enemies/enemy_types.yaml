@@ -2317,3 +2317,126 @@ types:
         hitbox_h: { x: 0.3, y: 0.45, width: 2.0, height: 0.6 }
         cooldown_s: 2.8
         windup_s: 0.6666667
+  # The Glass Dunes' boss: a horned viper grown to the size of a dune, from
+  # `art/dunes/boss_serpent.py`, written out by
+  # `art.assets.export_dunes_boss()`. It lies coiled in its own drift with
+  # its front third reared, and fights from there: two blows along the floor
+  # in front of it that reach five H, the strike at the height of a standing
+  # hero and the sweep at their feet, glass spat at anyone who keeps away,
+  # and the dive, which takes it under the sand and up beside its mark —
+  # on whatever floor the mark stands, so a ledge is no refuge for long.
+  #
+  # Its sheets are anchored on the reared S's base, over the middle of the
+  # coil, rather than on the middle of the rig's cell: the exporter pads the
+  # side the body does not reach with empty columns.
+  glass_serpent:
+    hurtbox_h: { width: 1.8, height: 3.4 }
+    health: 1800
+    material: stone
+    head_px: { x: 280, y: 193, size: 72 }
+    movement_speed_h_s: 1.4
+    behavior: boss
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 120,
+      }
+    # It is not blown away as the chapter's smaller bodies are: its `dead`
+    # thrashes, sheds its glass and sinks into the drift.
+    death: lie
+    # The spit opens, because the fight starts at range; the strike answers
+    # anyone in front of it; the dive brings it up beside whoever keeps away,
+    # and the sweep is what it comes up with. From half health it dives
+    # twice as often.
+    sequences:
+      one: [spit, strike, dive, sweep]
+      two: [spit, dive, strike, sweep, dive, strike]
+    attacks:
+      # The S wound tight and held, then the head thrown five H along the
+      # floor at the height of a standing hero: jumped, or kept away from.
+      - label: strike
+        kind: melee
+        clip: strike
+        strike_frame: 15
+        lock_facing: true
+        animated_telegraph: true
+        damage: 22
+        hitbox_h: { x: 0.9, y: 0.4, width: 4.1, height: 1.2 }
+        cooldown_s: 2.2
+        windup_s: 0.75
+        heavy: { distance_h: 2.4, duration_s: 0.2 }
+      # The tail whipped out of the drift and low across the floor in front
+      # of it: jumped.
+      - label: sweep
+        kind: melee
+        clip: sweep
+        strike_frame: 14
+        lock_facing: true
+        animated_telegraph: true
+        damage: 18
+        hitbox_h: { x: 0.8, y: 0, width: 4.6, height: 0.7 }
+        cooldown_s: 2.4
+        windup_s: 0.7
+        heavy: { distance_h: 2.0, duration_s: 0.2 }
+        impact_effect: { sheet: vfx_dust_land, size_h: 1.2, lands_on_frame: 2 }
+      # Reared and spat: a shard of its glass at anyone out of reach of the
+      # other two, the Heliograph's shot at twice its weight.
+      - label: spit
+        kind: projectile
+        clip: spit
+        strike_frame: 13
+        animated_telegraph: true
+        damage: 14
+        projectile_size_h: { width: 0.4, height: 0.4 }
+        projectile_speed_h_s: 7
+        start_range_h: 12
+        min_range_h: 3
+        cooldown_s: 2.0
+        windup_s: 0.65
+        recovery_s: 0.4
+        shot:
+          sheet: quarry_shard
+          size_h: 0.8
+          burst: quarry_shard_burst
+          light: "#8CCBF5"
+          muzzle_h: { x_h: 2.79, y_h: 1.38 }
+          aim_at_player: true
+      # It pours itself into the sand and is gone by frame 16, and comes up
+      # past its mark by its default reach on the floor the mark stands on,
+      # the rest of the clip bursting it out of the drift.
+      - label: dive
+        kind: blink
+        clip: dive
+        strike_frame: 16
+        start_range_h: 14
+        min_range_h: 4
+        trail_effect: { sheet: vfx_crater_impact, size_h: 1.4 }
+        cooldown_s: 1.6
+        windup_s: 0.8
+    # One turn, at half: it rears and the glass ridge flares.
+    phases:
+      - health_fraction_at_or_below: 0.5
+        cooldown_multiplier: 0.7
+        transition:
+          duration_s: 2.2
+          burst_at_s: 1.2
+          zoom: 1.5
+          # The ridge flares on frame 14 of `buff`, the frame the burst is
+          # drawn on.
+          pose: { clip: buff, burst_frame: 14 }
+          tint: "#8CCBF5"
+          gather: { sheet: vfx_implosion, size_h: 3.4, lands_on_frame: 9 }
+          motes: 36
+          mote_color: "#D8F2FF"
+          burst:
+            - { sheet: vfx_air_burst, size_h: 4.0 }
+          flash: "#E6F6FF"
+          flash_opacity: 0.5
+          flash_s: 0.65
+          shake_h: 0.45
+          freeze_s: 0.14
+          shove_h_s: 11
+          shove_hop_h_s: 7
+          shove_s: 0.45

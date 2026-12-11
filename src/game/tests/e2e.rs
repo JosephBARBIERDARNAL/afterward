@@ -169,7 +169,11 @@ impl HeadlessGame {
 
     fn with_data_root(data_root: PathBuf, data_copy: Option<PathBuf>) -> Self {
         let art_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
-        let data = GameData::load(&data_root).expect("Chapter 1 data should load");
+        let mut data = GameData::load(&data_root).expect("Chapter 1 data should load");
+        // Enemies walk in bare unless a scenario asks for armor: the roll
+        // comes off the run's shared random draw, which every room or boss
+        // arena added to the plan shifts.
+        data.gameplay.room_flow.enemy_rolls.armor.clear();
         let mut app = App::new();
         app.add_plugins(
             DefaultPlugins

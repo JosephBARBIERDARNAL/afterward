@@ -1,0 +1,40 @@
+room_id: 905
+playable: true
+# A long flat floor, because the Serpent's strike and sweep reach five H in
+# front of it: the fight is reading which of the two is coming. The two high
+# ledges are out of the sweep's and the strike's reach, but not out of the
+# spit's, and the dive comes up beside whoever stands on one.
+size: { width_h: 38, height_h: 16 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - label: dune floor
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0, width: 38, height: 0.5 }
+  - label: sand bench
+    material: sci_fi_green_edge
+    rect_h: { x: 1, y: 0.5, width: 36, height: 0.5 }
+  - label: left wall
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 0, y: 0.5, width: 1, height: 15.5 }
+  - label: right wall
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 37, y: 0.5, width: 1, height: 15.5 }
+  - label: left high ledge
+    material: sci_fi_green_edge
+    rect_h: { x: 7, y: 3.5, width: 5, height: 0.5 }
+  - label: right high ledge
+    material: sci_fi_green_edge
+    rect_h: { x: 26, y: 3.5, width: 5, height: 0.5 }
+props:
+  - label: left wall lamp
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 4, y: 7 }
+  - label: right wall lamp
+    prop: sci_fi_wall_light_capsule
+    position_h: { x: 34, y: 7 }
+enemy_spawns:
+  - label: the Glass Serpent
+    slot: boss
+    position_h: { x: 25, y: 1 }
+    facing: left
+bonus: { x_h: 34, y_h: 1 }

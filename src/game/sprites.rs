@@ -116,6 +116,7 @@ impl EnemyTypeId {
             "scarab" => "scarab_idle",
             "heliograph" => "heliograph_idle",
             "lancer" => "lancer_idle",
+            "glass_serpent" => "glass_serpent_idle",
             _ => "blade_unit_idle",
         }
     }

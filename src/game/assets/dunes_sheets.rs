@@ -90,6 +90,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                     })
             })
         })
+        .chain(boss())
         .chain(
             [("amethyst_shard", 24, 12), ("amethyst_shard_burst", 28, 8)].map(
                 |(key, size, frames)| SpriteSheetSpec {
@@ -104,4 +105,37 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ),
         )
         .collect()
+}
+
+/// The chapter's boss, the Glass Serpent, from `art/dunes/boss_serpent.py`,
+/// written out by `art.assets.export_dunes_boss()`, which prints exactly the
+/// lines below. Every cell is centred on the reared S's base rather than on
+/// the rig's cell, so a clip reaching far in front of it is padded with
+/// empty columns behind; a clip too long for one row wraps onto the next, as
+/// `atlas_layout` reads it. It has no `hurt` — every path that sets a flinch
+/// skips a boss — and no jump or fall, since it never leaves the floor.
+/// `buff` is the phase turn, and `enemies/enemy_types.yaml` names `strike`,
+/// `sweep`, `spit` and `dive` on its attacks.
+fn boss() -> Vec<SpriteSheetSpec> {
+    const HEIGHT: u32 = 339;
+    [
+        ("idle", 386, 64, 20.0),
+        ("walk", 354, 32, 20.0),
+        ("strike", 686, 28, 20.0),
+        ("sweep", 766, 26, 20.0),
+        ("spit", 488, 24, 20.0),
+        ("dive", 466, 40, 20.0),
+        ("buff", 354, 26, 20.0),
+        ("dead", 658, 40, 20.0),
+    ]
+    .map(|(clip, width, frames, fps)| SpriteSheetSpec {
+        key: format!("glass_serpent_{clip}"),
+        path: format!("enemies/glass_serpent/{clip}.png"),
+        frame_width: width,
+        frame_height: HEIGHT,
+        frames,
+        fps,
+        first_cell: UVec2::ZERO,
+    })
+    .into()
 }
