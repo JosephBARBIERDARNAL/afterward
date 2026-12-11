@@ -478,6 +478,29 @@ pub(in crate::game) fn update_enemy_ai(
                         transform.translation.x = x;
                         enemy.home_y = mark.feet.y + enemy.feet_offset;
                         transform.translation.y = enemy.home_y;
+                        // One that bursts out of the floor wounds whoever
+                        // still stands over it as it comes up.
+                        if let Some(hazard) = &attack.hazard {
+                            let half_width = hazard.size_h.width / 2.0 * H_WORLD_UNITS;
+                            Hazard {
+                                area: Rect::new(
+                                    x - half_width,
+                                    mark.feet.y,
+                                    x + half_width,
+                                    mark.feet.y + hazard.size_h.height * H_WORLD_UNITS,
+                                ),
+                                damage: attack.damage,
+                                arm_s: hazard.arm_s,
+                                burn_s: hazard.burn_s,
+                                elapsed_s: 0.0,
+                                cause: Cause::enemy(&enemy.type_id),
+                            }
+                            .lay_as(
+                                &mut commands,
+                                &sheets,
+                                hazard.art.as_ref(),
+                            );
+                        }
                     }
                     sprite.color = Color::WHITE;
                     // A clip with frames after the one it goes on is it

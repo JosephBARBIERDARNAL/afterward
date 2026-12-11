@@ -357,7 +357,7 @@ bonus: { x_h: 30, y_h: 1 }
 /// strikes along the floor, dives under the sand and comes up beside them,
 /// and sweeps — and every one of those is its own clip.
 #[test]
-fn the_glass_serpent_spits_strikes_dives_beside_the_hero_and_sweeps() {
+fn the_glass_serpent_spits_strikes_dives_up_under_the_hero_and_sweeps() {
     let mut game = HeadlessGame::new();
     let room = yaml_serde::from_str(
         "
@@ -383,6 +383,7 @@ bonus: { x_h: 28, y_h: 1 }
     let mut seen = BTreeSet::new();
     let mut wounded = false;
     let mut dived_beside = false;
+    let mut burst_wounds = false;
     for _ in 0..3000 {
         let world = game.app.world_mut();
         let (sheet, x) = world
@@ -412,13 +413,17 @@ bonus: { x_h: 28, y_h: 1 }
         }
         // The hero is kept alive to see every move through.
         let mut session = world.resource_mut::<RunSession>();
-        wounded |= session.health < session.max_health;
+        let hurt = session.health < session.max_health;
+        wounded |= hurt;
+        // Bursting back up out of the sand beside them wounds them too.
+        burst_wounds |= hurt && sheet == "glass_serpent_dive";
         session.health = session.max_health;
         if ["spit", "strike", "dive", "sweep"]
             .iter()
             .all(|clip| played.contains(*clip))
             && launched.contains("spit")
             && dived_beside
+            && burst_wounds
             && wounded
         {
             break;
@@ -435,5 +440,9 @@ bonus: { x_h: 28, y_h: 1 }
         "it dives and comes up past the hero: {played:?}"
     );
     assert!(played.contains("sweep"), "it sweeps: {played:?}");
+    assert!(
+        burst_wounds,
+        "bursting up out of the sand beside a hero who stands still wounds them"
+    );
     assert!(wounded, "it wounds a hero who stands still");
 }

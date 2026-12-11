@@ -1,9 +1,8 @@
 room_id: 905
 playable: true
-# A long flat floor, because the Serpent's strike and sweep reach five H in
-# front of it: the fight is reading which of the two is coming. The two high
-# ledges are out of the sweep's and the strike's reach, but not out of the
-# spit's, and the dive comes up beside whoever stands on one.
+# A long flat floor and nothing to climb, because the Serpent's strike and
+# sweep reach five H in front of it: the fight is reading which of the two is
+# coming, and jumping or dashing clear of it.
 size: { width_h: 38, height_h: 16 }
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
@@ -19,12 +18,6 @@ platforms:
   - label: right wall
     material: sci_fi_trim_wall_left
     rect_h: { x: 37, y: 0.5, width: 1, height: 15.5 }
-  - label: left high ledge
-    material: sci_fi_green_edge
-    rect_h: { x: 7, y: 3.5, width: 5, height: 0.5 }
-  - label: right high ledge
-    material: sci_fi_green_edge
-    rect_h: { x: 26, y: 3.5, width: 5, height: 0.5 }
 props:
   - label: left wall lamp
     prop: sci_fi_wall_light_capsule

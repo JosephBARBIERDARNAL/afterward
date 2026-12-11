@@ -666,13 +666,14 @@ impl GameData {
                         "enemy {type_id} needs a finite shot muzzle_h"
                     )));
                 }
+                let patch_sized = |hazard: &HazardConfig| {
+                    positive(hazard.size_h.width, hazard.size_h.height)
+                        && positive(hazard.arm_s, hazard.burn_s)
+                };
                 let sized = if attack.kind == "blink" {
-                    true
+                    attack.hazard.as_ref().is_none_or(patch_sized)
                 } else if attack.kind == "hazard" {
-                    attack.hazard.as_ref().is_some_and(|hazard| {
-                        positive(hazard.size_h.width, hazard.size_h.height)
-                            && positive(hazard.arm_s, hazard.burn_s)
-                    })
+                    attack.hazard.as_ref().is_some_and(patch_sized)
                 } else if attack.kind.contains("projectile") {
                     attack
                         .projectile_size_h

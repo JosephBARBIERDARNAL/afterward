@@ -445,7 +445,8 @@ pub struct EnemyAttackConfig {
     pub min_range_h: f32,
     /// The wave a strike sends along the floor ahead of it.
     pub shockwave: Option<ShockwaveConfig>,
-    /// The patch of floor a `hazard` sets alight under its mark.
+    /// The patch of floor a `hazard` sets alight under its mark, or that a
+    /// `blink` bursts out of where it comes back.
     pub hazard: Option<HazardConfig>,
     /// What this blow does beyond its damage when it lands.
     pub heavy: Option<HeavyBlowConfig>,

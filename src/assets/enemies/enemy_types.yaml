@@ -2406,12 +2406,21 @@ types:
       # It pours itself into the sand and is gone by frame 16, and comes up
       # past its mark by its default reach on the floor the mark stands on,
       # the rest of the clip bursting it out of the drift.
+      # It sinks, comes back beside its mark and bursts up out of the sand
+      # there: whoever still stands over the churning patch when it breaks
+      # the surface (six frames, 0.3 s, after it moves) is wounded.
       - label: dive
         kind: blink
         clip: dive
         strike_frame: 16
+        damage: 20
         start_range_h: 14
         min_range_h: 4
+        hazard:
+          size_h: { width: 3.0, height: 2.4 }
+          arm_s: 0.3
+          burn_s: 0.2
+          art: { sheet: vfx_crater_impact, rise_frame: 6 }
         trail_effect: { sheet: vfx_crater_impact, size_h: 1.4 }
         cooldown_s: 1.6
         windup_s: 0.8
