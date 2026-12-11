@@ -12,8 +12,7 @@ use super::{InvalidGameData, RoomConfig};
 pub struct DialogueConfig {
     /// How many letters of a line come out a second.
     pub letters_per_s: f32,
-    /// The most lines one conversation says, on any path through its
-    /// answers, the hero's included.
+    /// The most lines one conversation says, the hero's included.
     pub max_lines: usize,
     /// The only words the hero ever says.
     pub hero_words: Vec<String>,
@@ -70,16 +69,12 @@ pub struct When {
     pub bought: bool,
 }
 
-/// One line, or the hero's choice of answer: written as a map of one key,
-/// `merchant`, `hero` or `choice`.
+/// One line, written as a map of one key: who says it, `merchant` or `hero`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "LineKeys")]
 pub enum Line {
     Merchant(Variants),
     Hero(Variants),
-    /// The hero answers by picking one: the answer is said, then its `then`.
-    /// Ends the lines it stands in.
-    Choice(Vec<Answer>),
 }
 
 #[derive(Deserialize)]
@@ -87,39 +82,18 @@ pub enum Line {
 struct LineKeys {
     merchant: Option<Variants>,
     hero: Option<Variants>,
-    choice: Option<Vec<Answer>>,
 }
 
 impl TryFrom<LineKeys> for Line {
     type Error = &'static str;
 
     fn try_from(keys: LineKeys) -> Result<Self, Self::Error> {
-        match keys {
-            LineKeys {
-                merchant: Some(variants),
-                hero: None,
-                choice: None,
-            } => Ok(Self::Merchant(variants)),
-            LineKeys {
-                merchant: None,
-                hero: Some(variants),
-                choice: None,
-            } => Ok(Self::Hero(variants)),
-            LineKeys {
-                merchant: None,
-                hero: None,
-                choice: Some(answers),
-            } => Ok(Self::Choice(answers)),
-            _ => Err("a line is one of merchant, hero or choice"),
+        match (keys.merchant, keys.hero) {
+            (Some(variants), None) => Ok(Self::Merchant(variants)),
+            (None, Some(variants)) => Ok(Self::Hero(variants)),
+            _ => Err("a line is said by one of merchant or hero"),
         }
     }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Answer {
-    pub answer: String,
-    #[serde(default)]
-    pub then: Vec<Line>,
 }
 
 /// The ways a line may be worded, one drawn each time it is said.
@@ -186,69 +160,26 @@ impl DialogueConfig {
         self.validate_lines("empty_handed", &talk.empty_handed)
     }
 
-    /// Checks `lines` and the answers they branch into: never empty, a
-    /// choice last and of two answers or more, the hero saying only their
-    /// words, and no path longer than `max_lines`.
+    /// Checks `lines`: some, no more than `max_lines`, and the hero saying
+    /// only their words.
     fn validate_lines(&self, owner: &str, lines: &[Line]) -> Result<(), InvalidGameData> {
-        fn longest(lines: &[Line]) -> usize {
-            lines
-                .iter()
-                .map(|line| match line {
-                    Line::Merchant(_) | Line::Hero(_) => 1,
-                    Line::Choice(answers) => {
-                        1 + answers
-                            .iter()
-                            .map(|answer| longest(&answer.then))
-                            .max()
-                            .unwrap_or(0)
-                    }
-                })
-                .sum()
-        }
-        let hero_says = |words: &str| self.hero_words.iter().any(|word| word == words);
-        if lines.is_empty() {
+        if lines.is_empty() || lines.len() > self.max_lines {
             return Err(InvalidGameData::from(format!(
-                "dialogue: {owner} says nothing"
+                "dialogue: {owner} needs from 1 to {} lines",
+                self.max_lines
             )));
         }
-        let mut pending = vec![lines];
-        while let Some(lines) = pending.pop() {
-            for (index, line) in lines.iter().enumerate() {
-                match line {
-                    Line::Merchant(_) => {}
-                    Line::Hero(variants) => {
-                        if let Some(word) = variants.0.iter().find(|word| !hero_says(word)) {
-                            return Err(InvalidGameData::from(format!(
-                                "dialogue: in {owner} the hero says {word:?}, not one of \
-                                 hero_words"
-                            )));
-                        }
-                    }
-                    Line::Choice(answers) => {
-                        if index + 1 != lines.len() || answers.len() < 2 {
-                            return Err(InvalidGameData::from(format!(
-                                "dialogue: a choice in {owner} must end its lines and offer \
-                                 two answers or more"
-                            )));
-                        }
-                        if let Some(answer) =
-                            answers.iter().find(|answer| !hero_says(&answer.answer))
-                        {
-                            return Err(InvalidGameData::from(format!(
-                                "dialogue: in {owner} the hero answers {:?}, not one of \
-                                 hero_words",
-                                answer.answer
-                            )));
-                        }
-                        pending.extend(answers.iter().map(|answer| answer.then.as_slice()));
-                    }
-                }
-            }
-        }
-        if longest(lines) > self.max_lines {
+        if let Some(word) = lines
+            .iter()
+            .filter_map(|line| match line {
+                Line::Hero(variants) => Some(variants),
+                Line::Merchant(_) => None,
+            })
+            .flat_map(|variants| &variants.0)
+            .find(|words| !self.hero_words.contains(words))
+        {
             return Err(InvalidGameData::from(format!(
-                "dialogue: {owner} says more than {} lines",
-                self.max_lines
+                "dialogue: in {owner} the hero says {word:?}, not one of hero_words"
             )));
         }
         Ok(())
@@ -260,7 +191,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_hero_says_only_their_words_and_a_choice_ends_its_lines() {
+    fn the_hero_says_only_their_words_and_a_conversation_stays_short() {
         let config = |merchant: &str| -> DialogueConfig {
             yaml_serde::from_str(&format!(
                 "{{ letters_per_s: 40, max_lines: 3, hero_words: ['?'], recent_lines: 4, \
@@ -271,13 +202,8 @@ mod tests {
         };
         config("[merchant: Hi, hero: '?']")
             .validate()
-            .expect("the hero answers with their word");
+            .expect("the hero says their word");
         assert!(config("[hero: Hello]").validate().is_err());
-        assert!(
-            config("[choice: [{ answer: '?' }, { answer: '?' }], merchant: Hi]")
-                .validate()
-                .is_err()
-        );
         assert!(
             config("[merchant: a, merchant: b, merchant: c, merchant: d]")
                 .validate()

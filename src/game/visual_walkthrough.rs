@@ -119,8 +119,7 @@ struct VisualWalkthrough {
     offers_build_shown: bool,
     /// The merchant's shelves have had their shot, which the Hub gives once.
     shop_shown: bool,
-    /// The merchant's talk has had its shots, a line and the hero's answers,
-    /// right after the shelves.
+    /// The merchant's talk has had its shot, right after the shelves.
     talk_shown: bool,
     /// The saves Continue lists have had their shot, with the menus.
     saves_shown: bool,
@@ -148,8 +147,6 @@ struct VisualScene {
     /// and the whole thing stood still are two scenes, so each gets a shot
     /// of its own.
     run_end: RunEndStage,
-    /// Talk showing a line, and the answers to it, are two scenes.
-    answering: bool,
 }
 
 /// Which of the run-end screen's two shots is being taken.
@@ -263,7 +260,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::Dead | GameScreen::Complete => RunEndStage::Counting,
             _ => RunEndStage::Elsewhere,
         },
-        answering: talk.choosing.is_some(),
     };
     if walkthrough.active_scene != Some(scene) {
         walkthrough.active_scene = Some(scene);
@@ -377,7 +373,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             }
             GameScreen::Build => String::from("build"),
             GameScreen::Shop => String::from("shop"),
-            GameScreen::Dialogue if scene.answering => String::from("talk-answers"),
             GameScreen::Dialogue => String::from("talk"),
             GameScreen::Transitioning => format!("room_{:03}_transition", scene.room_id),
             GameScreen::Crossing => format!("room_{:03}_crossing", scene.room_id),
@@ -459,7 +454,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             next_screen.set(GameScreen::Shop);
         }
         GameScreen::Shop => next_screen.set(GameScreen::Playing),
-        // Then the merchant's first words, and the hero's answers to them.
+        // Then the merchant's first words.
         GameScreen::Playing if scene.room_id == RoomConfig::HUB_ID && !walkthrough.talk_shown => {
             walkthrough.talk_shown = true;
             // In front of the merchant, so the one talking is in sight.
@@ -477,7 +472,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 next_screen.set(GameScreen::Dialogue);
             }
         }
-        GameScreen::Dialogue if !scene.answering && talk.go_on_now(&data) => {}
         GameScreen::Dialogue => {
             talk.hush();
             next_screen.set(GameScreen::Playing);

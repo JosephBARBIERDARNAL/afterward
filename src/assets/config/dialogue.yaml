@@ -1,7 +1,5 @@
 # What is said in the Hub (docs/story.md). A line is `merchant:` or `hero:`
 # with one wording or a list of variants, one drawn each time it is said.
-# `choice:` lets the hero pick an answer, then plays its `then`; it ends the
-# lines it stands in.
 letters_per_s: 45
 max_lines: 6
 # The hero never speaks beyond these.
@@ -19,17 +17,10 @@ merchant:
         - merchant:
             - "I guess this one wasn't different?"
             - "Back already. I guess this one wasn't different?"
-        - choice:
-            - answer: "?"
-              then:
-                - merchant:
-                    - "The mask. Go on, you'll get it."
-                    - "Never mind. The mask, go on."
-            - answer: "..."
-              then:
-                - merchant:
-                    - "Not much for words. The mask, then."
-                    - "No? The mask, then. Go on."
+        - hero: "?"
+        - merchant:
+            - "The mask. Go on, you'll get it."
+            - "Never mind. The mask, go on."
     - id: brought_back
       when: { brought_back: true }
       lines:

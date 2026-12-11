@@ -47,7 +47,7 @@ impl HeadlessGame {
 }
 
 #[test]
-fn the_merchant_speaks_once_as_the_hero_comes_near_and_the_hero_answers() {
+fn the_merchant_speaks_once_as_the_hero_comes_near() {
     let mut game = HeadlessGame::new();
     game.begin_run();
     game.app
@@ -76,24 +76,16 @@ fn the_merchant_speaks_once_as_the_hero_comes_near_and_the_hero_answers() {
     game.tap(KeyCode::KeyE);
     assert!(game.talk().split().1.is_empty(), "the whole line is out");
 
-    // On to the hero's answer: Down picks the second, Interact says it.
+    // The hero's answer comes as written, then the merchant goes on.
     game.go_on();
-    let answers = game.talk().choosing.clone().expect("the hero answers");
-    assert_eq!(
-        answers
-            .iter()
-            .map(|answer| answer.answer.as_str())
-            .collect::<Vec<_>>(),
-        ["?", "..."]
-    );
-    game.tap(KeyCode::ArrowDown);
-    assert_eq!(game.talk().answer, 1);
+    assert_eq!(game.said(), Some((true, String::from("?"))));
     game.go_on();
-    assert_eq!(game.said(), Some((true, String::from("..."))));
-    game.go_on();
-    let (by_hero, reply) = game.said().expect("the merchant replies");
+    let (by_hero, reply) = game.said().expect("the merchant goes on");
     assert!(!by_hero);
-    assert!(reply.contains("The mask"), "{reply}");
+    assert!(
+        reply.contains("The mask") || reply.contains("the mask"),
+        "{reply}"
+    );
 
     // The last line goes, and with it the talk, saved as heard.
     game.go_on();

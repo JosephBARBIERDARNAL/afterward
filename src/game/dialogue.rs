@@ -1,9 +1,9 @@
 //! Talk in the Hub (`GameScreen::Dialogue`), as a box at the bottom of the
 //! screen over the Hub, which goes on moving behind it: a line's letters come
 //! out one by one, Interact (or Confirm, or a click) shows the rest at once,
-//! then goes on to the next line, and where the hero answers, Up and Down
-//! pick the answer. A line is drawn from its variants, steering clear of the
-//! lines said lately.
+//! then goes on to the next line. The hero's few words come as written, never
+//! picked. A line is drawn from its variants, steering clear of the lines said
+//! lately.
 //!
 //! The merchant speaks as the hero first comes near on a Hub visit, if a
 //! conversation of `config/dialogue.yaml` is due (`talk_on_approach`), and
@@ -14,7 +14,7 @@ use std::collections::VecDeque;
 
 use super::*;
 use crate::{
-    data::{Answer, Conversation, DeviceKind, Line, MerchantTalk, Variants},
+    data::{Conversation, DeviceKind, Line, MerchantTalk, Variants},
     game::{
         devices::Device,
         save::Slot,
@@ -52,18 +52,12 @@ pub(crate) struct Talk {
     /// letters.
     revealed: usize,
     toward_next: f32,
-    /// The answers the hero picks from, once the line before them is out.
-    pub(crate) choosing: Option<Vec<Answer>>,
-    /// The answer the focus stands on.
-    pub(crate) answer: usize,
     /// The lines said lately, newest last, which variants steer clear of.
     recently: VecDeque<String>,
     /// Draws of its own, so talk never shifts a run's.
     random: RandomState,
     /// The merchant has had their say this Hub visit, or found nothing due.
     visited: bool,
-    /// Counts every change of what the box shows, so it is laid out anew.
-    shown: u32,
     /// Seconds the marker has blinked for.
     blink_s: f32,
 }
@@ -76,12 +70,9 @@ impl Default for Talk {
             said: None,
             revealed: 0,
             toward_next: 0.0,
-            choosing: None,
-            answer: 0,
             recently: VecDeque::new(),
             random: RandomState::default(),
             visited: false,
-            shown: 0,
             blink_s: 0.0,
         }
     }
@@ -100,17 +91,7 @@ impl Talk {
         self.heard_as = heard_as;
         self.ahead = lines.iter().cloned().collect();
         self.said = None;
-        self.choosing = None;
         self.go_on(data);
-    }
-
-    /// Shows the rest of the line on show at once, then goes on: false when
-    /// nothing is left to say, or the answers are already on show.
-    pub(super) fn go_on_now(&mut self, data: &GameData) -> bool {
-        if self.choosing.is_some() {
-            return false;
-        }
-        self.go_on(data)
     }
 
     /// Stops talking, without saving anything as heard.
@@ -118,13 +99,10 @@ impl Talk {
         self.heard_as = None;
         self.ahead.clear();
         self.said = None;
-        self.choosing = None;
     }
 
-    /// Puts the next line on show, or the answers to pick from: false when
-    /// nothing is left to say.
+    /// Puts the next line on show: false when nothing is left to say.
     fn go_on(&mut self, data: &GameData) -> bool {
-        self.shown = self.shown.wrapping_add(1);
         self.blink_s = 0.0;
         let Some(line) = self.ahead.pop_front() else {
             return false;
@@ -132,12 +110,6 @@ impl Talk {
         let (by_hero, variants) = match line {
             Line::Merchant(variants) => (false, variants),
             Line::Hero(variants) => (true, variants),
-            Line::Choice(answers) => {
-                // The line asking stays on show above the answers.
-                self.choosing = Some(answers);
-                self.answer = 0;
-                return true;
-            }
         };
         let words = self.pick(&variants);
         self.recently.push_back(words.clone());
@@ -250,13 +222,12 @@ pub(super) fn talk_on_approach(
     next_screen.set(GameScreen::Dialogue);
 }
 
-/// Lets the letters out, and goes on, picks the answer, or ends the talk.
+/// Lets the letters out, and goes on, or ends the talk.
 pub(super) fn go_on_talking(
     input: TalkInput,
     (data, preferences): (Res<GameData>, Res<PreferencesDir>),
     mut save: ResMut<PlayerSave>,
     mut talk: ResMut<Talk>,
-    mut sounds: ResMut<SoundQueue>,
     mut next_screen: ResMut<NextState<GameScreen>>,
 ) {
     let TalkInput {
@@ -284,37 +255,6 @@ pub(super) fn go_on_talking(
         if onward {
             talk.revealed = letters;
         }
-        return;
-    }
-    if let Some(answers) = &talk.choosing {
-        let count = answers.len();
-        let step = if pressed(GameAction::NavigateUp) || pressed(GameAction::MoveUp) {
-            count - 1
-        } else if pressed(GameAction::NavigateDown) || pressed(GameAction::MoveDown) {
-            1
-        } else {
-            0
-        };
-        if step > 0 {
-            talk.answer = (talk.answer + step) % count;
-            talk.shown = talk.shown.wrapping_add(1);
-            sounds.push(SoundCue::UiMove);
-        }
-        if !onward {
-            return;
-        }
-        let Some(answers) = talk.choosing.take() else {
-            return;
-        };
-        let Some(answer) = answers.into_iter().nth(talk.answer) else {
-            return;
-        };
-        // The hero says the answer, then what follows it.
-        talk.ahead = answer.then.into_iter().collect();
-        talk.ahead
-            .push_front(Line::Hero(Variants(vec![answer.answer])));
-        sounds.push(SoundCue::UiConfirm);
-        talk.go_on(&data);
         return;
     }
     if !onward || talk.go_on(&data) {
@@ -345,8 +285,6 @@ pub(super) enum ChatPiece {
     Box,
     /// The marker saying the line is all out and Interact goes on.
     Next,
-    /// The answers to pick from, above the box's right end.
-    Answers,
     /// The merchant's name tag, over their lines.
     Speaker,
 }
@@ -382,21 +320,9 @@ pub(super) fn spawn_the_chat_box(mut commands: Commands, frames: Res<PanelFrames
             root.spawn(Node {
                 width: px(BOX_WIDTH_PX),
                 flex_direction: FlexDirection::Column,
-                align_items: AlignItems::FlexEnd,
                 ..default()
             })
             .with_children(|column| {
-                column.spawn((
-                    panel_node(Node {
-                        flex_direction: FlexDirection::Column,
-                        row_gap: px(6),
-                        margin: UiRect::bottom(px(8)),
-                        ..default()
-                    }),
-                    BackgroundColor(BOX_BACKGROUND),
-                    Visibility::Hidden,
-                    ChatPiece::Answers,
-                ));
                 column
                     .spawn((
                         panel_node(Node {
@@ -470,13 +396,11 @@ pub(super) fn spawn_the_chat_box(mut commands: Commands, frames: Res<PanelFrames
         });
 }
 
-/// Shows the box while talk goes on, with the letters out so far, the
-/// marker once the line is all out, and the answers to pick from.
+/// Shows the box while talk goes on, with the letters out so far, and the
+/// marker once the line is all out.
 pub(super) fn show_the_chat_box(
-    mut commands: Commands,
-    (screen, talk, frames): (Res<State<GameScreen>>, Res<Talk>, Res<PanelFrames>),
-    mut laid_out: Local<Option<u32>>,
-    mut pieces: Query<(Entity, &mut Visibility, &ChatPiece)>,
+    (screen, talk): (Res<State<GameScreen>>, Res<Talk>),
+    mut pieces: Query<(&mut Visibility, &ChatPiece)>,
     mut spans: Query<(&mut TextSpan, &mut TextColor, &ChatSpan)>,
 ) {
     let talking = *screen.get() == GameScreen::Dialogue && talk.said.is_some();
@@ -493,51 +417,18 @@ pub(super) fn show_the_chat_box(
         }
         text_color.set_if_neq(TextColor(color));
     }
-    let waiting = talk.all_out() && talk.choosing.is_none();
     let lit = talk.blink_s % (2.0 * NEXT_BLINK_S) < NEXT_BLINK_S;
-    let choosing = talk.choosing.as_ref().filter(|_| talk.all_out());
-    let shows = |piece| match piece {
-        ChatPiece::Box => talking,
-        ChatPiece::Next => waiting && lit,
-        ChatPiece::Answers => choosing.is_some(),
-        ChatPiece::Speaker => !by_hero,
-    };
-    for (entity, mut visibility, piece) in &mut pieces {
-        visibility.set_if_neq(if shows(*piece) {
+    for (mut visibility, piece) in &mut pieces {
+        let shows = match piece {
+            ChatPiece::Box => talking,
+            ChatPiece::Next => talk.all_out() && lit,
+            ChatPiece::Speaker => !by_hero,
+        };
+        visibility.set_if_neq(if shows {
             Visibility::Inherited
         } else {
             Visibility::Hidden
         });
-        if *piece != ChatPiece::Answers || *laid_out == Some(talk.shown) {
-            continue;
-        }
-        commands.entity(entity).despawn_children();
-        let Some(choices) = choosing else {
-            continue;
-        };
-        commands.entity(entity).with_children(|panel| {
-            panel.spawn(frames.frame(false));
-            for (index, choice) in choices.iter().enumerate() {
-                let focused = index == talk.answer;
-                panel.spawn((
-                    Text::new(format!(
-                        "{} {}",
-                        if focused { ">" } else { " " },
-                        choice.answer
-                    )),
-                    TextFont {
-                        font_size: FontSize::Px(LINE_FONT_PX),
-                        ..default()
-                    },
-                    TextColor(if focused { TEXT } else { TEXT_MUTED }),
-                    Pickable::IGNORE,
-                ));
-            }
-        });
-    }
-    // Laid out once the answers can show, so they appear with the line out.
-    if choosing.is_some() || talk.choosing.is_none() {
-        *laid_out = Some(talk.shown);
     }
 }
 
