@@ -384,8 +384,8 @@ fn lay_the_specks(
     for particles in &mood.particles {
         for _ in 0..particles.count {
             let depth = scatter.between(particles.depth);
-            let size =
-                scatter.between(particles.size_px).max(0.5) * H_WORLD_UNITS / 16.0 * depth.max(0.5);
+            let size = scatter.between(particles.size_px).max(0.25) * H_WORLD_UNITS / 16.0
+                * depth.max(0.5);
             let base = LinearRgba::from(Color::from(particles.color));
             // An ember burns past white, so it glows and blooms.
             let color = if particles.glows { base * 2.2 } else { base };
