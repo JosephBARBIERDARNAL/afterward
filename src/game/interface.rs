@@ -162,8 +162,8 @@ pub(super) fn spawn_interface(
         });
 
     // The dust the hero holds, under the health bar, a framed segment for
-    // each unit there can be, shown through a run (the Hub has no use for
-    // it).
+    // each unit held this run (the rest stay hidden), shown through a run
+    // (the Hub has no use for it).
     commands
         .spawn((
             Node {
@@ -222,27 +222,6 @@ pub(super) fn spawn_interface(
                             ));
                     });
             }
-            parent
-                .spawn((
-                    Node {
-                        margin: UiRect::left(px(4)),
-                        ..default()
-                    },
-                    Pickable::IGNORE,
-                ))
-                .with_child((
-                    Text::new(""),
-                    TextFont {
-                        font_size: FontSize::Px(CAPTION_PX),
-                        ..default()
-                    },
-                    TextColor(TEXT_MUTED),
-                    TextShadow {
-                        offset: Vec2::ONE,
-                        color: Color::srgba(0.0, 0.0, 0.0, 0.8),
-                    },
-                    DustText,
-                ));
         });
 
     // The test room says how to look over the bonuses it hands out; a
@@ -620,8 +599,6 @@ pub(super) struct DustFill(u8);
 /// The frame of one unit's segment, by its place.
 #[derive(Component)]
 pub(super) struct DustSegment(u8);
-#[derive(Component)]
-pub(super) struct DustText;
 
 /// The dust's violet, and the light it brims with.
 const DUST_COLOR: Color = Color::srgb(0.545, 0.361, 0.965);
@@ -648,9 +625,8 @@ pub(super) struct DustBarResources<'w> {
 pub(super) fn update_dust_bar(
     resources: DustBarResources,
     mut frames: Query<&mut Visibility, With<DustBarFrame>>,
-    mut segments: Query<(&DustSegment, &mut ImageNode)>,
+    mut segments: Query<(&DustSegment, &mut Node), Without<DustFill>>,
     mut fills: Query<(&DustFill, &mut Node, &mut BackgroundColor)>,
-    mut readings: Query<&mut Text, With<DustText>>,
     mut flash: Local<(f32, f32)>,
 ) {
     let DustBarResources {
@@ -670,14 +646,16 @@ pub(super) fn update_dust_bar(
     let flare = 0.7 * *flash_s / DUST_FLASH_S;
     let brimming = session.brimming(&data);
     let pulse = 0.5 + 0.5 * (time.elapsed_secs() * 4.0).sin();
-    // A unit not held this run stands dim and empty.
-    for (segment, mut frame) in &mut segments {
-        let alpha = if segment.0 < session.dust_units {
-            1.0
+    // Only the units held this run are shown.
+    for (segment, mut node) in &mut segments {
+        let display = if segment.0 < session.dust_units {
+            Display::Flex
         } else {
-            0.3
+            Display::None
         };
-        frame.color = Color::WHITE.with_alpha(alpha);
+        if node.display != display {
+            node.display = display;
+        }
     }
     for (fill, mut node, mut color) in &mut fills {
         let held = if fill.0 < session.dust_units {
@@ -695,12 +673,6 @@ pub(super) fn update_dust_bar(
             DUST_FULL
         };
         color.set_if_neq(BackgroundColor(shade.mix(&Color::WHITE, flare)));
-    }
-    for mut text in &mut readings {
-        let reading = format!("{}/{}", session.whole_units(&data), session.dust_units);
-        if text.0 != reading {
-            text.0 = reading;
-        }
     }
     let shown = screen.get().shows_the_hud() && session.room_id != RoomConfig::HUB_ID;
     for mut visibility in &mut frames {

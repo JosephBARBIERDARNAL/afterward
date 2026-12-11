@@ -459,6 +459,8 @@ pub(crate) struct BrimGlow;
 pub(in crate::game) struct Shedding {
     seed: u32,
     owed: f32,
+    /// The whole units held last frame: one more is heard filling.
+    units: u8,
 }
 
 /// What `shed_the_dust` reads.
@@ -529,7 +531,6 @@ pub(in crate::game) fn shed_the_dust(
                     FleckMotion::Gather { from, to },
                 );
             }
-            sounds.push(SoundCue::DustBrimming);
         }
         (false, false) => {
             for worn in &worn {
@@ -538,6 +539,12 @@ pub(in crate::game) fn shed_the_dust(
         }
         _ => {}
     }
+    // A unit filling is heard.
+    let units = session.whole_units(&data);
+    if units > shedding.units {
+        sounds.push(SoundCue::DustUnitFilled);
+    }
+    shedding.units = units;
     let rate = shed.flecks_per_s * held * if brimming { 1.6 } else { 1.0 };
     let mut owed = shedding.owed + time.delta_secs() * rate;
     let [shortest, longest] = shed.life_s;

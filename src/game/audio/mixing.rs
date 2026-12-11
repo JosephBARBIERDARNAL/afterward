@@ -378,7 +378,7 @@ mod tests {
                 electricity: Vec::new(),
                 fire_trail_lit: sound(),
                 dust_gained: sound(),
-                dust_brimming: sound(),
+                dust_unit_filled: sound(),
                 dust_release: sound(),
                 dust_release_boom: sound(),
                 dust_release_full: sound(),
