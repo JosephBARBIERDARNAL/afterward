@@ -46,10 +46,10 @@ clips:
   # Climbing a ladder: not drawn yet, it holds the idle's first frames. A
   # loop, held on a frame while still.
   climb: { sheet: player/sheets/idle.png, frames: 8, fps: 18, bare: true }
-  # Climbing over the edge of a platform caught in mid-air: the wall jump's
-  # landing, from the crouch up to standing. Played once, fitted to
+  # Climbing over the edge of a platform caught in mid-air: hauled over it,
+  # a squat on the top and a spring up off it. Played once, fitted to
   # `player.ledge.climb_s` of `config/gameplay.yaml`.
-  ledge_climb: { sheet: player/sheets/ledge_climb.png, frames: 10, fps: 40, bare: true }
+  ledge_climb: { sheet: player/sheets/ledge_climb.png, frames: 20, fps: 40, bare: true }
   hit: { sheet: player/sheets/hit.png, frames: 10, fps: 48, bare: true }
   death: { sheet: player/sheets/death.png, frames: 84, fps: 30 }
   # The melee chain, in the order the steps of `player.melee` of

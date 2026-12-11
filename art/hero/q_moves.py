@@ -2162,6 +2162,136 @@ def release_fx(i, p):
     return fx
 
 
+# --- the ledge climb: a pop up over the edge of a platform ------------------
+# Caught against a platform's side, both hands on its edge: they haul the
+# chest over it, the legs swing up under the body and land together in a
+# deep squat on the top, which springs it up off it for an instant, arms
+# flung back, before it settles. The game carries the feet up onto the top
+# over the first 60% of the climb and across a body's width from 40%; the
+# hands are held on the edge as it moves, for a ledge 1 H above the feet.
+
+LEDGE_FRAMES = 25
+LEDGE_RISE = 68.0  # px from the feet to the top: 1 H
+LEDGE_ACROSS = 41.0  # px the feet move onto the top: a body's width
+LEDGE_EDGE = 86.0  # the platform's side on the first frame
+
+
+def ledge_shift(t):
+    """(px the game has carried the feet up, across) at time `t`, 0..1."""
+    return (
+        LEDGE_RISE * ease("inout", t / 0.6),
+        LEDGE_ACROSS * ease("inout", (t - 0.4) / 0.6),
+    )
+
+
+LEDGE = [
+    (
+        0.0,
+        pose(
+            pelvis=(68, 103),
+            chest=(73, 85),
+            head=(76, 76),
+            n_ankle=(62, 124),
+            f_ankle=(68, 124),
+            n_foot="toe",
+            f_foot="toe",
+            n_elbow=(-0.2, 1),
+            f_elbow=(-0.2, 1),
+            n_fist=(88, 58),
+            f_fist=(90, 58),
+            wind_rot=0.6,
+            wind_len=1.2,
+        ),
+    ),
+    # hauled up: the chest over the edge, the legs swinging up behind
+    (
+        0.3,
+        pose(
+            pelvis=(68, 98),
+            chest=(80, 86),
+            head=(89, 80),
+            n_ankle=(58, 112),
+            f_ankle=(62, 110),
+            n_knee=(1, -0.2),
+            f_knee=(1, -0.2),
+            n_foot="toe",
+            f_foot="toe",
+            n_elbow=(-1, -0.3),
+            f_elbow=(-1, -0.3),
+            n_fist=(88, 90),
+            f_fist=(90, 90),
+            wind_rot=0.9,
+            wind_len=1.35,
+        ),
+    ),
+    # the squat on the top, both feet down together, hands still on it
+    (
+        0.55,
+        pose(
+            pelvis=(66, 112),
+            chest=(74, 98),
+            head=(82, 90),
+            n_ankle=(64, 122),
+            f_ankle=(76, 122),
+            n_knee=(1, -0.6),
+            f_knee=(1, -0.6),
+            n_foot="toe",
+            f_foot="toe",
+            n_elbow=(-1, 0.2),
+            f_elbow=(-1, 0.2),
+            n_fist=(80, 120),
+            f_fist=(84, 120),
+            wind_rot=-0.3,
+        ),
+    ),
+    # sprung up off it, arms flung back
+    (
+        0.75,
+        pose(
+            pelvis=(66, 97),
+            chest=(69, 77),
+            head=(76, 66),
+            n_ankle=(62, 120),
+            f_ankle=(72, 121),
+            n_foot="toe",
+            f_foot="toe",
+            n_fist=(50, 92),
+            n_elbow=(-1, 0.3),
+            f_fist=(62, 90),
+            f_elbow=(-1, 0.3),
+            wind_rot=0.8,
+            wind_len=1.4,
+        ),
+    ),
+    (1.0, G),
+]
+
+
+def ledge_pose(i):
+    t = i / (LEDGE_FRAMES - 1)
+    p = LEDGE[-1][1]
+    for (t0, p0), (t1, p1) in zip(LEDGE, LEDGE[1:]):
+        if t0 <= t <= t1:
+            p = p0.mix(p1, ease("inout", (t - t0) / (t1 - t0)))
+            break
+    # drawn higher on the first frames, for the hands to reach the edge, and
+    # off the top for an instant on the spring
+    up = 5 * (1 - ease("inout", t / 0.4)) + 7 * max(0.0, 1 - abs(t - 0.78) / 0.12)
+    p = p.moved(dy=-up)
+    # the hands held on the edge, let go once the feet are on the top
+    hold = 1.0 - min(1.0, max(0.0, (t - 0.55) / 0.12))
+    if hold <= 0:
+        return p
+    rise, across = ledge_shift(t)
+    y = 124 - LEDGE_RISE + rise
+    held = {}
+    for which, dx in (("n", 1), ("f", 4)):
+        x0, y0 = getattr(p, f"{which}_fist")
+        x = LEDGE_EDGE - across + dx
+        held[f"{which}_fist"] = (x0 + (x - x0) * hold, y0 + (y - y0) * hold)
+    return replace(p, **held)
+
+
 # --- the frames ---------------------------------------------------------------
 
 
@@ -2215,6 +2345,7 @@ LENGTH = {
     "don": DON_FRAMES,
     "fizzle": FIZZLE_FRAMES,
     "release": RELEASE_FRAMES,
+    "ledge_climb": LEDGE_FRAMES,
 }
 
 
@@ -2355,6 +2486,8 @@ def clip_frame(name, i):
     if name == "release":
         p = keyed(RELEASE, i)
         return p, t, release_fx(i, p), Shown()
+    if name == "ledge_climb":
+        return ledge_pose(i), t, Fx(), Shown()
     if name == "dissolve":
         p = idle_pose(0)
         return p, i * TICK, dissolve_fx(i, p), dissolve_shown(i)
@@ -2387,4 +2520,5 @@ CLIPS = [
     "don",
     "fizzle",
     "release",
+    "ledge_climb",
 ]

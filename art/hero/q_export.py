@@ -82,7 +82,7 @@ SPECS = {
     "land": Sheet("jump", 17, 48, (31, 40)),
     "wall_slide": Sheet("wall_jump", 12, 24, (0, 12), loop=True),
     "wall_jump": Sheet("wall_jump", 6, 48, (15, 21)),
-    "ledge_climb": Sheet("wall_jump", 10, 40, (37, 46)),
+    "ledge_climb": Sheet("ledge_climb", 20, 40, (0, 24)),
     "hit": Sheet("hit", 10, 48, (0, 15)),
     "death": Sheet("death", 84, 30, (0, 83)),
     "strike_1": Sheet("punch_1", 14, 48, (0, 15), contact=(0.12, 5)),

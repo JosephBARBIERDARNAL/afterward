@@ -52,6 +52,7 @@ TITLES = {
     "dissolve": "Dissolve",
     "don": "Putting the mask on",
     "fizzle": "A blow thrown bare-faced",
+    "ledge_climb": "Ledge climb",
 }
 # The afterimages, nearest first: a body-only silhouette, solid, darker the
 # older it is; the nearest is edged in the threads' red.

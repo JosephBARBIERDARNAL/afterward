@@ -259,7 +259,7 @@ player:
   # taller side, or one roofed over, is a wall to cling to.
   ledge:
     reach_h: 1.4
-    climb_s: 0.24
+    climb_s: 0.5
 
 # The healing a dying enemy sometimes leaves behind: the medical cross of
 # `sprite`, drawn `size_h` tall where the enemy fell.
