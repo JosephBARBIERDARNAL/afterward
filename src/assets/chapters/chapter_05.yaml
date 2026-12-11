@@ -50,18 +50,18 @@ mood:
     # behind the platforms and some in front, faint enough that the fight
     # reads through them.
     - count: 180
-      color: "#D6B178"
-      alpha: [0.3, 0.6]
-      size_px: [0.3, 0.45]
+      color: "#B88A52"
+      alpha: [0.5, 0.85]
+      size_px: [0.35, 0.55]
       velocity_h_s: [6.5, -0.7]
       wander_h_s: 0.3
       depth: [0.8, 0.94]
       twinkle_s: 1.6
       streak: 4
     - count: 160
-      color: "#F4DCA8"
-      alpha: [0.2, 0.45]
-      size_px: [0.3, 0.45]
+      color: "#FFF0CC"
+      alpha: [0.4, 0.7]
+      size_px: [0.35, 0.55]
       velocity_h_s: [7.2, -0.78]
       wander_h_s: 0.3
       depth: [1.12, 1.24]
