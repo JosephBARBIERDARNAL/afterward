@@ -39,7 +39,9 @@ pub(crate) struct Fleck {
 /// as opaque as `alpha` at most, gone after `life_s`.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct FleckLook {
+    /// Art pixels long (1 to 6) and tall (1 or 2).
     pub(crate) length: f32,
+    pub(crate) height: f32,
     pub(crate) color: Color,
     pub(crate) alpha: f32,
     pub(crate) life_s: f32,
@@ -47,7 +49,10 @@ pub(crate) struct FleckLook {
 
 /// Sends a fleck off from `at` (world units, its z the layer it is drawn on).
 pub(crate) fn fleck(commands: &mut Commands, at: Vec3, look: FleckLook, motion: FleckMotion) {
-    let size = Vec2::new(look.length.round().clamp(1.0, 3.0), 1.0) * ART_PX;
+    let size = Vec2::new(
+        look.length.round().clamp(1.0, 6.0),
+        look.height.round().clamp(1.0, 2.0),
+    ) * ART_PX;
     commands.spawn((
         Sprite::from_color(look.color.with_alpha(0.0), size),
         Transform::from_translation(at),

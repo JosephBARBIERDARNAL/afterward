@@ -55,6 +55,7 @@ fn dust_color(data: &GameData, seed: &mut u32, bright: f32) -> Color {
 fn look(data: &GameData, seed: &mut u32, bright: f32, life_s: f32) -> FleckLook {
     FleckLook {
         length: 1.0 + 2.0 * scatter(seed),
+        height: 1.0,
         color: dust_color(data, seed, bright),
         alpha: 0.85 + 0.15 * scatter(seed),
         life_s: life_s * (0.7 + 0.6 * scatter(seed)),
@@ -681,37 +682,79 @@ pub(in crate::game) fn release_the_dust(
         data.player_animations.clips.release.duration_s(),
     );
 
-    // Seen: the dust thrown out of the hero every way to the wave's reach,
-    // more of it and brighter the more units went, a sheet of it skimming
-    // the floor to either side, the room lit by it and the camera thrown;
-    // heard as a whoosh over a low blow, and a heavier blow on top when it
-    // went brimming.
+    // Seen: the dust thrown out of the hero every way to the wave's reach in
+    // long, heavy flecks, more of it and brighter the more units went; a
+    // bright core bursting close in; a column of it thrown up off the body;
+    // a sheet of it skimming the floor to either side; the room lit by it
+    // and the camera thrown. Heard as a whoosh over a low blow, and a heavier
+    // blow on top when it went brimming.
     let feet = middle - Vec2::Y * 0.5 * H_WORLD_UNITS;
     let mut seed = u32::try_from((middle.x.abs() * 7.0 + middle.y.abs() * 3.0) as i64).unwrap_or(0);
-    let drag = 5.0;
-    let count = usize::try_from((170.0 + 150.0 * past) as i64).unwrap_or(170);
+    let drag = 4.5;
+    let many = |least: f32, more: f32| usize::try_from((least + more * past) as i64).unwrap_or(0);
+    // The wave, out to the reach and a little past it.
+    for _ in 0..many(360.0, 300.0) {
+        let way =
+            Vec2::from_angle(scatter(&mut seed) * std::f32::consts::TAU) * Vec2::new(1.0, 0.75);
+        let pace = radius * drag * 1.25 * (0.2 + 0.8 * scatter(&mut seed));
+        let mut wave_look = look(&data, &mut seed, 0.25 + 0.25 * past, 0.9);
+        wave_look.length = 2.0 + 3.0 * scatter(&mut seed);
+        wave_look.height = if scatter(&mut seed) < 0.4 { 2.0 } else { 1.0 };
+        fleck(
+            &mut commands,
+            (middle + way * 0.2 * H_WORLD_UNITS).extend(FLECK_Z),
+            wave_look,
+            FleckMotion::Drift {
+                velocity: way * pace,
+                drag,
+                wind: Vec2::ZERO,
+            },
+        );
+    }
+    // The bright core, close in and quick.
     burst(
         &mut commands,
         &data,
         &mut seed,
         middle,
-        count,
-        (radius * drag * 1.1, drag, 0.65),
-        (0.7, 0.15 + 0.2 * past),
+        many(90.0, 60.0),
+        (radius * 2.2, 6.0, 0.9),
+        (0.45, 0.6),
     );
+    // A column thrown up off the body, falling back slowly.
+    for _ in 0..many(70.0, 70.0) {
+        let from = middle + Vec2::new((scatter(&mut seed) - 0.5) * 0.5, -0.4) * H_WORLD_UNITS;
+        let mut column_look = look(&data, &mut seed, 0.3, 1.1);
+        column_look.length = 1.0 + 2.0 * scatter(&mut seed);
+        fleck(
+            &mut commands,
+            from.extend(FLECK_Z),
+            column_look,
+            FleckMotion::Drift {
+                velocity: Vec2::new(
+                    (scatter(&mut seed) - 0.5) * 1.5,
+                    3.0 + 4.0 * scatter(&mut seed) * (1.0 + past),
+                ) * H_WORLD_UNITS,
+                drag: 2.2,
+                wind: Vec2::NEG_Y * 1.5 * H_WORLD_UNITS,
+            },
+        );
+    }
+    // The sheet skimming the floor.
     for side in [-1.0, 1.0] {
-        for _ in 0..usize::try_from((24.0 + 24.0 * past) as i64).unwrap_or(24) {
-            let from = feet + Vec2::Y * scatter(&mut seed) * 0.25 * H_WORLD_UNITS;
-            let mut floor_look = look(&data, &mut seed, 0.1, 0.55);
-            floor_look.length = 3.0;
+        for _ in 0..many(50.0, 50.0) {
+            let from = feet + Vec2::Y * scatter(&mut seed) * 0.35 * H_WORLD_UNITS;
+            let mut floor_look = look(&data, &mut seed, 0.2, 0.7);
+            floor_look.length = 3.0 + 3.0 * scatter(&mut seed);
+            floor_look.height = if scatter(&mut seed) < 0.5 { 2.0 } else { 1.0 };
             fleck(
                 &mut commands,
                 from.extend(FLECK_Z),
                 floor_look,
                 FleckMotion::Drift {
                     velocity: Vec2::new(
-                        side * radius * drag * (0.6 + 0.5 * scatter(&mut seed)),
-                        0.2 * H_WORLD_UNITS * scatter(&mut seed),
+                        side * radius * drag * (0.7 + 0.6 * scatter(&mut seed)),
+                        0.3 * H_WORLD_UNITS * scatter(&mut seed),
                     ),
                     drag,
                     wind: Vec2::ZERO,
@@ -719,20 +762,16 @@ pub(in crate::game) fn release_the_dust(
             );
         }
     }
-    lighting::flare(
-        &mut commands,
-        middle,
-        &data.gameplay.lighting.lights.power,
-        Some(Color::from(data.gameplay.dust.bright)),
-    );
+    let lights = &data.gameplay.lighting.lights;
+    let bright = Color::from(data.gameplay.dust.bright);
+    lighting::flare(&mut commands, middle, &lights.power, Some(bright));
+    if units > 1 {
+        lighting::flare(&mut commands, middle, &lights.critical, Some(bright));
+    }
     let impact = &data.gameplay.player.melee.impact;
     commands.spawn(impact::Impact {
-        freeze_s: if brimming { 0.08 } else { 0.04 },
-        shake_h: if brimming {
-            impact.heavy_shake_h * 1.5
-        } else {
-            impact.heavy_shake_h
-        },
+        freeze_s: 0.05 + 0.04 * past,
+        shake_h: impact.heavy_shake_h * (1.3 + 0.7 * past),
         along: Vec2::ZERO,
         hold_s: 0.0,
     });

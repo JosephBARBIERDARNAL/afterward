@@ -337,7 +337,7 @@ dust:
   # `flinch_s`. With less than a unit it is refused.
   release:
     radius_h: [1.6, 2.4, 3.2]
-    damage: [20, 45, 80]
+    damage: [40, 90, 160]
     flinch_s: 0.45
   # What each technique spends, besides its cooldown; one there is not
   # enough dust for is refused with a puff.
