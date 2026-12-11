@@ -225,8 +225,14 @@ bonus: { x_h: 8, y_h: 1 }
         .get_mut(&RoomConfig::HUB_ID)
         .expect("the Hub should exist") = hub;
 
-    // Begin has him leap: the menu stays on, fading, and takes no input.
+    // Begin has him leap: the menu stays on, fading, and takes no input. The
+    // game has led back to the Hub before, so the run opens there.
     game.tap(KeyCode::Enter);
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .slot_mut()
+        .hub_unmet = false;
     assert_eq!(game.screen(), GameScreen::MainMenu);
     assert_eq!(
         game.app.world().resource::<Title>().stage,

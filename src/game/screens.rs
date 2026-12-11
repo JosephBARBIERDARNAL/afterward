@@ -278,8 +278,10 @@ pub(super) fn handle_screen_input(
             }
             // Death, a won run and a run given up all lead back to the Hub,
             // whatever room runs were started in, and the next run begins
-            // there: the hero forms out of the smoke on its spawn.
+            // there: the hero forms out of the smoke on its spawn. The first
+            // game's first run skipped it, and from now on none does.
             MenuAction::ReturnToHub | MenuAction::GiveUp => {
+                save.reach_the_hub(&preferences);
                 let hub = StartRoom::default();
                 next_screen.set(reset_run(
                     &mut session,
@@ -399,7 +401,8 @@ fn leap_into(
 }
 
 /// Resets the run to `start_room` and returns the screen that opens it: the
-/// room entrance, like arriving there from another room. Everything the run held
+/// room entrance, like arriving there from another room. A run of a game
+/// that has never led back to the Hub opens past it, in its first room. Everything the run held
 /// is dropped — only the editor's playtest carries over — so nothing of the run given up, a Last
 /// Stand spent or a trickle of healing included, follows the player in. What
 /// `slot` holds does come in: the techniques and supplies bought at the
@@ -431,6 +434,14 @@ pub(super) fn reset_run(
         ..default()
     };
     session.draw_room_order(data, random);
+    // A new game wakes in its first room, the mask on: the Hub is found
+    // only once a run has led back to it.
+    if start_room.room_id == RoomConfig::HUB_ID
+        && slot.hub_unmet
+        && let Some(first) = session.next_room()
+    {
+        session.enter(first);
+    }
     // What was bought at the Hub is held before anything the run earns.
     session.grant_bought_bonuses(data, &slot.bought);
     session.grant_starting_bonuses(data, random);

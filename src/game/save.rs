@@ -72,6 +72,10 @@ pub(crate) struct Slot {
     pub(crate) deaths: u32,
     /// How the last run that died ended, which a Hub terminal tells.
     pub(crate) last_death: Option<Death>,
+    /// No run of this game has led back to the Hub yet: a run skips it and
+    /// opens in its first room, the mask already on. Set as New starts a
+    /// game.
+    pub(crate) hub_unmet: bool,
     /// When the game was last played, in seconds since the Unix epoch.
     pub(crate) last_played_s: Option<i64>,
     /// How long the game has been played in all, in seconds: everywhere but
@@ -88,6 +92,7 @@ impl Slot {
         supplies: BTreeMap::new(),
         deaths: 0,
         last_death: None,
+        hub_unmet: false,
         last_played_s: None,
         play_time_s: 0.0,
     };
@@ -188,7 +193,21 @@ impl PlayerSave {
     /// plays it from now on.
     pub(crate) fn start_over_in(&mut self, index: usize) {
         self.slot = index;
-        *self.entry(index) = Some(Slot::default());
+        *self.entry(index) = Some(Slot {
+            hub_unmet: true,
+            ..Slot::default()
+        });
+    }
+
+    /// Marks the game being played as having led back to the Hub, where
+    /// every run opens from then on, and writes it.
+    pub(crate) fn reach_the_hub(&mut self, preferences: &PreferencesDir) {
+        if let Some(slot) = self.file.slots.get_mut(self.slot).and_then(Option::as_mut)
+            && slot.hub_unmet
+        {
+            slot.hub_unmet = false;
+            self.write(preferences);
+        }
     }
 
     /// Throws the game in slot `index` away, leaving the slot empty. The

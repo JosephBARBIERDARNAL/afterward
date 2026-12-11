@@ -47,7 +47,6 @@ fn play_chapter_one(seed: u64) {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
-    // The Hub has neither an enemy roster nor a bonus: the mask opens its way.
     let expected_rosters = data
         .rooms
         .iter()
@@ -661,10 +660,11 @@ fn play_chapter_one(seed: u64) {
         .collect::<Vec<_>>();
     let session = app.world().resource::<RunSession>();
     let owned_bonuses = session.owned_bonuses.iter().collect::<BTreeSet<_>>();
-    // The rooms the run drew for Chapter 1, room 0 first.
+    // The rooms the run drew for Chapter 1. A new game's run opens past the
+    // Hub.
     let chapter_one = session
         .room_order
-        .get(..=chapter_rooms_played)
+        .get(1..=chapter_rooms_played)
         .expect("the run orders its rooms")
         .iter()
         .map(|planned| planned.room_id)
@@ -695,14 +695,7 @@ fn play_chapter_one(seed: u64) {
         intro_rooms, chapter_one,
         "every room should open on its entrance animation"
     );
-    assert_eq!(
-        bonus_rooms,
-        chapter_one
-            .iter()
-            .copied()
-            .filter(|room_id| *room_id != RoomConfig::HUB_ID)
-            .collect()
-    );
+    assert_eq!(bonus_rooms, chapter_one);
     assert_eq!(session.owned_bonuses.len(), chapter_rooms_played);
     assert_eq!(owned_bonuses.len(), session.owned_bonuses.len());
     assert_eq!(

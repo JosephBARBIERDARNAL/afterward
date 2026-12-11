@@ -1,5 +1,6 @@
 //! The hero's mask (`room_flow.hub.mask` of `config/gameplay.yaml`). A run
 //! begins in the Hub bare-faced: the mask was left where the last run fell.
+//! A new game's runs skip the Hub, the mask on, until one leads back to it.
 //! It lies on the Hub's `bonus` spot, carrying a scar for so many of the runs
 //! that died. Standing in reach, the hero puts it on with Interact or a
 //! click on the prompt. The `don` clip plays, the camera closing in and

@@ -69,6 +69,7 @@ mod ledges;
 mod main_menu;
 mod marsh;
 mod menus;
+mod new_game;
 mod opening_room;
 mod pause;
 mod pickups;
@@ -400,13 +401,20 @@ impl HeadlessGame {
     }
 
     /// From the main menu, opens a run in room 0: in a new game, or, a game
-    /// saved, in the one in the first slot.
+    /// saved, in the one in the first slot. The game is taken as one that
+    /// has led back to the Hub already, as a new game's first run skips it
+    /// (`new_game.rs`).
     fn begin_run(&mut self) {
         assert_eq!(self.screen(), GameScreen::MainMenu);
         self.tap(KeyCode::Enter);
         if self.screen() == GameScreen::Saves {
             self.tap(KeyCode::Enter);
         }
+        self.app
+            .world_mut()
+            .resource_mut::<PlayerSave>()
+            .slot_mut()
+            .hub_unmet = false;
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 
