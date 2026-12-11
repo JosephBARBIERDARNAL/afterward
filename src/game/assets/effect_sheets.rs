@@ -15,6 +15,9 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             12.0,
         ),
         ("effect_hit_spark", "effects/hit_spark.png", 32, 6, 30.0),
+        // What a boss drops (`boss_drops.rs`), a frame each.
+        ("pickup_shard", "pickups/shard.png", 24, 1, 1.0),
+        ("pickup_dust_orb", "pickups/dust_orb.png", 24, 1, 1.0),
         ("effect_kill_ring", "effects/kill_ring.png", 32, 6, 24.0),
         (
             "effect_light_charge",
@@ -92,13 +95,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("dark_eye", UVec2::splat(48), 26, 16.0),
             ("dark_pillar", UVec2::new(32, 48), 14, 16.0),
             ("dark_crescent", UVec2::splat(48), 13, 20.0),
-            // The hero's smoke (`combat/smoke.rs`): a Release's swirl and
-            // burst, the cloud it throws (tinted violet as it plays), the
-            // ring it sweeps along the floor, and a brimming hero's flames.
-            ("smoke_cast", UVec2::splat(64), 13, 26.0),
-            ("smoke_puff", UVec2::new(64, 51), 18, 18.0),
-            ("smoke_ring", UVec2::new(120, 52), 15, 26.0),
-            ("smoke_aura", UVec2::new(56, 51), 14, 14.0),
         ]
         .map(|(name, size, frames, fps)| {
             (

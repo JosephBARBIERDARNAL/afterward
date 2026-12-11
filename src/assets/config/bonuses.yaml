@@ -148,15 +148,15 @@ glossary:
         - { sheet: enemy_shield, at_px: [20, 66], scale: 2, for_s: 0.5, frame: 0 }
         - { sheet: enemy_shield, at_px: [20, 66], scale: 2, from_s: 0.5, for_s: 0.4, once: true }
         - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.5, for_s: 0.2, once: true }
-  - term: Smoke
-    words: [smoke]
-    definition: What you are made of. Your blows and kills fill it, a wound knocks some out, and Release and your techniques spend it. It stays with you from room to room.
+  - term: Dust
+    words: [dust]
+    definition: What you are made of, held in units. Your blows and kills fill it, a wound knocks some out, and Release and your techniques spend it. It stays with you from room to room.
   - term: Release
     words: [release]
-    definition: Hold Attack to let all your Smoke go at once around you. The more you let go, the harder and further it hits.
+    definition: Lets every whole unit of your Dust go at once around you. The more units go, the harder and further it hits.
   - term: Brimming
     words: [brimming]
-    definition: Holding as much Smoke as you can.
+    definition: Every unit of your Dust full.
   - term: Duo
     words: [duo]
     definition: What two powers do together, offered once you hold a bonus of each.
@@ -193,11 +193,11 @@ commands:
 
 # Every bonus here is read by the game: one that nothing reads is taken out
 # rather than left to thin the draw. Every bonus but a technique works on the
-# hero's smoke (`smoke` of `config/gameplay.yaml`, `combat/smoke.rs`).
+# hero's dust (`dust` of `config/gameplay.yaml`, `combat/dust.rs`).
 #
-# `path` is the path it belongs to (see `paths`): fire spends smoke slowly,
+# `path` is the path it belongs to (see `paths`): fire spends dust slowly,
 # shock in bursts, and the body is the vessel that holds it. `verb` says what
-# it does with the smoke, and is tagged on the bonus screen: `gain` (how it
+# it does with the dust, and is tagged on the bonus screen: `gain` (how it
 # fills), `hold` (what holding it does), `spend` (what spending it does),
 # `overflow` (what comes of more than can be held), `lose` (what a wound
 # costs) or `any`. `trigger` is the move whose blows carry its power:
@@ -223,7 +223,7 @@ commands:
 # adds (1.2 is 20%), `{effect:-%}` as what it takes away (0.9 is 10%). Another
 # bonus named in a description is written in bold.
 bonuses:
-  # Fire: smoke spent slowly. Burns that tick, fire left on the floor, and
+  # Fire: dust spent slowly. Burns that tick, fire left on the floor, and
   # rewards for a high gauge.
   - id: fire_fists
     name: Fire Fists
@@ -231,18 +231,18 @@ bonuses:
     verb: gain
     trigger: attack
     synergies: [banked_coals, pyre]
-    description: "Attack sets enemies on fire, burning them for {burn_dps} damage a second.[smoke_per_tick: Every tick of a burn gives you {smoke_per_tick} Smoke.][spread_h: While brimming, the fire of Attack catches every enemy nearby.]"
+    description: "Attack sets enemies on fire, burning them for {burn_dps} damage a second.[dust_per_tick: Every tick of a burn gives you {dust_per_tick} Dust.][spread_h: While brimming, the fire of Attack catches every enemy nearby.]"
     rarities:
       common: { burn_dps: 2 }
       uncommon: { burn_dps: 2.5 }
-      rare: { burn_dps: 3, smoke_per_tick: 1 }
-      epic: { burn_dps: 3.5, smoke_per_tick: 1 }
-      legendary: { burn_dps: 4, smoke_per_tick: 1.5, spread_h: 1.5 }
+      rare: { burn_dps: 3, dust_per_tick: 1 }
+      epic: { burn_dps: 3.5, dust_per_tick: 1 }
+      legendary: { burn_dps: 4, dust_per_tick: 1.5, spread_h: 1.5 }
   - id: banked_coals
     name: Banked Coals
     path: fire
     verb: hold
-    description: While you hold at least {threshold:%} of your Smoke, your hits deal {burning_damage_multiplier:+%} more damage to burning enemies.
+    description: While you hold at least {threshold:%} of your Dust, your hits deal {burning_damage_multiplier:+%} more damage to burning enemies.
     effects: { threshold: 0.5 }
     rarities:
       uncommon: { burning_damage_multiplier: 1.15 }
@@ -253,19 +253,19 @@ bonuses:
     name: Slow Fuse
     path: fire
     verb: spend
-    description: Release leaves fire on the floor around you for up to {fire_s} seconds, the longer the more Smoke it spent. Enemies standing in it burn for {burn_dps} damage a second.
+    description: Release leaves fire on the floor around you, {fire_s} seconds for every unit it lets go. Enemies standing in it burn for {burn_dps} damage a second.
     rarities:
-      uncommon: { burn_dps: 2, fire_s: 3 }
-      rare: { burn_dps: 2.5, fire_s: 4 }
-      epic: { burn_dps: 3, fire_s: 5 }
-      legendary: { burn_dps: 4, fire_s: 6 }
+      uncommon: { burn_dps: 2, fire_s: 2 }
+      rare: { burn_dps: 2.5, fire_s: 2.5 }
+      epic: { burn_dps: 3, fire_s: 3 }
+      legendary: { burn_dps: 4, fire_s: 4 }
   - id: smoulder
     name: Smoulder
     path: fire
     verb: spend
     trigger: technique
     requires_any: [slam, grab, pounce, dash_strike]
-    description: Your techniques cost {cost_multiplier:-%} less Smoke, and their blows set enemies on fire, burning them for {burn_dps} damage a second.
+    description: Your techniques cost {cost_multiplier:-%} less Dust, and their blows set enemies on fire, burning them for {burn_dps} damage a second.
     rarities:
       uncommon: { cost_multiplier: 0.8, burn_dps: 2 }
       rare: { cost_multiplier: 0.75, burn_dps: 3 }
@@ -275,7 +275,7 @@ bonuses:
     name: Pyre
     path: fire
     verb: overflow
-    description: Smoke you gain while brimming makes every burn {stoke_dps} damage a second hotter, up to {stoke_max_dps} more, and keeps it lit.
+    description: Dust you gain while brimming makes every burn {stoke_dps} damage a second hotter, up to {stoke_max_dps} more, and keeps it lit.
     rarities:
       uncommon: { stoke_dps: 0.5, stoke_max_dps: 3 }
       rare: { stoke_dps: 0.6, stoke_max_dps: 4 }
@@ -285,13 +285,13 @@ bonuses:
     name: Combustion
     path: fire
     verb: gain
-    description: A burning enemy you kill explodes, dealing {blast_damage} damage to every enemy nearby and setting them on fire, and gives you {kill_smoke} more Smoke.
+    description: A burning enemy you kill explodes, dealing {blast_damage} damage to every enemy nearby and setting them on fire, and gives you {kill_dust} more Dust.
     effects: { blast_radius_h: 2, burn_dps: 2 }
     rarities:
-      uncommon: { blast_damage: 6, kill_smoke: 5 }
-      rare: { blast_damage: 8, kill_smoke: 6 }
-      epic: { blast_damage: 10, kill_smoke: 8 }
-      legendary: { blast_damage: 13, kill_smoke: 10 }
+      uncommon: { blast_damage: 6, kill_dust: 5 }
+      rare: { blast_damage: 8, kill_dust: 6 }
+      epic: { blast_damage: 10, kill_dust: 8 }
+      legendary: { blast_damage: 13, kill_dust: 10 }
   - id: inferno
     name: Inferno
     path: fire
@@ -300,7 +300,7 @@ bonuses:
     rarities:
       legendary: { inferno_dps_per_s: 0.5 }
 
-  # Shock: smoke spent in bursts. Instant damage that leaps from body to
+  # Shock: dust spent in bursts. Instant damage that leaps from body to
   # body, and rewards for going from empty to full.
   - id: static_fists
     name: Static Fists
@@ -308,31 +308,31 @@ bonuses:
     verb: gain
     trigger: third_hit
     synergies: [discharge, precision]
-    description: The 3rd hit of Attack gives {third_hit_smoke_multiplier} times the Smoke, and sends an arc of {arc_damage} damage jumping to {arc_jumps} more enemies.
-    effects: { arc_jumps: 1, third_hit_smoke_multiplier: 2 }
+    description: The 3rd hit of Attack gives {third_hit_dust_multiplier} times the Dust, and sends an arc of {arc_damage} damage jumping to {arc_jumps} more enemies.
+    effects: { arc_jumps: 1, third_hit_dust_multiplier: 2 }
     rarities:
       common: { arc_damage: 5 }
       uncommon: { arc_damage: 6 }
       rare: { arc_damage: 7 }
       epic: { arc_damage: 8 }
-      legendary: { arc_damage: 10, third_hit_smoke_multiplier: 3 }
+      legendary: { arc_damage: 10, third_hit_dust_multiplier: 3 }
   - id: discharge
     name: Discharge
     path: shock
     verb: spend
-    description: Every {discharge_step} Smoke you spend at once throws an arc of {arc_damage} damage, jumping to {arc_jumps} more enemies.
-    effects: { discharge_step: 25, arc_jumps: 1 }
+    description: Every {discharge_step} Dust you spend at once throws an arc of {arc_damage} damage, jumping to {arc_jumps} more enemies.
+    effects: { discharge_step: 20, arc_jumps: 1 }
     rarities:
       uncommon: { arc_damage: 6 }
       rare: { arc_damage: 7 }
       epic: { arc_damage: 8, arc_jumps: 2 }
-      legendary: { arc_damage: 10, arc_jumps: 2, discharge_step: 20 }
+      legendary: { arc_damage: 10, arc_jumps: 2, discharge_step: 15 }
   - id: capacitor
     name: Capacitor
     path: shock
     verb: spend
     synergies: [deep_lungs]
-    description: "Release with your Smoke brimming stuns every enemy it reaches for {stun_s} seconds.[bolt_damage: Lightning strikes each of them for {bolt_damage} damage.]"
+    description: "Release with your Dust brimming stuns every enemy it reaches for {stun_s} seconds.[bolt_damage: Lightning strikes each of them for {bolt_damage} damage.]"
     rarities:
       uncommon: { stun_s: 0.6 }
       rare: { stun_s: 0.8 }
@@ -352,7 +352,7 @@ bonuses:
     name: Grounded
     path: shock
     verb: lose
-    description: When an enemy hurts you and knocks Smoke out of you, lightning strikes it for {bolt_damage} damage.
+    description: When an enemy hurts you and knocks Dust out of you, lightning strikes it for {bolt_damage} damage.
     rarities:
       uncommon: { bolt_damage: 12 }
       rare: { bolt_damage: 15 }
@@ -362,7 +362,7 @@ bonuses:
     name: Storm
     path: shock
     verb: overflow
-    description: Smoke you gain while brimming calls lightning down on the nearest enemy for {bolt_damage} damage, at most every {storm_interval_s} seconds.
+    description: Dust you gain while brimming calls lightning down on the nearest enemy for {bolt_damage} damage, at most every {storm_interval_s} seconds.
     rarities:
       legendary: { storm_interval_s: 0.6, storm_reach_h: 8, bolt_damage: 10 }
 
@@ -372,37 +372,33 @@ bonuses:
     path: shock
     verb: gain
     requires_paths: [fire, shock]
-    description: "Duo: arcs and lightning set the enemies they hit on fire, burning them for {burn_dps} damage a second, and an arc hitting one already burning gives you {smoke_per_arc} Smoke."
-    effects: { burn_dps: 2, smoke_per_arc: 2 }
+    description: "Duo: arcs and lightning set the enemies they hit on fire, burning them for {burn_dps} damage a second, and an arc hitting one already burning gives you {dust_per_arc} Dust."
+    effects: { burn_dps: 2, dust_per_arc: 2 }
     rarities: { epic: {} }
   - id: flashover
     name: Flashover
     path: fire
     verb: spend
     requires_paths: [fire, shock]
-    description: "Duo: Release with your Smoke brimming sets every burn off at once, dealing all the damage it had left to deal, {flashover_multiplier:+%} more."
+    description: "Duo: Release with your Dust brimming sets every burn off at once, dealing all the damage it had left to deal, {flashover_multiplier:+%} more."
     effects: { flashover_multiplier: 1.5 }
     rarities: { epic: {} }
 
-  # Body: the vessel, which holds the smoke. No damage of its own.
+  # Body: the vessel, which holds the dust. No damage of its own.
   - id: deep_lungs
     name: Deep Lungs
     path: body
     verb: hold
     synergies: [breath]
-    description: Hold {extra_capacity} more Smoke.
-    rarities:
-      common: { extra_capacity: 15 }
-      uncommon: { extra_capacity: 20 }
-      rare: { extra_capacity: 25 }
-      epic: { extra_capacity: 30 }
-      legendary: { extra_capacity: 40 }
+    description: Hold {extra_units} more unit of Dust for the rest of the run.
+    effects: { extra_units: 1 }
+    rarities: { rare: {}, epic: {} }
   - id: hardened
     name: Hardened
     path: body
     verb: hold
     synergies: [deep_lungs, tight_seal]
-    description: While you hold at least {threshold:%} of your Smoke, take {damage_taken_multiplier:-%} less damage.
+    description: While you hold at least {threshold:%} of your Dust, take {damage_taken_multiplier:-%} less damage.
     effects: { threshold: 0.3 }
     rarities:
       common: { damage_taken_multiplier: 0.88 }
@@ -415,18 +411,18 @@ bonuses:
     path: body
     verb: gain
     synergies: [discharge]
-    description: Your blows give {hit_smoke_multiplier:+%} more Smoke.
+    description: Your blows give {hit_dust_multiplier:+%} more Dust.
     rarities:
-      common: { hit_smoke_multiplier: 1.25 }
-      uncommon: { hit_smoke_multiplier: 1.3 }
-      rare: { hit_smoke_multiplier: 1.4 }
-      epic: { hit_smoke_multiplier: 1.5 }
-      legendary: { hit_smoke_multiplier: 1.65 }
+      common: { hit_dust_multiplier: 1.25 }
+      uncommon: { hit_dust_multiplier: 1.3 }
+      rare: { hit_dust_multiplier: 1.4 }
+      epic: { hit_dust_multiplier: 1.5 }
+      legendary: { hit_dust_multiplier: 1.65 }
   - id: tight_seal
     name: Tight Seal
     path: body
     verb: lose
-    description: A wound knocks {lost_multiplier:-%} less Smoke out of you, and its wisps hang {wisp_life_multiplier} times as long.
+    description: A wound knocks {lost_multiplier:-%} less Dust out of you, and its wisps hang {wisp_life_multiplier} times as long.
     rarities:
       common: { lost_multiplier: 0.8, wisp_life_multiplier: 1.5 }
       uncommon: { lost_multiplier: 0.75, wisp_life_multiplier: 1.5 }
@@ -437,34 +433,34 @@ bonuses:
     name: Breath
     path: body
     verb: spend
-    description: Release heals you {heal_at_full} health with your Smoke brimming, less for less.
+    description: Release heals you {heal_per_unit} health for every unit it lets go.
     rarities:
-      uncommon: { heal_at_full: 6 }
-      rare: { heal_at_full: 8 }
-      epic: { heal_at_full: 10 }
-      legendary: { heal_at_full: 14 }
+      uncommon: { heal_per_unit: 4 }
+      rare: { heal_per_unit: 5 }
+      epic: { heal_per_unit: 6 }
+      legendary: { heal_per_unit: 8 }
   - id: precision
     name: Precision
     path: body
     verb: gain
-    description: Your hits have {crit_chance:%} more chance of being critical, and a critical hit gives {crit_smoke_multiplier} times the Smoke.
+    description: Your hits have {crit_chance:%} more chance of being critical, and a critical hit gives {crit_dust_multiplier} times the Dust.
     rarities:
-      common: { crit_chance: 0.03, crit_smoke_multiplier: 2 }
-      uncommon: { crit_chance: 0.04, crit_smoke_multiplier: 2 }
-      rare: { crit_chance: 0.05, crit_smoke_multiplier: 2.5 }
-      epic: { crit_chance: 0.065, crit_smoke_multiplier: 3 }
-      legendary: { crit_chance: 0.08, crit_smoke_multiplier: 3 }
+      common: { crit_chance: 0.03, crit_dust_multiplier: 2 }
+      uncommon: { crit_chance: 0.04, crit_dust_multiplier: 2 }
+      rare: { crit_chance: 0.05, crit_dust_multiplier: 2.5 }
+      epic: { crit_chance: 0.065, crit_dust_multiplier: 3 }
+      legendary: { crit_chance: 0.08, crit_dust_multiplier: 3 }
   - id: second_wind
     name: Second Wind
     path: body
     verb: gain
-    description: "Dashing through an attack gives {dodge_smoke_multiplier:+%} more Smoke.[dash_back: It gives your dash back at once.]"
+    description: "Dashing through an attack gives {dodge_dust_multiplier:+%} more Dust.[dash_back: It gives your dash back at once.]"
     rarities:
-      common: { dodge_smoke_multiplier: 1.3 }
-      uncommon: { dodge_smoke_multiplier: 1.4 }
-      rare: { dodge_smoke_multiplier: 1.5, dash_back: 1 }
-      epic: { dodge_smoke_multiplier: 1.6, dash_back: 1 }
-      legendary: { dodge_smoke_multiplier: 1.8, dash_back: 1 }
+      common: { dodge_dust_multiplier: 1.3 }
+      uncommon: { dodge_dust_multiplier: 1.4 }
+      rare: { dodge_dust_multiplier: 1.5, dash_back: 1 }
+      epic: { dodge_dust_multiplier: 1.6, dash_back: 1 }
+      legendary: { dodge_dust_multiplier: 1.8, dash_back: 1 }
 
   # Techniques, bought from the Hub's merchant with the shards a chapter's
   # first clear pays, and the upgrade of each, which waits until the game has
@@ -473,7 +469,7 @@ bonuses:
   - id: slam
     name: Slam
     path: technique
-    description: Attack with Down held in mid-air drives you into the floor, which breaks to both sides of you. Spends Smoke.
+    description: Attack with Down held in mid-air drives you into the floor, which breaks to both sides of you. Spends Dust.
     rarities: { epic: {} }
     # The jump, the drop, and the floor breaking under both enemies; the
     # landing steps through the second half of the slam's frames.
@@ -504,12 +500,12 @@ bonuses:
   - id: grab
     name: Grab
     path: technique
-    description: Grab hauls the nearest enemy in sight to you and leaves it stunned. Spends Smoke.
+    description: Grab hauls the nearest enemy in sight to you and leaves it stunned. Spends Dust.
     rarities: { epic: {} }
   - id: pounce
     name: Pounce
     path: technique
-    description: Pounce leaps onto the nearest enemy in sight and lands a blow on it. Spends Smoke.
+    description: Pounce leaps onto the nearest enemy in sight and lands a blow on it. Spends Dust.
     rarities: { epic: {} }
   - id: dash_strike
     name: Dash Strike

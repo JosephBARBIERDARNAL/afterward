@@ -32,29 +32,17 @@ pub(crate) enum Tally {
     /// One of the player's own blows, reaching someone or not; `combo` for a
     /// hit of the combo, which accuracy counts.
     Blow { landed: bool, combo: bool },
-    /// An enemy of this type went down, and what killing it was worth
-    /// (`progression.rs`); the experience is rolled where the blow lands.
-    Kill { kind: String, experience: u32 },
+    /// An enemy of this type went down.
+    Kill { kind: String },
     /// Health the player lost, and to what.
     Taken { damage: f32, cause: Cause },
 }
 
 impl Tally {
-    /// An enemy of `kind` going down in `chapter`, worth what its type is
-    /// worth there once the roll is in (`progression.rs`).
-    pub(crate) fn kill(
-        data: &GameData,
-        chapter: u8,
-        kind: &EnemyTypeId,
-        random: &mut RandomState,
-    ) -> Self {
-        let xp = data.enemies.types.get(kind).map_or(0, |profile| profile.xp);
+    /// An enemy of `kind` going down.
+    pub(crate) fn kill(kind: &EnemyTypeId) -> Self {
         Self::Kill {
             kind: (**kind).to_owned(),
-            experience: data
-                .gameplay
-                .progression
-                .kill_experience(xp, chapter, random),
         }
     }
 }
@@ -109,16 +97,6 @@ impl PlayerStats {
     #[cfg(test)]
     pub(crate) fn run(&self) -> Option<&RunSummary> {
         self.tracking.as_ref().map(|tracker| &tracker.run)
-    }
-
-    /// Stands the run being played at `experience` earned, for a scenario
-    /// that needs a run worth more than its rooms hold enemies.
-    #[cfg(test)]
-    pub(crate) fn set_run_experience(&mut self, experience: u64) {
-        if let Some(tracker) = self.tracking.as_mut() {
-            tracker.run.fight.experience = experience;
-            tracker.fight.experience = 0;
-        }
     }
 
     /// Stands `run` as the run that just ended, for the walkthrough, which
@@ -293,9 +271,8 @@ pub(super) fn keep_the_stats(
                     fight.misses += 1;
                 }
             }
-            Tally::Kill { kind, experience } => {
+            Tally::Kill { kind } => {
                 *fight.kills.entry(kind.clone()).or_default() += 1;
-                fight.experience += u64::from(*experience);
             }
             Tally::Taken { damage, cause } => {
                 *fight.taken.entry(cause.0.clone()).or_default() += damage;

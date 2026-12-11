@@ -1,5 +1,8 @@
 use super::*;
-use crate::game::{combat::HealthPickup, shard::Lift};
+use crate::game::{
+    boss_drops::{BossDrop, Lift},
+    combat::HealthPickup,
+};
 use bevy::text::FontSize;
 
 #[test]
@@ -75,20 +78,33 @@ bonus: { x_h: 20, y_h: 1 }
     session.room_order.swap(1, boss_place);
     session.place = u16::try_from(boss_place).expect("a place in the run");
     game.defeat_enemies();
-    // The shard is paid the frame the boss room clears, and its label is up
-    // for `room_flow.shard.label_s` after that.
+    // The boss drops what it held; picked up, a drop says so over the head
+    // for `room_flow.boss_drops.label_s`.
     game.run_seconds(0.1);
+    let world = game.app.world_mut();
+    let dropped = world
+        .query_filtered::<&Transform, With<BossDrop>>()
+        .iter(world)
+        .next()
+        .expect("the boss drops what it held")
+        .translation;
+    world
+        .query_filtered::<&mut Transform, With<PlayerBody>>()
+        .single_mut(world)
+        .expect("the player stands in the room")
+        .translation = dropped;
+    game.run_seconds(0.05);
     let world = game.app.world_mut();
     let (font, transform) = world
         .query_filtered::<(&TextFont, &Transform), With<Lift>>()
         .single(world)
-        .expect("finishing the chapter shows the shard it paid");
+        .expect("picking up what the boss dropped says so");
     let raster_size = match font.font_size {
         FontSize::Px(size) => size,
         _ => 0.0,
     };
     assert!(raster_size * transform.scale.x <= 10.0);
-    assert!(raster_size >= 30.0, "the shard label retains detail");
+    assert!(raster_size >= 30.0, "the label retains detail");
 }
 
 /// A hall of its own, with a row of enemies ahead of the player, the first
@@ -127,8 +143,8 @@ fn a_technique_waits_in_the_tray() {
         .world_mut()
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
-    // Techniques spend smoke.
-    game.app.world_mut().resource_mut::<RunSession>().smoke = 100.0;
+    // Techniques spend dust.
+    game.app.world_mut().resource_mut::<RunSession>().dust = 100.0;
     game.tap(KeyCode::KeyU);
     game.run_seconds(0.1);
     let tray = game

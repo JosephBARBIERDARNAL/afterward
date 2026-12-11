@@ -55,9 +55,9 @@ fn grab_hauls_the_nearest_enemy_in_sight_to_the_player_once_it_is_earned() {
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
 
-    // Techniques spend smoke.
+    // Techniques spend dust.
 
-    game.app.world_mut().resource_mut::<RunSession>().smoke = 100.0;
+    game.app.world_mut().resource_mut::<RunSession>().dust = 100.0;
     let before = distance(&mut game);
     let hooks = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
@@ -107,8 +107,8 @@ fn pounce_leaps_onto_the_nearest_enemy_in_sight_and_lands_a_blow() {
         .world_mut()
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("pounce", BonusRarity::Epic)];
-    // Techniques spend smoke.
-    game.app.world_mut().resource_mut::<RunSession>().smoke = 100.0;
+    // Techniques spend dust.
+    game.app.world_mut().resource_mut::<RunSession>().dust = 100.0;
 
     game.tap(KeyCode::KeyI);
     game.run_seconds(0.4);
@@ -168,8 +168,8 @@ fn the_slam_is_only_thrown_once_it_is_earned() {
         .world_mut()
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("slam", BonusRarity::Epic)];
-    // Techniques spend smoke.
-    game.app.world_mut().resource_mut::<RunSession>().smoke = 100.0;
+    // Techniques spend dust.
+    game.app.world_mut().resource_mut::<RunSession>().dust = 100.0;
     assert!(slams(&mut game));
 }
 
@@ -203,8 +203,8 @@ fn grab_and_pounce_are_thrown_even_with_no_one_to_reach() {
         BonusPick::new("grab", BonusRarity::Epic),
         BonusPick::new("pounce", BonusRarity::Epic),
     ];
-    // Techniques spend smoke.
-    game.app.world_mut().resource_mut::<RunSession>().smoke = 100.0;
+    // Techniques spend dust.
+    game.app.world_mut().resource_mut::<RunSession>().dust = 100.0;
     let player = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
@@ -251,7 +251,7 @@ fn grab_strikes_an_armored_enemy_in_its_way_instead_of_flying_through_it() {
     let session = &mut *game.app.world_mut().resource_mut::<RunSession>();
     session.playtest.infinite_health = true;
     session.owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
-    session.smoke = 100.0;
+    session.dust = 100.0;
     // Armored as an enemy that rolled two layers walks in.
     let world = game.app.world_mut();
     for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
@@ -302,7 +302,7 @@ fn grab_never_reaches_an_enemy_behind_the_player() {
     let session = &mut *game.app.world_mut().resource_mut::<RunSession>();
     session.playtest.infinite_health = true;
     session.owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
-    session.smoke = 100.0;
+    session.dust = 100.0;
     let world = game.app.world_mut();
     let behind = world
         .query_filtered::<&Transform, With<EnemyBody>>()

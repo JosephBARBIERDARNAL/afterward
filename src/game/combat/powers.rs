@@ -4,7 +4,7 @@
 
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    smoke,
+    dust,
     statuses::{Infliction, PowerKind, Powers},
     *,
 };
@@ -227,16 +227,16 @@ pub(in crate::game) fn release_the_powers(
                 let reach = book.arc_reach * H_WORLD_UNITS;
                 let mut at = from;
                 let mut left = jumps.saturating_add(book.extra_jumps);
-                let per_arc = session.bonus_effect(&data, "plasma", "smoke_per_arc");
+                let per_arc = session.bonus_effect(&data, "plasma", "dust_per_arc");
                 while let Some((entity, middle, body)) = nearest(at, reach, &hit) {
                     draw_the_arc(&mut commands, &sheets, at, middle);
                     sounds.push(SoundCue::Electricity);
-                    // Plasma: an arc hitting a burning body feeds the smoke.
+                    // Plasma: an arc hitting a burning body feeds the dust.
                     if enemies
                         .get(entity)
                         .is_ok_and(|(_, enemy, ..)| enemy.statuses.burning())
                     {
-                        smoke::gain(&mut commands, &data, &mut session, per_arc, middle);
+                        dust::gain(&mut commands, &data, &mut session, per_arc, middle);
                     }
                     strike(
                         landing!(),

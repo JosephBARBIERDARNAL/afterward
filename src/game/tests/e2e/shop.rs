@@ -127,22 +127,23 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     game.stand_the_merchant_in_the_hub();
     game.begin_run();
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
-    // Two shards in hand, and nothing bought yet.
+    // Two techniques' worth of shards in hand, and nothing bought yet.
     game.app
         .world_mut()
         .resource_mut::<PlayerSave>()
         .slot_mut()
-        .shards = 2;
+        .shards = 10;
     game.step_up_to_the_merchant();
 
-    // Interact opens the shelves on the first one, which holds nothing yet.
+    // Interact opens the shelves on the first one, the supplies.
     game.tap(KeyCode::KeyE);
     game.run_seconds(0.1);
     assert_eq!(game.screen(), GameScreen::Shop);
     assert_eq!(game.shop_focus().tab, 0);
-    assert!(game.shop_focus().wares.is_empty(), "nothing on that shelf");
-    let empty = game.data().gameplay.shop.empty.clone();
-    assert!(game.shop_words().contains(&empty));
+    assert!(
+        game.shop_focus().wares.contains(&String::from("dust_unit")),
+        "the supplies stand on the first shelf"
+    );
 
     // Right walks to the techniques, without an upgrade while none of them
     // is owned.
@@ -183,7 +184,7 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     let bought = wares.first().cloned().expect("a technique on sale");
     game.tap(KeyCode::KeyE);
     game.run_seconds(0.1);
-    assert_eq!(game.save().slot().shards, 2, "a tap pays nothing");
+    assert_eq!(game.save().slot().shards, 10, "a tap pays nothing");
     assert!(game.save().slot().bought.is_empty());
     // Letting go partway through pays nothing either, and the gold drains.
     game.key(KeyCode::KeyE, ButtonState::Pressed);
@@ -196,14 +197,14 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     game.key(KeyCode::KeyE, ButtonState::Released);
     game.app.update();
     assert_eq!(game.ware_fill(), percent(0), "and drains on letting go");
-    assert_eq!(game.save().slot().shards, 2, "half a hold pays nothing");
+    assert_eq!(game.save().slot().shards, 10, "half a hold pays nothing");
     assert!(game.save().slot().bought.is_empty());
     // Interact held on it buys what the focus stands on, and the shards are
     // paid.
     game.hold_interact(0.8);
     game.run_seconds(0.1);
     let slot = game.save().slot();
-    assert_eq!(slot.shards, 1, "one shard paid");
+    assert_eq!(slot.shards, 5, "its price paid");
     assert!(slot.bought.contains(&bought));
     assert!(game.shop_words().contains(&String::from("OWNED")));
     // What is owned goes to the end of the shelf, and the focus stays where
@@ -222,7 +223,7 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
         "the owned technique's upgrade, before the owned: {shelf:?}"
     );
     // It is on sale at once: Up twice wraps past the owned technique to it,
-    // and Interact held on it buys it with the last shard.
+    // and Interact held on it buys it with the last shards.
     let upgrade = shelf.get(shelf.len() - 2).cloned().expect("the upgrade");
     game.tap(KeyCode::ArrowUp);
     game.tap(KeyCode::ArrowUp);
@@ -252,4 +253,62 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
         game.session().has_bonus(&bought),
         "the technique bought is held by the runs that follow"
     );
+}
+
+#[test]
+fn the_merchant_turns_dust_orbs_into_a_unit_of_dust_every_later_run_holds() {
+    let mut game = HeadlessGame::new();
+    game.stand_the_merchant_in_the_hub();
+    game.begin_run();
+    let start = game.data().gameplay.dust.units.start;
+    assert_eq!(game.session().dust_units, start, "a run starts on one unit");
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .slot_mut()
+        .dust_orbs = 3;
+    game.step_up_to_the_merchant();
+    game.tap(KeyCode::KeyE);
+    game.run_seconds(0.1);
+    assert_eq!(game.shop_focus().tab, 0);
+    assert_eq!(
+        game.shop_focus().wares.first(),
+        Some(&String::from("dust_unit")),
+        "the Dust Unit stands first on the supplies"
+    );
+    game.hold_interact(0.8);
+    game.run_seconds(0.1);
+    let slot = game.save().slot();
+    let price = game
+        .data()
+        .gameplay
+        .shop
+        .supplies
+        .first()
+        .and_then(|supply| supply.prices.first())
+        .copied()
+        .expect("the Dust Unit has a price");
+    assert_eq!(slot.supply_level("dust_unit"), 1);
+    assert_eq!(slot.dust_orbs, 3 - price, "its orbs are paid");
+    // The next one costs more than is left: nothing more is bought.
+    game.hold_interact(0.8);
+    game.run_seconds(0.1);
+    assert_eq!(game.save().slot().supply_level("dust_unit"), 1);
+    assert!(
+        game.shop_words()
+            .iter()
+            .any(|word| word.starts_with("DUST UNIT 1/"))
+    );
+
+    // The next run holds one more unit.
+    game.tap(KeyCode::Escape);
+    game.run_seconds(0.1);
+    game.put_on_the_mask();
+    game.drift_on();
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    game.tap(KeyCode::Escape);
+    game.press_menu(MenuAction::GiveUp);
+    game.press_menu(MenuAction::ConfirmLeave);
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    assert_eq!(game.session().dust_units, start + 1);
 }

@@ -265,7 +265,7 @@ pub struct BonusPathConfig {
     pub color: HexColor,
 }
 
-/// What a bonus does with the hero's smoke: how it fills, what holding it
+/// What a bonus does with the hero's dust: how it fills, what holding it
 /// does, what spending it does, what comes of more than can be held, or what
 /// a wound costs. The bonus screen tags a bonus with it.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
@@ -387,7 +387,7 @@ pub struct BonusConfig {
     pub id: String,
     pub name: String,
     pub path: BonusPath,
-    /// What it does with the smoke; a technique does nothing with it.
+    /// What it does with the dust; a technique does nothing with it.
     #[serde(default)]
     pub verb: Option<BonusVerb>,
     /// The move whose blows carry its power, for a bonus that puts one on a
@@ -437,7 +437,7 @@ impl BonusConfig {
     }
 
     /// The line over the bonus's name: its rarity, and what it does with the
-    /// smoke.
+    /// dust.
     pub(crate) fn heading(&self, rarity: BonusRarity) -> String {
         match self.verb {
             Some(verb) => format!("{rarity} - {verb}").to_uppercase(),
@@ -653,7 +653,7 @@ mod tests {
         );
         assert_eq!(
             titles("combustion"),
-            ["Burn", "Smoke"],
+            ["Burn", "Dust"],
             "a word of a term explains it, where it stands"
         );
     }
@@ -665,26 +665,26 @@ mod tests {
         let hungry = data.bonuses.bonus("hungry").expect("in the pool");
         assert_eq!(
             hungry.describe(BonusRarity::Common),
-            "Your blows give 25% more Smoke."
+            "Your blows give 25% more Dust."
         );
         assert_eq!(
             hungry.describe(BonusRarity::Legendary),
-            "Your blows give 65% more Smoke."
+            "Your blows give 65% more Dust."
         );
         let tight_seal = data.bonuses.bonus("tight_seal").expect("in the pool");
         assert_eq!(
             tight_seal.describe(BonusRarity::Common),
-            "A wound knocks 20% less Smoke out of you, and its wisps hang 1.5 times as long."
+            "A wound knocks 20% less Dust out of you, and its wisps hang 1.5 times as long."
         );
         // A rarer version says what it adds in a clause of its own.
         let second_wind = data.bonuses.bonus("second_wind").expect("in the pool");
         assert_eq!(
             second_wind.describe(BonusRarity::Common),
-            "Dashing through an attack gives 30% more Smoke."
+            "Dashing through an attack gives 30% more Dust."
         );
         assert_eq!(
             second_wind.describe(BonusRarity::Rare),
-            "Dashing through an attack gives 50% more Smoke. It gives your dash back at once."
+            "Dashing through an attack gives 50% more Dust. It gives your dash back at once."
         );
         let combustion = data.bonuses.bonus("combustion").expect("in the pool");
         assert_eq!(

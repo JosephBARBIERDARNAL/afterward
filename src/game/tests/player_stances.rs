@@ -51,7 +51,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
         .init_resource::<CameraFocus>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
-        .add_message::<combat::SmokeMoment>()
+        .add_message::<combat::DustMoment>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()

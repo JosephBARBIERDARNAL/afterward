@@ -4,13 +4,14 @@
 //!
 //! What is bought is the saved game's, not the run's: a technique bought
 //! here is held by every run that follows
-//! (`RunSession::grant_bought_bonuses`). It is paid for in shards, which a
-//! chapter's first clear gives (`shard::earn_the_chapter_shard`).
+//! (`RunSession::grant_bought_bonuses`), and a supply's levels pay every run
+//! that follows (`screens::reset_run`). They are paid for in shards and dust
+//! orbs, which every boss drops (`boss_drops.rs`).
 //!
 //! The shelves are tabs, walked with Left and Right: the first holds the
-//! simpler wares and stands empty for now, the second the techniques, then
-//! their upgrades, and last what is already owned. An upgrade shows, and is
-//! sold, once the technique it builds on is owned.
+//! supplies, a level at a time, the second the techniques, then their
+//! upgrades, and last what is already owned. An upgrade shows, and is sold,
+//! once the technique it builds on is owned.
 //!
 //! Nothing is bought by a click: shards are too dearly won for that. Interact
 //! is held down on a ware for [`HOLD_TO_BUY_S`], and while it is held the
@@ -20,7 +21,7 @@
 
 use super::*;
 use crate::{
-    data::DeviceKind,
+    data::{Currency, DeviceKind},
     game::{
         bonus_text::Description,
         devices::Device,
@@ -48,15 +49,23 @@ const SHARD_SCALE: f32 = 2.0;
 const PANEL_WIDTH_PX: f32 = 860.0;
 const PANEL_HEIGHT_PX: f32 = 780.0;
 
-/// The shard's icon, beside a count of them.
-fn shard_icon(asset_server: &AssetServer) -> impl Bundle {
+/// The dust orb, drawn at its own pixels beside a count of them.
+const ORB_IMAGE: &str = "pickups/dust_orb.png";
+const ORB_PX: f32 = 24.0;
+
+/// The icon of what the merchant is paid in, beside a count of it.
+fn currency_icon(asset_server: &AssetServer, currency: Currency) -> impl Bundle {
+    let (image, width, height) = match currency {
+        Currency::Shards => (SHARD_IMAGE, 9.0 * SHARD_SCALE, 13.0 * SHARD_SCALE),
+        Currency::DustOrbs => (ORB_IMAGE, ORB_PX, ORB_PX),
+    };
     (
         Node {
-            width: px(9.0 * SHARD_SCALE),
-            height: px(13.0 * SHARD_SCALE),
+            width: px(width),
+            height: px(height),
             ..default()
         },
-        ImageNode::new(load_pixel_art(asset_server, SHARD_IMAGE)),
+        ImageNode::new(load_pixel_art(asset_server, image)),
         Pickable::IGNORE,
     )
 }
@@ -81,8 +90,8 @@ pub(super) struct ShopPurchase {
 impl ShopPurchase {
     /// How far the hold has come on the ware at `index` of `focus`, 0 to 1;
     /// 0 for every other ware.
-    fn filled(&self, focus: &ShopFocus, data: &GameData, index: usize) -> f32 {
-        if index != focus.index || self.held.is_none() || self.held != focused_id(focus, data) {
+    fn filled(&self, focus: &ShopFocus, index: usize) -> f32 {
+        if index != focus.index || self.held.is_none() || self.held != focus.focused_id() {
             return 0.0;
         }
         (self.held_s / HOLD_TO_BUY_S).clamp(0.0, 1.0)
@@ -95,11 +104,6 @@ impl ShopPurchase {
     }
 }
 
-/// The id of the ware the focus stands on.
-fn focused_id(focus: &ShopFocus, data: &GameData) -> Option<String> {
-    focus.focused(data).map(|bonus| bonus.id.clone())
-}
-
 /// Which shelf is on show, and which of its wares the focus stands on.
 #[derive(Resource, Default)]
 pub(super) struct ShopFocus {
@@ -110,9 +114,9 @@ pub(super) struct ShopFocus {
 }
 
 impl ShopFocus {
-    /// The ware the focus stands on.
-    pub(super) fn focused<'a>(&self, data: &'a GameData) -> Option<&'a BonusConfig> {
-        data.bonuses.bonus(self.wares.get(self.index)?)
+    /// The id of the ware the focus stands on.
+    pub(super) fn focused_id(&self) -> Option<String> {
+        self.wares.get(self.index).cloned()
     }
 }
 
@@ -137,22 +141,76 @@ fn techniques_on_sale(data: &GameData, save: &PlayerSave) -> Vec<String> {
 /// What a ware costs and whether it may be bought.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum WareState {
+    /// A technique already held.
     Bought,
-    /// On sale, and whether what is in hand covers it.
+    /// A supply bought to its last level.
+    SoldOut,
+    /// On sale for `price` of `currency`, and whether what is in hand
+    /// covers it.
     OnSale {
+        price: u32,
+        currency: Currency,
         affordable: bool,
     },
 }
 
-impl WareState {
-    fn of(data: &GameData, save: &PlayerSave, bonus: &BonusConfig) -> Self {
+/// A ware as the shelf shows it: a technique, or a supply at its next level.
+struct Ware {
+    name: String,
+    description: String,
+    /// The bonus it is, which its description does not explain again.
+    except: Option<String>,
+    state: WareState,
+}
+
+impl Ware {
+    /// The ware `id` stands for, with what the saved game has bought of it.
+    fn of(data: &GameData, save: &PlayerSave, id: &str) -> Option<Self> {
         let slot = save.slot();
-        if slot.bought.contains(&bonus.id) {
-            return Self::Bought;
+        let in_hand = |currency| match currency {
+            Currency::Shards => slot.shards,
+            Currency::DustOrbs => slot.dust_orbs,
+        };
+        if let Some(supply) = data.gameplay.shop.supplies.iter().find(|s| s.id == id) {
+            let level = slot.supply_level(id);
+            let most = supply.prices.len();
+            let state =
+                supply
+                    .prices
+                    .get(usize::from(level))
+                    .map_or(WareState::SoldOut, |&price| WareState::OnSale {
+                        price,
+                        currency: supply.currency,
+                        affordable: in_hand(supply.currency) >= price,
+                    });
+            return Some(Self {
+                name: format!("{} {level}/{most}", supply.name),
+                description: supply.description.clone(),
+                except: None,
+                state,
+            });
         }
-        Self::OnSale {
-            affordable: slot.shards >= data.gameplay.shop.price,
-        }
+        let bonus = data.bonuses.bonus(id)?;
+        let price = data.gameplay.shop.technique_price;
+        Some(Self {
+            name: bonus.name.clone(),
+            description: bonus
+                .rarities
+                .keys()
+                .next()
+                .map(|rarity| bonus.describe(*rarity))
+                .unwrap_or_default(),
+            except: Some(bonus.id.clone()),
+            state: if slot.bought.contains(&bonus.id) {
+                WareState::Bought
+            } else {
+                WareState::OnSale {
+                    price,
+                    currency: Currency::Shards,
+                    affordable: slot.shards >= price,
+                }
+            },
+        })
     }
 }
 
@@ -178,8 +236,9 @@ pub(super) struct ShopWare(pub(super) usize);
 /// another over `Text`.
 #[derive(Component, Clone, Copy)]
 pub(super) enum ShopWords {
-    /// The shards in hand, at the end of the tabs' row.
+    /// The shards and the dust orbs in hand, at the end of the tabs' row.
     Shards,
+    Orbs,
     /// A shelf's name, by its place in `shop.tabs`.
     Tab(usize),
     /// A ware's name, and its price or what stands in its place.
@@ -194,10 +253,10 @@ pub(super) enum ShopWords {
 #[derive(Component)]
 pub(super) struct ShopWareFill(pub(super) usize);
 
-/// The shard before a ware's price, by its place in `ShopFocus::wares`:
-/// shown only while it is on sale.
+/// The icon before a ware's price, by its place in `ShopFocus::wares`, and
+/// which currency it shows: shown only while the ware is on sale for that.
 #[derive(Component)]
-pub(super) struct ShopPriceShard(usize);
+pub(super) struct ShopPriceIcon(usize, Currency);
 
 /// The line marking a ware, by its place on the shelf.
 #[derive(Component)]
@@ -264,17 +323,22 @@ pub(super) fn spawn_the_shop(
                             ..default()
                         })
                         .with_children(|in_hand| {
-                            in_hand.spawn(shard_icon(&asset_server));
-                            in_hand.spawn((
-                                Text::default(),
-                                TextFont {
-                                    font_size: FontSize::Px(HEADING_PX),
-                                    ..default()
-                                },
-                                TextColor(TEXT),
-                                ShopWords::Shards,
-                                Pickable::IGNORE,
-                            ));
+                            for (currency, words) in [
+                                (Currency::Shards, ShopWords::Shards),
+                                (Currency::DustOrbs, ShopWords::Orbs),
+                            ] {
+                                in_hand.spawn(currency_icon(&asset_server, currency));
+                                in_hand.spawn((
+                                    Text::default(),
+                                    TextFont {
+                                        font_size: FontSize::Px(HEADING_PX),
+                                        ..default()
+                                    },
+                                    TextColor(TEXT),
+                                    words,
+                                    Pickable::IGNORE,
+                                ));
+                            }
                         });
                     });
                 panel.spawn((
@@ -363,8 +427,14 @@ pub(super) fn open_the_shelf(
     *purchase = ShopPurchase::default();
     focus.wares = match focus.tab {
         1 => techniques_on_sale(&data, &save),
-        // The first shelf holds the simpler wares, and nothing yet.
-        _ => Vec::new(),
+        // The first shelf holds the supplies, in the order the YAML gives.
+        _ => data
+            .gameplay
+            .shop
+            .supplies
+            .iter()
+            .map(|supply| supply.id.clone())
+            .collect(),
     };
     focus.index = focus.index.min(focus.wares.len().saturating_sub(1));
     let Ok(shelf) = shelves.single() else {
@@ -448,7 +518,12 @@ pub(super) fn open_the_shelf(
                         ..default()
                     })
                     .with_children(|price| {
-                        price.spawn((shard_icon(&asset_server), ShopPriceShard(index)));
+                        for currency in [Currency::Shards, Currency::DustOrbs] {
+                            price.spawn((
+                                currency_icon(&asset_server, currency),
+                                ShopPriceIcon(index, currency),
+                            ));
+                        }
                         price.spawn((
                             Text::default(),
                             TextFont {
@@ -488,7 +563,7 @@ pub(super) fn mark_the_ware(
     let shown = |index: usize| shown.get(&index).copied().unwrap_or(0.0);
     for (mark, mut node, mut color) in &mut marks {
         node.width = px(WARE_MARK_PX * shown(mark.0));
-        let filled = purchase.filled(&focus, &data, mark.0);
+        let filled = purchase.filled(&focus, mark.0);
         color.set_if_neq(BackgroundColor(mix(ACCENT, gold, filled)));
     }
     for (words, mut transform) in &mut names {
@@ -642,9 +717,18 @@ pub(super) fn shop_at_the_merchant(resources: ShopResources, pointer: ShopPointe
     let clicked_ware = clicked
         .iter()
         .any(|entity| wares.get(*entity).is_ok_and(|ware| ware.0 == focus.index));
-    let on_sale = focus.focused(&data).is_some_and(|bonus| {
-        WareState::of(&data, &save, bonus) == WareState::OnSale { affordable: true }
-    });
+    let id = focus.focused_id();
+    let state = id
+        .as_deref()
+        .and_then(|id| Ware::of(&data, &save, id))
+        .map(|ware| ware.state);
+    let on_sale = matches!(
+        state,
+        Some(WareState::OnSale {
+            affordable: true,
+            ..
+        })
+    );
     if !on_sale {
         purchase.let_go();
         if holding
@@ -662,7 +746,6 @@ pub(super) fn shop_at_the_merchant(resources: ShopResources, pointer: ShopPointe
         }
         return;
     }
-    let id = focused_id(&focus, &data);
     if purchase.held != id {
         if !begun && purchase.pressed_on != Some(focus.index) {
             return;
@@ -675,12 +758,31 @@ pub(super) fn shop_at_the_merchant(resources: ShopResources, pointer: ShopPointe
         return;
     }
     purchase.let_go();
-    let Some(id) = id else {
+    let (
+        Some(id),
+        Some(WareState::OnSale {
+            price, currency, ..
+        }),
+    ) = (id, state)
+    else {
         return;
     };
     let slot = save.slot_mut();
-    slot.shards = slot.shards.saturating_sub(data.gameplay.shop.price);
-    slot.bought.insert(id);
+    match currency {
+        Currency::Shards => slot.shards = slot.shards.saturating_sub(price),
+        Currency::DustOrbs => slot.dust_orbs = slot.dust_orbs.saturating_sub(price),
+    }
+    if data
+        .gameplay
+        .shop
+        .supplies
+        .iter()
+        .any(|supply| supply.id == id)
+    {
+        *slot.supplies.entry(id).or_default() += 1;
+    } else {
+        slot.bought.insert(id);
+    }
     save.write(&preferences);
     // What is bought goes to the end of the shelf, and the focus stays where
     // it was, on the ware that took its place.
@@ -737,16 +839,16 @@ pub(super) struct ShopParts<'w, 's> {
         ),
         Without<ShopTab>,
     >,
-    price_shards: Query<
+    price_icons: Query<
         'w,
         's,
         (
-            &'static ShopPriceShard,
+            &'static ShopPriceIcon,
             &'static mut Node,
             &'static mut ImageNode,
         ),
     >,
-    ware_fills: Query<'w, 's, WareFill, (Without<ShopPriceShard>, Without<ShopWare>)>,
+    ware_fills: Query<'w, 's, WareFill, (Without<ShopPriceIcon>, Without<ShopWare>)>,
     descriptions: Query<'w, 's, &'static mut Description, With<ShopDescription>>,
 }
 
@@ -767,7 +869,7 @@ pub(super) fn update_the_shop(
         mut words,
         mut tabs,
         mut ware_boxes,
-        mut price_shards,
+        mut price_icons,
         mut ware_fills,
         mut descriptions,
     } = parts;
@@ -786,41 +888,45 @@ pub(super) fn update_the_shop(
     // What is bought, and what a technique is offered in, is the techniques'
     // own gold.
     let gold = Color::from(data.bonuses.paths.technique.color);
-    let state = |index: usize| {
+    let ware = |index: usize| {
         focus
             .wares
             .get(index)
-            .and_then(|id| data.bonuses.bonus(id))
-            .map(|bonus| (bonus, WareState::of(&data, &save, bonus)))
+            .and_then(|id| Ware::of(&data, &save, id))
     };
+    let state = |index: usize| ware(index).map(|ware| ware.state);
     for (said, mut text, mut color) in &mut words {
         let (written, shade) = match *said {
             ShopWords::Shards => (save.slot().shards.to_string(), TEXT),
+            ShopWords::Orbs => (save.slot().dust_orbs.to_string(), TEXT),
             ShopWords::Tab(index) => (
                 shop.tabs.get(index).cloned().unwrap_or_default(),
                 if index == focus.tab { TEXT } else { TEXT_MUTED },
             ),
-            ShopWords::Name(index) => match state(index) {
-                Some((bonus, ware)) => (
-                    bonus.name.to_uppercase(),
-                    match ware {
-                        WareState::Bought => gold,
+            ShopWords::Name(index) => match ware(index) {
+                Some(ware) => (
+                    ware.name.to_uppercase(),
+                    match ware.state {
+                        WareState::Bought | WareState::SoldOut => gold,
                         WareState::OnSale { .. } if index == focus.index => TEXT,
                         WareState::OnSale { .. } => TEXT_MUTED,
                     },
                 ),
                 None => (String::new(), TEXT_MUTED),
             },
-            ShopWords::Price(index) => match state(index).map(|(_, ware)| ware) {
+            ShopWords::Price(index) => match state(index) {
                 Some(WareState::Bought) => (String::from("OWNED"), gold),
-                Some(WareState::OnSale { affordable }) => (
-                    shop.price.to_string(),
+                Some(WareState::SoldOut) => (String::from("FULL"), gold),
+                Some(WareState::OnSale {
+                    price, affordable, ..
+                }) => (
+                    price.to_string(),
                     if affordable { TEXT } else { TEXT_MUTED },
                 ),
                 None => (String::new(), TEXT_MUTED),
             },
             ShopWords::Hint => (
-                match state(focus.index).map(|(_, ware)| ware) {
+                match state(focus.index) {
                     Some(WareState::OnSale { .. }) => format!(
                         "HOLD {} TO BUY",
                         controls.primary_label(GameAction::Interact)
@@ -833,13 +939,15 @@ pub(super) fn update_the_shop(
         text.0 = written;
         color.0 = shade;
     }
-    // The shard shows beside a price only, and dims with it when what is
-    // in hand does not cover it.
-    for (shard, mut node, mut image) in &mut price_shards {
-        let (display, alpha) = match state(shard.0).map(|(_, ware)| ware) {
-            Some(WareState::OnSale { affordable }) => {
-                (Display::Flex, if affordable { 1.0 } else { 0.45 })
-            }
+    // What a ware is paid in shows beside its price only, and dims with it
+    // when what is in hand does not cover it.
+    for (icon, mut node, mut image) in &mut price_icons {
+        let (display, alpha) = match state(icon.0) {
+            Some(WareState::OnSale {
+                currency,
+                affordable,
+                ..
+            }) if currency == icon.1 => (Display::Flex, if affordable { 1.0 } else { 0.45 }),
             _ => (Display::None, 1.0),
         };
         if node.display != display {
@@ -862,19 +970,12 @@ pub(super) fn update_the_shop(
     }
     // The gold pouring into the ware under the hold, from its left edge.
     for (fill, mut node, mut color) in &mut ware_fills {
-        let filled = purchase.filled(&focus, &data, fill.0);
+        let filled = purchase.filled(&focus, fill.0);
         node.width = percent(filled * 100.0);
         color.0 = gold.with_alpha(filled * HOLD_FILL_ALPHA);
     }
-    let (text, except) = focus.focused(&data).map_or_else(Default::default, |bonus| {
-        let rarity = bonus.rarities.keys().next().copied();
-        (
-            rarity
-                .map(|rarity| bonus.describe(rarity))
-                .unwrap_or_default(),
-            Some(bonus.id.clone()),
-        )
-    });
+    let (text, except) =
+        ware(focus.index).map_or_else(Default::default, |ware| (ware.description, ware.except));
     for mut description in &mut descriptions {
         description.set_if_neq(Description {
             text: text.clone(),

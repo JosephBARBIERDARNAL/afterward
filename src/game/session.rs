@@ -166,9 +166,12 @@ pub(crate) struct RunSession {
     pub(crate) playtest: Playtest,
     pub(crate) health: f32,
     pub(crate) max_health: f32,
-    /// The smoke the hero holds (`combat/smoke.rs`): kept from room to
+    /// The dust the hero holds (`combat/dust.rs`): kept from room to
     /// room, and empty as a run starts.
-    pub(crate) smoke: f32,
+    pub(crate) dust: f32,
+    /// How many units of dust the hero holds this run: those bought at the
+    /// merchant, and Deep Lungs' (`dust.units`).
+    pub(crate) dust_units: u8,
     pub(crate) rerolls: u8,
     pub(crate) owned_bonuses: Vec<BonusPick>,
     pub(crate) offered_bonuses: Vec<BonusPick>,
@@ -193,6 +196,10 @@ pub(crate) struct RunSession {
     pub(crate) flawless: bool,
     /// Every enemy is down, so the room's bonus item may be laid out.
     pub(crate) room_cleared: bool,
+    /// The room's boss has dropped what it held (`boss_drops.rs`), and how
+    /// much of it is still lying there: the bonus waits for it.
+    pub(crate) boss_dropped: bool,
+    pub(crate) boss_drops_left: u8,
     /// The room is done with: its bonus taken, or none left to offer. The
     /// hero is carried on to the next room (`drift.rs`).
     pub(crate) way_open: bool,
@@ -401,15 +408,22 @@ impl RunSession {
         }
     }
 
-    /// The most smoke the hero holds: `smoke.capacity`, and what Deep Lungs
-    /// adds.
-    pub(crate) fn smoke_capacity(&self, data: &GameData) -> f32 {
-        data.gameplay.smoke.capacity + self.bonus_effect(data, "deep_lungs", "extra_capacity")
+    /// The most dust the hero holds: a unit of `dust.unit` for each unit
+    /// held.
+    pub(crate) fn dust_capacity(&self, data: &GameData) -> f32 {
+        data.gameplay.dust.unit * f32::from(self.dust_units)
     }
 
-    /// Whether the hero holds all the smoke they can.
+    /// How many whole units of dust are held: what a Release lets go.
+    pub(crate) fn whole_units(&self, data: &GameData) -> u8 {
+        u8::try_from((self.dust / data.gameplay.dust.unit + 0.001).floor() as i64)
+            .unwrap_or(0)
+            .min(self.dust_units)
+    }
+
+    /// Whether the hero holds all the dust they can.
     pub(crate) fn brimming(&self, data: &GameData) -> bool {
-        self.smoke >= self.smoke_capacity(data) - 0.01
+        self.dust >= self.dust_capacity(data) - 0.01
     }
 
     /// Whether the run holds a bonus of `path`.
@@ -421,7 +435,14 @@ impl RunSession {
     /// that builds on bonuses the run has yet to take, and not a duo before
     /// the run holds both its powers.
     pub(crate) fn may_be_offered(&self, data: &GameData, bonus: &BonusConfig) -> bool {
+        // One that adds a unit of dust waits while there is room for one.
+        let adds_a_unit = bonus.effects.contains_key("extra_units")
+            || bonus
+                .rarities
+                .values()
+                .any(|effects| effects.contains_key("extra_units"));
         !self.has_bonus(&bonus.id)
+            && !(adds_a_unit && self.dust_units >= data.gameplay.dust.units.most)
             && bonus.requires.iter().all(|id| self.has_bonus(id))
             && (bonus.requires_any.is_empty()
                 || bonus.requires_any.iter().any(|id| self.has_bonus(id)))
@@ -429,6 +450,13 @@ impl RunSession {
                 .requires_paths
                 .iter()
                 .all(|path| self.holds_path(data, *path))
+    }
+
+    /// Whether what a boss drops has yet to fall here, or still lies on the
+    /// floor: the room's bonus waits for it to be picked up.
+    pub(crate) fn awaits_boss_drops(&self) -> bool {
+        self.boss_drops_left > 0
+            || (self.in_a_boss_room() && self.playtest == Playtest::default() && !self.boss_dropped)
     }
 
     /// Whether the room being played is the last the run plays of its
@@ -468,6 +496,10 @@ impl RunSession {
             return;
         };
         let effect = |key| bonus.effect(pick.rarity, key).unwrap_or_default();
+        self.dust_units = self
+            .dust_units
+            .saturating_add(u8::try_from(effect("extra_units") as i64).unwrap_or(0))
+            .min(data.gameplay.dust.units.most);
         self.rerolls = self.rerolls.saturating_add(
             u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
         );
@@ -484,7 +516,11 @@ impl RunSession {
             return;
         };
         let effect = |key| bonus.effect(pick.rarity, key).unwrap_or_default();
-        self.smoke = self.smoke.min(self.smoke_capacity(data));
+        self.dust_units = self
+            .dust_units
+            .saturating_sub(u8::try_from(effect("extra_units") as i64).unwrap_or(0))
+            .max(1);
+        self.dust = self.dust.min(self.dust_capacity(data));
         self.rerolls = self.rerolls.saturating_sub(
             u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
         );
@@ -573,7 +609,8 @@ impl Default for RunSession {
             playtest: Playtest::default(),
             health: 100.0,
             max_health: 100.0,
-            smoke: 0.0,
+            dust: 0.0,
+            dust_units: 1,
             rerolls: 3,
             owned_bonuses: Vec::new(),
             offered_bonuses: Vec::new(),
@@ -587,6 +624,8 @@ impl Default for RunSession {
             untouched: true,
             flawless: false,
             room_cleared: false,
+            boss_dropped: false,
+            boss_drops_left: 0,
             way_open: false,
             world_loaded: false,
             falling_in: false,
@@ -600,21 +639,36 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn deep_lungs_holds_more_smoke_and_giving_it_up_spills_what_no_longer_fits() {
+    fn dust_is_held_in_units_and_deep_lungs_adds_one_up_to_the_most() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
+        let unit = data.gameplay.dust.unit;
         let mut session = RunSession::default();
-        let base = data.gameplay.smoke.capacity;
-        assert_eq!(session.smoke, 0.0, "a run starts with no smoke");
-        assert_eq!(session.smoke_capacity(&data), base);
+        assert_eq!(session.dust, 0.0, "a run starts with no dust");
+        assert_eq!(
+            session.dust_capacity(&data),
+            unit,
+            "and one unit to hold it in"
+        );
+        session.dust = unit * 0.9;
+        assert_eq!(
+            session.whole_units(&data),
+            0,
+            "a unit not yet full lets nothing go"
+        );
+
         session.take(&data, BonusPick::new("deep_lungs", BonusRarity::Rare));
-        let deeper = session.smoke_capacity(&data);
-        assert!(deeper > base);
-        session.smoke = deeper;
+        assert_eq!(session.dust_capacity(&data), unit * 2.0);
+        session.dust = unit * 2.0;
         assert!(session.brimming(&data));
+        assert_eq!(session.whole_units(&data), 2);
         session.give_up(&data, "deep_lungs");
-        assert_eq!(session.smoke, base, "what no longer fits is let go");
-        assert!(session.brimming(&data));
+        assert_eq!(session.dust, unit, "what no longer fits is let go");
+
+        // Held to the most units there are, Deep Lungs is no longer offered.
+        session.dust_units = data.gameplay.dust.units.most;
+        let deep_lungs = data.bonuses.bonus("deep_lungs").expect("in the pool");
+        assert!(!session.may_be_offered(&data, deep_lungs));
     }
 
     #[test]

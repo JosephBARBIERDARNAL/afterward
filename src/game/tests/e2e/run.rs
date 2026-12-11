@@ -44,6 +44,8 @@ bonus: { x_h: 20, y_h: 1 }
             game.drift_on();
         }
     }
+    // The last boss's drops are picked up before the run ends.
+    game.pick_up_boss_drops();
     game.wait_for_screen(GameScreen::TransitioningOut, 8.0);
     assert_eq!(game.session().next_room(), None);
     assert_eq!(

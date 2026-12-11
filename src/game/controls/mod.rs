@@ -35,6 +35,8 @@ pub(super) enum GameAction {
     /// The techniques bought at the Hub, once held.
     Grab,
     Pounce,
+    /// Lets go the hero's whole units of dust at once (`combat/dust.rs`).
+    Release,
     Interact,
     Pause,
     // Legacy shortcut bindings remain readable in existing preferences.
@@ -52,7 +54,7 @@ pub(super) enum GameAction {
 }
 
 impl GameAction {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::MoveLeft,
         Self::MoveRight,
         Self::MoveUp,
@@ -64,6 +66,7 @@ impl GameAction {
         Self::Dash,
         Self::Grab,
         Self::Pounce,
+        Self::Release,
         Self::Interact,
         Self::Pause,
         Self::ShowBuild,
@@ -84,6 +87,7 @@ impl GameAction {
             Self::Dash => "DASH",
             Self::Grab => "GRAB",
             Self::Pounce => "POUNCE",
+            Self::Release => "RELEASE DUST",
             Self::Interact => "INTERACT / CONFIRM",
             Self::Pause => "PAUSE",
             Self::ToggleFullscreen => "FULLSCREEN",
@@ -114,6 +118,7 @@ impl FromStr for GameAction {
             "dash" => Ok(Self::Dash),
             "grab" => Ok(Self::Grab),
             "pounce" => Ok(Self::Pounce),
+            "release" => Ok(Self::Release),
             "interact" => Ok(Self::Interact),
             "pause" => Ok(Self::Pause),
             "toggle_fullscreen" => Ok(Self::ToggleFullscreen),
@@ -143,6 +148,7 @@ impl Display for GameAction {
             Self::Dash => "dash",
             Self::Grab => "grab",
             Self::Pounce => "pounce",
+            Self::Release => "release",
             Self::Interact => "interact",
             Self::Pause => "pause",
             Self::ToggleFullscreen => "toggle_fullscreen",
@@ -205,6 +211,7 @@ impl From<&ControlsConfig> for DefaultBindings {
             (GameAction::Dash, parse_keys(&controls.dash)),
             (GameAction::Grab, parse_keys(&controls.grab)),
             (GameAction::Pounce, parse_keys(&controls.pounce)),
+            (GameAction::Release, parse_keys(&controls.release)),
             (GameAction::Interact, parse_keys(&controls.interact)),
             (GameAction::Pause, parse_keys(&controls.pause)),
             (

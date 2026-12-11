@@ -47,7 +47,7 @@ fn default_controls_move_and_jump_the_player() {
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
-        .add_message::<combat::SmokeMoment>()
+        .add_message::<combat::DustMoment>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()

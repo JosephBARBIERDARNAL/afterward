@@ -7,10 +7,12 @@ mod components;
 mod damage;
 mod dissolve;
 mod drain;
+mod dust;
 mod enemy_ai;
 mod enemy_body;
 mod falls;
 mod feedback;
+mod flecks;
 pub(super) mod grab_hook;
 mod hazards;
 mod hitboxes;
@@ -25,7 +27,6 @@ mod reactions;
 mod routes;
 mod shatter;
 mod shield;
-mod smoke;
 mod status_ticks;
 mod statuses;
 mod techniques;
@@ -46,6 +47,11 @@ pub(in crate::game) use dissolve::Dissolving;
 pub(super) use dissolve::eat_the_dead;
 pub(super) use drain::drain_the_dead;
 pub(in crate::game) use drain::{Draining, read_body};
+#[cfg(test)]
+pub(super) use dust::Wisp;
+pub(super) use dust::{
+    DustMoment, Shedding, answer_the_dust, release_the_dust, shed_the_dust, take_back_the_wisps,
+};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,
@@ -59,6 +65,7 @@ pub(super) use feedback::{
     update_impact_effects,
 };
 pub(in crate::game) use feedback::{play_effect, play_effect_over};
+pub(super) use flecks::move_the_flecks;
 pub(super) use grab_hook::fly_the_grab_hooks;
 pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};
 use hitboxes::blow_area;
@@ -77,12 +84,6 @@ pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};
 pub(in crate::game) use shatter::{FaultLine, Weathered};
 pub(super) use shatter::{crumble_the_rubble, shatter_the_dead, weather_the_stone};
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
-#[cfg(test)]
-pub(super) use smoke::Wisp;
-pub(super) use smoke::{
-    Shedding, SmokeMoment, answer_the_smoke, dress_the_wisps, drift_the_puffs, release_the_smoke,
-    shed_the_smoke, take_back_the_wisps,
-};
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
 pub(super) use statuses::Statuses;
 pub(super) use techniques::{power_the_dash, use_the_techniques};
@@ -141,11 +142,11 @@ fn apply_player_damage(
     let tuning = &data.gameplay.player;
     // The middle of a dash is the one stretch nothing can reach the player
     // through, which is what a melee fighter has instead of range.
-    // A dash through it pays smoke, once a dash.
+    // A dash through it pays dust, once a dash.
     if player.dash_s.is_some_and(|elapsed_s| {
         (tuning.dash.invulnerable_from_s..=tuning.dash.invulnerable_to_s).contains(&elapsed_s)
     }) {
-        smoke::dodged(
+        dust::dodged(
             commands,
             data,
             session,
@@ -154,9 +155,9 @@ fn apply_player_damage(
         );
         return Hurt::Missed;
     }
-    // Hardened: a hero holding enough smoke takes less of a blow.
-    let damage = if session.smoke
-        >= session.bonus_effect(data, "hardened", "threshold") * session.smoke_capacity(data)
+    // Hardened: a hero holding enough dust takes less of a blow.
+    let damage = if session.dust
+        >= session.bonus_effect(data, "hardened", "threshold") * session.dust_capacity(data)
     {
         damage * session.bonus_multiplier(data, "hardened", "damage_taken_multiplier")
     } else {
@@ -184,8 +185,8 @@ fn apply_player_damage(
         Number::Taken { damage },
     );
     sounds.push(SoundCue::Damage(DamageSound::Neutral));
-    // A wound knocks smoke out of the hero (and Grounded strikes back).
-    smoke::knock_out(
+    // A wound knocks dust out of the hero (and Grounded strikes back).
+    dust::knock_out(
         commands,
         data,
         session,

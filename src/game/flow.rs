@@ -269,6 +269,8 @@ pub(super) fn update_room_transition(
     session.world_loaded = false;
     session.way_open = false;
     session.room_cleared = false;
+    session.boss_dropped = false;
+    session.boss_drops_left = 0;
     session.enter(next);
     next_screen.set(GameScreen::RoomLoading);
 }

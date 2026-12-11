@@ -402,8 +402,8 @@ fn leap_into(
 /// room entrance, like arriving there from another room. Everything the run held
 /// is dropped — only the editor's playtest carries over — so nothing of the run given up, a Last
 /// Stand spent or a trickle of healing included, follows the player in. What
-/// `slot` holds does come in: the techniques bought at the merchant, and what
-/// the saved game's level pays (`progression.rs`).
+/// `slot` holds does come in: the techniques and supplies bought at the
+/// merchant.
 pub(super) fn reset_run(
     session: &mut RunSession,
     data: &GameData,
@@ -411,20 +411,23 @@ pub(super) fn reset_run(
     random: &mut RandomState,
     slot: &save::Slot,
 ) -> GameScreen {
-    // The level the saved game stands at carries into every run: health over
-    // the player's own, and the rerolls its milestones have paid.
-    let progression = &data.gameplay.progression;
-    let level = progression.standing(slot.experience).level;
     *session = RunSession {
         room_id: start_room.room_id,
         chapter_id: start_room.chapter_id,
         playtest: session.playtest,
-        max_health: data.gameplay.player.max_health + progression.max_health_bonus(level),
+        max_health: data.gameplay.player.max_health + slot.supplied(data, "max_health"),
         rerolls: data
             .gameplay
             .room_flow
             .bonus_rerolls_per_run
-            .saturating_add(progression.reroll_bonus(level)),
+            .saturating_add(u8::try_from(slot.supplied(data, "reroll") as i64).unwrap_or(0)),
+        dust_units: data
+            .gameplay
+            .dust
+            .units
+            .start
+            .saturating_add(u8::try_from(slot.supplied(data, "dust_unit") as i64).unwrap_or(0))
+            .min(data.gameplay.dust.units.most),
         ..default()
     };
     session.draw_room_order(data, random);

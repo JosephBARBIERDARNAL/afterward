@@ -1,0 +1,319 @@
+use super::*;
+use crate::game::combat::Wisp;
+
+/// A hall of its own: one enemy within a hit's reach of the spawn and one
+/// just behind the player, both within a Release's reach, and one far off.
+const HALL: &str = "
+room_id: 1
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 4, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns:
+  - { type_id: heavy_unit, position_h: { x: 4.9, y: 1 } }
+  - { type_id: heavy_unit, position_h: { x: 2.5, y: 1 } }
+  - { type_id: heavy_unit, position_h: { x: 16, y: 1 } }
+bonus: { x_h: 20, y_h: 1 }
+";
+
+/// The game in `HALL`, with no armor to soak what is measured and nothing
+/// owned, the player unhurt by what they do not mean to test.
+fn in_the_hall() -> HeadlessGame {
+    let mut game = HeadlessGame::new();
+    let mut data = game.app.world_mut().resource_mut::<GameData>();
+    data.gameplay.room_flow.enemy_rolls.armor.clear();
+    *data.rooms.get_mut(&1).expect("room 1 should exist") =
+        yaml_serde::from_str(HALL).expect("the hall should parse");
+    game.start_run();
+    game.give_up_every_bonus();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .playtest
+        .infinite_health = true;
+    game
+}
+
+fn dust(game: &HeadlessGame) -> f32 {
+    game.session().dust
+}
+
+fn set_dust(game: &mut HeadlessGame, dust: f32) {
+    game.app.world_mut().resource_mut::<RunSession>().dust = dust;
+}
+
+/// The enemies' health, nearest the spawn's left first.
+fn health_by_place(game: &mut HeadlessGame) -> Vec<(f32, f32, f32)> {
+    let world = game.app.world_mut();
+    let mut found = world
+        .query::<(&EnemyBody, &Transform)>()
+        .iter(world)
+        .map(|(enemy, transform)| (transform.translation.x, enemy.health, enemy.max_health))
+        .collect::<Vec<_>>();
+    found.sort_by(|a, b| a.0.total_cmp(&b.0));
+    found
+}
+
+#[test]
+fn a_landed_blow_fills_the_dust() {
+    let mut game = in_the_hall();
+    assert_eq!(dust(&game), 0.0, "a run starts with no dust");
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.4);
+    assert_eq!(
+        dust(&game),
+        game.data().gameplay.dust.gain.hit,
+        "a landed hit pays its dust, once"
+    );
+}
+
+#[test]
+fn release_lets_every_whole_unit_go_and_keeps_what_fills_the_next() {
+    let mut game = in_the_hall();
+    let unit = game.data().gameplay.dust.unit;
+    let mut session = game.app.world_mut().resource_mut::<RunSession>();
+    session.dust_units = 3;
+    session.dust = unit * 2.5;
+    game.tap(KeyCode::KeyK);
+    let mut released = false;
+    for _ in 0..12 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        released |= world
+            .query::<&PlayerBody>()
+            .single(world)
+            .is_ok_and(|body| body.action == Some(PlayerAction::Release));
+    }
+    game.run_seconds(0.3);
+    assert!(released, "the hero plays the release");
+    let kills = game.data().gameplay.dust.gain.kill * 3.0;
+    assert!(
+        dust(&game) >= unit * 0.5 - 0.01 && dust(&game) <= unit * 0.5 + kills,
+        "two units went and half a unit stayed: {} left",
+        dust(&game)
+    );
+    let [
+        (_, behind, behind_max),
+        (_, ahead, ahead_max),
+        (_, far, far_max),
+    ] = <[_; 3]>::try_from(health_by_place(&mut game)).expect("three enemies stand in the hall");
+    assert!(behind < behind_max, "the wave reaches behind the hero");
+    assert!(ahead < ahead_max, "and ahead of them");
+    assert_eq!(far, far_max, "but not across the hall");
+}
+
+#[test]
+fn a_release_with_less_than_a_unit_is_refused_and_attack_held_lets_nothing_go() {
+    let mut game = in_the_hall();
+    // Turned away from the enemy in reach, so a press of Attack lands
+    // nothing.
+    game.tap(KeyCode::KeyA);
+    game.run_seconds(0.1);
+    // Nobody to fight, so nothing pays or knocks dust out meanwhile.
+    let world = game.app.world_mut();
+    let bodies = world
+        .query_filtered::<Entity, With<EnemyBody>>()
+        .iter(world)
+        .collect::<Vec<_>>();
+    for body in bodies {
+        world.despawn(body);
+    }
+    let unit = game.data().gameplay.dust.unit;
+    set_dust(&mut game, unit * 0.9);
+    game.tap(KeyCode::KeyK);
+    game.run_seconds(0.3);
+    // Attack held is Attack, nothing more.
+    game.key(KeyCode::KeyJ, ButtonState::Pressed);
+    game.run_seconds(0.6);
+    game.key(KeyCode::KeyJ, ButtonState::Released);
+    let world = game.app.world_mut();
+    let action = world
+        .query::<&PlayerBody>()
+        .single(world)
+        .expect("the player stands in the hall")
+        .action;
+    assert_ne!(action, Some(PlayerAction::Release));
+    assert!(dust(&game) >= unit * 0.9 - 0.01, "nothing was spent");
+}
+
+#[test]
+fn a_wound_knocks_dust_out_as_wisps_the_hero_can_take_back() {
+    let mut game = in_the_hall();
+    set_dust(&mut game, 80.0);
+    game.hit_player(5.0);
+    game.run_seconds(0.05);
+    let lost = 80.0 * game.data().gameplay.dust.lost_share;
+    assert!(
+        (dust(&game) - (80.0 - lost)).abs() < 0.01,
+        "a wound knocks out its share: {} left",
+        dust(&game)
+    );
+    let wisps = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<(Entity, &Transform), With<Wisp>>()
+            .iter(world)
+            .map(|(entity, transform)| (entity, transform.translation))
+            .collect::<Vec<_>>()
+    };
+    let thrown = wisps(&mut game);
+    assert!(!thrown.is_empty(), "the dust lost hangs as wisps");
+
+    // Once they have hung a moment, touching one takes it back.
+    game.run_seconds(0.5);
+    let (_, at) = *wisps(&mut game).first().expect("the wisps still hang");
+    let before = dust(&game);
+    let world = game.app.world_mut();
+    let mut player = world
+        .query_filtered::<&mut Transform, With<PlayerBody>>()
+        .single_mut(world)
+        .expect("the player stands in the hall");
+    player.translation = at;
+    game.run_seconds(0.05);
+    assert!(dust(&game) > before, "a wisp touched is taken back");
+
+    // The rest fade if they are left (the enemies may knock out more).
+    game.run_seconds(3.0);
+    let left = wisps(&mut game);
+    assert!(
+        thrown
+            .iter()
+            .all(|(entity, _)| left.iter().all(|(other, _)| other != entity)),
+        "the wisps left fade away"
+    );
+}
+
+#[test]
+fn a_dash_through_a_shot_pays_dust_once() {
+    let mut game = in_the_hall();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .playtest
+        .infinite_health = false;
+    let health = game.session().health;
+    game.tap(KeyCode::KeyL);
+    game.run_seconds(0.05);
+    game.hit_player(5.0);
+    game.run_seconds(0.4);
+    assert_eq!(
+        game.session().health,
+        health,
+        "the dash carried them through"
+    );
+    assert_eq!(
+        dust(&game),
+        game.data().gameplay.dust.gain.dodge,
+        "the dash through it paid its dust"
+    );
+}
+
+#[test]
+fn a_technique_spends_its_dust_and_is_refused_without_it() {
+    let mut game = in_the_hall();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![BonusPick::new("grab", BonusRarity::Epic)];
+    let hooks = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&crate::game::combat::grab_hook::GrabHook>()
+            .iter(world)
+            .count()
+    };
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.05);
+    assert_eq!(hooks(&mut game), 0, "no dust, no Grab");
+
+    let cost = game.data().gameplay.dust.costs.grab;
+    set_dust(&mut game, cost);
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.05);
+    assert_eq!(hooks(&mut game), 1, "with enough dust it is thrown");
+    assert!(dust(&game) < cost, "and spends it: {} left", dust(&game));
+}
+
+#[test]
+fn discharge_throws_an_arc_for_the_dust_a_technique_spends() {
+    let mut game = in_the_hall();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![
+        BonusPick::new("grab", BonusRarity::Epic),
+        BonusPick::new("discharge", BonusRarity::Uncommon),
+    ];
+    let cost = game.data().gameplay.dust.costs.grab;
+    set_dust(&mut game, cost);
+    // The Grab hauls the enemy ahead; the arc finds the one behind.
+    game.tap(KeyCode::KeyU);
+    game.run_seconds(0.3);
+    let [(_, behind, behind_max), ..] =
+        <[_; 3]>::try_from(health_by_place(&mut game)).expect("three enemies stand in the hall");
+    assert!(behind < behind_max, "the arc wounds the enemy behind");
+}
+
+#[test]
+fn breath_heals_the_hero_as_a_release_goes() {
+    let mut game = in_the_hall();
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .owned_bonuses = vec![BonusPick::new("breath", BonusRarity::Epic)];
+    let mut session = game.app.world_mut().resource_mut::<RunSession>();
+    session.health = 50.0;
+    session.dust = 100.0;
+    game.tap(KeyCode::KeyK);
+    game.run_seconds(0.5);
+    game.run_seconds(0.1);
+    assert!(
+        game.session().health > 50.0,
+        "the release healed: {}",
+        game.session().health
+    );
+}
+
+#[test]
+fn a_boss_drops_a_shard_and_a_dust_orb_the_bonus_waits_for() {
+    use crate::game::{bonus_pickup::BonusPickup, boss_drops::BossDrop};
+    let mut game = HeadlessGame::with_copied_data();
+    game.start_run();
+    // The run's first room stands where the chapter's boss room does.
+    let boss_place = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
+    let mut session = game.app.world_mut().resource_mut::<RunSession>();
+    session.room_order.swap(1, boss_place);
+    session.place = u16::try_from(boss_place).expect("a place in the run");
+    let (shards, orbs) = (game.save().slot().shards, game.save().slot().dust_orbs);
+    game.defeat_enemies();
+    game.run_seconds(1.5);
+    let drops = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<&Transform, With<BossDrop>>()
+            .iter(world)
+            .map(|transform| transform.translation)
+            .collect::<Vec<_>>()
+    };
+    let bonus_items = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world.query::<&BonusPickup>().iter(world).count()
+    };
+    let lying = drops(&mut game);
+    assert_eq!(lying.len(), 2, "a shard and a dust orb fall");
+    assert_eq!(bonus_items(&mut game), 0, "the bonus waits for them");
+    for at in lying {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<&mut Transform, With<PlayerBody>>()
+            .single_mut(world)
+            .expect("the player stands in the room")
+            .translation = at;
+        game.run_seconds(0.1);
+    }
+    assert!(drops(&mut game).is_empty(), "both are picked up");
+    assert_eq!(game.save().slot().shards, shards + 1);
+    assert_eq!(game.save().slot().dust_orbs, orbs + 1);
+    game.run_seconds(1.5);
+    assert_eq!(bonus_items(&mut game), 1, "then the bonus is laid out");
+}

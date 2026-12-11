@@ -7,7 +7,7 @@
 use super::grab_hook::{GrabHook, HookAim};
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    smoke,
+    dust,
     statuses::Infliction,
     *,
 };
@@ -244,15 +244,15 @@ pub(in crate::game) fn use_the_techniques(
         return;
     }
     let pressed = |action| controls.just_pressed(action, &keys);
-    let costs = &data.gameplay.smoke.costs;
+    let costs = &data.gameplay.dust.costs;
     let (grab_cost, pounce_cost) = (
-        smoke::cost(&session, &data, costs.grab),
-        smoke::cost(&session, &data, costs.pounce),
+        dust::cost(&session, &data, costs.grab),
+        dust::cost(&session, &data, costs.pounce),
     );
     if pressed(GameAction::Grab)
         && session.has_bonus("grab")
         && player.grab_cooldown_s == 0.0
-        && smoke::spend(&mut commands, &mut session, grab_cost, middle)
+        && dust::spend(&mut commands, &mut session, grab_cost, middle)
     {
         let count = usize::try_from(session.bonus_effect(&data, "double_grab", "grabbed") as i64)
             .unwrap_or(0)
@@ -370,7 +370,7 @@ pub(in crate::game) fn use_the_techniques(
     if pressed(GameAction::Pounce)
         && session.has_bonus("pounce")
         && player.pounce_cooldown_s == 0.0
-        && smoke::spend(&mut commands, &mut session, pounce_cost, middle)
+        && dust::spend(&mut commands, &mut session, pounce_cost, middle)
     {
         let target = in_sight(
             &enemies,

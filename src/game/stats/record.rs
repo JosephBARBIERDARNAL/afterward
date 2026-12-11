@@ -9,9 +9,6 @@ use std::collections::BTreeMap;
 pub(crate) struct Fight {
     /// Enemies killed, by type.
     pub(crate) kills: BTreeMap<String, u32>,
-    /// What those kills were worth (`progression.rs`). A run pays it out
-    /// only on the screen it ends on.
-    pub(crate) experience: u64,
     /// Health taken off enemies, by what took it (`BlowSource::stat_key`).
     pub(crate) dealt: BTreeMap<String, f32>,
     /// Health the player lost, by what took it (a [`Cause`](super::Cause)).
@@ -39,7 +36,6 @@ impl Fight {
         for (cause, damage) in &other.taken {
             *self.taken.entry(cause.clone()).or_default() += damage;
         }
-        self.experience += other.experience;
         self.hits += other.hits;
         self.misses += other.misses;
         self.swings += other.swings;

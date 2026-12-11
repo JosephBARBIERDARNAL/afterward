@@ -109,9 +109,9 @@ pub(super) struct MenuView {
     /// Numbers laid out above the buttons: the stats, and a run summed up on
     /// the screen it ends on.
     table: Option<StatsTable>,
-    /// The experience bar under them, which only the screen a run ends on
-    /// lays out; `run_end.rs` runs it.
-    experience: bool,
+    /// A run summed up, on the screen it ends on: laid out wide, its
+    /// subtitle standing as its heading.
+    run_summary: bool,
     /// The main menu stands in the bottom right corner, leaving the scene
     /// behind it to the hero; every other menu stands in the middle.
     corner: bool,
@@ -253,7 +253,6 @@ impl MenuRow {
 pub(super) struct MenuState<'w> {
     screen: Res<'w, State<GameScreen>>,
     session: Res<'w, RunSession>,
-    data: Res<'w, GameData>,
     controls: Res<'w, ControlBindings>,
     pending_leave: Res<'w, PendingLeave>,
     stats: Res<'w, PlayerStats>,
@@ -284,7 +283,7 @@ impl MenuState<'_> {
             rows: rows().collect(),
             two_columns: false,
             table: None,
-            experience: false,
+            run_summary: false,
             corner: false,
             save_cards: screen == GameScreen::Saves
                 && self.choice.deleting.is_none()
@@ -304,9 +303,8 @@ impl MenuState<'_> {
                 ..plain("AFTERWARD", None)
             },
             GameScreen::Paused => plain("", None),
-            // A run given up pays no experience at all, which is worth
-            // saying before it is: it is the one thing that cannot be
-            // earned back by playing the same rooms again.
+            // A run given up is lost whole, which is worth saying before it
+            // is.
             GameScreen::ConfirmLeave => plain(
                 if self.pending_leave.0 == Some(MenuAction::Restart) {
                     "RESTART?"
@@ -315,9 +313,9 @@ impl MenuState<'_> {
                 },
                 Some(String::from(
                     if self.pending_leave.0 == Some(MenuAction::Restart) {
-                        "Your current run, and the experience it earned, will be lost."
+                        "Your current run will be lost."
                     } else {
-                        "Back to the Hub: this run, and the experience it earned, will be lost."
+                        "Back to the Hub: this run will be lost."
                     },
                 )),
             ),
@@ -367,7 +365,7 @@ impl MenuState<'_> {
             },
             GameScreen::Dead => MenuView {
                 table: ended(),
-                experience: true,
+                run_summary: true,
                 ..plain(
                     "",
                     Some(format!("Fell in room {:02}", self.session.room_id)),
@@ -375,7 +373,7 @@ impl MenuState<'_> {
             },
             GameScreen::Complete => MenuView {
                 table: ended(),
-                experience: true,
+                run_summary: true,
                 ..plain("CHAPTER ONE CLEARED", None)
             },
             _ => return None,
@@ -418,13 +416,7 @@ impl MenuState<'_> {
             (0, minutes) => format!("{minutes} min"),
             (hours, minutes) => format!("{hours} h {minutes:02} min"),
         };
-        let level = self
-            .data
-            .gameplay
-            .progression
-            .standing(slot.experience)
-            .level;
-        row.aside = Some(format!("{played} played\nLevel {level}"));
+        row.aside = Some(format!("{played} played"));
         row
     }
 
@@ -768,12 +760,12 @@ impl MenuView {
     /// beat after another.
     fn spawn(&self, parent: &mut ChildSpawnerCommands, frames: &PanelFrames, slide: f32) {
         let compact = self.two_columns;
-        let wide = compact || self.table.is_some() || self.experience || self.save_cards;
+        let wide = compact || self.table.is_some() || self.run_summary || self.save_cards;
         // The main menu's buttons stand larger, alone in their corner.
         let scale = if self.corner { CORNER_SCALE } else { 1.0 };
         let (width, max_width) = match (self.corner, wide) {
             (true, _) => (40, 588),
-            (false, true) if self.experience || self.save_cards => (90, 1200),
+            (false, true) if self.run_summary || self.save_cards => (90, 1200),
             (false, true) => (90, 1120),
             // A list that sets something leaves room for what it sets.
             (false, false)
@@ -816,7 +808,7 @@ impl MenuView {
                 }
                 match &self.subtitle {
                     // How a run ended is the screen's heading.
-                    Some(subtitle) if self.experience => {
+                    Some(subtitle) if self.run_summary => {
                         panel.spawn(title(subtitle.to_uppercase()));
                     }
                     // A question put before its answers, read in a panel.
@@ -857,13 +849,9 @@ impl MenuView {
                         Pickable::IGNORE,
                     ))
                     .with_children(|rows| {
-                        // The table stands above the buttons, and the
-                        // experience the run earned under it.
+                        // The table stands above the buttons.
                         if let Some(table) = &self.table {
                             table.spawn(rows, frames);
-                        }
-                        if self.experience {
-                            run_end::spawn_experience_panel(rows);
                         }
                         if self.save_cards {
                             for (index, row) in

@@ -465,6 +465,37 @@ impl GameData {
         let (call, don) = (&mask.call, &mask.don);
         let nonnegative = |value: f32| value.is_finite() && value >= 0.0;
         let positive = |value: f32| value.is_finite() && value > 0.0;
+        let supplies = &self.gameplay.shop.supplies;
+        for id in ["dust_unit", "max_health", "reroll"] {
+            if !supplies.iter().any(|supply| supply.id == id) {
+                return Err(InvalidGameData::from(format!(
+                    "the merchant's supplies need one with the id {id}"
+                )));
+            }
+        }
+        if supplies.iter().any(|supply| {
+            supply.id == "dust_unit"
+                && supply.prices.len()
+                    != usize::from(self.gameplay.dust.units.most - self.gameplay.dust.units.start)
+        }) {
+            return Err(InvalidGameData::from(
+                "the Dust Unit supply needs a price for each unit between `dust.units.start` \
+                 and `dust.units.most`",
+            ));
+        }
+        let dust = &self.gameplay.dust;
+        let most = usize::from(dust.units.most);
+        if !positive(dust.unit)
+            || dust.units.start == 0
+            || dust.units.start > dust.units.most
+            || dust.release.radius_h.len() != most
+            || dust.release.damage.len() != most
+        {
+            return Err(InvalidGameData::from(
+                "dust needs a positive unit, a start of 1 to `units.most`, \
+                 and a Release reach and damage for each unit",
+            ));
+        }
         if mask.mote_colors.is_empty()
             || !mask.mote_size_h.into_iter().all(positive)
             || mask.mote_size_h[1] < mask.mote_size_h[0]

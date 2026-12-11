@@ -207,9 +207,6 @@ pub enum EnemyMaterial {
 #[derive(Debug, Deserialize)]
 pub struct EnemyTypeConfig {
     pub health: f32,
-    /// What killing one is worth before the roll and the chapter it was
-    /// killed in are brought to bear (`progression.rs`).
-    pub xp: u32,
     /// The square of its first idle frame its marker at the screen's edge
     /// shows; left out, the marker shows the whole frame.
     pub head_px: Option<HeadPx>,

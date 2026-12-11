@@ -127,7 +127,7 @@ pub(crate) struct Powers {
     /// Inferno, brimming: burn never goes out, growing this much hotter a
     /// second.
     pub(crate) inferno_dps_per_s: Option<f32>,
-    /// Banked Coals, while enough smoke is held: how much harder a hit lands
+    /// Banked Coals, while enough dust is held: how much harder a hit lands
     /// on a burning body.
     pub(crate) burning_damage: f32,
     pub(crate) arc_reach: f32,
@@ -143,7 +143,7 @@ impl Powers {
         let effect = |id: &str, key: &str| session.bonus_effect(data, id, key);
         let multiplier = |id: &str, key: &str| session.bonus_multiplier(data, id, key);
         let banked =
-            session.smoke >= effect("banked_coals", "threshold") * session.smoke_capacity(data);
+            session.dust >= effect("banked_coals", "threshold") * session.dust_capacity(data);
         Self {
             burn_s: statuses.burn.duration_s,
             tick_s: statuses.tick_s,

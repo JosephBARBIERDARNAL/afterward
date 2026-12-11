@@ -190,8 +190,8 @@ player:
     cooldown_s: 0.35
     air_dashes: 1
   # The techniques bought at the Hub, each on its own key (Slam is Attack
-  # with Down held in mid-air, see `melee.slam`). Each spends smoke too
-  # (`smoke.costs`). Their upgrades are bonuses of `config/bonuses.yaml`,
+  # with Down held in mid-air, see `melee.slam`). Each spends dust too
+  # (`dust.costs`). Their upgrades are bonuses of `config/bonuses.yaml`,
   # whose effects say what they add.
   techniques:
     # Grab: the nearest enemy in sight within `range_h` (not a boss, nor one
@@ -280,7 +280,7 @@ statuses:
   # column of flame `worn_h` tall (`vfx_fire_tornado`), a burning enemy
   # killed under Combustion blows apart `explosion_h` tall
   # (`vfx_mech_explosion`), and the burns Flashover sets off burst out of the
-  # floor `burst_h` tall (`vfx_lava_burst`). The hero's fire is their smoke
+  # floor `burst_h` tall (`vfx_lava_burst`). The hero's fire is their dust
   # set alight: violet (`scripts/cut_vfx.py` turns the packs' orange).
   burn:
     duration_s: 3
@@ -304,20 +304,23 @@ statuses:
   colors:
     burn: "#D9A2FF"
 
-# The hero's smoke (`combat/smoke.rs`), the one thing a run's bonuses all
+# The hero's dust (`combat/dust.rs`), the one thing a run's bonuses all
 # work on: fighting fills it, a wound knocks some out, and the techniques and
 # Release spend it. It is kept from room to room and starts each run empty.
-# The hero holds `capacity` at most, brimming then.
-smoke:
-  capacity: 100
+# It is held in units of `unit`: `units.start` of them before the merchant
+# sells more, `units.most` at the very most. Full to the last unit, the hero
+# is brimming.
+dust:
+  unit: 100
+  units: { start: 1, most: 3 }
   # A blow of the player's own that lands pays `hit` (once a blow, however
   # many it reaches), a kill `kill`, and a dash through an attack that would
   # have landed `dodge`, once a dash.
-  gain: { hit: 4, kill: 10, dodge: 15 }
+  gain: { hit: 2, kill: 5, dodge: 8 }
   # A wound knocks out `lost_share` of what is held, as up to `most` wisps
-  # thrown out at `scatter_h_s` that hang `life_s` where they slow, `size_h`
-  # across; the hero takes one back coming within `reach_h` of it, once it
-  # has been out `grace_s`.
+  # thrown out at `scatter_h_s` that hang `life_s` where they slow, each a
+  # swarm of `flecks_per_s` milling `size_h` across; the hero takes one back
+  # coming within `reach_h` of it, once it has been out `grace_s`.
   lost_share: 0.25
   wisps:
     most: 8
@@ -325,46 +328,50 @@ smoke:
     grace_s: 0.35
     reach_h: 0.6
     scatter_h_s: 6
-    size_h: 0.32
-  # Release: Attack held `hold_s` lets everything held go at once, as long as
-  # there is `least`. It reaches `radius_h` (with `least`, then with
-  # `capacity`, and further past it), dealing `damage_at_full` for
-  # `capacity` spent, less for less, and the bodies it reaches flinch
-  # `flinch_s`.
+    size_h: 0.4
+    flecks_per_s: 40
+  # Release (its own key) lets every whole unit held go at once, keeping what
+  # fills the next: with 2.5 units, 2 go and half a unit stays. The more
+  # units go, the further it reaches (`radius_h`) and the harder it lands
+  # (`damage`), by one, two, three units; the bodies it reaches flinch
+  # `flinch_s`. With less than a unit it is refused.
   release:
-    hold_s: 0.35
-    least: 20
-    radius_h: [1.4, 3]
-    damage_at_full: 30
+    radius_h: [1.6, 2.4, 3.2]
+    damage: [20, 45, 80]
     flinch_s: 0.45
   # What each technique spends, besides its cooldown; one there is not
-  # enough smoke for is refused with a puff.
-  costs: { slam: 30, grab: 25, pounce: 25 }
-  # A hero sheds puffs of smoke the more they hold, `puffs_per_s` brimming:
-  # each `puff_h` tall (from the least to the most), rising `rise_h_s` and
-  # fading from `alpha`. Brimming, they also wear violet flames `aura_h`
-  # tall and a glow `glow_radius_h` wide.
+  # enough dust for is refused with a puff.
+  costs: { slam: 25, grab: 20, pounce: 20 }
+  # Every bit of dust is seen as flecks (`flecks.rs`), the tiny dashes the
+  # bare-faced hero sheds. A hero sheds `flecks_per_s` holding all they can
+  # (more brimming, fewer the less they hold), blown back off the body at
+  # `drift_h_s`, each lasting `life_s` (the shortest, the longest).
+  # Brimming, they also wear a faint light `glow_radius_h` wide.
   shed:
-    puffs_per_s: 6
-    puff_h: [0.25, 0.45]
-    rise_h_s: 0.8
-    alpha: 0.45
-    aura_h: 1.25
-    glow_radius_h: 1.1
-    glow_brightness: 0.55
+    flecks_per_s: 75
+    drift_h_s: 1
+    life_s: [0.5, 1.1]
+    glow_radius_h: 0.9
+    glow_brightness: 0.3
   sound: { gained_every_s: 0.15 }
-  # The violets the smoke's puffs, embers and wisps are drawn in, in turn.
-  colors: ["#8B5CF6", "#A984FF", "#C4A8FF", "#6A44D6"]
+  # The violets the flecks are drawn in (the bare-faced hero's own), and the
+  # bright one that shows more the more is going on.
+  colors: ["#3D2C6E", "#4D3A86", "#5E4A9C", "#7060B4"]
+  bright: "#A894F0"
 
 room_flow:
-  # A chapter finished - its boss down - pays one shard the first time it is,
-  # to spend at the Hub's merchant (`shard.rs`). The `label` (`label_px` tall)
-  # lifts `label_rise_h` off the hero's head over `label_s`, in `color`.
-  # Clearing a chapter leaves max health alone: health grows by the level,
-  # which a run's experience pays for (`progression` below).
-  shard:
-    label: "+1 SHARD"
-    color: "#F2C14E"
+  # A boss down drops a shard (the merchant's currency) and a dust orb (which
+  # the merchant turns into more dust held) where it fell, every time
+  # (`boss_drops.rs`), `spread_h` apart, each drawn `size_h` tall and glowing
+  # in its `color`. The hero picks one up within `reach_h`, and the room's
+  # bonus waits until both are. As one is, its `label` (`label_px` tall)
+  # lifts `label_rise_h` off the hero's head over `label_s`.
+  boss_drops:
+    size_h: 0.5
+    spread_h: 1.4
+    reach_h: 0.7
+    shard: { label: "+1 SHARD", color: "#F2C14E" }
+    orb: { label: "+1 DUST ORB", color: "#B58CFF" }
     label_px: 10
     label_rise_h: 0.45
     label_s: 0.75
@@ -569,67 +576,42 @@ room_flow:
     stronger: 0.02
     armor: [0.05, 0.01, 0.002]
 
-# What a run leaves behind (`progression.rs`). Every enemy killed is worth
-# experience, counted through the run and paid out only on the screen it ends
-# on: a run restarted or left from the pause menu pays nothing at all. The
-# saved game keeps the experience earned in all and the level is worked out
-# from it, so this curve may be retuned without stranding a saved game.
-progression:
-  max_level: 100
-  # What one kill is worth: the type's own `xp` (`enemies/enemy_types.yaml`),
-  # moved by up to `kill_jitter` either way and never below 1, then worth
-  # `chapter_step` more for each chapter past the first, so the same kill deep
-  # in a run pays better than it does in chapter 1. Armor changes nothing.
-  kill_jitter: 1
-  chapter_step: 0.08
-  # What a level costs, from level `n` to `n + 1`:
-  # `base + step * (n - 1) ^ power`, then nudged by up to `wobble` and off
-  # every multiple of ten, the same way every time. Level 1 to 2 costs about
-  # 397, level 44 to 45 about 1540, level 99 to 100 about 2560, and the whole
-  # climb some 160,000 - well over a hundred runs that die around chapter 3,
-  # or some thirty played to the end.
-  level_cost: { base: 397, step: 62, power: 0.775, wobble: 6 }
-  # What a level pays, kept for every run that follows. Max health grows by
-  # `max_health` a level, so level 100 stands at 199. A level that a
-  # milestone's `every` divides pays its reward as well, and the modal says
-  # so in `label`.
-  per_level:
-    max_health: 1
-    label: "+1 MAX HEALTH"
-  milestones:
-    - { every: 20, rerolls: 1, label: "+1 REROLL" }
-  # The run summed up (`run_end.rs`): the rooms, then the enemies, each
-  # counting up over `count_s` after `count_gap_s` of stillness, then the bar
-  # fills at `fill_per_s` of a level a second (never slower than `fill_min_s`
-  # for the whole gain), under `audio.recorded_effects.experience_gained`,
-  # which is cut off the moment the bar stands still. A level fills the bar over its edge by `overfill`
-  # for `overfill_s`, shakes it `shake_px` for `shake_s`, flares its frame
-  # over `flare_s` and lifts `per_level.label` off it over `label_s`. The
-  # hero stands `hero_scale` times their size in the room.
-  summary:
-    count_gap_s: 0.35
-    count_s: 0.5
-    fill_per_s: 0.375
-    fill_min_s: 2.4
-    overfill: 0.06
-    overfill_s: 0.18
-    shake_px: 4
-    shake_s: 0.28
-    flare_s: 0.45
-    label_s: 1.1
-    hero_scale: 4.5
-    # The experience total standing off the bar's right end, turned this far.
-    total_turn_deg: -7
-    bar_color: "#3C86F5"
-    bar_glow: "#9FD0FF"
-    level_color: "#FFD36A"
+# The screen a run ends on (`run_end.rs`): the rooms, then the enemies, each
+# counting up over `count_s` after `count_gap_s` of stillness, beside the
+# hero standing `hero_scale` times their size in a room.
+run_end:
+  count_gap_s: 0.35
+  count_s: 0.5
+  hero_scale: 4.5
 
-# The Hub's merchant and what they sell (`shop.rs`). Everything costs
-# `price` shards, which a chapter's first clear pays. The upgrade of a
-# technique is sold once that technique is owned. The tabs are the
-# merchant's shelves, in the order they stand.
+# The Hub's merchant and what they sell (`shop.rs`). A technique, or its
+# upgrade, costs `technique_price` shards; the upgrade is sold once its
+# technique is owned. The supplies are bought a level at a time, each level
+# at its own price in `prices` (in shards or in dust orbs, which bosses
+# drop), until the list runs out; each level pays every run that follows
+# `per_level` more of what it names. The tabs are the merchant's shelves, in
+# the order they stand: supplies, then techniques.
 shop:
-  price: 1
+  technique_price: 5
+  supplies:
+    - id: dust_unit
+      name: Dust Unit
+      description: Hold one more unit of Dust in every run that follows.
+      currency: dust_orbs
+      prices: [2, 4]
+      per_level: 1
+    - id: max_health
+      name: Vitality
+      description: Start every run that follows with 10 more maximum health.
+      currency: shards
+      prices: [2, 3, 4, 5, 6]
+      per_level: 10
+    - id: reroll
+      name: Second Look
+      description: One more reroll of the offered bonuses in every run that follows.
+      currency: shards
+      prices: [3, 5, 8]
+      per_level: 1
   empty: NOTHING ON THIS SHELF YET.
   tabs: [SUPPLIES, TECHNIQUES]
 
@@ -1228,12 +1210,6 @@ audio:
     bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.2 }
     # The fallen body burning away (`moments.death.vanish_sound_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
-    # The run's experience running into the bar on the screen it ends on,
-    # played once as the bar sets off.
-    experience_gained: { asset: audio/sfx/experience-animation.wav, gain: 0.15 }
-    # A level reached, over the bar's shake. A run that reaches several is
-    # heard a semitone higher each time (`progression.summary`).
-    level_up: { asset: audio/sfx/level-up.wav, gain: 0.55 }
     # The combo's hits as they land on an enemy, in the combo's own order:
     # its first hit plays the first, and so on. Any other blow (the
     # uppercut, a technique's) plays the last.
@@ -1299,20 +1275,20 @@ audio:
     # Kept low, under the fight, but there to be heard.
     fire_trail_lit: { asset: audio/sfx/fire-dash-start.wav, gain: 0.35 }
     fire_trail: { asset: audio/sfx/fire-dash-loop.wav, gain: 0.12 }
-    # The hero's smoke (`combat/smoke.rs`). Drawn in: the tail of the bonus
+    # The hero's dust (`combat/dust.rs`). Drawn in: the tail of the bonus
     # item's suction, cut short, heard at most every
-    # `smoke.sound.gained_every_s` under the punches. Brimming: a bright
+    # `dust.sound.gained_every_s` under the punches. Brimming: a bright
     # shimmer as the gauge fills. Let go: a whoosh over a low blow, and a
     # heavy impact on top of both when it went brimming. Knocked out by a
     # wound: a dark hiss, cut short. Too little for what was asked: the
     # menus' refusal.
-    smoke_gained: { asset: audio/sfx/smoke-gain.wav, gain: 0.22 }
-    smoke_brimming: { asset: audio/aaa.mp3, gain: 0.3 }
-    smoke_release: { asset: audio/dragon-studio-epic-whoosh-478371.mp3, gain: 0.45 }
-    smoke_release_boom: { asset: audio/sfx/slow-time-in.wav, gain: 0.6 }
-    smoke_release_full: { asset: audio/dragon-studio-heavy-impact-loud-515259.mp3, gain: 0.22 }
-    smoke_lost: { asset: audio/sfx/smoke-lost.wav, gain: 0.3 }
-    smoke_refused: { asset: audio/sfx/ui-invalid.wav, gain: 0.35 }
+    dust_gained: { asset: audio/sfx/dust-gain.wav, gain: 0.22 }
+    dust_brimming: { asset: audio/aaa.mp3, gain: 0.3 }
+    dust_release: { asset: audio/dragon-studio-epic-whoosh-478371.mp3, gain: 0.45 }
+    dust_release_boom: { asset: audio/sfx/slow-time-in.wav, gain: 0.6 }
+    dust_release_full: { asset: audio/dragon-studio-heavy-impact-loud-515259.mp3, gain: 0.22 }
+    dust_lost: { asset: audio/sfx/dust-lost.wav, gain: 0.3 }
+    dust_refused: { asset: audio/sfx/ui-invalid.wav, gain: 0.35 }
     # Any other fire going off (Combustion, a fire power's burst, a burning
     # patch erupting): one of these at random each time.
     fire_burst:
@@ -1346,6 +1322,8 @@ controls:
   # The techniques a chapter's boss gives, each on its own key.
   grab: [KeyU]
   pounce: [KeyI]
+  # Lets go every whole unit of dust held at once.
+  release: [KeyK]
   interact: [KeyE, Enter]
   pause: [Escape]
   toggle_fullscreen: [KeyF]
@@ -1382,6 +1360,7 @@ controls:
       dash: [North, RightTrigger2]
       grab: [LeftTrigger]
       pounce: [East]
+      release: [LeftTrigger2]
       interact: [RightTrigger]
       pause: [Start]
       reroll_bonus: [LeftTrigger]

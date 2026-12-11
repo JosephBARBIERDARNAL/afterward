@@ -15,12 +15,6 @@ pub(crate) struct PlayerBody {
     pub(crate) jump_buffer_s: f32,
     /// What is left of an Attack pressed before it could be thrown.
     pub(crate) attack_buffer_s: f32,
-    /// How long Attack has been held down: long enough, and the smoke goes
-    /// (Release, `combat/smoke.rs`).
-    pub(crate) attack_held_s: f32,
-    /// The hold under way may still let the smoke go: once it has (or was
-    /// refused), Attack has to be let up first.
-    pub(crate) release_ready: bool,
     /// The blow being thrown, if any.
     pub(crate) strike: Option<Strike>,
     /// Which hit of the combo the next press of Attack throws.
@@ -46,7 +40,7 @@ pub(crate) struct PlayerBody {
     /// Strike) once.
     pub(crate) dashed_through: Vec<Entity>,
     /// The dash under way has passed through an attack and been paid its
-    /// smoke for it: one dash pays once.
+    /// dust for it: one dash pays once.
     pub(crate) dodge_paid: bool,
     /// Clinging to a platform's side in mid-air, and which way that wall lies
     /// (-1 for a wall on the player's left).
@@ -98,8 +92,6 @@ impl Default for PlayerBody {
             jump_held: false,
             jump_buffer_s: 0.0,
             attack_buffer_s: 0.0,
-            attack_held_s: 0.0,
-            release_ready: true,
             strike: None,
             combo_step: 0,
             combo_window_s: 0.0,
@@ -211,6 +203,6 @@ pub(crate) enum PlayerAction {
     Don,
     /// Attack bare-faced: a blow that comes to nothing (`mask.rs`).
     Fizzle,
-    /// Attack held: the smoke held let go at once (`combat/smoke.rs`).
+    /// Attack held: the dust held let go at once (`combat/dust.rs`).
     Release,
 }

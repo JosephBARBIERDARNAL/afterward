@@ -105,15 +105,6 @@ CLIPS = {
     # over, from the eruption on (the lava burst without its glowing crack).
     "lava_wave": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(3, 23)),
     "flamethrower": (PVFX, pvfx("fire/flamethrower"), 128, 48, 8, range(16)),
-    # The hero's smoke (`combat/smoke.rs`): the swirl a Release gathers in
-    # and bursts out of; the cloud it throws out (tinted violet in the game,
-    # a puff of it shed off a hero who holds smoke, and grey for a refusal);
-    # the ring it sweeps along the floor; and the flames a brimming hero
-    # wears.
-    "smoke_cast": (PVFX, pvfx("shadow/shadow-cast"), 64, 64, 8, range(13)),
-    "smoke_puff": (PVFX, pvfx("smoke/smoke-bomb"), 64, 56, 8, range(3, 21)),
-    "smoke_ring": (PVFX, pvfx("impacts/shockwave-ring"), 120, 52, 8, range(1, 16)),
-    "smoke_aura": (PVFX, pvfx("status/power-up-aura"), 56, 56, 8, range(14)),
     # An enemy's plain shot (`combat/projectiles.rs`), flying right, its head
     # on the frame's 58th column.
     "fireball": (PVFX, pvfx("projectiles/fireball-flight"), 72, 32, 8, range(6)),
@@ -196,8 +187,6 @@ ROWS = {
     "fissure": (0, 30),
     "crater_impact": (0, 44),
     "berserk": (0, 62),
-    "smoke_puff": (0, 51),
-    "smoke_aura": (0, 51),
 }
 
 
@@ -214,15 +203,13 @@ RECOLOUR = {
 
 # Clips whose coloured pixels alone are turned round the colour wheel by
 # this share of a turn, their greys (smoke, rubble) left as they are. The
-# hero's fire is their smoke set alight: turned from the packs' orange
+# hero's fire is their dust set alight: turned from the packs' orange
 # toward violet.
 HUE_TURN = {
     "fire_tornado": 0.74,
     "lava_burst": 0.74,
     "flamethrower": 0.74,
     "mech_explosion": 0.74,
-    "smoke_aura": 0.74,
-    "smoke_ring": 0.2,
 }
 
 

@@ -467,7 +467,7 @@ fn a_legendary_offer_stays_still() {
 }
 
 #[test]
-fn a_boss_room_offers_regular_bonuses_and_pays_a_cell_the_first_time() {
+fn a_boss_room_drops_a_shard_every_time_and_offers_regular_bonuses() {
     let mut game = HeadlessGame::new();
     game.start_run();
     // Room 1 stands where the chapter's boss room does.
@@ -477,13 +477,14 @@ fn a_boss_room_offers_regular_bonuses_and_pays_a_cell_the_first_time() {
     session.place = u16::try_from(boss_place).expect("a place in the run");
     assert_eq!(game.save().slot().shards, 0, "nothing earned yet");
 
-    // The chapter is cleared the moment its boss goes down, and pays a shard.
+    // The chapter is cleared the moment its boss goes down; the shard it
+    // drops is paid as it is picked up.
     game.defeat_enemies();
     game.run_seconds(0.2);
-    assert_eq!(game.save().slot().shards, 1);
     assert!(game.save().slot().chapters_cleared.contains(&1));
-    game.run_seconds(1.0);
-    assert_eq!(game.save().slot().shards, 1, "a chapter pays once");
+    assert_eq!(game.save().slot().shards, 0, "not until it is picked up");
+    game.pick_up_boss_drops();
+    assert_eq!(game.save().slot().shards, 1);
 
     // Its item offers bonuses like any other room's: three of them, and no
     // technique, which is the merchant's to sell.
@@ -515,9 +516,9 @@ fn a_chapter_finished_leaves_max_health_alone_and_pays_its_shard() {
     assert_eq!(
         game.session().max_health,
         starting,
-        "a chapter finished no longer makes the player hardier: the level does"
+        "a chapter finished no longer makes the player hardier"
     );
-    assert_eq!(game.save().slot().shards, 1, "it still pays its shard");
+    assert_eq!(game.save().slot().shards, 1, "it pays its shard");
 }
 
 #[test]

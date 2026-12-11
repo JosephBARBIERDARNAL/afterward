@@ -79,16 +79,16 @@ pub(super) enum SoundCue {
     Electricity,
     /// Slow Fuse catching fire, as a Release lays its flames.
     FireTrailLit,
-    /// The hero's smoke (`combat/smoke.rs`): drawn in, brimming, let go
+    /// The hero's dust (`combat/dust.rs`): drawn in, brimming, let go
     /// (the whoosh, the low blow under it, and the heavier blow of a full
     /// gauge), knocked out by a wound, and too little for what was asked.
-    SmokeGained,
-    SmokeBrimming,
-    SmokeRelease,
-    SmokeReleaseBoom,
-    SmokeReleaseFull,
-    SmokeLost,
-    SmokeRefused,
+    DustGained,
+    DustBrimming,
+    DustRelease,
+    DustReleaseBoom,
+    DustReleaseFull,
+    DustLost,
+    DustRefused,
     /// Any other fire going off: a fire power's blast, a patch erupting.
     FireBurst,
     EnemyDeath(EnemySoundStyle),
@@ -128,11 +128,6 @@ pub(super) enum SoundCue {
     RunEnded,
     RunRestarted,
     Victory,
-    /// The run's experience running into the bar on the screen it ends on.
-    ExperienceGained,
-    /// A level reached there: the number is how many this run-out has
-    /// already announced, which pitches it up a semitone each time.
-    LevelUp(u32),
 }
 
 /// What a hit sounds like, by what it lands on.
@@ -196,14 +191,7 @@ impl SoundCue {
     }
 
     fn is_terminal(self) -> bool {
-        matches!(
-            self,
-            Self::RunEnded
-                | Self::RunRestarted
-                | Self::Victory
-                | Self::ExperienceGained
-                | Self::LevelUp(_)
-        )
+        matches!(self, Self::RunEnded | Self::RunRestarted | Self::Victory)
     }
 
     /// Enemies coming into a room of `chapter`, heard by the way they come
@@ -295,7 +283,6 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::MaskOn, &recorded.mask_on),
         (SoundCue::BonusShatter, &recorded.bonus_shatter),
         (SoundCue::DeathVanish, &recorded.death_vanish),
-        (SoundCue::ExperienceGained, &recorded.experience_gained),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
         (SoundCue::Jump, &recorded.jump),
         (SoundCue::Landing, &recorded.land),
@@ -310,13 +297,13 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
         (SoundCue::FireTrailLit, &recorded.fire_trail_lit),
-        (SoundCue::SmokeGained, &recorded.smoke_gained),
-        (SoundCue::SmokeBrimming, &recorded.smoke_brimming),
-        (SoundCue::SmokeRelease, &recorded.smoke_release),
-        (SoundCue::SmokeReleaseBoom, &recorded.smoke_release_boom),
-        (SoundCue::SmokeReleaseFull, &recorded.smoke_release_full),
-        (SoundCue::SmokeLost, &recorded.smoke_lost),
-        (SoundCue::SmokeRefused, &recorded.smoke_refused),
+        (SoundCue::DustGained, &recorded.dust_gained),
+        (SoundCue::DustBrimming, &recorded.dust_brimming),
+        (SoundCue::DustRelease, &recorded.dust_release),
+        (SoundCue::DustReleaseBoom, &recorded.dust_release_boom),
+        (SoundCue::DustReleaseFull, &recorded.dust_release_full),
+        (SoundCue::DustLost, &recorded.dust_lost),
+        (SoundCue::DustRefused, &recorded.dust_refused),
         (
             SoundCue::EnemiesMaterialized,
             &recorded.enemies_materialized,
@@ -337,7 +324,6 @@ pub(super) fn initialize_sound_bank(
             .iter()
             .map(|effect| (SoundCue::Electricity, effect)),
     )
-    .chain((0..=run_end::LEVEL_CHAIN).map(|heard| (SoundCue::LevelUp(heard), &recorded.level_up)))
     .chain(
         recorded
             .wreckage
@@ -776,12 +762,6 @@ pub(super) fn stop_run_audio(
     }
 }
 
-/// The run's experience running into the bar on the screen a run ends on.
-/// The recording is far longer than the fill, so `run_end.rs` cuts it off
-/// the moment the bar stands still.
-#[derive(Component)]
-pub(super) struct ExperienceSound;
-
 pub(super) fn play_sound_queue(
     mut commands: Commands,
     mut queue: ResMut<SoundQueue>,
@@ -822,11 +802,9 @@ pub(super) fn play_sound_queue(
                 1.0 + impact.pitch_step * punch as f32
                     + impact.pitch_jitter * (random.roll() * 2.0 - 1.0)
             }
-            // Each level of a run's chain is heard a semitone over the last.
-            SoundCue::LevelUp(heard) => run_end::level_up_speed(heard),
             _ => 1.0,
         };
-        let mut played = commands.spawn((
+        commands.spawn((
             AudioPlayer::new(source.clone()),
             PlaybackSettings::DESPAWN
                 .with_volume(Volume::Linear(
@@ -835,9 +813,6 @@ pub(super) fn play_sound_queue(
                 .with_speed(speed),
             ManagedAudio { class, gain: *gain },
         ));
-        if cue == SoundCue::ExperienceGained {
-            played.insert(ExperienceSound);
-        }
     }
 }
 

@@ -16,9 +16,9 @@ pub struct GameplayConfig {
     pub player: PlayerConfig,
     pub health_pickup: HealthPickupConfig,
     pub statuses: StatusesConfig,
-    pub smoke: SmokeConfig,
+    pub dust: DustConfig,
     pub room_flow: RoomFlowConfig,
-    pub progression: ProgressionConfig,
+    pub run_end: RunEndConfig,
     pub shop: ShopConfig,
     pub terminals: TerminalsConfig,
     pub effects: EffectsConfig,
@@ -133,10 +133,6 @@ pub struct RecordedEffects {
     pub bonus_shatter: AudioAsset,
     /// The fallen body fading away.
     pub death_vanish: AudioAsset,
-    /// The run's experience running into the bar on the screen it ends on.
-    pub experience_gained: AudioAsset,
-    /// A level reached on that screen.
-    pub level_up: AudioAsset,
     /// The chain's blows landing on an enemy, in the chain's order. A blow
     /// past the end of the list plays the last.
     pub punch_hits: Vec<AudioAsset>,
@@ -182,16 +178,16 @@ pub struct RecordedEffects {
     pub boss_charge: AudioAsset,
     /// Slow Fuse catching fire, as a Release lays its flames.
     pub fire_trail_lit: AudioAsset,
-    /// The hero's smoke: drawn in, brimming, let go (a whoosh over a low
+    /// The hero's dust: drawn in, brimming, let go (a whoosh over a low
     /// blow, and a heavier blow on top when it went brimming), knocked out
     /// by a wound, and too little for what was asked.
-    pub smoke_gained: AudioAsset,
-    pub smoke_brimming: AudioAsset,
-    pub smoke_release: AudioAsset,
-    pub smoke_release_boom: AudioAsset,
-    pub smoke_release_full: AudioAsset,
-    pub smoke_lost: AudioAsset,
-    pub smoke_refused: AudioAsset,
+    pub dust_gained: AudioAsset,
+    pub dust_brimming: AudioAsset,
+    pub dust_release: AudioAsset,
+    pub dust_release_boom: AudioAsset,
+    pub dust_release_full: AudioAsset,
+    pub dust_lost: AudioAsset,
+    pub dust_refused: AudioAsset,
     /// Slow Fuse's fire burning on the floor: a loop heard for as long as
     /// any of it lies there.
     pub fire_trail: AudioAsset,
@@ -229,6 +225,7 @@ pub struct ControlsConfig {
     pub dash: Vec<String>,
     pub grab: Vec<String>,
     pub pounce: Vec<String>,
+    pub release: Vec<String>,
     pub interact: Vec<String>,
     pub pause: Vec<String>,
     pub toggle_fullscreen: Vec<String>,
@@ -544,35 +541,46 @@ pub struct StatusColors {
     pub burn: HexColor,
 }
 
-/// The hero's smoke (`combat/smoke.rs`): what fighting fills it with, what a
+/// The hero's dust (`combat/dust.rs`): what fighting fills it with, what a
 /// wound knocks out of it, and what spends it.
 #[derive(Debug, Deserialize)]
-pub struct SmokeConfig {
-    /// The most the hero holds without bonuses: brimming, at that.
-    pub capacity: f32,
-    pub gain: SmokeGainConfig,
+pub struct DustConfig {
+    /// How much dust one unit holds, and how many units the hero holds.
+    pub unit: f32,
+    pub units: DustUnits,
+    pub gain: DustGainConfig,
     /// The share of what is held a wound knocks out.
     pub lost_share: f32,
     pub wisps: WispConfig,
     pub release: ReleaseConfig,
     pub costs: TechniqueCosts,
-    pub shed: SmokeShedConfig,
-    pub sound: SmokeSoundConfig,
-    /// The violets the smoke is drawn in, in turn.
+    pub shed: DustShedConfig,
+    pub sound: DustSoundConfig,
+    /// The violets the dust's flecks are drawn in, picked among, and the
+    /// bright one that shows the more the more is going on.
     pub colors: Vec<HexColor>,
+    pub bright: HexColor,
 }
 
-/// How the smoke is heard.
+/// The units of dust the hero holds: `start` before any is bought at the
+/// merchant, and `most` there can ever be.
 #[derive(Debug, Deserialize)]
-pub struct SmokeSoundConfig {
-    /// The least time between two `smoke_gained` sounds, so a flurry of
+pub struct DustUnits {
+    pub start: u8,
+    pub most: u8,
+}
+
+/// How the dust is heard.
+#[derive(Debug, Deserialize)]
+pub struct DustSoundConfig {
+    /// The least time between two `dust_gained` sounds, so a flurry of
     /// blows is not drowned in them.
     pub gained_every_s: f32,
 }
 
-/// What fighting pays into the smoke.
+/// What fighting pays into the dust.
 #[derive(Debug, Deserialize)]
-pub struct SmokeGainConfig {
+pub struct DustGainConfig {
     /// A blow of the player's own that lands.
     pub hit: f32,
     pub kill: f32,
@@ -580,7 +588,7 @@ pub struct SmokeGainConfig {
     pub dodge: f32,
 }
 
-/// The smoke a wound knocks out, hanging where the hero was hurt.
+/// The dust a wound knocks out, hanging where the hero was hurt.
 #[derive(Debug, Deserialize)]
 pub struct WispConfig {
     /// The most wisps one wound scatters; what was lost is shared among them.
@@ -592,20 +600,18 @@ pub struct WispConfig {
     pub reach_h: f32,
     /// How fast they are thrown out, before they slow to a hang.
     pub scatter_h_s: f32,
+    /// How wide its swarm mills, and how many flecks it shows a second.
     pub size_h: f32,
+    pub flecks_per_s: f32,
 }
 
-/// Attack held: everything held let go at once around the hero.
+/// Release: every whole unit held let go at once around the hero.
 #[derive(Debug, Deserialize)]
 pub struct ReleaseConfig {
-    /// How long Attack is held before it goes.
-    pub hold_s: f32,
-    /// The least smoke it goes with.
-    pub least: f32,
-    /// How far it reaches with `least`, and with `capacity`.
-    pub radius_h: [f32; 2],
-    /// What it deals with `capacity` spent, the less for less.
-    pub damage_at_full: f32,
+    /// How far it reaches, and what it deals, by the units let go: one, two,
+    /// three (one entry for each of `units.most`).
+    pub radius_h: Vec<f32>,
+    pub damage: Vec<f32>,
     pub flinch_s: f32,
 }
 
@@ -617,19 +623,17 @@ pub struct TechniqueCosts {
     pub pounce: f32,
 }
 
-/// The smoke the hero sheds, the more the more they hold.
+/// The dust the hero sheds, the more the more they hold.
 #[derive(Debug, Deserialize)]
-pub struct SmokeShedConfig {
-    /// Puffs a second off a brimming hero, fewer the less they hold.
-    pub puffs_per_s: f32,
-    /// How tall a puff is drawn, the least and the most, how fast it rises,
-    /// and how opaque it starts.
-    pub puff_h: [f32; 2],
-    pub rise_h_s: f32,
-    pub alpha: f32,
-    /// How tall the flames a brimming hero wears are drawn.
-    pub aura_h: f32,
-    /// The glow a brimming hero wears.
+pub struct DustShedConfig {
+    /// Flecks a second off a hero holding all they can (more brimming),
+    /// fewer the less they hold.
+    pub flecks_per_s: f32,
+    /// How fast a fleck is blown off the body, and how long it lasts, the
+    /// shortest and the longest.
+    pub drift_h_s: f32,
+    pub life_s: [f32; 2],
+    /// The faint light a brimming hero wears.
     pub glow_radius_h: f32,
     pub glow_brightness: f32,
 }
@@ -664,90 +668,74 @@ pub struct HealthPickupConfig {
     pub size_h: f32,
 }
 
-/// What a run leaves behind: the experience its kills are worth, the cost of
-/// a level, what a level pays, and how the screen a run ends on shows it all
-/// (`progression.rs`, `run_end.rs`). The YAML says what each value does.
+/// The screen a run ends on (`run_end.rs`): its numbers count up one after
+/// the other, `count_s` each after `count_gap_s` of stillness, beside the
+/// hero standing `hero_scale` times their size in a room.
 #[derive(Debug, Deserialize)]
-pub struct ProgressionConfig {
-    pub max_level: u16,
-    pub kill_jitter: u32,
-    pub chapter_step: f32,
-    pub level_cost: LevelCostConfig,
-    pub per_level: LevelRewardConfig,
-    /// The levels that pay more than a level usually does, each on top of
-    /// `per_level`.
-    pub milestones: Vec<MilestoneConfig>,
-    pub summary: RunSummaryConfig,
-}
-
-/// The shape of the climb: what one level costs, level by level.
-#[derive(Debug, Deserialize)]
-pub struct LevelCostConfig {
-    pub base: f32,
-    pub step: f32,
-    pub power: f32,
-    /// How far a level's cost is nudged off the curve, so no two levels cost
-    /// a round number apart and none costs a multiple of ten.
-    pub wobble: u32,
-}
-
-/// What every level pays.
-#[derive(Debug, Deserialize)]
-pub struct LevelRewardConfig {
-    pub max_health: f32,
-    /// What the screen a run ends on lifts off the bar for a level reached.
-    pub label: String,
-}
-
-/// What a level the `every`th pays on top of a level's usual reward.
-#[derive(Debug, Deserialize)]
-pub struct MilestoneConfig {
-    pub every: u16,
-    #[serde(default)]
-    pub rerolls: u8,
-    pub label: String,
-}
-
-/// How the screen a run ends on lays its numbers out and plays them.
-#[derive(Debug, Deserialize)]
-pub struct RunSummaryConfig {
+pub struct RunEndConfig {
     pub count_gap_s: f32,
     pub count_s: f32,
-    pub fill_per_s: f32,
-    pub fill_min_s: f32,
-    pub overfill: f32,
-    pub overfill_s: f32,
-    pub shake_px: f32,
-    pub shake_s: f32,
-    pub flare_s: f32,
-    pub label_s: f32,
     pub hero_scale: f32,
-    pub total_turn_deg: f32,
-    pub bar_color: HexColor,
-    pub bar_glow: HexColor,
-    pub level_color: HexColor,
 }
 
 /// The Hub's merchant and what they sell (`shop.rs`).
 #[derive(Debug, Deserialize)]
 pub struct ShopConfig {
-    /// What anything on the shelves costs, in shards.
-    pub price: u32,
+    /// What a technique (or its upgrade) costs, in shards.
+    pub technique_price: u32,
+    /// What the first shelf sells: what every run that follows starts with
+    /// more of, a level at a time.
+    pub supplies: Vec<SupplyConfig>,
     /// What a shelf with nothing on it says.
     pub empty: String,
     /// The shelves' names, in the order they stand.
     pub tabs: Vec<String>,
 }
 
-/// What a chapter finished for the first time pays, and how the label that
-/// says so lifts off the hero's head (`shard.rs`).
+/// What the merchant is paid in.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Currency {
+    Shards,
+    DustOrbs,
+}
+
+/// A supply: bought a level at a time, each level paying `per_level` to
+/// every run that follows, for its own price, until `prices` runs out. The
+/// game reads it by its `id`: `dust_unit` (units of dust), `max_health`
+/// (health) or `reroll` (rerolls).
 #[derive(Debug, Deserialize)]
-pub struct ShardConfig {
-    pub label: String,
-    pub color: HexColor,
+pub struct SupplyConfig {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub currency: Currency,
+    pub prices: Vec<u32>,
+    pub per_level: f32,
+}
+
+/// What a boss drops as it goes down, and how the label that says what was
+/// picked up lifts off the hero's head (`boss_drops.rs`).
+#[derive(Debug, Deserialize)]
+pub struct BossDropsConfig {
+    /// How tall each is drawn, how far apart they fall, and how near the
+    /// hero must come to pick one up.
+    pub size_h: f32,
+    pub spread_h: f32,
+    pub reach_h: f32,
+    pub shard: BossDropConfig,
+    pub orb: BossDropConfig,
     pub label_px: f32,
     pub label_rise_h: f32,
     pub label_s: f32,
+}
+
+/// One thing a boss drops: what is said as it is picked up, and the colour
+/// it is said and glows in.
+#[derive(Debug, Deserialize)]
+pub struct BossDropConfig {
+    pub label: String,
+    pub color: HexColor,
 }
 
 /// The room flow's timings and tuning; the YAML says what each value does.
@@ -763,7 +751,7 @@ pub struct RoomFlowConfig {
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
     pub hub: HubConfig,
-    pub shard: ShardConfig,
+    pub boss_drops: BossDropsConfig,
     pub drift: DriftConfig,
     pub chapter_crossing: ChapterCrossingConfig,
     pub bonus_pickup: BonusPickupConfig,

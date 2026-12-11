@@ -56,6 +56,7 @@ mod devices;
 mod dissolve;
 // The editor and the hitbox overlay are compiled out of release builds.
 mod crossing;
+mod dust;
 #[cfg(debug_assertions)]
 mod editor;
 mod enemy_markers;
@@ -72,7 +73,6 @@ mod opening_room;
 mod pause;
 mod pickups;
 mod powers;
-mod progression;
 mod quarry;
 mod rolls;
 mod run;
@@ -80,7 +80,6 @@ mod run_timer;
 mod saves;
 mod shop;
 mod silhouettes;
-mod smoke;
 mod stats;
 mod techniques;
 mod tells;
@@ -487,9 +486,10 @@ impl HeadlessGame {
             });
     }
 
-    /// Waits for the room, its way on open, to carry the player on as smoke,
+    /// Waits for the room, its way on open, to carry the player on as dust,
     /// and for the next room.
     fn drift_on(&mut self) {
+        self.pick_up_boss_drops();
         self.wait_for_screen(GameScreen::Transitioning, 5.0);
         for _ in 0..600 {
             if self.screen() != GameScreen::Transitioning {
@@ -517,6 +517,7 @@ impl HeadlessGame {
     /// waits for the bonus screen it opens. Where the item lies is the room's
     /// business, so the scenarios never name the spot.
     fn take_bonus(&mut self) {
+        self.pick_up_boss_drops();
         let mut waited_s = 0.0;
         while self
             .app
@@ -557,6 +558,33 @@ impl HeadlessGame {
         }
         self.tap(KeyCode::KeyE);
         self.wait_for_screen(GameScreen::Bonus, 3.0);
+    }
+
+    /// Shortcut: in a boss room, steps onto what the boss dropped until it
+    /// is all picked up, which the room's bonus waits for.
+    fn pick_up_boss_drops(&mut self) {
+        let mut waited_s = 0.0;
+        while !self.session().room_cleared
+            || (self.session().awaits_boss_drops() && self.screen() == GameScreen::Playing)
+        {
+            assert!(waited_s < 4.0, "what the boss dropped should be picked up");
+            let world = self.app.world_mut();
+            let lying = world
+                .query_filtered::<&Transform, With<boss_drops::BossDrop>>()
+                .iter(world)
+                .next()
+                .map(|transform| transform.translation);
+            if let Some(at) = lying {
+                for mut transform in world
+                    .query_filtered::<&mut Transform, With<PlayerBody>>()
+                    .iter_mut(world)
+                {
+                    transform.translation = at;
+                }
+            }
+            self.app.update();
+            waited_s += FRAME_S;
+        }
     }
 
     /// Shortcut: brings every enemy to 0 health, as if shot dead.

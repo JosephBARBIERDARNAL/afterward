@@ -1,6 +1,6 @@
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    smoke,
+    dust,
     statuses::Infliction,
     *,
 };
@@ -225,14 +225,14 @@ pub(in crate::game) fn player_melee(
     }
     player.attack_buffer_s = 0.0;
 
-    // A slam there is not smoke enough for is refused, and the press
+    // A slam there is not dust enough for is refused, and the press
     // throws nothing.
     if !player.grounded
         && session.has_bonus("slam")
         && controls.pressed(GameAction::MoveDown, &keys)
     {
-        let cost = smoke::cost(&session, &data, data.gameplay.smoke.costs.slam);
-        if !smoke::spend(
+        let cost = dust::cost(&session, &data, data.gameplay.dust.costs.slam);
+        if !dust::spend(
             &mut commands,
             &mut session,
             cost,

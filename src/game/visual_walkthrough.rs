@@ -24,25 +24,25 @@ pub enum WalkthroughScope {
     /// first frame of the room behind it: what a room leaves standing only
     /// shows once it is meant to be gone.
     Rooms { first: u16, last: u16 },
-    /// The hero's smoke in room 1, staged beat by beat (`SMOKE_BEATS`): half
+    /// The hero's dust in room 1, staged beat by beat (`DUST_BEATS`): half
     /// full, brimming, let go, knocked out by a wound, drawn in, refused.
-    Smoke,
+    Dust,
 }
 
-/// The smoke walkthrough's beats: at what second of room 1 each shot is
+/// The dust walkthrough's beats: at what second of room 1 each shot is
 /// taken, and its name.
-const SMOKE_SHOTS: [(f32, &str); 11] = [
-    (1.6, "smoke-half"),
-    (2.25, "smoke-brimming-flare"),
-    (2.9, "smoke-brimming"),
-    (3.38, "smoke-release-1"),
-    (3.48, "smoke-release-2"),
-    (3.62, "smoke-release-3"),
-    (3.85, "smoke-release-4"),
-    (4.32, "smoke-wound"),
-    (4.9, "smoke-wisps"),
-    (5.42, "smoke-gain"),
-    (6.05, "smoke-refused"),
+const DUST_SHOTS: [(f32, &str); 11] = [
+    (1.6, "dust-half"),
+    (2.25, "dust-brimming-flare"),
+    (2.9, "dust-brimming"),
+    (3.38, "dust-release-1"),
+    (3.48, "dust-release-2"),
+    (3.62, "dust-release-3"),
+    (3.85, "dust-release-4"),
+    (4.32, "dust-wound"),
+    (4.9, "dust-wisps"),
+    (5.42, "dust-gain"),
+    (6.05, "dust-refused"),
 ];
 
 impl std::str::FromStr for WalkthroughScope {
@@ -52,14 +52,14 @@ impl std::str::FromStr for WalkthroughScope {
         if value == "menus" {
             return Ok(Self::Menus);
         }
-        if value == "smoke" {
-            return Ok(Self::Smoke);
+        if value == "dust" {
+            return Ok(Self::Dust);
         }
         let (first, last) = value.split_once('-').unwrap_or((value, value));
         match (first.parse(), last.parse()) {
             (Ok(first), Ok(last)) if first <= last => Ok(Self::Rooms { first, last }),
             _ => Err(format!(
-                "--visual-walkthrough expects `menus`, `smoke`, a room ID such as 3, \
+                "--visual-walkthrough expects `menus`, `dust`, a room ID such as 3, \
                  or a span of rooms such as 3-5, got {value:?}"
             )),
         }
@@ -86,8 +86,8 @@ impl Plugin for VisualWalkthroughPlugin {
             offers_build_shown: false,
             shop_shown: false,
             saves_shown: self.scope != WalkthroughScope::Menus,
-            smoke_s: 0.0,
-            smoke_shots: 0,
+            dust_s: 0.0,
+            dust_shots: 0,
         })
         .add_systems(Startup, initialize_visual_walkthrough)
         .add_systems(
@@ -120,10 +120,10 @@ struct VisualWalkthrough {
     shop_shown: bool,
     /// The saves Continue lists have had their shot, with the menus.
     saves_shown: bool,
-    /// How long the smoke walkthrough has played room 1, and how many of
+    /// How long the dust walkthrough has played room 1, and how many of
     /// its shots are taken.
-    smoke_s: f32,
-    smoke_shots: usize,
+    dust_s: f32,
+    dust_shots: usize,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -141,18 +141,17 @@ struct VisualScene {
     /// are three scenes.
     title: TitleStage,
     /// How far the screen a run ends on has run out: its numbers counting,
-    /// its bar filling, and the whole thing stood still are three scenes, so
-    /// each gets a shot of its own.
+    /// and the whole thing stood still are two scenes, so each gets a shot
+    /// of its own.
     run_end: RunEndStage,
 }
 
-/// Which of the run-end screen's three shots is being taken.
+/// Which of the run-end screen's two shots is being taken.
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum RunEndStage {
     /// Not on that screen at all.
     Elsewhere,
     Counting,
-    Filling,
     Stood,
 }
 
@@ -179,9 +178,9 @@ struct VisualWalkthroughResources<'w, 's> {
     title: ResMut<'w, Title>,
 }
 
-/// A run as the walkthrough shows it ending: far enough in to have earned
-/// a level and a little over, so the bar crosses one while it is watched.
-fn staged_run(data: &GameData) -> RunSummary {
+/// A run as the walkthrough shows it ending, far enough in to have a table
+/// worth reading.
+fn staged_run() -> RunSummary {
     let mut run = RunSummary {
         rooms_cleared: 23,
         time_s: 1_284.0,
@@ -196,7 +195,6 @@ fn staged_run(data: &GameData) -> RunSummary {
     fight.taken.insert(String::from("dark_blade_unit"), 640.0);
     (fight.hits, fight.misses, fight.swings) = (431, 48, 479);
     (fight.criticals, fight.best_streak) = (37, 29);
-    fight.experience = data.gameplay.progression.level_cost(1) + 137;
     run
 }
 
@@ -254,12 +252,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         title: title.stage,
         run_end: match *screen.get() {
             GameScreen::Dead | GameScreen::Complete if tally.finished => RunEndStage::Stood,
-            // The bar sets off once both numbers have counted up.
-            GameScreen::Dead | GameScreen::Complete
-                if tally.filling(&data.gameplay.progression.summary) =>
-            {
-                RunEndStage::Filling
-            }
             GameScreen::Dead | GameScreen::Complete => RunEndStage::Counting,
             _ => RunEndStage::Elsewhere,
         },
@@ -274,13 +266,13 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     }
     walkthrough.elapsed_s += time.delta_secs().min(0.05);
 
-    // The smoke is staged on room 1 by its own clock, its shots taken as
+    // The dust is staged on room 1 by its own clock, its shots taken as
     // they come rather than as screens change.
-    if walkthrough.scope == WalkthroughScope::Smoke
+    if walkthrough.scope == WalkthroughScope::Dust
         && scene.screen == GameScreen::Playing
         && scene.room_id == 1
     {
-        stage_the_smoke(
+        stage_the_dust(
             &mut commands,
             &time,
             (&mut session, &data, &mut walkthrough),
@@ -333,11 +325,10 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // takes is the crossing's own business, so this asks it.
         GameScreen::Crossing => timer.0.duration().as_secs_f32() / 2.0,
         GameScreen::Complete => 0.3,
-        // The screen a run ends on, caught three times: its numbers
-        // mid-count, its bar mid-fill, and the whole thing stood still.
+        // The screen a run ends on, caught twice: its numbers
+        // mid-count, and the whole thing stood still.
         GameScreen::Dead => match scene.run_end {
             RunEndStage::Counting => 0.6,
-            RunEndStage::Filling => 0.5,
             _ => 0.3,
         },
         _ => return,
@@ -383,7 +374,6 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::Complete => String::from("chapter-complete"),
             GameScreen::Dead => String::from(match scene.run_end {
                 RunEndStage::Counting => "run-ended-counting",
-                RunEndStage::Filling => "run-ended-filling",
                 _ => "run-ended",
             }),
             // Every other screen was left above, as it is never shot.
@@ -404,7 +394,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                     WalkthroughScope::Menus => {
                         scene.screen == GameScreen::Dead && scene.run_end == RunEndStage::Stood
                     }
-                    WalkthroughScope::Smoke => false,
+                    WalkthroughScope::Dust => false,
                     WalkthroughScope::Rooms { last, .. } => {
                         scene.screen == GameScreen::Playing && scene.room_id > last
                     }
@@ -502,7 +492,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             // The run is staged, not played: it must not be paid into the
             // player's saved game, so from here nothing is written at all.
             commands.insert_resource(PreferencesDir(None));
-            stats.stage_an_ended_run(staged_run(&data));
+            stats.stage_an_ended_run(staged_run());
             next_screen.set(GameScreen::Dead);
         }
         GameScreen::Controls => next_screen.set(GameScreen::Playing),
@@ -529,19 +519,19 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     }
 }
 
-/// One frame of the smoke walkthrough: the smoke set to what each beat asks,
+/// One frame of the dust walkthrough: the dust set to what each beat asks,
 /// Attack held to let it go, a shot fired into the hero, and the beat's
 /// screenshot taken.
-fn stage_the_smoke(
+fn stage_the_dust(
     commands: &mut Commands,
     time: &Time,
     (session, data, walkthrough): (&mut RunSession, &GameData, &mut VisualWalkthrough),
     players: &mut Query<&mut Transform, With<PlayerBody>>,
     keys: &mut ButtonInput<KeyCode>,
 ) {
-    let before = walkthrough.smoke_s;
-    walkthrough.smoke_s += time.delta_secs().min(0.05);
-    let now = walkthrough.smoke_s;
+    let before = walkthrough.dust_s;
+    walkthrough.dust_s += time.delta_secs().min(0.05);
+    let now = walkthrough.dust_s;
     let crossed = |at: f32| before < at && now >= at;
     session.playtest.infinite_health = true;
     let hero = players
@@ -549,19 +539,21 @@ fn stage_the_smoke(
         .map(|transform| transform.translation)
         .unwrap_or_default();
     if crossed(1.0) {
-        session.smoke = 45.0;
+        session.dust = 45.0;
     }
+    // Every unit there is, brimming.
     if crossed(2.0) {
-        session.smoke = session.smoke_capacity(data);
+        session.dust_units = data.gameplay.dust.units.most;
+        session.dust = session.dust_capacity(data);
     }
-    // Attack held until it goes, then let up.
-    if (3.0..3.8).contains(&now) {
-        keys.press(KeyCode::KeyJ);
-    } else if keys.pressed(KeyCode::KeyJ) {
-        keys.release(KeyCode::KeyJ);
+    // Release pressed, then let up.
+    if crossed(3.3) || crossed(5.9) {
+        keys.press(KeyCode::KeyK);
+    } else if keys.pressed(KeyCode::KeyK) {
+        keys.release(KeyCode::KeyK);
     }
     if crossed(4.2) {
-        session.smoke = 80.0;
+        session.dust = 80.0;
         commands.spawn((
             Transform::from_translation(hero + Vec3::X * 10.0),
             combat::CombatProjectile {
@@ -577,8 +569,8 @@ fn stage_the_smoke(
     }
     if crossed(5.3) {
         let at = hero.truncate() + Vec2::new(3.0, 0.5) * H_WORLD_UNITS;
-        session.smoke = (session.smoke + 10.0).min(session.smoke_capacity(data));
-        commands.write_message(combat::SmokeMoment::Gained {
+        session.dust = (session.dust + 10.0).min(session.dust_capacity(data));
+        commands.write_message(combat::DustMoment::Gained {
             amount: 10.0,
             overflow: 0.0,
             at,
@@ -586,18 +578,17 @@ fn stage_the_smoke(
     }
     // Too little to let go, however the fight pays meanwhile.
     if (5.6..6.0).contains(&now) {
-        session.smoke = 3.0;
-        keys.press(KeyCode::KeyJ);
+        session.dust = 3.0;
     }
-    let Some(&(at_s, name)) = SMOKE_SHOTS.get(walkthrough.smoke_shots) else {
+    let Some(&(at_s, name)) = DUST_SHOTS.get(walkthrough.dust_shots) else {
         return;
     };
     if now < at_s {
         return;
     }
-    walkthrough.smoke_shots += 1;
+    walkthrough.dust_shots += 1;
     let path = walkthrough.output_dir.join(format!("{name}.png"));
-    let last = walkthrough.smoke_shots == SMOKE_SHOTS.len();
+    let last = walkthrough.dust_shots == DUST_SHOTS.len();
     commands.spawn(Screenshot::primary_window()).observe(
         move |captured: On<ScreenshotCaptured>, mut app_exit: MessageWriter<AppExit>| {
             save_to_disk(&path)(captured);

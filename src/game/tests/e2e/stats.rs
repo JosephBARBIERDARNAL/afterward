@@ -33,7 +33,6 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
     }
     game.app.world_mut().write_message(Tally::Kill {
         kind: String::from("blade_unit"),
-        experience: 5,
     });
     game.defeat_enemies();
     game.run_seconds(0.2);

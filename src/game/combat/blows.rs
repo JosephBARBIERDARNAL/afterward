@@ -4,8 +4,8 @@
 //! however it was thrown.
 
 use super::{
+    dust,
     powers::Power,
-    smoke,
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
 };
@@ -43,7 +43,7 @@ pub(crate) enum BlowSource {
     Pounce,
     /// A dash passing through the body (Dash Strike).
     DashStrike,
-    /// The smoke let go at once (Release, `smoke.rs`).
+    /// The dust let go at once (Release, `dust.rs`).
     Release,
     /// A power striking at once: an arc, a bolt, a blast.
     Power(PowerKind),
@@ -65,9 +65,9 @@ impl BlowSource {
         }
     }
 
-    /// Fills the smoke as it lands: the player's own blows, but the smoke
+    /// Fills the dust as it lands: the player's own blows, but the dust
     /// let go.
-    fn feeds_smoke(self) -> bool {
+    fn feeds_dust(self) -> bool {
         self.felt() && self != Self::Release
     }
 
@@ -170,8 +170,8 @@ pub(crate) fn land_the_blow(
     let crit_chance = critical.chance + session.bonus_effect(data, "precision", "crit_chance");
     let crit_multiplier = critical.damage_multiplier;
     let mut crit_landed = false;
-    // What the bodies killed pay into the smoke, Combustion's included.
-    let mut kill_smoke = 0.0;
+    // What the bodies killed pay into the dust, Combustion's included.
+    let mut kill_dust = 0.0;
     // Every body it lands on, and the way it went: they give along it.
     let mut landed = Vec::new();
     let uppercut = matches!(
@@ -385,12 +385,7 @@ pub(crate) fn land_the_blow(
             }
         } else {
             killed = true;
-            commands.write_message(Tally::kill(
-                data,
-                session.chapter_id,
-                &enemy.type_id,
-                random,
-            ));
+            commands.write_message(Tally::kill(&enemy.type_id));
             // A boss goes off rather than falling quiet.
             sounds.push(if enemy.behavior == "boss" {
                 SoundCue::BossDeath
@@ -544,9 +539,9 @@ pub(crate) fn land_the_blow(
             }
             // What a kill sets off: the powers that go off as a body dies.
             let statuses = enemy.statuses.clone();
-            kill_smoke += data.gameplay.smoke.gain.kill;
+            kill_dust += data.gameplay.dust.gain.kill;
             if statuses.burning() {
-                kill_smoke += session.bonus_effect(data, "combustion", "kill_smoke");
+                kill_dust += session.bonus_effect(data, "combustion", "kill_dust");
             }
             release_the_dying(commands, data, session, (entity, middle), &statuses);
             // Dash Strike+: a kill with Dash Strike gives the dash back.
@@ -566,22 +561,22 @@ pub(crate) fn land_the_blow(
             combo: matches!(blow.source, BlowSource::Attack { .. }),
         });
     }
-    // A blow of the player's own that lands fills the smoke, once however
+    // A blow of the player's own that lands fills the dust, once however
     // many it reaches: Hungry fills it more, Static Fists' 3rd hit and
     // Precision's critical hits more still.
-    let mut paid = kill_smoke;
-    if connected && blow.source.feeds_smoke() {
-        let mut hit = data.gameplay.smoke.gain.hit
-            * session.bonus_multiplier(data, "hungry", "hit_smoke_multiplier");
+    let mut paid = kill_dust;
+    if connected && blow.source.feeds_dust() {
+        let mut hit = data.gameplay.dust.gain.hit
+            * session.bonus_multiplier(data, "hungry", "hit_dust_multiplier");
         if matches!(blow.source, BlowSource::Attack { last: true, .. }) {
-            hit *= session.bonus_multiplier(data, "static_fists", "third_hit_smoke_multiplier");
+            hit *= session.bonus_multiplier(data, "static_fists", "third_hit_dust_multiplier");
         }
         if crit_landed {
-            hit *= session.bonus_multiplier(data, "precision", "crit_smoke_multiplier");
+            hit *= session.bonus_multiplier(data, "precision", "crit_dust_multiplier");
         }
         paid += hit;
     }
-    smoke::gain(commands, data, session, paid, blow.area.center());
+    dust::gain(commands, data, session, paid, blow.area.center());
     if !connected {
         if matches!(blow.source, BlowSource::Attack { .. }) {
             sounds.push(SoundCue::MeleeMiss);

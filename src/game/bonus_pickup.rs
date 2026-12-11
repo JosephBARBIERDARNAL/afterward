@@ -41,6 +41,7 @@ pub(super) fn spawn_bonus_pickup(
         || !pickups.is_empty()
         || !winning.is_empty()
         || session.room_id == RoomConfig::HUB_ID
+        || session.awaits_boss_drops()
     {
         return;
     }

@@ -17,7 +17,11 @@ const HEALTH_FRAME_IMAGE: &str = "ui/health_frame.png";
 const HEALTH_FRAME_BORDER_PX: f32 = 3.0;
 const HEALTH_FRAME_SCALE: f32 = 2.0;
 
-pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetServer>) {
+pub(super) fn spawn_interface(
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+    data: Res<GameData>,
+) {
     commands.spawn((
         Node {
             position_type: PositionType::Absolute,
@@ -157,60 +161,71 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                 ));
         });
 
-    // The smoke the hero holds, in a thinner bar under the health bar, shown
-    // through a run (the Hub has the experience bar there instead).
+    // The dust the hero holds, under the health bar, a framed segment for
+    // each unit there can be, shown through a run (the Hub has no use for
+    // it).
     commands
         .spawn((
             Node {
                 position_type: PositionType::Absolute,
                 left: px(24),
                 top: px(48),
-                width: px(240),
-                height: px(20),
+                flex_direction: FlexDirection::Row,
+                align_items: AlignItems::Center,
+                column_gap: px(DUST_SEGMENT_GAP_PX),
                 ..default()
             },
-            ImageNode::new(load_pixel_art(&asset_server, HEALTH_FRAME_IMAGE)).with_mode(
-                NodeImageMode::Sliced(TextureSlicer {
-                    border: BorderRect::all(HEALTH_FRAME_BORDER_PX),
-                    max_corner_scale: HEALTH_FRAME_SCALE,
-                    ..default()
-                }),
-            ),
             Visibility::Hidden,
-            SmokeBarFrame,
+            DustBarFrame,
             Pickable::IGNORE,
         ))
         .with_children(|parent| {
             let inset = px(HEALTH_FRAME_BORDER_PX * HEALTH_FRAME_SCALE);
+            for unit in 0..data.gameplay.dust.units.most {
+                parent
+                    .spawn((
+                        Node {
+                            width: px(DUST_SEGMENT_PX),
+                            height: px(20),
+                            ..default()
+                        },
+                        ImageNode::new(load_pixel_art(&asset_server, HEALTH_FRAME_IMAGE))
+                            .with_mode(NodeImageMode::Sliced(TextureSlicer {
+                                border: BorderRect::all(HEALTH_FRAME_BORDER_PX),
+                                max_corner_scale: HEALTH_FRAME_SCALE,
+                                ..default()
+                            })),
+                        DustSegment(unit),
+                        Pickable::IGNORE,
+                    ))
+                    .with_children(|segment| {
+                        segment
+                            .spawn((
+                                Node {
+                                    position_type: PositionType::Absolute,
+                                    left: inset,
+                                    right: inset,
+                                    top: inset,
+                                    bottom: inset,
+                                    ..default()
+                                },
+                                Pickable::IGNORE,
+                            ))
+                            .with_child((
+                                Node {
+                                    width: percent(0),
+                                    height: percent(100),
+                                    ..default()
+                                },
+                                BackgroundColor(DUST_COLOR),
+                                DustFill(unit),
+                            ));
+                    });
+            }
             parent
                 .spawn((
                     Node {
-                        position_type: PositionType::Absolute,
-                        left: inset,
-                        right: inset,
-                        top: inset,
-                        bottom: inset,
-                        ..default()
-                    },
-                    Pickable::IGNORE,
-                ))
-                .with_child((
-                    Node {
-                        width: percent(0),
-                        height: percent(100),
-                        ..default()
-                    },
-                    BackgroundColor(SMOKE_COLOR),
-                    SmokeFill,
-                ));
-            parent
-                .spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: percent(100),
-                        height: percent(100),
-                        margin: UiRect::left(px(10)),
-                        align_items: AlignItems::Center,
+                        margin: UiRect::left(px(4)),
                         ..default()
                     },
                     Pickable::IGNORE,
@@ -226,101 +241,8 @@ pub(super) fn spawn_interface(mut commands: Commands, asset_server: Res<AssetSer
                         offset: Vec2::ONE,
                         color: Color::srgba(0.0, 0.0, 0.0, 0.8),
                     },
-                    SmokeText,
+                    DustText,
                 ));
-        });
-
-    // The experience bar matches the health bar, in blue, shown
-    // standing in the Hub alone.
-    commands
-        .spawn((
-            Node {
-                position_type: PositionType::Absolute,
-                left: px(24),
-                top: px(48),
-                width: px(320),
-                height: px(24),
-                ..default()
-            },
-            ImageNode::new(load_pixel_art(&asset_server, HEALTH_FRAME_IMAGE)).with_mode(
-                NodeImageMode::Sliced(TextureSlicer {
-                    border: BorderRect::all(HEALTH_FRAME_BORDER_PX),
-                    max_corner_scale: HEALTH_FRAME_SCALE,
-                    ..default()
-                }),
-            ),
-            Visibility::Hidden,
-            ExperienceBarFrame,
-            Pickable::IGNORE,
-        ))
-        .with_children(|parent| {
-            let inset = px(HEALTH_FRAME_BORDER_PX * HEALTH_FRAME_SCALE);
-            parent
-                .spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: inset,
-                        right: inset,
-                        top: inset,
-                        bottom: inset,
-                        ..default()
-                    },
-                    Pickable::IGNORE,
-                ))
-                .with_child((
-                    Node {
-                        width: percent(0),
-                        height: percent(100),
-                        ..default()
-                    },
-                    BackgroundColor(Color::srgb(0.235, 0.525, 0.961)),
-                    ExperienceBarFill,
-                ));
-            // The reading is centered over the bar like the health readout.
-            parent
-                .spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        width: percent(100),
-                        height: percent(100),
-                        justify_content: JustifyContent::Center,
-                        align_items: AlignItems::Center,
-                        ..default()
-                    },
-                    Pickable::IGNORE,
-                ))
-                .with_child((
-                    Text::new(""),
-                    TextFont {
-                        font_size: FontSize::Px(14.0),
-                        ..default()
-                    },
-                    TextColor(Color::WHITE),
-                    TextShadow {
-                        offset: Vec2::ONE,
-                        color: Color::srgba(0.0, 0.0, 0.0, 0.8),
-                    },
-                    ExperienceBarText,
-                ));
-            parent.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: px(0),
-                    top: px(28),
-                    ..default()
-                },
-                Text::new(""),
-                TextFont {
-                    font_size: FontSize::Px(14.0),
-                    ..default()
-                },
-                TextColor(Color::WHITE),
-                TextShadow {
-                    offset: Vec2::ONE,
-                    color: Color::srgba(0.0, 0.0, 0.0, 0.8),
-                },
-                ExperienceBarLevel,
-            ));
         });
 
     // The test room says how to look over the bonuses it hands out; a
@@ -621,56 +543,6 @@ pub(super) fn update_letterbox(
 /// What of the HUD is shown only while a run is being played.
 type HudPieces = Or<(With<HealthBarFrame>, With<RoomCounter>, With<ChapterPips>)>;
 
-/// The experience bar under the health bar, which only the Hub shows: a run
-/// earns nothing until it ends, so there is nothing to watch while one is
-/// played.
-#[derive(Component)]
-pub(crate) struct ExperienceBarFrame;
-#[derive(Component)]
-pub(super) struct ExperienceBarFill;
-#[derive(Component)]
-pub(super) struct ExperienceBarText;
-#[derive(Component)]
-pub(super) struct ExperienceBarLevel;
-
-type ExperienceBarLabels = Or<(With<ExperienceBarText>, With<ExperienceBarLevel>)>;
-
-/// Fills the Hub's experience bar to where the saved game stands and writes
-/// its level below it. It is shown only while the Hub itself is on screen:
-/// nothing is earned until a run ends, so a run has nothing to watch.
-pub(super) fn update_experience_bar(
-    screen: Res<State<GameScreen>>,
-    session: Res<RunSession>,
-    data: Res<GameData>,
-    save: Res<PlayerSave>,
-    mut frames: Query<&mut Visibility, With<ExperienceBarFrame>>,
-    mut fills: Query<&mut Node, With<ExperienceBarFill>>,
-    mut readings: Query<(&mut Text, Has<ExperienceBarLevel>), ExperienceBarLabels>,
-) {
-    let standing = data.gameplay.progression.standing(save.slot().experience);
-    for mut node in &mut fills {
-        node.width = percent(standing.fraction() * 100.0);
-    }
-    for (mut text, is_level) in &mut readings {
-        let reading = if is_level {
-            format!("LVL {}", standing.level)
-        } else {
-            standing.reading()
-        };
-        if text.0 != reading {
-            text.0 = reading;
-        }
-    }
-    let in_the_hub = session.room_id == RoomConfig::HUB_ID && screen.get().shows_the_hud();
-    for mut visibility in &mut frames {
-        visibility.set_if_neq(if in_the_hub {
-            Visibility::Visible
-        } else {
-            Visibility::Hidden
-        });
-    }
-}
-
 pub(super) fn update_hud(
     screen: Res<State<GameScreen>>,
     session: Res<RunSession>,
@@ -740,66 +612,92 @@ pub(super) fn update_health_bar(
     }
 }
 
-/// The bar of the smoke the hero holds, under the health bar.
+/// The bar of the dust the hero holds, under the health bar.
 #[derive(Component)]
-pub(crate) struct SmokeBarFrame;
+pub(crate) struct DustBarFrame;
 #[derive(Component)]
-pub(super) struct SmokeFill;
+pub(super) struct DustFill(u8);
+/// The frame of one unit's segment, by its place.
 #[derive(Component)]
-pub(super) struct SmokeText;
+pub(super) struct DustSegment(u8);
+#[derive(Component)]
+pub(super) struct DustText;
 
-/// The smoke's violet, and the light it brims with.
-const SMOKE_COLOR: Color = Color::srgb(0.545, 0.361, 0.965);
-const SMOKE_BRIMMING: Color = Color::srgb(0.769, 0.659, 1.0);
-/// How long the bar flares as smoke comes in.
-const SMOKE_FLASH_S: f32 = 0.18;
+/// The dust's violet, and the light it brims with.
+const DUST_COLOR: Color = Color::srgb(0.545, 0.361, 0.965);
+/// A unit full, ready to be let go.
+const DUST_FULL: Color = Color::srgb(0.69, 0.56, 1.0);
+/// How wide each unit's segment is, and the gap between two.
+const DUST_SEGMENT_PX: f32 = 76.0;
+const DUST_SEGMENT_GAP_PX: f32 = 6.0;
+const DUST_BRIMMING: Color = Color::srgb(0.769, 0.659, 1.0);
+/// How long the bar flares as dust comes in.
+const DUST_FLASH_S: f32 = 0.18;
 
-/// Fills the smoke bar to what the hero holds, glowing while they brim, and
+/// Fills the dust bar to what the hero holds, glowing while they brim, and
 /// shows it through a run but in the Hub.
-/// What `update_smoke_bar` reads.
+/// What `update_dust_bar` reads.
 #[derive(SystemParam)]
-pub(super) struct SmokeBarResources<'w> {
+pub(super) struct DustBarResources<'w> {
     screen: Res<'w, State<GameScreen>>,
     session: Res<'w, RunSession>,
     data: Res<'w, GameData>,
     time: Res<'w, Time<Real>>,
 }
 
-pub(super) fn update_smoke_bar(
-    resources: SmokeBarResources,
-    mut frames: Query<&mut Visibility, With<SmokeBarFrame>>,
-    mut fills: Query<(&mut Node, &mut BackgroundColor), With<SmokeFill>>,
-    mut readings: Query<&mut Text, With<SmokeText>>,
+pub(super) fn update_dust_bar(
+    resources: DustBarResources,
+    mut frames: Query<&mut Visibility, With<DustBarFrame>>,
+    mut segments: Query<(&DustSegment, &mut ImageNode)>,
+    mut fills: Query<(&DustFill, &mut Node, &mut BackgroundColor)>,
+    mut readings: Query<&mut Text, With<DustText>>,
     mut flash: Local<(f32, f32)>,
 ) {
-    let SmokeBarResources {
+    let DustBarResources {
         screen,
         session,
         data,
         time,
     } = resources;
-    let capacity = session.smoke_capacity(&data).max(1.0);
-    let held = (session.smoke / capacity).clamp(0.0, 1.0);
-    // The bar flares white a moment whenever smoke comes in.
+    let unit = data.gameplay.dust.unit.max(1.0);
+    // The bar flares white a moment whenever dust comes in.
     let (last, flash_s) = &mut *flash;
-    if session.smoke > *last + 0.01 {
-        *flash_s = SMOKE_FLASH_S;
+    if session.dust > *last + 0.01 {
+        *flash_s = DUST_FLASH_S;
     }
-    *last = session.smoke;
+    *last = session.dust;
     *flash_s = (*flash_s - time.delta_secs()).max(0.0);
-    let color = if session.brimming(&data) {
-        let pulse = 0.5 + 0.5 * (time.elapsed_secs() * 4.0).sin();
-        SMOKE_COLOR.mix(&SMOKE_BRIMMING, pulse)
-    } else {
-        SMOKE_COLOR
+    let flare = 0.7 * *flash_s / DUST_FLASH_S;
+    let brimming = session.brimming(&data);
+    let pulse = 0.5 + 0.5 * (time.elapsed_secs() * 4.0).sin();
+    // A unit not held this run stands dim and empty.
+    for (segment, mut frame) in &mut segments {
+        let alpha = if segment.0 < session.dust_units {
+            1.0
+        } else {
+            0.3
+        };
+        frame.color = Color::WHITE.with_alpha(alpha);
     }
-    .mix(&Color::WHITE, 0.7 * *flash_s / SMOKE_FLASH_S);
-    for (mut node, mut fill) in &mut fills {
+    for (fill, mut node, mut color) in &mut fills {
+        let held = if fill.0 < session.dust_units {
+            ((session.dust - f32::from(fill.0) * unit) / unit).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         node.width = percent((held * 100.0).round());
-        fill.set_if_neq(BackgroundColor(color));
+        // A full unit is bright, ready to be let go; brimming, they pulse.
+        let shade = if held < 1.0 {
+            DUST_COLOR
+        } else if brimming {
+            DUST_FULL.mix(&DUST_BRIMMING, pulse)
+        } else {
+            DUST_FULL
+        };
+        color.set_if_neq(BackgroundColor(shade.mix(&Color::WHITE, flare)));
     }
     for mut text in &mut readings {
-        let reading = format!("{:.0}", session.smoke.floor());
+        let reading = format!("{}/{}", session.whole_units(&data), session.dust_units);
         if text.0 != reading {
             text.0 = reading;
         }

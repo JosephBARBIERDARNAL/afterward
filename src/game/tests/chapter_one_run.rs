@@ -72,6 +72,8 @@ fn play_chapter_one(seed: u64) {
             bonus_pickup::BonusPickup::OPEN_SHEET.to_string(),
             placeholder_sheet.clone(),
         ),
+        (String::from("pickup_shard"), placeholder_sheet.clone()),
+        (String::from("pickup_dust_orb"), placeholder_sheet.clone()),
     ]);
     for type_id in data.enemies.types.keys() {
         sheets.insert(type_id.idle_sheet().to_string(), placeholder_sheet.clone());
@@ -88,7 +90,6 @@ fn play_chapter_one(seed: u64) {
         .init_resource::<Crossing>()
         .init_resource::<skyline::SkylineVeil>()
         .init_resource::<drift::Drift>()
-        .init_resource::<progression::RunReward>()
         .init_resource::<CameraFocus>()
         .init_resource::<InReach>()
         .init_resource::<StartRoom>()
@@ -108,7 +109,7 @@ fn play_chapter_one(seed: u64) {
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
-        .add_message::<combat::SmokeMoment>()
+        .add_message::<combat::DustMoment>()
         .add_message::<mask::MaskMoment>()
         .add_message::<menus::MenuPressed>()
         .add_message::<combat::Power>()
@@ -394,6 +395,16 @@ fn play_chapter_one(seed: u64) {
                 .chain()
                 .run_if(in_state(GameScreen::Playing)),
         )
+        // What a boss drops falls and is picked up before its bonus.
+        .add_systems(
+            Update,
+            (
+                boss_drops::drop_what_the_boss_held,
+                boss_drops::pick_up_what_the_boss_held,
+            )
+                .chain()
+                .before(bonus_pickup::spawn_bonus_pickup),
+        )
         .add_systems(
             Update,
             room_won::play_the_win.run_if(in_state(GameScreen::Playing)),
@@ -476,6 +487,9 @@ fn play_chapter_one(seed: u64) {
     let mut stranded = 0;
     // Melee fights through successive waves need more time than the old
     // ranged pilot, including the shortcuts between distant platforms.
+    let mut boss_drops = app
+        .world_mut()
+        .query_filtered::<&Transform, With<boss_drops::BossDrop>>();
     for _ in 0..30_000 {
         app.update();
         // This layout-dependent pilot covers Chapter 1 only.
@@ -487,7 +501,8 @@ fn play_chapter_one(seed: u64) {
         let room_id = app.world().resource::<RunSession>().room_id;
         // Shortcut: the pilot fights through inputs but cannot find its way
         // through a room's layout. When nothing progresses for a while, it
-        // travels next to the nearest living enemy, or to the bonus item.
+        // travels next to the nearest living enemy, or to what a boss
+        // dropped, or to the bonus item.
         let way_open = app.world().resource::<RunSession>().way_open;
         let enemy_health = enemy_bodies
             .iter(app.world())
@@ -514,7 +529,15 @@ fn play_chapter_one(seed: u64) {
             let feet_h = if way_open {
                 None
             } else if room_cleared {
-                Some(Vec2::new(room.bonus.x_h, room.bonus.y_h))
+                // What a boss dropped first, which the bonus waits for.
+                Some(
+                    boss_drops
+                        .iter(app.world())
+                        .next()
+                        .map_or(Vec2::new(room.bonus.x_h, room.bonus.y_h), |drop| {
+                            drop.translation.truncate() / H_WORLD_UNITS - Vec2::Y * 0.25
+                        }),
+                )
             } else {
                 let any_grounded = targets
                     .iter(app.world())

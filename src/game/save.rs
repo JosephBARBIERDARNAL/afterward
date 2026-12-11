@@ -5,9 +5,9 @@
 //! on one machine. The main menu's New starts a game in a free slot (or, all
 //! three taken, in one the player gives up), and Continue picks a game up
 //! again. A slot holds what a run
-//! leaves behind: the shards paid by a chapter's boss the first time it goes
-//! down, what they bought with at the Hub's merchant, the experience its
-//! kills were worth, and how the runs ended, which the Hub is laid out from
+//! leaves behind: the shards and dust orbs its bosses dropped, what they
+//! bought with them at the Hub's merchant, and how the runs ended, which the
+//! Hub is laid out from
 //! (`hub.rs`). A run in progress is never
 //! saved: a run is played in one sitting.
 //!
@@ -57,18 +57,19 @@ pub(crate) struct Slot {
     /// saved before they were named so).
     #[serde(alias = "cells")]
     pub(crate) shards: u32,
+    /// Dust orbs a boss dropped and the hero picked up, which the merchant
+    /// turns into more dust held.
+    pub(crate) dust_orbs: u32,
     /// The chapters whose boss has gone down, counted from 1. Each pays a
     /// shard the first time, and how many there are is how far the game has
     /// been played, which the merchant's upgrades wait on.
     pub(crate) chapters_cleared: BTreeSet<u16>,
     /// What was bought from the merchant: the ids of its bonuses.
     pub(crate) bought: BTreeSet<String>,
+    /// The merchant's supplies bought, by id, and how many levels of each.
+    pub(crate) supplies: BTreeMap<String, u8>,
     /// Runs that ended in death: the Hub stands an echo of the hero for each.
     pub(crate) deaths: u32,
-    /// Experience earned in all, over every run that ended in the Hub or at
-    /// the end of the run. The level is worked out from it
-    /// (`progression.rs`), so retuning the curve never strands a game.
-    pub(crate) experience: u64,
     /// How the last run that died ended, which a Hub terminal tells.
     pub(crate) last_death: Option<Death>,
     /// When the game was last played, in seconds since the Unix epoch.
@@ -81,14 +82,33 @@ pub(crate) struct Slot {
 impl Slot {
     const EMPTY: Self = Self {
         shards: 0,
+        dust_orbs: 0,
         chapters_cleared: BTreeSet::new(),
         bought: BTreeSet::new(),
+        supplies: BTreeMap::new(),
         deaths: 0,
-        experience: 0,
         last_death: None,
         last_played_s: None,
         play_time_s: 0.0,
     };
+
+    /// How many levels of the supply `id` have been bought.
+    pub(crate) fn supply_level(&self, id: &str) -> u8 {
+        self.supplies.get(id).copied().unwrap_or(0)
+    }
+
+    /// What the levels of the supply `id` bought pay a run, `per_level` a
+    /// level.
+    pub(crate) fn supplied(&self, data: &GameData, id: &str) -> f32 {
+        data.gameplay
+            .shop
+            .supplies
+            .iter()
+            .find(|supply| supply.id == id)
+            .map_or(0.0, |supply| {
+                supply.per_level * f32::from(self.supply_level(id))
+            })
+    }
 }
 
 impl Default for Slot {

@@ -17,6 +17,7 @@ mod bonus_pickup;
 mod bonus_screen;
 mod bonus_text;
 mod boss_bar;
+mod boss_drops;
 mod build_window;
 mod camera;
 mod collision;
@@ -47,7 +48,6 @@ mod menus;
 mod motes;
 mod pause_blur;
 mod player;
-mod progression;
 mod random;
 mod room_art;
 mod room_intro;
@@ -60,7 +60,6 @@ mod screens;
 mod session;
 mod settings;
 mod shaders;
-mod shard;
 mod shop;
 mod skyline;
 mod sprites;
@@ -219,7 +218,6 @@ impl Plugin for GamePlugin {
         .init_resource::<drift::Drift>()
         .init_resource::<crossing::IrisHole>()
         .init_resource::<CameraFocus>()
-        .init_resource::<progression::RunReward>()
         .init_resource::<run_end::RunEndTally>()
         .add_message::<mask::MaskMoment>()
         .add_message::<title::TitleMoment>()
@@ -242,7 +240,7 @@ impl Plugin for GamePlugin {
         .init_resource::<PlayerSave>()
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
-        .add_message::<combat::SmokeMoment>()
+        .add_message::<combat::DustMoment>()
         .init_resource::<combat::Shedding>()
         .init_resource::<ControlBindings>()
         .init_resource::<SoundQueue>()
@@ -423,8 +421,7 @@ impl Plugin for GamePlugin {
             OnEnter(GameScreen::Dead),
             (
                 stats::end_in_death.before(world::cleanup_room),
-                progression::pay_out_the_run.after(stats::end_in_death),
-                run_end::open_the_run_end.after(progression::pay_out_the_run),
+                run_end::open_the_run_end.after(stats::end_in_death),
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
@@ -436,7 +433,6 @@ impl Plugin for GamePlugin {
             OnEnter(GameScreen::Complete),
             (
                 stats::end_in_victory,
-                progression::pay_out_the_run,
                 run_end::open_the_run_end,
                 audio::stop_run_audio,
                 audio::queue_victory_cue,
@@ -451,7 +447,6 @@ impl Plugin for GamePlugin {
                 run_end::skip_the_run_end.before(menus::navigate_menus),
                 run_end::show_the_run_end,
                 run_end::show_the_hero,
-                run_end::show_what_a_level_paid,
             )
                 .chain()
                 .run_if(|screen: Res<State<GameScreen>>| {
@@ -487,9 +482,8 @@ impl Plugin for GamePlugin {
                 run_timer::update_run_timer,
                 interface::update_chapter_pips,
                 interface::update_health_bar,
-                interface::update_smoke_bar,
+                interface::update_dust_bar,
                 interface::show_earned_shards,
-                interface::update_experience_bar,
                 boss_bar::update_boss_bars,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
                 shaders::attach_glows,
@@ -521,17 +515,16 @@ impl Plugin for GamePlugin {
                 combat::use_the_techniques,
                 combat::fly_the_grab_hooks,
                 combat::power_the_dash,
-                // Attack held past the combo's press lets the smoke go.
-                (combat::player_melee, combat::release_the_smoke).chain(),
+                // Release, on its own key, lets the dust go.
+                (combat::player_melee, combat::release_the_dust).chain(),
                 // What the blows set off goes off the frame after, and the
                 // statuses tick before the enemies act at the pace they set;
-                // then what became of the smoke is seen and answered.
+                // then what became of the dust is seen and answered.
                 (
                     combat::release_the_powers,
                     combat::run_the_statuses,
-                    combat::dress_the_wisps,
                     combat::take_back_the_wisps,
-                    combat::answer_the_smoke,
+                    combat::answer_the_dust,
                 )
                     .chain(),
                 (
@@ -573,7 +566,7 @@ impl Plugin for GamePlugin {
                     combat::drop_health_pickups,
                     combat::update_health_pickups,
                     combat::update_heal_effects,
-                    combat::shed_the_smoke,
+                    combat::shed_the_dust,
                 )
                     .chain(),
                 death::stage_the_death,
@@ -614,7 +607,12 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            (shard::earn_the_chapter_shard, shard::show_the_shard).chain(),
+            (
+                boss_drops::drop_what_the_boss_held,
+                boss_drops::pick_up_what_the_boss_held,
+                boss_drops::lift_the_labels,
+            )
+                .chain(),
         )
         .add_systems(Update, room_won::pace_the_clock)
         // A fight won clears what it left behind and is played out in the
@@ -718,7 +716,7 @@ impl Plugin for GamePlugin {
                 assets::animate_sprites,
                 combat::update_hit_effects,
                 motes::drift_the_motes,
-                combat::drift_the_puffs,
+                combat::move_the_flecks,
             )
                 .run_if(
                     in_state(GameScreen::Playing)

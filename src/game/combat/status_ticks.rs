@@ -4,13 +4,13 @@
 
 use super::{
     blows::{BlowSource, LandingResources, MeleeEnemiesQuery},
+    dust,
     powers::{Ground, PowerResources, strike},
-    smoke,
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
 };
 
-/// A burn ticks (and Fire Fists at its rarer feeds the smoke on each);
+/// A burn ticks (and Fire Fists at its rarer feeds the dust on each);
 /// Inferno grows it, brimming; and the fire lying on the floor burns whoever
 /// stands in it.
 pub(in crate::game) fn run_the_statuses(
@@ -88,9 +88,9 @@ pub(in crate::game) fn run_the_statuses(
             }
         }
     }
-    let per_tick = session.bonus_effect(&data, "fire_fists", "smoke_per_tick");
+    let per_tick = session.bonus_effect(&data, "fire_fists", "dust_per_tick");
     for (entity, body, damage) in ticks {
-        smoke::gain(&mut commands, &data, &mut session, per_tick, body.center());
+        dust::gain(&mut commands, &data, &mut session, per_tick, body.center());
         strike(
             LandingResources {
                 commands: &mut commands,

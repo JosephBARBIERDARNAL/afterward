@@ -62,7 +62,7 @@ bonus: { x_h: 20, y_h: 1 }
         .init_resource::<SoundQueue>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
-        .add_message::<combat::SmokeMoment>()
+        .add_message::<combat::DustMoment>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()

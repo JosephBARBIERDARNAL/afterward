@@ -64,7 +64,8 @@ pub(super) fn update_glossary(
         (GameScreen::Build, _) => build.focused(&data),
         // The ware the merchant's focus stands on, at its only rarity.
         (GameScreen::Shop, _) => shop
-            .focused(&data)
+            .focused_id()
+            .and_then(|id| data.bonuses.bonus(&id))
             .and_then(|bonus| Some((bonus, *bonus.rarities.keys().next()?))),
         _ => None,
     };
