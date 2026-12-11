@@ -1,10 +1,5 @@
 # Shared Chapter 1 tuning defaults. Room enemy_spawns reference these type IDs;
 # any future room-specific stat changes belong on that room's spawn entry.
-# `xp` is what killing one is worth before the roll and the chapter it was
-# killed in are brought to bear (`progression` of `config/gameplay.yaml`): a
-# stronger type is worth one more than the type it stands in for, and a boss
-# four times a common one. A level is meant to take several runs, so one kill
-# is worth very little on its own.
 # What an idle enemy notices. It stands idle until the player comes into
 # sight, which takes all of: no more than height_h above or below its eyes
 # (measured between the two hurtbox centers), no platform standing between
@@ -187,7 +182,6 @@ types:
     # Fodder: the chain's first two blows (18 and 20) put it down, so a
     # crowd of them is what makes the player feel strong.
     health: 50
-    xp: 2
     material: metal
     head_px: { x: 54, y: 5, size: 22 }
     sprite:
@@ -247,7 +241,6 @@ types:
     hurtbox_h: { width: 0.6, height: 1 }
     # The shooter: frail once reached, three blows of the chain.
     health: 60
-    xp: 2
     material: metal
     head_px: { x: 35, y: 0, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
@@ -303,7 +296,6 @@ types:
     hurtbox_h: { width: 1.0, height: 0.9 }
     # The tough one of a wave: two full chains, or a charged blow and one.
     health: 140
-    xp: 3
     material: metal
     head_px: { x: 65, y: 24, size: 24 }
     # The origin sits just under the mortar's mouth as it fires, which is
@@ -366,7 +358,6 @@ types:
     # makes it dangerous is the floor it takes, not what it survives, so it
     # is the one in a wave to go for first.
     health: 45
-    xp: 2
     material: metal
     head_px: { x: 64, y: 3, size: 18 }
     sprite:
@@ -426,7 +417,6 @@ types:
   dark_blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
     health: 250
-    xp: 3
     material: metal
     head_px: { x: 54, y: 5, size: 22 }
     sprite:
@@ -481,7 +471,6 @@ types:
   dark_rifle_unit:
     hurtbox_h: { width: 0.6, height: 1 }
     health: 250
-    xp: 3
     material: metal
     head_px: { x: 35, y: 0, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
@@ -533,7 +522,6 @@ types:
   dark_heavy_unit:
     hurtbox_h: { width: 1.0, height: 0.9 }
     health: 250
-    xp: 4
     material: metal
     head_px: { x: 65, y: 24, size: 24 }
     # The origin sits just under the mortar's mouth as it fires, which is
@@ -588,7 +576,6 @@ types:
   dark_welder_unit:
     hurtbox_h: { width: 1.0, height: 0.8 }
     health: 250
-    xp: 3
     material: metal
     head_px: { x: 64, y: 3, size: 18 }
     sprite:
@@ -644,7 +631,6 @@ types:
   black_knight:
     hurtbox_h: { width: 0.6, height: 0.9 }
     health: 450
-    xp: 8
     material: metal
     head_px: { x: 68, y: 29, size: 16 }
     movement_speed_h_s: 3.2
@@ -760,7 +746,6 @@ types:
   abomination:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
-    xp: 3
     material: polymer
     death: dissolve
     head_px: { x: 37, y: 21, size: 56 }
@@ -803,7 +788,6 @@ types:
   mage:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
-    xp: 2
     material: polymer
     death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
@@ -857,7 +841,6 @@ types:
   catto:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
-    xp: 2
     material: polymer
     death: dissolve
     head_px: { x: 42, y: 1, size: 24 }
@@ -906,7 +889,6 @@ types:
   mad_ghost:
     hurtbox_h: { width: 0.56, height: 1.01 }
     health: 120
-    xp: 3
     material: polymer
     death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
@@ -959,7 +941,6 @@ types:
   dark_abomination:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
-    xp: 3
     material: polymer
     death: dissolve
     head_px: { x: 37, y: 21, size: 56 }
@@ -997,7 +978,6 @@ types:
   dark_mage:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
-    xp: 2
     material: polymer
     death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
@@ -1047,7 +1027,6 @@ types:
   dark_catto:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
-    xp: 2
     material: polymer
     death: dissolve
     head_px: { x: 42, y: 1, size: 24 }
@@ -1092,7 +1071,6 @@ types:
   dark_mad_ghost:
     hurtbox_h: { width: 0.56, height: 1.01 }
     health: 120
-    xp: 3
     material: polymer
     death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
@@ -1163,7 +1141,6 @@ types:
     # fight is meant to run a minute and a half. Read off the rig rather than
     # played, so take it as a first guess.
     health: 1500
-    xp: 8
     material: metal
     head_px: { x: 92, y: 56, size: 84 }
     movement_speed_h_s: 1.6
@@ -1468,7 +1445,6 @@ types:
   # drinks that light, bursts, and the dark husk crumbles (`death: drain`).
   crimson_duelist:
     health: 190
-    xp: 3
     death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
@@ -1504,7 +1480,6 @@ types:
           counter_windup_s: 0.12
   hooded_warden:
     health: 90
-    xp: 2
     death: drain
     material: polymer
     hurtbox_h: { width: 0.45, height: 0.98 }
@@ -1545,7 +1520,6 @@ types:
           aim_at_player: true
   reed_stilt:
     health: 50
-    xp: 1
     death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
@@ -1579,7 +1553,6 @@ types:
         windup_s: 0.25
   chain_reaper:
     health: 110
-    xp: 3
     death: drain
     material: polymer
     hurtbox_h: { width: 0.65, height: 0.8 }
@@ -1612,7 +1585,6 @@ types:
   # the Quarry and the thing every other golem is read against.
   knapper:
     health: 80
-    xp: 1
     death: shatter
     material: stone
     hurtbox_h: { width: 0.8, height: 0.9 }
@@ -1639,7 +1611,6 @@ types:
   # its chest is the tell and the target.
   anvil:
     health: 240
-    xp: 2
     death: shatter
     material: stone
     hurtbox_h: { width: 1.05, height: 1.35 }
@@ -1669,7 +1640,6 @@ types:
   # of them and keeps its distance while the next is made.
   geode:
     health: 95
-    xp: 2
     death: shatter
     material: stone
     hurtbox_h: { width: 0.5, height: 1.15 }
@@ -1704,7 +1674,6 @@ types:
   # other three give up on and it dies in a couple of blows.
   splinter:
     health: 45
-    xp: 1
     death: shatter
     material: stone
     hurtbox_h: { width: 0.75, height: 0.6 }
@@ -1758,7 +1727,6 @@ types:
   # mistakes are the same ones.
   ember_knapper:
     health: 180
-    xp: 2
     death: shatter
     material: stone
     hurtbox_h: { width: 0.8, height: 0.9 }
@@ -1779,7 +1747,6 @@ types:
         windup_s: 0.4166667
   ember_anvil:
     health: 500
-    xp: 3
     death: shatter
     material: stone
     hurtbox_h: { width: 1.05, height: 1.35 }
@@ -1800,7 +1767,6 @@ types:
         windup_s: 0.6666667
   ember_geode:
     health: 210
-    xp: 3
     death: shatter
     material: stone
     hurtbox_h: { width: 0.5, height: 1.15 }
@@ -1832,7 +1798,6 @@ types:
           aim_at_player: true
   ember_splinter:
     health: 100
-    xp: 2
     death: shatter
     material: stone
     hurtbox_h: { width: 0.75, height: 0.6 }
@@ -1873,7 +1838,6 @@ types:
     # Read off the rig rather than played, as the Foreman's was: a first
     # guess at a fight of about a minute and a half.
     health: 1800
-    xp: 8
     material: stone
     head_px: { x: 169, y: 91, size: 64 }
     movement_speed_h_s: 1.4
@@ -2012,7 +1976,6 @@ types:
   # Ivory/crimson Marsh alternatives; only their colors differ.
   dark_crimson_duelist:
     health: 190
-    xp: 3
     death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
@@ -2048,7 +2011,6 @@ types:
           counter_windup_s: 0.12
   dark_hooded_warden:
     health: 90
-    xp: 2
     death: drain
     material: polymer
     hurtbox_h: { width: 0.45, height: 0.98 }
@@ -2089,7 +2051,6 @@ types:
           aim_at_player: true
   dark_reed_stilt:
     health: 50
-    xp: 1
     death: drain
     material: polymer
     hurtbox_h: { width: 0.4, height: 1.05 }
@@ -2123,7 +2084,6 @@ types:
         windup_s: 0.25
   dark_chain_reaper:
     health: 110
-    xp: 3
     death: drain
     material: polymer
     hurtbox_h: { width: 0.65, height: 0.8 }

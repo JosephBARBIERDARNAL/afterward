@@ -17,12 +17,26 @@ platforms:
     rect_h: { x: 1, y: 0.5, width: 30, height: 0.5 }
   - label: left temple wall
     material: sci_fi_trim_wall_right
-    rect_h: { x: 0, y: 0.5, width: 1, height: 15.5 }
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 15 }
   - label: right temple wall
     material: sci_fi_trim_wall_left
-    rect_h: { x: 31, y: 0.5, width: 1, height: 15.5 }
+    rect_h: { x: 31, y: 1, width: 0.5, height: 15 }
+  - label: drowned temple foundation
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0.5, width: 0.5, height: 15.5 }
+  - label: drowned temple foundation
+    material: sci_fi_dark_rivets
+    rect_h: { x: 31.5, y: 0.5, width: 0.5, height: 15.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
+# Props: sprites standing on a spot (the middle of their bottom edge).
+props:
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 0.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 31.25, y: 0.5 }
 enemy_spawns:
   - label: the Drowned Bell
     slot: boss

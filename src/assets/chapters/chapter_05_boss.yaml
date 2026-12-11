@@ -1,10 +1,13 @@
 room_id: 905
 playable: true
-# A long flat floor and nothing to climb, because the Serpent's strike and
-# sweep reach five H in front of it: the fight is reading which of the two is
-# coming, and jumping or dashing clear of it.
-size: { width_h: 38, height_h: 16 }
-player_spawn: { x_h: 3, y_h: 1 }
+size:
+  width_h: 38
+  height_h: 16
+player_spawn:
+  x_h: 3
+  y_h: 1
+# Solid platforms: land on their top, stop against their sides, bump
+# your head on their underside. They stop shots too.
 platforms:
   - label: dune floor
     material: sci_fi_dark_rivets
@@ -14,20 +17,32 @@ platforms:
     rect_h: { x: 1, y: 0.5, width: 36, height: 0.5 }
   - label: left wall
     material: sci_fi_trim_wall_right
-    rect_h: { x: 0, y: 0.5, width: 1, height: 15.5 }
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 15 }
   - label: right wall
     material: sci_fi_trim_wall_left
-    rect_h: { x: 37, y: 0.5, width: 1, height: 15.5 }
+    rect_h: { x: 37, y: 1, width: 0.5, height: 15 }
+  - label: dune floor
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0.5, width: 0.5, height: 15.5 }
+  - label: dune floor
+    material: sci_fi_dark_rivets
+    rect_h: { x: 37.5, y: 0.5, width: 0.5, height: 15.5 }
+# Decorations: non-solid panels behind the platforms or in front of the bodies.
+decorations: []
+# Props: sprites standing on a spot (the middle of their bottom edge).
 props:
-  - label: left wall lamp
-    prop: sci_fi_wall_light_capsule
-    position_h: { x: 4, y: 7 }
-  - label: right wall lamp
-    prop: sci_fi_wall_light_capsule
-    position_h: { x: 34, y: 7 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 0.75, y: 0.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 37.25, y: 0.5 }
 enemy_spawns:
   - label: the Glass Serpent
     slot: boss
     position_h: { x: 25, y: 1 }
     facing: left
-bonus: { x_h: 34, y_h: 1 }
+# The bonus item, laid once every enemy is down.
+bonus:
+  x_h: 34
+  y_h: 1
