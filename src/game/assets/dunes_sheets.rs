@@ -76,17 +76,32 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     bodies
         .iter()
         .flat_map(|&(enemy, height, clips)| {
-            clips
-                .iter()
-                .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
-                    key: format!("{enemy}_{clip}"),
-                    path: format!("enemies/{enemy}/{clip}.png"),
-                    frame_width: width,
-                    frame_height: height,
-                    frames,
-                    fps,
-                    first_cell: UVec2::ZERO,
-                })
+            ["", "amethyst_"].into_iter().flat_map(move |palette| {
+                clips
+                    .iter()
+                    .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                        key: format!("{palette}{enemy}_{clip}"),
+                        path: format!("enemies/{palette}{enemy}/{clip}.png"),
+                        frame_width: width,
+                        frame_height: height,
+                        frames,
+                        fps,
+                        first_cell: UVec2::ZERO,
+                    })
+            })
         })
+        .chain(
+            [("amethyst_shard", 24, 12), ("amethyst_shard_burst", 28, 8)].map(
+                |(key, size, frames)| SpriteSheetSpec {
+                    key: key.to_owned(),
+                    path: format!("effects/dunes/{key}.png"),
+                    frame_width: size,
+                    frame_height: size,
+                    frames,
+                    fps: 24.0,
+                    first_cell: UVec2::ZERO,
+                },
+            ),
+        )
         .collect()
 }

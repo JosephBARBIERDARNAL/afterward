@@ -26,6 +26,7 @@ from PIL import Image
 from art.pixels import as_pixels
 
 from . import palette
+from .amethyst import recolor
 from .palette import PX_PER_H
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,6 +72,8 @@ def export(names, output=ASSETS):
         idle_top = int(np.nonzero(idle_ink.any(axis=1))[0].min())
         out = output / type_id
         out.mkdir(parents=True, exist_ok=True)
+        stronger = output / f"amethyst_{type_id}"
+        stronger.mkdir(parents=True, exist_ok=True)
         lines = []
         widths = {}
         for clip, frames in shots.items():
@@ -86,6 +89,14 @@ def export(names, output=ASSETS):
                 axis=1,
             )
             Image.fromarray(sheet).save(out / f"{clip}.png")
+            variant = np.concatenate(
+                [
+                    np.pad(recolor(img, em), ((0, 0), (pad, pad), (0, 0)))[cut]
+                    for img, em in frames
+                ],
+                axis=1,
+            )
+            Image.fromarray(variant).save(stronger / f"{clip}.png")
             n, fps, _ = mod.CLIPS[clip]
             widths[clip] = 2 * half
             lines.append(f'                ("{clip}", {2 * half}, {n}, {fps:g}),')

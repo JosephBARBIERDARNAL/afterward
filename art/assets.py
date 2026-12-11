@@ -51,10 +51,12 @@ def export_quarry(names=None, *, output=ASSETS):
 
 def export_dunes(names=None, *, output=ASSETS):
     from .dunes import export as recipe
+    from .dunes.amethyst import export_shots
 
     recipe.export(
         list(recipe.TYPES) if names is None else names, Path(output) / "enemies"
     )
+    export_shots(Path(output))
 
 
 def export_foreman(*, output=ASSETS):

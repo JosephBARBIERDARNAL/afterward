@@ -4,12 +4,12 @@ look:
   background_profiles: [dunes_glass]
   colorway: sandstone
 enemy_entrance: mirage
-# No stronger type is drawn yet: each body stands on both halves of its slot.
+# Stronger types wear charcoal bodies and amethyst glass; only colors differ.
 enemy_slots:
-  - { base: burrower, stronger: burrower }
-  - { base: scarab, stronger: scarab }
-  - { base: heliograph, stronger: heliograph }
-  - { base: lancer, stronger: lancer }
+  - { base: burrower, stronger: amethyst_burrower }
+  - { base: scarab, stronger: amethyst_scarab }
+  - { base: heliograph, stronger: amethyst_heliograph }
+  - { base: lancer, stronger: amethyst_lancer }
 # A placeholder until the chapter's own boss is designed, as chapter 4 once
 # borrowed it.
 boss: black_knight

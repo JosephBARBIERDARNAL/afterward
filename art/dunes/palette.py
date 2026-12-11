@@ -65,7 +65,7 @@ CLOTH = Material(
 )
 VOID = Material(["#070403"], rim=False, ambient=1.0, dither=0)
 
-# Desert glass. Base types wear light blue; stronger types (later) another.
+# Desert glass. Base types wear light blue; `amethyst.py` recolors stronger ones.
 GLASS = {
     "sky": ["#24527E", "#4A8CC8", "#8CCBF5", "#DDF3FF"],
 }

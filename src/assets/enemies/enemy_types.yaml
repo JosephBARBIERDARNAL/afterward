@@ -2103,9 +2103,8 @@ types:
   # `art.assets.export_dunes()`. They fight with moves the game already
   # has for now: the Burrower's dig, the Heliograph's decoy and the
   # Lancer's charge are drawn but wait for mechanics of their own, and
-  # `death: dissolve` stands in for the chapter's own way of dying. No
-  # stronger type is drawn yet, so `chapters/chapter_05.yaml` puts each
-  # body on both halves of its slot.
+  # the wind erodes their bodies and leaves their glass behind. Stronger
+  # alternatives wear charcoal and amethyst; only their colors differ.
   #
   # The chapter's common body: a low, long digger that closes on the
   # player along the floor and rakes them with its snout and claws.
@@ -2196,6 +2195,106 @@ types:
   # and the lance is the threat: its reach is most of a room's width of
   # caution.
   lancer:
+    health: 220
+    death: erode
+    material: metal
+    hurtbox_h: { width: 0.6, height: 1.55 }
+    # Its walk's stride: faster and the feet slide.
+    movement_speed_h_s: 0.47
+    behavior: melee_pursuit
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 54 }
+    head_px: { x: 123, y: 0, size: 26 }
+    attacks:
+      # The lance drawn back past the hip and held long enough to be read,
+      # then thrown forward in three frames at the height it is carried.
+      - label: thrust
+        kind: melee
+        clip: attack
+        strike_frame: 16
+        lock_facing: true
+        animated_telegraph: true
+        damage: 16
+        hitbox_h: { x: 0.3, y: 0.45, width: 2.0, height: 0.6 }
+        cooldown_s: 2.8
+        windup_s: 0.6666667
+
+  # Charcoal/amethyst alternatives; geometry, timing and combat are unchanged.
+  amethyst_burrower:
+    health: 80
+    death: erode
+    material: stone
+    hurtbox_h: { width: 1.4, height: 0.9 }
+    movement_speed_h_s: 2.4
+    behavior: melee_pursuit
+    sprite: { scale: 0.7058824, top_padding_px: 20, bottom_padding_px: 0, origin_above_feet_px: 34 }
+    head_px: { x: 98, y: 41, size: 30 }
+    attacks:
+      # It rears onto its tail and throws the snout and both claws forward
+      # and down: the blow lands low in front of it, so a jump clears it.
+      - label: rake
+        kind: melee
+        clip: attack
+        strike_frame: 8
+        lock_facing: true
+        animated_telegraph: true
+        damage: 10
+        hitbox_h: { x: 0.2, y: 0, width: 1.0, height: 0.75 }
+        cooldown_s: 1.9
+        windup_s: 0.3333333
+  amethyst_scarab:
+    health: 30
+    death: erode
+    material: metal
+    hurtbox_h: { width: 0.75, height: 0.45 }
+    movement_speed_h_s: 3.8
+    behavior: melee_pursuit
+    sprite: { scale: 0.7058824, top_padding_px: 33, bottom_padding_px: 0, origin_above_feet_px: 16 }
+    head_px: { x: 46, y: 39, size: 22 }
+    attacks:
+      # The crouch and the hop are the telegraph; the jaw shuts as it lands.
+      - label: hop_bite
+        kind: melee
+        clip: attack
+        strike_frame: 8
+        lock_facing: true
+        animated_telegraph: true
+        damage: 6
+        hitbox_h: { x: 0.1, y: 0, width: 0.7, height: 0.5 }
+        cooldown_s: 1.3
+        windup_s: 0.3333333
+  amethyst_heliograph:
+    health: 90
+    death: erode
+    material: metal
+    hurtbox_h: { width: 0.75, height: 1.2 }
+    movement_speed_h_s: 1.4
+    behavior: ranged_keep_distance
+    preferred_distance_h: 7
+    backs_away_within_h: 3
+    sprite: { scale: 0.7058824, top_padding_px: 16, bottom_padding_px: 0, origin_above_feet_px: 48 }
+    head_px: { x: 36, y: 31, size: 30 }
+    attacks:
+      # The panes swing forward round the drum and the light runs down them
+      # into the lens, which lets it go at its hottest. The shot borrows the
+      # Quarry's shard until the chapter has a beam of its own.
+      - label: flash
+        kind: projectile
+        clip: attack
+        strike_frame: 13
+        animated_telegraph: true
+        damage: 9
+        projectile_size_h: { width: 0.3, height: 0.3 }
+        projectile_speed_h_s: 6
+        cooldown_s: 2.4
+        windup_s: 0.5416667
+        shot:
+          sheet: amethyst_shard
+          size_h: 0.5
+          burst: amethyst_shard_burst
+          light: "#CF8CF5"
+          muzzle_h: { x_h: 0.45, y_h: 0.9 }
+          aim_at_player: true
+  amethyst_lancer:
     health: 220
     death: erode
     material: metal
