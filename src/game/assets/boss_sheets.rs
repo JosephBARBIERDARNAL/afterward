@@ -38,6 +38,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     })
     .into_iter()
     .chain(foreman())
+    .chain(drowned_bell())
     .collect()
 }
 
@@ -69,6 +70,34 @@ fn foreman() -> Vec<SpriteSheetSpec> {
         path: format!("enemies/foreman/{clip}.png"),
         frame_width: 224,
         frame_height: 224,
+        frames,
+        fps,
+        first_cell: UVec2::ZERO,
+    })
+    .into()
+}
+
+/// The Drowned Bell's clips, posed on the rig in `art/marsh/drowned_bell.py`
+/// and written out by `art.assets.export_drowned_bell()`, which prints exactly
+/// the lines below. Each is the sheet `drowned_bell_<clip>`, a row of 296 px
+/// cells with the bell standing on the middle of each. It has no `hurt`,
+/// `jump` or `fall`: a boss is never flinched, and it never leaves the floor.
+/// `enemies/enemy_types.yaml` names `fling`, `sweep` and `toll` on its
+/// attacks.
+fn drowned_bell() -> Vec<SpriteSheetSpec> {
+    [
+        ("idle", 44, 12.0),
+        ("walk", 16, 12.0),
+        ("fling", 18, 24.0),
+        ("toll", 22, 24.0),
+        ("sweep", 20, 24.0),
+        ("dead", 30, 14.0),
+    ]
+    .map(|(clip, frames, fps)| SpriteSheetSpec {
+        key: format!("drowned_bell_{clip}"),
+        path: format!("enemies/drowned_bell/{clip}.png"),
+        frame_width: 296,
+        frame_height: 255,
         frames,
         fps,
         first_cell: UVec2::ZERO,

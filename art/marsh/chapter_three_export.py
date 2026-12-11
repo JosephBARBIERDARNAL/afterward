@@ -310,17 +310,6 @@ def export(output=ASSETS, update_catalogs=False):
         "            first_cell: UVec2::ZERO,",
         "        }))",
         "    }).collect::<Vec<_>>();",
-        "    // Legacy guardian retained as the temporary Chapter 3 boss.",
-        "    for (clip, frames, fps) in [",
-        '        ("idle", 14, 10.0), ("walk", 14, 12.0), ("attack", 10, 12.0),',
-        '        ("roll_attack", 14, 14.0), ("hurt", 1, 8.0), ("dead", 33, 14.0),',
-        "    ] {",
-        "        sheets.push(SpriteSheetSpec {",
-        '            key: format!("wetlands_boss_{clip}"),',
-        '            path: format!("enemies/wetlands_boss/{clip}.png"),',
-        "            frame_width: 236, frame_height: 87, frames, fps, first_cell: UVec2::ZERO,",
-        "        });",
-        "    }",
     ]
     lines += ["    for (name, side, frames) in ["]
     lines += [

@@ -4,8 +4,7 @@
 Each pack ships its clips its own way: one strip per clip, one image per frame,
 or a grid with a clip to a row. `TYPES` names, for each enemy type, the frames of each of its clips, and
 this script lays every clip out the same way: one strip per clip in
-`src/assets/enemies/<type>/<clip>.png` for Lantern Marsh, and
-`src/assets/unused_enemies/<type>/<clip>.png` for the other types, every frame of a type the same size,
+`src/assets/unused_enemies/<type>/<clip>.png`, every frame of a type the same size,
 the body's middle (read off its first idle frame) in the middle of the frame,
 and the rows nothing of any frame reaches cut off. Every pack draws its
 figures facing right, as the game wants them.
@@ -24,9 +23,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-MARSH_TYPES = {
-    "wetlands_boss",
-}
 ASSETS = Path(__file__).resolve().parent.parent / "src/assets"
 PACKS = ASSETS / "packs"
 
@@ -61,7 +57,6 @@ def files(folder, first=1, last=None):
 
 
 BOSS = "dark_fantasy_boss/dark fantasy big boss"
-WETLANDS = "shadow_series/SHADOW Series - The Shadowed Wetlands Boss v1.1/Sprite Sheet"
 HALLOKIN = "shadow_series/SHADOW Series - Hallokin (free)/sprite sheet 9x12 (free).png"
 DUELIST = "pixel_art_09/Enemy01"
 GUNNER = "pixel_art_09/Enemy02"
@@ -87,19 +82,6 @@ TYPES = {
         "attack": strip(f"{BOSS} attack 2.png", 80),
         "hurt": strip(f"{BOSS} hit.png", 80),
         "dead": strip(f"{BOSS} death.png", 80),
-    },
-    # The Shadowed Wetlands Boss: a slash (Attack 1; Attack 2, a lash behind
-    # it, is left), and a roll at the player out of the three-part third
-    # attack (curling up, the ball, the unrolling slash).
-    "wetlands_boss": {
-        "idle": strip(f"{WETLANDS}/idle.png", 247),
-        "walk": strip(f"{WETLANDS}/walk.png", 247),
-        "attack": strip(f"{WETLANDS}/Attack 1.png", 247),
-        "roll_attack": strip(f"{WETLANDS}/new/Pre-Attack 3.png", 247)
-        + strip(f"{WETLANDS}/new/mid-Attack 3.png", 247)
-        + strip(f"{WETLANDS}/new/end-Attack 3.png", 247),
-        "hurt": strip(f"{WETLANDS}/new/hit.png", 247),
-        "dead": strip(f"{WETLANDS}/new/death.png", 247),
     },
     # Hallokin: one grid of 192 x 128 cells, a clip to a row.
     "hallokin": {
@@ -237,7 +219,7 @@ with tempfile.TemporaryDirectory() as temp:
         top_all = min(b[1] for b in boxes)
         bottom_all = max(b[3] for b in boxes)
         frame_height = bottom_all - top_all
-        folder = ASSETS / ("enemies" if type_id in MARSH_TYPES else "unused_enemies") / type_id
+        folder = ASSETS / "unused_enemies" / type_id
         folder.mkdir(parents=True, exist_ok=True)
         print(f"{type_id}: {frame_width} x {frame_height}")
         for clip, frames in flat.items():

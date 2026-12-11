@@ -77,7 +77,7 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
             vec![
                 (format!("{prefix}crimson_duelist"), 0),
                 (format!("{prefix}hooded_warden"), 0),
-                ("wetlands_boss".into(), 0),
+                ("drowned_bell".into(), 0),
             ]
         );
     }

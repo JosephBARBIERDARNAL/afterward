@@ -9,8 +9,7 @@ enemy_slots:
   - { base: hooded_warden, stronger: dark_hooded_warden }
   - { base: reed_stilt, stronger: dark_reed_stilt }
   - { base: chain_reaper, stronger: dark_chain_reaper }
-# Temporary legacy guardian until Chapter 3's boss is designed.
-boss: wetlands_boss
+boss: drowned_bell
 mood:
   ambient: "#91C6AD"
   ambient_level: 0.6

@@ -373,28 +373,8 @@ def actor_pose(actor, clip, i):
         (55, idle),
         (65, idle),
     ]
-    if actor == "wetlands_boss":
-        second_coil = replace(
-            charge, hip=(112, 190), chest=(114, 162), hand=(112, 145), blade=-1.6
-        )
-        second_cut = replace(strike, hand=(164, 163), blade=-0.4)
-        keys = [
-            (0, idle),
-            (3, charge),
-            (21, charge),
-            (23, strike),
-            (27, finish),
-            (32, finish),
-            (35, second_coil),
-            (43, second_coil),
-            (45, second_cut),
-            (49, finish),
-            (70, finish),
-            (82, idle),
-            (89, idle),
-        ]
     result = keyed(keys, i)
-    if 3 <= i <= 21 or (actor == "wetlands_boss" and 35 <= i <= 43):
+    if 3 <= i <= 21:
         shake = (0.55 + 0.3 * (i % 19) / 18) * (-1 if i % 2 else 1)
         result = replace(
             result,
@@ -897,8 +877,6 @@ def effect_frame(actor, clip, i):
             if 10 <= i <= 39:
                 return 3 + (i - 10) * 18 / 29
             return 23 + i - 44 if i >= 44 else None
-        if actor == "wetlands_boss" and i >= 35:
-            return 3 + (i - 35) * 18 / 8 if i <= 43 else 23 + i - 45
         return i
     if clip == "parry":
         return 3 + i * 18 / 12 if i <= 12 else 23 + i - 14
@@ -919,14 +897,12 @@ def preview(names):
         sequences = [
             ("idle", 18),
             ("walk", 20),
-            ("attack", {"wetlands_boss": 90, "chain_reaper": 84}.get(actor, 66)),
+            ("attack", {"chain_reaper": 84}.get(actor, 66)),
         ]
         if actor == "crimson_duelist":
             sequences.append(("parry", 34))
         elif actor == "reed_stilt":
             sequences.append(("jump", 42))
-        elif actor == "wetlands_boss":
-            sequences.append(("roll_attack", 48))
         if wanted:
             sequences = [(clip, count) for clip, count in sequences if clip in wanted]
         if not sequences:
@@ -947,7 +923,6 @@ def preview(names):
                     "crimson_duelist": (88, 10),
                     "hooded_warden": (6, 5),
                     "reed_stilt": (23, 5),
-                    "wetlands_boss": (110, 14),
                     "chain_reaper": (18, 7),
                 }[actor]
                 image = energy_frame(

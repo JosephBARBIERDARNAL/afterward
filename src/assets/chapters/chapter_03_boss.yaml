@@ -24,7 +24,7 @@ platforms:
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 enemy_spawns:
-  - label: guardian of Lantern Marsh
+  - label: the Drowned Bell
     slot: boss
     position_h: { x: 22, y: 1 }
     facing: left

@@ -78,6 +78,13 @@ def export_marsh(*, output=ASSETS, update_catalogs=False):
     return chapter_three_export.export(Path(output), update_catalogs=update_catalogs)
 
 
+def export_drowned_bell(*, output=ASSETS):
+    """The Lantern Marsh's boss, from `art/marsh/drowned_bell.py`."""
+    from .marsh import bell_export
+
+    bell_export.export(Path(output) / "enemies" / bell_export.TYPE_ID)
+
+
 def export_backdrop(*, output=ASSETS):
     from .quarry import backdrop
 
@@ -91,6 +98,7 @@ def export_all(*, output=ASSETS):
         export_monsters,
         export_foreman,
         export_marsh,
+        export_drowned_bell,
         export_quarry,
         export_hero,
         export_merchant,

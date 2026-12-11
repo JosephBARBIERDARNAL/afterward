@@ -100,7 +100,7 @@ impl EnemyTypeId {
             "dark_hooded_warden" => "dark_hooded_warden_idle",
             "dark_reed_stilt" => "dark_reed_stilt_idle",
             "dark_chain_reaper" => "dark_chain_reaper_idle",
-            "wetlands_boss" => "wetlands_boss_idle",
+            "drowned_bell" => "drowned_bell_idle",
             // Chapter 4, the Cobalt Quarry.
             "knapper" => "knapper_idle",
             "anvil" => "anvil_idle",

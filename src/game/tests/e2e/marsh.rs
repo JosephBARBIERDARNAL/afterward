@@ -357,75 +357,76 @@ bonus: { x_h: 20, y_h: 1 }
 }
 
 #[test]
-fn the_marsh_boss_cuts_twice_on_its_frames_sends_one_wave_then_rolls() {
+fn the_drowned_bell_flings_a_lantern_then_sweeps_and_tolls_a_floor_wave() {
     let mut game = HeadlessGame::new();
     let room = yaml_serde::from_str(
         "
 room_id: 1
 size: { width_h: 32, height_h: 13.5 }
-player_spawn: { x_h: 8, y_h: 1 }
+player_spawn: { x_h: 6, y_h: 1 }
 platforms:
   - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 32, height: 1 } }
 enemy_spawns:
-  - { type_id: wetlands_boss, position_h: { x: 11, y: 1 } }
+  - { type_id: drowned_bell, position_h: { x: 16, y: 1 }, facing: left }
 bonus: { x_h: 28, y_h: 1 }
 ",
     )
-    .expect("inline wetlands combat hall");
+    .expect("inline drowned bell hall");
     game.app
         .world_mut()
         .resource_mut::<GameData>()
         .rooms
         .insert(1, room);
     game.start_run();
-    let mut first = false;
-    let mut second = false;
-    let mut waves = BTreeSet::new();
+    // Each move, and whether a shot or a wave left it while its clip played.
+    let mut played = BTreeSet::new();
+    let mut launched = BTreeSet::new();
+    let mut seen = BTreeSet::new();
     let mut jumped = false;
-    for _ in 0..300 {
+    for _ in 0..2400 {
         let world = game.app.world_mut();
-        waves.extend(
-            world
-                .query_filtered::<Entity, With<CombatProjectile>>()
-                .iter(world),
-        );
-        let (enemy, animation) = world
-            .query::<(&EnemyBody, &AnimatedSprite)>()
+        let sheet = world
+            .query_filtered::<&AnimatedSprite, With<EnemyBody>>()
             .single(world)
-            .expect("one boss");
-        first |= enemy.combo_hit_pending.is_some() && animation.frame == 2;
-        second |= first && enemy.combo_hit_pending.is_none() && animation.frame == 6;
-        let jump = !jumped && enemy.windup_remaining > 0.0;
-        if second {
-            break;
+            .expect("one boss")
+            .sheet
+            .clone();
+        let fresh = world
+            .query_filtered::<Entity, With<CombatProjectile>>()
+            .iter(world)
+            .filter(|projectile| seen.insert(*projectile))
+            .count();
+        if let Some(clip) = sheet.strip_prefix("drowned_bell_") {
+            played.insert(clip.to_string());
+            if fresh > 0 {
+                launched.insert(clip.to_string());
+            }
         }
-        if jump {
-            // Jump the floor wave so it travels on instead of being consumed
-            // against the player in the same frame it is spawned.
+        // Jump the toll, so its wave travels on instead of being spent on
+        // the player in the frame it leaves the bell.
+        if sheet == "drowned_bell_toll" && !jumped {
             game.key(KeyCode::Space, ButtonState::Pressed);
             jumped = true;
         }
-        game.app.update();
-    }
-    assert!(first && second, "the two cuts land on frames 2 and 6");
-    game.key(KeyCode::Space, ButtonState::Released);
-    assert_eq!(waves.len(), 1, "only the first slash releases a floor wave");
-    game.key(KeyCode::KeyA, ButtonState::Pressed);
-    game.run_seconds(0.5);
-    game.key(KeyCode::KeyA, ButtonState::Released);
-    let mut roll = false;
-    for _ in 0..240 {
-        let world = game.app.world_mut();
-        roll |= world
-            .query::<&AnimatedSprite>()
-            .iter(world)
-            .any(|clip| clip.sheet == "wetlands_boss_roll_attack");
-        if roll {
+        if ["fling", "sweep", "toll"]
+            .iter()
+            .all(|clip| played.contains(*clip))
+            && launched.contains("toll")
+        {
             break;
         }
         game.app.update();
     }
-    assert!(roll, "at distance the boss curls up for its rolling attack");
+    game.key(KeyCode::Space, ButtonState::Released);
+    assert!(
+        launched.contains("fling"),
+        "at range it flings a lantern: {played:?} {launched:?}"
+    );
+    assert!(played.contains("sweep"), "it swings the yoke: {played:?}");
+    assert!(
+        launched.contains("toll"),
+        "the toll sends a wave along the floor: {played:?} {launched:?}"
+    );
 }
 
 #[test]
