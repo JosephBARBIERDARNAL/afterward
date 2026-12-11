@@ -68,14 +68,26 @@ pub(in crate::game) struct Speck {
     twinkle_s: f32,
     phase: f32,
     color: LinearRgba,
+    flake: Option<Flutter>,
+}
+
+/// How a snowflake comes down: swinging `sway` either way at `rate` (radians
+/// a second), turned to `turn` and turning at `spin`.
+struct Flutter {
+    sway: f32,
+    rate: f32,
+    turn: f32,
+    spin: f32,
 }
 
 /// The shapes a speck is drawn in, soft-edged so none reads as a square: a
-/// round mote, and the wide blur of one drifting close past the eye.
+/// round mote, the wide blur of one drifting close past the eye, and a
+/// six-armed snowflake.
 #[derive(Resource)]
 pub(super) struct SpeckShapes {
     mote: Handle<Image>,
     blur: Handle<Image>,
+    flake: Handle<Image>,
 }
 
 impl FromWorld for SpeckShapes {
@@ -121,7 +133,25 @@ impl FromWorld for SpeckShapes {
             let edge = 1.0 - ((reach - 0.82) / 0.18).clamp(0.0, 1.0);
             edge * (0.55 + 0.45 * reach * reach)
         });
-        Self { mote, blur }
+        // Six arms, each with two pairs of branches, round a small heart in
+        // a faint halo. Folded into half of one arm, every arm is the same.
+        let flake = soft(48, 48, &|at| {
+            let sector = std::f32::consts::FRAC_PI_3;
+            let angle = at.y.atan2(at.x).rem_euclid(sector);
+            let angle = angle.min(sector - angle);
+            let at = Vec2::from_angle(angle) * at.length();
+            let from = |start: Vec2, way: Vec2, length: f32| {
+                let along = (at - start).dot(way).clamp(0.0, length);
+                at.distance(start + way * along)
+            };
+            let branch = Vec2::from_angle(sector);
+            let nearest = from(Vec2::ZERO, Vec2::X, 0.86)
+                .min(from(Vec2::new(0.42, 0.0), branch, 0.3))
+                .min(from(Vec2::new(0.66, 0.0), branch, 0.17))
+                .min((at.length() - 0.16).max(0.0));
+            ((0.13 - nearest) / 0.07).clamp(0.0, 1.0) + 0.22 * (-at.length_squared() * 5.0).exp()
+        });
+        Self { mote, blur, flake }
     }
 }
 
@@ -392,7 +422,10 @@ fn lay_the_specks(
             // One drifting close past the eye is a wide faint blur; the rest
             // are motes. The soft edge takes most of an image, so each is
             // drawn larger than the speck it shows.
-            let (image, mut drawn, faint) = if depth > 1.25 {
+            let (image, mut drawn, faint) = if particles.flake.is_some() {
+                // The arms reach nearly across the image.
+                (&shapes.flake, Vec2::splat(size * 1.2), 1.0)
+            } else if depth > 1.25 {
                 (&shapes.blur, Vec2::splat(size * 3.5), 0.1)
             } else {
                 (&shapes.mote, Vec2::splat(size * 2.6), 1.0)
@@ -405,6 +438,12 @@ fn lay_the_specks(
             } else {
                 Quat::IDENTITY
             };
+            let flake = particles.flake.as_ref().map(|flake| Flutter {
+                sway: flake.sway_h * H_WORLD_UNITS,
+                rate: std::f32::consts::TAU / scatter.between(flake.sway_s).max(0.1),
+                turn: scatter.between([0.0, std::f32::consts::FRAC_PI_3]),
+                spin: scatter.between([-1.0, 1.0]) * flake.spin_deg_s.to_radians(),
+            });
             commands.spawn((
                 Sprite {
                     image: image.clone(),
@@ -436,6 +475,7 @@ fn lay_the_specks(
                     twinkle_s: particles.twinkle_s.max(0.1) * scatter.between([0.7, 1.3]),
                     phase: scatter.between([0.0, std::f32::consts::TAU]),
                     color,
+                    flake,
                 },
                 RoomEntity,
             ));
@@ -554,8 +594,17 @@ pub(super) fn drift_the_particles(
         ) * speck.wander;
         let step = (speck.velocity + wander) * dt;
         speck.home += step;
+        // A snowflake swings from side to side as it falls, lifting at
+        // each end of its swing and leaning into it, and slowly turns.
+        let mut sway = Vec2::ZERO;
+        if let Some(flake) = &speck.flake {
+            let swing = now * flake.rate + speck.phase;
+            sway = Vec2::new(swing.sin(), -0.3 * (2.0 * swing).cos()) * flake.sway;
+            transform.rotation =
+                Quat::from_rotation_z(flake.turn + now * flake.spin - 0.3 * swing.cos());
+        }
         // A deep speck crawls past, a near one rushes by.
-        let drawn = speck.home + middle * (1.0 - speck.depth);
+        let drawn = speck.home + sway + middle * (1.0 - speck.depth);
         let offset = (drawn - middle + box_size / 2.0).rem_euclid(box_size) - box_size / 2.0;
         transform.translation.x = middle.x + offset.x;
         transform.translation.y = middle.y + offset.y;

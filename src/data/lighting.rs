@@ -101,8 +101,9 @@ pub struct LightPresets {
 /// between the two, drifting at `velocity_h_s`, wandering by `wander_h_s`, at
 /// a depth (parallax) between the two of `depth`; one that `glows` is a light
 /// of its own, the others only show in one; a `streak` above 0 draws each
-/// that many times as long as wide along its drift, as wind-blown sand. The
-/// silhouette props a room
+/// that many times as long as wide along its drift, as wind-blown sand; a
+/// `flake` is a six-armed snowflake that flutters down. The silhouette props
+/// a room
 /// places pass in front of it as `foreground` says, `parallax` times as fast,
 /// tinted `color`, at `opacity`. `sky` is what lives behind the city:
 /// searchlights sweeping it, `beacons` blinking on the tips of each skyline
@@ -183,6 +184,19 @@ pub struct ParticlesConfig {
     /// Drawn this many times as long as wide, along its drift; round at 0.
     #[serde(default, skip_serializing_if = "is_round")]
     pub streak: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flake: Option<FlakeConfig>,
+}
+
+/// A snowflake: drawn as a six-armed crystal, it swings `sway_h` either way
+/// and back once every `sway_s` (at random between the two), lifting a little
+/// at each end of its swing as a falling leaf does, and turns at up to
+/// `spin_deg_s` either way.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct FlakeConfig {
+    pub sway_h: f32,
+    pub sway_s: [f32; 2],
+    pub spin_deg_s: f32,
 }
 
 fn is_round(streak: &f32) -> bool {

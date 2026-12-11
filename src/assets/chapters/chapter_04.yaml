@@ -54,6 +54,37 @@ mood:
       wander_h_s: 0.12
       depth: [0.9, 1.3]
       twinkle_s: 3.4
+    # Snow: flakes swinging slowly down, small and faint behind the
+    # platforms, larger among the fight, a few big ones close past the eye.
+    - count: 60
+      color: "#E4ECFF"
+      alpha: [0.45, 0.75]
+      size_px: [1.2, 1.8]
+      velocity_h_s: [0.05, -0.3]
+      wander_h_s: 0.03
+      depth: [0.8, 0.93]
+      twinkle_s: 6
+      flake: { sway_h: 0.22, sway_s: [3.0, 5.0], spin_deg_s: 30 }
+    - count: 28
+      color: "#A6B4D4"
+      alpha: [0.6, 0.9]
+      size_px: [2.0, 2.8]
+      velocity_h_s: [0.07, -0.45]
+      wander_h_s: 0.04
+      depth: [0.97, 1.06]
+      glows: true
+      twinkle_s: 6
+      flake: { sway_h: 0.32, sway_s: [3.0, 4.6], spin_deg_s: 40 }
+    - count: 7
+      color: "#A6B4D4"
+      alpha: [0.45, 0.7]
+      size_px: [3.4, 4.4]
+      velocity_h_s: [0.1, -0.65]
+      wander_h_s: 0.05
+      depth: [1.12, 1.22]
+      glows: true
+      twinkle_s: 6
+      flake: { sway_h: 0.45, sway_s: [2.8, 4.2], spin_deg_s: 50 }
   foreground:
     parallax: 1.35
     color: "#7E92C0"
