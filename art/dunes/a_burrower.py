@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -49,9 +49,28 @@ HEIGHT_H = 1.0
 CELL = 144
 FLOOR = CELL - 1
 
+# Every clip: its frames, the pace it is played at, and whether it loops.
 CLIPS = {
     "idle": (48, 24.0, True),
+    "walk": (32, 24.0, True),
+    "attack": (16, 24.0, False),
+    "burrow": (18, 24.0, False),
+    "emerge": (26, 24.0, False),
+    "jump": (8, 24.0, False),
+    "fall": (8, 24.0, False),
+    "hurt": (6, 24.0, False),
+    "dead": (28, 24.0, False),
 }
+# The frame each blow lands on: the snout and claws ARRIVE there. For
+# `emerge` it is the burst out of the floor; everything before it is the
+# body under the sand, only the glass crest showing.
+STRIKE_FRAMES = {"attack": 8, "emerge": 12}
+
+# Dark sand thrown up by the digging: a few steps under the room's sand, so
+# it reads against it without looking like part of the body.
+SAND = Material(
+    ["#7A5A34", "#94744A", "#AE8E5E"], line="#5E4528", ambient=0.5, dither=0, rim=False
+)
 
 # The plates: the top of the body ramp, so the armour steps up from the hide
 # under it. Still darker than the room's sand.
@@ -84,11 +103,29 @@ class Pose:
     shift: float = 0.0  # weight forward (+) or back (-), in pixels
     tail: float = 0.0  # the tail tip's turn, -1 to 1
     glow: float = 0.4  # the seams and the eye, 0 to 1
+    drop: float = 0.0  # the trunk down toward the floor, the feet planted, px
+    jaw: float = 0.0  # the mouth open, 0 to 1
+    arm: float = 0.0  # the near hand forward (+) or back (-), in pixels
+    far_arm: float = 0.0  # the same, far side
+    far_lift: float = 0.0  # the far hand off the floor, in pixels
+    leg: float = 0.0  # the near hind foot forward (+) or back (-), in pixels
+    leg_lift: float = 0.0  # the near hind foot off the floor, in pixels
+    far_leg: float = 0.0
+    far_leg_lift: float = 0.0
+    # The whole body moved as one: turned by `rot` (radians, + is nose down)
+    # about `pivot`, then carried by `dx`, `dy`. What goes below the bottom
+    # row is under the sand.
+    dx: float = 0.0
+    dy: float = 0.0
+    rot: float = 0.0
+    pivot: tuple[float, float] = (72.0, 143.0)
+    spray: float = -1.0  # sand thrown up, how far through its flight, 0 to 1
+    spray_x: float = 110.0
+    mound: float = 0.0  # a heap of sand on the floor, 0 to 1
+    mound_x: float = 110.0
 
 
-def pose_at(clip: str, i: int) -> Pose:
-    n, _, loops = CLIPS[clip]
-    t = i / n if loops else i / max(1, n - 1)
+def _idle(t: float) -> Pose:
     # Idle. Two breaths a loop, the belly a beat behind the plates. The
     # weight rolls forward once, slower, onto the hands; at the front of
     # that roll the snout goes down and sniffs the sand (three flicks), and
@@ -109,6 +146,604 @@ def pose_at(clip: str, i: int) -> Pose:
         glow=0.38
         + 0.18 * (0.5 + 0.5 * wave(t, 2, 0.0))
         + 0.38 * smooth(pulse(t, 0.7, 0.14)),
+    )
+
+
+def _keys(i: float, keys, **fixed) -> Pose:
+    """The pose at frame `i` between keyed poses. Each key is (frame,
+    fields, ease): fields left out are the idle's first frame, so every clip
+    starts and ends where the idle does unless it says otherwise; `ease` is
+    how the move ARRIVES at that key ("in" accelerates into it, for blows
+    and landings; "out" decelerates, for throws; else both)."""
+    rest = _idle(0.0)
+    if i <= keys[0][0]:
+        a = b = keys[0]
+        k = 0.0
+    else:
+        a, b = keys[-1], keys[-1]
+        k = 0.0
+        for p, q in zip(keys, keys[1:]):
+            if p[0] <= i <= q[0]:
+                a, b = p, q
+                u = (i - p[0]) / (q[0] - p[0])
+                ease = q[2] if len(q) > 2 else None
+                if ease == "in":
+                    k = u * u
+                elif ease == "out":
+                    k = 1 - (1 - u) * (1 - u)
+                elif ease == "linear":
+                    k = u
+                else:
+                    k = smooth(u)
+                break
+    vals = {}
+    for name in set(a[1]) | set(b[1]):
+        va, vb = (
+            a[1].get(name, getattr(rest, name)),
+            b[1].get(name, getattr(rest, name)),
+        )
+        vals[name] = va + (vb - va) * k
+    return replace(rest, **vals, **fixed)
+
+
+def _gait(p: float, stride: float, height: float) -> tuple[float, float]:
+    """One foot's (forward offset, lift) at stride phase `p`: planted and
+    sliding back under the body for most of it, then lifted and swung."""
+    p %= 1.0
+    if p < 0.62:
+        return stride * (0.5 - p / 0.62), 0.0
+    u = (p - 0.62) / 0.38
+    return stride * (smooth(u) - 0.5), height * math.sin(math.pi * u)
+
+
+def pose_at(clip: str, i: int) -> Pose:
+    n, _, loops = CLIPS[clip]
+    t = i / n if loops else i / max(1, n - 1)
+    if clip == "idle":
+        return _idle(t)
+    if clip == "walk":
+        # A heavy diagonal gait: the near hand goes with the far foot. The
+        # trunk sinks as each hand takes the weight and the plates shift
+        # after it, the snout carried low and nodding on the footfalls, the
+        # tail swinging once a stride.
+        arm, lift = _gait(t, 14.0, 6.0)
+        far_leg, far_leg_lift = _gait(t + 0.04, 14.0, 6.0)
+        far_arm, far_lift = _gait(t + 0.5, 14.0, 6.0)
+        leg, leg_lift = _gait(t + 0.54, 14.0, 6.0)
+        return Pose(
+            arm=arm,
+            lift=lift,
+            rake=0.35 * lift / 6.0,
+            far_arm=far_arm,
+            far_lift=far_lift,
+            leg=leg,
+            leg_lift=leg_lift,
+            far_leg=far_leg,
+            far_leg_lift=far_leg_lift,
+            drop=1.6 * (0.5 + 0.5 * wave(t, 2, 0.15)),
+            breath=0.8 * ease_wave(t, 2, -0.05),
+            belly=0.8 * ease_wave(t, 2, -0.15),
+            shift=1.2 + 1.4 * wave(t, 2, 0.2),
+            sniff=0.3 + 0.18 * (0.5 + 0.5 * wave(t, 2, 0.05)),
+            tail=0.8 * wave(t, 1, 0.1),
+            glow=0.45 + 0.1 * (0.5 + 0.5 * wave(t, 2)),
+        )
+    if clip == "attack":
+        # It rocks back onto its haunches, the near claws drawn up by its
+        # face and the jaw opening; then drives the snout and claws forward
+        # and down into the sand in front of it, arriving ON the strike
+        # frame, and rakes them back through the sand as it settles.
+        return _keys(
+            i,
+            [
+                (0, {}),
+                (
+                    5,
+                    dict(
+                        shift=-4,
+                        sniff=-0.6,
+                        lift=13,
+                        rake=1,
+                        arm=-3,
+                        jaw=0.5,
+                        drop=-2,
+                        breath=1,
+                        belly=1,
+                        tail=-1,
+                        glow=0.8,
+                        rot=-0.07,
+                    ),
+                ),
+                (
+                    8,
+                    dict(
+                        shift=6,
+                        sniff=0.4,
+                        lift=2,
+                        rake=0,
+                        arm=7,
+                        jaw=1,
+                        drop=1.5,
+                        breath=-0.6,
+                        belly=-0.4,
+                        tail=0.6,
+                        glow=1,
+                        dx=1.5,
+                    ),
+                    "in",
+                ),
+                (
+                    10,
+                    dict(
+                        shift=5,
+                        sniff=0.5,
+                        lift=0,
+                        rake=1,
+                        arm=3,
+                        jaw=0.2,
+                        drop=1.5,
+                        breath=-0.3,
+                        tail=1,
+                        glow=0.9,
+                        dx=1.5,
+                    ),
+                ),
+                (15, {}),
+            ],
+            pivot=(8.0, 128.0),
+        )
+    if clip == "burrow":
+        # Snout to the sand, the claws dig twice, then it tips up over its
+        # hands and pours into the floor nose first, the tail last; sand
+        # sprays up and a heap rises over the hole and slumps away.
+        dig = 0.5 * max(0.0, math.sin(math.pi * (i - 3) / 3)) if 3 <= i <= 9 else 0
+        q = _keys(
+            i,
+            [
+                (0, {}),
+                (
+                    4,
+                    dict(
+                        sniff=1.2,
+                        shift=3,
+                        drop=2,
+                        rake=0.5,
+                        arm=-2,
+                        glow=0.6,
+                        breath=1,
+                        belly=0.6,
+                    ),
+                ),
+                (
+                    7,
+                    dict(
+                        rot=0.3,
+                        sniff=1.4,
+                        shift=4,
+                        drop=3,
+                        rake=0.6,
+                        lift=5,
+                        arm=2,
+                        jaw=0.3,
+                        dy=4,
+                        tail=1,
+                        glow=0.8,
+                        breath=-1,
+                    ),
+                ),
+                (
+                    10,
+                    dict(
+                        rot=0.8,
+                        sniff=1.0,
+                        shift=4,
+                        rake=0.3,
+                        lift=2,
+                        arm=6,
+                        dy=24,
+                        dx=2,
+                        tail=-1,
+                        glow=0.8,
+                        leg_lift=4,
+                        far_leg_lift=3,
+                    ),
+                    "in",
+                ),
+                (
+                    13,
+                    dict(
+                        rot=0.95,
+                        sniff=1.0,
+                        shift=4,
+                        arm=6,
+                        dy=58,
+                        dx=4,
+                        tail=1,
+                        glow=0.6,
+                        leg_lift=6,
+                        far_leg_lift=5,
+                    ),
+                    "linear",
+                ),
+                (
+                    16,
+                    dict(
+                        rot=1.0,
+                        sniff=1.0,
+                        shift=4,
+                        arm=6,
+                        dy=98,
+                        dx=6,
+                        tail=-1,
+                        glow=0.5,
+                        leg_lift=6,
+                        far_leg_lift=5,
+                    ),
+                    "linear",
+                ),
+                (
+                    17,
+                    dict(rot=1.0, sniff=1.0, shift=4, arm=6, dy=130, dx=7, glow=0.5),
+                    "linear",
+                ),
+            ],
+            pivot=(96.0, 138.0),
+            spray_x=108.0,
+            mound_x=104.0,
+        )
+        q.rake = min(1.0, q.rake + dig)
+        if 6 <= i <= 17:
+            q.spray = (i - 6) / 11.0
+        q.mound = smooth((i - 6) / 4) * (1 - smooth((i - 12) / 5))
+        return q
+    if clip == "emerge":
+        # Under the floor only the glass crest shows, trembling and
+        # brightening in a heap of heaved sand: the telegraph. Then it
+        # bursts straight up through the floor snout and claws first, the
+        # strike frame, rises high with the jaw open, levels out and drops
+        # back onto its hands into the idle.
+        s = STRIKE_FRAMES["emerge"]
+        under = dict(dy=62, glow=0.7, breath=1, belly=1, sniff=-0.4)
+        burst = dict(
+            arm=9,
+            lift=18,
+            rake=0,
+            breath=1,
+            belly=1,
+            tail=-1,
+            glow=1,
+            far_arm=6,
+            far_lift=12,
+            leg=-4,
+            leg_lift=4,
+            far_leg=-4,
+            far_leg_lift=4,
+        )
+        q = _keys(
+            i,
+            [
+                (0, dict(under, dy=64)),
+                (9, dict(under, dy=54, glow=1)),
+                (10, dict(burst, dy=44, dx=-6, rot=-0.9, sniff=-0.6, jaw=0.6)),
+                (
+                    11,
+                    dict(burst, dy=16, dx=-6, rot=-0.9, sniff=-0.7, jaw=0.8),
+                    "linear",
+                ),
+                (s, dict(burst, dy=-18, dx=-6, rot=-0.88, sniff=-0.8, jaw=1), "linear"),
+                (
+                    14,
+                    dict(
+                        burst,
+                        dy=-38,
+                        dx=-4,
+                        rot=-0.62,
+                        sniff=-0.6,
+                        jaw=0.8,
+                        tail=1,
+                        glow=0.9,
+                    ),
+                    "out",
+                ),
+                (
+                    16,
+                    dict(
+                        dy=-28,
+                        dx=0,
+                        rot=-0.2,
+                        sniff=-0.2,
+                        jaw=0.4,
+                        arm=6,
+                        lift=10,
+                        rake=0.4,
+                        breath=0.4,
+                        tail=1,
+                        glow=0.8,
+                        far_arm=4,
+                        far_lift=8,
+                        leg_lift=6,
+                        far_leg_lift=6,
+                    ),
+                ),
+                (
+                    19,
+                    dict(
+                        dy=0,
+                        dx=0,
+                        rot=0.04,
+                        sniff=0.3,
+                        lift=2,
+                        arm=3,
+                        rake=0.3,
+                        breath=-1,
+                        belly=-1,
+                        glow=0.7,
+                        drop=3,
+                    ),
+                    "in",
+                ),
+                (
+                    21,
+                    dict(
+                        drop=4.5,
+                        sniff=0.5,
+                        breath=-1,
+                        belly=-1,
+                        tail=-1,
+                        glow=0.6,
+                        shift=1,
+                    ),
+                ),
+                (25, {}),
+            ],
+            pivot=(92.0, 125.0),
+            spray_x=72.0,
+            mound_x=66.0,
+        )
+        if 3 <= i < 10:
+            q.dx = 0.8 if i % 2 else -0.8  # the crest trembling under the sand
+        q.mound = 0.35 + 0.65 * smooth(i / 10) if i <= 10 else 0.0
+        if 10 <= i <= 21:
+            q.spray = (i - 10) / 11.0
+        return q
+    if clip == "jump":
+        # It sinks on its hands and throws itself up nose first, the limbs
+        # drawn in under it.
+        return _keys(
+            i,
+            [
+                (0, {}),
+                (3, dict(drop=4.5, shift=-2, sniff=0.3, breath=-1, belly=-1)),
+                (
+                    5,
+                    dict(
+                        dy=-7,
+                        rot=-0.15,
+                        lift=8,
+                        arm=3,
+                        leg_lift=3,
+                        sniff=-0.2,
+                        breath=1,
+                        tail=-1,
+                        glow=0.6,
+                    ),
+                    "out",
+                ),
+                (
+                    7,
+                    dict(
+                        dy=-12,
+                        rot=-0.2,
+                        lift=10,
+                        far_lift=8,
+                        arm=4,
+                        far_arm=4,
+                        leg=-4,
+                        leg_lift=8,
+                        far_leg=-4,
+                        far_leg_lift=8,
+                        sniff=-0.3,
+                        breath=1,
+                        belly=1,
+                        tail=-1,
+                        glow=0.6,
+                    ),
+                    "out",
+                ),
+            ],
+            pivot=(80.0, 130.0),
+        )
+    if clip == "fall":
+        # Tipping over the top of the arc: the nose comes down and the
+        # hands reach for the floor, claws spread.
+        return _keys(
+            i,
+            [
+                (
+                    0,
+                    dict(
+                        dy=-12,
+                        rot=-0.2,
+                        lift=10,
+                        far_lift=8,
+                        arm=4,
+                        far_arm=4,
+                        leg=-4,
+                        leg_lift=8,
+                        far_leg=-4,
+                        far_leg_lift=8,
+                        sniff=-0.3,
+                        breath=1,
+                        belly=1,
+                        tail=-1,
+                        glow=0.6,
+                    ),
+                ),
+                (
+                    7,
+                    dict(
+                        dy=-10,
+                        rot=0.12,
+                        lift=3,
+                        far_lift=2,
+                        arm=7,
+                        far_arm=6,
+                        leg=2,
+                        leg_lift=4,
+                        far_leg=2,
+                        far_leg_lift=4,
+                        sniff=0.2,
+                        breath=0.4,
+                        tail=1,
+                        glow=0.55,
+                    ),
+                ),
+            ],
+            pivot=(80.0, 130.0),
+        )
+    if clip == "hurt":
+        # Knocked back onto its haunches, the hands off the floor and the
+        # snout thrown up, the plates flaring and the glass flashing; it
+        # drops back onto its hands.
+        return _keys(
+            i,
+            [
+                (
+                    0,
+                    dict(
+                        shift=-6,
+                        sniff=-0.8,
+                        rot=-0.09,
+                        breath=1,
+                        belly=1,
+                        jaw=0.6,
+                        lift=5,
+                        rake=0.6,
+                        tail=1,
+                        glow=1,
+                    ),
+                ),
+                (
+                    2,
+                    dict(
+                        shift=-4,
+                        sniff=-0.4,
+                        rot=-0.05,
+                        breath=0.6,
+                        jaw=0.3,
+                        lift=3,
+                        rake=0.4,
+                        glow=0.8,
+                    ),
+                    "out",
+                ),
+                (5, {}),
+            ],
+            pivot=(8.0, 128.0),
+        )
+    # Dead: thrown back by the blow, then the hands give and it goes down on
+    # its belly, snout on the sand and the jaw slack, rocks once and lies
+    # still with the glass gone dim.
+    return _keys(
+        i,
+        [
+            (
+                0,
+                dict(
+                    shift=-6,
+                    sniff=-0.8,
+                    rot=-0.1,
+                    breath=1,
+                    belly=1,
+                    jaw=0.7,
+                    lift=6,
+                    rake=0.6,
+                    tail=1,
+                    glow=1,
+                ),
+            ),
+            (
+                5,
+                dict(
+                    shift=-3, sniff=-0.2, rot=-0.03, drop=2, jaw=0.4, lift=3, glow=0.7
+                ),
+                "out",
+            ),
+            (
+                11,
+                dict(
+                    drop=9,
+                    shift=2,
+                    sniff=0.9,
+                    arm=-2,
+                    rake=0.7,
+                    jaw=0.8,
+                    breath=-0.5,
+                    tail=-1,
+                    glow=0.35,
+                    far_arm=3,
+                ),
+                "in",
+            ),
+            (
+                14,
+                dict(
+                    drop=12,
+                    shift=3,
+                    sniff=1.25,
+                    arm=-5,
+                    far_arm=5,
+                    rake=0.8,
+                    jaw=0.6,
+                    rot=0.03,
+                    tail=1,
+                    breath=-1,
+                    belly=-0.5,
+                    glow=0.2,
+                    leg=3,
+                ),
+                "in",
+            ),
+            (
+                18,
+                dict(
+                    drop=10.5,
+                    shift=3,
+                    sniff=1.15,
+                    arm=-5,
+                    far_arm=5,
+                    rake=0.8,
+                    jaw=0.5,
+                    rot=-0.02,
+                    tail=0,
+                    breath=-1,
+                    belly=-1,
+                    glow=0.08,
+                    leg=4,
+                    far_leg=-3,
+                ),
+                "out",
+            ),
+            (
+                27,
+                dict(
+                    drop=11.5,
+                    shift=3,
+                    sniff=1.25,
+                    arm=-5,
+                    far_arm=5,
+                    rake=0.8,
+                    jaw=0.5,
+                    tail=-1,
+                    breath=-1,
+                    belly=-1,
+                    glow=0.0,
+                    leg=4,
+                    far_leg=-3,
+                ),
+            ),
+        ],
+        pivot=(8.0, 128.0),
     )
 
 
@@ -217,7 +852,7 @@ def _claws(f, wrist, rake, mat, group, spread=1.0):
 # --- the drawing ---------------------------------------------------------------
 
 
-def draw(q: Pose) -> Canvas:
+def _body(q: Pose) -> Canvas:
     f = Canvas(
         size=space.size,
         style=Style(rim=RIM, rim_strength=RIM_STRENGTH, outline=OUTLINE),
@@ -229,8 +864,8 @@ def draw(q: Pose) -> Canvas:
     # The spine: an arch from the haunch to the neck, highest a little ahead
     # of the middle, which is where the shoulders and the digging are.
     x0, x1 = 34.0 + sh * 0.4, 96.0 + sh
-    base_y = 118.0
-    arch = 27.0 + 1.3 * br
+    base_y = 118.0 + q.drop
+    arch = 27.0 + 1.3 * br - 0.4 * q.drop
 
     def spine(u):
         x = x0 + (x1 - x0) * u
@@ -243,16 +878,26 @@ def draw(q: Pose) -> Canvas:
         return (by - ay) / d, -(bx - ax) / d  # up and out of the back
 
     # --- the far limbs ---------------------------------------------------------
-    far_shoulder = (86 + sh, 112)
-    far_wrist = (98 + sh * 1.2, 136)
+    far_shoulder = (86 + sh, 112 + q.drop)
+    far_wrist = (98 + sh * 1.2 + q.far_arm, 136 - q.far_lift)
     f.capsule(far_shoulder, far_wrist, 6.0, BODY_DEEP, end_radius=4.4, group="far_arm")
     _mass(f, far_wrist, 6.0, 4.0, BODY_DEEP, seed=51, group="far_arm", cuts=1)
     _claws(f, (far_wrist[0] - 2, far_wrist[1] + 2), 0.0, BODY_DEEP, "far_arm", 0.8)
+    fx, fy = q.far_leg, -q.far_leg_lift
     f.capsule(
-        (48 + sh * 0.4, 118), (52 + sh * 0.3, 136), 6.5, BODY_DEEP, end_radius=4.0
+        (48 + sh * 0.4, 118 + q.drop),
+        (52 + sh * 0.3 + fx, 136 + fy),
+        6.5,
+        BODY_DEEP,
+        end_radius=4.0,
     )
     f.polygon(
-        [(47, 135), (60, 136), (61, 141), (46, 141)],
+        [
+            (47 + fx, 135 + fy),
+            (60 + fx, 136 + fy),
+            (61 + fx, 141 + fy),
+            (46 + fx, 141 + fy),
+        ],
         BODY_DEEP,
         normal=(-0.1, -0.6, 0.8),
         group="far_leg",
@@ -263,9 +908,9 @@ def draw(q: Pose) -> Canvas:
     # turns once a loop.
     tw = q.tail
     tail_pts = [
-        (40 + sh * 0.4, 120),
-        (28 + sh * 0.3, 127),
-        (17 + sh * 0.2, 131),
+        (40 + sh * 0.4, 120 + q.drop),
+        (28 + sh * 0.3, 127 + 0.6 * q.drop),
+        (17 + sh * 0.2, 131 + 0.3 * q.drop),
         (8, 130 - 1.0 * tw),
         (2.5, 125 - 3.0 * tw),
     ]
@@ -286,7 +931,7 @@ def draw(q: Pose) -> Canvas:
     )
     _mass(
         f,
-        (mid[0] + 4, 126 + 0.5 * q.belly),
+        (mid[0] + 4, 126 + 0.5 * q.belly + q.drop),
         26,
         8 + 0.5 * q.belly,
         BODY_DEEP,
@@ -297,17 +942,17 @@ def draw(q: Pose) -> Canvas:
     )
 
     # --- the near hind leg -----------------------------------------------------
-    hip = (44 + sh * 0.4, 117)
-    knee = (55 + sh * 0.3, 128)
-    foot = (50 + sh * 0.2, 138)
+    hip = (44 + sh * 0.4, 117 + q.drop)
+    knee = (55 + sh * 0.3 + 0.5 * q.leg, 128 + 0.5 * q.drop - 0.6 * q.leg_lift)
+    foot = (50 + sh * 0.2 + q.leg, 138 - q.leg_lift)
     f.capsule(hip, knee, 8.0, BODY, end_radius=6.0, group="leg")
     f.capsule(knee, foot, 5.5, BODY, end_radius=4.0, group="leg")
     f.polygon(
         [
             (foot[0] - 4, foot[1] - 2),
             (foot[0] + 11, foot[1]),
-            (foot[0] + 12, 142),
-            (foot[0] - 4, 142),
+            (foot[0] + 12, foot[1] + 4),
+            (foot[0] - 4, foot[1] + 4),
         ],
         BODY,
         normal=(-0.1, -0.6, 0.8),
@@ -317,9 +962,9 @@ def draw(q: Pose) -> Canvas:
     for k in range(3):
         f.polygon(
             [
-                (foot[0] + 9 + k * 0.5, 138 + k * 1.3),
-                (foot[0] + 15, 140.5 + k * 0.6),
-                (foot[0] + 9, 141 + k * 0.4),
+                (foot[0] + 9 + k * 0.5, foot[1] + k * 1.3),
+                (foot[0] + 15, foot[1] + 2.5 + k * 0.6),
+                (foot[0] + 9, foot[1] + 3 + k * 0.4),
             ],
             HORN,
             group="toes",
@@ -396,8 +1041,12 @@ def draw(q: Pose) -> Canvas:
     # snout ends in a hard point a little above the sand. Sniffing, the
     # whole head dips and the point flicks.
     dip = 8.0 * q.sniff
-    hx, hy = 106 + sh * 1.1 + 1.5 * q.sniff, 113 + dip * 0.7 - 0.6 * br
-    tip = (129 + sh * 1.1 + 2.0 * q.sniff, 121 + dip + 0.9 * q.twitch)
+    hx, hy = 106 + sh * 1.1 + 1.5 * q.sniff, 113 + dip * 0.7 - 0.6 * br + q.drop
+    tip = (
+        129 + sh * 1.1 + 2.0 * q.sniff,
+        min(FLOOR - 2.0, 121 + dip + 0.9 * q.twitch + q.drop),
+    )
+    jaw = 6.0 * q.jaw
     f.capsule(spine(0.9), (hx - 6, hy), 10.0, BODY, end_radius=8.0, group="neck")
     # the skull
     skull = [
@@ -414,9 +1063,9 @@ def draw(q: Pose) -> Canvas:
     f.polygon(
         [
             (hx - 4, hy + 3),
-            (tip[0] - 7, tip[1] + 0.5),
-            (tip[0] - 8, tip[1] + 3),
-            (hx + 1, hy + 8.5),
+            (tip[0] - 7, tip[1] + 0.5 + jaw),
+            (tip[0] - 8, tip[1] + 3 + jaw),
+            (hx + 1, hy + 8.5 + jaw * 0.4),
             (hx - 6, hy + 7),
         ],
         BODY_DEEP,
@@ -427,8 +1076,8 @@ def draw(q: Pose) -> Canvas:
         [
             (hx - 2, hy + 2.6),
             (tip[0] - 6, tip[1] - 0.2),
-            (tip[0] - 7, tip[1] + 1.0),
-            (hx - 2, hy + 4),
+            (tip[0] - 7, tip[1] + 1.0 + jaw),
+            (hx - 2, hy + 4 + jaw * 0.3),
         ],
         VOID,
         group="mouth",
@@ -463,15 +1112,19 @@ def draw(q: Pose) -> Canvas:
     # the eye: small, sunk under the brow's back edge
     ex, ey = hx + 2.5, hy - 0.5
     f.ellipse((ex, ey), (2.6, 1.8), VOID, rotation=a, group="socket")
-    f.ellipse((ex + 0.6, ey), (1.4, 0.9), eye(q.glow), rotation=a, group="eye")
+    if q.glow > 0.05:  # gone out on the corpse
+        f.ellipse((ex + 0.6, ey), (1.4, 0.9), eye(q.glow), rotation=a, group="eye")
 
     # --- the near arm --------------------------------------------------------------
     # Short and thick, out of the front of the chest, ending in a spade hand
     # with three long claws flat on the sand. Lifting, it comes up and back;
     # raking, the claws curl and drag.
-    shoulder = (90 + sh, 116)
-    wrist = (106 + sh * 1.3 - 3.0 * q.rake, 135 - q.lift)
-    elbow = (95 + sh * 1.1 - 1.5 * q.rake, 128 - q.lift * 0.4)
+    shoulder = (90 + sh, 116 + q.drop)
+    wrist = (106 + sh * 1.3 - 3.0 * q.rake + q.arm, 135 - q.lift)
+    elbow = (
+        95 + sh * 1.1 - 1.5 * q.rake + 0.5 * q.arm,
+        128 - q.lift * 0.4 + 0.3 * q.drop,
+    )
     _mass(f, shoulder, 9.5, 8.0, PLATE, rot=0.9, seed=41, group="arm", cuts=2)
     f.capsule(shoulder, elbow, 7.5, BODY, end_radius=6.0, group="arm")
     f.capsule(elbow, wrist, 6.0, BODY, end_radius=5.0, group="arm")
@@ -487,4 +1140,84 @@ def draw(q: Pose) -> Canvas:
         cuts=1,
     )
     _claws(f, (wrist[0], wrist[1] + 2), q.rake, HORN, "claws")
+    return f
+
+
+# --- the whole body moved, and the sand --------------------------------------
+
+_LAYERS = (
+    ("color", 0.0),
+    ("alpha", False),
+    ("part", -1),
+    ("group", -1),
+    ("line", 0.0),
+    ("emissive", False),
+    ("lines_on", False),
+    ("rim_on", False),
+    ("outline_on", False),
+    ("shaded", False),
+)
+
+
+def _moved(src: Canvas, q: Pose) -> Canvas:
+    """The drawn body turned about its pivot and carried, before the outline
+    and rim are worked out, so they stay one pixel wide wherever it goes.
+    What is carried past the bottom row is gone into the sand."""
+    out = Canvas(size=space.size, style=src.style)
+    h, w = src.height, src.width
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float64) + 0.5
+    px, py = q.pivot
+    c, s = math.cos(q.rot), math.sin(q.rot)
+    ux, uy = xs - q.dx - px, ys - q.dy - py
+    sx = np.floor(px + c * ux + s * uy).astype(int)
+    sy = np.floor(py - s * ux + c * uy).astype(int)
+    inside = (sx >= 0) & (sx < w) & (sy >= 0) & (sy < h)
+    sx, sy = np.clip(sx, 0, w - 1), np.clip(sy, 0, h - 1)
+    for name, empty in _LAYERS:
+        a = getattr(src, name)
+        m = inside if a.ndim == 2 else inside[..., None]
+        setattr(out, name, np.where(m, a[sy, sx], empty).astype(a.dtype))
+    out._next, out._groups = src._next, dict(src._groups)
+    return out
+
+
+def _sand(f: Canvas, q: Pose):
+    """A heap of sand heaved up behind the body, and grains thrown up in
+    arcs that are back under the floor by the end of their flight."""
+    if q.mound > 0.02:
+        m = q.mound
+        f.ellipse(
+            (q.mound_x, FLOOR + 3.0 - 2.0 * m),
+            (6.0 + 18.0 * m, 1.5 + 7.0 * m),
+            SAND,
+            group="mound",
+            outline=False,
+            clip=~f.alpha,
+        )
+    if 0.0 <= q.spray <= 1.0:
+        rng = random.Random(11)
+        s = q.spray
+        for k in range(22):
+            x0 = q.spray_x + rng.uniform(-10.0, 10.0)
+            vx = (x0 - q.spray_x) * rng.uniform(1.5, 3.5) + rng.uniform(-8.0, 8.0)
+            top = rng.uniform(14.0, 46.0)
+            r = rng.choice((1.0, 1.4, 1.8, 2.2)) * (1.0 - 0.4 * s)
+            x = x0 + vx * s
+            y = FLOOR - 1.0 - 4.0 * top * s * (1.0 - s)
+            if y < FLOOR - 1.5 and 3.0 < x < CELL - 4.0:
+                f.ellipse(
+                    (x, y),
+                    (r, r),
+                    SAND,
+                    group=f"grain{k}",
+                    outline=False,
+                    clip=~f.alpha,
+                )
+
+
+def draw(q: Pose) -> Canvas:
+    f = _body(q)
+    if q.dx or q.dy or q.rot:
+        f = _moved(f, q)
+    _sand(f, q)
     return f

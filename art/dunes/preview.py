@@ -58,3 +58,48 @@ def preview(name: str, clip: str = "idle", scale: int = 4) -> Path:
     drawn = (ys.max() + 1 - ys.min()) / PX_PER_H
     print(f"{gif}  ({mod.TITLE}: declared {mod.HEIGHT_H:.2f} H, drawn {drawn:.2f} H)")
     return gif
+
+
+def reel(name: str, scale: int = 3) -> Path:
+    """Every clip of a design, one after another, in one GIF with its name
+    written over it: loops play twice, one-shots hold their last frame."""
+    from PIL import ImageDraw
+
+    mod = importlib.import_module("art.dunes." + name)
+    clips = {clip: frames_of(name, clip)[1] for clip in mod.CLIPS}
+    side = mod.CELL
+    seen = np.zeros((side, side), dtype=bool)
+    for frames in clips.values():
+        for img, _ in frames:
+            seen |= img[..., 3] > 0
+    ys, xs = np.nonzero(seen)
+    y0, y1 = max(0, ys.min() - 4), min(side, ys.max() + 5)
+    x0, x1 = max(0, xs.min() - 4), min(side, xs.max() + 5)
+    images, durations = [], []
+    for clip, frames in clips.items():
+        count, fps, loops = mod.CLIPS[clip]
+        step = round(1000 / fps)
+        order = list(range(count)) * (2 if loops else 1)
+        for n, k in enumerate(order):
+            img, em = frames[k]
+            img, em = img[y0:y1, x0:x1], em[y0:y1, x0:x1]
+            h, w = img.shape[:2]
+            out = bloom_over(
+                img, em, np.broadcast_to(BG, (h * scale, w * scale, 3)), scale
+            )
+            pic = Image.fromarray(np.ascontiguousarray(out, dtype=np.uint8))
+            ImageDraw.Draw(pic).text((6, 4), clip, fill=(40, 26, 14))
+            images.append(pic)
+            last = not loops and n == len(order) - 1
+            durations.append(step + (600 if last else 0))
+    pal = [
+        im.quantize(
+            colors=255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE
+        )
+        for im in images
+    ]
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / f"{name}_reel.gif"
+    pal[0].save(path, save_all=True, append_images=pal[1:], duration=durations, loop=0)
+    print(path)
+    return path
