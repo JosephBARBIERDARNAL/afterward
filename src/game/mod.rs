@@ -27,6 +27,7 @@ mod controls;
 mod crossing;
 mod death;
 mod devices;
+mod dialogue;
 mod drift;
 #[cfg(debug_assertions)]
 mod editor;
@@ -231,6 +232,7 @@ impl Plugin for GamePlugin {
         .init_resource::<SlotChoice>()
         .init_resource::<InReach>()
         .init_resource::<build_window::BuildFocus>()
+        .init_resource::<dialogue::Talk>()
         .init_resource::<shop::ShopFocus>()
         .init_resource::<shop::ShopPurchase>()
         .add_message::<shop::ShelfOpened>()
@@ -275,6 +277,7 @@ impl Plugin for GamePlugin {
                 run_timer::spawn_run_timer,
                 build_window::spawn_build_window,
                 shop::spawn_the_shop,
+                dialogue::spawn_the_chat_box,
                 menus::spawn_menu,
                 skyline::spawn_the_skyline.after(shaders::initialize_shaded_quads),
                 title::spawn_the_title,
@@ -408,7 +411,14 @@ impl Plugin for GamePlugin {
                 (shop::shop_at_the_merchant, shop::lay_out_an_opened_shelf)
                     .chain()
                     .run_if(in_state(GameScreen::Shop)),
-                shop::open_the_shop_at_the_merchant.run_if(in_state(GameScreen::Playing)),
+                (
+                    dialogue::talk_on_approach,
+                    shop::open_the_shop_at_the_merchant,
+                )
+                    .chain()
+                    .run_if(in_state(GameScreen::Playing)),
+                dialogue::go_on_talking.run_if(in_state(GameScreen::Dialogue)),
+                dialogue::show_the_chat_box,
                 shop::update_the_shop,
                 shop::mark_the_ware,
                 glossary::update_glossary,
@@ -505,7 +515,12 @@ impl Plugin for GamePlugin {
             )
                 .chain()
                 .before(combat::use_the_techniques)
-                .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::Bonus))),
+                .run_if(
+                    in_state(GameScreen::Playing)
+                        .or_else(in_state(GameScreen::Bonus))
+                        // The hero settles behind the talk, without input.
+                        .or_else(in_state(GameScreen::Dialogue)),
+                ),
         )
         .add_systems(
             Update,
@@ -724,8 +739,10 @@ impl Plugin for GamePlugin {
                         .or_else(in_state(GameScreen::Transitioning))
                         .or_else(in_state(GameScreen::Crossing))
                         .or_else(in_state(GameScreen::Bonus))
-                        // The Hub goes on moving behind the merchant's shelves.
-                        .or_else(in_state(GameScreen::Shop)),
+                        // The Hub goes on moving behind the merchant's shelves
+                        // and the talk.
+                        .or_else(in_state(GameScreen::Shop))
+                        .or_else(in_state(GameScreen::Dialogue)),
                 ),
         )
         .add_systems(
@@ -763,6 +780,8 @@ enum GameScreen {
     /// What the Hub's merchant sells, over the paused Hub: Interact on them
     /// opens it.
     Shop,
+    /// Talk in the Hub, in a box over it (`dialogue.rs`).
+    Dialogue,
     Transitioning,
     RoomLoading,
     /// In the dark between two rooms, the smoke carrying the hero across.

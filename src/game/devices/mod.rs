@@ -70,7 +70,11 @@ impl Plugin for DevicesPlugin {
                     .chain()
                     .after(terminals::type_terminal_text)
                     .after(player::update_player)
-                    .run_if(in_state(GameScreen::Playing).or_else(in_state(GameScreen::Shop))),
+                    .run_if(
+                        in_state(GameScreen::Playing)
+                            .or_else(in_state(GameScreen::Shop))
+                            .or_else(in_state(GameScreen::Dialogue)),
+                    ),
             );
     }
 }

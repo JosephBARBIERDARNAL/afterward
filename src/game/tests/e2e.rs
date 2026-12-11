@@ -53,6 +53,7 @@ mod boss_bar;
 mod camera_follow;
 mod death;
 mod devices;
+mod dialogue;
 mod dissolve;
 // The editor and the hitbox overlay are compiled out of release builds.
 mod crossing;
@@ -415,6 +416,21 @@ impl HeadlessGame {
             .resource_mut::<PlayerSave>()
             .slot_mut()
             .hub_unmet = false;
+        // Every conversation heard already, so the merchant only speaks in
+        // the scenarios about talk (`dialogue.rs`).
+        let heard = self
+            .data()
+            .dialogue
+            .merchant
+            .conversations
+            .iter()
+            .map(|conversation| conversation.id.clone())
+            .collect();
+        self.app
+            .world_mut()
+            .resource_mut::<PlayerSave>()
+            .slot_mut()
+            .heard = heard;
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 

@@ -4,6 +4,7 @@ mod chapters;
 mod color;
 mod colorways;
 mod devices;
+mod dialogue;
 mod enemies;
 mod gameplay;
 mod lighting;
@@ -20,6 +21,7 @@ pub use chapters::*;
 pub use color::*;
 pub use colorways::*;
 pub use devices::*;
+pub use dialogue::*;
 pub use enemies::*;
 pub use gameplay::*;
 pub use lighting::*;
@@ -53,6 +55,8 @@ pub struct GameData {
     pub colorways: Colorways,
     pub props: PropCatalog,
     pub devices: DeviceArt,
+    /// What is said in the Hub.
+    pub dialogue: DialogueConfig,
     pub rooms: BTreeMap<u16, RoomConfig>,
     /// The chapters made so far, from chapter 1 on, by their id.
     pub chapters: BTreeMap<u8, ChapterConfig>,
@@ -69,6 +73,7 @@ impl GameData {
         let colorways = read_yaml(&asset_root.join("surfaces/colorways.yaml"))?;
         let props = read_yaml(&asset_root.join("props/props.yaml"))?;
         let devices = read_yaml(&asset_root.join("devices/devices.yaml"))?;
+        let dialogue = read_yaml(&asset_root.join("config/dialogue.yaml"))?;
         let mut rooms = BTreeMap::new();
         let mut read_room = |room_id| -> Result<(), Box<dyn Error + Send + Sync>> {
             let room: RoomConfig = read_yaml(&RoomConfig::file_path(asset_root, room_id))?;
@@ -109,6 +114,7 @@ impl GameData {
             colorways,
             props,
             devices,
+            dialogue,
             rooms,
             chapters,
         };
@@ -152,6 +158,7 @@ impl GameData {
                 "the gameplay viewport must be fixed at 16:9 with a positive height",
             ));
         }
+        self.dialogue.validate()?;
         let player = &self.gameplay.player;
         if [player.max_speed_h_s, player.air_max_speed_h_s]
             .iter()

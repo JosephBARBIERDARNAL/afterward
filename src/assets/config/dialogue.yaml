@@ -1,0 +1,115 @@
+# What is said in the Hub (docs/story.md). A line is `merchant:` or `hero:`
+# with one wording or a list of variants, one drawn each time it is said.
+# `choice:` lets the hero pick an answer, then plays its `then`; it ends the
+# lines it stands in.
+letters_per_s: 45
+max_lines: 6
+# The hero never speaks beyond these.
+hero_words: ["?", "..."]
+# A line's variants steer clear of the last lines said.
+recent_lines: 8
+merchant:
+  # Said as the hero comes near, one a visit at most: the first whose `when`
+  # holds and that was not heard yet. `when` takes `deaths` (at least),
+  # `chapter_cleared`, `brought_back` and `bought`. Of the conversations
+  # keyed to deaths, only the highest count reached is due.
+  conversations:
+    - id: first_return
+      lines:
+        - merchant:
+            - "I guess this one wasn't different?"
+            - "Back already. I guess this one wasn't different?"
+        - choice:
+            - answer: "?"
+              then:
+                - merchant:
+                    - "The mask. Go on, you'll get it."
+                    - "Never mind. The mask, go on."
+            - answer: "..."
+              then:
+                - merchant:
+                    - "Not much for words. The mask, then."
+                    - "No? The mask, then. Go on."
+    - id: brought_back
+      when: { brought_back: true }
+      lines:
+        - merchant: ["Oh. You kept something.", "Huh. Something stayed with you."]
+        - merchant: ["Then we can trade.", "That's enough to trade with."]
+    - id: first_purchase
+      when: { bought: true }
+      lines:
+        - merchant:
+            - "It'll stay with you. The rest won't."
+            - "That one stays. Everything else, you'll lose."
+    - id: chapter_1
+      when: { chapter_cleared: 1 }
+      lines:
+        - merchant: ["You smell of oil.", "Oil, all over you."]
+        - merchant: ["They did too, at first.", "So did they, the first time."]
+    - id: chapter_2
+      when: { chapter_cleared: 2 }
+      lines:
+        - merchant: ["Empty streets. They talked about those.", "Those empty streets. They told me about them."]
+        - hero: "..."
+    - id: chapter_3
+      when: { chapter_cleared: 3 }
+      lines:
+        - merchant:
+            - "That bell. I heard it from here, the last time."
+            - "The bell again. It carried all the way here, last time."
+    - id: chapter_4
+      when: { chapter_cleared: 4 }
+      lines:
+        - merchant:
+            - "You're further in than you think. Further back."
+            - "Further in. Further back, too."
+    - id: chapter_9
+      when: { chapter_cleared: 9 }
+      lines:
+        - merchant: ["One more. You know where it ends, don't you.", "One left. You know where it ends."]
+        - hero: "..."
+    - id: deaths_2
+      when: { deaths: 2 }
+      lines:
+        - merchant: ["Again.", "Again, then."]
+    - id: deaths_3
+      when: { deaths: 3 }
+      lines:
+        - merchant: ["They all stood where you stand.", "Every one of them stood right there."]
+    - id: deaths_5
+      when: { deaths: 5 }
+      lines:
+        - merchant: ["You never ask what happened.", "Still not asking what happened?"]
+        - merchant: ["Neither did they."]
+    - id: deaths_8
+      when: { deaths: 8 }
+      lines:
+        - merchant:
+            - "The mask is getting heavier. Or you're getting lighter."
+            - "Is the mask heavier, or are you lighter?"
+    - id: deaths_12
+      when: { deaths: 12 }
+      lines:
+        - merchant:
+            - "You come back with less dust each time. Did you notice?"
+            - "Less dust on you every time. You noticed?"
+    - id: deaths_20
+      when: { deaths: 20 }
+      lines:
+        - merchant: ["I stopped counting theirs.", "I lost count of theirs."]
+        - merchant: ["I'm still counting yours.", "Not yours. Not yet."]
+    # Once the death lines run out, a word now and then so the merchant
+    # never wears out.
+    - id: deaths_30
+      when: { deaths: 30 }
+      repeat: true
+      chance: 0.5
+      lines:
+        - merchant: ["Mm.", "Back.", "There you are.", "Again.", "Hm.", "Welcome back. Or not."]
+  # Said on Interact while the hero has brought nothing back.
+  empty_handed:
+    - merchant:
+        - "You came back empty."
+        - "Nothing on you. Nothing to trade."
+        - "Bring me something that stayed."
+        - "Empty hands. Like they all come back."

@@ -39,7 +39,8 @@ pub(super) fn update_screen_text(
         | GameScreen::Crossing
         | GameScreen::Bonus
         | GameScreen::Build
-        | GameScreen::Shop => String::new(),
+        | GameScreen::Shop
+        | GameScreen::Dialogue => String::new(),
         #[cfg(debug_assertions)]
         GameScreen::Editor => String::new(),
     };

@@ -25,6 +25,7 @@ use crate::{
     game::{
         bonus_text::Description,
         devices::Device,
+        dialogue::Talk,
         ui_motion::{FocusBlend, mix},
         ui_style::{
             ACCENT, BODY_PX, BORDER, CAPTION_PX, HEADING_PX, PanelFrames, TEXT, TEXT_MUTED,
@@ -389,12 +390,17 @@ pub(super) fn spawn_the_shop(
         });
 }
 
-/// Interact on the merchant opens their shelves.
+/// Interact on the merchant opens their shelves, once the hero has brought
+/// something back to trade; until then the merchant says so.
 pub(super) fn open_the_shop_at_the_merchant(
-    keys: Res<ButtonInput<KeyCode>>,
-    controls: Res<ControlBindings>,
-    in_reach: Res<InReach>,
+    (keys, controls, in_reach): (
+        Res<ButtonInput<KeyCode>>,
+        Res<ControlBindings>,
+        Res<InReach>,
+    ),
+    (data, save): (Res<GameData>, Res<PlayerSave>),
     devices: Query<&Device>,
+    mut talk: ResMut<Talk>,
     mut focus: ResMut<ShopFocus>,
     mut sounds: ResMut<SoundQueue>,
     mut next_screen: ResMut<NextState<GameScreen>>,
@@ -409,6 +415,15 @@ pub(super) fn open_the_shop_at_the_merchant(
         .get(entity)
         .is_ok_and(|device| device.config.kind == DeviceKind::Merchant)
     {
+        return;
+    }
+    // The merchant began talking as the hero came near, this very frame.
+    if talk.said.is_some() {
+        return;
+    }
+    if !save.slot().brought_back() {
+        talk.begin(&data, &data.dialogue.merchant.empty_handed, None);
+        next_screen.set(GameScreen::Dialogue);
         return;
     }
     focus.index = 0;

@@ -76,6 +76,9 @@ pub(crate) struct Slot {
     /// opens in its first room, the mask already on. Set as New starts a
     /// game.
     pub(crate) hub_unmet: bool,
+    /// The conversations heard, by id (`config/dialogue.yaml`): each is said
+    /// once.
+    pub(crate) heard: BTreeSet<String>,
     /// When the game was last played, in seconds since the Unix epoch.
     pub(crate) last_played_s: Option<i64>,
     /// How long the game has been played in all, in seconds: everywhere but
@@ -93,9 +96,22 @@ impl Slot {
         deaths: 0,
         last_death: None,
         hub_unmet: false,
+        heard: BTreeSet::new(),
         last_played_s: None,
         play_time_s: 0.0,
     };
+
+    /// Whether the hero has brought anything back from a run: a shard, a
+    /// dust orb, or what was bought with them. The merchant trades with
+    /// nobody else.
+    pub(crate) fn brought_back(&self) -> bool {
+        self.shards > 0 || self.dust_orbs > 0 || self.bought_any()
+    }
+
+    /// Whether anything was bought from the merchant.
+    pub(crate) fn bought_any(&self) -> bool {
+        !self.bought.is_empty() || !self.supplies.is_empty()
+    }
 
     /// How many levels of the supply `id` have been bought.
     pub(crate) fn supply_level(&self, id: &str) -> u8 {

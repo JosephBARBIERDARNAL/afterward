@@ -85,6 +85,7 @@ impl Plugin for VisualWalkthroughPlugin {
             build_shown: false,
             offers_build_shown: false,
             shop_shown: false,
+            talk_shown: false,
             saves_shown: self.scope != WalkthroughScope::Menus,
             dust_s: 0.0,
             dust_shots: 0,
@@ -118,6 +119,9 @@ struct VisualWalkthrough {
     offers_build_shown: bool,
     /// The merchant's shelves have had their shot, which the Hub gives once.
     shop_shown: bool,
+    /// The merchant's talk has had its shots, a line and the hero's answers,
+    /// right after the shelves.
+    talk_shown: bool,
     /// The saves Continue lists have had their shot, with the menus.
     saves_shown: bool,
     /// How long the dust walkthrough has played room 1, and how many of
@@ -144,6 +148,8 @@ struct VisualScene {
     /// and the whole thing stood still are two scenes, so each gets a shot
     /// of its own.
     run_end: RunEndStage,
+    /// Talk showing a line, and the answers to it, are two scenes.
+    answering: bool,
 }
 
 /// Which of the run-end screen's two shots is being taken.
@@ -175,6 +181,7 @@ struct VisualWalkthroughResources<'w, 's> {
     keys: ResMut<'w, ButtonInput<KeyCode>>,
     build: ResMut<'w, BuildFocus>,
     shop: ResMut<'w, shop::ShopFocus>,
+    talk: ResMut<'w, dialogue::Talk>,
     title: ResMut<'w, Title>,
 }
 
@@ -238,6 +245,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         mut keys,
         mut build,
         mut shop,
+        mut talk,
         mut title,
         mut stats,
         tally,
@@ -255,6 +263,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::Dead | GameScreen::Complete => RunEndStage::Counting,
             _ => RunEndStage::Elsewhere,
         },
+        answering: talk.choosing.is_some(),
     };
     if walkthrough.active_scene != Some(scene) {
         walkthrough.active_scene = Some(scene);
@@ -320,6 +329,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         | GameScreen::Controls
         | GameScreen::Saves => 0.35,
         GameScreen::Bonus | GameScreen::Build | GameScreen::Shop => 0.5,
+        // The line all out.
+        GameScreen::Dialogue => 1.5,
         GameScreen::Transitioning | GameScreen::TransitioningOut => 0.15,
         // Halfway over the dark, the smoke on its way. How long the crossing
         // takes is the crossing's own business, so this asks it.
@@ -366,6 +377,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             }
             GameScreen::Build => String::from("build"),
             GameScreen::Shop => String::from("shop"),
+            GameScreen::Dialogue if scene.answering => String::from("talk-answers"),
+            GameScreen::Dialogue => String::from("talk"),
             GameScreen::Transitioning => format!("room_{:03}_transition", scene.room_id),
             GameScreen::Crossing => format!("room_{:03}_crossing", scene.room_id),
             GameScreen::TransitioningOut => {
@@ -446,6 +459,29 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             next_screen.set(GameScreen::Shop);
         }
         GameScreen::Shop => next_screen.set(GameScreen::Playing),
+        // Then the merchant's first words, and the hero's answers to them.
+        GameScreen::Playing if scene.room_id == RoomConfig::HUB_ID && !walkthrough.talk_shown => {
+            walkthrough.talk_shown = true;
+            // In front of the merchant, so the one talking is in sight.
+            let merchant = data.rooms.get(&RoomConfig::HUB_ID).and_then(|hub| {
+                hub.devices
+                    .iter()
+                    .find(|device| device.kind == crate::data::DeviceKind::Merchant)
+            });
+            if let (Some(merchant), Ok(mut player)) = (merchant, players.single_mut()) {
+                player.translation.x = (merchant.position_h.x_h - 1.5) * H_WORLD_UNITS;
+                player.translation.y = (merchant.position_h.y_h + 0.5) * H_WORLD_UNITS;
+            }
+            if let Some(conversation) = data.dialogue.merchant.conversations.first() {
+                talk.begin(&data, &conversation.lines, None);
+                next_screen.set(GameScreen::Dialogue);
+            }
+        }
+        GameScreen::Dialogue if !scene.answering && talk.go_on_now(&data) => {}
+        GameScreen::Dialogue => {
+            talk.hush();
+            next_screen.set(GameScreen::Playing);
+        }
         // Once, with the first bonus owned: the window listing the build.
         GameScreen::Playing
             if scene.way_open && !walkthrough.build_shown && !session.owned_bonuses.is_empty() =>
