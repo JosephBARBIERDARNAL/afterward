@@ -1,0 +1,333 @@
+"""B — The Scarab.
+
+The Dunes' swarm: a slot comes in as several of these at once, so one body
+is small, cheap to read and hard. A dung beetle burnt to bronze, carrying a
+bead of desert glass set into the crown of its wing-cases like the sun it
+used to roll.
+
+- the shell is the silhouette: a high dome with a straight lower margin,
+  half an egg on its side, low over short stout legs. A thin gap of light
+  under the belly, crossed by legs, says "insect"; a long gap says spider.
+  The far legs sink into shadow so the near three read;
+- the front is heavier than the rear: a broad shield, a shovel head, the
+  horn and the eye all point the way it comes;
+- the glass is one bead on the back and the tip of the horn, and the eye.
+  Several scarabs together read as a scatter of light blue points over a
+  row of dark domes, which is the swarm's look;
+- nothing round about it is soft: the shell is glossy chitin with grooves
+  run along it, the front legs are toothed for digging and the head is raked.
+
+Its idle is an insect's: still for most of the loop, then a leg resets, an
+antenna flicks, the head's rake works once and the wing-cases shiver.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+from art.motion import ease_wave, pulse, smooth, wave
+from tinyworld import Canvas, Material, Style
+
+from .palette import (
+    BODY,
+    BODY_DEEP,
+    BODY_THIN,
+    OUTLINE,
+    RIM,
+    RIM_STRENGTH,
+    eye,
+    glass,
+)
+from .space import space
+
+TITLE = "The Scarab"
+HEIGHT_H = 0.5
+CELL = 96
+FLOOR = CELL - 1
+
+CLIPS = {
+    "idle": (36, 22.0, True),
+}
+
+# The wing-cases: the body's ramp with a hard, warm sheen, so the dome reads
+# as lacquered chitin and not as a lump of the same stuff as the legs.
+CARAPACE = Material(
+    ["#120A06", "#24140C", "#3A2414", "#56361C", "#74502A"],
+    line="#120A06",
+    ambient=0.0,
+    dither=0.0,
+    gloss=0.12,
+    spec="#B8854A",
+)
+# The grooves cut along the wing-cases.
+GROOVE = Material(["#120A06"], rim=False, ambient=1.0, dither=0)
+# The hind wing, folded under the cases: smoked membrane.
+WING = Material(["#1A1210", "#2E2420", "#4A3A30"], ambient=0.2, dither=0, rim=False)
+STRIA_LIT = Material(["#74502A"], rim=False, ambient=1.0, dither=0)
+# The lip of the wing-cases: a lit ridge along their lower edge.
+RIDGE = Material(["#3A2414", "#56361C", "#74502A"], rim=False, ambient=0.5, dither=0)
+# The far legs sink into the shadow under the body, so the near three read.
+LEG_FAR = Material(["#0C0704", "#180E08", "#24140C"], ambient=0.2, dither=0, rim=False)
+
+
+@dataclass
+class Pose:
+    """Where the Scarab is, in the terms the drawing uses."""
+
+    bob: float = 0.0  # the body up off its legs, in pixels
+    tilt: float = 0.0  # the body's nose down (+) or up (-), in radians
+    shiver: float = 0.0  # the wing-cases lifted off the back, 0 to 1
+    glow: float = 0.45  # the bead, the horn and the eye, 0 to 1
+    antenna: float = 0.0  # the feelers flicked up, 0 to 1
+    jaw: float = 0.0  # the head's rake opened, 0 to 1
+    # each leg's foot off the floor, in pixels: front, middle, hind
+    lift: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    far_lift: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # each leg's foot moved forward along the floor, in pixels
+    reach: tuple[float, float, float] = (0.0, 0.0, 0.0)
+
+
+def pose_at(clip: str, i: int) -> Pose:
+    n, _, loops = CLIPS[clip]
+    t = i / n if loops else i / max(1, n - 1)
+    # Idle. One slow breath under everything; the rest are short events at
+    # their own places in the loop, so it is still most of the time and
+    # busy in bursts, the way an insect is.
+    flick = smooth(pulse(t, 0.12, 0.07)) + 0.8 * smooth(pulse(t, 0.24, 0.06))
+    # The wing-cases shiver: a fast flutter under an envelope. The flutter
+    # turns a whole number of times per loop, so the loop closes.
+    env = smooth(pulse(t, 0.62, 0.12))
+    shiver = env * (0.55 + 0.45 * wave(t, 9))
+    # The middle near leg lifts and sets back down a pixel forward of where
+    # it was, then slides back over the rest of the loop: a reset, not a step.
+    mid = smooth(pulse(t, 0.4, 0.07))
+    hind = smooth(pulse(t, 0.86, 0.06))
+    return Pose(
+        bob=0.6 * ease_wave(t, 1) - 0.5 * env,
+        tilt=0.025 * ease_wave(t, 1, 0.2) + 0.03 * smooth(pulse(t, 0.4, 0.1)),
+        shiver=shiver,
+        glow=0.4
+        + 0.25 * smooth(pulse(t, 0.3, 0.3))
+        + 0.4 * smooth(pulse(t, 0.66, 0.14)),
+        antenna=flick,
+        jaw=smooth(pulse(t, 0.8, 0.08)),
+        lift=(0.8 * smooth(pulse(t, 0.08, 0.05)), 3.0 * mid, 0.0),
+        far_lift=(0.0, 0.0, 2.0 * hind),
+        reach=(0.0, 1.5 * mid, -1.0 * hind),
+    )
+
+
+def _turn(x, y, ox, oy, a):
+    """(x, y) turned by `a` about (ox, oy)."""
+    cs, sn = math.cos(a), math.sin(a)
+    dx, dy = x - ox, y - oy
+    return (ox + dx * cs - dy * sn, oy + dx * sn + dy * cs)
+
+
+def _leg(f, hip, knee, foot, r, mat, group, teeth=0):
+    """A beetle leg: a short thigh out to the knee, a flat shin down to the
+    foot that widens toward its end, a hooked claw on the floor. `teeth`
+    rake the shin's front edge, as a digging leg's are."""
+    f.capsule(hip, knee, r, mat, end_radius=r * 0.9, group=group)
+    f.capsule(knee, foot, r * 0.8, mat, end_radius=r * 1.1, group=group)
+    fx, fy = foot
+    side = 1 if foot[0] >= knee[0] else -1
+    f.polygon(
+        [(fx - side, fy - 1.0), (fx + 2.4 * side, fy + 0.5), (fx - side, fy + 0.5)],
+        mat,
+        group=group,
+    )
+    dx, dy = foot[0] - knee[0], foot[1] - knee[1]
+    length = math.hypot(dx, dy)
+    ux, uy = dx / length, dy / length
+    nx, ny = abs(uy), -ux * side  # the shin's forward edge
+    for k in range(teeth):
+        s = 0.45 + 0.3 * k
+        bx, by = knee[0] + dx * s, knee[1] + dy * s
+        f.polygon(
+            [
+                (bx - ux * 1.0, by - uy * 1.0),
+                (bx + nx * 2.6 + ux * 0.6, by + ny * 2.6 + uy * 0.6),
+                (bx + ux * 1.2, by + uy * 1.2),
+            ],
+            mat,
+            group=group,
+        )
+
+
+def draw(q: Pose) -> Canvas:
+    f = Canvas(
+        size=space.size,
+        style=Style(rim=RIM, rim_strength=RIM_STRENGTH, outline=OUTLINE),
+    )
+    # The body pivots about its middle on the legs: everything on the body
+    # goes through `at`; the feet stay where they stand.
+    ox, oy = 44.0, 86.0
+
+    # The body rises and settles by whole pixels, so its edges hold still
+    # between steps instead of shimmering.
+    bob = round(q.bob)
+
+    def at(x, y):
+        return _turn(x, y - bob, ox, oy - bob, q.tilt)
+
+    floor = FLOOR - 0.5
+
+    # --- the far legs: short, in shadow, half hidden by the belly ------------
+    for (hip, knee, foot), lift, k in zip(
+        (
+            ((60, 89), (66, 88.5), (70, floor)),
+            ((47, 89), (44, 89), (43, floor)),
+            ((38, 89), (33, 89), (31, floor)),
+        ),
+        q.far_lift,
+        range(3),
+    ):
+        _leg(
+            f,
+            at(*hip),
+            at(knee[0], knee[1] - lift * 0.6),
+            (foot[0], foot[1] - lift),
+            1.3,
+            LEG_FAR,
+            f"far_leg_{k}",
+        )
+
+    # --- the belly, a dark keel under the wing-cases --------------------------
+    f.ellipse(at(44, 89.5), (15.0, 3.0), BODY_DEEP, rotation=q.tilt, group="belly")
+
+    # --- the wing-cases --------------------------------------------------------
+    # One high dome, its lower edge a straight margin: half an egg laid on
+    # its side. Shivering, it hinges up at the rear about the thorax and the
+    # smoky hind wing shows under its edge.
+    hinge = -0.16 * q.shiver
+    rot = -0.04 + hinge + q.tilt
+    pivot = at(56, 86)
+    sx, sy = _turn(*at(41.0, 81.5), *pivot, hinge)
+    rx, ry = 18.0, 14.0
+    if q.shiver > 0.05:
+        k = q.shiver
+        f.polygon(
+            [at(36, 86), at(24 - 4 * k, 83 - 2 * k), at(20 - 4 * k, 87), at(32, 89)],
+            WING,
+            normal=(-0.2, -0.5, 0.84),
+            group="wing",
+        )
+    # Everything above the margin line (turned with the cases) is shell.
+    ys, xs = np.mgrid[0 : space.height, 0 : space.width]
+    cs, sn = math.cos(rot), math.sin(rot)
+    above = (-(xs - sx) * sn + (ys - sy) * cs) < 6.8
+    shell = f.ellipse(
+        (sx, sy), (rx, ry), CARAPACE, rotation=rot, group="shell", clip=above
+    )
+    # The margin: a lit lip along the cases' lower edge, what makes the
+    # dome a shell sitting over the body and not a lump of it.
+    lip = [_turn(sx + dx, sy + 5.8, sx, sy, rot) for dx in (-15.5, -8.0, 4.0, 15.0)]
+    f.ribbon(lip, [1.6, 2.0, 2.0, 1.4], RIDGE, group="lip", clip=shell.mask)
+    # Striae run the dome's length, each one a dark groove with the sun on
+    # its upper bank, concentric with the crown.
+    for k, inset in enumerate((4.5,)):
+        dark, lit = [], []
+        for j in range(12):
+            a = math.pi * (1.1 + 0.62 * j / 11)
+            ca, sa = math.cos(a), math.sin(a)
+            dark.append(
+                _turn(sx + (rx - inset) * ca, sy + (ry - inset) * sa, sx, sy, rot)
+            )
+            lit.append(
+                _turn(
+                    sx + (rx - inset + 1) * ca,
+                    sy + (ry - inset + 1) * sa,
+                    sx,
+                    sy,
+                    rot,
+                )
+            )
+        for pts, mat, name in ((lit, STRIA_LIT, "lit"), (dark, GROOVE, "groove")):
+            f.ribbon(
+                pts,
+                [1.0] * len(pts),
+                mat,
+                group=f"stria_{name}_{k}",
+                clip=shell.mask,
+                lines=False,
+                outline=False,
+            )
+
+    # --- the thorax and the head -----------------------------------------------
+    # The pronotum: a rounded shield in front of the cases, lower than them.
+    f.ellipse(
+        at(60.0, 83.8), (8.2, 6.8), CARAPACE, rotation=0.2 + q.tilt, group="thorax"
+    )
+    # The feeler: a short stalk ending in a fanned club, under the head.
+    root = at(71.0, 87.5)
+    a = 0.2 - 1.2 * q.antenna + q.tilt
+    end = (root[0] + 3.8 * math.cos(a), root[1] + 3.2 * math.sin(a))
+    f.capsule(root, end, 0.55, BODY_THIN, group="feeler")
+    f.ellipse(end, (1.5, 0.9), BODY_THIN, rotation=a + 1.2, group="feeler")
+    # The head: a broad shovel, its front edge raked into teeth. It opens
+    # a little when the jaws work under it.
+    jaw = 1.2 * q.jaw
+    f.polygon(
+        [
+            at(65.0, 80.0),
+            at(70.0, 81.0),
+            at(75.5, 85.5),
+            at(76.5, 88.2 + jaw),
+            at(74.5, 87.6 + jaw),
+            at(73.8, 89.4 + jaw),
+            at(66.0, 90.0),
+        ],
+        BODY,
+        normal=(0.2, -0.35, 0.92),
+        bulge=0.5,
+        group="head",
+        light_bias=0.1,
+    )
+    # The horn: a short curved blade off the brow, its last length glass.
+    horn = [at(68.0, 82.0), at(70.4, 78.6), at(72.6, 76.4)]
+    f.ribbon(horn, [4.4, 3.4, 2.6], BODY, group="head")
+    a = -1.0 + q.tilt
+    tip = (horn[-1][0] + 3.6 * math.cos(a), horn[-1][1] + 3.6 * math.sin(a))
+    f.ribbon(
+        [horn[-2], horn[-1], tip],
+        [2.6, 2.4, 1.0],
+        glass(min(q.glow, 0.29)),
+        group="horn_glass",
+    )
+    # The eye, low and forward on the head.
+    f.ellipse(at(70.0, 84.2), (1.2, 1.0), eye(q.glow), group="eye")
+
+    # --- the near legs: front rakes forward, middle and hind push back ----------
+    for (hip, knee, foot, teeth), lift, reach, k in zip(
+        (
+            ((61, 89.5), (67.5, 90.5), (76, floor), 2),
+            ((48, 89), (43, 85.5), (40, floor), 0),
+            ((37, 89), (27, 85.0), (22, floor), 0),
+        ),
+        q.lift,
+        q.reach,
+        range(3),
+    ):
+        _leg(
+            f,
+            at(*hip),
+            at(knee[0] + reach * 0.5, knee[1] - lift * 0.7),
+            (foot[0] + reach, foot[1] - lift),
+            1.7,
+            BODY_THIN,
+            f"leg_{k}",
+            teeth=teeth,
+        )
+
+    # --- the bead ----------------------------------------------------------------
+    # A disc of glass sunk into the crown of the wing-cases in a raised
+    # bezel: the sun the beetle carries.
+    bx, by = _turn(sx + 1.0, sy - ry + 1.2, sx, sy, rot)
+    f.ellipse((bx, by + 0.6), (5.0, 3.6), BODY, group="bezel")
+    r = 3.0 + 0.35 * q.glow
+    f.ellipse((bx, by - 0.2), (r, r * 0.85), glass(q.glow), group="bead")
+    return f
