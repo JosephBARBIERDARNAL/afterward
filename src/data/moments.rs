@@ -113,6 +113,28 @@ pub struct EnemyEntranceConfig {
     pub summoning: SummoningEntranceConfig,
     pub kindle: KindleEntranceConfig,
     pub heave: HeaveEntranceConfig,
+    pub mirage: MirageEntranceConfig,
+}
+
+/// Shimmering in as heat haze (`EntranceStyle::Mirage`): a faint silhouette
+/// whose rows are pushed sideways by a wave running up it, stretched a
+/// little, settles still and solid, and its glowing glass glints once as it
+/// does.
+#[derive(Debug, Deserialize)]
+pub struct MirageEntranceConfig {
+    /// How far the rows are pushed sideways at the start, how long a wave
+    /// runs up the body, and how many waves run past a row a second.
+    pub wave_h: f32,
+    pub wavelength_h: f32,
+    pub waves_per_s: f32,
+    /// How see-through it is at the start: how much of it shows.
+    pub start_alpha: f32,
+    /// How much taller it is drawn at the start, as a share of its height.
+    pub stretch: f32,
+    /// The share of the entrance, at its end, that it stands solid while its
+    /// glass glints, and how much brighter than its art the glint burns.
+    pub glint_fraction: f32,
+    pub glint: f32,
 }
 
 /// Heaved up out of the floor: the ground trembles and spits dust and
@@ -168,6 +190,8 @@ pub enum EntranceStyle {
     Kindle,
     /// Heaved up out of the floor through dust and pebbles.
     Heave,
+    /// Shimmering in as heat haze, its glass glinting as it turns solid.
+    Mirage,
 }
 
 /// How the dead leave a room, where they do not simply lie and fade: what a
@@ -177,6 +201,41 @@ pub struct EnemyExitConfig {
     pub dissolve: DissolveExitConfig,
     pub shatter: ShatterExitConfig,
     pub drain: DrainExitConfig,
+    pub erode: ErodeExitConfig,
+}
+
+/// A body stripped away by the wind (`EnemyDeath::Erode`): seized in its
+/// pose for a beat, then blown off in streaks of sand along the blow, the
+/// far side last, while its glowing glass drops to the floor, glints there a
+/// moment and goes dark.
+#[derive(Debug, Deserialize)]
+pub struct ErodeExitConfig {
+    /// How long it stands seized, whole, before the wind takes it, and how
+    /// long the wind takes to strip it across.
+    pub hold_s: f32,
+    pub sweep_s: f32,
+    /// How unevenly the wind strips its rows, as a share of the sweep: the
+    /// more, the longer the streaks.
+    pub ragged: f32,
+    /// How wide each grain of sand it is stripped into is, in its source
+    /// pixels, and how much of `sand_color` a grain takes over its own.
+    pub grain_px: u16,
+    pub sand_color: HexColor,
+    pub sand_tint: f32,
+    /// How fast the sand is blown off downwind at most, how far it lifts or
+    /// sinks as it drifts, and how long a grain lasts, fading.
+    pub streak_h_s: f32,
+    pub lift_h_s: f32,
+    pub mote_life_s: f32,
+    /// The glass shards: how much brighter than their art they glint, how
+    /// fast they fall and how much of that speed they knock back up with,
+    /// how long they lie glinting, and how long they take to go dark and
+    /// fade.
+    pub glint: f32,
+    pub gravity_h_s2: f32,
+    pub bounce: f32,
+    pub shard_lie_s: f32,
+    pub shard_fade_s: f32,
 }
 
 /// A body whose glowing core drinks its light (`EnemyDeath::Drain`): the

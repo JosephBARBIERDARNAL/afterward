@@ -75,6 +75,8 @@ pub(super) enum SoundCue {
     EnemiesMaterialized,
     /// Enemies coming in by the `heave` entrance.
     EnemiesHeaved,
+    /// Enemies coming in by the `mirage` entrance.
+    EnemiesShimmered,
     /// Electricity going off: a Shock arc, bolt or burst.
     Electricity,
     /// Slow Fuse catching fire, as a Release lays its flames.
@@ -200,6 +202,7 @@ impl SoundCue {
             EntranceStyle::Summoning => Self::EnemiesSummoned,
             EntranceStyle::Glitch => Self::EnemiesMaterialized,
             EntranceStyle::Heave => Self::EnemiesHeaved,
+            EntranceStyle::Mirage => Self::EnemiesShimmered,
             EntranceStyle::Rise | EntranceStyle::Kindle => Self::EnemiesAppear,
         }
     }
@@ -307,6 +310,7 @@ pub(super) fn initialize_sound_bank(
             &recorded.enemies_materialized,
         ),
         (SoundCue::EnemiesHeaved, &recorded.enemies_heaved),
+        (SoundCue::EnemiesShimmered, &recorded.enemies_shimmered),
     ]
     .into_iter()
     .chain(

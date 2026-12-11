@@ -572,6 +572,7 @@ impl Plugin for GamePlugin {
                     combat::weather_the_stone,
                     combat::shatter_the_dead,
                     combat::drain_the_dead,
+                    (combat::erode_the_dead, combat::blow_the_sand).chain(),
                     combat::crumble_the_rubble,
                     combat::update_impact_effects,
                     combat::shake_the_floor,

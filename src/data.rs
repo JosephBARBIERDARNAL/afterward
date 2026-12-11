@@ -202,6 +202,10 @@ impl GameData {
             moments.enemy_exit.shatter.shard_px,
             moments.enemy_exit.shatter.crumble_s,
             moments.enemy_exit.shatter.last_s,
+            moments.enemy_entrance.mirage.wavelength_h,
+            moments.enemy_exit.erode.sweep_s,
+            moments.enemy_exit.erode.mote_life_s,
+            moments.enemy_exit.erode.shard_fade_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
@@ -211,6 +215,11 @@ impl GameData {
             || !(0.0..1.0).contains(&moments.enemy_entrance.kindle.core_fraction)
             || moments.enemy_exit.drain.ash_px == 0
             || !(0.0..1.0).contains(&moments.enemy_entrance.heave.tremble_fraction)
+            || !(0.0..1.0).contains(&moments.enemy_entrance.mirage.glint_fraction)
+            || !(0.0..=1.0).contains(&moments.enemy_entrance.mirage.start_alpha)
+            || !(0.0..=1.0).contains(&moments.enemy_exit.erode.ragged)
+            || moments.enemy_exit.erode.grain_px == 0
+            || moments.enemy_exit.erode.hold_s < 0.0
             || death.vanish_at_s < 0.0
         {
             return Err(InvalidGameData::from(
@@ -218,8 +227,10 @@ impl GameData {
                  a pull from 0 to 1, the bonus item a shatter frame inside its open clip (not \
                  its first), the glitch entrance an opening share below 1, the kindle entrance a \
                  core share below 1, the heave entrance a trembling share below 1 and pebbles of a \
-                 positive size, the shatter positive chunks and lengths, and the drain a positive \
-                 length and ash",
+                 positive size, the shatter positive chunks and lengths, the drain a positive \
+                 length and ash, the mirage entrance a positive wavelength, a glinting share \
+                 below 1 and a starting opacity from 0 to 1, and the erode positive lengths and \
+                 grains, a hold of no less than 0 and a raggedness from 0 to 1",
             ));
         }
         let melee = &player.melee;
@@ -1305,6 +1316,7 @@ impl GameData {
             &recorded.fire_trail_lit,
             &recorded.fire_trail,
             &recorded.enemies_heaved,
+            &recorded.enemies_shimmered,
         ]
         .into_iter()
         .chain(&recorded.punch_hits)

@@ -4,15 +4,15 @@
 //! `moments.enemy_entrance` of `config/gameplay.yaml`: the robots of Chapter 1
 //! glitch on like a screen, the dark things of Chapter 2 rise out of a pool
 //! of shadow among its tendrils, the Marsh folk of Chapter 3 are kindled
-//! by their glowing core, and the golems of Chapter 4 are heaved up out of
-//! the floor.
+//! by their glowing core, the golems of Chapter 4 are heaved up out of
+//! the floor, and Chapter 5 shimmers in as heat haze.
 //!
 //! An entrance is a pose, worked out afresh each frame from how far it has
 //! come (`EnemyEntrance::pose`), and what it lays down around the body the
 //! moment it begins (`dress_the_entrances`).
 
 use super::*;
-use crate::data::{EnemyEntranceConfig, EntranceStyle};
+use crate::data::{EnemyEntranceConfig, EntranceStyle, MirageEntranceConfig};
 use bevy::sprite::Anchor;
 
 /// Shadow tint a rising enemy comes up from before settling on its own
@@ -227,6 +227,17 @@ impl EnemyEntrance {
                     .mix(&Color::WHITE, eased)
                     .with_alpha(if rise > 0.0 { 1.0 } else { 0.0 });
             }
+            EntranceStyle::Mirage => {
+                // Its rows draw it while it shimmers (`MirageRow`), stretched
+                // a little taller, feet on the baseline; once still, it is
+                // drawn whole and solid while its glass glints.
+                let unrest = Self::unrest(appear, &config.mirage);
+                let tall = 1.0 + config.mirage.stretch * unrest;
+                transform.scale = Vec3::new(base.x, base.y * tall, base.z);
+                transform.translation.x = self.spot_x;
+                stand(transform, tall);
+                sprite.color = Color::WHITE.with_alpha(if unrest > 0.0 { 0.0 } else { 1.0 });
+            }
             EntranceStyle::Summoning => {
                 let summoning = &config.summoning;
                 let rise = Self::overshoot(appear);
@@ -259,6 +270,13 @@ impl EnemyEntrance {
     /// alone for `core_fraction` of the entrance.
     fn kindled(appear: f32, core_fraction: f32) -> f32 {
         ((appear - core_fraction) / (1.0 - core_fraction)).clamp(0.0, 1.0)
+    }
+
+    /// How far a mirage is from settling, 1 at its start to 0 once it stands
+    /// still and solid, before its glass glints.
+    fn unrest(appear: f32, mirage: &MirageEntranceConfig) -> f32 {
+        let settled = (appear / (1.0 - mirage.glint_fraction)).min(1.0);
+        (1.0 - settled) * (1.0 - settled)
     }
 
     /// From 0 to just past 1 and back to 1: the rise of a body coming up.
@@ -298,6 +316,67 @@ pub(in crate::game) struct KindledCore {
     enemy: Entity,
 }
 
+/// One row of art pixels of a body shimmering in as a mirage, pushed
+/// sideways by the heat while it settles.
+#[derive(Component)]
+pub(super) struct MirageRow {
+    enemy: Entity,
+    /// Down from the top of the frame.
+    row: u16,
+}
+
+/// The glowing glass of a mirage, cut out and drawn over it, which glints
+/// once as the body turns solid.
+#[derive(Component)]
+pub(super) struct MirageGlint {
+    enemy: Entity,
+}
+
+type GlitchPieces<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static GlitchPiece,
+        &'static mut Transform,
+        &'static mut Sprite,
+    ),
+    (
+        Without<EnemyEntrance>,
+        Without<MirageRow>,
+        Without<MirageGlint>,
+    ),
+>;
+
+type MirageRows<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static MirageRow,
+        &'static mut Transform,
+        &'static mut Sprite,
+    ),
+    (
+        Without<EnemyEntrance>,
+        Without<GlitchPiece>,
+        Without<KindledCore>,
+        Without<MirageGlint>,
+    ),
+>;
+
+type MirageGlints<'w, 's> = Query<
+    'w,
+    's,
+    (Entity, &'static MirageGlint, &'static mut Sprite),
+    (
+        Without<EnemyEntrance>,
+        Without<GlitchPiece>,
+        Without<KindledCore>,
+        Without<MirageRow>,
+    ),
+>;
+
 type KindledCores<'w, 's> = Query<
     'w,
     's,
@@ -307,7 +386,12 @@ type KindledCores<'w, 's> = Query<
         &'static mut Transform,
         &'static mut Sprite,
     ),
-    (Without<EnemyEntrance>, Without<GlitchPiece>),
+    (
+        Without<EnemyEntrance>,
+        Without<GlitchPiece>,
+        Without<MirageRow>,
+        Without<MirageGlint>,
+    ),
 >;
 
 type Entering<'w, 's> = Query<
@@ -341,8 +425,9 @@ pub(super) fn dress_the_entrances(
     mut commands: Commands,
     resources: EntranceResources,
     mut enemies: Entering,
-    mut pieces: Query<(Entity, &GlitchPiece, &mut Transform, &mut Sprite), Without<EnemyEntrance>>,
+    mut pieces: GlitchPieces,
     mut cores: KindledCores,
+    (mut rows, mut glints): (MirageRows, MirageGlints),
 ) {
     let EntranceResources {
         data,
@@ -462,6 +547,45 @@ pub(super) fn dress_the_entrances(
                     ));
                 }
             }
+            EntranceStyle::Mirage => {
+                // A row of the body for every row of its art, each to be
+                // pushed sideways on its own.
+                let rows = (0..).take_while(|row| f32::from(*row) < entrance.frame_px.y);
+                for row in rows {
+                    commands.spawn((
+                        Sprite {
+                            color: Color::NONE,
+                            ..sprite.clone()
+                        },
+                        Transform::default(),
+                        MirageRow { enemy: entity, row },
+                        ChildOf(entity),
+                    ));
+                }
+                // Its glass, cut out to glint over it as it turns solid.
+                if let Some(core) = sheets.0.get(&animation.sheet).and_then(|sheet| {
+                    combat::read_body(
+                        (sprite, sheet, anchor.0),
+                        &layouts,
+                        &mut images,
+                        &data.gameplay.lighting.emissive,
+                        data.gameplay.moments.enemy_exit.drain.ash_px,
+                    )
+                    .and_then(|body| body.core)
+                }) {
+                    commands.spawn((
+                        Sprite {
+                            image: core.image,
+                            flip_x: sprite.flip_x,
+                            color: Color::NONE,
+                            ..default()
+                        },
+                        Transform::from_translation(core.middle.extend(0.05)),
+                        MirageGlint { enemy: entity },
+                        ChildOf(entity),
+                    ));
+                }
+            }
             EntranceStyle::Glitch => {
                 for side in [-1.0, 1.0] {
                     commands.entity(entity).with_child((
@@ -539,6 +663,58 @@ pub(super) fn dress_the_entrances(
             .clamp(0.0, 1.0);
         transform.scale = Vec3::splat(1.0 + kindle.pulse * (alone * std::f32::consts::PI).sin());
         sprite.color = Color::WHITE.with_alpha((alone * 2.0).min(1.0) * (1.0 - lit));
+    }
+
+    // A mirage's rows are pushed sideways by waves of heat running up it,
+    // less and less, while it comes up from faint to solid; they go once it
+    // stands still.
+    let mirage = &config.mirage;
+    for (row_entity, row, mut row_transform, mut row_sprite) in &mut rows {
+        let Ok((_, _, entrance, transform, sprite, _, anchor)) = enemies.get(row.enemy) else {
+            commands.entity(row_entity).despawn();
+            continue;
+        };
+        let unrest = EnemyEntrance::unrest(entrance.appear, mirage);
+        if entrance.appear >= 1.0 || unrest <= 0.0 {
+            commands.entity(row_entity).despawn();
+            continue;
+        }
+        let size = entrance.frame_px;
+        let scale = transform.scale.x.max(f32::EPSILON);
+        let row_px = f32::from(row.row);
+        let up_h = (size.y - row_px) * transform.scale.y / H_WORLD_UNITS;
+        let wave = std::f32::consts::TAU
+            * (up_h / mirage.wavelength_h
+                - mirage.waves_per_s * entrance.appear * entrance.length_s);
+        // On whole art pixels, so the rows stay crisp.
+        let shift = (mirage.wave_h * H_WORLD_UNITS * unrest * wave.sin() / scale).round();
+        let middle = -anchor.0 * size;
+        row_transform.translation = Vec3::new(
+            middle.x + shift,
+            middle.y + size.y * 0.5 - row_px - 0.5,
+            0.0,
+        );
+        row_sprite.image = sprite.image.clone();
+        row_sprite.texture_atlas = sprite.texture_atlas.clone();
+        row_sprite.flip_x = sprite.flip_x;
+        row_sprite.rect = Some(Rect::new(0.0, row_px, size.x, row_px + 1.0));
+        row_sprite.color = Color::WHITE
+            .with_alpha(mirage.start_alpha + (1.0 - mirage.start_alpha) * (1.0 - unrest));
+    }
+    // Its glass glints once as it turns solid: a quick flare, slowly let go.
+    for (glint_entity, glint, mut glint_sprite) in &mut glints {
+        let Ok((_, _, entrance, ..)) = enemies.get(glint.enemy) else {
+            commands.entity(glint_entity).despawn();
+            continue;
+        };
+        if entrance.appear >= 1.0 {
+            commands.entity(glint_entity).despawn();
+            continue;
+        }
+        let into = (entrance.appear - (1.0 - mirage.glint_fraction)) / mirage.glint_fraction;
+        let flare = (into / 0.25).min((1.0 - into) / 0.75).clamp(0.0, 1.0);
+        glint_sprite.color =
+            Color::from(LinearRgba::WHITE * (1.0 + mirage.glint)).with_alpha(flare);
     }
 
     // A glitch's pieces follow the body, fading as it settles, and go once it

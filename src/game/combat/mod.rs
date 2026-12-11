@@ -10,6 +10,7 @@ mod drain;
 mod dust;
 mod enemy_ai;
 mod enemy_body;
+mod erode;
 mod falls;
 mod feedback;
 mod flecks;
@@ -57,6 +58,10 @@ pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,
     EnemyShieldIcon, Haul, ProceduralMovementState, Stance,
 };
+pub(in crate::game) use erode::Eroding;
+#[cfg(test)]
+pub(in crate::game) use erode::{GlassShard, SandMote};
+pub(super) use erode::{blow_the_sand, erode_the_dead};
 pub(super) use falls::update_falls;
 pub(super) use feedback::{ENEMY_BAR_SIZE, HEALTH_BAR, SHIELDED_HEALTH_BAR};
 pub(super) use feedback::{

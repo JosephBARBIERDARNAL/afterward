@@ -925,7 +925,13 @@ moments:
   # spitting `pebbles` of `pebble_color`, `pebble_px` across; then the body
   # comes up through the floor, cut off where it is, shaking up to
   # `shake_h` sideways, heaved `overshoot_h` past its height and dropped
-  # back onto its feet.
+  # back onto its feet. `mirage`, for Chapter 5, shimmers in as heat haze: a
+  # silhouette showing `start_alpha` of itself, drawn `stretch` taller, its
+  # rows pushed up to `wave_h` sideways by waves `wavelength_h` long running
+  # up it, `waves_per_s` a second; the waves die down, the stretch settles
+  # and it comes up solid by the last `glint_fraction` of the entrance,
+  # over which its glowing glass glints once, `glint` times brighter than
+  # its art at the peak.
   enemy_entrance:
     kindle:
       core_fraction: 0.3
@@ -942,6 +948,14 @@ moments:
       pebbles: 7
       pebble_px: 3
       pebble_color: "#3A3F52"
+    mirage:
+      wave_h: 0.2
+      wavelength_h: 0.45
+      waves_per_s: 5
+      start_alpha: 0.15
+      stretch: 0.15
+      glint_fraction: 0.2
+      glint: 2.5
     glitch:
       cyan: "#3FF2FF"
       magenta: "#FF3FC8"
@@ -997,6 +1011,19 @@ moments:
   # `burst_shake_h` for each H the body stands; the husk crumbles into specks
   # of ash `ash_px` source pixels wide. Shards and ash fall and crumble as
   # the shatter's rubble does.
+  # `erode`, for Chapter 5, seizes the body in the pose the blow caught it
+  # in for `hold_s`; then the wind strips it away along the blow, the side
+  # it was struck on first and the far side last, over `sweep_s`, each row
+  # going up to `ragged` of the sweep before or after the rest, so it leaves
+  # in streaks. It is stripped in grains `grain_px` source pixels wide, each
+  # taking `sand_tint` of `sand_color` over its own colour, blown off
+  # downwind at up to `streak_h_s`, lifting or sinking up to `lift_h_s` as
+  # it drifts, and fading over `mote_life_s`. Its glowing glass is not blown
+  # away: it drops as shards `glint` times brighter than its art, falling
+  # under `gravity_h_s2` and knocking once on the floor (`bounce` of their
+  # speed), lies glinting `shard_lie_s`, then goes dark and fades over
+  # `shard_fade_s`. As with `dissolve`, the last body of a fight stands
+  # seized until the win takes it.
   enemy_exit:
     dissolve:
       eats_over: 0.72
@@ -1038,6 +1065,21 @@ moments:
       push_h_s: 3.2
       lift_h_s: 2.4
       ash_px: 3
+    erode:
+      hold_s: 0.14
+      sweep_s: 0.5
+      ragged: 0.35
+      grain_px: 2
+      sand_color: "#D9C08A"
+      sand_tint: 0.55
+      streak_h_s: 5
+      lift_h_s: 0.6
+      mote_life_s: 0.65
+      glint: 1.8
+      gravity_h_s2: 30
+      bounce: 0.3
+      shard_lie_s: 0.6
+      shard_fade_s: 0.5
 
 # While a wave is being fought, every one of its enemies out of view is
 # pointed at by a ring on the edge of the screen, in its direction, with its
@@ -1249,6 +1291,8 @@ audio:
     enemies_materialized: { asset: audio/sfx/hologram.wav, gain: 0.2 }
     # The same for the `heave` entrance (Chapter 4's).
     enemies_heaved: { asset: audio/sfx/chapter-4-ground.wav, gain: 0.25 }
+    # The same for the `mirage` entrance (Chapter 5's): sand on the wind.
+    enemies_shimmered: { asset: audio/sfx/sand.wav, gain: 0.3 }
     # Electricity going off (a Shock arc, bolt or burst): one of these at
     # random each time.
     electricity:

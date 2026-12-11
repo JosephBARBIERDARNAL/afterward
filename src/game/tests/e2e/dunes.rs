@@ -1,0 +1,293 @@
+use super::*;
+use crate::{
+    data::{EnemyDeath, EntranceStyle, RoomConfig},
+    game::{
+        combat::{DeadEnemy, Eroding, GlassShard, SandMote},
+        entrances::{EnemyEntrance, MirageRow},
+    },
+};
+use bevy::{
+    asset::RenderAssetUsages,
+    audio::AudioPlayer,
+    render::render_resource::{Extent3d, TextureDimension, TextureFormat},
+};
+
+/// An enemy of a chapter that comes in by `mirage` shimmers in as heat
+/// haze: with the sound of sand, it is drawn by rows of its art pushed
+/// sideways, faint at first, then stands still, solid and whole, and the
+/// fight starts.
+#[test]
+fn a_mirage_shimmers_in_then_stands_solid() {
+    let mut game = HeadlessGame::new();
+    let room = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 32, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 32, height: 1 } }
+enemy_spawns:
+  - { slot: 1, position_h: { x: 24, y: 1 } }
+bonus: { x_h: 28, y_h: 1 }
+",
+    )
+    .expect("inline dune hall");
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        data.rooms.insert(1, room);
+        data.gameplay.room_flow.enemy_rolls.stronger = 0.0;
+        data.chapters
+            .get_mut(&4)
+            .expect("chapter 4 should exist")
+            .enemy_entrance = EntranceStyle::Mirage;
+    }
+    game.app.insert_resource(StartRoom {
+        room_id: 0,
+        chapter_id: 4,
+    });
+    game.begin_run();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .room_order
+        .get_mut(1)
+        .expect("first pool room") = PlannedRoom {
+        room_id: 1,
+        chapter_id: 4,
+    };
+    game.put_on_the_mask();
+    game.wait_for_screen(GameScreen::RoomIntro, 8.0);
+
+    let mut sand = 0;
+    let mut rows = 0;
+    let mut faintest = 1.0_f32;
+    let mut pushed = false;
+    for _ in 0..400 {
+        game.app.update();
+        let world = game.app.world_mut();
+        sand = sand.max(
+            world
+                .query::<&AudioPlayer>()
+                .iter(world)
+                .filter(|player| {
+                    player
+                        .0
+                        .path()
+                        .is_some_and(|asset| asset.path() == Path::new("audio/sfx/sand.wav"))
+                })
+                .count(),
+        );
+        let shown = world
+            .query_filtered::<(&Transform, &Sprite), With<MirageRow>>()
+            .iter(world)
+            .map(|(transform, sprite)| (transform.translation.x, sprite.color.alpha()))
+            .collect::<Vec<_>>();
+        rows = rows.max(shown.len());
+        if let Some((x, alpha)) = shown.first() {
+            faintest = faintest.min(*alpha);
+            pushed |= shown.iter().any(|(other, _)| (other - x).abs() >= 1.0);
+        }
+        if game.screen() == GameScreen::Playing {
+            break;
+        }
+    }
+    assert_eq!(sand, 1, "the sand blows in once");
+    assert!(rows > 10, "it is drawn by the rows of its art: {rows}");
+    assert!(faintest < 0.5, "faint at first: {faintest}");
+    assert!(pushed, "its rows pushed sideways, some more than others");
+
+    game.run_seconds(0.2);
+    let world = game.app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<(), With<MirageRow>>()
+            .iter(world)
+            .count(),
+        0,
+        "the rows are gone once it stands"
+    );
+    let (appear, alpha, scale) = world
+        .query::<(&EnemyEntrance, &Sprite, &Transform)>()
+        .iter(world)
+        .map(|(entrance, sprite, transform)| {
+            (
+                entrance.appear,
+                sprite.color.alpha(),
+                transform.scale.y / entrance.base_scale.y,
+            )
+        })
+        .next()
+        .expect("the enemy is in the room");
+    assert_eq!(appear, 1.0, "its entrance is over");
+    assert_eq!(alpha, 1.0, "it stands solid");
+    assert!((scale - 1.0).abs() < 1e-4, "no longer stretched: {scale}");
+}
+
+/// A body of the dunes downed by the player's blow seizes in its pose for a
+/// beat, then the wind strips it away into sand blown off downwind, while
+/// its glass drops to the floor and lies there; then both are gone.
+#[test]
+fn an_eroded_body_is_blown_away_as_sand_and_leaves_its_glass() {
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        let knapper = data
+            .enemies
+            .types
+            .get_mut("knapper")
+            .expect("the knapper should exist");
+        knapper.health = 1.0;
+        knapper.death = EnemyDeath::Erode;
+        // A second body far off, facing away, so the first is not the
+        // room's last and is not held for the win.
+        *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str::<RoomConfig>(
+            "
+room_id: 1
+size: { width_h: 40, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 40, height: 1 } }
+enemy_spawns:
+  - { type_id: knapper, position_h: { x: 4, y: 1 } }
+  - { type_id: anvil, position_h: { x: 36, y: 1 }, facing: right }
+bonus: { x_h: 30, y_h: 1 }
+",
+        )
+        .expect("the test room should parse");
+    }
+    let erode = {
+        let erode = &game.data().gameplay.moments.enemy_exit.erode;
+        (erode.hold_s, erode.sweep_s, erode.mote_life_s)
+    };
+    let shard_s = {
+        let erode = &game.data().gameplay.moments.enemy_exit.erode;
+        erode.shard_lie_s + erode.shard_fade_s
+    };
+    game.start_run();
+    game.give_up_every_bonus();
+
+    // A headless game loads no art, so the knapper's sheets are drawn here:
+    // dark bronze, with columns of glowing glass.
+    {
+        let world = game.app.world_mut();
+        let sheets = world
+            .resource::<SpriteSheets>()
+            .0
+            .iter()
+            .filter(|(key, _)| key.starts_with("knapper_"))
+            .filter_map(|(_, sheet)| {
+                world
+                    .resource::<Assets<TextureAtlasLayout>>()
+                    .get(&sheet.layout)
+                    .map(|layout| (sheet.image.clone(), layout.size))
+            })
+            .collect::<Vec<_>>();
+        assert!(!sheets.is_empty(), "the knapper's sheets");
+        for (image, size) in sheets {
+            let mut data = Vec::with_capacity((size.x * size.y * 4) as usize);
+            for _ in 0..size.y {
+                for x in 0..size.x {
+                    data.extend(if x % 7 == 3 {
+                        [40, 170, 255, 255]
+                    } else {
+                        [70, 48, 30, 255]
+                    });
+                }
+            }
+            world
+                .resource_mut::<Assets<Image>>()
+                .insert(
+                    image.id(),
+                    Image::new(
+                        Extent3d {
+                            width: size.x,
+                            height: size.y,
+                            depth_or_array_layers: 1,
+                        },
+                        TextureDimension::D2,
+                        data,
+                        TextureFormat::Rgba8UnormSrgb,
+                        RenderAssetUsages::default(),
+                    ),
+                )
+                .expect("the art is drawn in");
+        }
+    }
+    game.run_seconds(2.5);
+
+    game.tap(KeyCode::KeyJ);
+    let mut downed = false;
+    for _ in 0..40 {
+        game.run_seconds(FRAME_S);
+        let world = game.app.world_mut();
+        downed = world
+            .query_filtered::<(), With<DeadEnemy>>()
+            .iter(world)
+            .next()
+            .is_some();
+        if downed {
+            break;
+        }
+    }
+    assert!(downed, "the blow should down the knapper");
+    let (hold_s, sweep_s, mote_life_s) = erode;
+    let count = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        (
+            world
+                .query_filtered::<(), With<Eroding>>()
+                .iter(world)
+                .count(),
+            world
+                .query_filtered::<(), With<SandMote>>()
+                .iter(world)
+                .count(),
+            world
+                .query_filtered::<(), With<GlassShard>>()
+                .iter(world)
+                .count(),
+        )
+    };
+    let seized = {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<&AnimatedSprite, With<Eroding>>()
+            .iter(world)
+            .map(|clip| clip.timer.is_paused())
+            .next()
+    };
+    assert_eq!(seized, Some(true), "it seizes in the pose it was caught in");
+    assert_eq!(count(&mut game), (1, 0, 0), "it stands whole for a beat");
+
+    // The blow's hit-stop holds the game first; then the wind takes it.
+    let (mut sand, mut glass) = (0, 0);
+    let mut sand_x = Vec::new();
+    let mut waited_s = 0.0;
+    while waited_s < hold_s + sweep_s + 0.5 {
+        game.run_seconds(FRAME_S);
+        waited_s += FRAME_S;
+        let (_, motes, shards) = count(&mut game);
+        sand = sand.max(motes);
+        glass = glass.max(shards);
+        let world = game.app.world_mut();
+        sand_x.extend(
+            world
+                .query_filtered::<&Transform, With<SandMote>>()
+                .iter(world)
+                .map(|transform| transform.translation.x),
+        );
+    }
+    assert_eq!(count(&mut game).0, 0, "the body is gone");
+    assert!(sand > 20, "it was blown off as sand: {sand}");
+    assert!(glass > 0, "its glass dropped as shards");
+    // Struck from the left, it is blown off to the right.
+    assert!(
+        sand_x.iter().any(|x| *x > 5.0 * H_WORLD_UNITS),
+        "the sand is blown downwind"
+    );
+
+    game.run_seconds(mote_life_s.max(shard_s) + 1.0);
+    let (_, motes, shards) = count(&mut game);
+    assert_eq!((motes, shards), (0, 0), "the sand and the glass are gone");
+}

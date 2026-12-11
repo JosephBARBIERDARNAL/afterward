@@ -97,10 +97,6 @@ pub(in crate::game) fn read_body(
     let facing = if sprite.flip_x { -1.0 } else { 1.0 };
     let local =
         |at: Vec2| Vec2::new((at.x - size.x * 0.5) * facing, size.y * 0.5 - at.y) - anchor * size;
-    let (bright, saturated) = (
-        emissive.brightness + emissive.softness * 0.5,
-        emissive.saturation + emissive.softness * 0.5,
-    );
     let step = u32::from(ash_px.max(1));
     let mut husk = Vec::new();
     let mut glowing = Vec::new();
@@ -112,10 +108,7 @@ pub(in crate::game) fn read_body(
             if color.alpha() < 0.5 {
                 continue;
             }
-            let [red, green, blue, _] = color.to_srgba().to_f32_array();
-            let brightest = red.max(green).max(blue);
-            let dullest = red.min(green).min(blue);
-            if brightest >= bright && (brightest - dullest) / brightest.max(1e-4) >= saturated {
+            if glows(color, emissive) {
                 glowing.push((UVec2::new(x, y), color));
             } else if x % step == 0 && y % step == 0 {
                 husk.push((local(UVec2::new(x, y).as_vec2() + step as f32 * 0.5), color));
@@ -164,6 +157,16 @@ pub(in crate::game) fn read_body(
         }
     });
     Some(Body { husk, core })
+}
+
+/// Whether a pixel of art glows, judged as the lighting judges it.
+pub(in crate::game) fn glows(color: Color, emissive: &EmissiveConfig) -> bool {
+    let [red, green, blue, _] = color.to_srgba().to_f32_array();
+    let brightest = red.max(green).max(blue);
+    let dullest = red.min(green).min(blue);
+    brightest >= emissive.brightness + emissive.softness * 0.5
+        && (brightest - dullest) / brightest.max(1e-4)
+            >= emissive.saturation + emissive.softness * 0.5
 }
 
 /// What draining a body needs besides itself.

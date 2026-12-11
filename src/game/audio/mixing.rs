@@ -375,6 +375,7 @@ mod tests {
                 enemies_summoned: sound(),
                 enemies_materialized: sound(),
                 enemies_heaved: sound(),
+                enemies_shimmered: sound(),
                 electricity: Vec::new(),
                 fire_trail_lit: sound(),
                 dust_gained: sound(),

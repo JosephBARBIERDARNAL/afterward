@@ -30,6 +30,9 @@ pub enum EnemyDeath {
     /// and bursts, and the dark husk left crumbles to ash
     /// (`moments.enemy_exit.drain`).
     Drain,
+    /// The wind strips it away in streaks of sand along the blow, while its
+    /// glowing glass drops and goes dark (`moments.enemy_exit.erode`).
+    Erode,
 }
 
 #[derive(Debug, Deserialize)]

@@ -399,14 +399,22 @@ pub(crate) fn land_the_blow(
                 // blow lands on it as on any other.
                 animation.timer.pause();
                 sounds.push(SoundCue::Damage(DamageSound::of(enemy.material, false)));
-            } else if death == Some(EnemyDeath::Drain) {
-                // Its core drinks the light out of the pose it was caught in.
+            } else if matches!(death, Some(EnemyDeath::Drain | EnemyDeath::Erode)) {
+                // Its core drinks the light out of the pose it was caught
+                // in, or the wind strips it away in it.
                 animation.timer.pause();
             } else {
                 set_enemy_animation(&mut sprite, &mut animation, sheets, &enemy.type_id, "dead");
             }
+            // A body the wind strips lasts as long as the stripping does.
+            let erode = &data.gameplay.moments.enemy_exit.erode;
+            let corpse_s = if death == Some(EnemyDeath::Erode) {
+                erode.hold_s + erode.sweep_s
+            } else {
+                0.9
+            };
             commands.entity(entity).insert(DeadEnemy {
-                timer: Timer::from_seconds(0.9, TimerMode::Once),
+                timer: Timer::from_seconds(corpse_s, TimerMode::Once),
             });
             // A body that is eaten away rather than left lying is eaten from
             // the side this blow came in on.
@@ -426,6 +434,10 @@ pub(crate) fn land_the_blow(
                 }
                 Some(EnemyDeath::Drain) => {
                     commands.entity(entity).insert(Draining::new());
+                }
+                // Stripped by a wind blowing the way the blow went.
+                Some(EnemyDeath::Erode) => {
+                    commands.entity(entity).insert(Eroding::new(along));
                 }
                 Some(EnemyDeath::Lie) | None => {}
             }

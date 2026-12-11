@@ -160,6 +160,8 @@ pub struct RecordedEffects {
     pub enemies_materialized: AudioAsset,
     /// Enemies coming into a room by the `heave` entrance.
     pub enemies_heaved: AudioAsset,
+    /// Enemies coming into a room by the `mirage` entrance.
+    pub enemies_shimmered: AudioAsset,
     /// Electricity going off: one of them at random each time.
     pub electricity: Vec<AudioAsset>,
     /// A boss turning into its next phase, heard as it lets go.

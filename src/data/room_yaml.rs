@@ -382,6 +382,7 @@ impl Display for EntranceStyle {
             Self::Summoning => "summoning",
             Self::Kindle => "kindle",
             Self::Heave => "heave",
+            Self::Mirage => "mirage",
         })
     }
 }

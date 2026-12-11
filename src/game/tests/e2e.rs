@@ -55,6 +55,7 @@ mod death;
 mod devices;
 mod dialogue;
 mod dissolve;
+mod dunes;
 // The editor and the hitbox overlay are compiled out of release builds.
 mod crossing;
 mod dust;
