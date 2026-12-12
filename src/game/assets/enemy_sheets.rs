@@ -64,7 +64,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         ),
         (
             "rifle_unit",
-            78,
+            77,
             [
                 ("idle", 80, 24, 12.0),
                 ("walk", 80, 16, 20.0),
@@ -79,8 +79,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             78,
             [
                 ("idle", 86, 24, 12.0),
-                ("walk", 86, 16, 12.0),
-                ("attack", 90, 16, 24.0),
+                ("walk", 88, 16, 12.0),
+                ("attack", 88, 16, 24.0),
                 ("hurt", 86, 5, 24.0),
                 ("dead", 20, 8, 24.0),
             ]

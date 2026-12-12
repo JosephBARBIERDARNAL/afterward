@@ -37,22 +37,27 @@ fn a_landed_blow_freezes_the_game_for_a_moment_and_then_lets_it_go() {
     );
 }
 
-/// A hall of its own, a body standing within a punch's reach of the spawn.
-const HALL: &str = "
+/// A hall of its own, a body of `type_id` standing within a punch's reach of
+/// the spawn.
+fn hall(type_id: &str) -> String {
+    format!(
+        "
 room_id: 1
-size: { width_h: 24, height_h: 13.5 }
-player_spawn: { x_h: 3, y_h: 1 }
+size: {{ width_h: 24, height_h: 13.5 }}
+player_spawn: {{ x_h: 3, y_h: 1 }}
 platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+  - {{ material: city_pavement, rect_h: {{ x: 0, y: 0, width: 24, height: 1 }} }}
 enemy_spawns:
-  - { type_id: heavy_unit, position_h: { x: 3.9, y: 1 } }
-bonus: { x_h: 20, y_h: 1 }
-";
+  - {{ type_id: {type_id}, position_h: {{ x: 3.9, y: 1 }} }}
+bonus: {{ x_h: 20, y_h: 1 }}
+"
+    )
+}
 
-/// A punch that lands squashes the body it hits along the blow, holds the
-/// player and that body a beat; then the body springs back to its own shape.
-#[test]
-fn a_landed_punch_squashes_the_body_and_holds_the_fighters() {
+/// What a punch landed on a body of `type_id` did to it: whether the body
+/// gave along the blow, whether it recoiled at all, and whether the player
+/// was held a beat. Checks it is back to its own shape a second later.
+fn punch(type_id: &str) -> (bool, bool, bool) {
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -60,7 +65,8 @@ fn a_landed_punch_squashes_the_body_and_holds_the_fighters() {
         .resource_mut::<GameData>()
         .rooms
         .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
+        .expect("room 1 should exist") =
+        yaml_serde::from_str(&hall(type_id)).expect("the hall should parse");
     game.start_run();
     game.app
         .world_mut()
@@ -79,21 +85,20 @@ fn a_landed_punch_squashes_the_body_and_holds_the_fighters() {
     let at_rest = enemy_scale(&mut game);
 
     game.key(KeyCode::KeyJ, ButtonState::Pressed);
-    let (mut squashed, mut held) = (false, false);
+    let (mut squashed, mut recoiled, mut held) = (false, false, false);
     for _ in 0..30 {
         game.app.update();
         game.key(KeyCode::KeyJ, ButtonState::Released);
         let scale = enemy_scale(&mut game);
         let world = game.app.world_mut();
         squashed |= scale.x < at_rest.x * 0.99 && scale.y > at_rest.y * 1.01;
+        recoiled |= world.query::<&Recoil>().iter(world).next().is_some();
         held |= world
             .query_filtered::<(), (With<PlayerBody>, With<Held>)>()
             .iter(world)
             .next()
             .is_some();
     }
-    assert!(squashed, "the body gives along the blow");
-    assert!(held, "the player is held a beat");
 
     game.run_seconds(1.0);
     let world = game.app.world_mut();
@@ -103,6 +108,25 @@ fn a_landed_punch_squashes_the_body_and_holds_the_fighters() {
         "the body has sprung back"
     );
     assert_eq!(enemy_scale(&mut game), at_rest, "to its own shape");
+    (squashed, recoiled, held)
+}
+
+/// A punch that lands squashes a soft body along the blow and holds the
+/// player and that body a beat; then the body springs back to its own shape.
+#[test]
+fn a_landed_punch_squashes_a_soft_body_and_holds_the_fighters() {
+    let (squashed, _, held) = punch("abomination");
+    assert!(squashed, "the body gives along the blow");
+    assert!(held, "the player is held a beat");
+}
+
+/// Metal and stone hold their shape under a blow: the body only trembles.
+#[test]
+fn a_landed_punch_leaves_a_hard_body_its_shape() {
+    let (squashed, recoiled, held) = punch("heavy_unit");
+    assert!(!squashed, "the metal body keeps its shape");
+    assert!(recoiled, "but trembles");
+    assert!(held, "and the player is held a beat");
 }
 
 /// A wound holds the game still, throws the camera and flares the hero, who

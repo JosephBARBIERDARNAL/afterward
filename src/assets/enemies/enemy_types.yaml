@@ -249,7 +249,7 @@ types:
     # The shooter: frail once reached, three blows of the chain.
     health: 60
     material: metal
-    head_px: { x: 35, y: 0, size: 22 }
+    head_px: { x: 35, y: -1, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
     # its shot leaves from.
     sprite:
@@ -482,7 +482,7 @@ types:
     hurtbox_h: { width: 0.6, height: 1 }
     health: 250
     material: metal
-    head_px: { x: 35, y: 0, size: 22 }
+    head_px: { x: 35, y: -1, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
     # its shot leaves from.
     sprite:
@@ -1644,7 +1644,7 @@ types:
     movement_speed_h_s: 2.6
     behavior: melee_pursuit
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 44 }
-    head_px: { x: 62, y: 36, size: 22 }
+    head_px: { x: 61, y: 36, size: 22 }
     attacks:
       # It rears back over its hands and drives the near fist down through
       # where the player is standing, so the blow lands in front of it and
@@ -1672,8 +1672,8 @@ types:
     # It has no jump or fall sheet: a body this heavy is not drawn leaving
     # the floor, and on the rare hop the game holds its walk, which
     # `set_enemy_animation` falls back to.
-    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 52 }
-    head_px: { x: 46, y: 37, size: 26 }
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 53 }
+    head_px: { x: 46, y: 38, size: 26 }
     attacks:
       # Both fists hauled over the head and brought down together. The haul
       # is two thirds of the telegraph and the drop is four frames, so what
@@ -1701,7 +1701,7 @@ types:
     preferred_distance_h: 7
     backs_away_within_h: 3
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 42 }
-    head_px: { x: 17, y: 0, size: 26 }
+    head_px: { x: 18, y: 0, size: 26 }
     attacks:
       # The ring closes onto the core, the core is drawn back into the
       # chest, and both arms push it out: the shot leaves at full stretch.
@@ -1735,8 +1735,8 @@ types:
     # How high its pounce arcs: it gets about on its legs, along the walls.
     jump_height_h: 3.4
     behavior: melee_pursuit
-    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 30 }
-    head_px: { x: 34, y: 24, size: 20 }
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 29 }
+    head_px: { x: 35, y: 23, size: 20 }
     attacks:
       # It gathers onto the hind pair and throws the knot forward so both
       # front shins arrive together. The legs are the weapon; there is no
@@ -1786,7 +1786,7 @@ types:
     movement_speed_h_s: 2.9
     behavior: melee_pursuit
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 44 }
-    head_px: { x: 62, y: 36, size: 22 }
+    head_px: { x: 61, y: 36, size: 22 }
     attacks:
       - label: smash
         kind: melee
@@ -1805,8 +1805,8 @@ types:
     hurtbox_h: { width: 1.05, height: 1.35 }
     movement_speed_h_s: 1.45
     behavior: melee_pursuit
-    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 52 }
-    head_px: { x: 46, y: 37, size: 26 }
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 53 }
+    head_px: { x: 46, y: 38, size: 26 }
     attacks:
       - label: slam
         kind: melee
@@ -1828,7 +1828,7 @@ types:
     preferred_distance_h: 7
     backs_away_within_h: 3
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 42 }
-    head_px: { x: 17, y: 0, size: 26 }
+    head_px: { x: 18, y: 0, size: 26 }
     attacks:
       # The shot is recoloured with the body: a golem burning orange that
       # throws a blue shard is two chapters in one room.
@@ -1858,8 +1858,8 @@ types:
     movement: wall_walk
     jump_height_h: 3.4
     behavior: melee_pursuit
-    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 30 }
-    head_px: { x: 34, y: 24, size: 20 }
+    sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 29 }
+    head_px: { x: 35, y: 23, size: 20 }
     attacks:
       - label: lunge
         kind: melee
@@ -1892,7 +1892,7 @@ types:
     # guess at a fight of about a minute and a half.
     health: 1800
     material: stone
-    head_px: { x: 169, y: 91, size: 64 }
+    head_px: { x: 166, y: 77, size: 64 }
     movement_speed_h_s: 1.4
     movement: jump
     behavior: boss
@@ -2176,8 +2176,8 @@ types:
     hurtbox_h: { width: 1.4, height: 0.9 }
     movement_speed_h_s: 2.4
     behavior: melee_pursuit
-    sprite: { scale: 0.7058824, top_padding_px: 20, bottom_padding_px: 0, origin_above_feet_px: 34 }
-    head_px: { x: 98, y: 41, size: 30 }
+    sprite: { scale: 0.7058824, top_padding_px: 21, bottom_padding_px: 0, origin_above_feet_px: 34 }
+    head_px: { x: 97, y: 42, size: 30 }
     attacks:
       # It rears onto its tail and throws the snout and both claws forward
       # and down: the blow lands low in front of it, so a jump clears it.
@@ -2290,8 +2290,8 @@ types:
     hurtbox_h: { width: 1.4, height: 0.9 }
     movement_speed_h_s: 2.4
     behavior: melee_pursuit
-    sprite: { scale: 0.7058824, top_padding_px: 20, bottom_padding_px: 0, origin_above_feet_px: 34 }
-    head_px: { x: 98, y: 41, size: 30 }
+    sprite: { scale: 0.7058824, top_padding_px: 21, bottom_padding_px: 0, origin_above_feet_px: 34 }
+    head_px: { x: 97, y: 42, size: 30 }
     attacks:
       # It rears onto its tail and throws the snout and both claws forward
       # and down: the blow lands low in front of it, so a jump clears it.

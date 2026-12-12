@@ -46,8 +46,10 @@ part of it that was ever alive.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
+from art.joints import limb, rigid
 from art.motion import ease_wave, pulse, smooth
 from tinyworld import Canvas, Style
 
@@ -81,6 +83,14 @@ CLIPS = {
 # The fists land here. The wind-up is long on purpose: this is the blow the
 # player is meant to have time to leave.
 STRIKE_FRAMES = {"attack": 16}
+
+# The segments' lengths at rest (`art/joints.py`): a limb posed by where its
+# ends go bends at the joint between them rather than stretching.
+FAR_LEG = (math.dist((78, 138), (73, 158)), math.dist((73, 158), (75, 170)))
+NEAR_LEG = (math.dist((96, 140), (101, 158)), math.dist((101, 158), (99, 170)))
+FAR_ARM = (math.dist((68, 106), (60, 134)), math.dist((60, 134), (66, 154)))
+NEAR_ARM = (math.dist((112, 108), (122, 138)), math.dist((122, 138), (118, 158)))
+TRUNK = math.dist((88, 140), (90, 106))
 
 FRAMES = CLIPS["idle"][0]
 FPS = CLIPS["idle"][1]
@@ -160,6 +170,7 @@ def _arm(f, shoulder, elbow, wrist, seed, near):
     of an elbow and a fist of rock. The two used to be different sizes and
     one of them ended in a hammer, and between them they were most of why
     nobody could tell what this thing was."""
+    elbow, wrist = limb(shoulder, elbow, wrist, *(NEAR_ARM if near else FAR_ARM))
     rock_mat = STONE if near else STONE_DEEP
     group = f"arm{seed}"
     mass(
@@ -227,20 +238,30 @@ def draw(q: Pose) -> Canvas:
     glow = q.glow
     mat = lit(glow)
 
-    hip = (88 + sway * 0.4, 140 + sink * 0.5)
-    shoulder = (90 + sway, 106 + sink)
+    # The legs hang from the belt, which goes half as far as the shoulders;
+    # the shoulders keep the trunk's length over it, and everything above
+    # the belt rides them.
+    seat = sink * 0.5
+    hip = (88 + sway * 0.4, 140 + seat)
+    posed = (90 + sway, 106 + sink)
+    shoulder = rigid(hip, posed, TRUNK)
+    leg_sway = sway * 0.4
+    sway += round(shoulder[0] - posed[0])
+    sink += round(shoulder[1] - posed[1])
 
     # --- the far leg -----------------------------------------------------------
     # Going down, this is the knee that folds: the shin lies on the floor
     # and the body sits back over it.
-    far_knee = (
-        73 + 10.0 * q.step - 8.0 * q.down,
-        158 - q.far_lift * 0.4 + 14.0 * q.down,
+    far_hip = (78 + 5.0 * q.step, 138 + seat)
+    far_knee, far_foot = limb(
+        far_hip,
+        (73 + 10.0 * q.step - 8.0 * q.down, 158 - q.far_lift * 0.4 + 14.0 * q.down),
+        (75 + 17.0 * q.step - 30.0 * q.down, 170 - q.far_lift - 4.0 * q.down),
+        *FAR_LEG,
     )
-    far_foot = (75 + 17.0 * q.step - 30.0 * q.down, 170 - q.far_lift - 4.0 * q.down)
     bone(
         f,
-        (78 + 5.0 * q.step, 138 + sink * 0.5),
+        far_hip,
         far_knee,
         11.0,
         9.0,
@@ -401,11 +422,16 @@ def draw(q: Pose) -> Canvas:
 
     # --- the near leg --------------------------------------------------------------------
     # The one that stays under it: going down, this is the knee it kneels on.
-    knee = (101 - 10.0 * q.step + 4.0 * q.down, 158 - q.lift * 0.4 + 8.0 * q.down)
-    foot = (99 - 17.0 * q.step + 8.0 * q.down, 170 - q.lift)
+    near_hip = (96 + leg_sway - 5.0 * q.step, 140 + seat)
+    knee, foot = limb(
+        near_hip,
+        (101 - 10.0 * q.step + 4.0 * q.down, 158 - q.lift * 0.4 + 8.0 * q.down),
+        (99 - 17.0 * q.step + 8.0 * q.down, 170 - q.lift),
+        *NEAR_LEG,
+    )
     bone(
         f,
-        (96 + sway * 0.4 - 5.0 * q.step, 140 + sink * 0.5),
+        near_hip,
         knee,
         12.5,
         10.0,

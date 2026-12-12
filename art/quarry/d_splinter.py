@@ -39,6 +39,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from art.joints import limb
 from art.motion import ease_wave, pulse, smooth
 from tinyworld import Canvas, Style
 
@@ -97,6 +98,15 @@ LEGS = [
 # between two peaks, which is the most recognisable wing shape in 2D and is
 # what the body used to read as.
 BACK = 101.0
+# Each leg's thigh and shank at rest (`art/joints.py`): posed by where the
+# knee and foot go, a leg bends rather than stretches.
+LEG_LENGTHS = [
+    (
+        math.dist((MID + (kx - MID) * 0.72, BACK + 2.0), (kx, ky)),
+        math.dist((kx, ky), (fx, 126.0)),
+    )
+    for fx, kx, ky, _, _ in LEGS
+]
 
 
 @dataclass
@@ -174,7 +184,7 @@ def pose_at(clip: str, i: int) -> Pose:
     )
 
 
-def _leg(f, foot_x, knee_x, knee_y, lift, near, glow, i, sink, q):
+def _leg(f, foot_x, knee_x, lift, near, glow, i, sink, shove, q):
     """One leg: a stone thigh up to a knee that rides above the back, a
     stone shank down from it, and only the last third — the tarsus — cut
     from crystal.
@@ -194,10 +204,21 @@ def _leg(f, foot_x, knee_x, knee_y, lift, near, glow, i, sink, q):
         1.0 if front else 0.0
     )
     splay = 16.0 * q.down * (1.0 if front else -1.0)
-    hip = (MID + (knee_x - MID) * 0.72, BACK + 2.0 - sink)
-    knee = (knee_x + reach * 0.5 + splay * 0.4, knee_y + 25.0 * q.down - 10.0 * q.tuck)
-    foot = (foot_x + reach + splay, 126.0 - lift - q.air * 0.2 + 2.0 * q.down)
-    ankle = (knee[0] + (foot[0] - knee[0]) * 0.62, knee[1] + (foot[1] - knee[1]) * 0.66)
+    # The hip rides the knot wherever it goes. The knee is worked out, and
+    # it bends out the way the leg points: the thigh stands up off the hip
+    # and the shank comes back down past it, so the knee it was posed at lay
+    # on the line from hip to foot and the leg could not tell its sides.
+    hip = (MID + (knee_x - MID) * 0.72 + shove, BACK + 2.0 - sink - q.air)
+    thigh, shank = LEG_LENGTHS[i]
+    foot = (foot_x + reach + splay, 126.0 - lift - q.air * 0.2)
+    knee, foot = limb(
+        hip,
+        (hip[0] + (20.0 if front else -20.0), hip[1]),
+        foot,
+        thigh,
+        shank,
+    )
+    ankle = (knee[0] + (foot[0] - knee[0]) * 0.64, knee[1] + (foot[1] - knee[1]) * 0.64)
     f.capsule(
         hip, knee, 5.4, STONE if near else STONE_DEEP, end_radius=3.2, group=f"thigh{i}"
     )
@@ -240,23 +261,23 @@ def draw(q: Pose) -> Canvas:
     )
 
     glow = q.glow
-    rise = 1.6 * q.bob - 3.0 * q.gather + 23.0 * q.down
+    rise = 1.6 * q.bob - 3.0 * q.gather - 14.0 * q.down
     shove = 8.0 * q.lunge - 5.0 * q.gather - 4.0 * q.recoil
 
     # --- the far legs ---------------------------------------------------------
-    for i, (fx, kx, ky, phase, near) in enumerate(LEGS):
+    for i, (fx, kx, _, phase, near) in enumerate(LEGS):
         if near:
             continue
         _leg(
             f,
             fx,
             kx,
-            ky - rise * 0.5,
             _lift(q, phase, False),
             False,
             glow,
             i,
             rise * 0.5,
+            shove,
             q,
         )
 
@@ -292,10 +313,10 @@ def draw(q: Pose) -> Canvas:
     )
 
     # --- the near legs --------------------------------------------------------------
-    for i, (fx, kx, ky, phase, near) in enumerate(LEGS):
+    for i, (fx, kx, _, phase, near) in enumerate(LEGS):
         if not near:
             continue
-        _leg(f, fx, kx, ky - rise, _lift(q, phase, True), True, glow, i, rise, q)
+        _leg(f, fx, kx, _lift(q, phase, True), True, glow, i, rise, shove, q)
 
     # --- the face that is not a face ----------------------------------------------
     # One socket at the front of the knot, at the hero's knee, with the core

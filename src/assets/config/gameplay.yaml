@@ -121,8 +121,9 @@ player:
     # uppercut, a technique's blow and any kill) and settles over `shake_s`, and the
     # body that was hit flares `flash_brightness` times brighter for `flash_s`,
     # fading as it goes. The camera is thrown along the blow before it
-    # trembles. The body gives along the blow, squashed by `squash` and
-    # widened across by 0.6 of that, and springs back at `spring_per_s`; it
+    # trembles. A polymer body gives along the blow, squashed by `squash` and
+    # widened across by 0.6 of that, and springs back at `spring_per_s`
+    # (metal and stone hold their shape); any body
     # trembles `tremble_h` side to side while the moment holds, and it and the
     # player's clip stay still `hold_s` longer than the rest of the room. Its
     # sound is varied under `audio.variety`.

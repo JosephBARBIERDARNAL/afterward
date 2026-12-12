@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
+from art.joints import rigid
 from art.motion import ease_wave, wave
 from tinyworld import Canvas, Style
 
@@ -80,6 +81,7 @@ LEGS = {
     "near_fore": ((102.0, 124.0), (107.0, 139.0), (103.0, 152.0), True),
 }
 REST_ANKLES = tuple(v[2] for v in LEGS.values())
+NECK = math.dist((104, 114), (112, 118))  # its length at rest
 MORTAR = 31.0  # the tube's length
 MORTAR_ANGLE = math.radians(10)
 
@@ -239,8 +241,12 @@ def draw(p: Pose) -> Canvas:
         f.pixels([b(60, 116), b(62, 116)], EYE_DIM, group="body")
 
     # the head, hung low at the front on a thick neck
+    # the head keeps the neck's length, moved by whole pixels
+    neck = b(104, 114)
     hx, hy = b(116 + p.head[0], 118 + p.head[1])
-    f.capsule(b(104, 114), (hx - 4, hy), 4.6, PISTON, end_radius=4.0, group="neck")
+    nx, ny = rigid(neck, (hx - 4, hy), NECK)
+    hx, hy = hx + round(nx - hx + 4), hy + round(ny - hy)
+    f.capsule(neck, (hx - 4, hy), 4.6, PISTON, end_radius=4.0, group="neck")
     head = space.geometry.poly(
         [
             (hx - 6, hy - 6),

@@ -45,6 +45,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, fields, replace
 
+from art.joints import rigid
 from art.motion import TAU, ease_wave, pulse, smooth
 from tinyworld import Canvas, Material, Style
 
@@ -444,14 +445,18 @@ FAR_ARM = _limb(
 
 
 def _fold(hip, toe, roll, rest):
-    """Knee and hock for a leg from `hip` to `toe`. The long foot keeps its
-    rest slant, turned by `roll` (toe trailing back when positive); the thigh
-    and shin keep their lengths and bend the knee forward to reach the hock."""
+    """Knee, hock and toe for a leg from `hip` to `toe`. The long foot keeps
+    its rest slant, turned by `roll` (toe trailing back when positive); the
+    thigh and shin keep their lengths and bend the knee forward to reach the
+    hock. A hock out of their reach is drawn in to it, the foot with it."""
     h0, k0, c0, t0 = rest
+    la, lb, side = _limb(h0, k0, c0)
     vx, vy = c0[0] - t0[0], c0[1] - t0[1]
     cr, sr = math.cos(roll), math.sin(roll)
     hock = (toe[0] + cr * vx - sr * vy, toe[1] + sr * vx + cr * vy)
-    return _bend(hip, hock, *_limb(h0, k0, c0)), hock
+    reach = rigid(hip, hock, min(math.dist(hip, hock), la + lb - 1e-3))
+    toe = (toe[0] + reach[0] - hock[0], toe[1] + reach[1] - hock[1])
+    return _bend(hip, reach, la, lb, side), reach, toe
 
 
 def _leg(f, hip, knee, hock, toe, mat, group, thick):
@@ -541,25 +546,29 @@ def draw(q: Pose) -> Canvas:
     # --- the far arm, reaching forward to guide the shaft -----------------------
     # The upper arm is hidden by the chest; the forearm comes out in front of
     # it and the hand closes on the shaft ahead of the body.
+    # Both lengths of the arm hold: a hand posed past its reach slides back
+    # along the shaft to where the arm can hold it.
     far_shoulder = at(x + 4, 118.0 + rise)
+    reach = FAR_ARM[0] + FAR_ARM[1] - 1e-3
     if q.lance is None:
-        far_hand = along(q.reach - q.slide)
+        s = q.reach - q.slide
+        far_hand = along(s)
+        if math.dist(far_shoulder, far_hand) > reach:
+            ox, oy = lx - far_shoulder[0], ly - far_shoulder[1]
+            b = ca * ox + sa * oy
+            disc = b * b - (ox * ox + oy * oy - reach * reach)
+            if disc >= 0:
+                s = min(
+                    (-b - math.sqrt(disc), -b + math.sqrt(disc)),
+                    key=lambda r: abs(r - s),
+                )
+            far_hand = along(s)
     else:
         far_hand = at(x + 30, 145.0)
-    rest_elbow = (x + 25, 130.0 + 0.5 * (rise + lift))
-    rest_bend = _bend(
-        (x + 4, 118.0 + rise),
-        (
-            x + 8 + 30 * math.cos(0.03 - 0.02 * q.carry),
-            139.0 + lift + 30 * math.sin(0.03 - 0.02 * q.carry),
-        ),
-        *FAR_ARM,
+    far_hand = rigid(
+        far_shoulder, far_hand, min(math.dist(far_shoulder, far_hand), reach)
     )
     far_elbow = _bend(far_shoulder, far_hand, *FAR_ARM)
-    far_elbow = (
-        far_elbow[0] + rest_elbow[0] - rest_bend[0],
-        far_elbow[1] + rest_elbow[1] - rest_bend[1],
-    )
     f.capsule(far_shoulder, far_elbow, 4.6, BODY_DEEP, end_radius=3.8, group="far_arm")
     f.capsule(far_elbow, far_hand, 3.8, BODY_DEEP, end_radius=3.2, group="far_arm")
 
@@ -571,7 +580,7 @@ def draw(q: Pose) -> Canvas:
     ):
         leg_hip = at(*rest[0])
         toe = (rest[3][0] + OX + fwd, rest[3][1] + OY - up)
-        knee, hock = _fold(leg_hip, toe, roll, rest)
+        knee, hock, toe = _fold(leg_hip, toe, roll, rest)
         _leg(f, leg_hip, knee, hock, toe, mat, group, thick)
 
     # --- the body --------------------------------------------------------------
@@ -759,13 +768,7 @@ def draw(q: Pose) -> Canvas:
 
     # --- the near arm: elbow back, forearm clamping the shaft to the hip -------
     near_shoulder = at(x + 12, 119.0 + rise)
-    rest_elbow = (x - 1, 131.0 + 0.5 * (rise + lift))
-    rest_bend = _bend((x + 12, 119.0 + rise), (x + 8, 139.0 + lift), *NEAR_ARM)
     near_elbow = _bend(near_shoulder, grip, *NEAR_ARM)
-    near_elbow = (
-        near_elbow[0] + rest_elbow[0] - rest_bend[0],
-        near_elbow[1] + rest_elbow[1] - rest_bend[1],
-    )
     f.ellipse(near_shoulder, (8.0, 6.5), BODY, rotation=0.3 + q.lean, group="pauldron")
     f.capsule(near_shoulder, near_elbow, 5.0, BODY, end_radius=4.0, group="near_arm")
     f.capsule(near_elbow, grip, 4.0, BODY, end_radius=3.6, group="near_arm")

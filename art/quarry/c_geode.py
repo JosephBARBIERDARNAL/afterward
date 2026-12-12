@@ -40,6 +40,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from art.joints import limb, rigid
 from art.motion import ease_wave, pulse, smooth
 from tinyworld import Canvas, Style
 
@@ -83,6 +84,15 @@ FPS = CLIPS["idle"][1]
 # and nothing ever passed behind anything — the depth cue needs a trunk to
 # hide behind to work at all.
 ORBIT = (77.0, 95.0, 18.0, 5.0)
+# The segments' lengths at rest (`art/joints.py`): a limb posed by where its
+# ends go bends at the joint between them rather than stretching, and the
+# trunk and the neck keep theirs however the body sinks.
+FAR_LEG = (math.dist((66, 104), (62, 122)), math.dist((62, 122), (65, 136)))
+NEAR_LEG = (math.dist((74, 106), (79, 122)), math.dist((79, 122), (76, 136)))
+FAR_ARM = (math.dist((66, 84), (71, 99)), math.dist((71, 99), (81, 102)))
+NEAR_ARM = (math.dist((78, 86), (90, 97)), math.dist((90, 97), (86, 100)))
+TRUNK = math.dist((70, 106), (73, 84))
+NECK = math.dist((73, 82), (73, 76))
 
 
 @dataclass
@@ -249,8 +259,10 @@ def _skull(f, hx, hy, skull_glow):
 
 def _leg(f, hip, knee, ankle, toe, seed, near):
     """One leg: two chipped lengths, a knee, and a foot that is a lump of
-    rock with toes broken off the front of it. Both legs used to end in a
-    flat slab on the floor, which read as a plinth and not as a foot."""
+    rock with toes broken off the front of it, `toe` px ahead of the ankle.
+    Both legs used to end in a flat slab on the floor, which read as a
+    plinth and not as a foot."""
+    knee, ankle = limb(hip, knee, ankle, *(NEAR_LEG if near else FAR_LEG))
     mat = STONE if near else STONE_DEEP
     group = f"leg{seed}"
     bone(
@@ -283,13 +295,15 @@ def _leg(f, hip, knee, ankle, toe, seed, near):
         seed=seed + 2,
         group=group,
     )
-    heel = (ankle[0] + 1, max(ankle[1] + 2, 140.0 - (140.0 - ankle[1]) * 0.1))
+    # The heel goes with the ankle: left on the floor as the foot lifted, it
+    # came away from the shin.
+    heel = (ankle[0] + 1, ankle[1] + 3.6)
     mass(
         f, heel, 6.4 if near else 5.6, 3.4, mat=mat, seed=seed + 3, group=group, cuts=1
     )
     for k, reach in enumerate((0.45, 0.8, 1.0)):
         f.ellipse(
-            (heel[0] + (toe - ankle[0]) * reach, heel[1] + 1),
+            (heel[0] + toe * reach, heel[1] + 1),
             (2.6 - 0.3 * k, 2.2),
             mat,
             group=group,
@@ -305,6 +319,15 @@ def draw(q: Pose) -> Canvas:
     breath, glow = q.breath, q.glow
     sway = 1.6 * breath - 5.0 * q.recoil + 5.0 * q.throw
     sink = 1.2 * breath + 20.0 * q.down
+    # The legs hang from the belt, which goes about half as far as the
+    # shoulders; the shoulders keep the trunk's length over it, and
+    # everything above the belt rides them.
+    low_sway, low_sink = sway, sink
+    hip = (70 + sway * 0.4, 106 + sink * 0.5)
+    posed = (73 + sway, 84 + sink)
+    shoulder = rigid(hip, posed, TRUNK)
+    sway += round(shoulder[0] - posed[0])
+    sink += round(shoulder[1] - posed[1])
 
     # --- the far half of the orbit --------------------------------------------
     for i in range(3):
@@ -313,17 +336,24 @@ def draw(q: Pose) -> Canvas:
     # --- the far limbs ---------------------------------------------------------
     _leg(
         f,
-        (66 + sway * 0.3, 104 + sink * 0.5),
-        (62 - 6.0 * q.step - 10.0 * q.down, 122 + sink * 0.3 + 8.0 * q.down),
+        (66 + low_sway * 0.3, 104 + low_sink * 0.5),
+        (62 - 6.0 * q.step - 10.0 * q.down, 122 + low_sink * 0.3 + 8.0 * q.down),
         (65 - 10.0 * q.step - 4.0 * q.down, 136 - q.far_lift),
-        73.0,
+        8.0,
         50,
         False,
     )
+    far_shoulder = (66 + sway * 0.8, 84 + sink)
+    far_elbow, far_hand = limb(
+        far_shoulder,
+        (71 + sway + 6.0 * q.throw, 99 + sink * 0.6 + 6.0 * q.down),
+        (81 + sway + 14.0 * q.throw - 5.0 * q.wind, 102 - 1.5 * breath + 10.0 * q.down),
+        *FAR_ARM,
+    )
     bone(
         f,
-        (66 + sway * 0.8, 84 + sink),
-        (71 + sway + 6.0 * q.throw, 99 + sink * 0.6 + 6.0 * q.down),
+        far_shoulder,
+        far_elbow,
         5.4,
         4.2,
         mat=STONE_DEEP,
@@ -332,8 +362,8 @@ def draw(q: Pose) -> Canvas:
     )
     bone(
         f,
-        (71 + sway + 6.0 * q.throw, 99 + sink * 0.6 + 6.0 * q.down),
-        (81 + sway + 14.0 * q.throw - 5.0 * q.wind, 102 - 1.5 * breath + 10.0 * q.down),
+        far_elbow,
+        far_hand,
         4.2,
         3.4,
         mat=STONE_DEEP,
@@ -368,8 +398,6 @@ def draw(q: Pose) -> Canvas:
     # Narrow the whole way, and broken into three lumps that each catch the
     # light differently: as one smooth column it was unreadable — you could
     # not tell the ribs from the hips from the arm crossing them.
-    hip = (70 + sway * 0.4, 106 + sink * 0.5)
-    shoulder = (73 + sway, 84 + sink)
     f.capsule(hip, shoulder, 8.0, STONE, end_radius=9.0, group="trunk")
     mass(
         f,
@@ -399,7 +427,7 @@ def draw(q: Pose) -> Canvas:
     # a featureless dark mass that downscales to trousers.
     scatter(
         f,
-        (68 + sway * 0.4, 108 + sink * 0.5),
+        (68 + low_sway * 0.4, 108 + low_sink * 0.5),
         3.0,
         [(1.35, 9.0, 2.6), (1.0, 6.0, 2.0)],
         mat=dull(),
@@ -418,8 +446,13 @@ def draw(q: Pose) -> Canvas:
 
     # --- the skull ------------------------------------------------------------------
     hx, hy = 76 + sway * 1.3, 70 + sink + 6.0 * q.down
+    nape = (shoulder[0], shoulder[1] - 2)
+    posed = (hx - 3, hy + 6)
+    throat = rigid(nape, posed, NECK)
+    hx += round(throat[0] - posed[0])
+    hy += round(throat[1] - posed[1])
     f.capsule(
-        (shoulder[0], shoulder[1] - 2),
+        nape,
         (hx - 3, hy + 6),
         5.6,
         STONE,
@@ -442,21 +475,26 @@ def draw(q: Pose) -> Canvas:
     # --- the near limbs ----------------------------------------------------------------
     _leg(
         f,
-        (74 + sway * 0.4, 106 + sink * 0.5),
-        (79 + 6.0 * q.step + 6.0 * q.down, 122 + sink * 0.3 + 6.0 * q.down),
+        (74 + low_sway * 0.4, 106 + low_sink * 0.5),
+        (79 + 6.0 * q.step + 6.0 * q.down, 122 + low_sink * 0.3 + 6.0 * q.down),
         (76 + 10.0 * q.step + 10.0 * q.down, 136 - q.lift),
-        86.0,
+        10.0,
         60,
         True,
     )
     # The near arm, up and cupped under the core. Throwing, it straightens
     # and pushes forward; winding up, it draws in toward the chest.
-    hand = (
-        86 + sway + 16.0 * q.throw - 6.0 * q.wind,
-        100 - 1.5 * breath + 4.0 * q.wind + 12.0 * q.down,
+    near_shoulder = (78 + sway, 86 + sink)
+    elbow, hand = limb(
+        near_shoulder,
+        (90 + sway + 8.0 * q.throw - 8.0 * q.wind, 97 + sink * 0.5 + 8.0 * q.down),
+        (
+            86 + sway + 16.0 * q.throw - 6.0 * q.wind,
+            100 - 1.5 * breath + 4.0 * q.wind + 12.0 * q.down,
+        ),
+        *NEAR_ARM,
     )
-    elbow = (90 + sway + 8.0 * q.throw - 8.0 * q.wind, 97 + sink * 0.5 + 8.0 * q.down)
-    bone(f, (78 + sway, 86 + sink), elbow, 6.0, 4.6, seed=64, group="arm")
+    bone(f, near_shoulder, elbow, 6.0, 4.6, seed=64, group="arm")
     mass(f, elbow, 5.0, 4.6, seed=65, group="arm", cuts=1)
     bone(f, elbow, hand, 4.6, 3.6, seed=66, group="arm")
     mass(

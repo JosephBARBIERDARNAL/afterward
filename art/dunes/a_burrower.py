@@ -29,6 +29,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from art.joints import limb, rigid
 from art.motion import ease_wave, pulse, smooth, wave
 from tinyworld import Canvas, Material, Style
 
@@ -65,6 +66,17 @@ CLIPS = {
 # `emerge` it is the burst out of the floor; everything before it is the
 # body under the sand, only the glass crest showing.
 STRIKE_FRAMES = {"attack": 8, "emerge": 12}
+
+# The segments' lengths at rest (`art/joints.py`): a limb posed by where its
+# ends go bends at the joint between them rather than stretching, and the
+# head hangs the neck's length off the last plate.
+NEAR_ARM = (math.dist((90, 116), (95, 128)), math.dist((95, 128), (106, 135)))
+FAR_ARM = (math.dist((86, 112), (88, 124)), math.dist((88, 124), (98, 136)))
+NEAR_LEG = (math.dist((44, 117), (55, 128)), math.dist((55, 128), (50, 138)))
+FAR_LEG = (math.dist((48, 118), (56, 127)), math.dist((56, 127), (52, 136)))
+NECK = math.dist(
+    (34 + 62 * 0.9, 118 - 27 * math.sin(math.pi * 0.84) ** 0.8 + 4.5), (100, 113)
+)
 
 # Dark sand thrown up by the digging: a few steps under the room's sand, so
 # it reads against it without looking like part of the body.
@@ -879,18 +891,31 @@ def _body(q: Pose) -> Canvas:
 
     # --- the far limbs ---------------------------------------------------------
     far_shoulder = (86 + sh, 112 + q.drop)
-    far_wrist = (98 + sh * 1.2 + q.far_arm, 136 - q.far_lift)
-    f.capsule(far_shoulder, far_wrist, 6.0, BODY_DEEP, end_radius=4.4, group="far_arm")
+    far_elbow, far_wrist = limb(
+        far_shoulder,
+        (88 + sh * 1.1 + 0.5 * q.far_arm, 124 - q.far_lift * 0.4 + 0.3 * q.drop),
+        (98 + sh * 1.2 + q.far_arm, 136 - q.far_lift),
+        *FAR_ARM,
+    )
+    f.capsule(far_shoulder, far_elbow, 6.0, BODY_DEEP, end_radius=5.2, group="far_arm")
+    f.capsule(far_elbow, far_wrist, 5.2, BODY_DEEP, end_radius=4.4, group="far_arm")
     _mass(f, far_wrist, 6.0, 4.0, BODY_DEEP, seed=51, group="far_arm", cuts=1)
     _claws(f, (far_wrist[0] - 2, far_wrist[1] + 2), 0.0, BODY_DEEP, "far_arm", 0.8)
     fx, fy = q.far_leg, -q.far_leg_lift
-    f.capsule(
-        (48 + sh * 0.4, 118 + q.drop),
-        (52 + sh * 0.3 + fx, 136 + fy),
-        6.5,
-        BODY_DEEP,
-        end_radius=4.0,
+    far_hip = (48 + sh * 0.4, 118 + q.drop)
+    posed = (52 + sh * 0.3 + fx, 136 + fy)
+    far_knee, far_foot = limb(
+        far_hip,
+        (56 + sh * 0.3 + 0.5 * fx, 127 + 0.5 * q.drop + 0.6 * fy),
+        posed,
+        *FAR_LEG,
     )
+    f.capsule(far_hip, far_knee, 6.5, BODY_DEEP, end_radius=5.2, group="far_leg")
+    f.capsule(far_knee, far_foot, 5.2, BODY_DEEP, end_radius=4.0, group="far_leg")
+    # the foot goes where the leg put it, which is where it was posed unless
+    # the leg could not reach
+    fx += far_foot[0] - posed[0]
+    fy += far_foot[1] - posed[1]
     f.polygon(
         [
             (47 + fx, 135 + fy),
@@ -943,8 +968,12 @@ def _body(q: Pose) -> Canvas:
 
     # --- the near hind leg -----------------------------------------------------
     hip = (44 + sh * 0.4, 117 + q.drop)
-    knee = (55 + sh * 0.3 + 0.5 * q.leg, 128 + 0.5 * q.drop - 0.6 * q.leg_lift)
-    foot = (50 + sh * 0.2 + q.leg, 138 - q.leg_lift)
+    knee, foot = limb(
+        hip,
+        (55 + sh * 0.3 + 0.5 * q.leg, 128 + 0.5 * q.drop - 0.6 * q.leg_lift),
+        (50 + sh * 0.2 + q.leg, 138 - q.leg_lift),
+        *NEAR_LEG,
+    )
     f.capsule(hip, knee, 8.0, BODY, end_radius=6.0, group="leg")
     f.capsule(knee, foot, 5.5, BODY, end_radius=4.0, group="leg")
     f.polygon(
@@ -1046,6 +1075,11 @@ def _body(q: Pose) -> Canvas:
         129 + sh * 1.1 + 2.0 * q.sniff,
         min(FLOOR - 2.0, 121 + dip + 0.9 * q.twitch + q.drop),
     )
+    # The head keeps the neck's length, moved by whole pixels with its snout.
+    nx, ny = rigid(spine(0.9), (hx - 6, hy), NECK)
+    cx, cy = round(nx - hx + 6), round(ny - hy)
+    hx, hy = hx + cx, hy + cy
+    tip = (tip[0] + cx, min(FLOOR - 2.0, tip[1] + cy))
     jaw = 6.0 * q.jaw
     f.capsule(spine(0.9), (hx - 6, hy), 10.0, BODY, end_radius=8.0, group="neck")
     # the skull
@@ -1120,10 +1154,11 @@ def _body(q: Pose) -> Canvas:
     # with three long claws flat on the sand. Lifting, it comes up and back;
     # raking, the claws curl and drag.
     shoulder = (90 + sh, 116 + q.drop)
-    wrist = (106 + sh * 1.3 - 3.0 * q.rake + q.arm, 135 - q.lift)
-    elbow = (
-        95 + sh * 1.1 - 1.5 * q.rake + 0.5 * q.arm,
-        128 - q.lift * 0.4 + 0.3 * q.drop,
+    elbow, wrist = limb(
+        shoulder,
+        (95 + sh * 1.1 - 1.5 * q.rake + 0.5 * q.arm, 128 - q.lift * 0.4 + 0.3 * q.drop),
+        (106 + sh * 1.3 - 3.0 * q.rake + q.arm, 135 - q.lift),
+        *NEAR_ARM,
     )
     _mass(f, shoulder, 9.5, 8.0, PLATE, rot=0.9, seed=41, group="arm", cuts=2)
     f.capsule(shoulder, elbow, 7.5, BODY, end_radius=6.0, group="arm")

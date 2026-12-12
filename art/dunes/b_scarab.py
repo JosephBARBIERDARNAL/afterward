@@ -28,6 +28,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from art.joints import limb
 from art.motion import ease_wave, pulse, smooth, wave
 from tinyworld import Canvas, Material, Style
 
@@ -431,11 +432,18 @@ def draw(q: Pose) -> Canvas:
         q.far_reach,
         range(3),
     ):
+        # Each segment keeps its length at rest (`art/joints.py`): a leg
+        # lifted or reaching bends at the knee instead of stretching.
         _leg(
             f,
             at(*hip),
-            knee_at(hip, knee[0] + reach * 0.5, knee[1] - lift * 0.6),
-            foot_at(hip, foot[0] + reach, foot[1] - lift),
+            *limb(
+                at(*hip),
+                knee_at(hip, knee[0] + reach * 0.5, knee[1] - lift * 0.6),
+                foot_at(hip, foot[0] + reach, foot[1] - lift),
+                math.dist(hip, knee),
+                math.dist(knee, foot),
+            ),
             1.3,
             LEG_FAR,
             f"far_leg_{k}",
@@ -563,8 +571,13 @@ def draw(q: Pose) -> Canvas:
         _leg(
             f,
             at(*hip),
-            knee_at(hip, knee[0] + reach * 0.5, knee[1] - lift * 0.7),
-            foot_at(hip, foot[0] + reach, foot[1] - lift),
+            *limb(
+                at(*hip),
+                knee_at(hip, knee[0] + reach * 0.5, knee[1] - lift * 0.7),
+                foot_at(hip, foot[0] + reach, foot[1] - lift),
+                math.dist(hip, knee),
+                math.dist(knee, foot),
+            ),
             1.7,
             BODY_THIN,
             f"leg_{k}",

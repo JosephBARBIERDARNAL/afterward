@@ -30,8 +30,10 @@ body carried on its arms can fall.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
+from art.joints import limb, rigid
 from art.motion import ease_wave, pulse, smooth
 from tinyworld import Canvas, Style
 
@@ -70,6 +72,15 @@ CLIPS = {
 # attack's wind-up, so the fist has to ARRIVE here rather than still be on
 # its way up.
 STRIKE_FRAMES = {"attack": 10}
+
+# The segments' lengths at rest (`art/joints.py`): a limb posed by where its
+# ends go bends at the joint between them rather than stretching, and the
+# neck holds the head its own length off the shoulder.
+FAR_ARM = (math.dist((70, 86), (82, 112)), math.dist((82, 112), (80, 137)))
+FAR_LEG = (math.dist((45, 112), (53, 128)), math.dist((53, 128), (43, 139)))
+NEAR_LEG = (math.dist((53, 113), (63, 128)), math.dist((63, 128), (53, 138)))
+NEAR_ARM = (math.dist((80, 88), (88, 114)), math.dist((88, 114), (89, 138)))
+NECK = math.dist((78, 92), (90, 98))
 
 FRAMES = CLIPS["idle"][0]
 FPS = CLIPS["idle"][1]
@@ -232,8 +243,14 @@ def draw(q: Pose) -> Canvas:
         82 + lean * 1.2 + 4.0 * q.step,
         112 - rise * 0.4 - q.far_hand * 0.4 + 10.0 * q.down,
     )
-    far_knee = at(53 - 3.0 * q.step, 128 - q.far_foot * 0.5 - 14.0 * q.tuck)
-    far_foot = at(43 - 7.0 * q.step - 4.0 * q.down, 139 - q.far_foot)
+    far_elbow, far_knuckle = limb(far_shoulder, far_elbow, far_knuckle, *FAR_ARM)
+    far_hip = at(45 + lean * 0.3, 112 + 4.0 * q.down)
+    far_knee, far_foot = limb(
+        far_hip,
+        at(53 - 3.0 * q.step, 128 - q.far_foot * 0.5 - 14.0 * q.tuck),
+        at(43 - 7.0 * q.step - 4.0 * q.down, 139 - q.far_foot),
+        *FAR_LEG,
+    )
     bone(f, far_shoulder, far_elbow, 6.0, 4.6, mat=STONE_DEEP, seed=11, group="far_arm")
     bone(f, far_elbow, far_knuckle, 4.6, 4.2, mat=STONE_DEEP, seed=12, group="far_arm")
     mass(
@@ -248,7 +265,7 @@ def draw(q: Pose) -> Canvas:
     )
     bone(
         f,
-        at(45 + lean * 0.3, 112 + 4.0 * q.down),
+        far_hip,
         far_knee,
         7.0,
         5.0,
@@ -360,11 +377,16 @@ def draw(q: Pose) -> Canvas:
     # --- the near leg ---------------------------------------------------------
     # Folded under the mass, the knee forward, the foot flat and wide: it
     # props, it does not stride.
-    foot = at(53 + lean * 0.3 + 7.0 * q.step - 2.0 * q.down, 138 - q.foot)
-    knee = at(63 + 3.0 * q.step, 128 - q.foot * 0.5 - 16.0 * q.tuck + 6.0 * q.down)
+    near_hip = at(53 + lean * 0.3, 113 - rise * 0.3 + 4.0 * q.down)
+    knee, foot = limb(
+        near_hip,
+        at(63 + 3.0 * q.step, 128 - q.foot * 0.5 - 16.0 * q.tuck + 6.0 * q.down),
+        at(53 + lean * 0.3 + 7.0 * q.step - 2.0 * q.down, 138 - q.foot),
+        *NEAR_LEG,
+    )
     bone(
         f,
-        at(53 + lean * 0.3, 113 - rise * 0.3 + 4.0 * q.down),
+        near_hip,
         knee,
         8.0,
         5.6,
@@ -405,6 +427,7 @@ def draw(q: Pose) -> Canvas:
         88 + lean * 1.4 - 4.0 * q.step + q.reach * 0.4 - 14.0 * q.rear + 10.0 * q.down,
         114 - rise * 0.3 - q.hand * 0.35 + 8.0 * q.down,
     )
+    elbow, knuckle = limb(shoulder, elbow, knuckle, *NEAR_ARM)
     bone(f, shoulder, elbow, 9.0, 6.4, seed=19, group="arm")
     mass(f, elbow, 7.4, 6.6, seed=20, group="arm", cuts=1)
     bone(f, elbow, knuckle, 6.4, 5.4, seed=25, group="arm")
@@ -443,8 +466,14 @@ def draw(q: Pose) -> Canvas:
         97 + lean * 1.3 - 14.0 * q.rear + 0.4 * q.reach + 12.0 * q.down,
         99 - rise * 0.7 + 1.2 * q.chest - 6.0 * q.rear + 30.0 * q.down + 4.0 * q.recoil,
     )
+    # The head hangs the neck's length off the shoulder, the way it is posed.
+    nape = (shoulder[0] - 2, shoulder[1] + 4)
+    posed = (hx - 7, hy - 1)
+    throat = rigid(nape, posed, NECK)
+    hx += round(throat[0] - posed[0])
+    hy += round(throat[1] - posed[1])
     f.capsule(
-        (shoulder[0] - 2, shoulder[1] + 4),
+        nape,
         (hx - 7, hy - 1),
         10.0,
         STONE,

@@ -20,6 +20,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
+from art.joints import limb as solve
+from art.joints import rigid
 from art.motion import ease_wave, pulse, wave
 from tinyworld import Canvas, Style
 
@@ -77,6 +79,11 @@ FAR_HIP, NEAR_HIP = (74.0, 129.0), (80.0, 129.0)
 FAR_KNEE, NEAR_KNEE = (72.0, 142.0), (81.0, 142.0)
 FAR_ANKLE, NEAR_ANKLE = (74.0, 153.0), (80.0, 153.0)
 LEGS = (4.6, 3.4, 3.0)
+# The arms' and the neck's lengths at rest (`art/joints.py`): raising the gun
+# bends the elbows instead of shortening the upper arms.
+FAR_ARM = (math.dist((76, 105), (80, 118)), math.dist((80, 118), (92, 119)))
+NEAR_ARM = (math.dist((83, 105), (86, 119)), math.dist((86, 119), (96, 119)))
+NECK = math.dist((79, 101), (79, 96))
 
 
 @dataclass
@@ -135,11 +142,11 @@ def draw(p: Pose) -> Canvas:
     gy = 117 - lift + p.gun_y
 
     limb(FAR_HIP, FAR_KNEE, FAR_ANKLE, p.far, "far_leg", False)
+    far_shoulder = b(76, 105)
     arm(
         f,
-        b(76, 105),
-        b(80, 118 - lift),
-        b(92 + k, gy + 2),
+        far_shoulder,
+        *solve(far_shoulder, b(80, 118 - lift), b(92 + k, gy + 2), *FAR_ARM),
         "far_arm",
         near=False,
         w=(3.4, 2.8, 2.6),
@@ -188,8 +195,12 @@ def draw(p: Pose) -> Canvas:
         f.pixels([b(84, 108)], EYE_DIM, group="hull")
 
     # the camera head on a short neck
+    neck = b(79, 101)
     hx, hy = b(85 + p.head[0], 92 + p.head[1])
-    f.capsule(b(79, 101), (hx - 6, hy + 4), 2.6, STEEL_DEEP, group="neck")
+    # the head keeps the neck's length, moved by whole pixels
+    nx, ny = rigid(neck, (hx - 6, hy + 4), NECK)
+    hx, hy = hx + round(nx - hx + 6), hy + round(ny - hy - 4)
+    f.capsule(neck, (hx - 6, hy + 4), 2.6, STEEL_DEEP, group="neck")
     f.ellipse((hx, hy), (8.0, 7.5), PLATE, group="head")
     f.capsule((hx + 6, hy - 6), (hx + 9, hy - 6), 1.4, STEEL_DEEP, group="hood")
     f.ellipse((hx + 3.5, hy), (5.2, 5.2), STEEL_DEEP, group="lens")
@@ -267,7 +278,8 @@ def draw(p: Pose) -> Canvas:
         f.ellipse(fc, (r, r * 0.7), FLASH, group="flash")
         crackle(f, fc, 9 - 4 * p.flash, p.seed + 5, n=3, faint=p.flash > 0.4)
     # the near hand grips the magazine
-    sh, el, wr = b(83, 105), b(86, 119 - lift), b(96 + k, gy + 2)
+    sh = b(83, 105)
+    el, wr = solve(sh, b(86, 119 - lift), b(96 + k, gy + 2), *NEAR_ARM)
     f.capsule(sh, el, 3.6, STEEL, end_radius=3.0, group="near_arm")
     f.ellipse(el, (3.6, 3.6), PISTON, group="near_arm")
     f.capsule(el, wr, 3.0, STEEL, end_radius=2.8, group="near_arm")

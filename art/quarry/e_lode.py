@@ -29,8 +29,10 @@ neither is true.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
+from art.joints import limb, rigid
 from art.motion import ease_wave, pulse, smooth
 from tinyworld import Canvas, Style
 
@@ -70,6 +72,16 @@ STRIKE_FRAMES = {"sweep": 11, "quake": 12, "shards": 10}
 # The frame the phase turn bursts on, which `enemy_types.yaml` repeats in
 # its transition's `pose`.
 BURST_FRAME = 9
+
+# The segments' lengths at rest (`art/joints.py`): a limb posed by where its
+# ends go bends at the joint between them rather than stretching, and the
+# trunk and the neck keep their length however the body pitches.
+FAR_FORE = (math.dist((152, 146), (170, 198)), math.dist((170, 198), (164, 242)))
+NEAR_FORE = (math.dist((168, 150), (192, 202)), math.dist((192, 202), (184, 246)))
+FAR_HIND = (math.dist((76, 194), (88, 224)), math.dist((88, 224), (70, 248)))
+NEAR_HIND = (math.dist((90, 198), (102, 226)), math.dist((102, 226), (84, 250)))
+TRUNK = math.dist((82, 198), (168, 150))
+NECK = math.dist((162, 162), (194, 182))
 
 FRAMES = CLIPS["idle"][0]
 FPS = CLIPS["idle"][1]
@@ -235,7 +247,9 @@ def pose_at(clip: str, i: int) -> Pose:
 
 def _foreleg(f, shoulder, elbow, knuckle, near, seed):
     """One forelimb: the limb it walks on and strikes with, built like the
-    Knapper's arm and four times its weight."""
+    Knapper's arm and four times its weight. Returns where the knuckle
+    lands."""
+    elbow, knuckle = limb(shoulder, elbow, knuckle, *(NEAR_FORE if near else FAR_FORE))
     mat = STONE if near else STONE_DEEP
     group = f"fore{seed}"
     bone(
@@ -278,11 +292,13 @@ def _foreleg(f, shoulder, elbow, knuckle, near, seed):
         group=group,
         cuts=2,
     )
+    return knuckle
 
 
 def _hindleg(f, hip, knee, foot, near, seed):
     """One hind leg: short, folded, and carrying none of the weight. It is
     the Knapper's leg, and it props the same way."""
+    knee, foot = limb(hip, knee, foot, *(NEAR_HIND if near else FAR_HIND))
     mat = STONE if near else STONE_DEEP
     group = f"hind{seed}"
     bone(
@@ -343,8 +359,12 @@ def draw(q: Pose) -> Canvas:
     rise = q.rise
 
     hip = (82 + lean * 0.2, 198 - rise * 0.3 + drop + 12.0 * q.down)
-    shoulder = (168 + lean, 150 - rise + front)
-    far_shoulder = (152 + lean * 0.8, 146 - rise * 0.9 + front)
+    # The shoulders keep the trunk's length from the haunches, and what
+    # rides the front of it moves as they do.
+    posed = (168 + lean, 150 - rise + front)
+    shoulder = rigid(hip, posed, TRUNK)
+    dx, dy = round(shoulder[0] - posed[0]), round(shoulder[1] - posed[1])
+    far_shoulder = (152 + lean * 0.8 + dx, 146 - rise * 0.9 + front + dy)
     # The lode's own masses are held a tier under the small bodies' seams.
     # A shard this size drawn at `lit(glow)` is a flat field of the ramp's
     # top colour the size of the hero, and under the game's bloom it goes
@@ -436,7 +456,10 @@ def draw(q: Pose) -> Canvas:
         ),
         (51, 52, 53, 54, 55, 56),
     ):
-        at = (x + lean * 0.5, y - rise * 0.6 + front * 0.45 + drop * 0.6)
+        at = (
+            x + lean * 0.5 + dx * 0.45,
+            y - rise * 0.6 + (front + dy) * 0.45 + drop * 0.6,
+        )
         scatter(
             f,
             at,
@@ -454,7 +477,10 @@ def draw(q: Pose) -> Canvas:
     # is where the eye goes when it winds up.
     scatter(
         f,
-        (130 + lean * 0.5, 112 - rise * 0.6 + front * 0.45 + drop * 0.6),
+        (
+            130 + lean * 0.5 + dx * 0.45,
+            112 - rise * 0.6 + (front + dy) * 0.45 + drop * 0.6,
+        ),
         9.0,
         [(-2.2, 16.0, 5.0), (-2.45, 12.0, 4.0), (-1.95, 13.0, 4.2)],
         mat=hot,
@@ -479,8 +505,12 @@ def draw(q: Pose) -> Canvas:
         mass(
             f,
             (
-                x + lean * 0.7 + away[0] * q.shed * 2.0,
-                y - rise * 0.6 + front * 0.6 + drop * 0.6 + away[1] * q.shed * 2.0,
+                x + lean * 0.7 + dx * 0.6 + away[0] * q.shed * 2.0,
+                y
+                - rise * 0.6
+                + (front + dy) * 0.6
+                + drop * 0.6
+                + away[1] * q.shed * 2.0,
             ),
             rx * (1.0 - 0.5 * q.shed),
             ry * (1.0 - 0.5 * q.shed),
@@ -494,10 +524,17 @@ def draw(q: Pose) -> Canvas:
     # The Geode's broken cup at four times the size, slung low at the front
     # on a neck that is all shoulder. Two pieces of stone with the light
     # living in the break: no jaw to read, no eyes to meet.
-    hx = 208 + lean * 1.3 - 18.0 * q.rear + 10.0 * q.down
-    hy = 188 - rise * 0.6 + front * 0.8 + drop * 1.4
+    # The neck keeps its length from the shoulders, and the head rides it.
+    root = (shoulder[0] - 6, shoulder[1] + 12)
+    posed = (
+        194 + lean * 1.3 - 18.0 * q.rear + 10.0 * q.down + dx * 0.8,
+        182 - rise * 0.6 + (front + dy) * 0.8 + drop * 1.4,
+    )
+    nape = rigid(root, posed, NECK)
+    hx = posed[0] + 14 + round(nape[0] - posed[0])
+    hy = posed[1] + 6 + round(nape[1] - posed[1])
     f.capsule(
-        (shoulder[0] - 6, shoulder[1] + 12),
+        root,
         (hx - 14, hy - 6),
         26.0,
         STONE,
@@ -567,7 +604,7 @@ def draw(q: Pose) -> Canvas:
         + 16.0 * q.down,
         246 - q.fore + 14.0 * q.rear - 8.0 * abs(q.sweep),
     )
-    _foreleg(
+    knuckle = _foreleg(
         f,
         shoulder,
         (

@@ -148,8 +148,8 @@ type RecoilingBodiesQuery<'w, 's> = Query<
     Or<(With<Struck>, With<Recoil>)>,
 >;
 
-/// Squashes every struck body along its blow and springs it back, and
-/// trembles it while the moment holds. The squash runs on the game's clock,
+/// Squashes every struck polymer body along its blow and springs it back,
+/// and trembles any struck body while the moment holds. The squash runs on the game's clock,
 /// so it holds through a freeze; the tremble on the real one, so it shows
 /// over the frozen frame.
 pub(super) fn give_under_blows(
@@ -194,11 +194,17 @@ pub(super) fn give_under_blows(
             commands.entity(entity).remove::<Recoil>();
             continue;
         }
-        // Pressed in along the blow and widened across it.
+        // Pressed in along the blow and widened across it; metal and stone
+        // hold their shape and only tremble.
         let along = recoil.along.abs();
+        let squash = if enemy.material == EnemyMaterial::Polymer {
+            recoil.squash
+        } else {
+            0.0
+        };
         let give = Vec2::new(
-            1.0 - recoil.squash * along.x + 0.6 * recoil.squash * along.y,
-            1.0 - recoil.squash * along.y + 0.6 * recoil.squash * along.x,
+            1.0 - squash * along.x + 0.6 * squash * along.y,
+            1.0 - squash * along.y + 0.6 * squash * along.x,
         );
         transform.scale = recoil.scale * give.extend(1.0);
         let Some(frame) = sheets.0.get(&animation.sheet).map(|sheet| sheet.frame_size) else {
