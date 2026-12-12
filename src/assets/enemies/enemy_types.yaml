@@ -96,24 +96,31 @@ idle_life:
 #   them on a grid of cells cell_h across. One that shoots holds
 #   cruise_height_h above the player's feet, at its preferred distance, where
 #   it sees them; one that strikes comes down level with them. Its shots are
-#   aimed at the player. Killed, it falls.
+#   aimed at the player. Each attack spends it: it sinks at sink_speed_h_s to
+#   lull_height_h over the floor under it and hangs there, in the player's
+#   reach, for lull_s before it rises again. Killed, it falls.
 # - climb: as a walker, and it hauls itself up a ledge's side onto a top no
 #   more than max_height_h above its feet, at speed_h_s, taking pull_over_s
 #   over the lip, playing its `climb` clip over the whole of it.
 # - wall_walk: it runs the whole outline of the platforms, floors, sides and
-#   undersides, turning onto a new face in turn_s (playing its `turn` clip).
-#   From a side or an underside it may let go and drop to the floor below,
+#   undersides, turning onto a new face in turn_s: round an edge it pivots on
+#   its feet (its `turn_out` clip), into a corner it walks on as it turns
+#   (`turn_in`).
+#   From an underside it may let go and drop to the floor below,
 #   which is how it falls on a player under it. It strikes only from a floor.
 movement:
   flight:
     cruise_height_h: 1.75
     cell_h: 0.5
+    lull_s: 1.6
+    lull_height_h: 0.2
+    sink_speed_h_s: 3.5
   climb:
     speed_h_s: 1.8
     max_height_h: 4.5
     pull_over_s: 0.35
   wall_walk:
-    turn_s: 0.16
+    turn_s: 0.22
 # Hitboxes, in H (B in debug builds draws them all over the game):
 # - hurtbox_h: where bullets hit the enemy, centered on it, from its feet up.
 # - an attack's hitbox_h: where its strike (or a slam's landing) hurts the

@@ -23,12 +23,19 @@ size: {{ width_h: 40, height_h: 16 }}
 player_spawn: {{ x_h: 2.5, y_h: 1 }}
 platforms:
   - {{ material: city_pavement, rect_h: {{ x: 0, y: 0, width: 40, height: 1 }} }}
-  - {{ material: city_pavement, rect_h: {{ x: 13, y: 1, width: 14, height: {} }} }}
+{}
 enemy_spawns:
   - {{ type_id: {type_id}, position_h: {{ x: 6, y: 1 }}, facing: right }}
 bonus: {{ x_h: 35, y_h: 1 }}
 ",
-        ledge_h - 1.0
+        if ledge_h > 1.0 {
+            format!(
+                "  - {{ material: city_pavement, rect_h: {{ x: 13, y: 1, width: 14, height: {} }} }}",
+                ledge_h - 1.0
+            )
+        } else {
+            String::new()
+        }
     ))
     .expect("the test layout should parse");
     *data.rooms.get_mut(&3).expect("room 3 should exist") = layout;
@@ -114,6 +121,7 @@ struct Seen {
     leaping: bool,
     climbing: bool,
     grounded: bool,
+    lulling: bool,
 }
 
 /// The enemy after each of `frames` frames.
@@ -131,6 +139,7 @@ fn track(app: &mut App, enemy: Entity, frames: usize) -> Vec<Seen> {
                 leaping: body.jump.is_some(),
                 climbing: body.climb.is_some(),
                 grounded: body.grounded,
+                lulling: body.lull_s.is_some(),
             }
         })
         .collect()
@@ -210,4 +219,21 @@ fn one_standing_its_ground_never_moves() {
             "it stays where it was put, not {feet}"
         );
     }
+}
+
+#[test]
+fn a_flier_spent_by_its_shot_sinks_within_reach() {
+    let (mut app, enemy) = on_a_ledge("heliograph", 2.0);
+    let frames = track(&mut app, enemy, 300);
+    assert!(
+        frames.iter().any(|seen| seen.lulling && seen.feet.y < 1.4),
+        "after a shot it comes down to the floor under it"
+    );
+    let low = frames
+        .iter()
+        .position(|seen| seen.lulling && seen.feet.y < 1.4);
+    assert!(
+        low.is_some_and(|low| frames.iter().skip(low).any(|seen| seen.feet.y > 2.5)),
+        "and rises again once the lull is over"
+    );
 }

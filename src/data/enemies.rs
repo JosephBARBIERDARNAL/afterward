@@ -144,11 +144,16 @@ pub struct EnemyMovementConfig {
 
 /// A flier holds `cruise_height_h` above the player's feet while it shoots
 /// (one that strikes up close comes down level with them), and finds its way
-/// there through a grid of cells `cell_h` across.
+/// there through a grid of cells `cell_h` across. Each attack spends it: it
+/// sinks at `sink_speed_h_s` to `lull_height_h` over the floor under it and
+/// hangs there, in reach, for `lull_s` before it rises again.
 #[derive(Debug, Deserialize)]
 pub struct EnemyFlightConfig {
     pub cruise_height_h: f32,
     pub cell_h: f32,
+    pub lull_s: f32,
+    pub lull_height_h: f32,
+    pub sink_speed_h_s: f32,
 }
 
 /// A climber goes up a ledge's side at `speed_h_s`, onto a top no more than

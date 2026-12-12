@@ -6,7 +6,7 @@
 //! face; a spot buried in another platform, or with no room before it, is
 //! left out. Spots next along a face are joined, and so are spots of
 //! different faces that meet, round a corner or where one platform stands on
-//! another. From a side or an underside a wall walker may also let go and
+//! another. From an underside a wall walker may also let go and
 //! drop onto the floor below. An engaged one searches that graph for the
 //! quickest way to the floor under the player and takes its first step,
 //! turning onto each new face over `movement.wall_walk.turn_s` of
@@ -130,25 +130,31 @@ impl Rails {
                     continue;
                 };
                 let distance = spot.at.distance(next.at);
+                // Faces turning away from one another meet at an edge, and
+                // only at its very corner: a step short of it would cut
+                // through the platform. Into a corner the faces' own end
+                // spots are buried, so a step across it is the way.
+                let away = next.at - spot.at;
+                let turns = spot.up.dot(next.up) < 0.9;
+                let into_a_corner = away.dot(spot.up) > 0.0 && away.dot(next.up) < 0.0;
+                if turns && distance > 2.0 && !into_a_corner {
+                    continue;
+                }
                 let linked = links
                     .get(index)
                     .is_some_and(|ways| ways.iter().any(|(to, ..)| *to == other));
                 if distance > JOIN || linked {
                     continue;
                 }
-                let cost = distance
-                    + if spot.up.dot(next.up) < 0.9 {
-                        TURN_COST
-                    } else {
-                        0.0
-                    };
+                let cost = distance + if turns { TURN_COST } else { 0.0 };
                 join(&mut links, (index, other), cost, Link::Along);
                 join(&mut links, (other, index), cost, Link::Along);
             }
         }
-        // And from a side or an underside it drops onto the floor below.
+        // And from an underside it drops onto the floor below: a side it
+        // walks down.
         for (index, spot) in spots.iter().enumerate() {
-            if spot.on_a_floor() {
+            if spot.up.y > -0.5 {
                 continue;
             }
             let x = spot.at.x + spot.up.x * HALF_BODY_WIDTH;
@@ -337,59 +343,110 @@ impl RailsCache {
 /// What a wall walker did on its way.
 pub(super) enum Crawl {
     /// It moved along its faces, turned the other way from how it is drawn
-    /// when `flip`.
-    Moved { flip: bool },
+    /// when `flip` (left as it was when it only turned on the spot), with
+    /// `turning` of its turn onto a new face still to go.
+    Moved { flip: Option<bool>, turning: f32 },
     /// It let go, and is falling to the floor below.
     Dropped,
     /// It is where its way ends, or has none.
-    Stayed,
+    Stayed { turning: f32 },
+}
+
+/// How far a turn may still have to go for the body to walk on through it:
+/// turning round an edge it pivots on its feet first.
+const WALKS_THROUGH: f32 = 0.6;
+
+/// The way its body stands out as it is drawn: `up` as far as its turn
+/// onto a new face has come.
+fn shown_up(transform: &Transform) -> Vec2 {
+    (transform.rotation * Vec3::Y).truncate()
 }
 
 /// Where a wall walker's feet are, on the face it holds to.
 pub(super) fn feet(enemy: &EnemyBody, transform: &Transform) -> Vec2 {
-    transform.translation.truncate() - enemy.up * enemy.feet_offset
+    transform.translation.truncate() - shown_up(transform) * enemy.feet_offset
 }
 
-/// Sets a wall walker down with its feet at `feet`, standing out from its
-/// face the way `enemy.up` says.
+/// Sets a wall walker down with its feet at `feet`, its body standing out
+/// the way it is drawn.
 fn set_down(enemy: &mut EnemyBody, transform: &mut Transform, feet: Vec2) {
-    let at = feet + enemy.up * enemy.feet_offset;
+    let at = feet + shown_up(transform) * enemy.feet_offset;
     transform.translation.x = at.x;
     transform.translation.y = at.y;
     enemy.home_y = at.y;
 }
 
+/// The turn that stands a body out from its face the way `up` points.
+fn upright_angle(up: Vec2) -> f32 {
+    up.y.atan2(up.x) - std::f32::consts::FRAC_PI_2
+}
+
+/// Turns a wall walker's body about its feet toward standing out of its
+/// face (`enemy.up`), at a quarter turn every `turn_s`. Returns how much of
+/// the turn is still to go, counter-clockwise positive.
+pub(super) fn turn_about_its_feet(
+    enemy: &mut EnemyBody,
+    transform: &mut Transform,
+    (turn_s, dt): (f32, f32),
+) -> f32 {
+    let feet = feet(enemy, transform);
+    let (_, _, current) = transform.rotation.to_euler(EulerRot::XYZ);
+    let left = (upright_angle(enemy.up) - current + std::f32::consts::PI)
+        .rem_euclid(std::f32::consts::TAU)
+        - std::f32::consts::PI;
+    let rate = std::f32::consts::FRAC_PI_2 / turn_s.max(f32::EPSILON);
+    let turn = left.clamp(-rate * dt, rate * dt);
+    transform.rotation = Quat::from_rotation_z(current + turn);
+    set_down(enemy, transform, feet);
+    left - turn
+}
+
+/// Plays its turn while `turning` of it is left: `turn_in` into a corner,
+/// the nose lifting onto a face rising ahead, `turn_out` round an edge, the
+/// nose going down over it. `flip` is whether it is drawn turned the other
+/// way. Returns whether it is turning.
+pub(super) fn show_the_turn(
+    enemy: &EnemyBody,
+    (turning, flip): (f32, bool),
+    sprite: &mut Sprite,
+    animation: &mut AnimatedSprite,
+    sheets: &SpriteSheets,
+) -> bool {
+    if turning.abs() <= 0.05 {
+        return false;
+    }
+    let into_a_corner = (turning > 0.0) != flip;
+    let clip = if into_a_corner { "turn_in" } else { "turn_out" };
+    set_enemy_animation(sprite, animation, sheets, &enemy.type_id, clip);
+    let progress = 1.0 - (turning.abs() / std::f32::consts::FRAC_PI_2).min(1.0);
+    let frame = progress * animation.frames as f32;
+    animation.hold_frame(sprite, usize::try_from(frame as i64).unwrap_or(0));
+    true
+}
+
 /// Carries a wall walker on toward the floor spot nearest `target` at
-/// `speed` for `dt`.
+/// `speed` for `dt`, turning onto each new face over `turn_s`.
 pub(super) fn crawl(
     rails: &Rails,
     enemy: &mut EnemyBody,
     transform: &mut Transform,
     target: Vec2,
-    speed: f32,
-    dt: f32,
+    (speed, turn_s, dt): (f32, f32, f32),
 ) -> Crawl {
     let feet = feet(enemy, transform);
-    let Some((from, goal)) = rails
+    let step = rails
         .nearest(feet, enemy.up)
         .zip(rails.nearest_floor(target))
-    else {
-        return Crawl::Stayed;
-    };
-    let Some((next, link)) = rails.first_step(from, goal) else {
-        return Crawl::Stayed;
-    };
-    let (Some(here), Some(there)) = (rails.spots.get(from), rails.spots.get(next)) else {
-        return Crawl::Stayed;
+        .and_then(|(from, goal)| {
+            let (next, link) = rails.first_step(from, goal)?;
+            Some((*rails.spots.get(from)?, *rails.spots.get(next)?, link))
+        });
+    let Some((here, there, link)) = step else {
+        let turning = turn_about_its_feet(enemy, transform, (turn_s, dt));
+        return Crawl::Stayed { turning };
     };
     if link == Link::Drop {
-        // It lets go: from an underside it hangs its body's height under it
-        // first, from a side it pushes off it.
-        let hang = if here.up.y < -0.5 {
-            enemy.hurtbox_size.y
-        } else {
-            0.0
-        };
+        // It lets go where it hangs, and turns upright as it falls.
         enemy.up = Vec2::Y;
         enemy.clinging = false;
         enemy.grounded = false;
@@ -399,66 +456,46 @@ pub(super) fn crawl(
             slam: false,
             landed: false,
         });
-        let x = here.at.x + here.up.x * HALF_BODY_WIDTH;
-        set_down(enemy, transform, Vec2::new(x, here.at.y - hang));
-        transform.rotation = Quat::IDENTITY;
+        transform.translation.x += here.up.x * HALF_BODY_WIDTH;
+        enemy.home_y = transform.translation.y;
         return Crawl::Dropped;
     }
-    let way = there.at - feet;
-    let stride = speed * dt;
-    let moved_to = if way.length() <= stride {
+    // A spot on another face is a corner. Into a corner it starts turning
+    // onto the face ahead as it sets off for it, so it never arrives side
+    // on; round an edge it turns once its feet are on the edge itself.
+    let ahead = there.at - feet;
+    if there.up.dot(enemy.up) < 0.99 && (ahead.dot(enemy.up) > 1.0 || ahead.length() < 2.0) {
         enemy.up = there.up;
+    }
+    let turning = turn_about_its_feet(enemy, transform, (turn_s, dt));
+    let feet = self::feet(enemy, transform);
+    let way = there.at - feet;
+    // Round an edge it pivots on its feet before it walks on; into a corner
+    // it walks on while it turns, at half its pace.
+    let pivoting = turning.abs() > WALKS_THROUGH && way.length() < 0.15 * H_WORLD_UNITS;
+    let stride = if pivoting {
+        0.0
+    } else if turning.abs() > 0.05 {
+        0.5 * speed * dt
+    } else {
+        speed * dt
+    };
+    let moved_to = if way.length() <= stride {
         there.at
     } else {
-        feet + way / way.length() * stride
+        feet + way.normalize_or_zero() * stride
     };
     set_down(enemy, transform, moved_to);
     if way.x.abs() > 0.01 {
         enemy.facing = way.x.signum();
     }
-    // Drawn facing right, it is turned to face the way it goes.
+    // Drawn facing right, it is turned to face the way it goes along the
+    // face it stands on.
     let right = Vec2::from_angle(upright_angle(enemy.up));
+    let along = way.dot(right);
     Crawl::Moved {
-        flip: if way.length() > 0.01 {
-            way.dot(right) < 0.0
-        } else {
-            enemy.facing < 0.0
-        },
-    }
-}
-
-/// The turn that stands a body out from its face the way `up` points.
-fn upright_angle(up: Vec2) -> f32 {
-    up.y.atan2(up.x) - std::f32::consts::FRAC_PI_2
-}
-
-/// Turns a wall walker's body toward standing out of its face, at a quarter
-/// turn every `turn_s`, playing its `turn` clip while it turns. Returns
-/// whether it is still turning.
-pub(super) fn turn_toward_its_face(
-    enemy: &EnemyBody,
-    transform: &mut Transform,
-    sprite: &mut Sprite,
-    animation: &mut AnimatedSprite,
-    sheets: &SpriteSheets,
-    (turn_s, dt): (f32, f32),
-) -> bool {
-    let (_, _, current) = transform.rotation.to_euler(EulerRot::XYZ);
-    let wanted = upright_angle(enemy.up);
-    let left = (wanted - current + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
-        - std::f32::consts::PI;
-    let rate = std::f32::consts::FRAC_PI_2 / turn_s.max(f32::EPSILON);
-    let turn = left.clamp(-rate * dt, rate * dt);
-    transform.rotation = Quat::from_rotation_z(current + turn);
-    let still = (left - turn).abs();
-    if still > 0.02 {
-        set_enemy_animation(sprite, animation, sheets, &enemy.type_id, "turn");
-        let progress = 1.0 - (still / std::f32::consts::FRAC_PI_2).min(1.0);
-        let frame = progress * animation.frames as f32;
-        animation.hold_frame(sprite, usize::try_from(frame as i64).unwrap_or(0));
-        true
-    } else {
-        false
+        flip: (along.abs() > 0.01).then_some(along < 0.0),
+        turning,
     }
 }
 

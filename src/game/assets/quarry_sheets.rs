@@ -65,7 +65,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("fall", 56, 6, 24.0),
                 ("hurt", 56, 5, 24.0),
                 ("dead", 88, 20, 24.0),
-                ("turn", 56, 6, 24.0),
+                ("turn_in", 56, 8, 24.0),
+                ("turn_out", 62, 8, 24.0),
             ],
         ),
     ];

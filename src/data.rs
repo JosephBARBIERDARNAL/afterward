@@ -637,8 +637,11 @@ impl GameData {
         }
         let movement = &self.enemies.movement;
         if !(movement.flight.cruise_height_h >= 0.0 && movement.flight.cruise_height_h.is_finite())
+            || !(movement.flight.lull_height_h >= 0.0 && movement.flight.lull_height_h.is_finite())
             || ![
                 movement.flight.cell_h,
+                movement.flight.lull_s,
+                movement.flight.sink_speed_h_s,
                 movement.climb.speed_h_s,
                 movement.climb.max_height_h,
                 movement.climb.pull_over_s,

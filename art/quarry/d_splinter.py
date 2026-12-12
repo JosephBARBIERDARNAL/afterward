@@ -72,7 +72,8 @@ CLIPS = {
     "fall": (6, 24.0, False),
     "hurt": (5, 24.0, False),
     "dead": (20, 24.0, False),
-    "turn": (6, 24.0, False),
+    "turn_in": (8, 24.0, False),
+    "turn_out": (8, 24.0, False),
 }
 # The two front shins go in here, at the end of the throw.
 STRIKE_FRAMES = {"attack": 7}
@@ -152,18 +153,17 @@ def pose_at(clip: str, i: int) -> Pose:
     if clip == "fall":
         k = smooth(t)
         return Pose(tuck=0.6 * (1 - k), air=16.0 * (1 - k), bob=0.4 * (1 - k), glow=0.5)
-    if clip == "turn":
-        # Rounding a corner onto a new face (the game turns the whole body):
-        # the weight sinks onto the hind pair while the front shins reach
-        # out for the face ahead, then the knot rides level again on it.
+    if clip in ("turn_in", "turn_out"):
+        # Onto a new face, the game pivoting the whole body on its feet: the
+        # legs keep crawling through it. Into a corner the weight sinks back
+        # onto the hind pair while the front shins climb the face rising
+        # ahead; round an edge they are thrown on out over it and the knot
+        # dips after them.
         k = math.sin(math.pi * t)
-        return Pose(
-            gather=0.55 * k,
-            lunge=0.35 * k,
-            bob=-0.5 * k,
-            glow=0.45 + 0.25 * k,
-            tick=0.4,
-        )
+        glow = 0.42 + 0.25 * k
+        if clip == "turn_in":
+            return Pose(gait=t, gather=0.45 * k, bob=0.4 * k, glow=glow)
+        return Pose(gait=t, lunge=0.4 * k, bob=-0.6 * k, glow=glow)
     if clip == "hurt":
         return Pose(recoil=1.0 - t, bob=-0.8 * (1 - t), glow=0.92 - 0.4 * t)
     # Dead: the legs go out from under it and the knot drops flat. There is

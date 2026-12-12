@@ -227,7 +227,14 @@ pub(in crate::game) fn update_enemy_ai(
             enemy.clinging = false;
             enemy.up = Vec2::Y;
             transform.translation.y = enemy.home_y;
-            transform.rotation = Quat::IDENTITY;
+            // A wall walker that let go turns upright as it falls.
+            transform.rotation = if enemy.movement == EnemyMovement::WallWalk {
+                transform
+                    .rotation
+                    .slerp(Quat::IDENTITY, (12.0 * dt).min(1.0))
+            } else {
+                Quat::IDENTITY
+            };
             let action = if enemy.vertical_velocity > 0.0 {
                 "jump"
             } else {
@@ -903,6 +910,24 @@ pub(in crate::game) fn update_enemy_ai(
                 room,
                 body,
             };
+            // Spent by its last attack, it sinks to the floor under it and
+            // hangs there in reach before it rises again.
+            if let Some(left_s) = enemy.lull_s {
+                let floor = surfaces.floor_below(feet.x, feet.y + 1.0).unwrap_or(feet.y);
+                let low = Vec2::new(feet.x, floor + flight.lull_height_h * H_WORLD_UNITS);
+                let sunk = air.fly(feet, low, flight.sink_speed_h_s * H_WORLD_UNITS, dt);
+                match sunk {
+                    Some(next) => {
+                        transform.translation.x = next.x;
+                        enemy.home_y = next.y + enemy.feet_offset + enemy.hover;
+                        transform.translation.y = enemy.home_y;
+                    }
+                    None => enemy.lull_s = Some(left_s - dt).filter(|left_s| *left_s > 0.0),
+                }
+                let action = if sunk.is_some() { "walk" } else { "idle" };
+                set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, action);
+                continue;
+            }
             let shoots = enemy.behavior == "ranged_keep_distance";
             let spot_distance_h = if waits_its_turn {
                 0.0
@@ -928,11 +953,15 @@ pub(in crate::game) fn update_enemy_ai(
             let in_reach = if up_close {
                 feet.distance(spot) <= 0.5 * H_WORLD_UNITS && distance_h <= opens_at_h
             } else {
-                distance_h <= 1.25 * maximum_distance.max(opens_at_h)
+                // Shots and spells come from up at its spot, never from
+                // where an attack left it hanging low.
+                feet.distance(spot) <= 0.75 * H_WORLD_UNITS
+                    && distance_h <= 1.25 * maximum_distance.max(opens_at_h)
                     && !surfaces
                         .blocks_sight(enemy.hurtbox(&transform).center(), mark.hurtbox.center())
             };
             if enemy.attack_cooldown <= 0.0 && in_reach && !waits_its_turn {
+                enemy.lull_s = Some(flight.lull_s);
                 begin_the_attack(
                     &mut enemy,
                     (place, chosen, cycle_len),
@@ -958,53 +987,52 @@ pub(in crate::game) fn update_enemy_ai(
         // and fights as the others do once on it and near enough.
         if enemy.movement == EnemyMovement::WallWalk && enemy.grounded {
             enemy.clinging = true;
-            let turning = wall_walk::turn_toward_its_face(
-                &enemy,
-                &mut transform,
-                &mut sprite,
-                &mut animation,
-                &sheets,
-                (getting_about.wall_walk.turn_s, dt),
-            );
+            let turn_s = getting_about.wall_walk.turn_s;
             if should_approach || enemy.up.y < 0.7 {
                 let rails = rails.rails(&surfaces, room);
                 let speed = enemy.movement_speed_h_s * H_WORLD_UNITS;
-                match wall_walk::crawl(rails, &mut enemy, &mut transform, target, speed, dt) {
-                    wall_walk::Crawl::Moved { flip } => {
-                        sprite.flip_x = flip;
-                        if !turning {
-                            set_enemy_animation(
-                                &mut sprite,
-                                &mut animation,
-                                &sheets,
-                                &enemy.type_id,
-                                "walk",
-                            );
+                let crawled = wall_walk::crawl(
+                    rails,
+                    &mut enemy,
+                    &mut transform,
+                    target,
+                    (speed, turn_s, dt),
+                );
+                let (turning, action) = match crawled {
+                    wall_walk::Crawl::Moved { flip, turning } => {
+                        if let Some(flip) = flip {
+                            sprite.flip_x = flip;
                         }
+                        (turning, "walk")
                     }
-                    wall_walk::Crawl::Dropped => {
-                        set_enemy_animation(
-                            &mut sprite,
-                            &mut animation,
-                            &sheets,
-                            &enemy.type_id,
-                            "fall",
-                        );
-                    }
-                    wall_walk::Crawl::Stayed if !turning => {
-                        set_enemy_animation(
-                            &mut sprite,
-                            &mut animation,
-                            &sheets,
-                            &enemy.type_id,
-                            "idle",
-                        );
-                    }
-                    wall_walk::Crawl::Stayed => {}
+                    wall_walk::Crawl::Dropped => (0.0, "fall"),
+                    wall_walk::Crawl::Stayed { turning } => (turning, "idle"),
+                };
+                if !wall_walk::show_the_turn(
+                    &enemy,
+                    (turning, sprite.flip_x),
+                    &mut sprite,
+                    &mut animation,
+                    &sheets,
+                ) {
+                    set_enemy_animation(
+                        &mut sprite,
+                        &mut animation,
+                        &sheets,
+                        &enemy.type_id,
+                        action,
+                    );
                 }
                 continue;
             }
-            if turning {
+            let turning = wall_walk::turn_about_its_feet(&mut enemy, &mut transform, (turn_s, dt));
+            if wall_walk::show_the_turn(
+                &enemy,
+                (turning, sprite.flip_x),
+                &mut sprite,
+                &mut animation,
+                &sheets,
+            ) {
                 continue;
             }
         }

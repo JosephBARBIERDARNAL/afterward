@@ -57,7 +57,8 @@ CLIPS = {
     "fall": (6, 24.0, False),
     "hurt": (6, 24.0, False),
     "dead": (22, 24.0, False),
-    "turn": (6, 24.0, False),
+    "turn_in": (8, 24.0, False),
+    "turn_out": (8, 24.0, False),
 }
 # The frame the bite lands on: the hop comes down and the jaw snaps shut on
 # it, so everything before it is the crouch and the flight.
@@ -253,21 +254,42 @@ def _moves(clip: str, i: int, n: int, t: float) -> Pose:
             far_lift=(3.0 * k, 2.0 * k, 3.0 * k),
             far_reach=(3.0 * k, 0.0, -3.0 * k),
         )
-    if clip == "turn":
-        # Rounding a corner onto a new face (the game turns the whole body):
-        # the nose pitches up, the front legs reach out and hook onto the
-        # face ahead while the hind pair grips the one behind, then the body
-        # settles level on the new face.
+    if clip in ("turn_in", "turn_out"):
+        # Onto a new face, the game pivoting the whole body on its feet: it
+        # keeps scuttling through it. Into a corner the front pair reach up
+        # and hook onto the face rising ahead, the nose lifting after them;
+        # round an edge they reach on out over it, feeling for the face
+        # beyond, while the hind pair push and the nose dips.
         k = math.sin(math.pi * t)
+        u = t * 2 + 1 / n
+        a = [_gait(u, 0.0, 2.0, 3.0), _gait(u, 0.5, 2.0, 3.0)]
+        near, far = (a[0], a[1], a[0]), (a[1], a[0], a[1])
+        lift = [lf for lf, _ in near]
+        reach = [r for _, r in near]
+        far_lift = [lf for lf, _ in far]
+        far_reach = [r for _, r in far]
+        if clip == "turn_in":
+            lift[0] += 6.0 * k
+            reach[0] += 4.0 * k
+            far_lift[0] += 4.5 * k
+            far_reach[0] += 3.0 * k
+            tilt, bob = -0.14 * k, 0.4 * k
+        else:
+            lift[0] = lift[0] * (1 - k)
+            reach[0] += 5.0 * k
+            far_reach[0] += 4.0 * k
+            reach[2] -= 2.5 * k
+            far_reach[2] -= 2.0 * k
+            tilt, bob = 0.12 * k, -0.7 * k
         return Pose(
-            bob=-0.8 * k,
-            tilt=-0.16 * k,
-            glow=0.5 + 0.15 * k,
-            antenna=0.7 * k,
-            lift=(4.0 * k, 1.0 * k, 0.0),
-            reach=(4.0 * k, 1.0 * k, -2.0 * k),
-            far_lift=(0.0, 2.5 * k, 0.0),
-            far_reach=(3.0 * k, 0.0, -1.5 * k),
+            bob=bob,
+            tilt=tilt,
+            glow=0.5 + 0.12 * k,
+            antenna=0.35 + 0.5 * k,
+            lift=tuple(lift),
+            reach=tuple(reach),
+            far_lift=tuple(far_lift),
+            far_reach=tuple(far_reach),
         )
     if clip == "hurt":
         # Knocked back and up on its tail, the legs thrashing, the bead

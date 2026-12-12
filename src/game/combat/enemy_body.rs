@@ -37,6 +37,9 @@ pub(crate) struct EnemyBody {
     pub(crate) clinging: bool,
     /// A climber's haul up a ledge's side, while it lasts.
     pub(crate) climb: Option<Climb>,
+    /// A flier spent by its attack, sinking to the floor and hanging there
+    /// within reach: how long it hangs once down.
+    pub(crate) lull_s: Option<f32>,
     pub(crate) behavior: String,
     pub(crate) procedural_movement: Option<ProceduralMovementState>,
     pub(crate) preferred_distance_h: Option<f32>,
