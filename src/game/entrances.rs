@@ -114,6 +114,27 @@ impl EnemyEntrance {
             EntranceStyle::Paper => {
                 transform.scale = base;
                 stand(transform, 1.0);
+                // Inkclaws cartwheel in from the side. Scribes drop like
+                // a loose page, rocking until the last crease opens.
+                let name = enemy
+                    .type_id
+                    .strip_prefix("vermilion_")
+                    .unwrap_or(&enemy.type_id);
+                let remaining = 1.0 - appear;
+                let flutter = (appear * std::f32::consts::TAU).sin() * remaining;
+                if name == "inkclaw" {
+                    transform.translation.x =
+                        self.spot_x - enemy.facing * H_WORLD_UNITS * remaining * 1.35;
+                    transform.translation.y +=
+                        H_WORLD_UNITS * (0.8 * remaining + 0.65 * (flutter.max(0.0)));
+                    transform.rotation = Quat::from_rotation_z(
+                        enemy.facing * std::f32::consts::TAU * remaining.powi(3),
+                    );
+                } else if name == "scribe" {
+                    transform.translation.x = self.spot_x + H_WORLD_UNITS * 0.35 * flutter;
+                    transform.translation.y += H_WORLD_UNITS * 1.65 * (1.0 - appear.powi(3));
+                    transform.rotation = Quat::from_rotation_z(0.9 * flutter);
+                }
                 sprite.color = Color::WHITE.with_alpha((appear * 10.0).min(1.0));
                 if appear >= 1.0 {
                     combat::set_enemy_animation(sprite, animation, sheets, &enemy.type_id, "idle");
