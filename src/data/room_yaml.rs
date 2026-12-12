@@ -137,9 +137,6 @@ impl Display for YamlLook<'_> {
 impl Display for ChapterConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         writeln!(formatter, "chapter_id: {}", self.chapter_id)?;
-        if let Some(name) = &self.name {
-            writeln!(formatter, "name: {}", YamlText(name))?;
-        }
         writeln!(
             formatter,
             "# How its rooms are drawn: the backdrop, and the colorway every\n\

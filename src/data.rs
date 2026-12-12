@@ -438,6 +438,15 @@ impl GameData {
                  than 1",
             ));
         }
+        let damage = &self.gameplay.room_flow.enemy_damage;
+        if [damage.first_chapter, damage.per_chapter]
+            .iter()
+            .any(|value| !value.is_finite() || *value <= 0.0)
+        {
+            return Err(InvalidGameData::from(
+                "the enemy damage needs a positive first chapter and growth per chapter",
+            ));
+        }
         let drift = &self.gameplay.room_flow.drift;
         if [
             drift.dissolve_s,
@@ -467,7 +476,6 @@ impl GameData {
             chapter.close_s,
             chapter.pull_back_from,
             chapter.title_px,
-            chapter.name_px,
             chapter.title_fade_s,
         ]
         .iter()

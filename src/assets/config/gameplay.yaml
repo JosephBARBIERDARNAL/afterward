@@ -488,9 +488,8 @@ room_flow:
   # smoke over `open_s` onto the skyline (the menus' city, in the new
   # chapter's mood), the camera pulling back from `pull_back_from` times
   # nearer; the smoke streaks over it for the whole `travel_s`, bowing
-  # `arc_h`, under the chapter's title (`CHAPTER TWO`, and its `name` in
-  # `chapters/` when it has one, `title_px` and `name_px` tall, fading in and out
-  # over `title_fade_s`); and the dark closes back on it over `close_s` as it
+  # `arc_h`, under the chapter's title (`CHAPTER TWO`, `title_px` tall,
+  # fading in and out over `title_fade_s`); and the dark closes back on it over `close_s` as it
   # comes down on the new room's spawn.
   chapter_crossing:
     travel_s: 3.4
@@ -499,7 +498,6 @@ room_flow:
     pull_back_from: 1.6
     arc_h: 4
     title_px: 40
-    name_px: 22
     title_fade_s: 0.5
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
@@ -556,6 +554,14 @@ room_flow:
   enemy_rolls:
     stronger: 0.02
     armor: [0.05, 0.01, 0.002]
+  # What an enemy's `damage` (every blow, shot and patch, bosses' too) is
+  # worth in each chapter: `first_chapter` times it in chapter 1, then
+  # `per_chapter` times more in every chapter after, so chapter 10 hits
+  # about ten times as hard as chapter 1. A room's devices are left as they
+  # are.
+  enemy_damage:
+    first_chapter: 0.75
+    per_chapter: 1.29
 
 # The screen a run ends on (`run_end.rs`): the rooms, then the enemies, each
 # counting up over `count_s` after `count_gap_s` of stillness, beside the

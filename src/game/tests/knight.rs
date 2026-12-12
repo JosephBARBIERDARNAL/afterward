@@ -237,7 +237,14 @@ bonus: { x_h: 43, y_h: 1 }
     assert!(answered, "a blow on the guard should set off the counter");
     assert_eq!(
         app.world().resource::<RunSession>().health,
-        50.0 - counter_damage,
+        50.0 - counter_damage
+            * app
+                .world()
+                .resource::<GameData>()
+                .gameplay
+                .room_flow
+                .enemy_damage
+                .multiplier(1),
         "the counter should land on the player who struck the guard"
     );
 }

@@ -838,6 +838,26 @@ pub struct RoomFlowConfig {
     /// whose enemy count sits nearest what it asks for. 1 draws flat.
     pub ramp_candidates: u8,
     pub enemy_rolls: EnemyRollsConfig,
+    pub enemy_damage: EnemyDamageConfig,
+}
+
+/// How hard enemies hit in each chapter: every blow, shot and patch an
+/// enemy lands is worth `first_chapter` times its type's `damage` in
+/// chapter 1, and `per_chapter` times more in each chapter after that.
+#[derive(Debug, Deserialize)]
+pub struct EnemyDamageConfig {
+    pub first_chapter: f32,
+    pub per_chapter: f32,
+}
+
+impl EnemyDamageConfig {
+    /// What an enemy's damage is multiplied by in `chapter_id`.
+    pub(crate) fn multiplier(&self, chapter_id: u8) -> f32 {
+        self.first_chapter
+            * self
+                .per_chapter
+                .powi(i32::from(chapter_id.saturating_sub(1)))
+    }
 }
 
 /// The two rolls a regular enemy makes as it comes into a room, apart from
@@ -879,6 +899,18 @@ mod enemy_rolls_tests {
         let layers =
             [0.0, 0.001, 0.005, 0.0119, 0.03, 0.0619, 0.07, 0.99].map(|roll| rolls.armor_for(roll));
         assert_eq!(layers, [3, 3, 2, 2, 1, 1, 0, 0]);
+    }
+
+    #[test]
+    fn enemy_damage_grows_by_chapter_from_the_first() {
+        let damage = super::EnemyDamageConfig {
+            first_chapter: 0.5,
+            per_chapter: 2.0,
+        };
+        assert_eq!(
+            [1, 2, 4].map(|chapter| damage.multiplier(chapter)),
+            [0.5, 1.0, 4.0]
+        );
     }
 }
 
@@ -1098,7 +1130,6 @@ pub struct ChapterCrossingConfig {
     pub pull_back_from: f32,
     pub arc_h: f32,
     pub title_px: f32,
-    pub name_px: f32,
     pub title_fade_s: f32,
 }
 

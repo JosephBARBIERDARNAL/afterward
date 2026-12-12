@@ -19,9 +19,6 @@ use super::{
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ChapterConfig {
     pub chapter_id: u8,
-    /// The chapter's name, written under its number as a run crosses into it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
     /// How its rooms are drawn: their backdrop and the colors of their art.
     pub look: Look,
     /// How dark its rooms stand, the grade over them, and what drifts in them.

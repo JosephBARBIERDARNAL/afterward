@@ -163,6 +163,17 @@ fn apply_player_damage(
         );
         return Hurt::Missed;
     }
+    // Enemies hit harder chapter by chapter.
+    let damage = if cause.is_device() {
+        damage
+    } else {
+        damage
+            * data
+                .gameplay
+                .room_flow
+                .enemy_damage
+                .multiplier(session.chapter_id)
+    };
     // Hardened: a hero holding enough dust takes less of a blow.
     let damage = if session.dust
         >= session.bonus_effect(data, "hardened", "threshold") * session.dust_capacity(data)

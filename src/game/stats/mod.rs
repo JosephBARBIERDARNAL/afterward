@@ -60,6 +60,11 @@ impl Cause {
     pub(crate) fn device(name: &str) -> Self {
         Self(format!("device:{name}"))
     }
+
+    /// Whether a room's device dealt it rather than an enemy.
+    pub(crate) fn is_device(&self) -> bool {
+        self.0.starts_with("device:")
+    }
 }
 
 /// The run being added up, and the one that last ended.

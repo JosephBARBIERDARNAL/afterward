@@ -232,8 +232,15 @@ bonus: { x_h: 44, y_h: 1 }
     assert!(slammed, "the jump slam should launch the boss into the air");
     assert_eq!(
         app.world().resource::<RunSession>().health,
-        50.0 - 18.0,
-        "the first hit should be the 18-damage slam landing"
+        50.0 - 18.0
+            * app
+                .world()
+                .resource::<GameData>()
+                .gameplay
+                .room_flow
+                .enemy_damage
+                .multiplier(1),
+        "the first hit should be the 18-damage slam landing, in chapter 1's measure"
     );
 }
 

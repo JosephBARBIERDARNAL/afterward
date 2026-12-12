@@ -29,6 +29,10 @@ def export_robots(names=None, *, output=ASSETS):
     recipe.export(
         list(recipe.ROBOTS) if names is None else names, Path(output) / "enemies"
     )
+    if names is None or "welder" in names:
+        from .robots import surge
+
+        surge.export(Path(output) / "effects/robots")
 
 
 def export_monsters(names=None, *, output=ASSETS):

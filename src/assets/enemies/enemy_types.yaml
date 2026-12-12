@@ -401,9 +401,12 @@ types:
     backs_away_within_h: 3
     # A planted machine: it stands over its earth rather than walking a beat.
     patrol_h: 0
-    # It sets the floor under the player alight. The warning is long and the
-    # patch is wide: it is meant to move the player off the ground they are
-    # fighting on, not to catch them where they stand.
+    # It earths its charge under the player: a seam opens in the floor and
+    # turns red, then bolts tear up out of it, hitting from the floor up.
+    # The warning is long and the patch is wide: it is meant to move the
+    # player off the ground they are fighting on, not to catch them where
+    # they stand. The sheet is drawn as wide as the patch and half as tall,
+    # so the patch is always half as tall as it is wide.
     attack:
       kind: hazard
       clip: attack
@@ -412,10 +415,10 @@ types:
       cooldown_s: 3
       windup_s: 0.8
       hazard:
-        size_h: { width: 2.6, height: 1.2 }
+        size_h: { width: 2.6, height: 1.3 }
         arm_s: 0.7
         burn_s: 0.9
-        art: { sheet: vfx_storm_field, rise_frame: 7 }
+        art: { sheet: welder_surge, rise_frame: 8 }
   # The dark robots: the four chassis above, rebuilt heavier. Each takes
   # more, hits harder, moves faster and winds up sooner than the one it is
   # drawn from, and their sheets are those robots' recoloured by
@@ -626,10 +629,10 @@ types:
       cooldown_s: 2.2
       windup_s: 0.6
       hazard:
-        size_h: { width: 3.2, height: 1.2 }
+        size_h: { width: 3.2, height: 1.6 }
         arm_s: 0.55
         burn_s: 1.1
-        art: { sheet: vfx_storm_field, rise_frame: 7 }
+        art: { sheet: welder_surge, rise_frame: 8 }
   # The monsters: the four of Chapter 2, drawn on the rigs in
   # art/monsters/ (listed clip by clip in assets/monster_sheets.rs).
   # They are not machines, and `polymer` only stands in for a flesh material

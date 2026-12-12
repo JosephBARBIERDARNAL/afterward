@@ -1,5 +1,4 @@
 chapter_id: 5
-name: Glass Dunes
 look:
   background_profiles: [dunes_glass]
   colorway: sandstone

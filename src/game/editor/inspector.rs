@@ -736,10 +736,7 @@ impl Field {
         let defaults = spawn.and_then(|spawn| data.enemies.types.get(spawn.enemy.type_in(chapter)));
         match self {
             Self::Room => format!("{:02}", room.room_id),
-            Self::Chapter => match &chapter.name {
-                Some(name) => format!("{}  ({name})", chapter.chapter_id),
-                None => chapter.chapter_id.to_string(),
-            },
+            Self::Chapter => chapter.chapter_id.to_string(),
             Self::Entrance | Self::Slot(_) | Self::StrongerSlot(_) | Self::Boss | Self::Mood(_) => {
                 self.chapter_value(chapter)
             }

@@ -350,12 +350,11 @@ pub(super) fn start_the_crossing(
         iris.center += moved;
     }
     let room = data.rooms.get(&session.room_id);
-    let chapter = data.chapter(session.chapter_id);
     crossing.into_chapter =
         Some(session.chapter_id).filter(|chapter| *chapter != crossing.from_chapter);
     let (travel_s, arc_h) = match crossing.into_chapter {
         Some(_) => {
-            spawn_the_title(&mut commands, city, chapter, session.chapter_id);
+            spawn_the_title(&mut commands, city, session.chapter_id);
             (city.travel_s, city.arc_h)
         }
         None => (drift.dark_s, drift.arc_h),
@@ -368,12 +367,11 @@ pub(super) fn start_the_crossing(
     }
 }
 
-/// The chapter's number in words and its name under it, standing over the
-/// upper part of the view, clear until it fades in.
+/// The chapter's number in words, standing over the upper part of the view,
+/// clear until it fades in.
 fn spawn_the_title(
     commands: &mut Commands,
     city: &crate::data::ChapterCrossingConfig,
-    chapter: &crate::data::ChapterConfig,
     chapter_id: u8,
 ) {
     let number = CHAPTER_WORDS
@@ -407,9 +405,6 @@ fn spawn_the_title(
                 )
             };
             title.spawn(line(format!("CHAPTER {number}"), city.title_px));
-            if let Some(name) = &chapter.name {
-                title.spawn(line(name.to_uppercase(), city.name_px));
-            }
         });
 }
 

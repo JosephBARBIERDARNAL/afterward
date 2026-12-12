@@ -40,7 +40,14 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
     assert_eq!(run.rooms_cleared, 1, "the cleared room is added to the run");
     assert_eq!(run.fight.kill_count(), 1);
     assert_eq!(run.fight.dealt_total(), 18.0);
-    assert_eq!(run.fight.taken_total(), 5.0);
+    let chapter = game.session().chapter_id;
+    let scale = game
+        .data()
+        .gameplay
+        .room_flow
+        .enemy_damage
+        .multiplier(chapter);
+    assert_eq!(run.fight.taken_total(), 5.0 * scale);
     assert_eq!(run.fight.criticals, 1);
     assert_eq!((run.fight.swings, run.fight.misses), (3, 1));
     assert_eq!(run.fight.best_streak, 2);

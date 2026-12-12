@@ -98,6 +98,14 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             )
         }),
     )
+    // The Welder's surge out of the floor, drawn by `art/robots/surge.py`.
+    .chain([(
+        String::from("welder_surge"),
+        String::from("effects/robots/welder_surge.png"),
+        UVec2::new(128, 64),
+        16,
+        16.0,
+    )])
     .map(|(key, path, size, frames, fps)| SpriteSheetSpec {
         key,
         path,
