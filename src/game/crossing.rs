@@ -108,16 +108,19 @@ impl FromWorld for IrisHole {
 }
 
 impl Iris {
-    /// Stands an iris over the room about `center`, wide open.
-    fn spawn(commands: &mut Commands, hole: &IrisHole, center: Vec2) {
+    /// Stands an iris over the room about `center`, its hole `radius` wide
+    /// (world units), and gives its entity.
+    pub(super) fn spawn(
+        commands: &mut Commands,
+        hole: &IrisHole,
+        center: Vec2,
+        radius: f32,
+    ) -> Entity {
         commands
             .spawn((
                 Transform::from_xyz(0.0, 0.0, IRIS_Z),
                 Visibility::default(),
-                Iris {
-                    center,
-                    radius: f32::MAX,
-                },
+                Iris { center, radius },
                 Unlit,
                 RoomEntity,
             ))
@@ -142,12 +145,13 @@ impl Iris {
                         piece,
                     ));
                 }
-            });
+            })
+            .id()
     }
 }
 
 /// How far the hole must open, from `center`, to clear the whole view.
-fn wide_open(data: &GameData, center: Vec2, camera: Vec2) -> f32 {
+pub(super) fn wide_open(data: &GameData, center: Vec2, camera: Vec2) -> f32 {
     let view = Vec2::new(
         data.gameplay.viewport_width_h(),
         data.gameplay.viewport.height_h,
@@ -157,7 +161,7 @@ fn wide_open(data: &GameData, center: Vec2, camera: Vec2) -> f32 {
 
 /// The hole's size `t` (0 to 1) of the way from shut to wide open: it opens to
 /// a pool `hug_h` round the hero over the first part, then out to the edges.
-fn opened(t: f32, hug: f32, wide: f32) -> f32 {
+pub(super) fn opened(t: f32, hug: f32, wide: f32) -> f32 {
     let pool = (t / HUG_SHARE).clamp(0.0, 1.0);
     let out = ((t - HUG_SHARE) / (1.0 - HUG_SHARE)).clamp(0.0, 1.0);
     let eased_pool = pool * pool * (3.0 - 2.0 * pool);
@@ -177,7 +181,7 @@ pub(super) struct IrisMoment<'w> {
 pub(super) fn close_in_on_the_hero(
     mut commands: Commands,
     moment: IrisMoment,
-    mut irises: Query<&mut Iris>,
+    mut irises: Query<&mut Iris, Without<death::OnTheMask>>,
     players: Query<&Transform, With<PlayerBody>>,
     camera: Query<&Transform, With<RoomCamera>>,
 ) {
@@ -187,7 +191,7 @@ pub(super) fn close_in_on_the_hero(
     };
     let center = player.translation.truncate();
     let Ok(mut iris) = irises.single_mut() else {
-        Iris::spawn(&mut commands, &hole, center);
+        Iris::spawn(&mut commands, &hole, center, f32::MAX);
         return;
     };
     let camera = camera
@@ -207,7 +211,7 @@ pub(super) fn close_in_on_the_hero(
 pub(super) fn open_out_from_the_hero(
     mut commands: Commands,
     moment: IrisMoment,
-    mut irises: Query<(Entity, &mut Iris)>,
+    mut irises: Query<(Entity, &mut Iris), Without<death::OnTheMask>>,
     players: Query<&Transform, With<PlayerBody>>,
     camera: Query<&Transform, With<RoomCamera>>,
 ) {

@@ -46,8 +46,8 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
     assert_eq!(run.fight.best_streak, 2);
     assert!(run.time_s > 0.0, "the run's time runs");
 
-    // A death ends the run, and the screen it ends on sums it up. A won
-    // room puts its shots out, so the shot is fired in the next one.
+    // A death ends the run, summed up without a word on screen. A won room
+    // puts its shots out, so the shot is fired in the next one.
     game.take_bonus();
     game.choose_bonus(0);
     game.drift_on();
@@ -84,27 +84,10 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
         Some("rifle_unit")
     );
 
+    // Death leads back to the Hub on its own, the run's numbers shown
+    // nowhere.
     game.app.update();
-    let world = game.app.world_mut();
-    let written = world
-        .query::<&Text>()
-        .iter(world)
-        .map(|text| text.0.clone())
-        .collect::<Vec<_>>();
-    for line in ["Rooms cleared", "Rifle unit"] {
-        assert!(
-            written.iter().any(|text| text == line),
-            "the end of the run shows {line:?}"
-        );
-    }
-
-    // Death leads back to the Hub alone; Escape does nothing there. The
-    // first press runs the experience out rather than pressing Continue.
-    game.tap(KeyCode::Escape);
-    assert_eq!(game.screen(), GameScreen::Dead);
-    game.tap(KeyCode::Enter);
-    assert_eq!(game.screen(), GameScreen::Dead, "the first press skips");
-    game.tap(KeyCode::Enter);
+    assert_eq!(game.screen(), GameScreen::RoomIntro);
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
 }
 

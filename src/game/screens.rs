@@ -152,12 +152,6 @@ pub(super) fn handle_screen_input(
 
     // Back remains available without a visible button on the saves screen.
     let shortcut = match screen {
-        GameScreen::Dead
-            if controls.just_pressed(GameAction::Confirm, &keys)
-                || controls.just_pressed(GameAction::Interact, &keys) =>
-        {
-            Some(MenuAction::ReturnToHub)
-        }
         GameScreen::Settings
         | GameScreen::Controls
         | GameScreen::ConfirmLeave
@@ -277,19 +271,15 @@ pub(super) fn handle_screen_input(
                 focus.point_at(0);
                 sounds.push(SoundCue::UiCancel);
             }
-            // Death, a won run and a run given up all lead back to the Hub,
-            // whatever room runs were started in, and the next run begins
-            // there: the hero forms out of the smoke on its spawn. The first
-            // game's first run skipped it, and from now on none does.
+            // A won run and a run given up lead back to the Hub (a death
+            // does on its own, `death::back_to_the_hub`).
             MenuAction::ReturnToHub | MenuAction::GiveUp => {
-                save.reach_the_hub(&preferences);
-                let hub = StartRoom::default();
-                next_screen.set(reset_run(
+                next_screen.set(return_to_the_hub(
+                    &mut save,
+                    &preferences,
                     &mut session,
                     &data,
-                    hub,
                     &mut random,
-                    save.slot(),
                 ));
                 sounds.push(SoundCue::UiConfirm);
             }
@@ -399,6 +389,20 @@ fn leap_into(
         next_screen.set(GameScreen::MainMenu);
     }
     title.leap(time);
+}
+
+/// A run ended or given up leads back to the Hub, whatever room runs were
+/// started in, and the next run begins there. The first game's first run
+/// skipped it, and from now on none does. Gives the screen it opens on.
+pub(super) fn return_to_the_hub(
+    save: &mut PlayerSave,
+    preferences: &PreferencesDir,
+    session: &mut RunSession,
+    data: &GameData,
+    random: &mut RandomState,
+) -> GameScreen {
+    save.reach_the_hub(preferences);
+    reset_run(session, data, StartRoom::default(), random, save.slot())
 }
 
 /// Resets the run to `start_room` and returns the screen that opens it: the

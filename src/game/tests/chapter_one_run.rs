@@ -90,6 +90,8 @@ fn play_chapter_one(seed: u64) {
         .init_resource::<skyline::SkylineVeil>()
         .init_resource::<drift::Drift>()
         .init_resource::<CameraFocus>()
+        .init_resource::<Assets<Image>>()
+        .init_resource::<crossing::IrisHole>()
         .init_resource::<InReach>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSave>()

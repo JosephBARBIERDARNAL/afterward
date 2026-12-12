@@ -1,47 +1,82 @@
 //! The player's death, staged before the run ends (`moments.death` of
-//! `config/gameplay.yaml`). The enemies give up the fight and walk off the
-//! body, fading out; the camera closes on it while the death clip burns the
-//! body away; what is left fades where it lies; the screen goes black, and the run ends on
-//! the screen the black then lifts off.
+//! `config/gameplay.yaml`). The fatal blow holds the game still; the enemies
+//! give up the fight and walk off the body, fading out; the camera closes on
+//! it while the death clip burns the body away, embers of the run's build
+//! rising off it, and drops the mask, whose eye goes out; the dark closes in
+//! on the mask, and the run ends without a word. The Hub opens out of the
+//! dark from the mask lying there, the camera easing back from it.
 //!
 //! `PlayerBody::dying_s` is the whole state: the fatal blow sets it, and
 //! everything here reads the scene off it. A fall out of the room skips the
 //! scene, as there is nothing left in sight to stage it on.
 
 use super::*;
-use crate::game::combat::{EnemyHealthBar, EnemyHealthBarBackground, EnemyShieldIcon};
+use crate::{
+    data::BonusPath,
+    game::{
+        combat::{EnemyHealthBar, EnemyHealthBarBackground, EnemyShieldIcon},
+        crossing::{Iris, IrisHole},
+        screens::return_to_the_hub,
+    },
+};
 
 /// The far edge of a body, from its middle, for a walk's ledge test: the same
 /// stride the enemy AI tests a floor with.
 const STRIDE: f32 = HALF_BODY_WIDTH;
 
+/// The dark closing in on the mask as a run dies, or opening out from it in
+/// the Hub.
+#[derive(Component)]
+pub(super) struct OnTheMask;
+
+/// The dark opening out from the Hub's mask: how long it has been opening.
+#[derive(Component, Default)]
+pub(super) struct OpeningOnTheMask {
+    opening_s: f32,
+}
+
 #[derive(SystemParam)]
 pub(super) struct DeathResources<'w> {
     time: Res<'w, Time>,
     data: Res<'w, GameData>,
+    session: Res<'w, RunSession>,
+    hole: Res<'w, IrisHole>,
     focus: ResMut<'w, CameraFocus>,
     sounds: ResMut<'w, SoundQueue>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
 }
 
-/// Runs the scene's clock: closes the camera on the body, fades it out,
-/// brings the black down once it is gone, and ends the
-/// run when the screen is black.
+/// A number from 0 to 1 of its own for each `k` and `salt`, so the embers
+/// differ without a random state to hand.
+fn scatter(k: u32, salt: f32) -> f32 {
+    ((k as f32 * 12.989 + salt * 78.233).sin() * 43_758.547)
+        .fract()
+        .abs()
+}
+
+/// Runs the scene's clock: closes the camera on the mask, lets the build's
+/// embers off the burning body, closes the dark in on the mask once its eye
+/// is going out, and ends the run once the dark has been shut a beat.
 pub(super) fn stage_the_death(
     mut commands: Commands,
     resources: DeathResources,
-    mut players: Query<(&mut PlayerBody, &Transform, &mut Sprite)>,
+    mut players: Query<(&mut PlayerBody, &Transform)>,
+    mut irises: Query<&mut Iris, With<OnTheMask>>,
+    camera: Query<&Transform, With<RoomCamera>>,
 ) {
     let DeathResources {
         time,
         data,
+        session,
+        hole,
         mut focus,
         mut sounds,
         mut next_screen,
     } = resources;
-    let Ok((mut player, transform, mut sprite)) = players.single_mut() else {
+    let Ok((mut player, transform)) = players.single_mut() else {
         return;
     };
+    let facing = player.facing;
     let Some(dying_s) = player.dying_s.as_mut() else {
         return;
     };
@@ -50,26 +85,87 @@ pub(super) fn stage_the_death(
     *dying_s += time.delta_secs();
     let now = *dying_s;
 
-    // Slow off the mark and slow onto it.
+    let feet = transform.translation.truncate() - Vec2::Y * H_WORLD_UNITS / 2.0;
+    let mask = feet + Vec2::new(facing * scene.mask_ahead_h, scene.mask_up_h) * H_WORLD_UNITS;
     let closing = (now / scene.zoom_s).min(1.0);
     let eased = closing * closing * (3.0 - 2.0 * closing);
-    let body = transform.translation.truncate();
     focus.hold(
-        body / H_WORLD_UNITS,
+        mask / H_WORLD_UNITS,
         1.0 + (scene.zoom - 1.0) * eased,
         eased,
     );
-
-    // The body fades where it lies, the whoosh landing on the clip's burst.
-    let vanished = ((now - scene.vanish_at_s) / scene.vanish_s).clamp(0.0, 1.0);
-    sprite.color = Color::WHITE.with_alpha(1.0 - vanished);
     if before < scene.vanish_sound_at_s && now >= scene.vanish_sound_at_s {
         sounds.push(SoundCue::DeathVanish);
     }
 
-    let gone_at_s = scene.vanish_at_s + scene.vanish_s;
-    if before < gone_at_s && now >= gone_at_s {
-        wash::Wash::spawn(&mut commands, Color::BLACK, (0.0, 1.0), scene.black_s);
+    // The build burns off the body, each ember of the colour of a bonus the
+    // run held, so the more of a path, the more of its colour.
+    let embers = &scene.embers;
+    let let_go = |at_s: f32| {
+        let done = ((at_s - embers.from_s) / embers.over_s).clamp(0.0, 1.0);
+        u32::try_from((done * embers.count as f32) as i64).unwrap_or(0)
+    };
+    let (sent, due) = (let_go(before), let_go(now));
+    if due > sent {
+        let paths = &data.bonuses.paths;
+        let mut colors: Vec<Color> = session
+            .owned(&data)
+            .filter(|(bonus, _)| bonus.path != BonusPath::Technique)
+            .map(|(bonus, _)| paths[bonus.path].color.into())
+            .collect();
+        if colors.is_empty() {
+            colors = data
+                .gameplay
+                .room_flow
+                .hub
+                .mask
+                .mote_colors
+                .iter()
+                .map(|color| (*color).into())
+                .collect();
+        }
+        let [least_rise, most_rise] = embers.rise_h;
+        let [least_life, most_life] = embers.life_s;
+        for (k, color) in (sent..due).zip(colors.iter().cycle().skip(sent as usize)) {
+            let (a, b, c, d) = (
+                scatter(k, 1.0),
+                scatter(k, 2.0),
+                scatter(k, 3.0),
+                scatter(k, 4.0),
+            );
+            // Anywhere on the kneeling body, rising and blown back.
+            let from = feet + Vec2::new((a - 0.5) * 0.5, 0.1 + b * 0.6) * H_WORLD_UNITS;
+            let rise = least_rise + (most_rise - least_rise) * c;
+            let to = from + Vec2::new(-facing * rise * 0.35 * (d + 0.3), rise) * H_WORLD_UNITS;
+            motes::Mote::send(
+                &mut commands,
+                (from, to),
+                (d - 0.5) * 1.2,
+                false,
+                (0.0, least_life + (most_life - least_life) * d),
+                *color,
+            );
+        }
+    }
+
+    // The dark closes in on the mask: to a pool round it, then shut.
+    if now >= scene.iris_from_s {
+        let shutting = ((now - scene.iris_from_s) / scene.iris_s).min(1.0);
+        let camera = camera
+            .single()
+            .map_or(mask, |camera| camera.translation.truncate());
+        let radius = crossing::opened(
+            1.0 - shutting,
+            data.gameplay.room_flow.drift.hug_h * H_WORLD_UNITS,
+            crossing::wide_open(&data, mask, camera),
+        );
+        if let Ok(mut iris) = irises.single_mut() {
+            iris.center = mask;
+            iris.radius = radius;
+        } else {
+            let iris = Iris::spawn(&mut commands, &hole, mask, radius);
+            commands.entity(iris).insert(OnTheMask);
+        }
     }
     if now >= scene.ends_at_s() {
         next_screen.set(GameScreen::Dead);
@@ -156,23 +252,88 @@ pub(super) fn leave_the_fallen(
     }
 }
 
-/// Lifts the black a death ended on off the screen the run ends on. A fall
-/// out of the room ends with no black to lift.
-pub(super) fn lift_the_black(
+/// The run ends without a word: the room is taken down behind a black that
+/// holds until the Hub opens, and the next run begins there.
+pub(super) fn back_to_the_hub(
     mut commands: Commands,
-    data: Res<GameData>,
+    (data, preferences): (Res<GameData>, Res<PreferencesDir>),
+    (mut save, mut session, mut random): (
+        ResMut<PlayerSave>,
+        ResMut<RunSession>,
+        ResMut<RandomState>,
+    ),
+    mut next_screen: ResMut<NextState<GameScreen>>,
+) {
+    wash::Wash::spawn(&mut commands, Color::BLACK, (1.0, 1.0), f32::EPSILON);
+    next_screen.set(return_to_the_hub(
+        &mut save,
+        &preferences,
+        &mut session,
+        &data,
+        &mut random,
+    ));
+}
+
+/// Where the Hub's mask lies, in world units: where the dark opens from.
+fn hub_mask(data: &GameData) -> Option<Vec2> {
+    let room = data.rooms.get(&RoomConfig::HUB_ID)?;
+    let up = data.gameplay.moments.death.mask_up_h;
+    Some(Vec2::new(room.bonus.x_h, room.bonus.y_h + up) * H_WORLD_UNITS)
+}
+
+/// As the Hub opens after a death, the dark stands shut on the mask lying
+/// there, in place of the black the run ended on.
+pub(super) fn shut_on_the_mask(
+    mut commands: Commands,
+    (data, hole): (Res<GameData>, Res<IrisHole>),
     washes: Query<Entity, With<wash::Wash>>,
 ) {
-    if washes.is_empty() {
+    let Some(mask) = hub_mask(&data) else {
         return;
-    }
+    };
     for wash in &washes {
         commands.entity(wash).despawn();
     }
-    wash::Wash::spawn(
-        &mut commands,
-        Color::BLACK,
-        (1.0, 0.0),
-        data.gameplay.moments.death.lift_s,
-    );
+    let iris = Iris::spawn(&mut commands, &hole, mask, 0.0);
+    commands
+        .entity(iris)
+        .insert((OnTheMask, OpeningOnTheMask::default()));
+}
+
+/// Opens the Hub out of the dark from its mask, the camera held close on it
+/// and easing back to its usual view, then lets the camera go.
+pub(super) fn open_out_from_the_mask(
+    mut commands: Commands,
+    (time, data): (Res<Time>, Res<GameData>),
+    mut focus: ResMut<CameraFocus>,
+    mut irises: Query<(Entity, &mut Iris, &mut OpeningOnTheMask)>,
+    camera: Query<&Transform, With<RoomCamera>>,
+) {
+    let Some(mask) = hub_mask(&data) else {
+        return;
+    };
+    let scene = &data.gameplay.moments.death;
+    for (entity, mut iris, mut opening) in &mut irises {
+        opening.opening_s += time.delta_secs();
+        let t = opening.opening_s / scene.open_s;
+        if t >= 1.0 {
+            commands.entity(entity).despawn();
+            continue;
+        }
+        let camera = camera
+            .single()
+            .map_or(mask, |camera| camera.translation.truncate());
+        iris.center = mask;
+        iris.radius = crossing::opened(
+            t,
+            data.gameplay.room_flow.drift.hug_h * H_WORLD_UNITS,
+            crossing::wide_open(&data, mask, camera),
+        );
+        let back = t * t * (3.0 - 2.0 * t);
+        focus.hold(
+            mask / H_WORLD_UNITS,
+            scene.zoom + (1.0 - scene.zoom) * back,
+            1.0 - back,
+        );
+    }
 }

@@ -53,9 +53,7 @@ bonus: { x_h: 20, y_h: 1 }
     // The first death leads to the Hub, bare-faced, the mask lying there.
     game.hit_player(1000.0);
     let death_s = game.data().gameplay.moments.death.ends_at_s();
-    game.wait_for_screen(GameScreen::Dead, death_s + 0.5);
-    game.tap(KeyCode::Enter);
-    game.tap(KeyCode::Enter);
+    game.wait_for_screen(GameScreen::RoomIntro, death_s + 0.5);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
     assert_eq!(bare(&mut game), (1, 1));

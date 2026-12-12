@@ -388,7 +388,7 @@ impl Plugin for GamePlugin {
                 exited: GameScreen::Dead,
                 entered: GameScreen::RoomIntro,
             },
-            stats::begin_a_run,
+            (stats::begin_a_run, death::shut_on_the_mask),
         )
         .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
         .add_systems(Update, (hub::wake_the_hub, hub::stir_the_echoes).chain())
@@ -431,12 +431,13 @@ impl Plugin for GamePlugin {
             OnEnter(GameScreen::Dead),
             (
                 stats::end_in_death.before(world::cleanup_room),
-                run_end::open_the_run_end.after(stats::end_in_death),
                 world::cleanup_room,
                 audio::stop_run_audio,
                 audio::start_intro_music,
                 camera::let_go_of_the_camera,
-                death::lift_the_black,
+                death::back_to_the_hub
+                    .after(stats::end_in_death)
+                    .after(world::cleanup_room),
             ),
         )
         .add_systems(
@@ -449,7 +450,6 @@ impl Plugin for GamePlugin {
             )
                 .chain(),
         )
-        .add_systems(OnExit(GameScreen::Dead), run_end::close_the_run_end)
         .add_systems(OnExit(GameScreen::Complete), run_end::close_the_run_end)
         .add_systems(
             Update,
@@ -459,9 +459,7 @@ impl Plugin for GamePlugin {
                 run_end::show_the_hero,
             )
                 .chain()
-                .run_if(|screen: Res<State<GameScreen>>| {
-                    matches!(screen.get(), GameScreen::Dead | GameScreen::Complete)
-                }),
+                .run_if(in_state(GameScreen::Complete)),
         )
         .add_systems(
             Update,
@@ -509,9 +507,16 @@ impl Plugin for GamePlugin {
         .add_systems(
             Update,
             (
-                camera::follow_camera,
-                player::update_player,
-                player::feel_the_weight,
+                // The Hub opening from the mask after a death holds the
+                // camera on it from the room's first frame, before the hero
+                // is let go.
+                camera::follow_camera.run_if(
+                    not(in_state(GameScreen::RoomIntro))
+                        .or_else(any_with_component::<death::OpeningOnTheMask>),
+                ),
+                (player::update_player, player::feel_the_weight)
+                    .chain()
+                    .run_if(not(in_state(GameScreen::RoomIntro))),
             )
                 .chain()
                 .before(combat::use_the_techniques)
@@ -519,7 +524,8 @@ impl Plugin for GamePlugin {
                     in_state(GameScreen::Playing)
                         .or_else(in_state(GameScreen::Bonus))
                         // The hero settles behind the talk, without input.
-                        .or_else(in_state(GameScreen::Dialogue)),
+                        .or_else(in_state(GameScreen::Dialogue))
+                        .or_else(in_state(GameScreen::RoomIntro)),
                 ),
         )
         .add_systems(
@@ -687,7 +693,12 @@ impl Plugin for GamePlugin {
                 .run_if(in_state(GameScreen::Transitioning)),
         )
         // Wherever the dark between two rooms stands, on whatever screen.
-        .add_systems(Update, crossing::draw_the_iris)
+        .add_systems(
+            Update,
+            (death::open_out_from_the_mask, crossing::draw_the_iris)
+                .chain()
+                .before(camera::follow_camera),
+        )
         .add_systems(
             Update,
             (crossing::cross_the_city, crossing::update_the_crossing)

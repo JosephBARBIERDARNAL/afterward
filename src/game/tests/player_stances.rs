@@ -15,7 +15,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
         .expect("room 1 should be authored")
         .player_spawn = crate::data::SpawnPosition { x_h: 2.5, y_h: 1.0 };
     let death = &data.gameplay.moments.death;
-    let (vanish_at_s, death_s) = (death.vanish_at_s, death.ends_at_s());
+    let (iris_from_s, death_s) = (death.iris_from_s, death.ends_at_s());
     let sheets = data
         .player_animations
         .keyed()
@@ -49,6 +49,8 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
         .insert_resource(RandomState(0x7374_616e_6365_7321))
         .init_resource::<SoundQueue>()
         .init_resource::<CameraFocus>()
+        .init_resource::<Assets<Image>>()
+        .init_resource::<crossing::IrisHole>()
         .add_message::<BonusTell>()
         .add_message::<Tally>()
         .add_message::<combat::DustMoment>()
@@ -139,8 +141,8 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     hold(&mut app, &[KeyCode::KeyS], 2);
     assert_eq!(sheet(&app), "player_idle");
 
-    // A lethal hit plays the death animation, then the body fades where it
-    // lies, and the run ends once the screen has gone black.
+    // A lethal hit plays the death animation, then the dark closes in on
+    // the mask it leaves, and the run ends once it is shut.
     hold(&mut app, &[], 1);
     app.world_mut().resource_mut::<RunSession>().health = 5.0;
     shoot_at_player(&mut app, 10.0);
@@ -151,18 +153,20 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
         GameScreen::Playing,
         "the run only ends after the death scene"
     );
-    for _ in 0..usize::try_from((vanish_at_s / 0.05).ceil() as i64).unwrap_or(0) + 1 {
+    for _ in 0..usize::try_from((iris_from_s / 0.05).ceil() as i64).unwrap_or(0) + 1 {
         app.update();
     }
     assert_eq!(sheet(&app), "player_death", "the body stays where it fell");
-    let fading = app
-        .world()
-        .get::<Sprite>(player)
-        .expect("the player keeps its sprite")
-        .color
-        .alpha();
-    assert!(fading < 1.0, "and fades away there: {fading}");
-    for _ in 0..usize::try_from(((death_s - vanish_at_s) / 0.05).ceil() as i64).unwrap_or(0) + 2 {
+    let world = app.world_mut();
+    assert_eq!(
+        world
+            .query_filtered::<(), With<death::OnTheMask>>()
+            .iter(world)
+            .count(),
+        1,
+        "the dark closes in on the mask"
+    );
+    for _ in 0..usize::try_from(((death_s - iris_from_s) / 0.05).ceil() as i64).unwrap_or(0) + 2 {
         app.update();
     }
     assert_eq!(

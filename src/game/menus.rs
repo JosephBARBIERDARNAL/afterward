@@ -363,14 +363,6 @@ impl MenuState<'_> {
                         .then(|| String::from("PRESS A KEY TO BIND")),
                 )
             },
-            GameScreen::Dead => MenuView {
-                table: ended(),
-                run_summary: true,
-                ..plain(
-                    "",
-                    Some(format!("Fell in room {:02}", self.session.room_id)),
-                )
-            },
             GameScreen::Complete => MenuView {
                 table: ended(),
                 run_summary: true,
@@ -487,9 +479,7 @@ impl MenuState<'_> {
 /// slides in from the right, one shallower from the left.
 fn menu_depth(screen: GameScreen) -> Option<u8> {
     match screen {
-        GameScreen::MainMenu | GameScreen::Paused | GameScreen::Dead | GameScreen::Complete => {
-            Some(0)
-        }
+        GameScreen::MainMenu | GameScreen::Paused | GameScreen::Complete => Some(0),
         GameScreen::Saves | GameScreen::Settings | GameScreen::ConfirmLeave => Some(1),
         GameScreen::Controls => Some(2),
         _ => None,

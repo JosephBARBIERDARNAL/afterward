@@ -77,32 +77,56 @@ pub struct BonusOpeningConfig {
 /// The player's death, staged before the run ends.
 #[derive(Debug, Deserialize)]
 pub struct DeathSceneConfig {
+    /// The fatal blow holds the game still this long, throwing the camera
+    /// `shake_h`, in place of a wound's.
+    pub freeze_s: f32,
+    pub shake_h: f32,
     /// The enemies give up the fight and walk off the body at this share of
     /// their pace, fading out over `enemies_fade_s` from `enemies_fade_from_s`.
     pub enemies_leave_pace: f32,
     pub enemies_fade_from_s: f32,
     pub enemies_fade_s: f32,
-    /// The camera closes on the body, `zoom` times nearer, over `zoom_s`.
+    /// The camera closes on the mask, `zoom` times nearer, over `zoom_s`.
     pub zoom: f32,
     pub zoom_s: f32,
-    /// When the body (what is left of it: the death clip burns it away)
-    /// starts fading where it lies, gone `vanish_s` later.
-    pub vanish_at_s: f32,
-    pub vanish_s: f32,
     /// When `audio.recorded_effects.death_vanish` is played, from the fatal
     /// blow: early enough for its peak to land on the clip's burst.
     pub vanish_sound_at_s: f32,
-    /// How long the screen takes to go black once the body is gone, and how
-    /// long the black then takes to lift off the screen the run ends on.
+    /// The run's build burning off the body as it goes.
+    pub embers: DeathEmbersConfig,
+    /// Where the death clip leaves the mask lying, from the body's feet, in
+    /// H: ahead of the body the way it faced, and up.
+    pub mask_ahead_h: f32,
+    pub mask_up_h: f32,
+    /// When the dark starts closing in on the mask, and how long it takes to
+    /// shut: down to a pool round it (`room_flow.drift.hug_h`), then shut.
+    pub iris_from_s: f32,
+    pub iris_s: f32,
+    /// How long the dark stays shut before the Hub opens.
     pub black_s: f32,
-    pub lift_s: f32,
+    /// How long the Hub takes to open out from the mask lying there, the
+    /// camera easing back from `zoom` to its usual view.
+    pub open_s: f32,
 }
 
 impl DeathSceneConfig {
-    /// When the screen is black and the run ends, from the fatal blow.
+    /// When the dark is shut and the run ends, from the fatal blow.
     pub fn ends_at_s(&self) -> f32 {
-        self.vanish_at_s + self.vanish_s + self.black_s
+        self.iris_from_s + self.iris_s + self.black_s
     }
+}
+
+/// Embers of the colours of the bonuses the run held (or of the mask's
+/// light, with none), rising off the body as the death clip burns it away.
+#[derive(Debug, Deserialize)]
+pub struct DeathEmbersConfig {
+    pub count: u32,
+    /// From when, after the fatal blow, they are let go, and over how long.
+    pub from_s: f32,
+    pub over_s: f32,
+    /// How high each rises, in H, and how long it lives: least and most.
+    pub rise_h: [f32; 2],
+    pub life_s: [f32; 2],
 }
 
 /// How the ways an enemy comes into a room are tuned; each chapter says

@@ -192,9 +192,12 @@ impl GameData {
             opening.settle_s,
             death.zoom,
             death.zoom_s,
-            death.vanish_s,
+            death.iris_s,
             death.black_s,
-            death.lift_s,
+            death.open_s,
+            death.embers.over_s,
+            death.embers.rise_h[0],
+            death.embers.life_s[0],
             death.enemies_fade_s,
             moments.enemy_entrance.glitch.steps_per_s,
             moments.enemy_exit.drain.drain_s,
@@ -220,11 +223,15 @@ impl GameData {
             || !(0.0..=1.0).contains(&moments.enemy_exit.erode.ragged)
             || moments.enemy_exit.erode.grain_px == 0
             || moments.enemy_exit.erode.hold_s < 0.0
-            || death.vanish_at_s < 0.0
+            || death.iris_from_s < 0.0
+            || death.freeze_s < 0.0
+            || death.embers.rise_h[0] > death.embers.rise_h[1]
+            || death.embers.life_s[0] > death.embers.life_s[1]
         {
             return Err(InvalidGameData::from(
-                "moments: the bonus opening and the death scene need positive lengths and zooms, \
-                 a pull from 0 to 1, the bonus item a shatter frame inside its open clip (not \
+                "moments: the bonus opening and the death scene need positive lengths and zooms \
+                 (the death's embers rising and living from a least to a most), a pull from 0 \
+                 to 1, the bonus item a shatter frame inside its open clip (not \
                  its first), the glitch entrance an opening share below 1, the kindle entrance a \
                  core share below 1, the heave entrance a trembling share below 1 and pebbles of a \
                  positive size, the shatter positive chunks and lengths, the drain a positive \

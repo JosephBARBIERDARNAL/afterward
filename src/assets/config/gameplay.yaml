@@ -848,27 +848,41 @@ moments:
     mote_reach_h: 1.2
     mote_color: "#FFD27A"
     shake_h: 0.1
-  # The player's death. The enemies give up the fight at once and walk off
-  # the body at `enemies_leave_pace` of their pace, fading out over
-  # `enemies_fade_s` from `enemies_fade_from_s`; the shots and the fires go
-  # out. The camera closes on the body, `zoom` times nearer, over `zoom_s`.
-  # The death clip burns the body away into embers on its own; at
-  # `vanish_at_s` what is left of it starts fading where it lies, gone
-  # `vanish_s` later. The whoosh (`death_vanish`) is played at
+  # The player's death. The fatal blow holds the game still for `freeze_s`
+  # and throws the camera `shake_h`. The enemies give up the fight at once
+  # and walk off the body at `enemies_leave_pace` of their pace, fading out
+  # over `enemies_fade_s` from `enemies_fade_from_s`; the shots and the fires
+  # go out. The camera closes on the mask, `zoom` times nearer, over
+  # `zoom_s`. The death clip burns the body away into embers on its own, and
+  # `embers` more rise off it in the colours of the run's build (the mask's
+  # light, with none). The whoosh (`death_vanish`) is played at
   # `vanish_sound_at_s`, its peak (0.67 s in) landing on the clip's burst
-  # (frame 30, 1 s in). The screen then goes black over `black_s` and the run
-  # ends, the black lifting off the screen it ends on over `lift_s`.
+  # (frame 30, 1 s in). The mask drops (frame 58), lands `mask_ahead_h`
+  # ahead of the feet and `mask_up_h` up (frame 64), and its eye goes out
+  # (frame 78). From `iris_from_s` the dark closes in on it over `iris_s`,
+  # stays shut `black_s`, and the run ends without a word: the Hub opens out
+  # from the mask lying there over `open_s`, the camera easing back.
   death:
+    freeze_s: 0.24
+    shake_h: 0.22
     enemies_leave_pace: 0.6
     enemies_fade_from_s: 0.5
     enemies_fade_s: 1.2
     zoom: 2.0
     zoom_s: 2.2
-    vanish_at_s: 2.3
-    vanish_s: 0.9
     vanish_sound_at_s: 0.33
-    black_s: 0.7
-    lift_s: 0.6
+    embers:
+      count: 90
+      from_s: 0.95
+      over_s: 0.9
+      rise_h: [0.5, 1.5]
+      life_s: [0.6, 1.2]
+    mask_ahead_h: 0.22
+    mask_up_h: 0.08
+    iris_from_s: 1.5
+    iris_s: 1.7
+    black_s: 0.4
+    open_s: 2.0
   # A room's fight won, told without a word (`room_won.rs`). The blow that
   # downs the last enemy holds the game still for `freeze_s` and throws the
   # camera `shake_h`; then everything, the player too, drags at `pace` of its

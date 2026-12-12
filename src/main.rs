@@ -65,7 +65,9 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     // A walkthrough of rooms opens on the first of them.
     let start_room = match visual_walkthrough {
         Some(game::WalkthroughScope::Rooms { first, .. }) => game::StartRoom::new(first),
-        Some(game::WalkthroughScope::Dust) => game::StartRoom::new(1),
+        Some(game::WalkthroughScope::Dust | game::WalkthroughScope::Death) => {
+            game::StartRoom::new(1)
+        }
         _ => start_room,
     };
     let start_room = game::StartRoom {

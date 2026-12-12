@@ -269,7 +269,7 @@ fn dim_for_the_moment(
         .iter()
         .find_map(|player| player.dying_s)
         .map_or(0.0, |dying_s| {
-            (dying_s / death.vanish_at_s.max(f32::EPSILON)).clamp(0.0, 1.0)
+            (dying_s / death.iris_from_s.max(f32::EPSILON)).clamp(0.0, 1.0)
         });
     let dim = (1.0 - data.gameplay.lighting.death_dim * dying) * settled;
     // Compared bit for bit, so the level is only marked changed when it is.

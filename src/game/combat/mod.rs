@@ -180,12 +180,18 @@ fn apply_player_damage(
     session.untouched = false;
     commands.write_message(Tally::Taken { damage, cause });
     player.invulnerability_timer = tuning.hurt.invulnerability_s;
-    // The moment holds and the camera is thrown along the blow; the hero
-    // flares, then blinks while nothing can hurt them.
+    // The moment holds and the camera is thrown along the blow, harder for
+    // the last one; the hero flares, then blinks while nothing can hurt them.
     player.wound_s = tuning.hurt.invulnerability_s;
+    let death = &data.gameplay.moments.death;
+    let (freeze_s, shake_h) = if session.health == 0.0 {
+        (death.freeze_s, death.shake_h)
+    } else {
+        (tuning.hurt.freeze_s, tuning.hurt.shake_h)
+    };
     commands.spawn(impact::Impact {
-        freeze_s: tuning.hurt.freeze_s,
-        shake_h: tuning.hurt.shake_h,
+        freeze_s,
+        shake_h,
         along: along.normalize_or_zero(),
         hold_s: 0.0,
     });

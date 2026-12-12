@@ -27,6 +27,9 @@ pub enum WalkthroughScope {
     /// The hero's dust in room 1, staged beat by beat (`DUST_BEATS`): half
     /// full, brimming, let go, knocked out by a wound, drawn in, refused.
     Dust,
+    /// The hero's death in room 1, staged beat by beat (`DEATH_SHOTS`), on
+    /// into the Hub opening from the mask.
+    Death,
 }
 
 /// The dust walkthrough's beats: at what second of room 1 each shot is
@@ -45,6 +48,24 @@ const DUST_SHOTS: [(f32, &str); 11] = [
     (6.05, "dust-refused"),
 ];
 
+/// The death walkthrough's beats: at what second of room 1 each shot is
+/// taken (the fatal blow lands just after `DEATH_BLOW_S`; the game's clock,
+/// and so this one, holds still through its freeze), and its name.
+const DEATH_SHOTS: [(f32, &str); 11] = [
+    (1.08, "death-01-blow"),
+    (1.6, "death-02-kneel"),
+    (2.05, "death-03-burst"),
+    (2.45, "death-04-embers"),
+    (3.05, "death-05-mask-drop"),
+    (3.6, "death-06-eye-out"),
+    (4.2, "death-07-shut"),
+    (4.8, "death-08-hub-dark"),
+    (5.3, "death-09-hub-pool"),
+    (6.0, "death-10-hub-opening"),
+    (7.2, "death-11-hub"),
+];
+const DEATH_BLOW_S: f32 = 1.0;
+
 impl std::str::FromStr for WalkthroughScope {
     type Err = String;
 
@@ -55,11 +76,14 @@ impl std::str::FromStr for WalkthroughScope {
         if value == "dust" {
             return Ok(Self::Dust);
         }
+        if value == "death" {
+            return Ok(Self::Death);
+        }
         let (first, last) = value.split_once('-').unwrap_or((value, value));
         match (first.parse(), last.parse()) {
             (Ok(first), Ok(last)) if first <= last => Ok(Self::Rooms { first, last }),
             _ => Err(format!(
-                "--visual-walkthrough expects `menus`, `dust`, a room ID such as 3, \
+                "--visual-walkthrough expects `menus`, `dust`, `death`, a room ID such as 3, \
                  or a span of rooms such as 3-5, got {value:?}"
             )),
         }
@@ -87,8 +111,8 @@ impl Plugin for VisualWalkthroughPlugin {
             shop_shown: false,
             talk_shown: false,
             saves_shown: self.scope != WalkthroughScope::Menus,
-            dust_s: 0.0,
-            dust_shots: 0,
+            staged_s: 0.0,
+            staged_shots: 0,
         })
         .add_systems(Startup, initialize_visual_walkthrough)
         .add_systems(
@@ -123,10 +147,10 @@ struct VisualWalkthrough {
     talk_shown: bool,
     /// The saves Continue lists have had their shot, with the menus.
     saves_shown: bool,
-    /// How long the dust walkthrough has played room 1, and how many of
-    /// its shots are taken.
-    dust_s: f32,
-    dust_shots: usize,
+    /// How long the dust or death walkthrough has played since room 1
+    /// opened, and how many of its shots are taken.
+    staged_s: f32,
+    staged_shots: usize,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -256,8 +280,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         wave: session.wave,
         title: title.stage,
         run_end: match *screen.get() {
-            GameScreen::Dead | GameScreen::Complete if tally.finished => RunEndStage::Stood,
-            GameScreen::Dead | GameScreen::Complete => RunEndStage::Counting,
+            GameScreen::Complete if tally.finished => RunEndStage::Stood,
+            GameScreen::Complete => RunEndStage::Counting,
             _ => RunEndStage::Elsewhere,
         },
     };
@@ -284,6 +308,14 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             &mut players,
             &mut keys,
         );
+        return;
+    }
+    // The death is staged on room 1 too, and goes on into the Hub.
+    if walkthrough.scope == WalkthroughScope::Death
+        && (walkthrough.staged_s > 0.0
+            || (scene.screen == GameScreen::Playing && scene.room_id == 1))
+    {
+        stage_the_death(&mut commands, &time, &mut walkthrough, &mut players);
         return;
     }
 
@@ -331,10 +363,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // Halfway over the dark, the smoke on its way. How long the crossing
         // takes is the crossing's own business, so this asks it.
         GameScreen::Crossing => timer.0.duration().as_secs_f32() / 2.0,
-        GameScreen::Complete => 0.3,
         // The screen a run ends on, caught twice: its numbers
         // mid-count, and the whole thing stood still.
-        GameScreen::Dead => match scene.run_end {
+        GameScreen::Complete => match scene.run_end {
             RunEndStage::Counting => 0.6,
             _ => 0.3,
         },
@@ -379,8 +410,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::TransitioningOut => {
                 format!("room_{:03}_transition-out", scene.room_id)
             }
-            GameScreen::Complete => String::from("chapter-complete"),
-            GameScreen::Dead => String::from(match scene.run_end {
+            GameScreen::Complete => String::from(match scene.run_end {
                 RunEndStage::Counting => "run-ended-counting",
                 _ => "run-ended",
             }),
@@ -399,15 +429,16 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 // The shot that closes what was asked for: the last menu, or
                 // the first frame of the room behind the last one asked for.
                 let seen = match walkthrough.scope {
-                    WalkthroughScope::Menus => {
-                        scene.screen == GameScreen::Dead && scene.run_end == RunEndStage::Stood
+                    WalkthroughScope::Menus | WalkthroughScope::Dust | WalkthroughScope::Death => {
+                        false
                     }
-                    WalkthroughScope::Dust => false,
                     WalkthroughScope::Rooms { last, .. } => {
                         scene.screen == GameScreen::Playing && scene.room_id > last
                     }
                 };
-                if seen || scene.screen == GameScreen::Complete {
+                let stood =
+                    scene.screen == GameScreen::Complete && scene.run_end == RunEndStage::Stood;
+                if seen || stood {
                     app_exit.write(AppExit::Success);
                 }
             },
@@ -523,12 +554,12 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             // player's saved game, so from here nothing is written at all.
             commands.insert_resource(PreferencesDir(None));
             stats.stage_an_ended_run(staged_run());
-            next_screen.set(GameScreen::Dead);
+            next_screen.set(GameScreen::Complete);
         }
         GameScreen::Controls => next_screen.set(GameScreen::Playing),
-        // Each of its three shots is a scene of its own; the last one ends
-        // the walkthrough, so there is nothing to do on this screen.
-        GameScreen::Dead => {}
+        // Each of its shots is a scene of its own; the last one ends the
+        // walkthrough, so there is nothing to do on this screen.
+        GameScreen::Complete => {}
         GameScreen::Playing => {
             for entity in &enemies {
                 commands.entity(entity).despawn();
@@ -559,9 +590,9 @@ fn stage_the_dust(
     players: &mut Query<&mut Transform, With<PlayerBody>>,
     keys: &mut ButtonInput<KeyCode>,
 ) {
-    let before = walkthrough.dust_s;
-    walkthrough.dust_s += time.delta_secs().min(0.05);
-    let now = walkthrough.dust_s;
+    let before = walkthrough.staged_s;
+    walkthrough.staged_s += time.delta_secs().min(0.05);
+    let now = walkthrough.staged_s;
     let crossed = |at: f32| before < at && now >= at;
     session.playtest.infinite_health = true;
     let hero = players
@@ -610,15 +641,56 @@ fn stage_the_dust(
     if (5.6..6.0).contains(&now) {
         session.dust = 3.0;
     }
-    let Some(&(at_s, name)) = DUST_SHOTS.get(walkthrough.dust_shots) else {
+    take_the_beat(commands, walkthrough, &DUST_SHOTS);
+}
+
+/// One frame of the death walkthrough: a lethal shot fired into the hero,
+/// and the beat's screenshot taken, from the room on into the Hub.
+fn stage_the_death(
+    commands: &mut Commands,
+    time: &Time,
+    walkthrough: &mut VisualWalkthrough,
+    players: &mut Query<&mut Transform, With<PlayerBody>>,
+) {
+    let before = walkthrough.staged_s;
+    walkthrough.staged_s += time.delta_secs().min(0.05);
+    if before < DEATH_BLOW_S && walkthrough.staged_s >= DEATH_BLOW_S {
+        let hero = players
+            .single()
+            .map(|transform| transform.translation)
+            .unwrap_or_default();
+        commands.spawn((
+            Transform::from_translation(hero + Vec3::X * 10.0),
+            combat::CombatProjectile {
+                velocity_x: -H_WORLD_UNITS,
+                velocity_y: 0.0,
+                damage: 10_000.0,
+                life_s: 1.0,
+                remaining_range: H_WORLD_UNITS,
+                half_size: Vec2::splat(4.0),
+                cause: Cause::default(),
+            },
+        ));
+    }
+    take_the_beat(commands, walkthrough, &DEATH_SHOTS);
+}
+
+/// Takes the next of `shots` once its second has come, closing the
+/// walkthrough with the last.
+fn take_the_beat(
+    commands: &mut Commands,
+    walkthrough: &mut VisualWalkthrough,
+    shots: &[(f32, &str)],
+) {
+    let Some(&(at_s, name)) = shots.get(walkthrough.staged_shots) else {
         return;
     };
-    if now < at_s {
+    if walkthrough.staged_s < at_s {
         return;
     }
-    walkthrough.dust_shots += 1;
+    walkthrough.staged_shots += 1;
     let path = walkthrough.output_dir.join(format!("{name}.png"));
-    let last = walkthrough.dust_shots == DUST_SHOTS.len();
+    let last = walkthrough.staged_shots == shots.len();
     commands.spawn(Screenshot::primary_window()).observe(
         move |captured: On<ScreenshotCaptured>, mut app_exit: MessageWriter<AppExit>| {
             save_to_disk(&path)(captured);
