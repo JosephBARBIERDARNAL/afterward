@@ -7,6 +7,7 @@ mod effect_sheets;
 mod enemy_sheets;
 mod marsh_sheets;
 mod monster_sheets;
+mod paper_sheets;
 mod player_sheets;
 mod quarry_sheets;
 
@@ -69,6 +70,7 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain(marsh_sheets::sprites())
         .chain(quarry_sheets::sprites())
         .chain(dunes_sheets::sprites())
+        .chain(paper_sheets::sprites())
         .chain(effect_sheets::sprites())
         .chain(bonus_pickup_sheets(&data.gameplay))
         // Every prop, still or animated, so a room draws them all one way.
@@ -157,6 +159,7 @@ mod tests {
             .chain(marsh_sheets::sprites())
             .chain(quarry_sheets::sprites())
             .chain(dunes_sheets::sprites())
+            .chain(paper_sheets::sprites())
             .map(|sheet| (sheet.key, sheet.frames))
             .collect::<BTreeMap<_, _>>();
         for (type_id, enemy) in &data.enemies.types {
@@ -302,6 +305,7 @@ mod tests {
             .chain(marsh_sheets::sprites())
             .chain(quarry_sheets::sprites())
             .chain(dunes_sheets::sprites())
+            .chain(paper_sheets::sprites())
             .chain(effect_sheets::sprites())
             .chain(bonus_pickup_sheets(&data.gameplay));
 

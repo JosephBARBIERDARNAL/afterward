@@ -76,6 +76,7 @@ mod new_game;
 mod opening_room;
 mod outline;
 mod paper;
+mod paper_bodies;
 mod pause;
 mod powers;
 mod quarry;

@@ -3,14 +3,15 @@ look:
   background_profiles: [paper_theatre]
   colorway: paper
   layer_opacity: { paper_theatre/1: 0.48, paper_theatre/2: 0.92 }
-# Environment preview: Chapter 1's actors stand in until the enemy/boss pass.
-# Its dedicated enemies and boss arena will follow the environment pass.
+# The Foreman stands in until the chapter has a boss of its own. Three paper
+# bodies hold the four slots, the Inkclaw two of them; stronger types are
+# folded from vermilion paper, and only colors differ.
 enemy_entrance: glitch
 enemy_slots:
-  - { base: blade_unit, stronger: dark_blade_unit }
-  - { base: rifle_unit, stronger: dark_rifle_unit }
-  - { base: heavy_unit, stronger: dark_heavy_unit }
-  - { base: welder_unit, stronger: dark_welder_unit }
+  - { base: inkclaw, stronger: vermilion_inkclaw }
+  - { base: inkwing, stronger: vermilion_inkwing }
+  - { base: scribe, stronger: vermilion_scribe }
+  - { base: inkclaw, stronger: vermilion_inkclaw }
 boss: foreman
 mood:
   ambient: "#FFFFFF"

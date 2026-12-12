@@ -115,6 +115,13 @@ impl EnemyTypeId {
             "heliograph" => "heliograph_idle",
             "lancer" => "lancer_idle",
             "glass_serpent" => "glass_serpent_idle",
+            // Chapter 6, paper.
+            "inkclaw" => "inkclaw_idle",
+            "inkwing" => "inkwing_idle",
+            "scribe" => "scribe_idle",
+            "vermilion_inkclaw" => "vermilion_inkclaw_idle",
+            "vermilion_inkwing" => "vermilion_inkwing_idle",
+            "vermilion_scribe" => "vermilion_scribe_idle",
             _ => "blade_unit_idle",
         }
     }

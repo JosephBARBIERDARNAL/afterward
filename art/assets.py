@@ -63,6 +63,13 @@ def export_dunes(names=None, *, output=ASSETS):
     export_shots(Path(output))
 
 
+def export_paper(names=None, *, output=ASSETS):
+    """Chapter 6's paper bodies, their vermilion variants and the ink glob."""
+    from .paper import export as recipe
+
+    recipe.export(list(recipe.TYPES) if names is None else names, Path(output))
+
+
 def export_dunes_boss(*, output=ASSETS):
     """The Glass Dunes' boss, the Glass Serpent: slow, about ten minutes."""
     from .dunes import export as recipe
@@ -144,6 +151,7 @@ def export_all(*, output=ASSETS):
         export_quarry,
         export_dunes,
         export_dunes_boss,
+        export_paper,
         export_hero,
         export_merchant,
         export_backdrop,

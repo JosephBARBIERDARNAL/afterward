@@ -16,6 +16,7 @@ mod gameplay_controls;
 mod knight;
 mod melee_combo;
 mod monsters;
+mod paper;
 mod platform_movement;
 mod player_controls;
 mod player_stances;
