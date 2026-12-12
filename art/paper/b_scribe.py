@@ -45,7 +45,7 @@ from PIL import Image
 
 from art.joints import limb, rigid
 from art.motion import TAU, ease_wave, pulse, smooth, wave
-from art.pixels import Space, shift
+from art.pixels import Space
 from tinyworld import Canvas, Material, Style
 
 TITLE = "The Scribe"
@@ -756,23 +756,6 @@ def draw(q: Pose) -> Canvas:
     # The shoulder pad: a folded block, its top face catching the light.
     plane([up(66, 79), up(78, 80), up(79, 89), up(67, 89)], 2, "pad_side")
     plane([up(65, 77), up(75, 76), up(79, 80), up(66, 80)], 0, "pad_top")
-
-    # --- the heavy outline: one more ring of ink round the whole figure ----------
-    alpha = f.alpha
-    ring = np.zeros_like(alpha)
-    for dx, dy in (
-        (1, 0),
-        (-1, 0),
-        (0, 1),
-        (0, -1),
-        (1, 1),
-        (-1, 1),
-        (1, -1),
-        (-1, -1),
-    ):
-        ring |= shift(alpha, dx, dy, False)
-    ring &= ~alpha
-    f.paint(ring, np.full((CELL, CELL, 3), 11.0), group="ring", lines=False)
 
     # --- the ink: the bead, the drop and its streak, the soak --------------------
     paint = {"lines": False, "outline": False}

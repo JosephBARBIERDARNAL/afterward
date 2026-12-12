@@ -45,7 +45,7 @@ from PIL import Image
 
 from art.motion import TAU, pulse, smooth
 from art.pixels import Space
-from tinyworld import Canvas, Frame, Material, Style
+from tinyworld import Canvas, Material, Style
 
 TITLE = "The Inkwing"
 HEIGHT_H = 0.9
@@ -458,24 +458,6 @@ def _body(q: Pose):
     return out, nk, nib
 
 
-class InkCanvas(Canvas):
-    """A canvas whose outline is two pixels of black, not one. Shapes drawn
-    with `outline=False` (the loose ink) stay bare."""
-
-    def render(self) -> Frame:
-        frame = super().render()
-        a = (frame.rgba[..., 3] > 0) & ~self.alpha | self.alpha & self.outline_on
-        ring = np.zeros_like(a)
-        ring[1:] |= a[:-1]
-        ring[:-1] |= a[1:]
-        ring[:, 1:] |= a[:, :-1]
-        ring[:, :-1] |= a[:, 1:]
-        ring &= frame.rgba[..., 3] == 0
-        rgba = frame.rgba.copy()
-        rgba[ring] = (11, 11, 13, 255)
-        return Frame(rgba, frame.emissive)
-
-
 def _normal(pts):
     a, b, c = (np.asarray(p, float) for p in pts[:3])
     n = np.cross(b - a, c - a)
@@ -526,7 +508,7 @@ def _draw_shot(q: Pose) -> Canvas:
 def draw(q: Pose) -> Canvas:
     if q.shot >= 0.0:
         return _draw_shot(q)
-    f = InkCanvas(size=space.size, style=Style(outline=OUTLINE, rim_strength=0))
+    f = Canvas(size=space.size, style=Style(outline=OUTLINE, rim_strength=0))
     cs, sn = math.cos(q.spin), math.sin(q.spin)
     cr, sr = math.cos(q.roll), math.sin(q.roll)
 

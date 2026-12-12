@@ -33,6 +33,12 @@ BODIES = {
     "c_inkwing": ("inkwing", 76, (95, 40, 26)),
 }
 TYPES = {name: body[0] for name, body in BODIES.items()}
+# Keep the original cells and anchors when the outline changes.
+CELL_WIDTHS = {
+    "a_inkclaw": {"dead": 160},
+    "b_scribe": {"hurt": 116},
+    "c_inkwing": {"idle": 108, "walk": 112, "hurt": 106, "dead": 130},
+}
 SCALE = 48.0 / PX_PER_H
 # The stronger types fold the same bodies out of vermilion paper: every
 # paper tone keeps its place on a red ramp, and the black outline, creases
@@ -73,7 +79,8 @@ def export(names, output=ASSETS):
                 ink |= img[..., 3] > 0
         rows = np.nonzero(ink.any(axis=1))[0]
         floor_row = int(round(mod.FLOOR))
-        top, bottom = int(rows.min()), max(0, floor_row - int(rows.max()))
+        top = int(rows.min()) - (name == "c_inkwing")
+        bottom = max(0, floor_row - int(rows.max()))
         idle_ink = np.zeros((mod.CELL, mod.CELL), dtype=bool)
         for img in shots["idle"]:
             idle_ink |= img[..., 3] > 0
@@ -90,6 +97,7 @@ def export(names, output=ASSETS):
                 cols |= (img[..., 3] > 0).any(axis=0)
             used = np.nonzero(cols)[0]
             half = max(mid - int(used.min()), int(used.max()) + 1 - mid) + 2
+            half = max(half, CELL_WIDTHS.get(name, {}).get(clip, 0) // 2)
             pad = max(0, half - min(mid, mod.CELL - mid))
             cut = (slice(top, floor_row + 1), slice(pad + mid - half, pad + mid + half))
             cells = [np.pad(img, ((0, 0), (pad, pad), (0, 0)))[cut] for img in frames]

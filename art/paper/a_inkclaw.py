@@ -44,7 +44,7 @@ import numpy as np
 
 from art.joints import limb
 from art.motion import ease_wave, pulse, smooth, wave
-from tinyworld import Canvas, Frame, Material, Style
+from tinyworld import Canvas, Material, Style
 
 TITLE = "The Inkclaw"
 HEIGHT_H = 0.9
@@ -106,26 +106,6 @@ BLEED = Material(["#5C5C63"], line=OUTLINE, ambient=1.0, dither=0, rim=False)
 # The ground the previews stand on: the chapter's paper.
 PREVIEW_BG = (249, 249, 249)
 PREVIEW_FLOOR = (222, 222, 220)
-
-
-class InkCanvas(Canvas):
-    """A canvas whose outline is two pixels thick, so a white body still cuts
-    out of a white room."""
-
-    def render(self) -> Frame:
-        frame = super().render()
-        rgba = frame.rgba.copy()
-        alpha = rgba[..., 3] > 0
-        ring = alpha & ~self.alpha
-        grow = np.zeros_like(ring)
-        grow[1:] |= ring[:-1]
-        grow[:-1] |= ring[1:]
-        grow[:, 1:] |= ring[:, :-1]
-        grow[:, :-1] |= ring[:, 1:]
-        grow &= ~alpha
-        rgba[grow, :3] = [10, 10, 12]
-        rgba[grow, 3] = 255
-        return Frame(rgba, frame.emissive)
 
 
 # --- pose ---------------------------------------------------------------------
@@ -544,7 +524,7 @@ REST_THIGH = {
 
 
 def draw(q: Pose) -> Canvas:
-    f = InkCanvas(size=(CELL, CELL), style=STYLE)
+    f = Canvas(size=(CELL, CELL), style=STYLE)
     floor = 158.5  # as written
     shift = -12.0  # the whole design left in its cell
     pivot = (88.0, 125.0)
