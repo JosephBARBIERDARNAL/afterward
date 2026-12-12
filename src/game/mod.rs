@@ -581,6 +581,7 @@ impl Plugin for GamePlugin {
                     combat::break_up_the_dead,
                     combat::tumble_the_wreckage,
                     combat::update_dead_enemies,
+                    paper::fold_the_dead,
                     combat::eat_the_dead,
                     combat::weather_the_stone,
                     combat::shatter_the_dead,
@@ -747,7 +748,7 @@ impl Plugin for GamePlugin {
                 assets::animate_sprites,
                 combat::update_hit_effects,
                 motes::drift_the_motes,
-                paper::move_scraps,
+                paper::move_tears,
                 combat::move_the_flecks,
             )
                 .run_if(

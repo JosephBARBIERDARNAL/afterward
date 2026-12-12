@@ -112,9 +112,10 @@ impl EnemyEntrance {
         };
         match self.style {
             EntranceStyle::Paper => {
-                transform.scale = base;
+                let emerging = ((appear - 0.22) / 0.55).clamp(0.0, 1.0);
+                transform.scale = Vec3::new(base.x * (0.08 + 0.92 * emerging), base.y, base.z);
                 stand(transform, 1.0);
-                sprite.color = Color::WHITE.with_alpha(((appear - 0.45) / 0.55).clamp(0.0, 1.0));
+                sprite.color = Color::WHITE.with_alpha((emerging * 3.0).min(1.0));
             }
             EntranceStyle::Kindle => {
                 // A dark husk fades in about the core, which came first, and
@@ -453,12 +454,11 @@ pub(super) fn dress_the_entrances(
         );
         match entrance.style {
             EntranceStyle::Paper => {
-                paper::scatter(
+                paper::tear(
                     &mut commands,
-                    &mut random,
                     &config.paper,
+                    enemy,
                     transform.translation.truncate(),
-                    true,
                     entrance.length_s * (1.0 - entrance.appear),
                 );
             }

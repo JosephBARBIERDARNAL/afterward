@@ -419,7 +419,10 @@ pub(crate) fn land_the_blow(
                     SoundCue::Damage(DamageSound::of(enemy.material, false)),
                     enemy_transform.translation.x,
                 );
-            } else if matches!(death, Some(EnemyDeath::Drain | EnemyDeath::Erode)) {
+            } else if matches!(
+                death,
+                Some(EnemyDeath::Drain | EnemyDeath::Erode | EnemyDeath::Paper)
+            ) {
                 // Its core drinks the light out of the pose it was caught
                 // in, or the wind strips it away in it.
                 animation.timer.pause();
@@ -440,15 +443,17 @@ pub(crate) fn land_the_blow(
             // the side this blow came in on.
             match death {
                 Some(EnemyDeath::Paper) => {
-                    paper::scatter(
+                    let config = &data.gameplay.moments.enemy_entrance.paper;
+                    paper::tear(
                         commands,
-                        random,
-                        &data.gameplay.moments.enemy_entrance.paper,
+                        config,
+                        &enemy,
                         enemy_transform.translation.truncate(),
-                        false,
-                        data.gameplay.moments.enemy_entrance.paper.duration_s,
+                        config.duration_s,
                     );
-                    commands.entity(entity).insert(Visibility::Hidden);
+                    commands
+                        .entity(entity)
+                        .insert(paper::Folding::new(enemy_transform.scale));
                 }
                 Some(EnemyDeath::Dissolve) => {
                     commands.entity(entity).insert(Dissolving::from_the_blow(

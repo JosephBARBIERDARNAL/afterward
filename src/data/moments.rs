@@ -138,17 +138,19 @@ pub struct EnemyEntranceConfig {
     pub kindle: KindleEntranceConfig,
     pub heave: HeaveEntranceConfig,
     pub mirage: MirageEntranceConfig,
-    pub paper: PaperScrapsConfig,
+    pub paper: PaperTearConfig,
 }
 
-/// Paper scraps gathering into a body or scattering from it.
+/// A tear through the paper world, and the body pulled through it.
 #[derive(Debug, Deserialize)]
-pub struct PaperScrapsConfig {
-    pub count: u16,
-    pub size_h: f32,
-    pub spread_h: f32,
+pub struct PaperTearConfig {
+    pub length_h: f32,
+    pub opening_h: f32,
+    pub edge_h: f32,
     pub duration_s: f32,
-    pub color: HexColor,
+    pub ink: HexColor,
+    pub edge: HexColor,
+    pub vermilion: HexColor,
 }
 
 /// Shimmering in as heat haze (`EntranceStyle::Mirage`): a faint silhouette
