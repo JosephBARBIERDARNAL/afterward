@@ -12,6 +12,7 @@ platforms:
   - { material: sci_fi_dark_rivets, rect_h: { x: 0, y: 0, width: 32, height: 1 } }
 props:
   - { prop: sci_fi_steel_crate, position_h: { x_h: 12, y_h: 1 } }
+  - { prop: sci_fi_steel_block, position_h: { x_h: 13, y_h: 1 } }
 enemy_spawns:
   - { slot: 1, position_h: { x_h: 28, y_h: 1 } }
 bonus: { x_h: 30, y_h: 1 }

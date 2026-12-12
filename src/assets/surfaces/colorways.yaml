@@ -175,6 +175,8 @@ colorways:
   paper:
     swatch: "#F6F6F6"
     prop_light_color: "#FFFFFF"
+    surface_pixels_per_h: 128
+    surface_props: { sci_fi_steel_block: sci_fi_dark }
     shifts:
       - hue_deg: [0, 360]
         saturation: 0
@@ -186,14 +188,14 @@ colorways:
       highlight_alpha: 0.85
       highlight_px: 1
     texture_overrides:
-      surfaces/textures/sci_fi/conveyor.png: surfaces/textures/paper/conveyor.png
-      surfaces/textures/sci_fi/dark.png: surfaces/textures/paper/dark.png
-      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/paper/dark_rivets.png
-      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/paper/green_edge.png
-      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/paper/riveted_wall.png
-      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/paper/trim_ceiling.png
-      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/paper/trim_wall_left.png
-      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/paper/trim_wall_right.png
+      surfaces/textures/sci_fi/conveyor.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/paper/stock.png
       props/sci_fi/green_window.png: props/paper/green_window.png
       props/sci_fi/green_panel.png: props/paper/green_panel.png
       props/sci_fi/steel_crate.png: props/paper/steel_crate.png

@@ -14,7 +14,7 @@ use std::{
 use bevy::color::{Hsla, Srgba};
 use serde::{Deserialize, Deserializer, de::Error as DeserializeError};
 
-use super::{EdgeStyle, HexColor};
+use super::{EdgeStyle, HexColor, MaterialId, PropId};
 
 #[derive(Debug, Deserialize)]
 pub struct Colorways {
@@ -29,7 +29,7 @@ pub struct Colorway {
     #[cfg(debug_assertions)]
     pub swatch: HexColor,
     pub shifts: Vec<HueShift>,
-    /// Alternate artwork with the same tile or sprite-sheet dimensions.
+    /// Alternate artwork; prop and device sprite-sheet cells keep their dimensions.
     /// Geometry and animation timing still come from the shared catalogs.
     #[serde(default)]
     pub texture_overrides: BTreeMap<String, String>,
@@ -39,6 +39,12 @@ pub struct Colorway {
     /// Optional neutral light for props whose artwork has been replaced.
     #[serde(default)]
     pub prop_light_color: Option<HexColor>,
+    /// Sampling density for replacement surface art; sprite sheets keep theirs.
+    #[serde(default)]
+    pub surface_pixels_per_h: Option<f32>,
+    /// Structural props painted as continuous surfaces over their solid boxes.
+    #[serde(default)]
+    pub surface_props: BTreeMap<PropId, MaterialId>,
 }
 
 impl Colorway {
@@ -172,6 +178,8 @@ mod tests {
             texture_overrides: BTreeMap::new(),
             edges: None,
             prop_light_color: None,
+            surface_pixels_per_h: None,
+            surface_props: BTreeMap::new(),
             #[cfg(debug_assertions)]
             swatch: "#FF0000".parse().expect("a valid color"),
             shifts: vec![

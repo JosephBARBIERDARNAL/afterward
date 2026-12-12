@@ -1306,6 +1306,21 @@ impl GameData {
             )
             .collect::<BTreeSet<_>>();
         for (id, colorway) in &self.colorways.colorways {
+            if colorway.surface_props.iter().any(|(prop, material)| {
+                !self.props.props.contains_key(prop) || !surfaces.materials.contains_key(material)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "colorway {id} needs known props and materials for structural surfaces"
+                )));
+            }
+            if colorway
+                .surface_pixels_per_h
+                .is_some_and(|density| !density.is_finite() || density <= 0.0)
+            {
+                return Err(InvalidGameData::from(format!(
+                    "colorway {id} needs a positive finite surface pixel density"
+                )));
+            }
             for (source, replacement) in &colorway.texture_overrides {
                 if !room_art.contains(source.as_str()) || !asset_root.join(replacement).is_file() {
                     return Err(InvalidGameData::from(format!(

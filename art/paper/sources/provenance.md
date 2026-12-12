@@ -6,10 +6,12 @@ are exported unchanged by `art.assets.export_paper_environment()`.
 
 - `distant-woodland.png`: a low, pale row of slender paper trees and layered
   ragged hillocks. Transparent upper sky; no buildings or architecture.
-- `woodland.png`: large branching white paper trees, clustered torn foliage,
-  paper fibers, creases and soft gray cast shadows. Transparent openings.
-- `canopy.png`: shallow overlapping torn sheets along the top, leaves and
-  five folded ornaments on threads. The middle and lower picture stay empty.
+- `hills.png`: shallow torn-paper hills in the lowest fifth of the image,
+  with a few small folded sails and fans; at least 75% transparent sky.
+- `hanging-shapes.png`: five small suspended diamonds, a ribbon, fan and
+  triangle; at least 90% empty space, with no leafy canopy.
+- `stock.png`: a seamless, uniformly lit white cotton paper face texture,
+  visible fibers and small indentations, without stripes, folds or borders.
 
 Shared generation prompt: Match the approved concept's tactile, sculptural
 white paper relief, natural hand-cut edges and gentle offset shadows. Neutral

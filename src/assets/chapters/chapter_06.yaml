@@ -2,7 +2,7 @@ chapter_id: 6
 look:
   background_profiles: [paper_theatre]
   colorway: paper
-  layer_opacity: { paper_theatre/1: 0.45, paper_theatre/2: 0.72 }
+  layer_opacity: { paper_theatre/1: 0.16, paper_theatre/2: 0.9 }
 # Environment preview: Chapter 1's actors stand in until the enemy/boss pass.
 # Its dedicated enemies and boss arena will follow the environment pass.
 enemy_entrance: glitch

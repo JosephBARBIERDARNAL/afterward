@@ -51,29 +51,13 @@ def backdrop(output):
     sky_image = paper_image(sky, 600)
     sky_image.save(output / "layer-1.png")
     preview = sky_image.copy()
-    for index, name in enumerate(("distant-woodland", "woodland", "canopy"), start=2):
+    for index, name in enumerate(
+        ("distant-woodland", "hills", "hanging-shapes"), start=2
+    ):
         source = Path(__file__).parent / "sources" / f"{name}.png"
         shutil.copyfile(source, output / f"layer-{index}.png")
         preview.alpha_composite(Image.open(source).convert("RGBA"))
     preview.save(output / "preview.png")
-
-
-def surface(name):
-    """Seamless 16px stock: a plain face, stacked edges or a vertical fold."""
-    canvas = Canvas((16, 16), STYLE)
-    rectangle(canvas, 0, 0, 16, 16, 246)
-    if name in ("dark", "dark_rivets", "riveted_wall"):
-        # Plain stock avoids a repeated fold turning large faces into wallpaper.
-        rectangle(canvas, 2, 5, 1, 3, 245)
-    elif name in ("green_edge", "conveyor", "trim_ceiling"):
-        for y in (3, 7, 11, 15):
-            rectangle(canvas, 0, y, 16, 1, 216 if y == 15 else 232)
-        rectangle(canvas, 0, 0, 16, 1, 255)
-    else:
-        left = name == "trim_wall_left"
-        rectangle(canvas, 0 if left else 14, 0, 2, 16, 229)
-        rectangle(canvas, 2 if left else 13, 0, 1, 16, 254)
-    return paper_image(canvas, 620)
 
 
 def prop_frame(source, name, frame):
@@ -83,11 +67,16 @@ def prop_frame(source, name, frame):
     canvas = Canvas((width, height), STYLE)
     colors = np.full((height, width, 3), 246)
     canvas.paint(alpha > 0, colors, lines=False, outline=False)
-    yy, xx = np.mgrid[:height, :width]
-    fold = (xx / max(1, width) + yy / max(1, height)) > 1
-    canvas.paint(
-        (alpha > 0) & fold, np.full_like(colors, 231), lines=False, outline=False
+    structural = any(
+        part in name
+        for part in ("block", "cap", "trim", "plate", "slab", "step", "panel", "frame")
     )
+    if not structural:
+        yy, xx = np.mgrid[:height, :width]
+        fold = (xx / max(1, width) + yy / max(1, height)) > 1
+        canvas.paint(
+            (alpha > 0) & fold, np.full_like(colors, 231), lines=False, outline=False
+        )
     if "fan" in name:
         # Animated folded-paper rosettes occupy the original fan's frame.
         for spoke in range(8):
@@ -114,7 +103,8 @@ def prop_frame(source, name, frame):
     # An ink edge inside the source silhouette, never expanding solid shapes.
     mask = Image.fromarray(alpha)
     inner = np.asarray(mask.filter(ImageFilter.MinFilter(3)))
-    rgba[(alpha > 0) & (inner == 0), :3] = 100
+    if not structural:
+        rgba[(alpha > 0) & (inner == 0), :3] = 100
     rgba[..., 3] = alpha
     return Image.fromarray(rgba)
 
@@ -124,8 +114,7 @@ def export(output=ASSETS):
     backdrop(output / "background/paper")
     textures = output / "surfaces/textures/paper"
     textures.mkdir(parents=True, exist_ok=True)
-    for source in sorted((ASSETS / "surfaces/textures/sci_fi").glob("*.png")):
-        surface(source.stem).save(textures / source.name)
+    shutil.copyfile(Path(__file__).parent / "sources/stock.png", textures / "stock.png")
     effects = output / "effects/paper"
     effects.mkdir(parents=True, exist_ok=True)
     scrap = Canvas((32, 32), STYLE)

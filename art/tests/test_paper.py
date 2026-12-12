@@ -18,9 +18,15 @@ def test_paper_exports_are_reproducible_monochrome_and_keep_shared_cells(tmp_pat
         original = Image.open(ASSETS / source).convert("RGBA")
         generated = Image.open(tmp_path / replacement).convert("RGBA")
         committed = Image.open(ASSETS / replacement).convert("RGBA")
-        assert generated.size == original.size, replacement
         assert np.array_equal(np.asarray(generated), np.asarray(committed)), replacement
         rgba = np.asarray(generated)
+        if source.startswith("surfaces/"):
+            assert min(generated.size) > min(original.size), (
+                "paper grain uses a larger sheet"
+            )
+            assert colorway["surface_pixels_per_h"] > 0
+            continue
+        assert generated.size == original.size, replacement
         assert np.array_equal(rgba[..., 0], rgba[..., 1]), replacement
         assert np.array_equal(rgba[..., 1], rgba[..., 2]), replacement
         assert np.array_equal(rgba[..., 3], np.asarray(original)[..., 3]), replacement

@@ -142,6 +142,42 @@ pub(super) fn draw(
         .unwrap_or(&chapter.look)
         .colorway
         .as_ref();
+    let skin = colorway.and_then(|id| data.colorways.colorways.get(id));
+    let mut platforms = room.platforms.clone();
+    let mut surface_props = BTreeSet::new();
+    for (index, prop) in room.props.iter().enumerate() {
+        let Some(material) = skin.and_then(|skin| skin.surface_props.get(&prop.prop)) else {
+            continue;
+        };
+        // Turned props retain their sprite; square structural boxes join the
+        // platforms' world-aligned texture and exposed-edge geometry.
+        if prop.placement.rotation_deg != 0.0 {
+            continue;
+        }
+        let boxes = data.props.solid_corners_h(prop);
+        if boxes.is_empty() {
+            continue;
+        }
+        surface_props.insert(index);
+        for corners in boxes {
+            let low = corners.into_iter().reduce(Vec2::min).unwrap_or_default();
+            let high = corners.into_iter().reduce(Vec2::max).unwrap_or_default();
+            platforms.push(crate::data::PlatformConfig {
+                label: None,
+                fill: Fill::Material(material.clone()),
+                rect_h: RectH {
+                    x: low.x,
+                    y: low.y,
+                    width: high.x - low.x,
+                    height: high.y - low.y,
+                },
+                placement: crate::data::Placement {
+                    opacity: prop.placement.opacity,
+                    ..default()
+                },
+            });
+        }
+    }
     // A sprite painted with `fill`: the material's texture (in that colorway)
     // sampled at the rectangle's world position, so every
     // block of one material shares one continuous pattern, or a plain color.
@@ -150,7 +186,10 @@ pub(super) fn draw(
         Fill::Material(material) => match surfaces.materials.get(material) {
             Some(material) => {
                 let tile_h = material.tile_h.unwrap_or(surfaces.texture_tile_h);
-                let px_per_h = surfaces.texture_px as f32 / tile_h;
+                let px_per_h = colorway
+                    .and_then(|id| data.colorways.colorways.get(id))
+                    .and_then(|colorway| colorway.surface_pixels_per_h)
+                    .unwrap_or(surfaces.texture_px as f32 / tile_h);
                 Sprite {
                     rect: Some(Rect::new(
                         rect.x * px_per_h,
@@ -195,8 +234,7 @@ pub(super) fn draw(
 
     // Only platforms standing square cover a neighbor's edge: a turned one
     // lies elsewhere than its `rect_h`, and keeps all four of its own edges.
-    let occluders = room
-        .platforms
+    let occluders = platforms
         .iter()
         .filter(|block| block.placement.rotation_deg == 0.0)
         .map(|block| block.rect_h)
@@ -207,7 +245,7 @@ pub(super) fn draw(
         .unwrap_or(&surfaces.edges);
     let outline = Color::from(edges.outline_color).with_alpha(edges.outline_alpha);
     let highlight = Color::from(edges.highlight_color).with_alpha(edges.highlight_alpha);
-    for (index, block) in room.platforms.iter().enumerate() {
+    for (index, block) in platforms.iter().enumerate() {
         let z = PLATFORM_Z + index as f32 * BLOCK_Z_STEP;
         let rect = block.rect_h;
         let pivot = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
@@ -277,6 +315,9 @@ pub(super) fn draw(
     // Each prop is drawn from its sheet, which `animate_sprites` loops while
     // the room is played: a still prop is a sheet of one frame.
     for (index, placed) in room.props.iter().enumerate() {
+        if surface_props.contains(&index) {
+            continue;
+        }
         let key = placed.prop.sheet();
         let (Some(sheet), Some(sprite), Some(size_h)) = (
             sheets.0.get(&key),
