@@ -5,8 +5,8 @@ look:
   layer_opacity: { paper_theatre/1: 0.48, paper_theatre/2: 0.92 }
 # The Foreman stands in until the chapter has a boss of its own. Three paper
 # bodies hold the four slots, the Inkclaw two of them; stronger types are
-# folded from vermilion paper, and only colors differ.
-enemy_entrance: glitch
+# the same bodies with black and white swapped, and only colors differ.
+enemy_entrance: paper
 enemy_slots:
   - { base: inkclaw, stronger: vermilion_inkclaw }
   - { base: inkwing, stronger: vermilion_inkwing }

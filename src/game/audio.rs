@@ -250,7 +250,9 @@ impl SoundCue {
             EntranceStyle::Glitch => Self::EnemiesMaterialized,
             EntranceStyle::Heave => Self::EnemiesHeaved,
             EntranceStyle::Mirage => Self::EnemiesShimmered,
-            EntranceStyle::Rise | EntranceStyle::Kindle => Self::EnemiesAppear,
+            EntranceStyle::Rise | EntranceStyle::Kindle | EntranceStyle::Paper => {
+                Self::EnemiesAppear
+            }
         }
     }
 

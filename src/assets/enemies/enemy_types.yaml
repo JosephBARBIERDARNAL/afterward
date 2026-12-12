@@ -2519,10 +2519,11 @@ types:
 
   # Chapter 6's paper bodies, folded by the rigs in art/paper/ and written
   # out by `art.assets.export_paper()`, which prints their sprite and head_px
-  # lines. They lie where they fall: their dead clips draw the ink running.
+  # lines. Their bodies scatter into scraps when defeated.
   # The swarm: a low origami mantis-cricket, quick and frail, that leaps
   # between floors after the player.
   inkclaw:
+    death: paper
     health: 50
     material: polymer
     hurtbox_h: { width: 1.3, height: 0.75 }
@@ -2548,6 +2549,7 @@ types:
   # The heavy: a hooded origami warrior a head taller than the hero, with an
   # ink calligraphy brush.
   scribe:
+    death: paper
     health: 180
     material: polymer
     hurtbox_h: { width: 0.7, height: 1.35 }
@@ -2571,6 +2573,7 @@ types:
         windup_s: 0.625
   # The range: an origami crane that hovers out of reach and flicks ink.
   inkwing:
+    death: paper
     health: 60
     material: polymer
     hurtbox_h: { width: 1.0, height: 1.9 }
@@ -2601,6 +2604,7 @@ types:
           aim_at_player: true
   # Vermilion paper alternatives; geometry, timing and combat are unchanged.
   vermilion_inkclaw:
+    death: paper
     health: 50
     material: polymer
     hurtbox_h: { width: 1.3, height: 0.75 }
@@ -2624,6 +2628,7 @@ types:
         cooldown_s: 1.6
         windup_s: 0.5
   vermilion_scribe:
+    death: paper
     health: 180
     material: polymer
     hurtbox_h: { width: 0.7, height: 1.35 }
@@ -2646,6 +2651,7 @@ types:
         cooldown_s: 2.4
         windup_s: 0.625
   vermilion_inkwing:
+    death: paper
     health: 60
     material: polymer
     hurtbox_h: { width: 1.0, height: 1.9 }

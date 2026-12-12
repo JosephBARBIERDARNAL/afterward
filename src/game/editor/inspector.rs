@@ -387,6 +387,7 @@ impl Field {
                     EntranceStyle::Kindle,
                     EntranceStyle::Heave,
                     EntranceStyle::Mirage,
+                    EntranceStyle::Paper,
                 ];
                 let index = styles
                     .iter()

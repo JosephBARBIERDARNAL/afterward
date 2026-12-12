@@ -33,6 +33,7 @@ pub enum EnemyDeath {
     /// The wind strips it away in streaks of sand along the blow, while its
     /// glowing glass drops and goes dark (`moments.enemy_exit.erode`).
     Erode,
+    Paper,
 }
 
 #[derive(Debug, Deserialize)]

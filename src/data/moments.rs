@@ -138,6 +138,17 @@ pub struct EnemyEntranceConfig {
     pub kindle: KindleEntranceConfig,
     pub heave: HeaveEntranceConfig,
     pub mirage: MirageEntranceConfig,
+    pub paper: PaperScrapsConfig,
+}
+
+/// Paper scraps gathering into a body or scattering from it.
+#[derive(Debug, Deserialize)]
+pub struct PaperScrapsConfig {
+    pub count: u16,
+    pub size_h: f32,
+    pub spread_h: f32,
+    pub duration_s: f32,
+    pub color: HexColor,
 }
 
 /// Shimmering in as heat haze (`EntranceStyle::Mirage`): a faint silhouette
@@ -216,6 +227,7 @@ pub enum EntranceStyle {
     Heave,
     /// Shimmering in as heat haze, its glass glinting as it turns solid.
     Mirage,
+    Paper,
 }
 
 /// How the dead leave a room, where they do not simply lie and fade: what a

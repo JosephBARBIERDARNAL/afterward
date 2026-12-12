@@ -111,6 +111,11 @@ impl EnemyEntrance {
             transform.translation.y = enemy.home_y - enemy.feet_offset * (1.0 - height);
         };
         match self.style {
+            EntranceStyle::Paper => {
+                transform.scale = base;
+                stand(transform, 1.0);
+                sprite.color = Color::WHITE.with_alpha(((appear - 0.45) / 0.55).clamp(0.0, 1.0));
+            }
             EntranceStyle::Kindle => {
                 // A dark husk fades in about the core, which came first, and
                 // lights into its own colours as the core's light pours in.
@@ -447,6 +452,16 @@ pub(super) fn dress_the_entrances(
             enemy.home_y - enemy.feet_offset - enemy.hover,
         );
         match entrance.style {
+            EntranceStyle::Paper => {
+                paper::scatter(
+                    &mut commands,
+                    &mut random,
+                    &config.paper,
+                    transform.translation.truncate(),
+                    true,
+                    entrance.length_s * (1.0 - entrance.appear),
+                );
+            }
             EntranceStyle::Kindle => {
                 let kindle = &config.kindle;
                 let Some(body) = sheets.0.get(&animation.sheet).and_then(|sheet| {

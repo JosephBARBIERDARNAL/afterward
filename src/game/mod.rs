@@ -47,6 +47,7 @@ mod lighting;
 mod mask;
 mod menus;
 mod motes;
+mod paper;
 mod pause_blur;
 mod player;
 mod random;
@@ -746,6 +747,7 @@ impl Plugin for GamePlugin {
                 assets::animate_sprites,
                 combat::update_hit_effects,
                 motes::drift_the_motes,
+                paper::move_scraps,
                 combat::move_the_flecks,
             )
                 .run_if(

@@ -380,6 +380,7 @@ impl Display for EntranceStyle {
             Self::Kindle => "kindle",
             Self::Heave => "heave",
             Self::Mirage => "mirage",
+            Self::Paper => "paper",
         })
     }
 }

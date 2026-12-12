@@ -439,6 +439,17 @@ pub(crate) fn land_the_blow(
             // A body that is eaten away rather than left lying is eaten from
             // the side this blow came in on.
             match death {
+                Some(EnemyDeath::Paper) => {
+                    paper::scatter(
+                        commands,
+                        random,
+                        &data.gameplay.moments.enemy_entrance.paper,
+                        enemy_transform.translation.truncate(),
+                        false,
+                        data.gameplay.moments.enemy_entrance.paper.duration_s,
+                    );
+                    commands.entity(entity).insert(Visibility::Hidden);
+                }
                 Some(EnemyDeath::Dissolve) => {
                     commands.entity(entity).insert(Dissolving::from_the_blow(
                         along,
