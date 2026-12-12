@@ -66,9 +66,9 @@ def export_dunes_boss(*, output=ASSETS):
     recipe.export_boss(Path(output) / "enemies")
 
 
-def export_lamplighter(*, output=ASSETS):
-    """The Dead City's boss, from `art/monsters/boss_lamplighter.py`."""
-    from .monsters import boss_lamplighter as recipe
+def export_belfry(*, output=ASSETS):
+    """The Dead City's boss, from `art/monsters/boss_belfry.py`."""
+    from .monsters import boss_belfry as recipe
 
     recipe.export(Path(output) / "enemies" / recipe.TYPE_ID)
 
@@ -127,7 +127,7 @@ def export_all(*, output=ASSETS):
     for export in (
         export_robots,
         export_monsters,
-        export_lamplighter,
+        export_belfry,
         export_foreman,
         export_marsh,
         export_drowned_bell,

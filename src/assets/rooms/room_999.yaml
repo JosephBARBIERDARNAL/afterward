@@ -138,8 +138,8 @@ enemy_spawns:
     position_h: { x: 20.25, y: 2.5 }
     facing: left
     wave: 4
-  - label: the lamplighter
-    type_id: lamplighter
+  - label: the belfry
+    type_id: belfry
     position_h: { x: 22, y: 1 }
     facing: left
     wave: 5

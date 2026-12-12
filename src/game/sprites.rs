@@ -85,7 +85,7 @@ impl EnemyTypeId {
             "dark_heavy_unit" => "dark_heavy_unit_idle",
             "dark_welder_unit" => "dark_welder_unit_idle",
             "abomination" => "abomination_idle",
-            "lamplighter" => "lamplighter_idle",
+            "belfry" => "belfry_idle",
             "catto" => "catto_idle",
             "mad_ghost" => "mad_ghost_idle",
             "mage" => "mage_idle",

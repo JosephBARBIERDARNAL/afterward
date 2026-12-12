@@ -38,7 +38,7 @@ props:
     prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 0.5 }
 enemy_spawns:
-  - label: the Lamplighter
+  - label: the Belfry
     slot: boss
     position_h: { x: 17.5, y: 1 }
     facing: left

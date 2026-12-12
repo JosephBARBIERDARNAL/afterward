@@ -75,7 +75,7 @@ export_hero()             # Masked/bare clips and the lying mask
 | `art/robots/` | `cutter`, `riveter`, `hauler`, `welder`; shared parts and palette | `export_robots(names=None)` |
 | `art/foreman/` | `d_rig.py`, `d_moves.py`, `d_export.py` | `export_foreman()` |
 | `art/monsters/` | `abomination`, `mage`, `catto`, `mad_ghost`; forged variants | `export_monsters(names=None)` |
-| `art/monsters/boss_lamplighter.py` | The chapter 2 boss, its clips and its lamp, burst and mark effects | `export_lamplighter()` |
+| `art/monsters/boss_belfry.py` | The chapter 2 boss and its clips | `export_belfry()` |
 | `art/marsh/` | Approved actors in `chapter_three_rework.py`; energy and ivory/crimson variants | `export_marsh()` |
 | `art/quarry/` | `a_knapper`, `b_anvil`, `c_geode`, `d_splinter`, `e_lode`; both veins and shots | `export_quarry(names=None)` |
 | `art/hero/` | `q_moves.py`, `l_rig.py`, `q_rig.py`; game sampling in `q_export.py` | `export_hero()` |

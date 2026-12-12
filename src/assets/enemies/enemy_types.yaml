@@ -152,7 +152,7 @@ movement:
 # - berserk: at health_fraction of its health or less it moves
 #   speed_multiplier faster, its attacks cool down in cooldown_multiplier of
 #   the time, and it wears tint; it flares effect as it turns.
-# The Chapter 2 monsters and the Lamplighter fight with the dark effects of
+# The Chapter 2 monsters and the Belfry fight with the dark effects of
 # packs/dark_vfx/ (cut by `just vfx` as `vfx_dark_*`), never with fire:
 # - strike_effect: played over the strike's hitbox as it lands, size_h tall.
 # - trail_effect: played where a leap, a lunge or a blink sets off (and where
@@ -1022,27 +1022,28 @@ types:
         strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
         cooldown_s: 1.4
         windup_s: 0.5
-  # The Lamplighter, Chapter 2's boss: the dead city's lamplighter, who went
-  # round one evening putting the lamps out and kept the last light in its
-  # own ribs. Drawn on the rig in art/monsters/boss_lamplighter.py and
-  # written out by `art.assets.export_lamplighter()`, at the hero's own
-  # 68 px to the H.
+  # The Belfry, Chapter 2's boss: a bell tower of the dead city that the
+  # dark filled and took over. Four long arms reach out of its sides, each
+  # holding a red street lantern; its clock's hours are red eyes; where the
+  # bell hung, a heart hangs by its vessels, and that is where it is hit.
+  # Drawn on the rig in art/monsters/boss_belfry.py and written out by
+  # `art.assets.export_belfry()`, at the hero's own 68 px to the H.
   #
-  # It never walks. It stands where it is and brings the city's dead lamps
-  # down on the player, and once it has done that a while it goes out like
-  # a lamp and comes back somewhere else in the room, far from the player:
-  # the fight is crossing the floor between the lamps to reach it. Standing
-  # in front of it is answered by the pole swung low along the floor, which
-  # is jumped. The heart in its open chest is where it is hit.
+  # It never walks. It stands where it is and tolls, and the toll brings the
+  # city's dead lamps down off the ceiling on the player; once it has done
+  # that a while it sinks into the floor and rises somewhere else in the
+  # room, far from the player: the fight is crossing the floor between the
+  # lamps to reach it. Standing in front of it is answered by a low arm
+  # swept along the floor, which is jumped.
   #
   # It turns once, at half its health: its lamps then come down in a wave
   # out from under it across the whole floor, outrun or slipped through
   # behind.
-  lamplighter:
-    hurtbox_h: { width: 1.5, height: 3.6 }
+  belfry:
+    hurtbox_h: { width: 1.5, height: 4.2 }
     health: 1500
     material: polymer
-    head_px: { x: 127, y: 88, size: 52 }
+    head_px: { x: 97, y: 99, size: 48 }
     movement_speed_h_s: 0
     movement: stationary
     behavior: boss
@@ -1051,7 +1052,7 @@ types:
         scale: 0.7058824,
         top_padding_px: 0,
         bottom_padding_px: 0,
-        origin_above_feet_px: 122,
+        origin_above_feet_px: 142,
       }
     # The lamps open, since the fight starts across the room; the sweep
     # answers anyone in front of it and is passed over otherwise; it goes
@@ -1061,14 +1062,14 @@ types:
       one: [lamps, sweep, lamps, sweep, blink]
       two: [wave, sweep, lamps, sweep, blink]
     attacks:
-      # The pole lifted and the lantern flared: the lamps over the player
+      # The lanterns lifted and the heart tolled: the lamps over the player
       # are let go of, one over them first, the rest out to either side,
       # each marked on the floor before it lands. Stepped out from under,
       # into a gap.
       - label: lamps
         kind: rain
         clip: call
-        strike_frame: 16
+        strike_frame: 17
         animated_telegraph: true
         damage: 14
         start_range_h: 30
@@ -1083,15 +1084,15 @@ types:
           stagger_s: 0.12
           fall_speed_h_s: 16
           size_h: { width: 0.6, height: 0.8 }
-          drop: { sheet: lamplighter_lamp, size_h: 0.9 }
-          burst: { sheet: lamplighter_lamp_burst, size_h: 1.0 }
-          mark: { sheet: lamplighter_mark, size_h: 0.45 }
+          drop: { sheet: belfry_lamp, size_h: 0.9 }
+          burst: { sheet: belfry_lamp_burst, size_h: 1.0 }
+          mark: { sheet: belfry_mark, size_h: 0.45 }
       # What the turn adds: every lamp in the room let go of, out from
       # under it across the floor a pair at a time.
       - label: wave
         kind: rain
         clip: call
-        strike_frame: 16
+        strike_frame: 17
         animated_telegraph: true
         damage: 14
         start_range_h: 30
@@ -1107,10 +1108,10 @@ types:
           stagger_s: 0.16
           fall_speed_h_s: 16
           size_h: { width: 0.6, height: 0.8 }
-          drop: { sheet: lamplighter_lamp, size_h: 0.9 }
-          burst: { sheet: lamplighter_lamp_burst, size_h: 1.0 }
-          mark: { sheet: lamplighter_mark, size_h: 0.45 }
-      # The pole swung low round its feet in front of it: jumped.
+          drop: { sheet: belfry_lamp, size_h: 0.9 }
+          burst: { sheet: belfry_lamp_burst, size_h: 1.0 }
+          mark: { sheet: belfry_mark, size_h: 0.45 }
+      # A low arm swept along the floor in front of it: jumped.
       - label: sweep
         kind: melee
         clip: sweep
@@ -1118,14 +1119,14 @@ types:
         lock_facing: true
         animated_telegraph: true
         damage: 16
-        hitbox_h: { x: -0.6, y: 0, width: 3.1, height: 0.7 }
+        hitbox_h: { x: -0.6, y: 0, width: 3.2, height: 0.9 }
         cooldown_s: 1.6
         windup_s: 0.55
         recovery_s: 0.5
         heavy: { distance_h: 2.0, duration_s: 0.2 }
-      # It goes out like a lamp and comes back elsewhere on the floor, at
-      # least lands_apart_h from the player; once back it stands for
-      # recovery_s before it lifts the pole again.
+      # It sinks into the floor and rises elsewhere on it, at least
+      # lands_apart_h from the player; once up it stands for recovery_s
+      # before it tolls again.
       - label: blink
         kind: blink
         clip: blink
@@ -1136,7 +1137,8 @@ types:
         cooldown_s: 1.2
         windup_s: 0.6
         recovery_s: 0.9
-    # One turn, at half: it rears, and the lantern and the heart blaze.
+    # One turn, at half: it rears, every eye opens, and the heart and the
+    # lanterns blaze.
     phases:
       - health_fraction_at_or_below: 0.5
         cooldown_multiplier: 0.8

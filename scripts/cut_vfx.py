@@ -150,7 +150,7 @@ CLIPS = {
     "dark_wisp": (DARK, "Dark VFX 5/Dark VFX 5 Repeatable (48x48).png", 48, 48, 10, range(10)),
     "dark_wisp_hit": (DARK, "Dark VFX 5/Dark VFX 5 Hit (48x48).png", 48, 48, 7, range(7)),
     # A slash tearing a rift that closes again: the ghost's and the
-    # Lamplighter's blinks, upright; slantwise, it waits for a use.
+    # Belfry's blinks, upright; slantwise, it waits for a use.
     "dark_rift": (DARK, "Dark VFX 6/Dark VFX 6 Vertical (48x64).png", 48, 64, 16, range(16)),
     "dark_rift_diagonal": (DARK, "Dark VFX 6/Dark VFX 6 Diagonal (48x64).png", 48, 64, 16, range(16)),
     # A ringed black orb, flying, then collapsing: the gold abomination's.

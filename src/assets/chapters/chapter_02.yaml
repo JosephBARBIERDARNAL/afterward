@@ -13,7 +13,7 @@ enemy_slots:
   - { base: mage, stronger: dark_mage }
   - { base: mad_ghost, stronger: dark_mad_ghost }
   - { base: abomination, stronger: dark_abomination }
-boss: lamplighter
+boss: belfry
 # How dark its rooms stand, the grade over them, and what drifts in them.
 mood:
   ambient: "#D8B0C4"

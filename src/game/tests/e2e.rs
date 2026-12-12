@@ -57,6 +57,7 @@ mod dialogue;
 mod dissolve;
 mod dunes;
 // The editor and the hitbox overlay are compiled out of release builds.
+mod belfry;
 mod crossing;
 mod dust;
 #[cfg(debug_assertions)]
@@ -67,7 +68,6 @@ mod gamepad;
 mod hitboxes;
 mod impact;
 mod jumps;
-mod lamplighter;
 mod ledges;
 mod main_menu;
 mod marsh;

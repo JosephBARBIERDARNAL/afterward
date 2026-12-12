@@ -4,7 +4,7 @@ use crate::{
     game::combat::RainDrop,
 };
 
-/// A flat hall with the Lamplighter across it from the player, throwing only
+/// A flat hall with the Belfry across it from the player, throwing only
 /// the attacks `order` names, over and over.
 fn the_hall(order: &[&str]) -> HeadlessGame {
     let mut game = HeadlessGame::new();
@@ -18,7 +18,7 @@ player_spawn: { x_h: 6, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns:
-  - { type_id: lamplighter, position_h: { x: 15, y: 1 }, facing: left }
+  - { type_id: belfry, position_h: { x: 15, y: 1 }, facing: left }
 bonus: { x_h: 20, y_h: 1 }
 ",
         )
@@ -26,8 +26,8 @@ bonus: { x_h: 20, y_h: 1 }
         data.rooms.insert(1, room);
         data.enemies
             .types
-            .get_mut("lamplighter")
-            .expect("the Lamplighter is a type")
+            .get_mut("belfry")
+            .expect("the Belfry is a type")
             .sequences = [(
             BossPhase::One,
             order.iter().map(|label| (*label).to_owned()).collect(),
@@ -61,10 +61,7 @@ fn drops(game: &mut HeadlessGame) -> Vec<f32> {
 fn wait_for_the_lamps(game: &mut HeadlessGame) {
     let mut waited_s = 0.0;
     while drops(game).is_empty() {
-        assert!(
-            waited_s < 6.0,
-            "the Lamplighter should bring its lamps down"
-        );
+        assert!(waited_s < 6.0, "the Belfry should bring its lamps down");
         game.run_seconds(FRAME_S);
         waited_s += FRAME_S;
     }
@@ -128,14 +125,14 @@ fn the_lamps_fall_where_they_are_marked_and_are_stepped_out_from_under() {
 /// It goes out and comes back far across the floor from the player, and
 /// stands there before it acts again.
 #[test]
-fn the_lamplighter_comes_back_far_from_the_player_and_stands_there() {
+fn the_belfry_comes_back_far_from_the_player_and_stands_there() {
     let mut game = the_hall(&["blink"]);
     let (apart_h, stands_s) = game
         .data()
         .enemies
         .types
-        .get("lamplighter")
-        .expect("the Lamplighter is a type")
+        .get("belfry")
+        .expect("the Belfry is a type")
         .attacks
         .iter()
         .find(|attack| attack.kind == "blink")
@@ -154,7 +151,7 @@ fn the_lamplighter_comes_back_far_from_the_player_and_stands_there() {
         world
             .query::<(&Transform, &EnemyBody)>()
             .single(world)
-            .expect("the Lamplighter alone")
+            .expect("the Belfry alone")
             .0
             .translation
             .x
@@ -162,7 +159,7 @@ fn the_lamplighter_comes_back_far_from_the_player_and_stands_there() {
     let from = standing_x(&mut game);
     let mut waited_s = 0.0;
     while (standing_x(&mut game) - from).abs() < 0.5 * H_WORLD_UNITS {
-        assert!(waited_s < 6.0, "the Lamplighter should blink");
+        assert!(waited_s < 6.0, "the Belfry should blink");
         game.run_seconds(FRAME_S);
         waited_s += FRAME_S;
     }
