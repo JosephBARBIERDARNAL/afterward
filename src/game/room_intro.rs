@@ -95,6 +95,7 @@ type IntroEnemies<'w, 's> = Query<
         &'static mut EnemyEntrance,
         &'static mut Transform,
         &'static mut Sprite,
+        &'static mut AnimatedSprite,
     ),
     Without<PlayerBody>,
 >;
@@ -181,7 +182,7 @@ pub(super) fn pose_room_intro(
     }
 
     let mut appearances = BTreeMap::new();
-    for (entity, enemy, mut entrance, mut transform, mut sprite) in &mut enemies {
+    for (entity, enemy, mut entrance, mut transform, mut sprite, mut animation) in &mut enemies {
         let appear = ((elapsed_s - intro.enemies_start_s() - entrance.delay_s)
             / intro.enemy_appear_s)
             .clamp(0.0, 1.0);
@@ -189,7 +190,7 @@ pub(super) fn pose_room_intro(
             appear,
             enemy,
             &mut transform,
-            &mut sprite,
+            (&mut sprite, &mut animation, &sheets),
             &data.gameplay.moments.enemy_entrance,
         );
         appearances.insert(entity, appear);

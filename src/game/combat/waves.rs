@@ -68,7 +68,7 @@ pub(in crate::game) fn send_in_the_next_wave(
 pub(in crate::game) fn raise_the_arriving(
     mut commands: Commands,
     time: Res<Time>,
-    data: Res<GameData>,
+    (data, sheets): (Res<GameData>, Res<SpriteSheets>),
     mut arriving: Query<(
         Entity,
         &EnemyBody,
@@ -76,15 +76,18 @@ pub(in crate::game) fn raise_the_arriving(
         &mut Arriving,
         &mut Transform,
         &mut Sprite,
+        &mut AnimatedSprite,
     )>,
 ) {
-    for (entity, enemy, mut entrance, mut arrival, mut transform, mut sprite) in &mut arriving {
+    for (entity, enemy, mut entrance, mut arrival, mut transform, mut sprite, mut animation) in
+        &mut arriving
+    {
         arrival.0.tick(time.delta());
         entrance.pose(
             arrival.0.fraction(),
             enemy,
             &mut transform,
-            &mut sprite,
+            (&mut sprite, &mut animation, &sheets),
             &data.gameplay.moments.enemy_entrance,
         );
         if arrival.0.is_finished() {

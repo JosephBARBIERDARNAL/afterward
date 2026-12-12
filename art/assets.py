@@ -66,8 +66,11 @@ def export_dunes(names=None, *, output=ASSETS):
 def export_paper(names=None, *, output=ASSETS):
     """Chapter 6's paper bodies, their vermilion variants and the ink glob."""
     from .paper import export as recipe
+    from .paper import fold
 
-    recipe.export(list(recipe.TYPES) if names is None else names, Path(output))
+    names = list(recipe.TYPES) if names is None else names
+    recipe.export(names, Path(output))
+    fold.export(names, Path(output))
 
 
 def export_dunes_boss(*, output=ASSETS):

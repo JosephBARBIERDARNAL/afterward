@@ -1,10 +1,10 @@
 //! Chapter 6's paper bodies come in on its four slots.
 
 use super::*;
-use crate::data::RoomConfig;
+use crate::{data::RoomConfig, game::combat::DeadEnemy};
 
 #[test]
-fn chapter_six_stronger_rolls_bring_in_the_vermilion_paper_bodies() {
+fn vermilion_paper_bodies_unfold_on_arrival_and_fold_when_defeated() {
     let mut game = HeadlessGame::new();
     {
         let mut data = game.app.world_mut().resource_mut::<GameData>();
@@ -16,7 +16,7 @@ player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 40, height: 1 } }
 enemy_spawns:
-  - { slot: 1, position_h: { x: 16, y: 1 } }
+  - { slot: 1, position_h: { x: 4, y: 1 } }
   - { slot: 2, position_h: { x: 21, y: 1 } }
   - { slot: 3, position_h: { x: 26, y: 1 } }
   - { slot: 4, position_h: { x: 31, y: 1 } }
@@ -24,6 +24,11 @@ bonus: { x_h: 36, y_h: 1 }
 ",
         )
         .expect("the paper hall should parse");
+        data.enemies
+            .types
+            .get_mut("vermilion_inkclaw")
+            .expect("stronger Inkclaw")
+            .health = 1.0;
         data.gameplay.room_flow.enemy_rolls.stronger = 1.0;
         data.gameplay.room_flow.enemy_rolls.armor = vec![0.0, 0.0, 0.0];
     }
@@ -31,7 +36,44 @@ bonus: { x_h: 36, y_h: 1 }
         room_id: RoomConfig::HUB_ID,
         chapter_id: 6,
     });
-    game.start_run();
+    game.begin_run();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .room_order
+        .get_mut(1)
+        .expect("first pool room") = PlannedRoom {
+        room_id: 1,
+        chapter_id: 6,
+    };
+    game.put_on_the_mask();
+    game.wait_for_screen(GameScreen::RoomIntro, 8.0);
+    let mut folded = None;
+    let mut unfolded = false;
+    for _ in 0..400 {
+        game.app.update();
+        let world = game.app.world_mut();
+        let frame = world
+            .query::<(&EnemyBody, &AnimatedSprite, &Sprite)>()
+            .iter(world)
+            .filter(|(enemy, animation, sprite)| {
+                enemy.type_id == "vermilion_inkclaw"
+                    && animation.sheet == "vermilion_inkclaw_fold"
+                    && sprite.color.alpha() > 0.0
+            })
+            .map(|(_, animation, _)| animation.frame)
+            .min();
+        if let Some(frame) = frame {
+            unfolded |= folded.is_some_and(|earlier| earlier > frame);
+            folded = Some(frame);
+        }
+        if game.screen() == GameScreen::Playing {
+            break;
+        }
+    }
+    assert!(unfolded, "the visible fold frames should play in reverse");
+    game.wait_for_screen(GameScreen::Playing, 2.0);
     let world = game.app.world_mut();
     let mut bodies = world
         .query::<(&EnemyBody, &Sprite)>()
@@ -61,5 +103,23 @@ bonus: { x_h: 36, y_h: 1 }
             "vermilion_inkwing",
             "vermilion_scribe",
         ]
+    );
+
+    game.tap(KeyCode::KeyJ);
+    let mut frames = std::collections::BTreeSet::new();
+    for _ in 0..90 {
+        game.app.update();
+        let world = game.app.world_mut();
+        frames.extend(
+            world
+                .query_filtered::<&AnimatedSprite, With<DeadEnemy>>()
+                .iter(world)
+                .filter(|animation| animation.sheet == "vermilion_inkclaw_fold")
+                .map(|animation| animation.frame),
+        );
+    }
+    assert!(
+        frames.len() > 1,
+        "the defeated Inkclaw should animate through its fold"
     );
 }

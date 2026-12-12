@@ -21,6 +21,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("attack", 208, 26, 24.0),
                 ("hurt", 142, 6, 24.0),
                 ("dead", 160, 30, 24.0),
+                ("fold", 220, 25, 30.0),
             ],
         ),
         (
@@ -32,6 +33,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("attack", 152, 36, 24.0),
                 ("hurt", 116, 6, 24.0),
                 ("dead", 200, 40, 24.0),
+                ("fold", 216, 25, 30.0),
             ],
         ),
         (
@@ -43,6 +45,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("attack", 140, 22, 24.0),
                 ("hurt", 106, 6, 24.0),
                 ("dead", 130, 34, 24.0),
+                ("fold", 152, 25, 30.0),
             ],
         ),
     ];

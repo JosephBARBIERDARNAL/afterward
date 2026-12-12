@@ -419,15 +419,22 @@ pub(crate) fn land_the_blow(
                     SoundCue::Damage(DamageSound::of(enemy.material, false)),
                     enemy_transform.translation.x,
                 );
-            } else if matches!(
-                death,
-                Some(EnemyDeath::Drain | EnemyDeath::Erode | EnemyDeath::Paper)
-            ) {
+            } else if matches!(death, Some(EnemyDeath::Drain | EnemyDeath::Erode)) {
                 // Its core drinks the light out of the pose it was caught
                 // in, or the wind strips it away in it.
                 animation.timer.pause();
             } else {
-                set_enemy_animation(&mut sprite, &mut animation, sheets, &enemy.type_id, "dead");
+                set_enemy_animation(
+                    &mut sprite,
+                    &mut animation,
+                    sheets,
+                    &enemy.type_id,
+                    if death == Some(EnemyDeath::Paper) {
+                        "fold"
+                    } else {
+                        "dead"
+                    },
+                );
             }
             // A body the wind strips lasts as long as the stripping does.
             let erode = &data.gameplay.moments.enemy_exit.erode;
@@ -442,19 +449,6 @@ pub(crate) fn land_the_blow(
             // A body that is eaten away rather than left lying is eaten from
             // the side this blow came in on.
             match death {
-                Some(EnemyDeath::Paper) => {
-                    let config = &data.gameplay.moments.enemy_entrance.paper;
-                    paper::tear(
-                        commands,
-                        config,
-                        &enemy,
-                        enemy_transform.translation.truncate(),
-                        config.duration_s,
-                    );
-                    commands
-                        .entity(entity)
-                        .insert(paper::Folding::new(enemy_transform.scale));
-                }
                 Some(EnemyDeath::Dissolve) => {
                     commands.entity(entity).insert(Dissolving::from_the_blow(
                         along,
@@ -475,7 +469,7 @@ pub(crate) fn land_the_blow(
                 Some(EnemyDeath::Erode) => {
                     commands.entity(entity).insert(Eroding::new(along));
                 }
-                Some(EnemyDeath::Lie) | None => {}
+                Some(EnemyDeath::Lie | EnemyDeath::Paper) | None => {}
             }
             let middle = enemy.hurtbox(&enemy_transform).center();
             // A type that comes apart stands its pieces up where it fell,

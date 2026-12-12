@@ -965,7 +965,6 @@ moments:
   # over which its glowing glass glints once, `glint` times brighter than
   # its art at the peak.
   enemy_entrance:
-    paper: { length_h: 2.2, opening_h: 0.48, edge_h: 0.1, duration_s: 0.9, ink: "#18151C", edge: "#E9E0CF", vermilion: "#B93C32" }
     kindle:
       core_fraction: 0.3
       pulse: 0.2

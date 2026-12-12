@@ -101,7 +101,7 @@ impl EnemyEntrance {
         appear: f32,
         enemy: &EnemyBody,
         transform: &mut Transform,
-        sprite: &mut Sprite,
+        (sprite, animation, sheets): (&mut Sprite, &mut AnimatedSprite, &SpriteSheets),
         config: &EnemyEntranceConfig,
     ) {
         self.appear = appear;
@@ -112,10 +112,21 @@ impl EnemyEntrance {
         };
         match self.style {
             EntranceStyle::Paper => {
-                let emerging = ((appear - 0.22) / 0.55).clamp(0.0, 1.0);
-                transform.scale = Vec3::new(base.x * (0.08 + 0.92 * emerging), base.y, base.z);
+                transform.scale = base;
                 stand(transform, 1.0);
-                sprite.color = Color::WHITE.with_alpha((emerging * 3.0).min(1.0));
+                sprite.color = Color::WHITE.with_alpha((appear * 10.0).min(1.0));
+                if appear >= 1.0 {
+                    combat::set_enemy_animation(sprite, animation, sheets, &enemy.type_id, "idle");
+                } else {
+                    let key = format!("{}_fold", enemy.type_id);
+                    if sheets.0.contains_key(&key) {
+                        set_animation(sprite, animation, sheets, &key, false);
+                        animation.timer.pause();
+                        let last = animation.frames.saturating_sub(1);
+                        let frame = ((1.0 - appear) * last as f32).round() as i32;
+                        animation.hold_frame(sprite, usize::try_from(frame).unwrap_or(0));
+                    }
+                }
             }
             EntranceStyle::Kindle => {
                 // A dark husk fades in about the core, which came first, and
@@ -453,15 +464,7 @@ pub(super) fn dress_the_entrances(
             enemy.home_y - enemy.feet_offset - enemy.hover,
         );
         match entrance.style {
-            EntranceStyle::Paper => {
-                paper::tear(
-                    &mut commands,
-                    &config.paper,
-                    enemy,
-                    transform.translation.truncate(),
-                    entrance.length_s * (1.0 - entrance.appear),
-                );
-            }
+            EntranceStyle::Paper => {}
             EntranceStyle::Kindle => {
                 let kindle = &config.kindle;
                 let Some(body) = sheets.0.get(&animation.sheet).and_then(|sheet| {
