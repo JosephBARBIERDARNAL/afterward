@@ -304,6 +304,8 @@ pub(super) fn spawn_player(
         // The hero is drawn in its own colours, over the light: the room's
         // mood would grade it toward its blue like the rest of the room.
         Unlit,
+        // Ringed light then dark, so it reads on any chapter's backdrop.
+        shaders::Outlined,
     ));
     if room.room_id == RoomConfig::HUB_ID {
         hero.insert(BareFace);

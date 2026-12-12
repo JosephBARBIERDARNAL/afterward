@@ -303,8 +303,8 @@ CLOTH_FAR = Material(
 )
 SEAM = Material(["#141019"], rim=False, ambient=1.0, dither=0)
 SEAM_FAR = Material(["#08070d"], rim=False, ambient=1.0, dither=0)
-GLINT = Material(["#e8ecff"], emissive=True)
-GLINT_SOFT = Material(["#9aa8e8"], rim=False, ambient=1.0, dither=0)
+GLINT = Material(["#fffdf6"], emissive=True)
+GLINT_SOFT = Material(["#d8ccb4"], rim=False, ambient=1.0, dither=0)
 KNUCKLE = Material(["#a81e34"], emissive=True)
 KNUCKLE_HOT = Material(["#ff6a7c"], emissive=True)
 
@@ -982,17 +982,17 @@ sSSchSrfff
 """
 MASK_ROWS = MASK.strip("\n").split("\n")
 MASK_PAL = {
-    "s": "#1a2244",
-    "S": "#2a3862",
-    "t": "#4a5e9e",
-    "f": "#0c0e1c",
-    "d": "#05050b",
-    "b": "#020207",
-    "r": "#3c4c86",
-    "h": "#8090d0",
-    "g": "#4a5e9e",
-    "e": "#05050b",
-    "c": "#2a3862",
+    "s": "#b8aa94",
+    "S": "#ece3d0",
+    "t": "#fbf5e8",
+    "f": "#978a78",
+    "d": "#665b4f",
+    "b": "#2e2428",
+    "r": "#d6cab4",
+    "h": "#ffffff",
+    "g": "#fbf5e8",
+    "e": "#14090f",
+    "c": "#ece3d0",
 }
 
 
@@ -1022,7 +1022,7 @@ SCARS = [
         [(4, 7), (3, 8), (3, 9)],
     ]
 ]
-SCAR = Material(["#7a6aa8"], rim=False, ambient=1.0, dither=0)
+SCAR = Material(["#4e3f40"], rim=False, ambient=1.0, dither=0)
 
 
 def draw_bare_face(f, head):
@@ -1032,7 +1032,7 @@ def draw_bare_face(f, head):
 
 
 def draw_mask(f, head, t, fl, rot=0.0, eye=1.0, scars=0):
-    """The carved obsidian mask over the face at `head`, turned `rot`
+    """The carved ivory mask over the face at `head`, turned `rot`
     radians about it: its planes by hand, a glint on the forehead and one
     sliding down the ridge of the nose, and the eye-crack burning with the
     flare `fl` dimmed by `eye` (0 is out)."""

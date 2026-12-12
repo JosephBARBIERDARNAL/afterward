@@ -340,6 +340,7 @@ pub struct AspectRatio {
 pub struct PlayerConfig {
     pub max_health: f32,
     pub feel: PlayerFeelConfig,
+    pub outline: OutlineConfig,
     pub hurtbox_h: SizeH,
     pub max_speed_h_s: f32,
     pub air_max_speed_h_s: f32,
@@ -361,6 +362,18 @@ pub struct PlayerConfig {
     pub wall: WallConfig,
     pub climb: ClimbConfig,
     pub ledge: LedgeConfig,
+}
+
+/// The rings round the hero's body (`shaders/outline.rs`): a light one, then
+/// a dark one round it, each drawn at its alpha.
+#[derive(Debug, Deserialize)]
+pub struct OutlineConfig {
+    pub light: HexColor,
+    pub light_alpha: f32,
+    pub dark: HexColor,
+    pub dark_alpha: f32,
+    /// How dark a pixel of the art must be (sRGB luminance) to count as body.
+    pub body_luminance: f32,
 }
 
 /// What a wound taken does to the moment and to the hero as drawn.

@@ -48,6 +48,16 @@ player:
     dash_dust_h: 0.35
     dash_dust_every_h: 0.6
     dash_dust_s: 0.3
+  # The hero's body is ringed so it reads on any backdrop: a light ring one
+  # art pixel round it, then a dark one round that, each drawn at its alpha.
+  # Only the body is ringed: dark pixels (sRGB luminance under
+  # `body_luminance`) in solid patches, not the dust trailing off it.
+  outline:
+    light: "#E6E0F4"
+    light_alpha: 1
+    dark: "#08060E"
+    dark_alpha: 0.8
+    body_luminance: 0.35
   # Where enemy strikes and projectiles hit the player: centered on the body,
   # from the feet up. B in debug builds draws every hitbox.
   hurtbox_h: { width: 0.5, height: 1 }
