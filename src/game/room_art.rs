@@ -201,7 +201,10 @@ pub(super) fn draw(
         .filter(|block| block.placement.rotation_deg == 0.0)
         .map(|block| block.rect_h)
         .collect::<Vec<_>>();
-    let edges = &surfaces.edges;
+    let edges = colorway
+        .and_then(|id| data.colorways.colorways.get(id))
+        .and_then(|colorway| colorway.edges.as_ref())
+        .unwrap_or(&surfaces.edges);
     let outline = Color::from(edges.outline_color).with_alpha(edges.outline_alpha);
     let highlight = Color::from(edges.highlight_color).with_alpha(edges.highlight_alpha);
     for (index, block) in room.platforms.iter().enumerate() {
@@ -344,6 +347,12 @@ pub(super) fn draw(
         // A lamp lights the room round it, as faint as it is drawn.
         if let Some(preset) = data.gameplay.lighting.props.get(&placed.prop) {
             let mut light = lighting::Light::from(preset);
+            if let Some(color) = colorway
+                .and_then(|id| data.colorways.colorways.get(id))
+                .and_then(|colorway| colorway.prop_light_color)
+            {
+                light.color = LinearRgba::from(Color::from(color));
+            }
             light.intensity *= placement.opacity;
             spawned.insert(light);
         }

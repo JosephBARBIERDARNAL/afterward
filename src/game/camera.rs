@@ -287,6 +287,11 @@ pub(super) fn update_background_parallax(
         transform.translation.x =
             background.base_x + camera.translation.x * (1.0 - background.factor) + drifted;
         transform.translation.y = camera.translation.y;
+        if let Some(sway) = background.sway {
+            let phase = elapsed_s * std::f32::consts::TAU / sway.period_s;
+            transform.translation.x += phase.sin() * sway.amplitude_h[0] * H_WORLD_UNITS;
+            transform.translation.y += phase.sin() * sway.amplitude_h[1] * H_WORLD_UNITS;
+        }
     }
 }
 
@@ -299,6 +304,7 @@ pub(crate) struct BackgroundParallax {
     /// How fast the layer drifts on its own, rightwards, in world units per
     /// second.
     pub(crate) drift: f32,
+    pub(crate) sway: Option<crate::data::BackgroundSway>,
 }
 
 /// The room the camera is confined to, in H.

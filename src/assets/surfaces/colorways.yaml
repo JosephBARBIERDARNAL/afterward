@@ -170,3 +170,96 @@ colorways:
         min_saturation: 0.25
         rotate_deg: 65
         saturation: 0.65
+
+  # White paper artwork replaces the shared art without changing geometry.
+  paper:
+    swatch: "#F6F6F6"
+    prop_light_color: "#FFFFFF"
+    shifts:
+      - hue_deg: [0, 360]
+        saturation: 0
+    edges:
+      outline_color: "#393939"
+      outline_alpha: 0.9
+      outline_px: 1.5
+      highlight_color: "#FFFFFF"
+      highlight_alpha: 0.85
+      highlight_px: 1
+    texture_overrides:
+      surfaces/textures/sci_fi/conveyor.png: surfaces/textures/paper/conveyor.png
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/paper/dark.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/paper/dark_rivets.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/paper/green_edge.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/paper/riveted_wall.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/paper/trim_ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/paper/trim_wall_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/paper/trim_wall_right.png
+      props/sci_fi/green_window.png: props/paper/green_window.png
+      props/sci_fi/green_panel.png: props/paper/green_panel.png
+      props/sci_fi/steel_crate.png: props/paper/steel_crate.png
+      props/sci_fi/steel_door_block.png: props/paper/steel_door_block.png
+      props/sci_fi/green_pipe.png: props/paper/green_pipe.png
+      props/sci_fi/steel_block.png: props/paper/steel_block.png
+      props/sci_fi/conveyor.png: props/paper/conveyor.png
+      props/sci_fi/conveyor_middle.png: props/paper/conveyor_middle.png
+      props/sci_fi/trim_floor_ramp_down.png: props/paper/trim_floor_ramp_down.png
+      props/sci_fi/trim_floor_notch.png: props/paper/trim_floor_notch.png
+      props/sci_fi/trim_floor_ramp_up.png: props/paper/trim_floor_ramp_up.png
+      props/sci_fi/trim_ceiling_ramp_down.png: props/paper/trim_ceiling_ramp_down.png
+      props/sci_fi/trim_ceiling_notch.png: props/paper/trim_ceiling_notch.png
+      props/sci_fi/trim_ceiling_ramp_up.png: props/paper/trim_ceiling_ramp_up.png
+      props/sci_fi/trim_ceiling_joint.png: props/paper/trim_ceiling_joint.png
+      props/sci_fi/trim_wall_left_notch.png: props/paper/trim_wall_left_notch.png
+      props/sci_fi/trim_wall_left_ramp.png: props/paper/trim_wall_left_ramp.png
+      props/sci_fi/trim_wall_left_ramp_back.png: props/paper/trim_wall_left_ramp_back.png
+      props/sci_fi/trim_wall_left_joint.png: props/paper/trim_wall_left_joint.png
+      props/sci_fi/trim_wall_right_joint.png: props/paper/trim_wall_right_joint.png
+      props/sci_fi/trim_wall_right_notch.png: props/paper/trim_wall_right_notch.png
+      props/sci_fi/trim_wall_right_ramp.png: props/paper/trim_wall_right_ramp.png
+      props/sci_fi/trim_wall_right_ramp_back.png: props/paper/trim_wall_right_ramp_back.png
+      props/sci_fi/steel_cap_top_left.png: props/paper/steel_cap_top_left.png
+      props/sci_fi/steel_cap_bottom_right.png: props/paper/steel_cap_bottom_right.png
+      props/sci_fi/steel_plate.png: props/paper/steel_plate.png
+      props/sci_fi/dark_bevel.png: props/paper/dark_bevel.png
+      props/sci_fi/elevator_door.png: props/paper/elevator_door.png
+      props/sci_fi/wall_window.png: props/paper/wall_window.png
+      props/sci_fi/bolt_plate.png: props/paper/bolt_plate.png
+      props/sci_fi/vent_grille.png: props/paper/vent_grille.png
+      props/sci_fi/fuse_box.png: props/paper/fuse_box.png
+      props/sci_fi/pipe_bend.png: props/paper/pipe_bend.png
+      props/sci_fi/shutter.png: props/paper/shutter.png
+      props/sci_fi/pipe_elbow.png: props/paper/pipe_elbow.png
+      props/sci_fi/round_vent.png: props/paper/round_vent.png
+      props/sci_fi/grate_panel.png: props/paper/grate_panel.png
+      props/sci_fi/strut.png: props/paper/strut.png
+      props/sci_fi/rivets.png: props/paper/rivets.png
+      props/sci_fi/steel_frame.png: props/paper/steel_frame.png
+      props/sci_fi/dark_panel.png: props/paper/dark_panel.png
+      props/sci_fi/rounded_frame.png: props/paper/rounded_frame.png
+      props/sci_fi/square_frame.png: props/paper/square_frame.png
+      props/sci_fi/pipe_vertical.png: props/paper/pipe_vertical.png
+      props/sci_fi/pipe_vertical_short.png: props/paper/pipe_vertical_short.png
+      props/sci_fi/pipe_junction.png: props/paper/pipe_junction.png
+      props/sci_fi/pipe_cross.png: props/paper/pipe_cross.png
+      props/sci_fi/pipe_horizontal.png: props/paper/pipe_horizontal.png
+      props/sci_fi/pipe_horizontal_short.png: props/paper/pipe_horizontal_short.png
+      props/sci_fi/green_slab.png: props/paper/green_slab.png
+      props/sci_fi/bench.png: props/paper/bench.png
+      props/sci_fi/green_step.png: props/paper/green_step.png
+      props/sci_fi/hover_pad_left.png: props/paper/hover_pad_left.png
+      props/sci_fi/hover_pad_right.png: props/paper/hover_pad_right.png
+      props/sci_fi/small_crate.png: props/paper/small_crate.png
+      props/sci_fi/crate_stack.png: props/paper/crate_stack.png
+      props/sci_fi/barrel.png: props/paper/barrel.png
+      props/sci_fi/terminal.png: props/paper/terminal.png
+      props/sci_fi/lamp_off.png: props/paper/lamp_off.png
+      props/sci_fi/ceiling_lamp.png: props/paper/ceiling_lamp.png
+      props/sci_fi/spikes.png: props/paper/spikes.png
+      props/sci_fi/fan.png: props/paper/fan.png
+      props/sci_fi/framed_fan.png: props/paper/framed_fan.png
+      props/sci_fi/laser.png: props/paper/laser.png
+      props/sci_fi/hover_platform.png: props/paper/hover_platform.png
+      props/sci_fi/hover_platform_small.png: props/paper/hover_platform_small.png
+      props/sci_fi/wall_light_capsule.png: props/paper/wall_light_capsule.png
+      props/sci_fi/wall_light_small.png: props/paper/wall_light_small.png
+      props/sci_fi/wall_light_dashes.png: props/paper/wall_light_dashes.png

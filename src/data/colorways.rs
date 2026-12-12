@@ -14,8 +14,7 @@ use std::{
 use bevy::color::{Hsla, Srgba};
 use serde::{Deserialize, Deserializer, de::Error as DeserializeError};
 
-#[cfg(debug_assertions)]
-use super::HexColor;
+use super::{EdgeStyle, HexColor};
 
 #[derive(Debug, Deserialize)]
 pub struct Colorways {
@@ -30,6 +29,16 @@ pub struct Colorway {
     #[cfg(debug_assertions)]
     pub swatch: HexColor,
     pub shifts: Vec<HueShift>,
+    /// Alternate artwork with the same tile or sprite-sheet dimensions.
+    /// Geometry and animation timing still come from the shared catalogs.
+    #[serde(default)]
+    pub texture_overrides: BTreeMap<String, String>,
+    /// Chapter-specific ink and highlights along the shared platform edges.
+    #[serde(default)]
+    pub edges: Option<EdgeStyle>,
+    /// Optional neutral light for props whose artwork has been replaced.
+    #[serde(default)]
+    pub prop_light_color: Option<HexColor>,
 }
 
 impl Colorway {
@@ -160,6 +169,9 @@ mod tests {
     #[test]
     fn a_colorway_turns_the_hues_its_shifts_hold_and_keeps_the_rest() {
         let colorway = Colorway {
+            texture_overrides: BTreeMap::new(),
+            edges: None,
+            prop_light_color: None,
             #[cfg(debug_assertions)]
             swatch: "#FF0000".parse().expect("a valid color"),
             shifts: vec![

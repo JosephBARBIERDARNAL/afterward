@@ -1,0 +1,60 @@
+chapter_id: 6
+look:
+  background_profiles: [paper_theatre]
+  colorway: paper
+  layer_opacity: { paper_theatre/1: 0.45, paper_theatre/2: 0.72 }
+# Environment preview: Chapter 1's actors stand in until the enemy/boss pass.
+# Its dedicated enemies and boss arena will follow the environment pass.
+enemy_entrance: glitch
+enemy_slots:
+  - { base: blade_unit, stronger: dark_blade_unit }
+  - { base: rifle_unit, stronger: dark_rifle_unit }
+  - { base: heavy_unit, stronger: dark_heavy_unit }
+  - { base: welder_unit, stronger: dark_welder_unit }
+boss: foreman
+mood:
+  ambient: "#FFFFFF"
+  ambient_level: 1
+  backdrop: "#FFFFFF"
+  backdrop_level: 1
+  backdrop_light: 0
+  haze: "#FFFFFF"
+  haze_far: 0.06
+  haze_near: 0
+  backdrop_grade: { saturation: 0, contrast: 1, pivot: 0.5 }
+  saturation: 1
+  contrast: 1
+  tint: "#FFFFFF"
+  tint_strength: 0
+  vignette: 0.02
+  shafts:
+    per_view: 0
+    color: "#FFFFFF"
+    intensity: 0
+    width_h: [1, 2]
+    angle_deg: 0
+    length_h: 16
+  particles:
+    - count: 18
+      color: "#FFFFFF"
+      alpha: [0.55, 0.85]
+      size_px: [1.2, 2.4]
+      velocity_h_s: [0.08, -0.07]
+      wander_h_s: 0.1
+      depth: [0.85, 1.15]
+      twinkle_s: 4
+      paper: { sway_h: 0.2, sway_s: [3, 6], spin_deg_s: 35 }
+  foreground:
+    parallax: 1.35
+    color: "#E6E6E6"
+    opacity: 0.95
+  sky:
+    searchlights: 0
+    searchlight_color: "#FFFFFF"
+    searchlight_alpha: 0
+    searchlight_sweep_s: 18
+    beacons: 0
+    beacon_color: "#FFFFFF"
+    beacon_period_s: 3
+    flyers: 0
+    flyer_speed_h_s: 1

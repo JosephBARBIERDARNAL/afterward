@@ -53,9 +53,8 @@ pub(super) fn paint_colorways(
                 .flat_map(|kind| kind.sheets.values().map(|sheet| sheet.sheet.clone())),
         )
         .collect::<BTreeSet<_>>();
-    let mut painted = HashMap::new();
-    for path in paths {
-        let decoded = std::fs::read(data.asset_root.join(&path))
+    let decode = |path: &str| {
+        std::fs::read(data.asset_root.join(path))
             .map_err(|error| error.to_string())
             .and_then(|bytes| {
                 Image::from_buffer(
@@ -82,8 +81,11 @@ pub(super) fn paint_colorways(
                     ..ImageSamplerDescriptor::nearest()
                 });
                 image
-            });
-        let source = match decoded {
+            })
+    };
+    let mut painted = HashMap::new();
+    for path in paths {
+        let source = match decode(&path) {
             Ok(source) => source,
             Err(error) => {
                 warn!("{path} is drawn in its own colors in every colorway: {error}");
@@ -91,6 +93,15 @@ pub(super) fn paint_colorways(
             }
         };
         for (id, colorway) in &data.colorways.colorways {
+            if let Some(replacement) = colorway.texture_overrides.get(&path) {
+                match decode(replacement) {
+                    Ok(image) => {
+                        painted.insert((path.clone(), id.clone()), images.add(image));
+                    }
+                    Err(error) => warn!("{replacement} could not replace {path}: {error}"),
+                }
+                continue;
+            }
             let mut image = source.clone();
             // The art is drawn in few colors, so each is worked out once.
             let mut recolored = HashMap::<[u8; 4], [u8; 4]>::new();

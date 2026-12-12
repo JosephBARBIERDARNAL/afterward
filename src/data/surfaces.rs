@@ -47,7 +47,7 @@ impl SurfaceMaterials {
 
 /// The outline and highlight drawn along every block edge that is not
 /// covered by another block.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct EdgeStyle {
     pub outline_color: HexColor,
     pub outline_alpha: f32,

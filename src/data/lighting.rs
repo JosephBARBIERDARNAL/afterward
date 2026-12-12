@@ -184,7 +184,10 @@ pub struct ParticlesConfig {
     #[serde(default, skip_serializing_if = "is_round")]
     pub streak: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub flake: Option<FlakeConfig>,
+    pub flake: Option<FlutterConfig>,
+    /// A folded scrap of paper, using the same falling and turning motion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paper: Option<FlutterConfig>,
 }
 
 /// A snowflake: drawn as a six-armed crystal, it swings `sway_h` either way
@@ -192,7 +195,7 @@ pub struct ParticlesConfig {
 /// at each end of its swing as a falling leaf does, and turns at up to
 /// `spin_deg_s` either way.
 #[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct FlakeConfig {
+pub struct FlutterConfig {
     pub sway_h: f32,
     pub sway_s: [f32; 2],
     pub spin_deg_s: f32,

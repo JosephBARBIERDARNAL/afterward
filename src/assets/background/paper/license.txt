@@ -1,0 +1,4 @@
+Original paper scenery generated with the built-in image tool.
+Sources and prompts: art/paper/sources/. Export: art/paper/environment.py.
+Paper props preserve sci-fi pack silhouettes; its source and license
+are retained in src/assets/packs/sci_fi/.

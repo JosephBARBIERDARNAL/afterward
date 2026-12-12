@@ -3,6 +3,22 @@
 # `filtering: nearest` samples the low-resolution pixel art without smoothing,
 # so it stays crisp instead of blurry when scaled up on large displays.
 profiles:
+  paper_theatre:
+    backdrop: background/paper/layer-1.png
+    source_size_px: { width: 1672, height: 941 }
+    tile_h: 11.6
+    repeat_horizontal: true
+    mirror_repeat: true
+    filtering: linear
+    layers:
+      - asset: background/paper/layer-2.png
+        parallax: 0.08
+      - asset: background/paper/layer-3.png
+        parallax: 0.18
+        sway: { amplitude_h: [0.025, 0.012], period_s: 9 }
+      - asset: background/paper/layer-4.png
+        parallax: 0.35
+        sway: { amplitude_h: [0.06, 0.025], period_s: 7 }
   # City skylines (craftpix.net). `layer-1` is the opaque sky; higher layers
   # are nearer rows of buildings. The front row stops at 0.5 because rooms
   # draw their own ground.

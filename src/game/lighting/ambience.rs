@@ -69,6 +69,7 @@ pub(in crate::game) struct Speck {
     phase: f32,
     color: LinearRgba,
     flake: Option<Flutter>,
+    paper: bool,
 }
 
 /// How a snowflake comes down: swinging `sway` either way at `rate` (radians
@@ -88,10 +89,14 @@ pub(super) struct SpeckShapes {
     mote: Handle<Image>,
     blur: Handle<Image>,
     flake: Handle<Image>,
+    paper: Handle<Image>,
 }
 
 impl FromWorld for SpeckShapes {
     fn from_world(world: &mut World) -> Self {
+        let paper = world
+            .resource::<AssetServer>()
+            .load("effects/paper/scrap.png");
         let mut images = world.resource_mut::<Assets<Image>>();
         // A soft image of `width` by `height`, its alpha given by `shape` at
         // each point, from -1 to 1 across and up.
@@ -151,7 +156,12 @@ impl FromWorld for SpeckShapes {
                 .min((at.length() - 0.16).max(0.0));
             ((0.13 - nearest) / 0.07).clamp(0.0, 1.0) + 0.22 * (-at.length_squared() * 5.0).exp()
         });
-        Self { mote, blur, flake }
+        Self {
+            mote,
+            blur,
+            flake,
+            paper,
+        }
     }
 }
 
@@ -422,7 +432,9 @@ fn lay_the_specks(
             // One drifting close past the eye is a wide faint blur; the rest
             // are motes. The soft edge takes most of an image, so each is
             // drawn larger than the speck it shows.
-            let (image, mut drawn, faint) = if particles.flake.is_some() {
+            let (image, mut drawn, faint) = if particles.paper.is_some() {
+                (&shapes.paper, Vec2::splat(size * 1.2), 1.0)
+            } else if particles.flake.is_some() {
                 // The arms reach nearly across the image.
                 (&shapes.flake, Vec2::splat(size * 1.2), 1.0)
             } else if depth > 1.25 {
@@ -438,12 +450,16 @@ fn lay_the_specks(
             } else {
                 Quat::IDENTITY
             };
-            let flake = particles.flake.as_ref().map(|flake| Flutter {
-                sway: flake.sway_h * H_WORLD_UNITS,
-                rate: std::f32::consts::TAU / scatter.between(flake.sway_s).max(0.1),
-                turn: scatter.between([0.0, std::f32::consts::FRAC_PI_3]),
-                spin: scatter.between([-1.0, 1.0]) * flake.spin_deg_s.to_radians(),
-            });
+            let flake = particles
+                .flake
+                .as_ref()
+                .or(particles.paper.as_ref())
+                .map(|flake| Flutter {
+                    sway: flake.sway_h * H_WORLD_UNITS,
+                    rate: std::f32::consts::TAU / scatter.between(flake.sway_s).max(0.1),
+                    turn: scatter.between([0.0, std::f32::consts::FRAC_PI_3]),
+                    spin: scatter.between([-1.0, 1.0]) * flake.spin_deg_s.to_radians(),
+                });
             commands.spawn((
                 Sprite {
                     image: image.clone(),
@@ -476,6 +492,7 @@ fn lay_the_specks(
                     phase: scatter.between([0.0, std::f32::consts::TAU]),
                     color,
                     flake,
+                    paper: particles.paper.is_some(),
                 },
                 RoomEntity,
             ));
@@ -602,6 +619,9 @@ pub(super) fn drift_the_particles(
             sway = Vec2::new(swing.sin(), -0.3 * (2.0 * swing).cos()) * flake.sway;
             transform.rotation =
                 Quat::from_rotation_z(flake.turn + now * flake.spin - 0.3 * swing.cos());
+            if speck.paper {
+                transform.scale.x = 0.2 + 0.8 * (swing * 0.7).cos().abs();
+            }
         }
         // A deep speck crawls past, a near one rushes by.
         let drawn = speck.home + sway + middle * (1.0 - speck.depth);

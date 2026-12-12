@@ -126,6 +126,12 @@ def export_dunes_backdrop(*, output=ASSETS):
     backdrop.export(Path(output) / "background/dunes")
 
 
+def export_paper_environment(*, output=ASSETS):
+    from .paper import environment
+
+    environment.export(Path(output))
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -142,6 +148,7 @@ def export_all(*, output=ASSETS):
         export_merchant,
         export_backdrop,
         export_dunes_backdrop,
+        export_paper_environment,
     ):
         export(output=output)
 

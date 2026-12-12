@@ -1158,6 +1158,29 @@ impl GameData {
             ));
         }
         for (chapter_id, chapter) in &self.chapters {
+            for particles in &chapter.mood.particles {
+                if particles.flake.is_some() && particles.paper.is_some() {
+                    return Err(InvalidGameData::from(format!(
+                        "chapter {chapter_id} particles must choose snowflakes or paper"
+                    )));
+                }
+                for flutter in particles.flake.iter().chain(&particles.paper) {
+                    if !flutter.sway_h.is_finite()
+                        || flutter.sway_h < 0.0
+                        || !flutter.spin_deg_s.is_finite()
+                        || flutter.spin_deg_s < 0.0
+                        || flutter
+                            .sway_s
+                            .iter()
+                            .any(|period| !period.is_finite() || *period <= 0.0)
+                        || flutter.sway_s[0] > flutter.sway_s[1]
+                    {
+                        return Err(InvalidGameData::from(format!(
+                            "chapter {chapter_id} flutter needs positive ordered periods and nonnegative sway and spin"
+                        )));
+                    }
+                }
+            }
             if chapter.mood.floor_mist.as_ref().is_some_and(|mist| {
                 !mist.height_h.is_finite()
                     || mist.height_h <= 0.0
@@ -1195,6 +1218,23 @@ impl GameData {
             )));
         }
         for profile in self.backgrounds.profiles.values() {
+            if profile
+                .layers
+                .iter()
+                .filter_map(|layer| layer.sway)
+                .any(|sway| {
+                    !sway.period_s.is_finite()
+                        || sway.period_s <= 0.0
+                        || sway
+                            .amplitude_h
+                            .iter()
+                            .any(|amplitude| !amplitude.is_finite() || *amplitude < 0.0)
+                })
+            {
+                return Err(InvalidGameData::from(
+                    "background sway needs a positive period and nonnegative finite amplitudes",
+                ));
+            }
             let mut assets = vec![profile.backdrop.as_str()];
             assets.extend(profile.layers.iter().map(|layer| layer.asset.as_str()));
             for asset in assets {
@@ -1250,6 +1290,39 @@ impl GameData {
                 return Err(InvalidGameData::from(format!(
                     "surface texture {} needs a positive tile size",
                     material.texture
+                )));
+            }
+        }
+        let room_art = surfaces
+            .materials
+            .values()
+            .map(|material| material.texture.as_str())
+            .chain(self.props.props.values().map(|prop| prop.sprite.as_str()))
+            .chain(
+                self.devices
+                    .kinds
+                    .values()
+                    .flat_map(|kind| kind.sheets.values().map(|sheet| sheet.sheet.as_str())),
+            )
+            .collect::<BTreeSet<_>>();
+        for (id, colorway) in &self.colorways.colorways {
+            for (source, replacement) in &colorway.texture_overrides {
+                if !room_art.contains(source.as_str()) || !asset_root.join(replacement).is_file() {
+                    return Err(InvalidGameData::from(format!(
+                        "colorway {id} needs an existing room image and replacement: {source} -> {replacement}"
+                    )));
+                }
+            }
+            if let Some(edges) = &colorway.edges
+                && ([edges.outline_px, edges.highlight_px]
+                    .iter()
+                    .any(|value| !value.is_finite() || *value < 0.0)
+                    || [edges.outline_alpha, edges.highlight_alpha]
+                        .iter()
+                        .any(|value| !(0.0..=1.0).contains(value)))
+            {
+                return Err(InvalidGameData::from(format!(
+                    "colorway {id} needs nonnegative edge thicknesses and alpha within 0..=1"
                 )));
             }
         }

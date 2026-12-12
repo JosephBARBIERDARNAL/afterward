@@ -111,7 +111,15 @@ pub(super) fn draw_room(
                     drawn_skies += 1;
                     let alpha = look.layer_opacity(name, ProfileLayer::Sky) / drawn_skies as f32;
                     let drift = look.layer_drift(name, ProfileLayer::Sky);
-                    skies.push((index, profile, profile.backdrop.as_str(), 0.0, alpha, drift));
+                    skies.push((
+                        index,
+                        profile,
+                        profile.backdrop.as_str(),
+                        0.0,
+                        alpha,
+                        drift,
+                        None,
+                    ));
                 }
             }
             // One view tall like a profile's sky, and as wide as the room
@@ -142,6 +150,7 @@ pub(super) fn draw_room(
                         factor: 1.0,
                         tile,
                         drift: 0.0,
+                        sway: None,
                     },
                     RoomEntity,
                 ));
@@ -167,6 +176,7 @@ pub(super) fn draw_room(
                         layer.parallax,
                         opacity,
                         drift,
+                        layer.sway,
                     )
                 })
         })
@@ -185,11 +195,19 @@ pub(super) fn draw_room(
     };
     // Every sky stands at its place in the list, the layers after them all.
     let layers = skies.into_iter().chain(scenery.into_iter().enumerate().map(
-        |(index, (profile, asset, parallax, alpha, drift))| {
-            (first_layer + index, profile, asset, parallax, alpha, drift)
+        |(index, (profile, asset, parallax, alpha, drift, sway))| {
+            (
+                first_layer + index,
+                profile,
+                asset,
+                parallax,
+                alpha,
+                drift,
+                sway,
+            )
         },
     ));
-    for (depth, profile, asset, parallax, alpha, drift) in layers {
+    for (depth, profile, asset, parallax, alpha, drift, sway) in layers {
         let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
         let (first_tile, last_tile) = if profile.repeat_horizontal {
             (
@@ -217,17 +235,20 @@ pub(super) fn draw_room(
         ));
         for tile_index in first_tile..=last_tile {
             let base_x = (tile_index as f32 + 0.5) * tile.x;
+            let reflected = profile.mirror_repeat && tile_index % 2 != 0;
+            let scale = Vec3::new(if reflected { -tile.x } else { tile.x }, tile.y, 1.0);
             commands.spawn((
                 Mesh2d(shaders.quad.0.clone()),
                 MeshMaterial2d(material.clone()),
                 // `update_background_parallax` keeps it centered on the
                 // camera vertically.
-                Transform::from_xyz(base_x, 0.0, -80.0 + depth as f32).with_scale(tile.extend(1.0)),
+                Transform::from_xyz(base_x, 0.0, -80.0 + depth as f32).with_scale(scale),
                 BackgroundParallax {
                     base_x,
                     factor: parallax,
                     tile,
                     drift: drift * H_WORLD_UNITS,
+                    sway,
                 },
                 RoomEntity,
             ));

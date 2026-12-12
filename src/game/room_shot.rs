@@ -206,7 +206,9 @@ fn frame_the_room(
         transform.translation.x =
             (background.base_x + opening_x * (1.0 - background.factor)) * enlarged;
         transform.translation.y = size.y / 2.0;
+        let reflection = transform.scale.x.signum();
         transform.scale = (background.tile * enlarged).extend(1.0);
+        transform.scale.x *= reflection;
     }
 }
 

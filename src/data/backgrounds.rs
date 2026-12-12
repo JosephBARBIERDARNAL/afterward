@@ -134,6 +134,9 @@ pub struct BackgroundProfile {
     pub tile_h: f32,
     #[serde(default)]
     pub repeat_horizontal: bool,
+    /// Alternate reflected copies join irregular paper silhouettes at the seam.
+    #[serde(default)]
+    pub mirror_repeat: bool,
     pub filtering: TextureFiltering,
     pub layers: Vec<BackgroundLayer>,
 }
@@ -174,4 +177,13 @@ pub struct ImageSizeConfig {
 pub struct BackgroundLayer {
     pub asset: String,
     pub parallax: f32,
+    /// A small periodic movement shared by every tile, so seams stay joined.
+    #[serde(default)]
+    pub sway: Option<BackgroundSway>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct BackgroundSway {
+    pub amplitude_h: [f32; 2],
+    pub period_s: f32,
 }
