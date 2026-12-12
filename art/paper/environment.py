@@ -55,8 +55,24 @@ def backdrop(output):
         ("distant-woodland", "hills", "hanging-shapes"), start=2
     ):
         source = Path(__file__).parent / "sources" / f"{name}.png"
-        shutil.copyfile(source, output / f"layer-{index}.png")
-        preview.alpha_composite(Image.open(source).convert("RGBA"))
+        layer = Image.open(source).convert("RGBA")
+        if layer.size != SIZE:
+            # Keep generated source pixels intact when its transparent canvas
+            # differs by a pixel from the shared parallax plane.
+            if (
+                max(
+                    abs(actual - expected) for actual, expected in zip(layer.size, SIZE)
+                )
+                > 1
+            ):
+                raise ValueError(f"{source} does not fit the paper backdrop canvas")
+            plane = Image.new("RGBA", SIZE)
+            plane.alpha_composite(layer)
+            layer = plane
+            layer.save(output / f"layer-{index}.png")
+        else:
+            shutil.copyfile(source, output / f"layer-{index}.png")
+        preview.alpha_composite(layer)
     preview.save(output / "preview.png")
 
 

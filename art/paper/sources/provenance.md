@@ -4,8 +4,9 @@ Generated with the built-in image tool from the approved Chapter 6 room concept.
 These are independent transparent parallax planes, not room geometry. Sources
 are exported unchanged by `art.assets.export_paper_environment()`.
 
-- `distant-woodland.png`: a low, pale row of slender paper trees and layered
-  ragged hillocks. Transparent upper sky; no buildings or architecture.
+- `distant-woodland.png`: two distinct layered-paper trees framing an open
+  center, with branching trunks, torn leaf clusters and soft gray shadows.
+  At least 65% transparent area; no continuous forest or ground strip.
 - `hills.png`: shallow torn-paper hills in the lowest fifth of the image,
   with a few small folded sails and fans; at least 75% transparent sky.
 - `hanging-shapes.png`: five small suspended diamonds, a ribbon, fan and
