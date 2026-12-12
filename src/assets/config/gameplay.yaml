@@ -1316,7 +1316,7 @@ audio:
     # of these at random each time.
     wreckage:
       - { asset: audio/sfx/metal-crack.wav, gain: 0.5 }
-      - { asset: audio/sfx/metal-explode.wav, gain: 0.5 }
+      - { asset: audio/sfx/metal-explode.wav, gain: 0.35 }
     # A golem of stone shattering as it dies (`death: shatter`), as it
     # cracks: one of these at random each time.
     shatter:
