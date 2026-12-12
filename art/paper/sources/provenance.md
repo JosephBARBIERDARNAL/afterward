@@ -1,6 +1,7 @@
 # Paper theatre source artwork
 
 Generated with the built-in image tool from the approved Chapter 6 room concept.
+The depth and relief asset paths and exact prompts are in [prompts.md](prompts.md).
 These are independent transparent parallax planes, not room geometry. Sources
 are exported unchanged by `art.assets.export_paper_environment()`.
 
@@ -13,6 +14,20 @@ are exported unchanged by `art.assets.export_paper_environment()`.
   triangle; at least 90% empty space, with no leafy canopy.
 - `stock.png`: a seamless, uniformly lit white cotton paper face texture,
   visible fibers and small indentations, without stripes, folds or borders.
+- `depth.png`: distant small trees above three overlapping low torn hills;
+  transparent upper sky, pale gray cotton paper with soft contact shadows.
+  Generated with the built-in image tool as a separate distant parallax plane.
+- `overhead.png`: three shallow overlapping torn cotton paper sheets framing
+  the upper edge, with broad folds and soft shadows; empty transparent sky below.
+  Generated from the approved original concept as a separate near parallax plane.
+
+- `curl.png`: a lifted cotton paper corner with a curved crease, visible fibers
+  and a soft shadow fading to transparency. Exported to
+  `src/assets/surfaces/textures/paper/fold.png`.
+
+Torn platform lips are authored with tinyworld in `art/paper/environment.py`.
+Their seeded contours and grain are reproducible. Lips and curls are placed
+inside the shared solids without changing collision.
 
 Shared generation prompt: Match the approved concept's tactile, sculptural
 white paper relief, natural hand-cut edges and gentle offset shadows. Neutral

@@ -289,6 +289,65 @@ pub(super) fn draw(
                 ));
             }
         }
+        if let Some(relief) = skin.and_then(|skin| skin.surface_relief.as_ref()) {
+            // Each exposed edge gets a torn, overlapping paper lip. All art
+            // stays inside its solid, including rotated platforms.
+            let depth = relief
+                .edge_depth_h
+                .min(rect.height / 2.0)
+                .min(rect.width / 2.0);
+            for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+                for (from, to) in uncovered(side) {
+                    let strip = side.strip(&rect, (from, to), depth);
+                    let center =
+                        Vec2::new(strip.x + strip.width / 2.0, strip.y + strip.height / 2.0);
+                    let center = pivot + Vec2::from_angle(turn).rotate(center - pivot);
+                    let rotation = match side {
+                        Side::Top => 0.0,
+                        Side::Bottom => std::f32::consts::PI,
+                        Side::Left => std::f32::consts::FRAC_PI_2,
+                        Side::Right => -std::f32::consts::FRAC_PI_2,
+                    };
+                    commands.spawn((
+                        Sprite {
+                            // One authored 8 H strip repeats along long edges.
+                            rect: Some(Rect::new(from * 128.0, 0.0, to * 128.0, 64.0)),
+                            custom_size: Some(Vec2::new(to - from, depth) * H_WORLD_UNITS),
+                            color: Color::WHITE.with_alpha(opacity),
+                            ..Sprite::from_image(load_texture(asset_server, &relief.edge_texture))
+                        },
+                        Transform::from_translation(
+                            (center * H_WORLD_UNITS).extend(z + OUTLINE_Z_OFFSET + 0.01),
+                        )
+                        .with_rotation(Quat::from_rotation_z(turn + rotation)),
+                        RoomEntity,
+                    ));
+                }
+            }
+            // A broad paper face can lift away from the layers underneath,
+            // even where its solid joins the floor. Keep the curl inset.
+            if rect.width >= relief.fold_min_size_h[0] && rect.height >= relief.fold_min_size_h[1] {
+                let size = relief
+                    .fold_size_h
+                    .min(rect.width / 2.0)
+                    .min(rect.height / 2.0);
+                commands.spawn(placed(
+                    Sprite {
+                        color: Color::WHITE.with_alpha(opacity),
+                        ..Sprite::from_image(asset_server.load(relief.fold_texture.clone()))
+                    },
+                    RectH {
+                        x: rect.right() - size - depth,
+                        y: rect.y + depth,
+                        width: size,
+                        height: size,
+                    },
+                    z + OUTLINE_Z_OFFSET + 0.02,
+                    pivot,
+                    turn,
+                ));
+            }
+        }
     }
 
     let layers = &surfaces.decoration_layers;

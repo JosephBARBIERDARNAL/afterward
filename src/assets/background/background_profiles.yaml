@@ -11,14 +11,19 @@ profiles:
     mirror_repeat: true
     filtering: linear
     layers:
+      - asset: background/paper/layer-5.png
+        parallax: 0.025
       - asset: background/paper/layer-2.png
-        parallax: 0.08
+        parallax: 0.15
       - asset: background/paper/layer-3.png
-        parallax: 0.18
+        parallax: 0.3
         sway: { amplitude_h: [0.025, 0.012], period_s: 9 }
       - asset: background/paper/layer-4.png
-        parallax: 0.35
+        parallax: 0.5
         sway: { amplitude_h: [0.06, 0.025], period_s: 7 }
+      - asset: background/paper/layer-6.png
+        parallax: 0.7
+        sway: { amplitude_h: [0.025, 0.015], period_s: 11 }
   # City skylines (craftpix.net). `layer-1` is the opaque sky; higher layers
   # are nearer rows of buildings. The front row stops at 0.5 because rooms
   # draw their own ground.

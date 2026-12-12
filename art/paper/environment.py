@@ -52,7 +52,7 @@ def backdrop(output):
     sky_image.save(output / "layer-1.png")
     preview = sky_image.copy()
     for index, name in enumerate(
-        ("distant-woodland", "hills", "hanging-shapes"), start=2
+        ("distant-woodland", "hills", "hanging-shapes", "depth", "overhead"), start=2
     ):
         source = Path(__file__).parent / "sources" / f"{name}.png"
         layer = Image.open(source).convert("RGBA")
@@ -125,12 +125,54 @@ def prop_frame(source, name, frame):
     return Image.fromarray(rgba)
 
 
+def relief(textures):
+    """Authored torn lips and a lifted corner over the common paper grain."""
+    rng = np.random.default_rng(661)
+    edge = Canvas((1024, 64), STYLE)
+    xs = np.arange(1024)
+    # Repeatable torn contour: the endpoints meet at the texture seam.
+    torn = 33 + 2 * np.sin(xs * math.tau / 128) + rng.integers(-2, 3, 1024)
+    torn[-1] = torn[0]
+    for spread in range(14, 0, -1):
+        points = [(0, 0), (1023, 0)] + [
+            (int(x), float(torn[x] + spread)) for x in xs[::-1]
+        ]
+        polygon(edge, points, 249 - (14 - spread) * 3)
+    polygon(
+        edge,
+        [(0, 0), (1023, 0)] + [(int(x), float(torn[x])) for x in xs[::-1]],
+        244,
+    )
+    # Thin, uneven cut line; the rest of the border is white paper relief.
+    yy, xx = np.mgrid[:64, :1024]
+    fibers = np.asarray(Image.open(Path(__file__).parent / "sources/stock.png"))[
+        :64, :1024, :3
+    ]
+    edge.paint(yy < torn[None, :], fibers, lines=False, outline=False)
+    edge.paint(
+        yy < 5 + (xx // 13) % 2,
+        np.full((64, 1024, 3), 80),
+        lines=False,
+        outline=False,
+    )
+    paper_image(edge, 662).save(textures / "edge.png")
+
+    shutil.copyfile(Path(__file__).parent / "sources/curl.png", textures / "fold.png")
+
+
 def export(output=ASSETS):
     output = Path(output)
     backdrop(output / "background/paper")
     textures = output / "surfaces/textures/paper"
     textures.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(Path(__file__).parent / "sources/stock.png", textures / "stock.png")
+    relief(textures)
+    preview = Image.open(output / "background/paper/layer-1.png").convert("RGBA")
+    for index in (5, 2, 3, 4, 6):
+        preview.alpha_composite(
+            Image.open(output / f"background/paper/layer-{index}.png")
+        )
+    preview.save(output / "background/paper/preview.png")
     effects = output / "effects/paper"
     effects.mkdir(parents=True, exist_ok=True)
     scrap = Canvas((32, 32), STYLE)

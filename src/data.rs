@@ -1306,6 +1306,19 @@ impl GameData {
             )
             .collect::<BTreeSet<_>>();
         for (id, colorway) in &self.colorways.colorways {
+            if let Some(relief) = &colorway.surface_relief
+                && ([relief.edge_depth_h, relief.fold_size_h]
+                    .into_iter()
+                    .chain(relief.fold_min_size_h)
+                    .any(|value| !value.is_finite() || value <= 0.0)
+                    || [&relief.edge_texture, &relief.fold_texture]
+                        .iter()
+                        .any(|path| !asset_root.join(path).is_file()))
+            {
+                return Err(InvalidGameData::from(format!(
+                    "colorway {id} needs existing relief textures and positive finite sizes"
+                )));
+            }
             if colorway.surface_props.iter().any(|(prop, material)| {
                 !self.props.props.contains_key(prop) || !surfaces.materials.contains_key(material)
             }) {

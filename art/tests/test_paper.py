@@ -30,13 +30,18 @@ def test_paper_exports_are_reproducible_monochrome_and_keep_shared_cells(tmp_pat
         assert np.array_equal(rgba[..., 0], rgba[..., 1]), replacement
         assert np.array_equal(rgba[..., 1], rgba[..., 2]), replacement
         assert np.array_equal(rgba[..., 3], np.asarray(original)[..., 3]), replacement
-    for index in range(1, 5):
+    for index in range(1, 7):
         path = Path(f"background/paper/layer-{index}.png")
         generated = np.asarray(Image.open(tmp_path / path))
         assert np.array_equal(generated, np.asarray(Image.open(ASSETS / path)))
         # Source reliefs retain their original pixels; the chapter's backdrop
         # grade makes them monochrome in-game without grading the hero.
         assert generated.shape[:2] == (941, 1672)
+    for name in ("edge", "fold"):
+        path = Path(f"surfaces/textures/paper/{name}.png")
+        generated = np.asarray(Image.open(tmp_path / path))
+        assert np.array_equal(generated, np.asarray(Image.open(ASSETS / path)))
+        assert np.any(generated[..., 3] == 0), "relief preserves the grain beneath"
     scrap = np.asarray(Image.open(tmp_path / "effects/paper/scrap.png"))
     assert np.array_equal(
         scrap, np.asarray(Image.open(ASSETS / "effects/paper/scrap.png"))

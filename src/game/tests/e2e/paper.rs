@@ -10,6 +10,7 @@ size: { width_h: 32, height_h: 13.5 }
 player_spawn: { x_h: 3, y_h: 1 }
 platforms:
   - { material: sci_fi_dark_rivets, rect_h: { x: 0, y: 0, width: 32, height: 1 } }
+  - { material: sci_fi_dark_rivets, rect_h: { x: 16, y: 1, width: 5, height: 3 } }
 props:
   - { prop: sci_fi_steel_crate, position_h: { x_h: 12, y_h: 1 } }
   - { prop: sci_fi_steel_block, position_h: { x_h: 13, y_h: 1 } }
@@ -58,9 +59,20 @@ bonus: { x_h: 30, y_h: 1 }
         Some(&paper),
     );
     let prop = painted.texture(server, "props/sci_fi/steel_crate.png", Some(&paper));
+    let details = [
+        "surfaces/textures/paper/edge.png",
+        "surfaces/textures/paper/fold.png",
+    ]
+    .map(|path| server.load::<Image>(path));
     let sprites = world.query::<&Sprite>().iter(world).collect::<Vec<_>>();
     assert!(sprites.iter().any(|sprite| sprite.image == floor));
     assert!(sprites.iter().any(|sprite| sprite.image == prop));
+    for detail in details {
+        assert!(
+            sprites.iter().any(|sprite| sprite.image == detail),
+            "exposed edges and broad solid faces receive paper relief"
+        );
+    }
     let sheets = world.resource::<SpriteSheets>();
     let hero_images = sheets
         .0

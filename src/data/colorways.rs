@@ -45,6 +45,18 @@ pub struct Colorway {
     /// Structural props painted as continuous surfaces over their solid boxes.
     #[serde(default)]
     pub surface_props: BTreeMap<PropId, MaterialId>,
+    /// Relief strips and corner folds applied inside the shared solid geometry.
+    #[serde(default)]
+    pub surface_relief: Option<SurfaceRelief>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SurfaceRelief {
+    pub edge_texture: String,
+    pub fold_texture: String,
+    pub edge_depth_h: f32,
+    pub fold_size_h: f32,
+    pub fold_min_size_h: [f32; 2],
 }
 
 impl Colorway {
@@ -180,6 +192,7 @@ mod tests {
             prop_light_color: None,
             surface_pixels_per_h: None,
             surface_props: BTreeMap::new(),
+            surface_relief: None,
             #[cfg(debug_assertions)]
             swatch: "#FF0000".parse().expect("a valid color"),
             shifts: vec![
