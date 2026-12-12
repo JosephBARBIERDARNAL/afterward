@@ -67,6 +67,7 @@ mod gamepad;
 mod hitboxes;
 mod impact;
 mod jumps;
+mod lamplighter;
 mod ledges;
 mod main_menu;
 mod marsh;

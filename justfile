@@ -14,7 +14,8 @@ boss chapter="1":
 
 # Capture screenshots of part of a run into target/visual-walkthrough:
 # `just walkthrough menus`, `just walkthrough 3`, `just walkthrough 3-5`,
-# `just walkthrough dust` (the hero's dust staged beat by beat in room 1);
+# `just walkthrough dust` (the hero's dust staged beat by beat in room 1),
+# `just walkthrough death` (the death, on into the Hub opening on the mask);
 # `just walkthrough 1 --bonuses all` plays it holding every bonus.
 walkthrough what *args:
     cargo run -- --visual-walkthrough {{what}} {{args}}
@@ -58,11 +59,6 @@ art-fmt:
 # are committed, so only after a source sheet or a palette changes.
 monsters:
     python3 scripts/recolour_monsters.py
-
-# Cut the Black Knight's atlas into one strip per clip (enemies/black_knight/).
-# Needs ImageMagick; the PNGs are committed, so only after the atlas or a clip changes.
-black-knight:
-    python3 scripts/slice_black_knight.py
 
 # Cut the character packs (packs/dark_fantasy_boss/, shadow_series/,
 # pixel_art_05/, pixel_art_09/, zweihander/, character_pack/) into one enemy

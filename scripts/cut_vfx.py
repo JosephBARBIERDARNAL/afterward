@@ -8,7 +8,7 @@ The packs are kept as they ship under `src/assets/packs/`:
 - `pvfx_foundry/` is PVFX Foundry (CC0), for what AW lacks: its `strict`
   tier, whose grid sheets lay the frames eight to a row.
 - `dark_vfx/` is Dark VFX 03-12 (bought, licensed for commercial use): the
-  dark attacks of Chapter 2's monsters and the Black Knight, one strip of
+  dark attacks of Chapter 2's monsters and their boss, one strip of
   frames per effect.
 
 Each clip below is laid out as one row of frames in `effects/vfx/<name>.png`,
@@ -139,7 +139,7 @@ CLIPS = {
     "berserk": (PVFX, pvfx("status/berserk"), 56, 64, 8, range(16)),
     # An enemy noticing the player, over its head.
     "alert": (AW, aw("10_UI_Symbols/Icon_Exclamation"), 28, 28, 10, range(10)),
-    # The dark attacks of Chapter 2's monsters and the Black Knight (no fire
+    # The dark attacks of Chapter 2's monsters and their boss (no fire
     # past room 10). A rift opening and a hand reaching out of it: the
     # abomination's lash.
     "dark_rift_hand": (DARK, "Dark VFX 3/Dark VFX 3 (64x48).png", 64, 48, 16, range(16)),
@@ -149,12 +149,11 @@ CLIPS = {
     "dark_wisp_start": (DARK, "Dark VFX 5/Dark VFX 5 Start (48x48).png", 48, 48, 5, range(5)),
     "dark_wisp": (DARK, "Dark VFX 5/Dark VFX 5 Repeatable (48x48).png", 48, 48, 10, range(10)),
     "dark_wisp_hit": (DARK, "Dark VFX 5/Dark VFX 5 Hit (48x48).png", 48, 48, 7, range(7)),
-    # A slash tearing a rift that closes again: the ghost's blink, upright,
-    # and the Black Knight's counter, slantwise.
+    # A slash tearing a rift that closes again: the ghost's and the
+    # Lamplighter's blinks, upright; slantwise, it waits for a use.
     "dark_rift": (DARK, "Dark VFX 6/Dark VFX 6 Vertical (48x64).png", 48, 64, 16, range(16)),
     "dark_rift_diagonal": (DARK, "Dark VFX 6/Dark VFX 6 Diagonal (48x64).png", 48, 64, 16, range(16)),
-    # A ringed black orb, flying, then collapsing: the gold abomination's and
-    # the Black Knight's second phase.
+    # A ringed black orb, flying, then collapsing: the gold abomination's.
     "dark_orb": (DARK, "Dark VFX 7/Dark VFX 7 Repeatable (48x48).png", 48, 48, 12, range(12)),
     "dark_orb_end": (DARK, "Dark VFX 7/Dark VFX 7 Ending (48x48).png", 48, 48, 17, range(17)),
     # A rune and a streak bursting forward: a pounce's and a lunge's trail.

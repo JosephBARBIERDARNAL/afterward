@@ -693,6 +693,14 @@ impl GameData {
                     attack.hazard.as_ref().is_none_or(patch_sized)
                 } else if attack.kind == "hazard" {
                     attack.hazard.as_ref().is_some_and(patch_sized)
+                } else if attack.kind == "rain" {
+                    attack.rain.as_ref().is_some_and(|rain| {
+                        rain.drops > 0
+                            && positive(rain.size_h.width, rain.size_h.height)
+                            && positive(rain.spacing_h, rain.warn_s)
+                            && positive(rain.fall_speed_h_s, 1.0)
+                            && rain.stagger_s >= 0.0
+                    })
                 } else if attack.kind.contains("projectile") {
                     attack
                         .projectile_size_h
@@ -722,6 +730,8 @@ impl GameData {
                         attack.kind,
                         if attack.kind.contains("projectile") {
                             "projectile_size_h"
+                        } else if attack.kind == "rain" {
+                            "rain (drops, size_h, spacing_h, warn_s, fall_speed_h_s)"
                         } else {
                             "hitbox_h"
                         }

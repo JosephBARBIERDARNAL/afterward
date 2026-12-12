@@ -100,5 +100,40 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 })
         })
     })
+    .chain(lamplighter())
     .collect()
+}
+
+/// Chapter 2's boss, the Lamplighter, from `art/monsters/boss_lamplighter.py`,
+/// written out by `art.assets.export_lamplighter()`, which prints exactly the
+/// lines below. Every clip is 369 px tall, its feet on the bottom row and
+/// its body on the middle column of every cell, so the sweep's cell is
+/// padded behind it as far as the crook reaches in front. It has no `hurt`
+/// (a boss never flinches) and no walk, jump or fall: it never moves but by
+/// its blink. `buff` is the phase turn; `enemies/enemy_types.yaml` names
+/// `call`, `sweep` and `blink` on its attacks. `lamp`, `lamp_burst` and
+/// `mark` are what its rain brings down, breaks into and warns with.
+fn lamplighter() -> Vec<SpriteSheetSpec> {
+    const HEIGHT: u32 = 369;
+    [
+        ("idle", 234, HEIGHT, 60, 24.0),
+        ("blink", 234, HEIGHT, 36, 24.0),
+        ("call", 234, HEIGHT, 29, 24.0),
+        ("sweep", 496, HEIGHT, 24, 24.0),
+        ("buff", 286, HEIGHT, 26, 24.0),
+        ("dead", 432, HEIGHT, 36, 24.0),
+        ("lamp", 44, 72, 8, 12.0),
+        ("lamp_burst", 112, 72, 12, 24.0),
+        ("mark", 100, 28, 10, 24.0),
+    ]
+    .map(|(clip, width, height, frames, fps)| SpriteSheetSpec {
+        key: format!("lamplighter_{clip}"),
+        path: format!("enemies/lamplighter/{clip}.png"),
+        frame_width: width,
+        frame_height: height,
+        frames,
+        fps,
+        first_cell: UVec2::ZERO,
+    })
+    .into()
 }

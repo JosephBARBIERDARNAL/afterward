@@ -1,46 +1,32 @@
 room_id: 902
 playable: true
 size:
-  width_h: 36
-  height_h: 16
+  width_h: 24
+  height_h: 13.5
 player_spawn:
   x_h: 3
   y_h: 1
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0, width: 0.5, height: 16 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 0.5, y: 0, width: 35, height: 0.5 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 35.5, y: 0, width: 0.5, height: 16 }
-  - material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 1, width: 0.5, height: 14.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 1, y: 0.5, width: 11, height: 0.5 }
-  - material: sci_fi_trim_wall_left
-    rect_h: { x: 35, y: 2.5, width: 0.5, height: 13 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 33, y: 0.5, width: 2.5, height: 1.5 }
-  - material: sci_fi_trim_wall_left
-    rect_h: { x: 32.5, y: 1, width: 0.5, height: 1 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 33, y: 2, width: 2, height: 0.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 12.5, y: 1.5, width: 6, height: 0.5 }
-  - material: sci_fi_trim_ceiling
-    rect_h: { x: 21.5, y: 3.5, width: 6, height: 0.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 21.5, y: 4, width: 6, height: 0.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 19, y: 0.5, width: 13.5, height: 0.5 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 12.5, y: 0.5, width: 6, height: 1 }
-  - material: sci_fi_trim_wall_left
-    rect_h: { x: 12, y: 1, width: 0.5, height: 0.5 }
-  - material: sci_fi_trim_wall_right
-    rect_h: { x: 18.5, y: 1, width: 0.5, height: 0.5 }
+  - label: the floor's base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0, width: 24, height: 0.5 }
+  - label: the left wall
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0.5, width: 0.5, height: 13 }
+  - label: the floor
+    material: sci_fi_green_edge
+    rect_h: { x: 1, y: 0.5, width: 22, height: 0.5 }
+  - label: the right wall
+    material: sci_fi_dark_rivets
+    rect_h: { x: 23.5, y: 0.5, width: 0.5, height: 13 }
+  - label: the left wall's face
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 12.5 }
+  - label: the right wall's face
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 23, y: 1, width: 0.5, height: 12.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -50,49 +36,13 @@ props:
     position_h: { x: 0.75, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 35.25, y: 2 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 32.75, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 32.75, y: 2 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 0.75, y: 15.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 35.25, y: 15.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 12.25, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 18.75, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 12.25, y: 1.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 18.75, y: 1.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 21.25, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 27.75, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 21.25, y: 4 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 27.75, y: 4 }
+    position_h: { x: 23.25, y: 0.5 }
 enemy_spawns:
-  - label: the Black Knight
+  - label: the Lamplighter
     slot: boss
-    position_h: { x: 25, y: 4.5 }
+    position_h: { x: 17.5, y: 1 }
     facing: left
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 34.5
-  y_h: 2.5
+  x_h: 20.5
+  y_h: 1

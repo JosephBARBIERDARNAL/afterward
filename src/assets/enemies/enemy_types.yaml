@@ -74,8 +74,8 @@ tactics:
 # standing it still), at pace of its speed, for walk_s, then stands for
 # pause_s (each a range drawn from), and after a stop looks the other way at
 # look_back_chance odds: it sees far only the way it faces, so a player
-# sneaking up at its back may be turned round on. A boss and a type
-# standing with its weapon lowered stay where they are. Noticing the player
+# sneaking up at its back may be turned round on. A boss and a stationary
+# type stay where they are. Noticing the player
 # it starts: a hop of startle_hop_h, and alert_effect over its head.
 idle_life:
   patrol_h: 2.5
@@ -152,7 +152,7 @@ movement:
 # - berserk: at health_fraction of its health or less it moves
 #   speed_multiplier faster, its attacks cool down in cooldown_multiplier of
 #   the time, and it wears tint; it flares effect as it turns.
-# The Chapter 2 monsters and the Black Knight fight with the dark effects of
+# The Chapter 2 monsters and the Lamplighter fight with the dark effects of
 # packs/dark_vfx/ (cut by `just vfx` as `vfx_dark_*`), never with fire:
 # - strike_effect: played over the strike's hitbox as it lands, size_h tall.
 # - trail_effect: played where a leap, a lunge or a blink sets off (and where
@@ -630,102 +630,6 @@ types:
         arm_s: 0.55
         burn_s: 1.1
         art: { sheet: vfx_storm_field, rise_frame: 7 }
-  # The Black Knight: the one boss, drawn from its own pack
-  # (enemies/black_knight/, cut by scripts/slice_black_knight.py) and placed
-  # in no room yet. It stands unarmed until it notices the player, draws, and
-  # then works through its attacks in order. Its body is 31 px tall in a
-  # sheet drawn at 3 world units a pixel, which is where 1.9 H comes from.
-  black_knight:
-    hurtbox_h: { width: 0.6, height: 0.9 }
-    health: 450
-    material: metal
-    head_px: { x: 68, y: 29, size: 16 }
-    movement_speed_h_s: 3.2
-    movement: jump
-    jump_height_h: 2.75
-    behavior: boss
-    # Drawn at 1.8 world units a pixel: 31 px of knight stand 1.14 H tall.
-    sprite:
-      scale: 1.8
-      top_padding_px: 31
-      bottom_padding_px: 0
-      origin_above_feet_px: 16
-    attacks:
-      # Two swings out of one clip: the second comes out of the follow-through
-      # of the first.
-      - kind: two_hit_melee_combo
-        clip: combo
-        strike_frame: 9
-        hits: 2
-        damage_per_hit: 10
-        hitbox_h: { x: -0.25, y: 0, width: 1.55, height: 1.45 }
-        cooldown_s: 1.6
-        windup_s: 0.5
-      # windup_s raises the guard, and a blow still lands while it comes up.
-      # Once up it is held for hold_s: an ordinary blow on it costs the knight
-      # nothing and is answered, counter_windup_s later, with this attack's
-      # damage over this hitbox — the burst of counter_clip, which lands on
-      # its counter_strike_frame. The charged blow breaks the guard instead,
-      # so the way past it is to wait it out or to gather one.
-      - kind: parry
-        clip: guard
-        strike_frame: 5
-        damage: 14
-        hitbox_h: { x: -0.35, y: 0, width: 1.7, height: 1.55 }
-        strike_effect: { sheet: vfx_dark_rift_diagonal, size_h: 1.8 }
-        cooldown_s: 1.4
-        windup_s: 0.3
-        guard:
-          hold_s: 1.2
-          counter_clip: counter
-          counter_strike_frame: 2
-          counter_windup_s: 0.35
-      - kind: telegraphed_lunge
-        clip: lunge
-        strike_frame: 5
-        damage: 16
-        hitbox_h: { x: 0, y: 0, width: 1.55, height: 0.8 }
-        trail_effect: { sheet: vfx_dark_streak, size_h: 0.8 }
-        cooldown_s: 1.9
-        windup_s: 0.55
-      # Wind-up is the gathering before take-off; damage lands on touchdown.
-      - kind: jump_slam
-        clip: jump
-        strike_frame: 2
-        damage: 18
-        hitbox_h: { x: -1.2, y: -0.6, width: 2.4, height: 1.8 }
-        cooldown_s: 2.5
-        windup_s: 0.6
-      # In its second phase it hurls a ringed orb from afar, slow enough to
-      # walk round, collapsing where it ends.
-      - kind: projectile
-        clip: buff
-        strike_frame: 8
-        damage: 14
-        projectile_size_h: { width: 0.6, height: 0.6 }
-        projectile_speed_h_s: 4
-        min_range_h: 4
-        cooldown_s: 2.6
-        windup_s: 0.7
-        phase: two
-        shot: { sheet: vfx_dark_orb, size_h: 0.9, burst: vfx_dark_orb_end }
-    # What stops the chain from holding it in its flinch for good: wounded
-    # after_wounds times with no armor up, it rolls distance_h through the
-    # player and comes up at their back. No blow reaches it between
-    # invulnerable_from_s and invulnerable_to_s of the roll: from its very
-    # start, or the chain's next blow would stop it before it had moved.
-    roll:
-      after_wounds: 3
-      distance_h: 4.5
-      duration_s: 0.6
-      invulnerable_from_s: 0
-      invulnerable_to_s: 0.5
-    # Felled, it comes apart into two more knights, each with half its
-    # health, who fall for good.
-    split: { count: 2, health_fraction: 0.5, spread_h: 0.8 }
-    phases:
-      - health_fraction_at_or_below: 0.5
-        cooldown_multiplier: 0.75
   # The monsters: the four of Chapter 2, drawn on the rigs in
   # art/monsters/ (listed clip by clip in assets/monster_sheets.rs).
   # They are not machines, and `polymer` only stands in for a flesh material
@@ -1118,6 +1022,143 @@ types:
         strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
         cooldown_s: 1.4
         windup_s: 0.5
+  # The Lamplighter, Chapter 2's boss: the dead city's lamplighter, who went
+  # round one evening putting the lamps out and kept the last light in its
+  # own ribs. Drawn on the rig in art/monsters/boss_lamplighter.py and
+  # written out by `art.assets.export_lamplighter()`, at the hero's own
+  # 68 px to the H.
+  #
+  # It never walks. It stands where it is and brings the city's dead lamps
+  # down on the player, and once it has done that a while it goes out like
+  # a lamp and comes back somewhere else in the room, far from the player:
+  # the fight is crossing the floor between the lamps to reach it. Standing
+  # in front of it is answered by the pole swung low along the floor, which
+  # is jumped. The heart in its open chest is where it is hit.
+  #
+  # It turns once, at half its health: its lamps then come down in a wave
+  # out from under it across the whole floor, outrun or slipped through
+  # behind.
+  lamplighter:
+    hurtbox_h: { width: 1.5, height: 3.6 }
+    health: 1500
+    material: polymer
+    head_px: { x: 127, y: 88, size: 52 }
+    movement_speed_h_s: 0
+    movement: stationary
+    behavior: boss
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 122,
+      }
+    # The lamps open, since the fight starts across the room; the sweep
+    # answers anyone in front of it and is passed over otherwise; it goes
+    # out and comes back elsewhere after every few. From half health the
+    # wave takes the first lamps' place.
+    sequences:
+      one: [lamps, sweep, lamps, sweep, blink]
+      two: [wave, sweep, lamps, sweep, blink]
+    attacks:
+      # The pole lifted and the lantern flared: the lamps over the player
+      # are let go of, one over them first, the rest out to either side,
+      # each marked on the floor before it lands. Stepped out from under,
+      # into a gap.
+      - label: lamps
+        kind: rain
+        clip: call
+        strike_frame: 16
+        animated_telegraph: true
+        damage: 14
+        start_range_h: 30
+        cooldown_s: 2.4
+        windup_s: 0.7
+        recovery_s: 0.5
+        rain:
+          pattern: around_mark
+          drops: 5
+          spacing_h: 2.6
+          warn_s: 0.9
+          stagger_s: 0.12
+          fall_speed_h_s: 16
+          size_h: { width: 0.6, height: 0.8 }
+          drop: { sheet: lamplighter_lamp, size_h: 0.9 }
+          burst: { sheet: lamplighter_lamp_burst, size_h: 1.0 }
+          mark: { sheet: lamplighter_mark, size_h: 0.45 }
+      # What the turn adds: every lamp in the room let go of, out from
+      # under it across the floor a pair at a time.
+      - label: wave
+        kind: rain
+        clip: call
+        strike_frame: 16
+        animated_telegraph: true
+        damage: 14
+        start_range_h: 30
+        cooldown_s: 2.8
+        windup_s: 0.8
+        recovery_s: 0.5
+        phase: two
+        rain:
+          pattern: from_thrower
+          drops: 12
+          spacing_h: 1.9
+          warn_s: 0.8
+          stagger_s: 0.16
+          fall_speed_h_s: 16
+          size_h: { width: 0.6, height: 0.8 }
+          drop: { sheet: lamplighter_lamp, size_h: 0.9 }
+          burst: { sheet: lamplighter_lamp_burst, size_h: 1.0 }
+          mark: { sheet: lamplighter_mark, size_h: 0.45 }
+      # The pole swung low round its feet in front of it: jumped.
+      - label: sweep
+        kind: melee
+        clip: sweep
+        strike_frame: 13
+        lock_facing: true
+        animated_telegraph: true
+        damage: 16
+        hitbox_h: { x: -0.6, y: 0, width: 3.1, height: 0.7 }
+        cooldown_s: 1.6
+        windup_s: 0.55
+        recovery_s: 0.5
+        heavy: { distance_h: 2.0, duration_s: 0.2 }
+      # It goes out like a lamp and comes back elsewhere on the floor, at
+      # least lands_apart_h from the player; once back it stands for
+      # recovery_s before it lifts the pole again.
+      - label: blink
+        kind: blink
+        clip: blink
+        strike_frame: 14
+        start_range_h: 30
+        lands_apart_h: 8
+        trail_effect: { sheet: vfx_dark_rift, size_h: 2.4 }
+        cooldown_s: 1.2
+        windup_s: 0.6
+        recovery_s: 0.9
+    # One turn, at half: it rears, and the lantern and the heart blaze.
+    phases:
+      - health_fraction_at_or_below: 0.5
+        cooldown_multiplier: 0.8
+        transition:
+          duration_s: 2.2
+          burst_at_s: 1.2
+          zoom: 1.5
+          pose: { clip: buff, burst_frame: 14 }
+          tint: "#FF2A5A"
+          gather: { sheet: vfx_implosion, size_h: 3.4, lands_on_frame: 9 }
+          motes: 36
+          mote_color: "#FF8AA6"
+          burst:
+            - { sheet: vfx_air_burst, size_h: 4.0 }
+          flash: "#FFD6E0"
+          flash_opacity: 0.45
+          flash_s: 0.65
+          shake_h: 0.45
+          freeze_s: 0.14
+          shove_h_s: 11
+          shove_hop_h_s: 7
+          shove_s: 0.45
   # The Foreman: the boss of Chapter 1, and the one thing in it that is
   # warm. A cargo loader that kept working after the water came in, its chest
   # an open firebox behind a grate. It is drawn the way the hero is — posed on

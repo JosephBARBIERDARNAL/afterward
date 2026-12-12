@@ -68,7 +68,7 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
     // The same room in Chapter 2 holds Chapter 2's enemies.
     assert_eq!(
         walked_in(2, 0.0, vec![0.0, 0.0, 0.0]),
-        named(&[("catto", 0), ("mage", 0), ("black_knight", 0)])
+        named(&[("catto", 0), ("mage", 0), ("lamplighter", 0)])
     );
     // Chapter 3's stronger roll selects the ivory/crimson recolors.
     for (stronger, prefix) in [(0.0, ""), (1.0, "dark_")] {
@@ -93,13 +93,13 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
     );
     assert_eq!(
         walked_in(2, 0.0, vec![1.0, 0.0, 0.0]),
-        named(&[("catto", 1), ("mage", 1), ("black_knight", 0)])
+        named(&[("catto", 1), ("mage", 1), ("lamplighter", 0)])
     );
     // Chapter 2's slots name forged monsters, which are their base type in
     // everything but the sheets they play, so the stronger roll changes who
     // walks in there as it does in Chapter 1.
     assert_eq!(
         walked_in(2, 1.0, vec![0.0, 0.0, 1.0]),
-        named(&[("dark_catto", 3), ("dark_mage", 3), ("black_knight", 0)])
+        named(&[("dark_catto", 3), ("dark_mage", 3), ("lamplighter", 0)])
     );
 }

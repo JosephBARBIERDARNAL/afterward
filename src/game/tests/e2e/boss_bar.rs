@@ -20,7 +20,7 @@ platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
 enemy_spawns:
   - { type_id: heavy_unit, position_h: { x: 20, y: 1 } }
-  - { type_id: black_knight, position_h: { x: 30, y: 1 } }
+  - { type_id: foreman, position_h: { x: 30, y: 1 } }
 bonus: { x_h: 43, y_h: 1 }
 ",
     )
@@ -39,17 +39,17 @@ bonus: { x_h: 43, y_h: 1 }
     assert_eq!(
         count(&mut game),
         (1, 1),
-        "one bar at the top for the knight, one over the other enemy"
+        "one bar at the top for the Foreman, one over the other enemy"
     );
 
     let world = game.app.world_mut();
-    let knight = world
+    let boss = world
         .query::<(Entity, &EnemyBody)>()
         .iter(world)
         .find(|(_, enemy)| enemy.behavior == "boss")
         .map(|(entity, _)| entity)
-        .expect("the knight stands in the room");
-    world.despawn(knight);
+        .expect("the Foreman stands in the room");
+    world.despawn(boss);
     game.run_seconds(0.1);
     assert_eq!(count(&mut game).0, 0, "the bar goes with its boss");
 }

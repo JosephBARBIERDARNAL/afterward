@@ -88,9 +88,9 @@ pub(crate) struct HazardRise {
 /// The sheet a drawn patch rises in, and where it stands in it.
 type DrawnHazard<'a> = (&'a HazardRise, &'a mut Sprite, &'a mut AnimatedSprite);
 
-/// What may still hurt the player once the fight is won: the patches burning
-/// and the shots in the air.
-type Leftovers = Or<(With<Hazard>, With<CombatProjectile>)>;
+/// What may still hurt the player once the fight is won: the patches burning,
+/// the shots in the air and what is still coming down.
+type Leftovers = Or<(With<Hazard>, With<CombatProjectile>, With<super::RainDrop>)>;
 
 /// Once the fight is won, nothing still flying or burning can hurt the
 /// player: the shots in the air and the patches on the floor go out.

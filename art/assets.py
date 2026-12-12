@@ -66,6 +66,13 @@ def export_dunes_boss(*, output=ASSETS):
     recipe.export_boss(Path(output) / "enemies")
 
 
+def export_lamplighter(*, output=ASSETS):
+    """The Dead City's boss, from `art/monsters/boss_lamplighter.py`."""
+    from .monsters import boss_lamplighter as recipe
+
+    recipe.export(Path(output) / "enemies" / recipe.TYPE_ID)
+
+
 def export_foreman(*, output=ASSETS):
     from .foreman import d_export
     from .foreman.palette import BOSS_CELL, use_cell
@@ -120,6 +127,7 @@ def export_all(*, output=ASSETS):
     for export in (
         export_robots,
         export_monsters,
+        export_lamplighter,
         export_foreman,
         export_marsh,
         export_drowned_bell,

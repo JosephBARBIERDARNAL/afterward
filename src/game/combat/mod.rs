@@ -26,6 +26,7 @@ mod phase_shift;
 mod player_melee;
 mod powers;
 mod projectiles;
+mod rain;
 mod reactions;
 mod routes;
 mod shatter;
@@ -87,6 +88,7 @@ pub(super) use phase_shift::{arc_over_a_turned_boss, shake_the_floor, shift_the_
 pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::{Bolt, dress_the_bolts, update_projectiles};
+pub(super) use rain::{RainDrop, bring_down_the_rain};
 use routes::{JumpArc, Reach, Routes, Step};
 pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};
 #[cfg(test)]

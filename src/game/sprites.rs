@@ -84,10 +84,8 @@ impl EnemyTypeId {
             "dark_rifle_unit" => "dark_rifle_unit_idle",
             "dark_heavy_unit" => "dark_heavy_unit_idle",
             "dark_welder_unit" => "dark_welder_unit_idle",
-            // How it stands before it has noticed anyone, its sword not yet
-            // drawn; once it has, it idles in `black_knight_idle`.
-            "black_knight" => "black_knight_unarmed_idle",
             "abomination" => "abomination_idle",
+            "lamplighter" => "lamplighter_idle",
             "catto" => "catto_idle",
             "mad_ghost" => "mad_ghost_idle",
             "mage" => "mage_idle",

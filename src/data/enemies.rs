@@ -513,6 +513,12 @@ pub struct EnemyAttackConfig {
     /// The patch of floor a `hazard` sets alight under its mark, or that a
     /// `blink` bursts out of where it comes back.
     pub hazard: Option<HazardConfig>,
+    /// What a `rain` brings down from the ceiling.
+    pub rain: Option<RainConfig>,
+    /// A `blink` that comes back anywhere on the floor at least this far
+    /// from its mark (and half that from where it left), rather than past
+    /// them by its reach: it keeps its distance, and is run down.
+    pub lands_apart_h: Option<f32>,
     /// What this blow does beyond its damage when it lands.
     pub heavy: Option<HeavyBlowConfig>,
     /// The effect sheet played on the floor at the strike's far edge as it
@@ -642,6 +648,43 @@ pub struct HazardConfig {
 pub struct HazardArt {
     pub sheet: String,
     pub rise_frame: usize,
+}
+
+/// What a `rain` brings down from the ceiling: `drops` things `spacing_h`
+/// apart, each marked on the floor for `warn_s` before it lands, and
+/// hurting whoever it falls on (its `size_h` box) on its way down.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RainConfig {
+    pub pattern: RainPattern,
+    /// How many come down; out from the thrower, how many turns of them
+    /// (a pair a turn, after the one under it).
+    pub drops: u8,
+    pub spacing_h: f32,
+    pub warn_s: f32,
+    /// How long after the one before each drop is marked, in the order the
+    /// pattern gives them.
+    pub stagger_s: f32,
+    pub fall_speed_h_s: f32,
+    pub size_h: SizeH,
+    /// What falls, looping, `size_h` tall.
+    pub drop: EffectConfig,
+    /// What it breaks into on the floor, `size_h` tall, standing on it.
+    pub burst: EffectConfig,
+    /// The warning on the floor where it will land, `size_h` tall, standing
+    /// on it: its frames are spread over `warn_s`.
+    pub mark: EffectConfig,
+}
+
+/// Where a `rain`'s drops come down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RainPattern {
+    /// One right over the mark first, then the rest on either side of it,
+    /// nearest first: it is stepped out from under, into a gap.
+    AroundMark,
+    /// Across the whole floor, from under the thrower outward: outrun, or
+    /// slipped through behind it.
+    FromThrower,
 }
 
 /// The guard a `parry` holds once `windup_s` has raised it. An ordinary blow

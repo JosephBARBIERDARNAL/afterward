@@ -117,6 +117,8 @@ mod tests {
             min_range_h: 0.0,
             shockwave: None,
             hazard: None,
+            rain: None,
+            lands_apart_h: None,
             heavy: None,
             recovery_s: None,
             impact_effect: None,

@@ -1,5 +1,4 @@
 use super::*;
-mod black_knight;
 mod bonus_screen_idle;
 mod chapter_one_run;
 mod control_bindings;
@@ -14,6 +13,7 @@ mod enemy_vision;
 mod falling;
 mod foreman;
 mod gameplay_controls;
+mod knight;
 mod melee_combo;
 mod monsters;
 mod platform_movement;

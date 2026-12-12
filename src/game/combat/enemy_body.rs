@@ -3,7 +3,7 @@
 use super::*;
 use crate::data::{
     BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, HazardConfig, HeavyBlowConfig,
-    ShockwaveConfig, ShotArt, ShotSound,
+    RainConfig, ShockwaveConfig, ShotArt, ShotSound,
 };
 
 #[derive(Component)]
@@ -129,8 +129,15 @@ impl EnemyBody {
     /// Where in this phase's order it throws next: the place in the cycle,
     /// and the attack standing there. An attack whose range rules it out is
     /// passed over for the next in the cycle, and the cycle picks up from
-    /// wherever it was left.
-    pub(super) fn choose_attack(&self, distance_h: f32, other_level: bool) -> (usize, usize) {
+    /// wherever it was left. One that never moves (`stationary`) also passes
+    /// over what would not reach its mark from where it stands, the mark's
+    /// half width `reach_slack_h` counted in, rather than wait on it.
+    pub(super) fn choose_attack(
+        &self,
+        distance_h: f32,
+        other_level: bool,
+        reach_slack_h: f32,
+    ) -> (usize, usize) {
         let cycle = self.cycle();
         if cycle.is_empty() {
             return (self.next_attack, self.active_attack);
@@ -149,9 +156,12 @@ impl EnemyBody {
             .iter()
             .find(|(_, _, attack)| other_level && attack.kind == "blink")
             .or_else(|| {
-                turns
-                    .iter()
-                    .find(|(_, _, attack)| distance_h >= attack.min_range_h)
+                turns.iter().find(|(_, _, attack)| {
+                    distance_h >= attack.min_range_h
+                        && (self.movement != EnemyMovement::Stationary
+                            || distance_h
+                                <= attack.start_range_h.unwrap_or(attack.reach_h) + reach_slack_h)
+                })
             })
             .or(turns.first())
             .map_or(
@@ -243,6 +253,9 @@ pub(crate) struct EnemyAttack {
     pub(crate) min_range_h: f32,
     pub(crate) shockwave: Option<ShockwaveConfig>,
     pub(crate) hazard: Option<HazardConfig>,
+    pub(crate) rain: Option<RainConfig>,
+    /// A blink's least distance from its mark where it comes back, in H.
+    pub(crate) lands_apart_h: Option<f32>,
     pub(crate) heavy: Option<HeavyBlowConfig>,
     pub(crate) impact_effect: Option<EffectConfig>,
     pub(crate) strike_effect: Option<EffectConfig>,
@@ -283,6 +296,8 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             min_range_h: config.min_range_h,
             shockwave: config.shockwave.clone(),
             hazard: config.hazard.clone(),
+            rain: config.rain.clone(),
+            lands_apart_h: config.lands_apart_h,
             heavy: config.heavy,
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),

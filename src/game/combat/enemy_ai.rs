@@ -473,18 +473,33 @@ pub(in crate::game) fn update_enemy_ai(
                     // where the floor ends behind. Platforms are no cover
                     // from it. A mark in mid-air has no floor to come back on.
                     let past = if dx < 0.0 { -1.0 } else { 1.0 };
-                    let landing = [past, -past]
-                        .map(|side| mark.feet.x + side * attack.reach_h * H_WORLD_UNITS)
-                        .into_iter()
-                        .find(|x| {
-                            surfaces
-                                .standing_on(*x, mark.feet.y, SLOPE_STRIDE)
-                                .is_some()
-                        });
-                    if let Some(x) = landing.filter(|_| mark.grounded) {
+                    let landing = match attack.lands_apart_h {
+                        // One that keeps its distance comes back anywhere on
+                        // the floor far enough from its mark and from where
+                        // it left, mark in the air or not.
+                        Some(apart_h) => rain::spot_apart(
+                            &surfaces,
+                            &mut random,
+                            (HALF_BODY_WIDTH * 2.0, room_width - HALF_BODY_WIDTH * 2.0),
+                            feet,
+                            mark.feet.x,
+                            apart_h * H_WORLD_UNITS,
+                        ),
+                        None => [past, -past]
+                            .map(|side| mark.feet.x + side * attack.reach_h * H_WORLD_UNITS)
+                            .into_iter()
+                            .find(|x| {
+                                surfaces
+                                    .standing_on(*x, mark.feet.y, SLOPE_STRIDE)
+                                    .is_some()
+                            })
+                            .filter(|_| mark.grounded)
+                            .map(|x| Vec2::new(x, mark.feet.y)),
+                    };
+                    if let Some(Vec2 { x, y: floor }) = landing {
                         // A rift opens where it left and where it returns:
                         // its `trail_effect`, or a ring.
-                        for spot in [feet, Vec2::new(x, mark.feet.y)] {
+                        for spot in [feet, Vec2::new(x, floor)] {
                             match &attack.trail_effect {
                                 Some(effect) => play_effect(
                                     &mut commands,
@@ -506,7 +521,7 @@ pub(in crate::game) fn update_enemy_ai(
                             };
                         }
                         transform.translation.x = x;
-                        enemy.home_y = mark.feet.y + enemy.feet_offset;
+                        enemy.home_y = floor + enemy.feet_offset;
                         transform.translation.y = enemy.home_y;
                         // One that bursts out of the floor wounds whoever
                         // still stands over it as it comes up.
@@ -515,9 +530,9 @@ pub(in crate::game) fn update_enemy_ai(
                             Hazard {
                                 area: Rect::new(
                                     x - half_width,
-                                    mark.feet.y,
+                                    floor,
                                     x + half_width,
-                                    mark.feet.y + hazard.size_h.height * H_WORLD_UNITS,
+                                    floor + hazard.size_h.height * H_WORLD_UNITS,
                                 ),
                                 damage: attack.damage,
                                 arm_s: hazard.arm_s,
@@ -535,6 +550,26 @@ pub(in crate::game) fn update_enemy_ai(
                     sprite.color = Color::WHITE;
                     // A clip with frames after the one it goes on is it
                     // coming back together, played out before it moves.
+                    if attack.strike_frame.is_some() {
+                        enemy.stance = Some((Stance::Clip, opening_s(&attack, &animation)));
+                    }
+                    continue;
+                }
+                if let Some(rain) = attack.rain.as_ref().filter(|_| kind == "rain") {
+                    // The ceiling lets go of what it holds: each drop marked
+                    // on the floor first, then brought down on it.
+                    sounds.push(SoundCue::EnemyAttack(audio::EnemySoundStyle::from(
+                        &enemy.type_id,
+                    )));
+                    attack.show_the_strike(&mut commands, &sheets, feet, enemy.facing);
+                    rain::bring_down(
+                        &mut commands,
+                        rain,
+                        (&surfaces, room),
+                        (feet.x, mark.feet),
+                        attack.damage,
+                        Cause::enemy(&enemy.type_id),
+                    );
                     if attack.strike_frame.is_some() {
                         enemy.stance = Some((Stance::Clip, opening_s(&attack, &animation)));
                     }
@@ -844,7 +879,8 @@ pub(in crate::game) fn update_enemy_ai(
             EnemyMovement::WallWalk if enemy.up.y < 0.7 => true,
             _ => mark.grounded && rise.abs() > level_change_threshold,
         };
-        let (place, chosen) = enemy.choose_attack(distance_h, on_another_floor);
+        let (place, chosen) =
+            enemy.choose_attack(distance_h, on_another_floor, player_half_width_h);
         let cycle_len = enemy.cycle().len().max(1);
         let Some(attack) = enemy.attacks.get(chosen).cloned() else {
             continue;

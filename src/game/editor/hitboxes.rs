@@ -310,7 +310,7 @@ mod tests {
         let blade_unit = "blade_unit"
             .parse::<EnemyTypeId>()
             .expect("a valid type ID");
-        let boss = "black_knight"
+        let boss = "drowned_bell"
             .parse::<EnemyTypeId>()
             .expect("a valid type ID");
 
@@ -338,9 +338,9 @@ mod tests {
             .and_then(|boss| boss.attacks.get(1))
             .expect("the boss has a second attack")
             .hitbox_h
-            .expect("the parry has a hitbox")
+            .expect("the sweep has a hitbox")
             .x;
-        assert!((boss_x + 0.3).abs() < 1e-5);
+        assert!((boss_x - 0.25).abs() < 1e-5);
         let edited = Hitboxes::of(&data);
         assert!(edited != original);
 
