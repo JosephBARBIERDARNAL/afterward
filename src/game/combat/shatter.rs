@@ -365,7 +365,7 @@ pub(in crate::game) fn shatter_the_dead(
         // It bursts: the rock breaks with a sound of its own, the moment
         // holds and shakes, the heavier the body the harder, and the crystal
         // lights the room as it goes.
-        sounds.push(SoundCue::Shatter);
+        sounds.push_at(SoundCue::Shatter, transform.translation.x);
         let tall_h = (enemy.feet_offset + enemy.visible_top_offset) / H_WORLD_UNITS;
         commands.spawn(impact::Impact {
             freeze_s: config.burst_freeze_s,

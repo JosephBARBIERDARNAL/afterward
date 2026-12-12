@@ -95,7 +95,58 @@ pub struct AudioConfig {
     pub mask_tension_peak_s: f32,
     /// How long the energy hum takes to die away once the hero is let go.
     pub energy_hum_fade_s: f32,
+    pub variety: SoundVariety,
     pub recorded_effects: RecordedEffects,
+}
+
+/// What keeps a sound heard over and over from sounding the same each time;
+/// the YAML says what each value does.
+#[derive(Debug, Deserialize)]
+pub struct SoundVariety {
+    pub stacked_s: f32,
+    pub pan: f32,
+    pub combo_pitch_step: f32,
+    pub kill_pitch: f32,
+    pub dust_streak: DustStreakPitch,
+    pub cues: CueVariations,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DustStreakPitch {
+    pub step: f32,
+    pub most: f32,
+    pub reset_s: f32,
+}
+
+/// How far each kind of sound strays, at random, from its recording.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct CueVariations {
+    pub footstep: Variation,
+    pub jump: Variation,
+    pub landing: Variation,
+    pub dash: Variation,
+    pub melee_hit: Variation,
+    pub melee_miss: Variation,
+    pub damage: Variation,
+    pub enemy_attack: Variation,
+    pub enemy_gunshot: Variation,
+    pub electricity: Variation,
+    pub fire_burst: Variation,
+    pub enemy_death: Variation,
+    pub wreckage: Variation,
+    pub shatter: Variation,
+    pub pickup: Variation,
+    pub dust_gained: Variation,
+}
+
+/// Up to `pitch` (a share of the recorded speed) higher or lower, and up to
+/// `volume_db` louder or quieter.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Variation {
+    pub pitch: f32,
+    pub volume_db: f32,
 }
 
 /// The recording each sound cue plays. Cues missing from here have no sound
@@ -408,10 +459,6 @@ pub struct ImpactConfig {
     /// How long the player and the body they hit stay still after the room
     /// moves on.
     pub hold_s: f32,
-    /// How far a hit's sound is pitched up or down at random, and up for
-    /// each hit further into the combo.
-    pub pitch_jitter: f32,
-    pub pitch_step: f32,
 }
 
 /// Slam, a technique: Attack with Down held in mid-air drives the player at

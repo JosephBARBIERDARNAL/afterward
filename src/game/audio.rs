@@ -1,7 +1,10 @@
 use super::*;
-use crate::data::{EnemyMaterial, EntranceStyle, FootstepSound, ShotSound};
+use crate::data::{
+    CueVariations, EnemyMaterial, EntranceStyle, FootstepSound, ShotSound, Variation,
+};
 use bevy::audio::{
-    AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, PlaybackSettings, Volume,
+    AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, Decodable, PlaybackSettings, Source,
+    SpatialListener, SpatialScale, Volume,
 };
 
 mod mask_sounds;
@@ -24,13 +27,33 @@ impl From<ShotSound> for SoundCue {
     }
 }
 
+/// The cues to play this frame, each once, and where in the room those
+/// placed there came from.
 #[derive(Resource, Default)]
-pub(super) struct SoundQueue(pub(super) Vec<SoundCue>);
+pub(super) struct SoundQueue(pub(super) Vec<SoundCue>, BTreeMap<SoundCue, Placement>);
+
+/// Where in the room a cue came from, and how much higher it is pitched than
+/// its recording for what it says (lower when negative).
+#[derive(Clone, Copy, Default)]
+struct Placement {
+    x: Option<f32>,
+    pitch: f32,
+}
 
 impl SoundQueue {
     pub fn push(&mut self, cue: SoundCue) {
+        self.push_placed(cue, None, 0.0);
+    }
+
+    /// `cue`, heard from `x` in the room.
+    pub fn push_at(&mut self, cue: SoundCue, x: f32) {
+        self.push_placed(cue, Some(x), 0.0);
+    }
+
+    pub fn push_placed(&mut self, cue: SoundCue, x: Option<f32>, pitch: f32) {
         if !self.0.contains(&cue) {
             self.0.push(cue);
+            self.1.insert(cue, Placement { x, pitch });
         }
     }
 }
@@ -193,6 +216,30 @@ impl SoundCue {
 
     fn is_terminal(self) -> bool {
         matches!(self, Self::RunEnded | Self::RunRestarted | Self::Victory)
+    }
+
+    /// How far the cue strays at random from its recording: none for the
+    /// interface and the one-off stings.
+    fn variation(self, cues: &CueVariations) -> Variation {
+        match self {
+            Self::Footstep(_) => cues.footstep,
+            Self::Jump => cues.jump,
+            Self::Landing => cues.landing,
+            Self::Dash => cues.dash,
+            Self::MeleeHit(_) => cues.melee_hit,
+            Self::MeleeMiss => cues.melee_miss,
+            Self::Damage(_) => cues.damage,
+            Self::EnemyAttack(_) => cues.enemy_attack,
+            Self::EnemyGunshot => cues.enemy_gunshot,
+            Self::Electricity => cues.electricity,
+            Self::FireBurst => cues.fire_burst,
+            Self::EnemyDeath(_) => cues.enemy_death,
+            Self::Wreckage => cues.wreckage,
+            Self::Shatter => cues.shatter,
+            Self::Pickup => cues.pickup,
+            Self::DustGained => cues.dust_gained,
+            _ => Variation::default(),
+        }
     }
 
     /// Enemies coming into a room of `chapter`, heard by the way they come
@@ -614,9 +661,9 @@ pub(super) fn queue_victory_cue(mut queue: ResMut<SoundQueue>) {
 #[derive(Component)]
 pub(super) struct ChapterTrack(usize);
 
-/// Picks a track at random, never `last` again while there is another.
-fn next_track(bank: &SoundBank, random: &mut RandomState, last: Option<usize>) -> usize {
-    let count = bank.music_tracks.len();
+/// Picks one of `count` at random, never `last` again while there is
+/// another.
+fn pick_another(count: usize, random: &mut RandomState, last: Option<usize>) -> usize {
     match last {
         Some(last) if count > 1 => (last + 1 + random.index(count - 1)) % count,
         _ => random.index(count),
@@ -646,7 +693,7 @@ impl RunMusic<'_, '_> {
         {
             return;
         }
-        let index = next_track(&self.bank, &mut self.random, None);
+        let index = pick_another(self.bank.music_tracks.len(), &mut self.random, None);
         let Some(track) = self.bank.music_tracks.get(index) else {
             return;
         };
@@ -693,7 +740,7 @@ pub(super) fn play_the_next_track(
             continue;
         }
         commands.entity(entity).despawn();
-        let index = next_track(&bank, &mut random, Some(*last));
+        let index = pick_another(bank.music_tracks.len(), &mut random, Some(*last));
         if let Some(track) = bank.music_tracks.get(index) {
             play_layer(&mut commands, track, AudioClass::Music, &settings, None)
                 .insert(ChapterTrack(index));
@@ -764,26 +811,64 @@ pub(super) fn stop_run_audio(
     }
 }
 
+/// What playing the sound queue remembers from one frame to the next, so a
+/// sound heard over and over does not come out the same each time.
+#[derive(Default)]
+pub(super) struct Heard {
+    /// The recording each cue played last, and when, in real seconds.
+    last: BTreeMap<SoundCue, (usize, f64)>,
+    /// How many dust gains have followed one another, and when the last was.
+    dust_streak: (u32, f64),
+    /// How many channels each recording has, as a placed sound is mixed
+    /// down to one.
+    channels: BTreeMap<AssetId<AudioSource>, u16>,
+}
+
+/// The gap between the listener's ears, scaled so every placed sound sits
+/// well within one unit of both and is never quieted for distance: only the
+/// difference between the ears is heard.
+const EAR_SCALE: f32 = 0.05;
+/// How loud a centred placed sound comes out of each ear, as a share of the
+/// sound itself.
+const CENTRED_EAR: f32 = 0.75;
+
+/// What tells whether a sound is heard, how loud, when and from where.
+#[derive(SystemParam)]
+pub(super) struct Hearing<'w, 's> {
+    settings: Res<'w, PlayerSettings>,
+    screen: Res<'w, State<GameScreen>>,
+    time: Res<'w, Time>,
+    camera: Query<'w, 's, &'static Transform, With<RoomCamera>>,
+    sources: Res<'w, Assets<AudioSource>>,
+}
+
 pub(super) fn play_sound_queue(
     mut commands: Commands,
     mut queue: ResMut<SoundQueue>,
     bank: Res<SoundBank>,
-    settings: Res<PlayerSettings>,
-    screen: Res<State<GameScreen>>,
     data: Res<GameData>,
+    hearing: Hearing,
     // Its own, so picking a recording never shifts the run's random rolls.
     mut random: Local<RandomState>,
+    mut heard: Local<Heard>,
 ) {
     #[cfg(debug_assertions)]
-    if *screen.get() == GameScreen::Editor {
+    if *hearing.screen.get() == GameScreen::Editor {
         queue.0.clear();
         return;
     }
-    for cue in queue.0.drain(..) {
+    let now = hearing.time.elapsed_secs_f64();
+    let variety = &data.gameplay.audio.variety;
+    let half_view = data.gameplay.viewport_width_h() / 2.0 * H_WORLD_UNITS;
+    let camera_x = hearing
+        .camera
+        .iter()
+        .next()
+        .map_or(0.0, |camera| camera.translation.x);
+    let SoundQueue(cues, placements) = &mut *queue;
+    for cue in cues.drain(..) {
+        let placement = placements.remove(&cue).unwrap_or_default();
         let Some(recordings) = bank.cues.get(&cue) else {
-            continue;
-        };
-        let Some((source, gain)) = recordings.get(random.index(recordings.len())) else {
             continue;
         };
         let class = if cue.is_interface() {
@@ -793,27 +878,69 @@ pub(super) fn play_sound_queue(
         } else {
             AudioClass::GameplayEffect
         };
-        if class == AudioClass::GameplayEffect && gameplay_effects_muted(*screen.get()) {
+        if class == AudioClass::GameplayEffect && gameplay_effects_muted(*hearing.screen.get()) {
             continue;
         }
-        // A hit is pitched a little up or down, never twice the same, and
-        // higher the further into the combo it lands.
-        let speed = match cue {
-            SoundCue::MeleeHit(punch) => {
-                let impact = &data.gameplay.player.melee.impact;
-                1.0 + impact.pitch_step * punch as f32
-                    + impact.pitch_jitter * (random.roll() * 2.0 - 1.0)
-            }
-            _ => 1.0,
+        let last = heard.last.get(&cue).copied();
+        // The same sound again on top of itself only piles up and phases.
+        if class == AudioClass::GameplayEffect
+            && last.is_some_and(|(_, at)| now - at < f64::from(variety.stacked_s))
+        {
+            continue;
+        }
+        let index = pick_another(recordings.len(), &mut random, last.map(|(index, _)| index));
+        let Some((source, gain)) = recordings.get(index) else {
+            continue;
         };
+        heard.last.insert(cue, (index, now));
+        let mut pitch = placement.pitch;
+        match cue {
+            // Higher the further into the combo the hit lands.
+            SoundCue::MeleeHit(punch) => pitch += variety.combo_pitch_step * punch as f32,
+            // Dust coming in one gain after another climbs.
+            SoundCue::DustGained => {
+                let (streak, at) = heard.dust_streak;
+                let streak = if now - at < f64::from(variety.dust_streak.reset_s) {
+                    streak + 1
+                } else {
+                    0
+                };
+                heard.dust_streak = (streak, now);
+                pitch += (variety.dust_streak.step * streak as f32).min(variety.dust_streak.most);
+            }
+            _ => {}
+        }
+        let variation = cue.variation(&variety.cues);
+        let speed = (1.0 + pitch + variation.pitch * (random.roll() * 2.0 - 1.0)).max(0.25);
+        let mut gain = gain * 10f32.powf(variation.volume_db * (random.roll() * 2.0 - 1.0) / 20.0);
+        let mut playback = PlaybackSettings::DESPAWN.with_speed(speed);
+        let mut emitter = Transform::default();
+        // A sound placed in the room leans towards its side of the screen. The
+        // ears hear it mixed down to one channel and turned up by as many,
+        // and the side further from it louder, so it stands mirrored.
+        let channels = placement.x.and_then(|_| {
+            let channels = heard.channels.get(&source.id()).copied().or_else(|| {
+                let channels = hearing.sources.get(source)?.decoder().channels().get();
+                heard.channels.insert(source.id(), channels);
+                Some(channels)
+            })?;
+            Some(f32::from(channels))
+        });
+        if let (Some(x), Some(channels)) = (placement.x, channels) {
+            let lean = ((x - camera_x) / half_view).clamp(-1.0, 1.0) * variety.pan;
+            emitter.translation.x = -lean * SpatialListener::default().right_ear_offset.x;
+            playback = playback
+                .with_spatial(true)
+                .with_spatial_scale(SpatialScale::new(EAR_SCALE));
+            gain /= CENTRED_EAR * channels;
+        }
         commands.spawn((
             AudioPlayer::new(source.clone()),
-            PlaybackSettings::DESPAWN
-                .with_volume(Volume::Linear(
-                    settings.sfx_volume_percent as f32 / 100.0 * gain,
-                ))
-                .with_speed(speed),
-            ManagedAudio { class, gain: *gain },
+            playback.with_volume(Volume::Linear(
+                hearing.settings.sfx_volume_percent as f32 / 100.0 * gain,
+            )),
+            emitter,
+            ManagedAudio { class, gain },
         ));
     }
 }
@@ -821,6 +948,18 @@ pub(super) fn play_sound_queue(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_recording_never_plays_twice_in_a_row_while_there_is_another() {
+        let mut random = RandomState(7);
+        let mut last = None;
+        for _ in 0..200 {
+            let next = pick_another(3, &mut random, last);
+            assert!(next < 3 && Some(next) != last);
+            last = Some(next);
+        }
+        assert_eq!(pick_another(1, &mut random, Some(0)), 0);
+    }
 
     #[test]
     fn interface_and_terminal_cues_keep_their_own_audio_class() {

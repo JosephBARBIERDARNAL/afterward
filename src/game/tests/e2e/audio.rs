@@ -1,5 +1,5 @@
 use super::*;
-use bevy::audio::AudioPlayer;
+use bevy::audio::{AudioPlayer, PlaybackSettings};
 
 fn sound_count(game: &mut HeadlessGame, path: &str) -> usize {
     let world = game.app.world_mut();
@@ -244,4 +244,94 @@ bonus: { x_h: 44, y_h: 1 }
     }
     // 1.5 s of a 0.8 s clip with four footfalls.
     assert!((7..=8).contains(&steps), "{steps} steps in 1.5 s");
+}
+
+/// How fast each copy of `path` heard so far plays, oldest first.
+fn speeds(game: &mut HeadlessGame, path: &str) -> Vec<f32> {
+    let world = game.app.world_mut();
+    let mut heard = world
+        .query::<(Entity, &AudioPlayer, &PlaybackSettings)>()
+        .iter(world)
+        .filter(|(_, player, _)| {
+            player
+                .0
+                .path()
+                .is_some_and(|asset| asset.path() == Path::new(path))
+        })
+        .map(|(entity, _, settings)| (entity, settings.speed))
+        .collect::<Vec<_>>();
+    heard.sort_by_key(|(entity, _)| *entity);
+    heard.into_iter().map(|(_, speed)| speed).collect()
+}
+
+fn queue(game: &mut HeadlessGame, cue: SoundCue) {
+    game.app.world_mut().resource_mut::<SoundQueue>().push(cue);
+    game.app.update();
+}
+
+/// The same sound fired again on top of itself is heard once; a moment
+/// later it is heard again.
+#[test]
+fn a_sound_on_top_of_itself_is_heard_once() {
+    let gained = "audio/sfx/dust-gain.wav";
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    let before = sound_count(&mut game, gained);
+    queue(&mut game, SoundCue::DustGained);
+    queue(&mut game, SoundCue::DustGained);
+    assert_eq!(sound_count(&mut game, gained), before + 1, "stacked");
+    game.run_seconds(game.data().gameplay.audio.variety.stacked_s * 2.0);
+    queue(&mut game, SoundCue::DustGained);
+    assert_eq!(sound_count(&mut game, gained), before + 2, "apart");
+}
+
+/// A sound heard over and over strays a little in pitch each time, never
+/// further than its variation allows.
+#[test]
+fn a_repeated_sound_strays_in_pitch() {
+    let landing = "audio/sfx/jump-land.mp3";
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    let stray = game.data().gameplay.audio.variety.cues.landing.pitch;
+    let before = speeds(&mut game, landing).len();
+    for _ in 0..6 {
+        queue(&mut game, SoundCue::Landing);
+        game.run_seconds(0.1);
+    }
+    let heard = speeds(&mut game, landing).split_off(before);
+    assert_eq!(heard.len(), 6);
+    assert!(
+        heard.iter().all(|speed| (speed - 1.0).abs() <= stray),
+        "{heard:?}"
+    );
+    let first = heard.first().copied().unwrap_or(1.0);
+    assert!(
+        heard
+            .iter()
+            .any(|speed| (speed - first).abs() > f32::EPSILON),
+        "{heard:?}"
+    );
+}
+
+/// Dust gained one gain after another climbs in pitch, and starts low again
+/// after a quiet moment.
+#[test]
+fn dust_gained_in_a_streak_climbs() {
+    let gained = "audio/sfx/dust-gain.wav";
+    let mut game = HeadlessGame::new();
+    game.start_run();
+    let streak = &game.data().gameplay.audio.variety.dust_streak;
+    let (every_s, reset_s) = (streak.reset_s / 4.0, streak.reset_s * 2.0);
+    let before = speeds(&mut game, gained).len();
+    for _ in 0..5 {
+        queue(&mut game, SoundCue::DustGained);
+        game.run_seconds(every_s);
+    }
+    game.run_seconds(reset_s);
+    queue(&mut game, SoundCue::DustGained);
+    let heard = speeds(&mut game, gained).split_off(before);
+    assert_eq!(heard.len(), 6);
+    let (first, fifth, again) = (heard.first(), heard.get(4), heard.last());
+    assert!(fifth > first, "{heard:?}");
+    assert!(again < fifth, "{heard:?}");
 }

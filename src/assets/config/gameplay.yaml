@@ -115,9 +115,7 @@ player:
     # widened across by 0.6 of that, and springs back at `spring_per_s`; it
     # trembles `tremble_h` side to side while the moment holds, and it and the
     # player's clip stay still `hold_s` longer than the rest of the room. Its
-    # sound is pitched up or down by
-    # up to `pitch_jitter` at random, and `pitch_step` higher for each hit
-    # further into the combo.
+    # sound is varied under `audio.variety`.
     impact:
       freeze_s: 0.05
       kill_freeze_s: 0.11
@@ -130,8 +128,6 @@ player:
       spring_per_s: 18
       tremble_h: 0.04
       hold_s: 0.035
-      pitch_jitter: 0.05
-      pitch_step: 0.05
     steps:
       - strike: strike_1
         damage: 18
@@ -1214,6 +1210,42 @@ audio:
   mask_waiting_far: 0.45
   mask_tension_peak_s: 3.2
   energy_hum_fade_s: 1.5
+  # What keeps a sound heard over and over from sounding the same each time.
+  # A cue never plays the same recording twice in a row while it has another.
+  # The same cue fired again within `stacked_s` of the last is dropped, so a
+  # blow catching a crowd is one sound and not a loud, phasing pile.
+  # A sound placed in the room leans towards the side of the screen it came
+  # from: `pan` is how far at the screen's edge (0 centred, 1 one ear only).
+  # A hit lands `combo_pitch_step` higher for each hit further into the combo,
+  # and `kill_pitch` higher (lower when negative) when it kills. Dust gained
+  # in quick succession rises `dust_streak.step` each time, up to `most`, and
+  # starts low again after `reset_s` of quiet. Under `cues`, each kind of
+  # sound strays at random up to `pitch` (a share of its speed: 0.06 is about
+  # a semitone) higher or lower, and up to `volume_db` louder or quieter.
+  # Interface sounds and one-off stings are left as recorded.
+  variety:
+    stacked_s: 0.04
+    pan: 0.6
+    combo_pitch_step: 0.08
+    kill_pitch: -0.12
+    dust_streak: { step: 0.04, most: 0.4, reset_s: 0.6 }
+    cues:
+      footstep: { pitch: 0.08, volume_db: 3 }
+      jump: { pitch: 0.04, volume_db: 1.5 }
+      landing: { pitch: 0.05, volume_db: 2 }
+      dash: { pitch: 0.04, volume_db: 1.5 }
+      melee_hit: { pitch: 0.1, volume_db: 2 }
+      melee_miss: { pitch: 0.08, volume_db: 2 }
+      damage: { pitch: 0.1, volume_db: 2 }
+      enemy_attack: { pitch: 0.05, volume_db: 1.5 }
+      enemy_gunshot: { pitch: 0.08, volume_db: 2 }
+      electricity: { pitch: 0.08, volume_db: 2 }
+      fire_burst: { pitch: 0.08, volume_db: 2 }
+      enemy_death: { pitch: 0.08, volume_db: 1.5 }
+      wreckage: { pitch: 0.08, volume_db: 2 }
+      shatter: { pitch: 0.08, volume_db: 2 }
+      pickup: { pitch: 0.05, volume_db: 1 }
+      dust_gained: { pitch: 0.03, volume_db: 1.5 }
   # Every sound effect is a recording: a cue listed here plays its file, and a
   # cue with no file here stays silent. Paths are under src/assets/; gain
   # multiplies the sound-effects volume setting.

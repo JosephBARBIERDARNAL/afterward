@@ -179,6 +179,7 @@ type MixedAudio = (
     &'static ManagedAudio,
     Option<&'static mut AudioFade>,
     Option<&'static mut AudioSink>,
+    Option<&'static mut SpatialAudioSink>,
 );
 
 pub fn update_audio_volume(
@@ -194,9 +195,12 @@ pub fn update_audio_volume(
         for mut settings in &mut playback {
             settings.volume = Volume::Linear(0.0);
         }
-        for (_, _, _, sink) in &mut active_audio {
+        for (_, _, _, sink, spatial) in &mut active_audio {
             if let Some(mut sink) = sink {
                 sink.set_volume(Volume::Linear(0.0));
+            }
+            if let Some(mut spatial) = spatial {
+                spatial.set_volume(Volume::Linear(0.0));
             }
         }
         // Recompute the normal mix when leaving the editor.
@@ -220,7 +224,7 @@ pub fn update_audio_volume(
         .move_towards(target, time.delta_secs() * 4.0);
     *audio_mix = Some(next_mix);
     let mut fading = false;
-    for (entity, _, fade, _) in &mut active_audio {
+    for (entity, _, fade, _, _) in &mut active_audio {
         let Some(mut fade) = fade.filter(|fade| fade.moving()) else {
             continue;
         };
@@ -239,7 +243,7 @@ pub fn update_audio_volume(
     for (_, stream) in inputs.music_streams.iter() {
         stream.set_muffle(next_mix.muffle);
     }
-    for (entity, audio, fade, sink) in &mut active_audio {
+    for (entity, audio, fade, sink, spatial) in &mut active_audio {
         let level = fade.map_or(1.0, |fade| fade.level);
         let channel_volume = match audio.class {
             AudioClass::IntroMusic | AudioClass::Music | AudioClass::Ambience => {
@@ -254,6 +258,10 @@ pub fn update_audio_volume(
         );
         if let Ok(mut settings) = playback.get_mut(entity) {
             settings.volume = volume;
+        }
+        // A sound placed in the room has only its volume to keep.
+        if let Some(mut spatial) = spatial {
+            spatial.set_volume(volume);
         }
         let Some(mut sink) = sink else {
             continue;
@@ -286,7 +294,7 @@ pub(super) fn gameplay_effects_muted(screen: GameScreen) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{AudioAsset, RecordedEffects};
+    use crate::data::{AudioAsset, CueVariations, DustStreakPitch, RecordedEffects, SoundVariety};
 
     #[test]
     fn gameplay_audio_fades_outside_active_gameplay() {
@@ -340,6 +348,18 @@ mod tests {
             mask_waiting_far: 0.25,
             mask_tension_peak_s: 3.2,
             energy_hum_fade_s: 1.5,
+            variety: SoundVariety {
+                stacked_s: 0.0,
+                pan: 0.0,
+                combo_pitch_step: 0.0,
+                kill_pitch: 0.0,
+                dust_streak: DustStreakPitch {
+                    step: 0.0,
+                    most: 0.0,
+                    reset_s: 0.0,
+                },
+                cues: CueVariations::default(),
+            },
             recorded_effects: RecordedEffects {
                 ui_move: sound(),
                 ui_confirm: sound(),

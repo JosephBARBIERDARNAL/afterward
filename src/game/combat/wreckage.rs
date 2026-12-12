@@ -68,7 +68,7 @@ pub(in crate::game) fn break_up_the_dead(
         let Some(sheet) = sheets.0.get(&wreckage.sheet) else {
             continue;
         };
-        sounds.push(SoundCue::Wreckage);
+        sounds.push_at(SoundCue::Wreckage, transform.translation.x);
         let scale = transform.scale.x;
         let facing = if sprite.flip_x { -1.0 } else { 1.0 };
         let feet = transform.translation.truncate() - Vec2::Y * enemy.feet_offset;

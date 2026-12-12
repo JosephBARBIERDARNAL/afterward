@@ -604,7 +604,7 @@ pub(super) fn update_player(
             .is_some_and(|(last_key, last_frame)| last_key == key && last_frame != frame)
         && clip.footfalls.contains(&frame)
     {
-        sounds.push(SoundCue::Footstep(footstep));
+        sounds.push_at(SoundCue::Footstep(footstep), transform.translation.x);
     }
     player.stride_frame = stride.map(|(key, frame, _)| (key, frame));
 }

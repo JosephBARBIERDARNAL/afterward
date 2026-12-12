@@ -236,7 +236,10 @@ pub(crate) fn land_the_blow(
         let guarding = matches!(enemy.stance, Some((Stance::Guard, _)));
         if guarding || enemy.countering {
             if !blow.source.breaks_guards() {
-                sounds.push(SoundCue::Damage(DamageSound::of(enemy.material, true)));
+                sounds.push_at(
+                    SoundCue::Damage(DamageSound::of(enemy.material, true)),
+                    enemy_transform.translation.x,
+                );
                 if guarding
                     && let Some(guard) = enemy
                         .attacks
@@ -301,7 +304,10 @@ pub(crate) fn land_the_blow(
         // knockback, and a wind-up carries on. `shield.rs` picks the break up
         // from `armor` going down.
         if armored {
-            sounds.push(SoundCue::Damage(DamageSound::of(enemy.material, true)));
+            sounds.push_at(
+                SoundCue::Damage(DamageSound::of(enemy.material, true)),
+                enemy_transform.translation.x,
+            );
             enemy.armor -= 1;
             continue;
         }
@@ -359,7 +365,10 @@ pub(crate) fn land_the_blow(
         let style = audio::EnemySoundStyle::from(&enemy.type_id);
         if enemy.health > 0.0 {
             if !tick {
-                sounds.push(SoundCue::Damage(DamageSound::of(enemy.material, false)));
+                sounds.push_at(
+                    SoundCue::Damage(DamageSound::of(enemy.material, false)),
+                    enemy_transform.translation.x,
+                );
                 // Stone wears cracks where the blow went in.
                 if data
                     .enemies
@@ -387,18 +396,24 @@ pub(crate) fn land_the_blow(
             killed = true;
             commands.write_message(Tally::kill(&enemy.type_id));
             // A boss goes off rather than falling quiet.
-            sounds.push(if enemy.behavior == "boss" {
-                SoundCue::BossDeath
-            } else {
-                SoundCue::EnemyDeath(style)
-            });
+            sounds.push_at(
+                if enemy.behavior == "boss" {
+                    SoundCue::BossDeath
+                } else {
+                    SoundCue::EnemyDeath(style)
+                },
+                enemy_transform.translation.x,
+            );
             let profile = data.enemies.types.get(&enemy.type_id);
             let death = profile.map(|profile| profile.death);
             if death == Some(EnemyDeath::Shatter) {
                 // Stone seizes in the pose the blow caught it in, and the
                 // blow lands on it as on any other.
                 animation.timer.pause();
-                sounds.push(SoundCue::Damage(DamageSound::of(enemy.material, false)));
+                sounds.push_at(
+                    SoundCue::Damage(DamageSound::of(enemy.material, false)),
+                    enemy_transform.translation.x,
+                );
             } else if matches!(death, Some(EnemyDeath::Drain | EnemyDeath::Erode)) {
                 // Its core drinks the light out of the pose it was caught
                 // in, or the wind strips it away in it.
@@ -689,7 +704,16 @@ pub(crate) fn land_the_blow(
     } else {
         blow.source.punch()
     };
-    sounds.push(SoundCue::MeleeHit(punch.min(punches.saturating_sub(1))));
+    // A killing blow lands with a pitch of its own.
+    sounds.push_placed(
+        SoundCue::MeleeHit(punch.min(punches.saturating_sub(1))),
+        Some(blow.area.center().x),
+        if killed {
+            data.gameplay.audio.variety.kill_pitch
+        } else {
+            0.0
+        },
+    );
 }
 
 /// What goes off as a body dies, by what it carried and what the run holds:
