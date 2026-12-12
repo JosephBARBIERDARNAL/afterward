@@ -1306,14 +1306,34 @@ impl GameData {
             )
             .collect::<BTreeSet<_>>();
         for (id, colorway) in &self.colorways.colorways {
+            for (prop, scale) in &colorway.prop_sheet_scale {
+                let Some(sprite) = self.props.props.get(prop) else {
+                    return Err(InvalidGameData::from(format!(
+                        "colorway {id} needs a known prop for its sheet scale: {prop}"
+                    )));
+                };
+                if !(1..=16).contains(scale)
+                    || !sprite.solid_px.is_empty()
+                    || !colorway.texture_overrides.contains_key(&sprite.sprite)
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "colorway {id} needs a decorative replacement prop sheet scaled within 1..=16: {prop}"
+                    )));
+                }
+            }
             if let Some(relief) = &colorway.surface_relief
                 && ([relief.edge_depth_h, relief.fold_size_h]
                     .into_iter()
                     .chain(relief.fold_min_size_h)
+                    .chain(relief.crease_size_h)
                     .any(|value| !value.is_finite() || value <= 0.0)
-                    || [&relief.edge_texture, &relief.fold_texture]
-                        .iter()
-                        .any(|path| !asset_root.join(path).is_file()))
+                    || [
+                        &relief.edge_texture,
+                        &relief.fold_texture,
+                        &relief.crease_texture,
+                    ]
+                    .iter()
+                    .any(|path| !asset_root.join(path).is_file()))
             {
                 return Err(InvalidGameData::from(format!(
                     "colorway {id} needs existing relief textures and positive finite sizes"

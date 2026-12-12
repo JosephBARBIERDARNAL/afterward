@@ -3,7 +3,7 @@
 //! starts so that a room naming a colorway draws on its first frame.
 
 use super::*;
-use crate::data::ColorwayId;
+use crate::data::{ColorwayId, PropId};
 use bevy::{
     asset::RenderAssetUsages,
     image::{
@@ -15,7 +15,10 @@ use std::collections::HashMap;
 
 /// Each image's copy in each colorway, by its path under the asset root.
 #[derive(Resource, Default)]
-pub(crate) struct ColorwayImages(HashMap<(String, ColorwayId), Handle<Image>>);
+pub(crate) struct ColorwayImages {
+    images: HashMap<(String, ColorwayId), Handle<Image>>,
+    prop_layouts: HashMap<(PropId, ColorwayId), Handle<TextureAtlasLayout>>,
+}
 
 impl ColorwayImages {
     /// The image at `path` in `colorway`, else the image itself, repeating
@@ -27,9 +30,21 @@ impl ColorwayImages {
         colorway: Option<&ColorwayId>,
     ) -> Handle<Image> {
         colorway
-            .and_then(|colorway| self.0.get(&(path.to_string(), colorway.clone())))
+            .and_then(|colorway| self.images.get(&(path.to_string(), colorway.clone())))
             .cloned()
             .unwrap_or_else(|| room_art::load_texture(asset_server, path))
+    }
+
+    pub(crate) fn prop_layout(
+        &self,
+        prop: &PropId,
+        colorway: Option<&ColorwayId>,
+        original: &Handle<TextureAtlasLayout>,
+    ) -> Handle<TextureAtlasLayout> {
+        colorway
+            .and_then(|id| self.prop_layouts.get(&(prop.clone(), id.clone())))
+            .unwrap_or(original)
+            .clone()
     }
 }
 
@@ -39,6 +54,7 @@ pub(super) fn paint_colorways(
     mut commands: Commands,
     data: Res<GameData>,
     mut images: ResMut<Assets<Image>>,
+    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     let paths = data
         .surfaces
@@ -95,7 +111,15 @@ pub(super) fn paint_colorways(
         for (id, colorway) in &data.colorways.colorways {
             if let Some(replacement) = colorway.texture_overrides.get(&path) {
                 match decode(replacement) {
-                    Ok(image) => {
+                    Ok(mut image) => {
+                        if colorway.prop_sheet_scale.keys().any(|prop| {
+                            data.props
+                                .props
+                                .get(prop)
+                                .is_some_and(|sprite| sprite.sprite == path)
+                        }) {
+                            image.sampler = ImageSampler::linear();
+                        }
                         painted.insert((path.clone(), id.clone()), images.add(image));
                     }
                     Err(error) => warn!("{replacement} could not replace {path}: {error}"),
@@ -124,5 +148,31 @@ pub(super) fn paint_colorways(
             painted.insert((path.clone(), id.clone()), images.add(image));
         }
     }
-    commands.insert_resource(ColorwayImages(painted));
+    let mut prop_layouts = HashMap::new();
+    for (id, colorway) in &data.colorways.colorways {
+        for (prop, scale) in &colorway.prop_sheet_scale {
+            let Some(sprite) = data.props.props.get(prop) else {
+                continue;
+            };
+            let frames = sprite
+                .animation
+                .as_ref()
+                .map_or(1, |animation| animation.frames);
+            let cell = UVec2::from_array(sprite.size_px) * *scale;
+            prop_layouts.insert(
+                (prop.clone(), id.clone()),
+                layouts.add(TextureAtlasLayout::from_grid(
+                    cell,
+                    frames as u32,
+                    1,
+                    None,
+                    None,
+                )),
+            );
+        }
+    }
+    commands.insert_resource(ColorwayImages {
+        images: painted,
+        prop_layouts,
+    });
 }

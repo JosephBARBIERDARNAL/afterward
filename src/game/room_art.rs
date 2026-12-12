@@ -278,6 +278,9 @@ pub(super) fn draw(
             ));
         }
         for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            if skin.is_some_and(|skin| skin.surface_relief.is_some()) {
+                continue;
+            }
             for span in uncovered(side) {
                 let strip = side.strip(&rect, span, edges.outline_px * texel_h);
                 commands.spawn(placed(
@@ -292,10 +295,7 @@ pub(super) fn draw(
         if let Some(relief) = skin.and_then(|skin| skin.surface_relief.as_ref()) {
             // Each exposed edge gets a torn, overlapping paper lip. All art
             // stays inside its solid, including rotated platforms.
-            let depth = relief
-                .edge_depth_h
-                .min(rect.height / 2.0)
-                .min(rect.width / 2.0);
+            let depth = relief.edge_depth_h.min(rect.height).min(rect.width);
             for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
                 for (from, to) in uncovered(side) {
                     let strip = side.strip(&rect, (from, to), depth);
@@ -324,21 +324,57 @@ pub(super) fn draw(
                     ));
                 }
             }
+            // Repeatable visual variation belongs to the surface, and never
+            // consumes the run's gameplay RNG.
+            let mut seed = rect.x.to_bits() ^ rect.y.to_bits().rotate_left(11) ^ index as u32;
+            seed = seed.wrapping_mul(0x9E37_79B9);
+            seed ^= seed >> 16;
+            let variation = (seed & 65535) as f32 / 65535.0;
+            if rect.width >= 3.0 && rect.height >= 0.5 {
+                let width = relief.crease_size_h[0].min(rect.width * 0.72);
+                let height = relief.crease_size_h[1].min(rect.height * 0.75);
+                commands.spawn(placed(
+                    Sprite {
+                        color: Color::WHITE.with_alpha(opacity),
+                        flip_x: seed & 1 != 0,
+                        flip_y: seed & 2 != 0,
+                        ..Sprite::from_image(asset_server.load(relief.crease_texture.clone()))
+                    },
+                    RectH {
+                        x: rect.x + (rect.width - width) * (0.15 + 0.7 * variation),
+                        y: rect.y + (rect.height - height) * (0.2 + 0.6 * (1.0 - variation)),
+                        width,
+                        height,
+                    },
+                    z + OUTLINE_Z_OFFSET + 0.015,
+                    pivot,
+                    turn,
+                ));
+            }
             // A broad paper face can lift away from the layers underneath,
             // even where its solid joins the floor. Keep the curl inset.
             if rect.width >= relief.fold_min_size_h[0] && rect.height >= relief.fold_min_size_h[1] {
-                let size = relief
-                    .fold_size_h
+                let size = (relief.fold_size_h * (0.8 + variation * 0.35))
                     .min(rect.width / 2.0)
                     .min(rect.height / 2.0);
                 commands.spawn(placed(
                     Sprite {
                         color: Color::WHITE.with_alpha(opacity),
+                        flip_x: seed & 4 != 0,
+                        flip_y: seed & 8 != 0,
                         ..Sprite::from_image(asset_server.load(relief.fold_texture.clone()))
                     },
                     RectH {
-                        x: rect.right() - size - depth,
-                        y: rect.y + depth,
+                        x: if seed & 4 == 0 {
+                            rect.right() - size - depth
+                        } else {
+                            rect.x + depth
+                        },
+                        y: if seed & 8 == 0 {
+                            rect.y + depth
+                        } else {
+                            rect.top() - size - depth
+                        },
                         width: size,
                         height: size,
                     },
@@ -413,7 +449,7 @@ pub(super) fn draw(
                         None => sheet.image.clone(),
                     },
                     TextureAtlas {
-                        layout: sheet.layout.clone(),
+                        layout: colorways.prop_layout(&placed.prop, colorway, &sheet.layout),
                         index: 0,
                     },
                 )

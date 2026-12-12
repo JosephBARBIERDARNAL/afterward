@@ -176,13 +176,16 @@ colorways:
     swatch: "#F6F6F6"
     prop_light_color: "#FFFFFF"
     surface_pixels_per_h: 128
-    surface_props: { sci_fi_steel_block: sci_fi_dark }
+    surface_props: { sci_fi_steel_block: sci_fi_dark, sci_fi_bench: sci_fi_dark }
+    prop_sheet_scale: { sci_fi_fan: 8, sci_fi_framed_fan: 8 }
     surface_relief:
       edge_texture: surfaces/textures/paper/edge.png
       fold_texture: surfaces/textures/paper/fold.png
-      edge_depth_h: 0.25
+      crease_texture: surfaces/textures/paper/crease.png
+      edge_depth_h: 0.42
       fold_size_h: 1.65
       fold_min_size_h: [4, 2.5]
+      crease_size_h: [3.4, 1.5]
     shifts:
       - hue_deg: [0, 360]
         saturation: 0

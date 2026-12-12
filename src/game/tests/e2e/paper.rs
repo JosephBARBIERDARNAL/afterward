@@ -14,6 +14,7 @@ platforms:
 props:
   - { prop: sci_fi_steel_crate, position_h: { x_h: 12, y_h: 1 } }
   - { prop: sci_fi_steel_block, position_h: { x_h: 13, y_h: 1 } }
+  - { prop: sci_fi_framed_fan, position_h: { x_h: 23, y_h: 4 } }
 enemy_spawns:
   - { slot: 1, position_h: { x_h: 28, y_h: 1 } }
 bonus: { x_h: 30, y_h: 1 }
@@ -62,6 +63,7 @@ bonus: { x_h: 30, y_h: 1 }
     let details = [
         "surfaces/textures/paper/edge.png",
         "surfaces/textures/paper/fold.png",
+        "surfaces/textures/paper/crease.png",
     ]
     .map(|path| server.load::<Image>(path));
     let sprites = world.query::<&Sprite>().iter(world).collect::<Vec<_>>();
@@ -73,6 +75,39 @@ bonus: { x_h: 30, y_h: 1 }
             "exposed edges and broad solid faces receive paper relief"
         );
     }
+    let sheets = world.resource::<SpriteSheets>();
+    let fan_id = "sci_fi_framed_fan"
+        .parse::<crate::data::PropId>()
+        .expect("fan prop");
+    let original = sheets.0.get(&fan_id.sheet()).expect("original fan sheet");
+    let layout =
+        world
+            .resource::<ColorwayImages>()
+            .prop_layout(&fan_id, Some(&paper), &original.layout);
+    assert_ne!(
+        layout, original.layout,
+        "paper rosettes use their high resolution atlas"
+    );
+    let atlas = world
+        .resource::<Assets<TextureAtlasLayout>>()
+        .get(&layout)
+        .expect("paper fan atlas");
+    assert_eq!(atlas.size, UVec2::new(1024, 256));
+    let fan_image = world.resource::<ColorwayImages>().texture(
+        world.resource::<AssetServer>(),
+        "props/sci_fi/framed_fan.png",
+        Some(&paper),
+    );
+    let fan_size = 32.0 / world.resource::<GameData>().props.px_per_h;
+    let fans = world
+        .query::<(&Sprite, &AnimatedSprite)>()
+        .iter(world)
+        .filter(|(sprite, _)| sprite.image == fan_image)
+        .collect::<Vec<_>>();
+    assert_eq!(fans.len(), 1);
+    let (fan, animation) = fans.first().expect("one paper fan");
+    assert_eq!(fan.custom_size, Some(Vec2::splat(fan_size) * H_WORLD_UNITS));
+    assert_eq!(animation.frames, 4);
     let sheets = world.resource::<SpriteSheets>();
     let hero_images = sheets
         .0

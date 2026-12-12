@@ -48,15 +48,21 @@ pub struct Colorway {
     /// Relief strips and corner folds applied inside the shared solid geometry.
     #[serde(default)]
     pub surface_relief: Option<SurfaceRelief>,
+    /// Higher-resolution replacement sheets, retaining the prop's world size
+    /// and frame count. Only decorative props can change their silhouette.
+    #[serde(default)]
+    pub prop_sheet_scale: BTreeMap<PropId, u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SurfaceRelief {
     pub edge_texture: String,
     pub fold_texture: String,
+    pub crease_texture: String,
     pub edge_depth_h: f32,
     pub fold_size_h: f32,
     pub fold_min_size_h: [f32; 2],
+    pub crease_size_h: [f32; 2],
 }
 
 impl Colorway {
@@ -193,6 +199,7 @@ mod tests {
             surface_pixels_per_h: None,
             surface_props: BTreeMap::new(),
             surface_relief: None,
+            prop_sheet_scale: BTreeMap::new(),
             #[cfg(debug_assertions)]
             swatch: "#FF0000".parse().expect("a valid color"),
             shifts: vec![

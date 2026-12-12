@@ -1,8 +1,8 @@
 """Reproducible cut-paper scenery, tiles and folded versions of shared props.
 
-Scenery is original artwork. Prop silhouettes retain the existing licensed
-sci-fi pack's alpha and frame cells, so their shared collision stays accurate.
-Only their surfaces change: paper grain, cut edges, folds and paper rosettes.
+Scenery is original artwork. Solid props retain the licensed sci-fi pack's
+footprints. Decorative fans use larger authored rosettes with the shared frame
+count and timing. Paper grain stays fixed; relief adds cut edges and folds.
 """
 
 from __future__ import annotations
@@ -93,28 +93,6 @@ def prop_frame(source, name, frame):
         canvas.paint(
             (alpha > 0) & fold, np.full_like(colors, 231), lines=False, outline=False
         )
-    if "fan" in name:
-        # Animated folded-paper rosettes occupy the original fan's frame.
-        for spoke in range(8):
-            angle = (spoke + frame / 4) * math.tau / 8
-            cx, cy = width / 2, height / 2
-            radius = min(width, height) * 0.37
-            points = [
-                (cx, cy),
-                (cx + math.cos(angle) * radius, cy + math.sin(angle) * radius),
-                (
-                    cx + math.cos(angle + 0.5) * radius,
-                    cy + math.sin(angle + 0.5) * radius,
-                ),
-            ]
-            shape = canvas.geometry.poly(points)
-            canvas.draw(
-                shape,
-                stock(218 if spoke % 2 else 252),
-                clip=alpha > 0,
-                lines=False,
-                outline=False,
-            )
     rgba = np.array(paper_image(canvas, 630))
     # An ink edge inside the source silhouette, never expanding solid shapes.
     mask = Image.fromarray(alpha)
@@ -125,39 +103,90 @@ def prop_frame(source, name, frame):
     return Image.fromarray(rgba)
 
 
-def relief(textures):
-    """Authored torn lips and a lifted corner over the common paper grain."""
-    rng = np.random.default_rng(661)
-    edge = Canvas((1024, 64), STYLE)
-    xs = np.arange(1024)
-    # Repeatable torn contour: the endpoints meet at the texture seam.
-    torn = 33 + 2 * np.sin(xs * math.tau / 128) + rng.integers(-2, 3, 1024)
-    torn[-1] = torn[0]
-    for spread in range(14, 0, -1):
-        points = [(0, 0), (1023, 0)] + [
-            (int(x), float(torn[x] + spread)) for x in xs[::-1]
-        ]
-        polygon(edge, points, 249 - (14 - spread) * 3)
-    polygon(
-        edge,
-        [(0, 0), (1023, 0)] + [(int(x), float(torn[x])) for x in xs[::-1]],
-        244,
-    )
-    # Thin, uneven cut line; the rest of the border is white paper relief.
-    yy, xx = np.mgrid[:64, :1024]
+def rosette(frame, framed):
+    """A 256 px accordion-paper rosette, sampled smoothly at the shared size."""
+    size = 256
+    canvas = Canvas((size, size), STYLE)
+    radius = 105 if framed else 115
+    center = (128, 128)
     fibers = np.asarray(Image.open(Path(__file__).parent / "sources/stock.png"))[
-        :64, :1024, :3
-    ]
-    edge.paint(yy < torn[None, :], fibers, lines=False, outline=False)
-    edge.paint(
-        yy < 5 + (xx // 13) % 2,
-        np.full((64, 1024, 3), 80),
+        80:336, 160:416, :3
+    ].astype(float)
+    fibers = np.repeat(fibers.mean(axis=2, keepdims=True), 3, axis=2)
+    yy, xx = np.mgrid[:size, :size]
+    distance = np.hypot(xx - 130, yy - 132)
+    shadow = np.clip((radius + 8 - distance) / 12, 0, 1) * 0.25
+    if framed:
+        ring = np.hypot(xx - 128, yy - 128) < radius + 5
+        canvas.paint(ring, np.clip(fibers - 9, 0, 255), lines=False, outline=False)
+    phase = frame * math.tau / 56
+    for petal in range(14):
+        angle = petal * math.tau / 14 + phase
+        for half in range(2):
+            start = angle + half * math.tau / 28
+            end = start + math.tau / 28
+            points = [center] + [
+                (
+                    128 + radius * math.cos(a),
+                    128 + radius * math.sin(a),
+                )
+                for a in np.linspace(start, end, 6)
+            ]
+            mask = canvas.geometry.poly(points).mask
+            shade = -27 if half else 2
+            light = 5 * math.cos(angle + 2.2)
+            canvas.paint(
+                mask,
+                np.clip(fibers + shade + light, 0, 255),
+                lines=False,
+                outline=False,
+            )
+    canvas.ellipse(center, (8, 8), stock(240), lines=False, outline=False)
+    rgba = np.array(paper_image(canvas, 671))
+    outside = rgba[..., 3] == 0
+    rgba[outside, :3] = 135
+    rgba[outside, 3] = (shadow[outside] * 255).astype(np.uint8)
+    return Image.fromarray(rgba)
+
+
+def relief(textures, paper):
+    """Uneven paper lips with a shaded layered edge, over the common grain."""
+    rng = np.random.default_rng(661)
+    width, height = 1024, 64
+    yy, xx = np.mgrid[:height, :width]
+    xs = np.arange(width)
+    # Both cuts wander: broad torn sections with small fiber-sized nicks.
+    cut = 7 + 4 * np.sin(xs * math.tau / 97) + rng.uniform(-2.2, 2.2, width)
+    torn = (
+        37
+        + 5 * np.sin(xs * math.tau / 256)
+        + 2 * np.sin(xs * math.tau / 73)
+        + rng.uniform(-2, 2, width)
+    )
+    cut[-1], torn[-1] = cut[0], torn[0]
+    canvas = Canvas((width, height), STYLE)
+    fibers = np.asarray(paper)[:height, :width, :3].astype(float)
+    interior = (yy >= cut) & (yy <= torn)
+    # Light catches the raised lip; its uneven lower edge shadows the face.
+    shading = 4 - 9 * np.clip((yy - cut) / (torn - cut), 0, 1)
+    canvas.paint(
+        interior,
+        np.clip(fibers + shading[..., None], 0, 255),
         lines=False,
         outline=False,
     )
-    paper_image(edge, 662).save(textures / "edge.png")
-
+    line = (yy >= cut) & (yy < cut + 4.5 + np.sin(xs * math.tau / 73))
+    canvas.paint(line, np.full_like(fibers, 112), lines=False, outline=False)
+    rgba = np.array(paper_image(canvas, 662))
+    below = yy > torn
+    shadow = np.exp(-np.maximum(yy - torn, 0) / 5.5) * 0.37
+    rgba[below, :3] = 100
+    rgba[below, 3] = (shadow[below] * 255).astype(np.uint8)
+    Image.fromarray(rgba).save(textures / "edge.png", optimize=True)
     shutil.copyfile(Path(__file__).parent / "sources/curl.png", textures / "fold.png")
+    shutil.copyfile(
+        Path(__file__).parent / "sources/crease.png", textures / "crease.png"
+    )
 
 
 def export(output=ASSETS):
@@ -165,8 +194,9 @@ def export(output=ASSETS):
     backdrop(output / "background/paper")
     textures = output / "surfaces/textures/paper"
     textures.mkdir(parents=True, exist_ok=True)
+    paper = Image.open(Path(__file__).parent / "sources/stock.png").convert("RGBA")
     shutil.copyfile(Path(__file__).parent / "sources/stock.png", textures / "stock.png")
-    relief(textures)
+    relief(textures, paper)
     preview = Image.open(output / "background/paper/layer-1.png").convert("RGBA")
     for index in (5, 2, 3, 4, 6):
         preview.alpha_composite(
@@ -188,6 +218,17 @@ def export(output=ASSETS):
             continue
         source = Image.open(ASSETS / prop["sprite"]).convert("RGBA")
         width, height = prop["size_px"]
+        if name in ("sci_fi_fan", "sci_fi_framed_fan"):
+            width = height = 256
+            sheet = Image.new("RGBA", (width * 4, height))
+            for frame in range(4):
+                sheet.paste(
+                    rosette(frame, name == "sci_fi_framed_fan"), (frame * width, 0)
+                )
+            sheet.save(
+                output / "props/paper" / Path(prop["sprite"]).name, optimize=True
+            )
+            continue
         sheet = Image.new("RGBA", source.size)
         for frame in range(source.width // width):
             cell = source.crop((frame * width, 0, (frame + 1) * width, height))

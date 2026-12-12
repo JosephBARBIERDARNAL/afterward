@@ -24,10 +24,21 @@ are exported unchanged by `art.assets.export_paper_environment()`.
 - `curl.png`: a lifted cotton paper corner with a curved crease, visible fibers
   and a soft shadow fading to transparency. Exported to
   `src/assets/surfaces/textures/paper/fold.png`.
+- `crease.png`: a broader diagonal folded ridge and short branching crease,
+  with soft relief shadows fading to transparency. Exported to
+  `src/assets/surfaces/textures/paper/crease.png`.
 
 Torn platform lips are authored with tinyworld in `art/paper/environment.py`.
 Their seeded contours and grain are reproducible. Lips and curls are placed
 inside the shared solids without changing collision.
+
+The grain source remains unchanged. Creases and curls vary deterministically
+in placement, size and mirroring. The border's two wandering cuts frame a raised
+paper lip with a translucent contact shadow, rather than a straight ink rule.
+Decorative fans use native tinyworld accordion rosettes at 256 pixels per frame,
+with fourteen folded sectors, source cotton fibers and four turning poses.
+Their shared size, four-frame count and 12 FPS timing remain unchanged. Solid
+props retain their geometry; the shelf is painted over its shared collision box.
 
 Shared generation prompt: Match the approved concept's tactile, sculptural
 white paper relief, natural hand-cut edges and gentle offset shadows. Neutral
