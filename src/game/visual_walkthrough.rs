@@ -476,11 +476,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             session.grant_starting_bonuses(&data, &mut random);
             next_screen.set(GameScreen::Playing);
         }
-        // Once, in the Hub: the shelves the merchant sells from, opened on
-        // the techniques.
+        // Once, in the Hub: the list the merchant sells from.
         GameScreen::Playing if scene.room_id == RoomConfig::HUB_ID && !walkthrough.shop_shown => {
             walkthrough.shop_shown = true;
-            shop.tab = 1;
             shop.index = 0;
             next_screen.set(GameScreen::Shop);
         }

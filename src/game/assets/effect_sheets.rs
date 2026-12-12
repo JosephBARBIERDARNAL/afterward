@@ -7,17 +7,9 @@ use super::super::{SpriteSheetSpec, UVec2};
 /// `effects/LICENSE.txt`.
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     [
-        (
-            "effect_health_regeneration",
-            "effects/health_regeneration.png",
-            64,
-            6,
-            12.0,
-        ),
         ("effect_hit_spark", "effects/hit_spark.png", 32, 6, 30.0),
         // What a boss drops (`boss_drops.rs`), a frame each.
         ("pickup_shard", "pickups/shard.png", 24, 1, 1.0),
-        ("pickup_dust_orb", "pickups/dust_orb.png", 24, 1, 1.0),
         ("effect_kill_ring", "effects/kill_ring.png", 32, 6, 24.0),
         (
             "effect_light_charge",

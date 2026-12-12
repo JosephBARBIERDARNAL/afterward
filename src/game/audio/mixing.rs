@@ -96,14 +96,13 @@ impl AudioMix {
 /// What the mix is computed from: the screen that decides the targets, the
 /// tuning values, the volume settings, and the music streams to muffle.
 #[derive(SystemParam)]
-pub(crate) struct MixInputs<'w, 's> {
+pub(crate) struct MixInputs<'w> {
     screen: Res<'w, State<GameScreen>>,
     data: Res<'w, GameData>,
     settings: Res<'w, PlayerSettings>,
     settings_return: Res<'w, SettingsReturn>,
     session: Res<'w, RunSession>,
     music_streams: Res<'w, Assets<MusicStream>>,
-    run_music: Query<'w, 's, (), With<ChapterTrack>>,
 }
 
 /// How close to its target a fade counts as settled: a level moved towards a
@@ -211,11 +210,9 @@ pub fn update_audio_volume(
     let target = AudioMix::target(
         *inputs.screen.get(),
         *inputs.settings_return,
-        // The Hub has no fight to have won: once the mask is on and the run's
-        // music has struck up there, it is not lowered for the room being
-        // clear.
-        inputs.session.room_cleared
-            && !(inputs.session.room_id == RoomConfig::HUB_ID && !inputs.run_music.is_empty()),
+        // The Hub has no fight to have won: its music, the menu's before the
+        // mask goes on and the run's after, plays at its own volume.
+        inputs.session.room_cleared && inputs.session.room_id != RoomConfig::HUB_ID,
         &inputs.data.gameplay.audio,
     );
     let previous_mix = *audio_mix;
@@ -345,7 +342,6 @@ mod tests {
             ambience_fade_in_s: 2.0,
             fire_trail_fade_s: 0.4,
             boss_charge_fade_s: 0.8,
-            mask_waiting_far: 0.25,
             mask_tension_peak_s: 3.2,
             energy_hum_fade_s: 1.5,
             variety: SoundVariety {
@@ -406,7 +402,6 @@ mod tests {
                 dust_refused: sound(),
                 fire_trail: sound(),
                 fire_burst: Vec::new(),
-                mask_waiting: sound(),
                 mask_tension: sound(),
                 mask_on: sound(),
                 energy_hum: sound(),

@@ -660,5 +660,5 @@ bonus: { x_h: 43, y_h: 1 }
         start_x / H_WORLD_UNITS,
         transform.translation.x / H_WORLD_UNITS,
     );
-    assert_eq!(app.world().resource::<RunSession>().health, 100.0);
+    assert_eq!(app.world().resource::<RunSession>().health, 50.0);
 }

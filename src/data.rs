@@ -491,27 +491,10 @@ impl GameData {
                  order, one for each frame of `lying_mask` after its first",
             ));
         }
-        let (call, don) = (&mask.call, &mask.don);
+        let don = &mask.don;
         let nonnegative = |value: f32| value.is_finite() && value >= 0.0;
         let positive = |value: f32| value.is_finite() && value > 0.0;
-        let supplies = &self.gameplay.shop.supplies;
-        for id in ["dust_unit", "max_health", "reroll"] {
-            if !supplies.iter().any(|supply| supply.id == id) {
-                return Err(InvalidGameData::from(format!(
-                    "the merchant's supplies need one with the id {id}"
-                )));
-            }
-        }
-        if supplies.iter().any(|supply| {
-            supply.id == "dust_unit"
-                && supply.prices.len()
-                    != usize::from(self.gameplay.dust.units.most - self.gameplay.dust.units.start)
-        }) {
-            return Err(InvalidGameData::from(
-                "the Dust Unit supply needs a price for each unit between `dust.units.start` \
-                 and `dust.units.most`",
-            ));
-        }
+        self.validate_the_shop()?;
         let dust = &self.gameplay.dust;
         let most = usize::from(dust.units.most);
         if !positive(dust.unit)
@@ -528,9 +511,6 @@ impl GameData {
         if mask.mote_colors.is_empty()
             || !mask.mote_size_h.into_iter().all(positive)
             || mask.mote_size_h[1] < mask.mote_size_h[0]
-            || !positive(call.reach_h)
-            || !call.motes_per_s.into_iter().all(nonnegative)
-            || !call.life_s.into_iter().all(positive)
             || !(don.zoom.is_finite() && don.zoom >= 1.0)
             || !(0.0..=1.0).contains(&don.pull)
             || ![
@@ -544,19 +524,14 @@ impl GameData {
             .all(nonnegative)
         {
             return Err(InvalidGameData::from(
-                "the Hub mask needs mote colours, a call with a positive reach and \
-                 speck lives and nonnegative rates, and putting it on a zoom of at \
+                "the Hub mask needs mote colours, and putting it on a zoom of at \
                  least 1, a pull between 0 and 1 and nonnegative everything else",
             ));
         }
         let audio = &self.gameplay.audio;
-        if !(0.0..=1.0).contains(&audio.mask_waiting_far)
-            || !nonnegative(audio.mask_tension_peak_s)
-            || !positive(audio.energy_hum_fade_s)
-        {
+        if !nonnegative(audio.mask_tension_peak_s) || !positive(audio.energy_hum_fade_s) {
             return Err(InvalidGameData::from(
-                "the mask's sounds need a far share between 0 and 1, a nonnegative \
-                 tension peak and a positive hum fade",
+                "the mask's sounds need a nonnegative tension peak and a positive hum fade",
             ));
         }
         let echoes = &hub.echoes;
@@ -969,7 +944,7 @@ impl GameData {
         ]
         .iter()
         .any(|value| !(0.0..=1.0).contains(value))
-            || [lights.period_s, glow.pulse_period_s, glow.health_radius_h]
+            || [lights.period_s, glow.pulse_period_s]
                 .iter()
                 .any(|value| !value.is_finite() || *value <= 0.0)
         {
@@ -1419,6 +1394,77 @@ impl Display for InvalidGameData {
 impl Error for InvalidGameData {}
 
 impl GameData {
+    /// Checks that the merchant sells every technique and everything the
+    /// game reads by name, each once, each with a price for every level and
+    /// what anything but a technique is called and does; and that an
+    /// afterlife brings the hero back with some of their health.
+    fn validate_the_shop(&self) -> Result<(), InvalidGameData> {
+        let shop = &self.gameplay.shop;
+        let mut seen = BTreeSet::new();
+        for ware in shop.wares() {
+            if !seen.insert(ware.id.as_str()) {
+                return Err(InvalidGameData::from(format!(
+                    "the merchant sells {} twice",
+                    ware.id
+                )));
+            }
+            let technique = self
+                .bonuses
+                .bonus(&ware.id)
+                .is_some_and(|bonus| bonus.path == BonusPath::Technique);
+            let supply = WareConfig::SUPPLIES.contains(&ware.id.as_str());
+            let named = ware.name.is_some() && ware.description.is_some();
+            if ware.prices.is_empty()
+                || !(technique || supply)
+                || (technique && (named || ware.prices.len() != 1))
+                || (supply && !named)
+                || !ware.per_level.is_finite()
+            {
+                return Err(InvalidGameData::from(format!(
+                    "the merchant's {} needs to be a technique with one price, or a \
+                     supply ({}) with a name, a description and its prices",
+                    ware.id,
+                    WareConfig::SUPPLIES.join(", ")
+                )));
+            }
+        }
+        let missing = self
+            .bonuses
+            .bonuses
+            .iter()
+            .filter(|bonus| bonus.path == BonusPath::Technique)
+            .map(|bonus| bonus.id.as_str())
+            .chain(WareConfig::SUPPLIES)
+            .find(|id| !seen.contains(id));
+        if let Some(id) = missing {
+            return Err(InvalidGameData::from(format!(
+                "the merchant needs to sell {id}"
+            )));
+        }
+        let units = &self.gameplay.dust.units;
+        if shop.ware("dust_unit").is_some_and(|ware| {
+            ware.prices.len() != usize::from(units.most.saturating_sub(units.start))
+        }) || shop
+            .ware("critical_hits")
+            .is_some_and(|ware| ware.prices.len() != 1)
+        {
+            return Err(InvalidGameData::from(
+                "the merchant's dust orb needs a price for each unit between \
+                 `dust.units.start` and `dust.units.most`, and critical hits one price",
+            ));
+        }
+        let afterlife = &self.gameplay.afterlife;
+        if !(afterlife.restore > 0.0 && afterlife.restore <= 1.0)
+            || !(afterlife.invulnerable_s.is_finite() && afterlife.invulnerable_s >= 0.0)
+        {
+            return Err(InvalidGameData::from(
+                "an afterlife needs to restore more than none and at most all of the \
+                 health, and a nonnegative invulnerability",
+            ));
+        }
+        Ok(())
+    }
+
     /// Checks that `look`, the look of `owner`, draws known profiles and
     /// colors, and only names layers of the profiles it draws.
     fn validate_look(&self, owner: &str, look: &Look) -> Result<(), InvalidGameData> {
@@ -1515,6 +1561,20 @@ mod tests {
             data.gameplay.player.max_speed_h_s,
             data.gameplay.player.air_max_speed_h_s
         );
+    }
+
+    #[test]
+    fn every_ware_the_merchant_sells_has_its_icon() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
+        for ware in data.gameplay.shop.wares() {
+            assert!(
+                asset_root.join(ware.icon()).is_file(),
+                "{} has no icon at {}",
+                ware.id,
+                ware.icon()
+            );
+        }
     }
 
     #[test]

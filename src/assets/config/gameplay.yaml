@@ -29,7 +29,7 @@ camera:
   focus_release_per_s: 1.2
 
 player:
-  max_health: 100
+  max_health: 50
   # The body gives under its own weight (`player/feel.rs`): landing squashes
   # it by up to `land_squash` (all of it at `land_full_h_s` of fall speed),
   # a jump stretches it by `jump_stretch`, and it springs back at
@@ -257,15 +257,6 @@ player:
     reach_h: 1.4
     climb_s: 0.5
 
-# The healing a dying enemy sometimes leaves behind: the medical cross of
-# `sprite`, drawn `size_h` tall where the enemy fell.
-health_pickup:
-  healing: 10
-  base_drop_chance: 0.04
-  sprite: pickups/health.png
-  sprite_size_px: { width: 24, height: 24 }
-  size_h: 0.4
-
 # What the two powers leave on an enemy (`combat/statuses.rs`). The bonuses
 # of `config/bonuses.yaml` say how much of each a hit puts on; these are what
 # every source of a status shares. A burn deals its damage every `tick_s`,
@@ -357,18 +348,15 @@ dust:
   bright: "#A894F0"
 
 room_flow:
-  # A boss down drops a shard (the merchant's currency) and a dust orb (which
-  # the merchant turns into more dust held) where it fell, every time
-  # (`boss_drops.rs`), `spread_h` apart, each drawn `size_h` tall and glowing
-  # in its `color`. The hero picks one up within `reach_h`, and the room's
-  # bonus waits until both are. As one is, its `label` (`label_px` tall)
-  # lifts `label_rise_h` off the hero's head over `label_s`.
+  # A boss down drops a shard (the merchant's currency) where it fell, every
+  # time (`boss_drops.rs`), drawn `size_h` tall and glowing in its `color`.
+  # The hero picks it up within `reach_h`, and the room's bonus waits until
+  # they do. As they do, its `label` (`label_px` tall) lifts `label_rise_h`
+  # off the hero's head over `label_s`.
   boss_drops:
     size_h: 0.5
-    spread_h: 1.4
     reach_h: 0.7
     shard: { label: "+1 SHARD", color: "#F2C14E" }
-    orb: { label: "+1 DUST ORB", color: "#B58CFF" }
     label_px: 10
     label_rise_h: 0.45
     label_s: 0.75
@@ -418,13 +406,11 @@ room_flow:
   # of the runs that died: the first shows once `scars_at_deaths[0]` have,
   # and so on.
   #
-  # `call`: specks of light (`mote_colors`, `mote_size_h` across, drawn out
-  # along their way as they speed) leave the mask and drift into
-  # the bare-faced hero, `motes_per_s` of them from the hero `reach_h` away
-  # or more to the hero at its feet, each taking `life_s` (far, near) to come.
   # `don`: the camera closes in on the hero over the clip to `zoom` times
   # nearer, drawn `pull` of the way to them, while `gather_motes_per_s`
-  # specks swirl in to the face from up to `gather_reach_h` off; as the eye
+  # specks of light (`mote_colors`, `mote_size_h` across, drawn out along
+  # their way as they speed) swirl in to the face from up to
+  # `gather_reach_h` off; as the eye
   # catches the game holds still `freeze_s`, the camera is thrown `shake_h`,
   # and `burst_motes` specks burst off the face, flung up to `burst_reach_h`.
   # Attack bare-faced plays the `fizzle` clip: a blow coming to nothing.
@@ -434,7 +420,6 @@ room_flow:
       scars_at_deaths: [1, 3, 6, 10, 15]
       mote_colors: ["#FFFFFF", "#FFE4E8", "#FFA8B4", "#F05A70", "#C42240"]
       mote_size_h: [0.022, 0.04]
-      call: { reach_h: 10, motes_per_s: [1.5, 40], life_s: [2.2, 0.6] }
       don:
         zoom: 1.35
         pull: 0.7
@@ -544,7 +529,6 @@ room_flow:
   interact:
     prompt_key_px: 34
     prompt_margin_px: 36
-  bonus_rerolls_per_run: 3
   # A run plays this many rooms in each chapter: the chapter's boss room last
   # (`chapters/chapter_NN_boss.yaml`), after rooms drawn at random from the
   # pool (`rooms/`, those marked `playable`) as it starts, no room twice
@@ -581,36 +565,64 @@ run_end:
   count_s: 0.5
   hero_scale: 4.5
 
-# The Hub's merchant and what they sell (`shop.rs`). A technique, or its
-# upgrade, costs `technique_price` shards; the upgrade is sold once its
-# technique is owned. The supplies are bought a level at a time, each level
-# at its own price in `prices` (in shards or in dust orbs, which bosses
-# drop), until the list runs out; each level pays every run that follows
-# `per_level` more of what it names. The tabs are the merchant's shelves, in
-# the order they stand: supplies, then techniques.
+# The Hub's merchant and what they sell (`shop.rs`), all for shards: one
+# list, scrolled, under the heading of each category in the order they
+# stand. A ware is bought a level at a time, each level at its own price in
+# `prices`, until the list runs out; how many levels are left is never
+# shown. A technique (or its upgrade, sold once its technique is owned) is
+# named by its bonus's id. Anything else is named by what the game reads it
+# as, and each level pays every run that follows `per_level` more of it:
+# `max_health` (health), `dust_unit` (a unit of dust: a dust orb),
+# `critical_hits` (hits may land as critical at all), `reroll` (rerolls of
+# the offered bonuses) and `afterlife` (afterlives, see `afterlife`). Each
+# ware's icon is `ui/shop/<id>.png`.
 shop:
-  technique_price: 5
-  supplies:
-    - id: dust_unit
-      name: Dust Unit
-      description: Hold one more unit of Dust in every run that follows.
-      currency: dust_orbs
-      prices: [2, 4]
-      per_level: 1
-    - id: max_health
-      name: Vitality
-      description: Start every run that follows with 10 more maximum health.
-      currency: shards
-      prices: [2, 3, 4, 5, 6]
-      per_level: 10
-    - id: reroll
-      name: Second Look
-      description: One more reroll of the offered bonuses in every run that follows.
-      currency: shards
-      prices: [3, 5, 8]
-      per_level: 1
-  empty: NOTHING ON THIS SHELF YET.
-  tabs: [SUPPLIES, TECHNIQUES]
+  categories:
+    - name: TECHNIQUES
+      wares:
+        - { id: slam, prices: [3] }
+        - { id: grab, prices: [3] }
+        - { id: pounce, prices: [4] }
+        - { id: dash_strike, prices: [4] }
+        - { id: double_jump, prices: [5] }
+        - { id: seismic_slam, prices: [7] }
+        - { id: double_grab, prices: [7] }
+        - { id: ricochet, prices: [8] }
+        - { id: relentless, prices: [8] }
+        - { id: triple_jump, prices: [9] }
+    - name: UPGRADES
+      wares:
+        - id: max_health
+          name: Vitality
+          description: Start every run that follows with 10 more maximum health.
+          prices: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6]
+          per_level: 10
+        - id: dust_unit
+          name: Dust Orb
+          description: Hold one more unit of Dust in every run that follows.
+          prices: [3, 6]
+        - id: critical_hits
+          name: Critical Hits
+          description: Your hits may land as critical ones, dealing twice the damage.
+          prices: [6]
+    - name: PROVISIONS
+      wares:
+        - id: reroll
+          name: Second Look
+          description: One more reroll of the offered bonuses in every run that follows.
+          prices: [2, 3, 4, 5, 6]
+        - id: afterlife
+          name: Afterlife
+          description: Once more in every run that follows, a blow that would end it brings you back with half your health.
+          prices: [5, 10, 15]
+
+# An afterlife bought at the merchant, spent the moment a blow would take
+# the last of the health (a fall out of the room is beyond it): the hero
+# comes back with `restore` of their maximum health, nothing able to hurt
+# them for `invulnerable_s`. The run holds as many as were bought.
+afterlife:
+  restore: 0.5
+  invulnerable_s: 1.5
 
 # A terminal's words (`devices/terminals.rs`): how fast they are typed out
 # in its bubble, and the typing heard until the last one stands.
@@ -640,14 +652,8 @@ effects:
     strength: 0.45
     pulse: 0.25
     pulse_period_s: 2.8
-    # How far the light reaches past what it wraps, in H.
-    health_radius_h: 0.45
-    # A health drop is lit softly.
-    health_brightness: 0.45
-    # The bonus item's colour (the flare it shatters in), and the light of a
-    # health drop.
+    # The bonus item's colour (the flare it shatters in).
     bonus_color: "#FFD27A"
-    health_color: "#4CF07A"
   # Fire (`shaders/fire.wgsl`): the patch a mage sets alight, a rust
   # monster's last blast and the wave a brute sends along the floor. As the
   # burn comes, embers of `warning_color` climb off the floor, and the jet that follows is `burn_color`
@@ -687,12 +693,12 @@ effects:
     # added to the blow, up to `boosted_number_max` times its size.
     boosted_number_growth: 0.9
     boosted_number_max: 1.9
-    # The colour of a blow a bonus made heavier, and of a healed number.
+    # The colour of the afterimages a bonus leaves, and of a healed number.
     boosted_color: "#FFC94A"
     healed_color: "#6BE38A"
-    # A damage number is written in the colour of whatever dealt it: the
-    # hero's own steel white, a blow a bonus made heavier `boosted_color`,
-    # a power its path's own colour (`paths` of `config/bonuses.yaml`).
+    # A damage number is written in the colour of the kind of damage it is:
+    # the hero's own blows steel white, however a bonus made them heavier, a
+    # power its path's own colour (`paths` of `config/bonuses.yaml`).
     # A critical is told by its size alone, so it never reads as a power:
     # written `critical_px` tall in that same colour, slammed down from
     # `critical_slam` times its size.
@@ -775,7 +781,6 @@ lighting:
   # heart (1 is the art's own colours), whether platforms cast its shadows,
   # and for a light that flares and dies, how long it lasts.
   lights:
-    health: { color: "#4CF07A", radius_h: 1.8, intensity: 0.55 }
     hazard: { color: "#FF7A30", radius_h: 3.6, intensity: 1.1, shadows: true }
     bolt: { color: "#FF6A2A", radius_h: 2.2, intensity: 0.8 }
     muzzle:
@@ -1221,7 +1226,6 @@ audio:
   fire_trail_fade_s: 0.4
   boss_charge_fade_s: 0.8
   # The mask's sounds (`recorded_effects.mask_*`, `energy_hum`), see there.
-  mask_waiting_far: 0.45
   mask_tension_peak_s: 3.2
   energy_hum_fade_s: 1.5
   # What keeps a sound heard over and over from sounding the same each time.
@@ -1386,10 +1390,6 @@ audio:
     fire_burst:
       - { asset: audio/sfx/fire-burst-1.wav, gain: 0.3 }
       - { asset: audio/sfx/fire-burst-2.wav, gain: 0.3 }
-    # The mask lying in the Hub (`mask.rs`): a loop heard while it waits,
-    # `audio.mask_waiting_far` as loud with the hero far off and all of it
-    # with them at its feet (`room_flow.hub.mask.call.reach_h`).
-    mask_waiting: { asset: audio/sfx/mask-waiting.mp3, gain: 1.2 }
     # A riser from the mask taken up to its meeting the face: started as far
     # into the recording that its peak (`audio.mask_tension_peak_s` in)
     # lands on that moment, and cut by it.

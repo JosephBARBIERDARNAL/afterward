@@ -32,13 +32,6 @@ type HealthBarFillsQuery<'w, 's> = Query<
     ),
     Without<EnemyBody>,
 >;
-type PickupPlayerQuery<'w, 's> = Query<
-    'w,
-    's,
-    (&'static Transform, &'static mut PlayerBody),
-    (With<PlayerBody>, Without<HealthPickup>),
->;
-
 /// Plays the effect sheet `key` once where `at` is, `size_h` tall, and
 /// leaves `update_hit_effects` to take it away. Nothing is drawn for a
 /// sheet that is not loaded; what is drawn is handed back, to be tinted.
@@ -220,22 +213,6 @@ pub(in crate::game) fn update_impact_effects(
     }
 }
 
-/// Takes away the plusses that have finished drifting.
-pub(in crate::game) fn update_heal_effects(
-    mut commands: Commands,
-    time: Res<Time>,
-    mut effects: Query<(Entity, &mut HealEffect)>,
-) {
-    for (entity, mut effect) in &mut effects {
-        if let Some(timer) = effect.timer.as_mut() {
-            timer.tick(time.delta());
-            if timer.is_finished() {
-                commands.entity(entity).despawn();
-            }
-        }
-    }
-}
-
 pub(in crate::game) fn update_health_bars(
     mut commands: Commands,
     enemies: HealthBarEnemiesQuery,
@@ -273,65 +250,5 @@ pub(in crate::game) fn update_health_bars(
         transform.translation.x = enemy_transform.translation.x + bar.offset.x;
         transform.translation.y =
             enemy_transform.translation.y + enemy.visible_top_offset + 6.0 + bar.offset.y;
-    }
-}
-
-/// Drops each health drop from where the body was struck down to the floor
-/// under it, so it always lies on the ground.
-pub(in crate::game) fn drop_health_pickups(
-    data: Res<GameData>,
-    time: Res<Time>,
-    platforms: Query<&PlatformSurface>,
-    mut pickups: Query<(&mut Transform, &mut HealthPickup)>,
-) {
-    let surfaces = Platforms(platforms.iter().collect());
-    let half_height = data.gameplay.health_pickup.size_h * H_WORLD_UNITS / 2.0;
-    let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
-    for (mut transform, mut pickup) in &mut pickups {
-        let bottom = transform.translation.y - half_height;
-        let Some(floor) = surfaces.floor_below(transform.translation.x, bottom) else {
-            continue;
-        };
-        if bottom <= floor {
-            continue;
-        }
-        pickup.fall_speed += gravity * time.delta_secs();
-        transform.translation.y =
-            (bottom - pickup.fall_speed * time.delta_secs()).max(floor) + half_height;
-    }
-}
-
-pub(in crate::game) fn update_health_pickups(
-    mut commands: Commands,
-    data: Res<GameData>,
-    mut session: ResMut<RunSession>,
-    mut player: PickupPlayerQuery,
-    pickups: Query<(Entity, &Transform, &HealthPickup)>,
-    mut sounds: ResMut<SoundQueue>,
-) {
-    let Ok((player_transform, mut player_body)) = player.single_mut() else {
-        return;
-    };
-    for (entity, transform, pickup) in &pickups {
-        if (transform.translation.truncate() - player_transform.translation.truncate()).length()
-            > H_WORLD_UNITS * 0.7
-        {
-            continue;
-        }
-        let healing = pickup.healing;
-        session.health = (session.health + healing).min(session.max_health);
-        sounds.push(SoundCue::Pickup);
-        spawn_damage_number(
-            &mut commands,
-            &data.gameplay.effects.tells,
-            player_transform.translation,
-            Number::Healed(healing),
-        );
-        // The healing glow plays where the drop was found.
-        player_body.start_action(
-            PlayerAction::Healing,
-            data.player_animations.clips.healing.duration_s(),
-        );
-        commands.entity(entity).despawn();
     }
 }

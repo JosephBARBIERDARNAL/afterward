@@ -14,12 +14,12 @@ pub struct GameplayConfig {
     pub viewport: ViewportConfig,
     pub camera: CameraFollowConfig,
     pub player: PlayerConfig,
-    pub health_pickup: HealthPickupConfig,
     pub statuses: StatusesConfig,
     pub dust: DustConfig,
     pub room_flow: RoomFlowConfig,
     pub run_end: RunEndConfig,
     pub shop: ShopConfig,
+    pub afterlife: AfterlifeConfig,
     pub terminals: TerminalsConfig,
     pub effects: EffectsConfig,
     pub lighting: super::LightingConfig,
@@ -88,9 +88,6 @@ pub struct AudioConfig {
     /// How long the charge a turned boss wears takes to rise, and to die
     /// away once it is down.
     pub boss_charge_fade_s: f32,
-    /// How loud the waiting mask is with the hero far off, as a share of its
-    /// gain.
-    pub mask_waiting_far: f32,
     /// Where in `recorded_effects.mask_tension` its peak is, in seconds.
     pub mask_tension_peak_s: f32,
     /// How long the energy hum takes to die away once the hero is let go.
@@ -245,8 +242,6 @@ pub struct RecordedEffects {
     pub fire_trail: AudioAsset,
     /// Any other fire going off: one of them at random each time.
     pub fire_burst: Vec<AudioAsset>,
-    /// The mask lying in the Hub, heard louder as the hero nears it.
-    pub mask_waiting: AudioAsset,
     /// The riser from the mask taken up to its meeting the face.
     pub mask_tension: AudioAsset,
     /// The mask meeting the face.
@@ -706,16 +701,6 @@ pub struct SizeH {
     pub height: f32,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct HealthPickupConfig {
-    pub healing: f32,
-    pub base_drop_chance: f32,
-    /// Path under `src/assets/`.
-    pub sprite: String,
-    pub sprite_size_px: ImageSizeConfig,
-    pub size_h: f32,
-}
-
 /// The screen a run ends on (`run_end.rs`): its numbers count up one after
 /// the other, `count_s` each after `count_gap_s` of stillness, beside the
 /// hero standing `hero_scale` times their size in a room.
@@ -726,60 +711,99 @@ pub struct RunEndConfig {
     pub hero_scale: f32,
 }
 
-/// The Hub's merchant and what they sell (`shop.rs`).
+/// The Hub's merchant and what they sell (`shop.rs`), for shards alone.
 #[derive(Debug, Deserialize)]
 pub struct ShopConfig {
-    /// What a technique (or its upgrade) costs, in shards.
-    pub technique_price: u32,
-    /// What the first shelf sells: what every run that follows starts with
-    /// more of, a level at a time.
-    pub supplies: Vec<SupplyConfig>,
-    /// What a shelf with nothing on it says.
-    pub empty: String,
-    /// The shelves' names, in the order they stand.
-    pub tabs: Vec<String>,
+    /// The wares in the order the merchant's list shows them, under the
+    /// heading of each category.
+    pub categories: Vec<ShopCategoryConfig>,
 }
 
-/// What the merchant is paid in.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Currency {
-    Shards,
-    DustOrbs,
-}
-
-/// A supply: bought a level at a time, each level paying `per_level` to
-/// every run that follows, for its own price, until `prices` runs out. The
-/// game reads it by its `id`: `dust_unit` (units of dust), `max_health`
-/// (health) or `reroll` (rerolls).
+/// A heading of the merchant's list and the wares under it.
 #[derive(Debug, Deserialize)]
-pub struct SupplyConfig {
-    pub id: String,
+pub struct ShopCategoryConfig {
     pub name: String,
-    pub description: String,
-    pub currency: Currency,
+    pub wares: Vec<WareConfig>,
+}
+
+/// Something the merchant sells, a level at a time, each level for its own
+/// price until `prices` runs out. A technique (or its upgrade) is named by
+/// its bonus's id and has one price; anything else is read by its `id`:
+/// `dust_unit` (units of dust), `max_health` (health), `reroll` (rerolls),
+/// `afterlife` (afterlives) or `critical_hits` (critical hits at all),
+/// and needs a `name` and a `description`. Each level pays `per_level` of it
+/// to every run that follows. Its icon is `ui/shop/<id>.png`.
+#[derive(Debug, Deserialize)]
+pub struct WareConfig {
+    pub id: String,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
     pub prices: Vec<u32>,
+    #[serde(default = "one")]
     pub per_level: f32,
 }
 
-/// What a boss drops as it goes down, and how the label that says what was
+fn one() -> f32 {
+    1.0
+}
+
+impl WareConfig {
+    /// The ids of what is not a technique, which the game reads by name.
+    pub const SUPPLIES: [&'static str; 5] = [
+        "dust_unit",
+        "max_health",
+        "reroll",
+        "afterlife",
+        "critical_hits",
+    ];
+
+    /// The path of its icon under `src/assets/`.
+    pub fn icon(&self) -> String {
+        format!("ui/shop/{}.png", self.id)
+    }
+}
+
+impl ShopConfig {
+    /// Every ware, in the order the list shows them.
+    pub fn wares(&self) -> impl Iterator<Item = &WareConfig> {
+        self.categories
+            .iter()
+            .flat_map(|category| category.wares.iter())
+    }
+
+    /// The ware `id`, if the merchant sells it.
+    pub fn ware(&self, id: &str) -> Option<&WareConfig> {
+        self.wares().find(|ware| ware.id == id)
+    }
+}
+
+/// An afterlife bought at the merchant (`combat/mod.rs`): a blow that would
+/// take the last of the health instead brings the hero back with
+/// `restore` of their maximum health, nothing able to hurt them for
+/// `invulnerable_s`.
+#[derive(Debug, Deserialize)]
+pub struct AfterlifeConfig {
+    pub restore: f32,
+    pub invulnerable_s: f32,
+}
+
+/// The shard a boss drops as it goes down, and how the label that says what was
 /// picked up lifts off the hero's head (`boss_drops.rs`).
 #[derive(Debug, Deserialize)]
 pub struct BossDropsConfig {
-    /// How tall each is drawn, how far apart they fall, and how near the
-    /// hero must come to pick one up.
+    /// How tall it is drawn, and how near the hero must come to pick it up.
     pub size_h: f32,
-    pub spread_h: f32,
     pub reach_h: f32,
     pub shard: BossDropConfig,
-    pub orb: BossDropConfig,
     pub label_px: f32,
     pub label_rise_h: f32,
     pub label_s: f32,
 }
 
-/// One thing a boss drops: what is said as it is picked up, and the colour
-/// it is said and glows in.
+/// What is said as the shard is picked up, and the colour it is said and
+/// glows in.
 #[derive(Debug, Deserialize)]
 pub struct BossDropConfig {
     pub label: String,
@@ -804,7 +828,6 @@ pub struct RoomFlowConfig {
     pub chapter_crossing: ChapterCrossingConfig,
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
-    pub bonus_rerolls_per_run: u8,
     /// How many rooms a run plays in each chapter: its boss room last, after
     /// the others drawn from the pool as the run starts.
     pub chapter_rooms_played: u16,
@@ -880,25 +903,11 @@ pub struct HubMaskConfig {
     pub reach_h: f32,
     /// How many runs must have died for each of its scars to show, in order.
     pub scars_at_deaths: Vec<u32>,
-    /// The colours of the specks of light it calls the hero with, and the
-    /// least and most they measure across, in H.
+    /// The colours of the specks of light gathering to the face as it goes
+    /// on, and the least and most they measure across, in H.
     pub mote_colors: Vec<HexColor>,
     pub mote_size_h: [f32; 2],
-    pub call: MaskCallConfig,
     pub don: DonConfig,
-}
-
-/// The specks of light the mask sends into the hero, thicker and quicker
-/// the nearer they come.
-#[derive(Debug, Deserialize)]
-pub struct MaskCallConfig {
-    /// How far off, in H, the hero is called at the least.
-    pub reach_h: f32,
-    /// Specks a second, from the hero at `reach_h` or further to the hero at
-    /// its feet.
-    pub motes_per_s: [f32; 2],
-    /// How long a speck takes to come, the same way round.
-    pub life_s: [f32; 2],
 }
 
 /// Putting the mask on: the camera closing in and specks gathering to the
@@ -1047,12 +1056,7 @@ pub struct GlowConfig {
     pub strength: f32,
     pub pulse: f32,
     pub pulse_period_s: f32,
-    /// How far the light reaches past what it wraps, in H.
-    pub health_radius_h: f32,
-    /// How bright a health drop's light burns, as a share of `strength`.
-    pub health_brightness: f32,
     pub bonus_color: HexColor,
-    pub health_color: HexColor,
 }
 
 /// The bonus item lying on the room's `bonus` spot once it is cleared.

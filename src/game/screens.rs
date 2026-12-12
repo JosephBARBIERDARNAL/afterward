@@ -424,17 +424,15 @@ pub(super) fn reset_run(
         chapter_id: start_room.chapter_id,
         playtest: session.playtest,
         max_health: data.gameplay.player.max_health + slot.supplied(data, "max_health"),
-        rerolls: data
-            .gameplay
-            .room_flow
-            .bonus_rerolls_per_run
-            .saturating_add(u8::try_from(slot.supplied(data, "reroll") as i64).unwrap_or(0)),
+        rerolls: slot.supplied_count(data, "reroll"),
+        afterlives: slot.supplied_count(data, "afterlife"),
+        critical_hits: slot.supply_level("critical_hits") > 0,
         dust_units: data
             .gameplay
             .dust
             .units
             .start
-            .saturating_add(u8::try_from(slot.supplied(data, "dust_unit") as i64).unwrap_or(0))
+            .saturating_add(slot.supplied_count(data, "dust_unit"))
             .min(data.gameplay.dust.units.most),
         ..default()
     };

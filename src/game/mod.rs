@@ -235,7 +235,7 @@ impl Plugin for GamePlugin {
         .init_resource::<dialogue::Talk>()
         .init_resource::<shop::ShopFocus>()
         .init_resource::<shop::ShopPurchase>()
-        .add_message::<shop::ShelfOpened>()
+        .add_message::<shop::WareBought>()
         .add_message::<menus::MenuPressed>()
         .add_message::<Tally>()
         .init_resource::<PlayerStats>()
@@ -396,7 +396,7 @@ impl Plugin for GamePlugin {
         // Once every clip has been picked for the frame.
         .add_systems(PostUpdate, mask::show_the_face)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
-        .add_systems(OnEnter(GameScreen::Shop), shop::open_the_shelf)
+        .add_systems(OnEnter(GameScreen::Shop), shop::open_the_list)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::name_the_build_key)
         .add_systems(
             Update,
@@ -408,7 +408,11 @@ impl Plugin for GamePlugin {
                     .chain()
                     .run_if(in_state(GameScreen::Build)),
                 build_window::update_build_window,
-                (shop::shop_at_the_merchant, shop::lay_out_an_opened_shelf)
+                (
+                    shop::shop_at_the_merchant,
+                    shop::lay_out_the_list_again,
+                    shop::scroll_the_list,
+                )
                     .chain()
                     .run_if(in_state(GameScreen::Shop)),
                 (
@@ -487,6 +491,7 @@ impl Plugin for GamePlugin {
                 bonus_screen::light_the_offers,
                 camera::update_background_parallax,
                 interface::update_hud,
+                interface::update_run_supplies,
                 run_timer::update_run_timer,
                 interface::update_chapter_pips,
                 interface::update_health_bar,
@@ -586,9 +591,6 @@ impl Plugin for GamePlugin {
                     combat::arc_over_a_turned_boss,
                     combat::update_health_bars,
                     combat::update_enemy_shields,
-                    combat::drop_health_pickups,
-                    combat::update_health_pickups,
-                    combat::update_heal_effects,
                     combat::shed_the_dust,
                 )
                     .chain(),
@@ -605,7 +607,7 @@ impl Plugin for GamePlugin {
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
                 (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
-                (mask::call_the_hero, mask::strike_at_nothing),
+                mask::strike_at_nothing,
                 (
                     (
                         bonus_pickup::update_bonus_pickup,
@@ -765,7 +767,6 @@ impl Plugin for GamePlugin {
                 audio::play_the_next_track,
                 audio::sound_the_fire_trail,
                 audio::sound_the_boss_charge,
-                audio::sound_the_waiting_mask,
                 audio::score_the_mask,
                 audio::score_the_title_mask.after(title::wake_the_title),
                 audio::update_audio_volume,

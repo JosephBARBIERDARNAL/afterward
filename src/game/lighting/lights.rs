@@ -5,7 +5,7 @@
 use super::*;
 use crate::{
     data::{DeviceKind, LightPreset, Orientation},
-    game::{combat::HealthPickup, devices::Device, entrances::EnemyEntrance},
+    game::{devices::Device, entrances::EnemyEntrance},
 };
 
 /// A light, at its entity, `offset_h` from it. One drawn along a line has a
@@ -96,8 +96,8 @@ pub(super) fn fade_the_flares(
     }
 }
 
-/// Something glowing, and whether it is a health drop (else the smoke between rooms).
-type GlowingThing = (Entity, &'static Glowing, Has<HealthPickup>);
+/// Something glowing: the smoke between rooms, a boss's shard, dust.
+type GlowingThing = (Entity, &'static Glowing);
 
 /// A light and what it may be keeping in step with.
 type LitThing = (
@@ -136,12 +136,8 @@ pub(super) fn light_the_world(
         light.intensity = 0.0;
         commands.entity(entity).insert(light);
     }
-    for (entity, glowing, health) in &shining.glowing {
-        let preset = if health {
-            &presets.health
-        } else {
-            &presets.drift
-        };
+    for (entity, glowing) in &shining.glowing {
+        let preset = &presets.drift;
         let mut light = Light::from(preset);
         light.color = LinearRgba::from(glowing.color);
         commands

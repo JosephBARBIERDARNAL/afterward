@@ -167,7 +167,12 @@ pub(crate) fn land_the_blow(
     // Any of the player's own blows may land as a critical hit: Precision
     // makes it likelier.
     let critical = &melee.critical;
-    let crit_chance = critical.chance + session.bonus_effect(data, "precision", "crit_chance");
+    // None at all until critical hits are bought at the merchant.
+    let crit_chance = if session.critical_hits {
+        critical.chance + session.bonus_effect(data, "precision", "crit_chance")
+    } else {
+        0.0
+    };
     let crit_multiplier = critical.damage_multiplier;
     let mut crit_landed = false;
     // What the bodies killed pay into the dust, Combustion's included.
@@ -507,62 +512,6 @@ pub(crate) fn land_the_blow(
                     effect.size_h,
                     false,
                 );
-            }
-            let item = &data.gameplay.health_pickup;
-            if random.roll() < item.base_drop_chance {
-                let mut pickup = Sprite::from_image(
-                    sheets
-                        .0
-                        .get(HealthPickup::SHEET)
-                        .map(|sheet| sheet.image.clone())
-                        .unwrap_or_default(),
-                );
-                pickup.custom_size = Some(Vec2::splat(item.size_h * H_WORLD_UNITS));
-                let lying = commands
-                    .spawn((
-                        pickup,
-                        Transform::from_translation(
-                            enemy_transform.translation + Vec3::new(0.0, 0.0, 0.8),
-                        ),
-                        HealthPickup {
-                            healing: item.healing,
-                            fall_speed: 0.0,
-                        },
-                        Glowing {
-                            color: Color::from(data.gameplay.effects.glow.health_color),
-                            radius_h: data.gameplay.effects.glow.health_radius_h,
-                            brightness: data.gameplay.effects.glow.health_brightness,
-                        },
-                        RoomEntity,
-                    ))
-                    .id();
-                // The plusses drift off it for as long as it lies there, and
-                // go with it when it is taken.
-                if let Some(sheet) = sheets.0.get(HealEffect::SHEET) {
-                    let mut plusses = Sprite::from_atlas_image(
-                        sheet.image.clone(),
-                        TextureAtlas {
-                            layout: sheet.layout.clone(),
-                            index: 0,
-                        },
-                    );
-                    plusses.custom_size = Some(
-                        sheet.frame_size * HealEffect::HEIGHT_H * H_WORLD_UNITS
-                            / sheet.frame_size.y,
-                    );
-                    commands.entity(lying).with_child((
-                        plusses,
-                        Transform::from_xyz(0.0, 0.3 * H_WORLD_UNITS, 0.1),
-                        AnimatedSprite {
-                            sheet: HealEffect::SHEET.to_string(),
-                            frame: 0,
-                            frames: sheet.frames,
-                            timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-                            looping: true,
-                        },
-                        HealEffect { timer: None },
-                    ));
-                }
             }
             // What a kill sets off: the powers that go off as a body dies.
             let statuses = enemy.statuses.clone();

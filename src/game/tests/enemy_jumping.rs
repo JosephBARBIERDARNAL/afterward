@@ -225,14 +225,14 @@ bonus: { x_h: 44, y_h: 1 }
             .single(app.world())
             .expect("the knight should remain spawned");
         slammed |= boss.jump.is_some_and(|jump| jump.slam);
-        if app.world().resource::<RunSession>().health < 100.0 {
+        if app.world().resource::<RunSession>().health < 50.0 {
             break;
         }
     }
     assert!(slammed, "the jump slam should launch the boss into the air");
     assert_eq!(
         app.world().resource::<RunSession>().health,
-        100.0 - 18.0,
+        50.0 - 18.0,
         "the first hit should be the 18-damage slam landing"
     );
 }

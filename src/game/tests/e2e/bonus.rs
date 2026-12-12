@@ -147,6 +147,8 @@ fn the_item_opens_on_the_bonus_screen_and_shatters_once_a_bonus_is_chosen() {
 fn a_reroll_replaces_every_offer_and_the_keyboard_picks_the_second() {
     let mut game = HeadlessGame::new();
     game.start_run();
+    // Rerolls are only bought at the merchant.
+    game.app.world_mut().resource_mut::<RunSession>().rerolls = 3;
     game.defeat_enemies();
     game.take_bonus();
     let first_offers = game.session().offered_bonuses.clone();

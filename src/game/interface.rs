@@ -261,6 +261,61 @@ pub(super) fn spawn_interface(
         Pickable::IGNORE,
     ));
 
+    // What the run holds that the merchant sold, at the bottom left: an icon
+    // and a count each, shown while any is left.
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(24),
+                bottom: px(20),
+                column_gap: px(18),
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            Visibility::Hidden,
+            RunSupplies,
+            Pickable::IGNORE,
+        ))
+        .with_children(|row| {
+            for held in [Held::Rerolls, Held::Afterlives] {
+                row.spawn((
+                    Node {
+                        column_gap: px(6),
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    held,
+                    Pickable::IGNORE,
+                ))
+                .with_children(|group| {
+                    group.spawn((
+                        Node {
+                            width: px(RUN_SUPPLY_ICON_PX),
+                            height: px(RUN_SUPPLY_ICON_PX),
+                            ..default()
+                        },
+                        ImageNode::new(load_pixel_art(&asset_server, held.icon())),
+                        Pickable::IGNORE,
+                    ));
+                    group.spawn((
+                        Text::new(""),
+                        TextFont {
+                            font_size: FontSize::Px(HEADING_PX),
+                            ..default()
+                        },
+                        TextColor(TEXT),
+                        TextShadow {
+                            offset: Vec2::ONE,
+                            color: Color::srgba(0.0, 0.0, 0.0, 0.8),
+                        },
+                        HeldCount(held),
+                        Pickable::IGNORE,
+                    ));
+                });
+            }
+        });
+
     // The shards in hand, shown under the pips a while after one is earned.
     commands
         .spawn((
@@ -303,6 +358,78 @@ pub(super) fn spawn_interface(
                 Pickable::IGNORE,
             ));
         });
+}
+
+/// The row at the bottom left showing what the run holds of what the
+/// merchant sold.
+#[derive(Component)]
+pub(crate) struct RunSupplies;
+
+/// What of the merchant's the run holds and counts down as it spends it: a
+/// group of the row, its icon and its count.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Held {
+    Rerolls,
+    Afterlives,
+}
+
+impl Held {
+    /// The merchant's icon of it.
+    fn icon(self) -> &'static str {
+        match self {
+            Self::Rerolls => "ui/shop/reroll.png",
+            Self::Afterlives => "ui/shop/afterlife.png",
+        }
+    }
+
+    /// How many the run has left.
+    fn left(self, session: &RunSession) -> u8 {
+        match self {
+            Self::Rerolls => session.rerolls,
+            Self::Afterlives => session.afterlives,
+        }
+    }
+}
+
+/// The count beside one of them.
+#[derive(Component)]
+pub(crate) struct HeldCount(pub(crate) Held);
+
+/// A held thing's icon (16 px square) drawn at twice its pixels.
+const RUN_SUPPLY_ICON_PX: f32 = 32.0;
+
+/// Counts what the run holds of the merchant's at the bottom left, each
+/// shown only while some is left, and the row only with the HUD.
+pub(super) fn update_run_supplies(
+    screen: Res<State<GameScreen>>,
+    session: Res<RunSession>,
+    mut rows: Query<&mut Visibility, With<RunSupplies>>,
+    mut groups: Query<(&Held, &mut Node)>,
+    mut counts: Query<(&HeldCount, &mut Text)>,
+) {
+    for mut visibility in &mut rows {
+        visibility.set_if_neq(if screen.get().shows_the_hud() {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        });
+    }
+    for (held, mut node) in &mut groups {
+        let display = if held.left(&session) > 0 {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
+    }
+    for (count, mut text) in &mut counts {
+        let reading = count.0.left(&session).to_string();
+        if text.0 != reading {
+            text.0 = reading;
+        }
+    }
 }
 
 /// The shards in hand, under the pips: shown only a while after one is

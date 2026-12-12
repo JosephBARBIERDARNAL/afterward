@@ -57,9 +57,6 @@ pub(crate) struct Slot {
     /// saved before they were named so).
     #[serde(alias = "cells")]
     pub(crate) shards: u32,
-    /// Dust orbs a boss dropped and the hero picked up, which the merchant
-    /// turns into more dust held.
-    pub(crate) dust_orbs: u32,
     /// The chapters whose boss has gone down, counted from 1. Each pays a
     /// shard the first time, and how many there are is how far the game has
     /// been played, which the merchant's upgrades wait on.
@@ -89,7 +86,6 @@ pub(crate) struct Slot {
 impl Slot {
     const EMPTY: Self = Self {
         shards: 0,
-        dust_orbs: 0,
         chapters_cleared: BTreeSet::new(),
         bought: BTreeSet::new(),
         supplies: BTreeMap::new(),
@@ -101,11 +97,10 @@ impl Slot {
         play_time_s: 0.0,
     };
 
-    /// Whether the hero has brought anything back from a run: a shard, a
-    /// dust orb, or what was bought with them. The merchant trades with
-    /// nobody else.
+    /// Whether the hero has brought anything back from a run: a shard, or
+    /// what was bought with one. The merchant trades with nobody else.
     pub(crate) fn brought_back(&self) -> bool {
-        self.shards > 0 || self.dust_orbs > 0 || self.bought_any()
+        self.shards > 0 || self.bought_any()
     }
 
     /// Whether anything was bought from the merchant.
@@ -121,14 +116,14 @@ impl Slot {
     /// What the levels of the supply `id` bought pay a run, `per_level` a
     /// level.
     pub(crate) fn supplied(&self, data: &GameData, id: &str) -> f32 {
-        data.gameplay
-            .shop
-            .supplies
-            .iter()
-            .find(|supply| supply.id == id)
-            .map_or(0.0, |supply| {
-                supply.per_level * f32::from(self.supply_level(id))
-            })
+        data.gameplay.shop.ware(id).map_or(0.0, |ware| {
+            ware.per_level * f32::from(self.supply_level(id))
+        })
+    }
+
+    /// What the levels of the supply `id` bought pay a run, as a count.
+    pub(crate) fn supplied_count(&self, data: &GameData, id: &str) -> u8 {
+        u8::try_from(self.supplied(data, id).max(0.0) as i64).unwrap_or(u8::MAX)
     }
 }
 

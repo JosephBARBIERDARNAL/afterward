@@ -147,11 +147,6 @@ fn a_critical_hit_deals_twice_its_damage_and_is_written_large_in_its_own_colour(
         data.gameplay.player.melee.critical.chance = 1.0;
     }
     game.start_run();
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .playtest
-        .infinite_health = true;
     let health_of_the_nearest = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
@@ -161,6 +156,36 @@ fn a_critical_hit_deals_twice_its_damage_and_is_written_large_in_its_own_colour(
             .map(|(enemy, _)| enemy.health)
             .expect("an enemy stands ahead")
     };
+    let first_damage = |game: &HeadlessGame| {
+        game.data()
+            .gameplay
+            .player
+            .melee
+            .steps
+            .first()
+            .expect("the combo has a first hit")
+            .damage
+    };
+    {
+        let mut session = game.app.world_mut().resource_mut::<RunSession>();
+        session.playtest.infinite_health = true;
+        // Until critical hits are bought at the merchant, none lands.
+        session.critical_hits = false;
+    }
+    let before = health_of_the_nearest(&mut game);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.3);
+    let dealt = before - health_of_the_nearest(&mut game);
+    assert!(
+        (dealt - first_damage(&game)).abs() < 0.01,
+        "no critical hit before they are bought: dealt {dealt}"
+    );
+    // Let the combo lapse, then buy them.
+    game.run_seconds(1.5);
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .critical_hits = true;
     let before = health_of_the_nearest(&mut game);
     game.tap(KeyCode::KeyJ);
     game.run_seconds(0.3);

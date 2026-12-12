@@ -1,46 +1,22 @@
 //! What a chapter's boss leaves behind (`room_flow.boss_drops` of
 //! `config/gameplay.yaml`). Every time a boss goes down it drops a shard,
-//! the currency the Hub's merchant takes, and a dust orb, which the merchant
-//! turns into more dust held. Both fall where the boss fell and lie on the
-//! floor until the hero picks them up; the room's bonus waits for them. Each
-//! is paid into the saved game as it is taken, and says so over the hero's
-//! head.
+//! the currency the Hub's merchant takes. It falls where the boss fell and
+//! lies on the floor until the hero picks it up; the room's bonus waits for
+//! it. It is paid into the saved game as it is taken, and says so over the
+//! hero's head.
 
 use super::*;
-use crate::{data::BossDropConfig, game::session::Playtest};
+use crate::game::session::Playtest;
 use bevy::text::FontSize;
 
-/// One of what a boss drops, falling to the floor and lying there.
+/// The shard a boss drops, falling to the floor and lying there.
 #[derive(Component)]
 pub(super) struct BossDrop {
-    kind: DropKind,
     fall_speed: f32,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum DropKind {
-    Shard,
-    DustOrb,
-}
-
-impl DropKind {
-    const ALL: [Self; 2] = [Self::Shard, Self::DustOrb];
-
-    fn config(self, data: &GameData) -> &BossDropConfig {
-        let drops = &data.gameplay.room_flow.boss_drops;
-        match self {
-            Self::Shard => &drops.shard,
-            Self::DustOrb => &drops.orb,
-        }
-    }
-
-    fn sheet(self) -> &'static str {
-        match self {
-            Self::Shard => "pickup_shard",
-            Self::DustOrb => "pickup_dust_orb",
-        }
-    }
-}
+/// Its sprite's key in `SpriteSheets`.
+const SHARD_SHEET: &str = "pickup_shard";
 
 /// The label lifting off the head and fading.
 #[derive(Component)]
@@ -60,8 +36,8 @@ pub(super) struct DropResources<'w> {
     sounds: ResMut<'w, SoundQueue>,
 }
 
-/// A boss down drops its shard and its dust orb where it fell (or on the
-/// room's bonus spot, with no body to be found), once a room.
+/// A boss down drops its shard where it fell (or on the room's bonus spot,
+/// with no body to be found), once a room.
 pub(super) fn drop_what_the_boss_held(
     mut commands: Commands,
     resources: DropResources,
@@ -104,35 +80,27 @@ pub(super) fn drop_what_the_boss_held(
                 .map(|room| Vec2::new(room.bonus.x_h, room.bonus.y_h + 1.0) * H_WORLD_UNITS)
         })
         .unwrap_or_default();
-    for (place, kind) in DropKind::ALL.into_iter().enumerate() {
-        let Some(sheet) = sheets.0.get(kind.sheet()) else {
-            continue;
-        };
-        let side = if place == 0 { -1.0 } else { 1.0 };
-        let at = fell_at + Vec2::X * side * drops.spread_h / 2.0 * H_WORLD_UNITS;
-        let mut sprite = Sprite::from_image(sheet.image.clone());
-        sprite.custom_size = Some(Vec2::splat(drops.size_h * H_WORLD_UNITS));
-        let config = kind.config(&data);
-        commands.spawn((
-            sprite,
-            Transform::from_translation(at.extend(4.6)),
-            Glowing {
-                color: Color::from(config.color),
-                radius_h: drops.size_h,
-                brightness: 0.7,
-            },
-            BossDrop {
-                kind,
-                fall_speed: 0.0,
-            },
-            RoomEntity,
-        ));
-        session.boss_drops_left = session.boss_drops_left.saturating_add(1);
-    }
+    let Some(sheet) = sheets.0.get(SHARD_SHEET) else {
+        return;
+    };
+    let mut sprite = Sprite::from_image(sheet.image.clone());
+    sprite.custom_size = Some(Vec2::splat(drops.size_h * H_WORLD_UNITS));
+    commands.spawn((
+        sprite,
+        Transform::from_translation(fell_at.extend(4.6)),
+        Glowing {
+            color: Color::from(drops.shard.color),
+            radius_h: drops.size_h,
+            brightness: 0.7,
+        },
+        BossDrop { fall_speed: 0.0 },
+        RoomEntity,
+    ));
+    session.boss_drops_left = session.boss_drops_left.saturating_add(1);
 }
 
-/// What a boss dropped falls to the floor and bobs there; the hero takes it
-/// by touching it, and it is paid into the saved game.
+/// The shard a boss dropped falls to the floor and bobs there; the hero
+/// takes it by touching it, and it is paid into the saved game.
 pub(super) fn pick_up_what_the_boss_held(
     mut commands: Commands,
     resources: DropResources,
@@ -173,15 +141,11 @@ pub(super) fn pick_up_what_the_boss_held(
         {
             continue;
         }
-        let slot = save.slot_mut();
-        match drop.kind {
-            DropKind::Shard => slot.shards += 1,
-            DropKind::DustOrb => slot.dust_orbs += 1,
-        }
+        save.slot_mut().shards += 1;
         save.write(&preferences);
         session.boss_drops_left = session.boss_drops_left.saturating_sub(1);
         sounds.push(SoundCue::Pickup);
-        let reward = drop.kind.config(&data);
+        let reward = &config.shard;
         lift_label(
             &mut commands,
             &data,

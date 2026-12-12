@@ -172,7 +172,14 @@ pub(crate) struct RunSession {
     /// How many units of dust the hero holds this run: those bought at the
     /// merchant, and Deep Lungs' (`dust.units`).
     pub(crate) dust_units: u8,
+    /// Rerolls of the offered bonuses left this run: those bought at the
+    /// merchant, and what bonuses gave.
     pub(crate) rerolls: u8,
+    /// Afterlives left this run, bought at the merchant: each brings the
+    /// hero back from a blow that would end it (`combat/mod.rs`).
+    pub(crate) afterlives: u8,
+    /// Whether a hit may land as critical at all, bought at the merchant.
+    pub(crate) critical_hits: bool,
     pub(crate) owned_bonuses: Vec<BonusPick>,
     pub(crate) offered_bonuses: Vec<BonusPick>,
     pub(crate) previous_offers: BTreeSet<String>,
@@ -432,17 +439,21 @@ impl RunSession {
     }
 
     /// Whether a bonus may still be offered: not one already owned, not one
-    /// that builds on bonuses the run has yet to take, and not a duo before
-    /// the run holds both its powers.
+    /// that builds on bonuses the run has yet to take, not one about
+    /// critical hits before they are bought, and not a duo before the run
+    /// holds both its powers.
     pub(crate) fn may_be_offered(&self, data: &GameData, bonus: &BonusConfig) -> bool {
+        let gives = |key: &str| {
+            bonus.effects.contains_key(key)
+                || bonus
+                    .rarities
+                    .values()
+                    .any(|effects| effects.contains_key(key))
+        };
         // One that adds a unit of dust waits while there is room for one.
-        let adds_a_unit = bonus.effects.contains_key("extra_units")
-            || bonus
-                .rarities
-                .values()
-                .any(|effects| effects.contains_key("extra_units"));
         !self.has_bonus(&bonus.id)
-            && !(adds_a_unit && self.dust_units >= data.gameplay.dust.units.most)
+            && !(gives("extra_units") && self.dust_units >= data.gameplay.dust.units.most)
+            && (self.critical_hits || !gives("crit_chance"))
             && bonus.requires.iter().all(|id| self.has_bonus(id))
             && (bonus.requires_any.is_empty()
                 || bonus.requires_any.iter().any(|id| self.has_bonus(id)))
@@ -607,11 +618,13 @@ impl Default for RunSession {
             room_order: Vec::new(),
             place: 0,
             playtest: Playtest::default(),
-            health: 100.0,
-            max_health: 100.0,
+            health: 50.0,
+            max_health: 50.0,
             dust: 0.0,
             dust_units: 1,
-            rerolls: 3,
+            rerolls: 0,
+            afterlives: 0,
+            critical_hits: false,
             owned_bonuses: Vec::new(),
             offered_bonuses: Vec::new(),
             previous_offers: BTreeSet::new(),

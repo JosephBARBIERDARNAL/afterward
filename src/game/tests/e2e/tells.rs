@@ -1,8 +1,5 @@
 use super::*;
-use crate::game::{
-    boss_drops::{BossDrop, Lift},
-    combat::HealthPickup,
-};
+use crate::game::boss_drops::{BossDrop, Lift};
 use bevy::text::FontSize;
 
 #[test]
@@ -52,25 +49,6 @@ bonus: { x_h: 20, y_h: 1 }
 
     game.hit_player(8.0);
     check_number(&mut game, Color::srgb(1.0, 0.15, 0.18), 15.0);
-    let position = {
-        let world = game.app.world_mut();
-        world
-            .query_filtered::<&Transform, With<PlayerBody>>()
-            .single(world)
-            .expect("one player")
-            .translation
-    };
-    game.app.world_mut().spawn((
-        Transform::from_translation(position),
-        HealthPickup {
-            healing: 8.0,
-            fall_speed: 0.0,
-        },
-        RoomEntity,
-    ));
-    game.run_seconds(0.1);
-    let healed = Color::from(game.data().gameplay.effects.tells.healed_color);
-    check_number(&mut game, healed, 12.0);
 
     // The hall stands where the chapter's boss room does.
     let boss_place = usize::from(game.data().gameplay.room_flow.chapter_rooms_played);
@@ -78,7 +56,7 @@ bonus: { x_h: 20, y_h: 1 }
     session.room_order.swap(1, boss_place);
     session.place = u16::try_from(boss_place).expect("a place in the run");
     game.defeat_enemies();
-    // The boss drops what it held; picked up, a drop says so over the head
+    // The boss drops its shard; picked up, it says so over the head
     // for `room_flow.boss_drops.label_s`.
     game.run_seconds(0.1);
     let world = game.app.world_mut();

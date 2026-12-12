@@ -262,20 +262,20 @@ fn breath_heals_the_hero_as_a_release_goes() {
         .resource_mut::<RunSession>()
         .owned_bonuses = vec![BonusPick::new("breath", BonusRarity::Epic)];
     let mut session = game.app.world_mut().resource_mut::<RunSession>();
-    session.health = 50.0;
+    session.health = 20.0;
     session.dust = 100.0;
     game.tap(KeyCode::KeyK);
     game.run_seconds(0.5);
     game.run_seconds(0.1);
     assert!(
-        game.session().health > 50.0,
+        game.session().health > 20.0,
         "the release healed: {}",
         game.session().health
     );
 }
 
 #[test]
-fn a_boss_drops_a_shard_and_a_dust_orb_the_bonus_waits_for() {
+fn a_boss_drops_a_shard_the_bonus_waits_for() {
     use crate::game::{bonus_pickup::BonusPickup, boss_drops::BossDrop};
     let mut game = HeadlessGame::with_copied_data();
     game.start_run();
@@ -284,7 +284,7 @@ fn a_boss_drops_a_shard_and_a_dust_orb_the_bonus_waits_for() {
     let mut session = game.app.world_mut().resource_mut::<RunSession>();
     session.room_order.swap(1, boss_place);
     session.place = u16::try_from(boss_place).expect("a place in the run");
-    let (shards, orbs) = (game.save().slot().shards, game.save().slot().dust_orbs);
+    let shards = game.save().slot().shards;
     game.defeat_enemies();
     game.run_seconds(1.5);
     let drops = |game: &mut HeadlessGame| {
@@ -300,8 +300,8 @@ fn a_boss_drops_a_shard_and_a_dust_orb_the_bonus_waits_for() {
         world.query::<&BonusPickup>().iter(world).count()
     };
     let lying = drops(&mut game);
-    assert_eq!(lying.len(), 2, "a shard and a dust orb fall");
-    assert_eq!(bonus_items(&mut game), 0, "the bonus waits for them");
+    assert_eq!(lying.len(), 1, "a shard falls");
+    assert_eq!(bonus_items(&mut game), 0, "the bonus waits for it");
     for at in lying {
         let world = game.app.world_mut();
         world
@@ -311,9 +311,8 @@ fn a_boss_drops_a_shard_and_a_dust_orb_the_bonus_waits_for() {
             .translation = at;
         game.run_seconds(0.1);
     }
-    assert!(drops(&mut game).is_empty(), "both are picked up");
+    assert!(drops(&mut game).is_empty(), "it is picked up");
     assert_eq!(game.save().slot().shards, shards + 1);
-    assert_eq!(game.save().slot().dust_orbs, orbs + 1);
     game.run_seconds(1.5);
     assert_eq!(bonus_items(&mut game), 1, "then the bonus is laid out");
 }

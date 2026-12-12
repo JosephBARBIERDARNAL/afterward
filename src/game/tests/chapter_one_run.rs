@@ -45,7 +45,10 @@ fn chapter_one_combat_runs_reach_completion_with_unique_bonus_choices() {
 /// One run of Chapter 1 under `seed`, played to its last room.
 fn play_chapter_one(seed: u64) {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
-    let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
+    // The pilot plays as a hero who bought some Vitality: on the 50 health
+    // a new game starts with, its scripted fighting does not last.
+    data.gameplay.player.max_health = 100.0;
     let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
     let expected_rosters = data
         .rooms
@@ -72,7 +75,6 @@ fn play_chapter_one(seed: u64) {
             placeholder_sheet.clone(),
         ),
         (String::from("pickup_shard"), placeholder_sheet.clone()),
-        (String::from("pickup_dust_orb"), placeholder_sheet.clone()),
     ]);
     for type_id in data.enemies.types.keys() {
         sheets.insert(type_id.idle_sheet().to_string(), placeholder_sheet.clone());
@@ -376,7 +378,6 @@ fn play_chapter_one(seed: u64) {
                     .chain(),
                 combat::update_enemy_platform_physics,
                 combat::update_projectiles,
-                combat::update_health_pickups,
                 death::stage_the_death,
                 (
                     combat::send_in_the_next_wave,

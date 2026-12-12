@@ -1,8 +1,5 @@
 use super::*;
-use crate::{
-    data::{GameplayConfig, HealthPickupConfig},
-    game::{bonus_pickup::BonusPickup, combat::HealthPickup},
-};
+use crate::{data::GameplayConfig, game::bonus_pickup::BonusPickup};
 
 mod boss_sheets;
 mod dunes_sheets;
@@ -73,7 +70,6 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain(quarry_sheets::sprites())
         .chain(dunes_sheets::sprites())
         .chain(effect_sheets::sprites())
-        .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
         .chain(bonus_pickup_sheets(&data.gameplay))
         // Every prop, still or animated, so a room draws them all one way.
         .chain(data.props.props.iter().map(|(id, prop)| {
@@ -89,20 +85,6 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
             }
         }))
         .collect()
-}
-
-/// The health drop an enemy may leave behind: one still frame, loaded with
-/// every other sprite so laying one down never waits on the asset server.
-fn health_pickup_sheet(pickup: &HealthPickupConfig) -> SpriteSheetSpec {
-    SpriteSheetSpec {
-        key: HealthPickup::SHEET.into(),
-        path: pickup.sprite.clone(),
-        frame_width: pickup.sprite_size_px.width,
-        frame_height: pickup.sprite_size_px.height,
-        frames: 1,
-        fps: 1.0,
-        first_cell: UVec2::ZERO,
-    }
 }
 
 /// The capsule a cleared room's bonus is taken from, the same every time: its
@@ -321,7 +303,6 @@ mod tests {
             .chain(quarry_sheets::sprites())
             .chain(dunes_sheets::sprites())
             .chain(effect_sheets::sprites())
-            .chain([health_pickup_sheet(&data.gameplay.health_pickup)])
             .chain(bonus_pickup_sheets(&data.gameplay));
 
         for spec in specs {

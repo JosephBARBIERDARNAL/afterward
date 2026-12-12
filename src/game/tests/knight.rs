@@ -230,14 +230,14 @@ bonus: { x_h: 43, y_h: 1 }
             (full_health, 0.0),
             "a blow on the guard, or on the answer to it, neither wounds nor interrupts"
         );
-        if app.world().resource::<RunSession>().health < 100.0 {
+        if app.world().resource::<RunSession>().health < 50.0 {
             break;
         }
     }
     assert!(answered, "a blow on the guard should set off the counter");
     assert_eq!(
         app.world().resource::<RunSession>().health,
-        100.0 - counter_damage,
+        50.0 - counter_damage,
         "the counter should land on the player who struck the guard"
     );
 }

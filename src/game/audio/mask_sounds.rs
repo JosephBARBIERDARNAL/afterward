@@ -1,28 +1,16 @@
-//! The mask heard (`mask.rs`): a loop while it lies waiting in the Hub,
-//! louder as the hero nears it; a riser as it is taken up, peaking as it
+//! The mask heard (`mask.rs`): a riser as it is taken up, peaking as it
 //! meets the face; there, a burst, the hum of its light running down the
 //! body, and the run's music striking up.
 
 use super::*;
-use crate::game::{
-    mask::{LyingMask, MaskMoment},
-    title::TitleMoment,
-};
+use crate::game::{mask::MaskMoment, title::TitleMoment};
 use std::time::Duration;
 
-/// How long the waiting mask takes to rise when the Hub opens, to follow the
-/// hero's nearing, and to go once it is taken up; how long the riser takes
-/// to come in from the middle of its recording, and to be cut.
-const WAITING_RISE_S: f32 = 1.0;
-const WAITING_FOLLOW_S: f32 = 0.5;
-const WAITING_GONE_S: f32 = 0.6;
+/// How long the riser takes to come in from the middle of its recording,
+/// and to be cut.
 const TENSION_IN_S: f32 = 0.15;
 const TENSION_CUT_S: f32 = 0.08;
 const HUM_IN_S: f32 = 0.15;
-
-/// The waiting mask's loop.
-#[derive(Component)]
-pub(in crate::game) struct WaitingMaskSound;
 
 /// The riser playing as the mask is brought to the face.
 #[derive(Component)]
@@ -31,51 +19,6 @@ pub(in crate::game) struct TensionSound;
 /// The hum of the mask's light in the body.
 #[derive(Component)]
 pub(in crate::game) struct EnergyHumSound;
-
-/// Keeps the mask heard while it lies waiting: `audio.mask_waiting_far` of
-/// its gain with the hero far off, all of it with them at its feet. Once it
-/// is taken up (or left behind with its room) the loop dies away.
-pub(in crate::game) fn sound_the_waiting_mask(
-    mut commands: Commands,
-    (bank, data): (Res<SoundBank>, Res<GameData>),
-    masks: Query<&LyingMask>,
-    players: Query<&Transform, With<PlayerBody>>,
-    mut sounds: Query<(Entity, &mut AudioFade), With<WaitingMaskSound>>,
-) {
-    let audio = &data.gameplay.audio;
-    let reach_h = data.gameplay.room_flow.hub.mask.call.reach_h;
-    let Ok(mask) = masks.single() else {
-        for (_, mut fade) in &mut sounds {
-            fade.ease_to(0.0, WAITING_GONE_S);
-        }
-        return;
-    };
-    let near = players.single().map_or(0.0, |hero| {
-        let away_h = (hero.translation.truncate() - mask.spot).length() / H_WORLD_UNITS;
-        (1.0 - away_h / reach_h).clamp(0.0, 1.0)
-    });
-    let level = audio.mask_waiting_far + (1.0 - audio.mask_waiting_far) * near;
-    match sounds.single_mut() {
-        Ok((_, mut fade)) => fade.ease_to(level, WAITING_FOLLOW_S),
-        Err(_) => {
-            let Some((source, gain)) = bank.mask_waiting.as_ref() else {
-                return;
-            };
-            let mut fade = AudioFade::in_over(WAITING_RISE_S);
-            fade.ease_to(level, WAITING_RISE_S);
-            commands.spawn((
-                AudioPlayer::new(source.clone()),
-                PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
-                ManagedAudio {
-                    class: AudioClass::GameplayEffect,
-                    gain: *gain,
-                },
-                fade,
-                WaitingMaskSound,
-            ));
-        }
-    }
-}
 
 /// The riser and the hum, the layers the mask's going on turns down, and
 /// which of the two each is.

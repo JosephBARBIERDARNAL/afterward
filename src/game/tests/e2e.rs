@@ -75,7 +75,6 @@ mod menus;
 mod new_game;
 mod opening_room;
 mod pause;
-mod pickups;
 mod powers;
 mod quarry;
 mod rolls;

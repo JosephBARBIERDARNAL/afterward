@@ -1,11 +1,10 @@
 use super::*;
 use crate::data::RoomConfig;
 
-/// An enemy's body stands in the player's way: walking into it stops them
-/// against it, still walking in place, and only a dash carries them through
-/// to its far side.
+/// An enemy's body never stands in the player's way: walking carries them
+/// through it to its far side, no dash needed.
 #[test]
-fn enemies_stop_the_player_unless_they_dash_through() {
+fn the_player_walks_through_enemies() {
     let mut game = HeadlessGame::new();
     *game
         .app
@@ -51,35 +50,15 @@ bonus: { x_h: 20, y_h: 1 }
     };
 
     game.key(KeyCode::KeyD, ButtonState::Pressed);
-    let mut touched = false;
-    for _ in 0..150 {
+    let mut through = false;
+    for _ in 0..240 {
         game.run_seconds(FRAME_S);
         let (player, enemy) = positions(&mut game);
-        assert!(
-            player < enemy.center().x,
-            "walking never carries the player into the enemy"
-        );
-        let against = player + collision::HALF_BODY_WIDTH >= enemy.min.x - 1.0;
-        touched |= against;
-        let world = game.app.world_mut();
-        let sheet = &world
-            .query_filtered::<&AnimatedSprite, With<PlayerBody>>()
-            .single(world)
-            .expect("the player keeps its animation")
-            .sheet;
-        assert!(
-            !(against && sheet == "player_idle"),
-            "pushing against the enemy keeps the player walking"
-        );
+        if player - collision::HALF_BODY_WIDTH > enemy.max.x {
+            through = true;
+            break;
+        }
     }
-    assert!(touched, "the player walks up against the enemy");
-
-    game.tap(KeyCode::KeyL);
-    game.run_seconds(0.4);
     game.key(KeyCode::KeyD, ButtonState::Released);
-    let (player, enemy) = positions(&mut game);
-    assert!(
-        player > enemy.center().x,
-        "the dash carries the player through the enemy"
-    );
+    assert!(through, "walking carries the player through the enemy");
 }

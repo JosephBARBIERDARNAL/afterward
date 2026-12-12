@@ -44,9 +44,7 @@ use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
 pub(super) use cleanup::clear_room_combat_effects;
 use climbing::Climb;
-pub(super) use components::{
-    CombatProjectile, DamageNumber, HealEffect, HealthPickup, HitEffect, ImpactEffect,
-};
+pub(super) use components::{CombatProjectile, DamageNumber, HitEffect, ImpactEffect};
 pub(super) use damage::set_enemy_animation;
 pub(in crate::game) use damage::{Number, spawn_damage_number};
 pub(in crate::game) use dissolve::Dissolving;
@@ -69,12 +67,11 @@ pub(in crate::game) use erode::{GlassShard, SandMote};
 pub(super) use erode::{blow_the_sand, erode_the_dead};
 pub(super) use falls::update_falls;
 pub(super) use feedback::{ENEMY_BAR_SIZE, HEALTH_BAR, SHIELDED_HEALTH_BAR};
-pub(super) use feedback::{
-    drop_health_pickups, scatter_the_numbers, update_damage_numbers, update_dead_enemies,
-    update_heal_effects, update_health_bars, update_health_pickups, update_hit_effects,
-    update_impact_effects,
-};
 pub(in crate::game) use feedback::{play_effect, play_effect_over};
+pub(super) use feedback::{
+    scatter_the_numbers, update_damage_numbers, update_dead_enemies, update_health_bars,
+    update_hit_effects, update_impact_effects,
+};
 pub(super) use flecks::move_the_flecks;
 pub(super) use grab_hook::fly_the_grab_hooks;
 pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};
@@ -210,7 +207,33 @@ fn apply_player_damage(
         transform.translation.truncate(),
         attacker,
     );
-    if session.health == 0.0 {
+    if session.health == 0.0 && session.afterlives > 0 {
+        // An afterlife bought at the merchant is spent: the hero comes back
+        // with some of their health, flaring in the mask's light, and
+        // nothing can hurt them a while.
+        let afterlife = &data.gameplay.afterlife;
+        session.afterlives -= 1;
+        session.health = session.max_health * afterlife.restore;
+        player.invulnerability_timer = player.invulnerability_timer.max(afterlife.invulnerable_s);
+        player.wound_s = player.invulnerability_timer;
+        player.start_action(
+            PlayerAction::Healing,
+            data.player_animations.clips.healing.duration_s(),
+        );
+        spawn_damage_number(
+            commands,
+            &data.gameplay.effects.tells,
+            transform.translation,
+            Number::Healed(session.health),
+        );
+        lighting::flare(
+            commands,
+            transform.translation.truncate(),
+            &data.gameplay.lighting.lights.mask_on,
+            None,
+        );
+        sounds.push(SoundCue::MaskOn);
+    } else if session.health == 0.0 {
         // The death scene plays out before the run ends (`death.rs`).
         player.dying_s = Some(0.0);
         player.action = None;

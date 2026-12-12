@@ -11,7 +11,7 @@ mod mask_sounds;
 mod mixing;
 mod music;
 
-pub(super) use mask_sounds::{score_the_mask, score_the_title_mask, sound_the_waiting_mask};
+pub(super) use mask_sounds::{score_the_mask, score_the_title_mask};
 
 use mixing::gameplay_effects_muted;
 pub(super) use mixing::{AudioFade, update_audio_volume};
@@ -274,9 +274,8 @@ pub(super) struct SoundBank {
     fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The charge a boss wears once it has turned.
     boss_charge: Option<(Handle<AudioSource>, f32)>,
-    /// The mask waiting in the Hub, the riser as it is taken up, and the hum
-    /// of its light running down the body.
-    mask_waiting: Option<(Handle<AudioSource>, f32)>,
+    /// The riser as the mask is taken up, and the hum of its light running
+    /// down the body.
     mask_tension: Option<(Handle<AudioSource>, f32)>,
     energy_hum: Option<(Handle<AudioSource>, f32)>,
 }
@@ -429,7 +428,6 @@ pub(super) fn initialize_sound_bank(
     let effect = |sound: &crate::data::AudioAsset| {
         Some((asset_server.load(sound.asset.clone()), sound.gain))
     };
-    bank.mask_waiting = effect(&recorded.mask_waiting);
     bank.mask_tension = effect(&recorded.mask_tension);
     bank.energy_hum = effect(&recorded.energy_hum);
 }

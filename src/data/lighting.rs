@@ -74,7 +74,6 @@ pub struct LightPreset {
 
 #[derive(Debug, Deserialize)]
 pub struct LightPresets {
-    pub health: LightPreset,
     pub hazard: LightPreset,
     pub bolt: LightPreset,
     pub muzzle: LightPreset,

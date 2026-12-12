@@ -58,12 +58,6 @@ impl Mote {
         self.to += by;
     }
 
-    /// Sends the mote to `to` instead, still from where it set off: a mote
-    /// drawn into someone moving, aimed at them every frame, keeps after them.
-    pub(crate) fn aim(&mut self, to: Vec2) {
-        self.to = to;
-    }
-
     /// Sends a mote of `color` from `from` to `to` (world units) over
     /// `life_s`, once `delay_s` have passed, turning `swirl` radians about `to`
     /// on the way. Gives the mote's entity.

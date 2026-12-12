@@ -4,17 +4,17 @@ use bevy::text::FontSize;
 
 /// What a number over a body says.
 ///
-/// A number's colour says what dealt the damage and nothing else: the
-/// hero's own steel white, a blow a bonus made heavier gold, fire and shock
-/// their path's own colour (`paths` of `config/bonuses.yaml`). A critical
-/// keeps the colour of whatever dealt it and is told apart by its size
-/// alone: written at `critical_px` and slammed down from `critical_slam`
-/// times that.
+/// A number's colour says what kind of damage it is and nothing else: the
+/// hero's own blows steel white, however a bonus made them heavier, fire
+/// and shock their path's own colour (`paths` of `config/bonuses.yaml`). A
+/// critical keeps the colour of whatever dealt it and is told apart by its
+/// size alone: written at `critical_px` and slammed down from
+/// `critical_slam` times that.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::game) enum Number {
     /// The damage a blow dealt, `boost` times what it would have dealt
     /// without the run's bonuses: a boosted one is drawn larger, in bold
-    /// italic and gold, so a bonus at work is seen on every hit it adds to.
+    /// italic, so a bonus at work is seen on every hit it adds to.
     Dealt {
         damage: f32,
         boost: f32,
@@ -45,11 +45,7 @@ pub(in crate::game) fn spawn_damage_number(
             critical,
         } => {
             let boosted = power.is_none() && boost > 1.001;
-            let color = match (power, boosted) {
-                (Some(color), _) => color,
-                (None, true) => Color::from(tells.boosted_color),
-                (None, false) => Color::WHITE,
-            };
+            let color = power.unwrap_or(Color::WHITE);
             let font_px = match () {
                 // A critical is told by its size, whatever dealt it.
                 _ if critical => tells.critical_px,

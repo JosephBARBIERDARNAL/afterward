@@ -8,8 +8,7 @@
 //! holds the game still a moment, the specks burst off it, and the way on
 //! opens. Until then the hero is drawn from the bare-faced sheets, dark, and
 //! cannot dash; an Attack only plays the `fizzle` clip, a blow coming to
-//! nothing. The mask calls the hero: specks of light drift from it into
-//! them, thicker and quicker the nearer they come.
+//! nothing.
 
 use super::*;
 use bevy::sprite::Anchor;
@@ -43,10 +42,6 @@ pub(crate) enum MaskMoment {
     /// The clip over, the hero let go.
     Settled,
 }
-
-/// A speck of the mask's light on its way into the hero, kept aimed at them.
-#[derive(Component)]
-pub(super) struct DrawnIn;
 
 /// The hero putting the mask on: how long since they began, where their
 /// feet slide from and to, under the mask the clip shows lying in front of
@@ -216,55 +211,6 @@ fn send_speck(
 fn swirl(random: &mut RandomState, least: f32, more: f32) -> f32 {
     let swirl = least + more * random.roll();
     if random.roll() < 0.5 { -swirl } else { swirl }
-}
-
-/// The mask calling the hero (`room_flow.hub.mask.call`): specks of its light
-/// leave it and drift into them, a few from afar, thicker and quicker the
-/// nearer they come. Each is kept aimed at the hero while it comes, and
-/// those still on their way when the hero takes the mask up go on in.
-pub(super) fn call_the_hero(
-    mut commands: Commands,
-    (time, data): (Res<Time>, Res<GameData>),
-    mut random: ResMut<RandomState>,
-    players: Query<&Transform, (With<PlayerBody>, With<BareFace>)>,
-    masks: Query<&LyingMask>,
-    mut drawn_in: Query<&mut motes::Mote, With<DrawnIn>>,
-    mut owed: Local<f32>,
-) {
-    let Ok(hero) = players.single() else {
-        return;
-    };
-    let middle = hero.translation.truncate();
-    for mut mote in &mut drawn_in {
-        mote.aim(middle);
-    }
-    let Ok(mask) = masks.single() else {
-        *owed = 0.0;
-        return;
-    };
-    let call = &data.gameplay.room_flow.hub.mask.call;
-    let away_h = (middle - mask.spot).length() / H_WORLD_UNITS;
-    let near = (1.0 - away_h / call.reach_h).clamp(0.0, 1.0);
-    let near = near * near;
-    let rate = call.motes_per_s[0] + (call.motes_per_s[1] - call.motes_per_s[0]) * near;
-    let life_s = call.life_s[0] + (call.life_s[1] - call.life_s[0]) * near;
-    *owed += rate * time.delta_secs();
-    while *owed >= 1.0 {
-        *owed -= 1.0;
-        // Off the mask lying on the floor, from anywhere along it.
-        let from = mask.spot
-            + Vec2::new(random.roll() - 0.5, 0.05 + 0.2 * random.roll()) * 0.5 * H_WORLD_UNITS;
-        let turn = swirl(&mut random, 0.4, 0.8);
-        let life_s = life_s * (0.8 + 0.4 * random.roll());
-        let speck = send_speck(
-            &mut commands,
-            (&data, &mut random),
-            (from, middle),
-            (turn, true),
-            life_s,
-        );
-        commands.entity(speck).insert(DrawnIn);
-    }
 }
 
 /// Attack with the face bare: the hero still means to strike, and the
