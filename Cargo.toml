@@ -1,8 +1,47 @@
 [package]
 name = "afterward"
-version = "0.0.8"
+version = "0.0.9"
 edition = "2024"
 rust-version = "1.97.1"
+
+[features]
+# `dev` links Bevy as a shared library, so a rebuild relinks only the game:
+# much faster to iterate on, but a build made with it needs Bevy's library
+# beside it to start. It is on for every local build; CI and the release turn
+# it off with `--no-default-features`.
+default = ["dev"]
+dev = ["bevy/dynamic_linking"]
+
+[dependencies]
+# Bevy's defaults bring its whole 3D stack (PBR, glTF, morph animation...)
+# and scenes, which a 2D game never uses: only what the game draws, plays and
+# reads is kept (sprites, UI, gizmos for the debug overlays, audio).
+bevy = {
+  version = "0.20.1",
+  default-features = false,
+  features = [
+    "default_app",
+    "default_platform",
+    "2d_api",
+    "bevy_audio",
+    "bevy_core_pipeline",
+    "bevy_gizmos_render",
+    "bevy_picking",
+    "bevy_post_process",
+    "bevy_render",
+    "bevy_sprite_render",
+    "bevy_ui_render",
+    "bevy_ui_widgets",
+    "mp3",
+    "sprite_picking",
+    "ui_api",
+    "ui_picking",
+    "wav",
+  ]
+}
+jiff = "1"
+serde = { version = "1.0", features = ["derive"] }
+yaml_serde = "0.10.7"
 
 [lints]
 workspace = true
@@ -64,54 +103,19 @@ allow_attributes_without_reason = "warn"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
-[dependencies]
-# Bevy's defaults bring its whole 3D stack (PBR, glTF, morph animation...)
-# and scenes, which a 2D game never uses: only what the game draws, plays and
-# reads is kept (sprites, UI, gizmos for the debug overlays, audio).
-bevy = { version = "0.20.1", default-features = false, features = [
-    "default_app",
-    "default_platform",
-    "2d_api",
-    "bevy_render",
-    "bevy_core_pipeline",
-    "bevy_post_process",
-    "bevy_sprite_render",
-    "bevy_gizmos_render",
-    "ui_api",
-    "bevy_ui_render",
-    "bevy_ui_widgets",
-    "bevy_picking",
-    "sprite_picking",
-    "ui_picking",
-    "bevy_audio",
-    "mp3",
-    "wav",
-] }
-jiff = "1"
-serde = { version = "1.0", features = ["derive"] }
-yaml_serde = "0.10.7"
-
-[features]
-# `dev` links Bevy as a shared library, so a rebuild relinks only the game:
-# much faster to iterate on, but a build made with it needs Bevy's library
-# beside it to start. It is on for every local build; CI and the release turn
-# it off with `--no-default-features`.
-default = ["dev"]
-dev = ["bevy/dynamic_linking"]
-
 [profile.dev]
 opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
 
 # What the release workflow ships (`cargo build --profile dist`): stripped,
 # optimised across crates as one program, and tuned for size. Slower to build
 # than `--release`, which stays the quick optimised build.
 [profile.dist]
 inherits = "release"
+opt-level = "s"
 strip = true
 lto = "fat"
-codegen-units = 1
-opt-level = "s"
 panic = "abort"
-
-[profile.dev.package."*"]
-opt-level = 3
+codegen-units = 1
