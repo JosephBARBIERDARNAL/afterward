@@ -130,7 +130,7 @@ pub(super) fn draw(
     chapter: &ChapterConfig,
     data: &GameData,
     textures: (&AssetServer, &SpriteSheets, &ColorwayImages),
-    bloom: Option<(
+    mut bloom: Option<(
         &bloom::BloomMask,
         &Handle<Mesh>,
         &mut Assets<bloom::BloomMaterial>,
@@ -249,10 +249,9 @@ pub(super) fn draw(
         .unwrap_or(&surfaces.edges);
     let outline = Color::from(edges.outline_color).with_alpha(edges.outline_alpha);
     let highlight = Color::from(edges.highlight_color).with_alpha(edges.highlight_alpha);
-    let mut bloom = bloom.map(|(mask, quad, materials)| {
-        let trees = materials.add(mask.scenery(asset_server, "props/bloom/tree.png", 1.0));
-        (mask, quad, materials, trees)
-    });
+    let trees = bloom
+        .as_mut()
+        .map(|(mask, _, materials)| materials.add(mask.tree(asset_server)));
     for (index, block) in platforms.iter().enumerate() {
         let z = PLATFORM_Z + index as f32 * BLOCK_Z_STEP;
         let rect = block.rect_h;
@@ -266,18 +265,14 @@ pub(super) fn draw(
             }
         };
         let opacity = block.placement.opacity;
-        if let Some((mask, quad, materials, trees)) = &mut bloom {
-            let earth = materials.add(mask.surface(
-                Srgba::hex("7A4A34").expect("earth color"),
-                Srgba::hex("29272A").expect("ash color"),
-                opacity,
-                true,
-            ));
+        if let (Some((mask, quad, materials)), Some(trees)) = (&mut bloom, &trees) {
+            let earth =
+                materials.add(mask.surface(asset_server, "soil", opacity, Vec2::splat(1.0 / 2.5)));
             let edge = materials.add(mask.surface(
-                Srgba::hex("59D06B").expect("grass color"),
-                Srgba::hex("A39E98").expect("ash edge color"),
+                asset_server,
+                "turf",
                 opacity,
-                false,
+                Vec2::new(1.0 / 2.5, 0.0),
             ));
             let mut draw = |rect, z, material| {
                 let (sprite, transform, _) = placed(Sprite::default(), rect, z, pivot, turn);
@@ -292,7 +287,7 @@ pub(super) fn draw(
             let spans = uncovered(Side::Top);
             for &span in &spans {
                 draw(
-                    Side::Top.strip(&rect, span, 2.0 * texel_h),
+                    Side::Top.strip(&rect, span, 0.31),
                     z + OUTLINE_Z_OFFSET,
                     edge.clone(),
                 );
@@ -316,7 +311,8 @@ pub(super) fn draw(
                     let mut x = start + 5.0 + f32::from(room.room_id % 4) * 0.53;
                     while x < end - 2.0 {
                         if (x - room.player_spawn.x_h).abs() > 2.2 {
-                            let height = 3.2;
+                            let height = 3.6 + (x * 1.8).sin() * 0.25;
+                            let width = height * (128.0 / 116.0);
                             commands.spawn((
                                 Mesh2d((*quad).clone()),
                                 MeshMaterial2d(trees.clone()),
@@ -325,10 +321,7 @@ pub(super) fn draw(
                                     (rect.top() + height * 0.5) * H_WORLD_UNITS,
                                     -16.0,
                                 )
-                                .with_scale(
-                                    Vec3::new(2.93, height, 1.0)
-                                        * Vec3::new(H_WORLD_UNITS, H_WORLD_UNITS, 1.0),
-                                ),
+                                .with_scale((Vec2::new(width, height) * H_WORLD_UNITS).extend(1.0)),
                                 RoomEntity,
                             ));
                         }
@@ -516,6 +509,27 @@ pub(super) fn draw(
             placed.position_h.y_h + size_h.y / 2.0,
         );
         let placement = &placed.placement;
+        if let Some((mask, quad, materials)) = &mut bloom
+            && matches!(&*placed.prop, "sci_fi_fan" | "sci_fi_framed_fan")
+        {
+            let material = materials.add(mask.scenery(
+                asset_server,
+                "props/bloom/stone_lantern.png",
+                placement.opacity,
+            ));
+            let width = if placement.mirrored { -0.83 } else { 0.83 };
+            commands.spawn((
+                Mesh2d((*quad).clone()),
+                MeshMaterial2d(material),
+                Transform::from_translation(
+                    (middle * H_WORLD_UNITS).extend(base_z + index as f32 * BLOCK_Z_STEP),
+                )
+                .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians()))
+                .with_scale((size_h * Vec2::new(width, 1.0) * H_WORLD_UNITS).extend(1.0)),
+                RoomEntity,
+            ));
+            continue;
+        }
         let mut spawned = commands.spawn((
             Sprite {
                 custom_size: Some(size_h * H_WORLD_UNITS),

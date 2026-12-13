@@ -1,5 +1,5 @@
 //! The living ground belongs to one room. Its world-space mask is shared by
-//! the parallax scenery and solid surfaces, so scrolling never moves a trail.
+//! the parallax scenery, solid surfaces and enemies, so scrolling never moves a trail.
 
 use super::*;
 use crate::data::{ChapterBloom, RoomConfig};
@@ -9,7 +9,10 @@ use bevy::{
     render::render_resource::{AsBindGroup, Extent3d, TextureDimension, TextureFormat},
     shader::ShaderRef,
     sprite::Anchor,
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+    sprite_render::{
+        AlphaMode2d, Material2d, Material2dPlugin, MaterialExtension2d, SpriteMaterial,
+        SpriteMaterialPlugin,
+    },
 };
 
 const CELLS_PER_H: f32 = 4.0;
@@ -20,14 +23,22 @@ pub(super) struct BloomPlugin;
 
 impl Plugin for BloomPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(Material2dPlugin::<BloomMaterial>::default())
-            .add_message::<BloomImpact>()
-            .add_systems(
-                PostUpdate,
-                grow.run_if(in_state(GameScreen::Playing))
-                    .run_if(any_with_component::<BloomRoom>)
-                    .before(TransformSystems::Propagate),
-            );
+        app.add_plugins((
+            Material2dPlugin::<BloomMaterial>::default(),
+            SpriteMaterialPlugin::<EnemyPalette>::default(),
+        ))
+        .add_message::<BloomImpact>()
+        .add_systems(
+            Update,
+            paint_enemies.run_if(any_with_component::<BloomRoom>),
+        )
+        .add_systems(
+            PostUpdate,
+            (grow, sway_plants)
+                .run_if(in_state(GameScreen::Playing))
+                .run_if(any_with_component::<BloomRoom>)
+                .before(TransformSystems::Propagate),
+        );
     }
 }
 
@@ -45,31 +56,59 @@ pub(super) enum BloomImpactKind {
 
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(super) struct BloomMaterial {
-    // x: world size of one mask cell, y: surface texture, z: opacity.
     #[uniform(0)]
-    settings: Vec4,
+    cell_size: f32,
     #[uniform(0)]
-    alive_tint: Vec4,
+    opacity: f32,
     #[uniform(0)]
-    ash_tint: Vec4,
+    texture_scale: Vec2,
+    #[uniform(0)]
+    wind: Vec4,
     #[texture(1)]
     #[sampler(2)]
-    alive: Option<Handle<Image>>,
+    alive: Handle<Image>,
     #[texture(3)]
     #[sampler(4)]
-    ash: Option<Handle<Image>>,
+    ash: Handle<Image>,
     #[texture(5)]
     #[sampler(6)]
     mask: Handle<Image>,
 }
 
+#[derive(Asset, TypePath, AsBindGroup, Clone)]
+struct EnemyPalette {
+    #[uniform(20)]
+    cell_size: f32,
+    #[texture(21)]
+    #[sampler(22)]
+    mask: Handle<Image>,
+}
+
+impl MaterialExtension2d for EnemyPalette {
+    fn fragment_shader() -> Option<ShaderRef> {
+        Some("shaders/bloom_enemy.wesl".into())
+    }
+}
+
+fn paint_enemies(
+    mut commands: Commands,
+    rooms: Query<&BloomRoom>,
+    enemies: Query<Entity, (With<EnemyBody>, Without<SpriteMaterial<EnemyPalette>>)>,
+) {
+    if let Ok(room) = rooms.single() {
+        for enemy in &enemies {
+            commands
+                .entity(enemy)
+                .insert(SpriteMaterial(room.enemy_palette.clone()));
+        }
+    }
+}
+
 impl BloomMaterial {
     pub(super) fn images_loaded(&self, images: &Assets<Image>) -> bool {
-        images.contains(self.mask.id())
-            && [&self.alive, &self.ash]
-                .into_iter()
-                .flatten()
-                .all(|handle| images.contains(handle.id()))
+        [&self.mask, &self.alive, &self.ash]
+            .into_iter()
+            .all(|handle| images.contains(handle.id()))
     }
 }
 
@@ -90,38 +129,41 @@ pub(super) struct BloomMask {
 }
 
 impl BloomMask {
-    pub(super) fn material(&self, opacity: f32) -> BloomMaterial {
+    pub(super) fn scenery(&self, server: &AssetServer, path: &str, opacity: f32) -> BloomMaterial {
+        let ash = path.strip_suffix(".png").unwrap_or(path);
         BloomMaterial {
-            settings: Vec4::new(self.cell_h * H_WORLD_UNITS, 0.0, opacity, 0.0),
-            alive_tint: Vec4::ONE,
-            ash_tint: Vec4::ONE,
-            alive: None,
-            ash: None,
+            cell_size: self.cell_h * H_WORLD_UNITS,
+            opacity,
+            texture_scale: Vec2::ZERO,
+            wind: Vec4::ZERO,
+            alive: ui_style::load_pixel_art(server, path.to_owned()),
+            ash: ui_style::load_pixel_art(server, format!("{ash}_ash.png")),
             mask: self.image.clone(),
         }
     }
 
-    pub(super) fn scenery(&self, server: &AssetServer, path: &str, opacity: f32) -> BloomMaterial {
-        let ash = path.strip_suffix(".png").unwrap_or(path);
+    pub(super) fn tree(&self, server: &AssetServer) -> BloomMaterial {
         BloomMaterial {
-            alive: Some(server.load(path.to_owned())),
-            ash: Some(server.load(format!("{ash}_ash.png"))),
-            ..self.material(opacity)
+            wind: Vec4::new(0.041, 0.013, 0.0, 0.0),
+            ..self.scenery(server, "props/bloom/tree.png", 1.0)
         }
     }
 
     pub(super) fn surface(
         &self,
-        alive: Srgba,
-        ash: Srgba,
+        server: &AssetServer,
+        name: &str,
         opacity: f32,
-        grain: bool,
+        repeat_per_h: Vec2,
     ) -> BloomMaterial {
         BloomMaterial {
-            settings: Vec4::new(self.cell_h * H_WORLD_UNITS, f32::from(grain), opacity, 0.0),
-            alive_tint: LinearRgba::from(alive).to_vec4(),
-            ash_tint: LinearRgba::from(ash).to_vec4(),
-            ..self.material(opacity)
+            cell_size: self.cell_h * H_WORLD_UNITS,
+            opacity,
+            texture_scale: repeat_per_h / H_WORLD_UNITS,
+            wind: Vec4::ZERO,
+            alive: room_art::load_texture(server, &format!("surfaces/bloom/{name}.png")),
+            ash: room_art::load_texture(server, &format!("surfaces/bloom/{name}_ash.png")),
+            mask: self.image.clone(),
         }
     }
 }
@@ -129,6 +171,7 @@ impl BloomMask {
 #[derive(SystemParam)]
 pub(super) struct BloomArt<'w> {
     pub(super) materials: ResMut<'w, Assets<BloomMaterial>>,
+    enemy_palettes: ResMut<'w, Assets<EnemyPalette>>,
     images: ResMut<'w, Assets<Image>>,
 }
 
@@ -149,6 +192,7 @@ impl BloomArt<'_> {
             cell_h,
             cells: vec![0; (size.x * size.y) as usize],
             image: Handle::default(),
+            enemy_palette: Handle::default(),
             previous_hero: Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5),
             spread: None,
             full: false,
@@ -167,6 +211,10 @@ impl BloomArt<'_> {
         );
         image.sampler = ImageSampler::linear();
         state.image = self.images.add(image);
+        state.enemy_palette = self.enemy_palettes.add(EnemyPalette {
+            cell_size: cell_h * H_WORLD_UNITS,
+            mask: state.image.clone(),
+        });
         let mask = BloomMask {
             image: state.image.clone(),
             cell_h,
@@ -184,6 +232,7 @@ pub(super) struct BloomRoom {
     cell_h: f32,
     cells: Vec<u8>,
     image: Handle<Image>,
+    enemy_palette: Handle<EnemyPalette>,
     previous_hero: Vec2,
     spread: Option<(Vec2, f32)>,
     full: bool,
@@ -233,6 +282,24 @@ pub(super) struct Sprouting {
 }
 
 #[derive(Component)]
+struct WindPlant {
+    phase: f32,
+    strength: f32,
+}
+
+fn sway_plants(clock: Res<Time<Virtual>>, mut plants: Query<(&mut Transform, &WindPlant)>) {
+    if clock.is_paused() {
+        return;
+    }
+    let t = clock.elapsed_secs();
+    for (mut transform, plant) in &mut plants {
+        let gust = (t * 1.8 - transform.translation.x / (4.0 * H_WORLD_UNITS)).sin();
+        let flutter = (t * 3.3 + plant.phase).sin();
+        transform.rotation = Quat::from_rotation_z(plant.strength * (gust + 0.24 * flutter));
+    }
+}
+
+#[derive(Component)]
 struct PetalBurst {
     velocity: Vec2,
     age: f32,
@@ -272,6 +339,10 @@ pub(super) fn sow(
             Sprouting {
                 mature: Vec2::new(height * 0.75, height),
                 age: 0.0,
+            },
+            WindPlant {
+                phase: (seed % 89) as f32 * 0.07,
+                strength: 0.07 + (seed % 9) as f32 * 0.008,
             },
             RoomEntity,
         ));

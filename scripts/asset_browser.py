@@ -486,8 +486,8 @@ for pid, p in profiles.items():
     )
 w(grid(cards, wide=True))
 
-# Bloom's alternate layers share the live profile's geometry. The plants are
-# placed by the room renderer, so they have no entries in the shared prop catalog.
+# Bloom's alternate layers share the live profile's geometry. Its scenery and
+# ground textures are drawn together by the room's bloom material.
 if "bloom" in profiles:
     bloom = profiles["bloom"]
     layers = [bloom["backdrop"]] + [layer["asset"] for layer in bloom["layers"]]
@@ -504,7 +504,11 @@ if "bloom" in profiles:
         )
     )
     cards = []
-    for path in sorted((A / "props/bloom").glob("*.png")):
+    bloom_art = [
+        *(A / "props/bloom").glob("*.png"),
+        *(A / "surfaces/bloom").glob("*.png"),
+    ]
+    for path in sorted(bloom_art):
         relative = str(path.relative_to(A))
         iw, ih = struct.unpack(">II", path.read_bytes()[16:24])
         cards.append(card(sprite(relative, iw, ih), path.stem, relative, "Chapter 8"))

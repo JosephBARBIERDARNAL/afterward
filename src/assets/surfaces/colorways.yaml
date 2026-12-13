@@ -276,6 +276,7 @@ colorways:
       props/sci_fi/wall_light_dashes.png: props/paper/wall_light_dashes.png
   bloom:
     swatch: "#59D06B"
+    surface_props: { sci_fi_steel_block: sci_fi_dark, sci_fi_bench: sci_fi_dark }
     shifts:
       - label: muted green devices
         hue_deg: [75, 195]

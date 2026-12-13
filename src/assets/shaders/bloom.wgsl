@@ -9,10 +9,19 @@ struct VertexOutput {
 }
 
 struct Bloom {
-    settings: vec4<f32>,
-    alive_tint: vec4<f32>,
-    ash_tint: vec4<f32>,
+    cell_size: f32,
+    opacity: f32,
+    texture_scale: vec2<f32>,
+    wind: vec4<f32>,
 }
+
+struct Globals {
+    time: f32,
+    delta_time: f32,
+    frame_count: u32,
+}
+
+@group(0) @binding(1) var<uniform> globals: Globals;
 
 @group(2) @binding(0) var<uniform> material: Bloom;
 @group(2) @binding(1) var alive_tex: texture_2d<f32>;
@@ -42,15 +51,22 @@ fn noise(p: vec2<f32>) -> f32 {
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let pixel = floor(input.world_position.xy / 2.0);
-    let uv = (pixel + 0.5) * 2.0 / (material.settings.x * vec2<f32>(textureDimensions(mask)));
-    let life = textureSample(mask, mask_sampler, uv).r;
+    let mask_uv = (pixel + 0.5) * 2.0 / (material.cell_size * vec2<f32>(textureDimensions(mask)));
+    let life = textureSample(mask, mask_sampler, mask_uv).r;
     let edge = 0.16 + 0.65 * noise(pixel / 13.0) + 0.08 * hash(pixel);
-    let green = textureSample(alive_tex, alive_sampler, input.uv) * material.alive_tint;
-    let grey = textureSample(ash_tex, ash_sampler, input.uv) * material.ash_tint;
-    var color = select(grey, green, life >= edge);
-    if (material.settings.y > 0.5) {
-        let grain = hash(floor(pixel / vec2<f32>(3.0, 2.0)));
-        color = vec4<f32>(color.rgb * (0.83 + 0.20 * grain + 0.12 * step(0.94, hash(pixel))), color.a);
+    let tiled = input.world_position.xy * vec2<f32>(1.0, -1.0) * material.texture_scale;
+    var uv = select(input.uv, tiled, material.texture_scale > vec2<f32>(0.0));
+    // The trunk bends progressively above its roots. A faster ripple stays in
+    // the crown, with the same prevailing gust the ground plants catch.
+    if (material.wind.x > 0.0) {
+        let height = 1.0 - input.uv.y;
+        let phase = globals.time * 1.8 - input.world_position.x / (16.0 * material.cell_size);
+        let gust = sin(phase) * material.wind.x;
+        let flutter = sin(phase * 2.2 + input.uv.x * 7.0) * material.wind.y;
+        uv.x -= height * height * gust + smoothstep(0.45, 0.95, height) * flutter;
     }
-    return vec4<f32>(color.rgb, color.a * material.settings.z);
+    let green = textureSample(alive_tex, alive_sampler, uv);
+    let grey = textureSample(ash_tex, ash_sampler, uv);
+    let color = select(grey, green, life >= edge);
+    return vec4<f32>(color.rgb, color.a * material.opacity);
 }

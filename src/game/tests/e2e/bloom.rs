@@ -113,7 +113,11 @@ fn the_clear_spreads_and_the_next_room_starts_over() {
     game.defeat_enemies();
     game.wait_for_the_clear(3.0);
     assert!(!alive(&mut game, corner));
-    game.run_seconds(1.8);
+    let data = game.data();
+    let spread_s = data.chapter(8).bloom.expect("garden").clear_spread_s;
+    let freeze_s = data.gameplay.moments.room_won.freeze_s;
+    // The room's win freezes the spread before it starts running.
+    game.run_seconds(freeze_s + spread_s + 3.0 * FRAME_S);
     {
         let world = game.app.world_mut();
         assert!(
