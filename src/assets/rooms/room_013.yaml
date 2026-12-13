@@ -1,4 +1,5 @@
 room_id: 13
+playable: true
 size:
   width_h: 35
   height_h: 20
@@ -156,23 +157,17 @@ props:
     position_h: { x: 13.25, y: 15 }
 enemy_spawns:
   - slot: 4
-    position_h: { x: 4.75, y: 1 }
+    position_h: { x: 10, y: 1 }
     facing: left
   - slot: 1
-    position_h: { x: 9.25, y: 1 }
+    position_h: { x: 11.5, y: 1 }
     facing: right
-  - slot: 1
-    position_h: { x: 7.25, y: 1 }
-    facing: left
   - slot: 2
-    position_h: { x: 12.25, y: 1 }
-    facing: left
-  - slot: 1
     position_h: { x: 14.5, y: 1 }
-    facing: right
-  - slot: 1
-    position_h: { x: 19.5, y: 1 }
     facing: left
+  - slot: 1
+    position_h: { x: 16.75, y: 1 }
+    facing: right
   - slot: 1
     position_h: { x: 21.5, y: 1 }
     facing: left

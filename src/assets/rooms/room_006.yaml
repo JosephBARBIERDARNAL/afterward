@@ -48,15 +48,12 @@ platforms:
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 31, y: 9.5, width: 6, height: 0.5 }
-  - label: base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 32.5, y: 7.5, width: 6, height: 1 }
   - label: face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 38.5, y: 7, width: 0.5, height: 1.5 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 32.5, y: 6.5, width: 6, height: 1 }
+    rect_h: { x: 32.5, y: 6.5, width: 6, height: 1.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 27, y: 9.5, width: 3.5, height: 0.5 }
@@ -95,7 +92,7 @@ platforms:
     rect_h: { x: 15.5, y: 7, width: 5, height: 2 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 4, y: 8, width: 1.5, height: 3 }
+    rect_h: { x: 4, y: 8, width: 3.5, height: 3 }
   - label: face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 3.5, y: 7, width: 0.5, height: 3.5 }
@@ -110,10 +107,7 @@ platforms:
     rect_h: { x: 20, y: 9.5, width: 0.5, height: 2 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 5.5, y: 8, width: 3.5, height: 1.5 }
-  - label: base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 5.5, y: 9.5, width: 2, height: 1.5 }
+    rect_h: { x: 7.5, y: 8, width: 1.5, height: 1.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 6, y: 11, width: 2, height: 0.5 }
@@ -165,9 +159,6 @@ platforms:
   - label: face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 37, y: 9, width: 0.5, height: 0.5 }
-  - label: base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 31, y: 8, width: 1.5, height: 0.5 }
   - label: underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 31, y: 7.5, width: 1, height: 0.5 }
@@ -176,10 +167,13 @@ platforms:
     rect_h: { x: 30.5, y: 8, width: 0.5, height: 0.5 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 31, y: 8.5, width: 6, height: 1 }
+    rect_h: { x: 31, y: 8, width: 6, height: 1.5 }
   - label: the ledge the whole room stands on, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 44.5, y: 3, width: 0.5, height: 13 }
+  - label: base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 37, y: 8, width: 1.5, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -334,11 +328,11 @@ enemy_spawns:
     position_h: { x: 23.75, y: 3 }
     facing: left
   - slot: 1
-    position_h: { x: 25.5, y: 5.5 }
+    position_h: { x: 25.75, y: 5.5 }
     facing: left
     wave: 1
   - slot: 2
-    position_h: { x: 28.75, y: 5.5 }
+    position_h: { x: 29.5, y: 5.5 }
     facing: left
     wave: 1
   - slot: 1
@@ -378,7 +372,7 @@ enemy_spawns:
     facing: right
     wave: 3
   - slot: 1
-    position_h: { x: 9, y: 10 }
+    position_h: { x: 11.25, y: 8.5 }
     facing: right
     wave: 3
   - slot: 4
@@ -399,7 +393,7 @@ enemy_spawns:
     position_h: { x: 20.75, y: 3 }
     facing: left
   - slot: 1
-    position_h: { x: 27.5, y: 5.5 }
+    position_h: { x: 27.75, y: 5.5 }
     facing: left
     wave: 1
   - slot: 1

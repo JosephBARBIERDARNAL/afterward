@@ -50,7 +50,7 @@ platforms:
     rect_h: { x: 12.5, y: 10, width: 0.5, height: 0.5 }
   - label: underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 10.5, y: 9, width: 6, height: 0.5 }
+    rect_h: { x: 10.5, y: 8.5, width: 6, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 1, y: 10.5, width: 4, height: 0.5 }
@@ -71,10 +71,7 @@ platforms:
     rect_h: { x: 34, y: 8.5, width: 3.5, height: 0.5 }
   - label: the ledge the whole room stands on, underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 32.5, y: 8, width: 4.5, height: 0.5 }
-  - label: the ledge the whole room stands on, face right
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 37.5, y: 8, width: 0.5, height: 0.5 }
+    rect_h: { x: 32.5, y: 3, width: 5, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 15.5, y: 3.5, width: 8.5, height: 0.5 }
@@ -98,13 +95,13 @@ platforms:
     rect_h: { x: 8, y: 2, width: 0.5, height: 8.5 }
   - label: face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 10, y: 5.5, width: 0.5, height: 3.5 }
+    rect_h: { x: 10, y: 6.5, width: 0.5, height: 2 }
   - label: face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 10, y: 2, width: 0.5, height: 3 }
   - label: trim
     material: sci_fi_green_edge
-    rect_h: { x: 10.5, y: 5, width: 3.5, height: 0.5 }
+    rect_h: { x: 10.5, y: 6, width: 3.5, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 24.5, y: 11.5, width: 0.5, height: 0.5 }
@@ -113,7 +110,7 @@ platforms:
     rect_h: { x: 24, y: 4, width: 0.5, height: 7.5 }
   - label: face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 24.5, y: 1, width: 0.5, height: 10 }
+    rect_h: { x: 26.5, y: 1, width: 0.5, height: 10.5 }
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 24, y: 0, width: 0.5, height: 3.5 }
@@ -122,25 +119,22 @@ platforms:
     rect_h: { x: 19.5, y: 11.5, width: 2, height: 0.5 }
   - label: face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 19, y: 5.5, width: 0.5, height: 6 }
+    rect_h: { x: 19, y: 6, width: 0.5, height: 5.5 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 19.5, y: 5.5, width: 2, height: 6 }
+    rect_h: { x: 19.5, y: 6, width: 2, height: 5.5 }
   - label: face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 21.5, y: 5.5, width: 0.5, height: 6 }
+    rect_h: { x: 21.5, y: 6, width: 0.5, height: 5.5 }
   - label: underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 19.5, y: 5, width: 2, height: 0.5 }
+    rect_h: { x: 19.5, y: 5.5, width: 2, height: 0.5 }
   - label: the ledge the whole room stands on, trim
     material: sci_fi_green_edge
     rect_h: { x: 25, y: 11.5, width: 1.5, height: 0.5 }
-  - label: the ledge the whole room stands on, underside
-    material: sci_fi_trim_ceiling
-    rect_h: { x: 25, y: 11, width: 1.5, height: 0.5 }
   - label: the ledge the whole room stands on, trim
     material: sci_fi_green_edge
-    rect_h: { x: 25, y: 0.5, width: 15, height: 0.5 }
+    rect_h: { x: 27, y: 0.5, width: 13, height: 0.5 }
   - label: the ledge the whole room stands on, base
     material: sci_fi_dark_rivets
     rect_h: { x: 24.5, y: 0, width: 15.5, height: 0.5 }
@@ -152,10 +146,10 @@ platforms:
     rect_h: { x: 13, y: 9.5, width: 3.5, height: 0.5 }
   - label: the ledge the whole room stands on, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 37, y: 3, width: 0.5, height: 5 }
+    rect_h: { x: 32, y: 3.5, width: 0.5, height: 5 }
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 37.5, y: 3, width: 0.5, height: 5 }
+    rect_h: { x: 37.5, y: 3.5, width: 0.5, height: 5 }
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 0.5, y: 4.5, width: 5, height: 6 }
@@ -165,13 +159,34 @@ platforms:
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 8.5, y: 1.5, width: 1.5, height: 8 }
+  - label: base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 10, y: 9, width: 6.5, height: 0.5 }
+  - label: face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 16.5, y: 9, width: 0.5, height: 0.5 }
+  - label: base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 10, y: 5.5, width: 4, height: 0.5 }
+  - label: underside
+    material: sci_fi_trim_ceiling
+    rect_h: { x: 10.5, y: 5, width: 3.5, height: 0.5 }
+  - label: face right
+    material: sci_fi_trim_wall_right
+    rect_h: { x: 14, y: 5.5, width: 0.5, height: 0.5 }
+  - label: base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 32.5, y: 3.5, width: 5, height: 5 }
+  - label: base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 24.5, y: 0.5, width: 2, height: 11 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props:
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 24.75, y: 0.5 }
+    position_h: { x: 26.75, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 40.25, y: 0.5 }
@@ -189,10 +204,10 @@ props:
     position_h: { x: 15.25, y: 1.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 37.25, y: 2.5 }
+    position_h: { x: 32.25, y: 3 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 37.75, y: 2.5 }
+    position_h: { x: 37.75, y: 3 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 15.25, y: 3.5 }
@@ -207,22 +222,16 @@ props:
     position_h: { x: 5.75, y: 4 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 10.25, y: 5 }
+    position_h: { x: 10.25, y: 6 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 14.25, y: 5 }
+    position_h: { x: 14.25, y: 6 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 19.25, y: 5 }
+    position_h: { x: 19.25, y: 5.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 21.75, y: 5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 32.25, y: 8 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 37.25, y: 8 }
+    position_h: { x: 21.75, y: 5.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 32.25, y: 8.5 }
@@ -237,10 +246,10 @@ props:
     position_h: { x: 47.25, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 10.25, y: 9 }
+    position_h: { x: 10.25, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 16.75, y: 9 }
+    position_h: { x: 16.75, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 12.75, y: 9.5 }
@@ -259,12 +268,6 @@ props:
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 12.75, y: 10.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 24.75, y: 11 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 26.75, y: 11 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 19.25, y: 11.5 }
@@ -292,16 +295,18 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 2, y: 8.5 }
     opacity: 0.90000004
-  - prop: sci_fi_green_slab
-    position_h: { x: 27, y: 3 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 34, y: 3 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 14.25, y: 5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 10.25, y: 5 }
 enemy_spawns:
   - slot: 2
     position_h: { x: 12.5, y: 2 }
     facing: right
   - slot: 1
-    position_h: { x: 11.75, y: 5.5 }
+    position_h: { x: 11.75, y: 6.5 }
     facing: right
   - slot: 1
     position_h: { x: 17.25, y: 4 }
@@ -309,13 +314,9 @@ enemy_spawns:
   - slot: 1
     position_h: { x: 19.5, y: 12 }
     facing: right
-  - slot: 1
-    position_h: { x: 27, y: 3.5 }
+  - slot: 2
+    position_h: { x: 29, y: 1 }
     facing: right
-    wave: 1
-  - slot: 1
-    position_h: { x: 34, y: 3.5 }
-    facing: left
     wave: 1
   - slot: 2
     position_h: { x: 26.25, y: 12 }
@@ -325,7 +326,7 @@ enemy_spawns:
     position_h: { x: 36.25, y: 1 }
     facing: left
     wave: 2
-  - slot: 1
+  - slot: 2
     position_h: { x: 36.25, y: 9 }
     facing: left
     wave: 2
@@ -354,7 +355,7 @@ enemy_spawns:
     facing: left
     wave: 1
   - slot: 1
-    position_h: { x: 31.25, y: 1 }
+    position_h: { x: 32, y: 1 }
     facing: left
     wave: 1
   - slot: 1

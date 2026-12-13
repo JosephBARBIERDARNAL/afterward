@@ -14,16 +14,13 @@ platforms:
     rect_h: { x: 1, y: 0.5, width: 30, height: 0.5 }
   - label: the ledge the whole room stands on, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 31.5, y: 0.5, width: 1.5, height: 0.5 }
-  - label: the ledge the whole room stands on, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 1, y: 0, width: 32, height: 0.5 }
+    rect_h: { x: 0, y: 0, width: 33.5, height: 0.5 }
   - label: the ledge the whole room stands on, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 33, y: 37, width: 0.5, height: 3 }
+    rect_h: { x: 33, y: 37.5, width: 0.5, height: 2.5 }
   - label: the ledge the whole room stands on, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 33.5, y: 2.5, width: 0.5, height: 37.5 }
+    rect_h: { x: 33.5, y: 0, width: 0.5, height: 40 }
   - label: the ledge the whole room stands on, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 33, y: 33, width: 0.5, height: 3 }
@@ -44,43 +41,25 @@ platforms:
     rect_h: { x: 33, y: 3, width: 0.5, height: 3.5 }
   - label: the ledge the whole room stands on, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 33, y: 0, width: 1, height: 2.5 }
-  - label: the ledge the whole room stands on, base
-    material: sci_fi_dark_rivets
     rect_h: { x: 0, y: 0.5, width: 0.5, height: 39.5 }
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 37, width: 0.5, height: 3 }
-  - label: the ledge the whole room stands on, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 0.5, y: 29.5, width: 0.5, height: 7 }
+    rect_h: { x: 0.5, y: 36, width: 0.5, height: 4 }
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 17, width: 0.5, height: 12 }
-  - label: the ledge the whole room stands on, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 0.5, y: 13.5, width: 0.5, height: 3 }
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 1, width: 0.5, height: 12 }
-  - label: the ledge the whole room stands on, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 0, width: 1, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
-    rect_h: { x: 28.5, y: 36.5, width: 4.5, height: 0.5 }
+    rect_h: { x: 28.5, y: 37, width: 4.5, height: 0.5 }
   - label: underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 28.5, y: 36, width: 4.5, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 36.5, width: 4.5, height: 0.5 }
-  - label: base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 1, y: 36, width: 4.5, height: 0.5 }
-  - label: face right
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 5.5, y: 36, width: 0.5, height: 0.5 }
+    rect_h: { x: 1, y: 35.5, width: 4.5, height: 0.5 }
   - label: the wall between the way down and the way up, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 20, y: 25, width: 0.5, height: 15 }
@@ -90,54 +69,36 @@ platforms:
   - label: the wall between the way down and the way up, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 22.5, y: 25, width: 0.5, height: 15 }
-  - label: the wall between the way down and the way up, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 20, y: 21.5, width: 0.5, height: 3 }
-  - label: the wall between the way down and the way up, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 22.5, y: 21.5, width: 0.5, height: 3 }
   - label: the wall between the way down and the way up, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 20, y: 9, width: 0.5, height: 12 }
   - label: the wall between the way down and the way up, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 22.5, y: 9, width: 0.5, height: 12 }
-  - label: the wall between the way down and the way up, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 22.5, y: 7.5, width: 0.5, height: 1 }
   - label: the wall between the way down and the way up, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 22.5, y: 5.5, width: 0.5, height: 1.5 }
-  - label: the wall between the way down and the way up, underside
-    material: sci_fi_trim_ceiling
-    rect_h: { x: 20, y: 5, width: 2.5, height: 0.5 }
-  - label: the mass under the spawn ledge, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 1, y: 34.5, width: 4.5, height: 1.5 }
   - label: the mass under the spawn ledge, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 5.5, y: 35, width: 0.5, height: 1 }
+    rect_h: { x: 5.5, y: 34.5, width: 0.5, height: 1 }
   - label: the mass under the spawn ledge, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 1, y: 29.5, width: 5, height: 5 }
+    rect_h: { x: 0.5, y: 29.5, width: 5, height: 6 }
   - label: the mass under the spawn ledge, underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 1, y: 29, width: 5, height: 0.5 }
+    rect_h: { x: 1, y: 29, width: 15, height: 0.5 }
   - label: the step down to floor A, trim
     material: sci_fi_green_edge
-    rect_h: { x: 6, y: 34.5, width: 2.5, height: 0.5 }
+    rect_h: { x: 6, y: 34, width: 2.5, height: 0.5 }
   - label: the step down to floor A, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 6, y: 32.5, width: 2.5, height: 2 }
+    rect_h: { x: 5.5, y: 32.5, width: 3, height: 1.5 }
   - label: the step down to floor A, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 8.5, y: 33, width: 0.5, height: 1.5 }
+    rect_h: { x: 8.5, y: 33, width: 0.5, height: 1 }
   - label: the step down to floor A, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 6, y: 29.5, width: 3, height: 3 }
-  - label: the step down to floor A, underside
-    material: sci_fi_trim_ceiling
-    rect_h: { x: 6, y: 29, width: 3, height: 0.5 }
+    rect_h: { x: 5.5, y: 29.5, width: 3.5, height: 3 }
   - label: floor A, trim
     material: sci_fi_green_edge
     rect_h: { x: 9, y: 32.5, width: 8.5, height: 0.5 }
@@ -146,22 +107,13 @@ platforms:
     rect_h: { x: 9, y: 29.5, width: 7.5, height: 3 }
   - label: floor A, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 16.5, y: 29, width: 1, height: 3.5 }
+    rect_h: { x: 16.5, y: 27.5, width: 1, height: 5 }
   - label: floor A, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 17.5, y: 29, width: 0.5, height: 3.5 }
-  - label: floor A, underside
-    material: sci_fi_trim_ceiling
-    rect_h: { x: 9, y: 29, width: 7, height: 0.5 }
+    rect_h: { x: 17.5, y: 27.5, width: 0.5, height: 5 }
   - label: the lip that makes the shaft from A to B climbable, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 16, y: 27.5, width: 0.5, height: 1.5 }
-  - label: the lip that makes the shaft from A to B climbable, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 16.5, y: 27.5, width: 1, height: 1.5 }
-  - label: the lip that makes the shaft from A to B climbable, face right
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 17.5, y: 27.5, width: 0.5, height: 1.5 }
   - label: the lip that makes the shaft from A to B climbable, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 16.5, y: 27, width: 1, height: 0.5 }
@@ -171,21 +123,18 @@ platforms:
   - label: floor B, trim
     material: sci_fi_green_edge
     rect_h: { x: 3.5, y: 24.5, width: 5.5, height: 0.5 }
-  - label: floor B, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 9.5, y: 24.5, width: 1, height: 0.5 }
   - label: floor B, trim
     material: sci_fi_green_edge
     rect_h: { x: 11, y: 24.5, width: 9, height: 0.5 }
   - label: floor B, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 3, y: 21, width: 0.5, height: 3.5 }
+    rect_h: { x: 3, y: 19.5, width: 0.5, height: 5 }
   - label: floor B, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 3.5, y: 21, width: 1, height: 3.5 }
+    rect_h: { x: 3.5, y: 19.5, width: 1, height: 5 }
   - label: floor B, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 4.5, y: 21.5, width: 15.5, height: 3 }
+    rect_h: { x: 4.5, y: 21.5, width: 16, height: 3 }
   - label: floor B, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 5, y: 21, width: 15, height: 0.5 }
@@ -197,16 +146,10 @@ platforms:
     rect_h: { x: 9, y: 25, width: 0.5, height: 1.5 }
   - label: cover on floor B, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 9.5, y: 25, width: 1, height: 1.5 }
+    rect_h: { x: 9.5, y: 24.5, width: 1, height: 2 }
   - label: cover on floor B, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 10.5, y: 25, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from B to C, face left
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 3, y: 19.5, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from B to C, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 3.5, y: 19.5, width: 1, height: 1.5 }
   - label: the lip of the shaft from B to C, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 4.5, y: 19.5, width: 0.5, height: 1.5 }
@@ -221,13 +164,13 @@ platforms:
     rect_h: { x: 13, y: 16.5, width: 4.5, height: 0.5 }
   - label: floor C, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 1, y: 13.5, width: 15.5, height: 3 }
+    rect_h: { x: 0.5, y: 13.5, width: 16, height: 3 }
   - label: floor C, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 16.5, y: 13, width: 1, height: 3.5 }
+    rect_h: { x: 16.5, y: 11.5, width: 1, height: 5 }
   - label: floor C, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 17.5, y: 13, width: 0.5, height: 3.5 }
+    rect_h: { x: 17.5, y: 11.5, width: 0.5, height: 5 }
   - label: floor C, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 1, y: 13, width: 15, height: 0.5 }
@@ -246,12 +189,6 @@ platforms:
   - label: the lip of the shaft from C to D, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 16, y: 11.5, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from C to D, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 16.5, y: 11.5, width: 1, height: 1.5 }
-  - label: the lip of the shaft from C to D, face right
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 17.5, y: 11.5, width: 0.5, height: 1.5 }
   - label: the lip of the shaft from C to D, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 16.5, y: 11, width: 1, height: 0.5 }
@@ -260,13 +197,13 @@ platforms:
     rect_h: { x: 3.5, y: 8.5, width: 4.5, height: 0.5 }
   - label: floor D, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 8.5, y: 8.5, width: 1, height: 0.5 }
+    rect_h: { x: 8.5, y: 8.5, width: 1, height: 1 }
   - label: floor D, trim
     material: sci_fi_green_edge
     rect_h: { x: 10, y: 8.5, width: 10, height: 0.5 }
   - label: floor D, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 3, y: 5, width: 0.5, height: 3.5 }
+    rect_h: { x: 3, y: 3.5, width: 0.5, height: 5 }
   - label: floor D, base
     material: sci_fi_dark_rivets
     rect_h: { x: 3.5, y: 3.5, width: 1, height: 5 }
@@ -275,22 +212,16 @@ platforms:
     rect_h: { x: 4.5, y: 5.5, width: 18, height: 3 }
   - label: floor D, underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 5, y: 5, width: 15, height: 0.5 }
+    rect_h: { x: 5, y: 5, width: 17.5, height: 0.5 }
   - label: cover on floor D, trim
     material: sci_fi_green_edge
     rect_h: { x: 8.5, y: 9.5, width: 1, height: 0.5 }
   - label: cover on floor D, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 8, y: 9, width: 0.5, height: 0.5 }
-  - label: cover on floor D, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 8.5, y: 9, width: 1, height: 0.5 }
   - label: cover on floor D, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 9.5, y: 9, width: 0.5, height: 0.5 }
-  - label: the lip of the shaft from D to the street, face left
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 3, y: 3.5, width: 0.5, height: 1.5 }
   - label: the lip of the shaft from D to the street, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 4.5, y: 3.5, width: 0.5, height: 1.5 }
@@ -305,7 +236,7 @@ platforms:
     rect_h: { x: 31, y: 1, width: 0.5, height: 1.5 }
   - label: way up, step 1, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 31.5, y: 1, width: 1.5, height: 1.5 }
+    rect_h: { x: 31.5, y: 0.5, width: 2, height: 2 }
   - label: way up, step 2, trim
     material: sci_fi_green_edge
     rect_h: { x: 28.5, y: 4.5, width: 1, height: 0.5 }
@@ -317,7 +248,7 @@ platforms:
     rect_h: { x: 23, y: 8.5, width: 5.5, height: 0.5 }
   - label: floor R1, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 23, y: 7.5, width: 5.5, height: 1 }
+    rect_h: { x: 22.5, y: 7.5, width: 6, height: 1 }
   - label: floor R1, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 28.5, y: 7.5, width: 0.5, height: 1 }
@@ -329,7 +260,7 @@ platforms:
     rect_h: { x: 25.5, y: 16.5, width: 7.5, height: 0.5 }
   - label: floor R2, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 25, y: 13, width: 0.5, height: 3.5 }
+    rect_h: { x: 25, y: 11.5, width: 0.5, height: 5 }
   - label: floor R2, base
     material: sci_fi_dark_rivets
     rect_h: { x: 25.5, y: 11.5, width: 1, height: 5 }
@@ -339,9 +270,6 @@ platforms:
   - label: floor R2, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 27, y: 13, width: 6, height: 0.5 }
-  - label: the lip of the shaft from R1 to R2, face left
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 25, y: 11.5, width: 0.5, height: 1.5 }
   - label: the lip of the shaft from R1 to R2, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 26.5, y: 11.5, width: 0.5, height: 1.5 }
@@ -353,31 +281,22 @@ platforms:
     rect_h: { x: 23, y: 24.5, width: 7.5, height: 0.5 }
   - label: floor R3, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 23, y: 21.5, width: 6.5, height: 3 }
+    rect_h: { x: 22.5, y: 21.5, width: 7, height: 3 }
   - label: floor R3, base
     material: sci_fi_dark_rivets
     rect_h: { x: 29.5, y: 19.5, width: 1, height: 5 }
   - label: floor R3, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 30.5, y: 21, width: 0.5, height: 3.5 }
+    rect_h: { x: 30.5, y: 19.5, width: 0.5, height: 5 }
   - label: floor R3, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 23, y: 21, width: 6, height: 0.5 }
   - label: the lip of the shaft from R2 to R3, face left
     material: sci_fi_trim_wall_left
     rect_h: { x: 29, y: 19.5, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from R2 to R3, face right
-    material: sci_fi_trim_wall_right
-    rect_h: { x: 30.5, y: 19.5, width: 0.5, height: 1.5 }
   - label: the lip of the shaft from R2 to R3, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 29.5, y: 19, width: 1, height: 0.5 }
-  - label: floor R4, face left
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 25, y: 29, width: 0.5, height: 4 }
-  - label: floor R4, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 25.5, y: 29, width: 1, height: 4 }
   - label: floor R4, trim
     material: sci_fi_green_edge
     rect_h: { x: 27, y: 32.5, width: 6, height: 0.5 }
@@ -387,12 +306,6 @@ platforms:
   - label: floor R4, underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 27, y: 29, width: 6, height: 0.5 }
-  - label: the lip of the shaft from R3 to the door, face left
-    material: sci_fi_trim_wall_left
-    rect_h: { x: 25, y: 27.5, width: 0.5, height: 1.5 }
-  - label: the lip of the shaft from R3 to the door, base
-    material: sci_fi_dark_rivets
-    rect_h: { x: 25.5, y: 27.5, width: 1, height: 1.5 }
   - label: the lip of the shaft from R3 to the door, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 26.5, y: 27.5, width: 0.5, height: 1.5 }
@@ -404,13 +317,19 @@ platforms:
     rect_h: { x: 25.5, y: 34.5, width: 1, height: 0.5 }
   - label: the step up to the door ledge, face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 25, y: 33, width: 0.5, height: 1.5 }
+    rect_h: { x: 25, y: 27.5, width: 0.5, height: 7 }
   - label: the step up to the door ledge, base
     material: sci_fi_dark_rivets
-    rect_h: { x: 25.5, y: 33, width: 1, height: 1.5 }
+    rect_h: { x: 25.5, y: 27.5, width: 1, height: 7 }
   - label: the step up to the door ledge, face right
     material: sci_fi_trim_wall_right
     rect_h: { x: 26.5, y: 33, width: 0.5, height: 1.5 }
+  - label: cover on floor B, base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 28.5, y: 36.5, width: 5, height: 0.5 }
+  - label: cover on floor B, face left
+    material: sci_fi_trim_wall_left
+    rect_h: { x: 28, y: 36.5, width: 0.5, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -615,10 +534,10 @@ props:
     position_h: { x: 33.25, y: 32.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 5.75, y: 34.5 }
+    position_h: { x: 5.75, y: 34 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 8.75, y: 34.5 }
+    position_h: { x: 8.75, y: 34 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 25.25, y: 34.5 }
@@ -639,16 +558,16 @@ props:
     position_h: { x: 33.25, y: 36 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 0.75, y: 36.5 }
+    position_h: { x: 0.75, y: 35.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 5.75, y: 36.5 }
+    position_h: { x: 5.75, y: 35.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 28.25, y: 36.5 }
+    position_h: { x: 28.25, y: 37 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 33.25, y: 36.5 }
+    position_h: { x: 33.25, y: 37 }
   - prop: sci_fi_small_crate
     position_h: { x: 17.25, y: 25 }
     solid: false
@@ -766,12 +685,8 @@ enemy_spawns:
     facing: left
     wave: 3
   - label: fodder on floor A
-    slot: 1
-    position_h: { x: 11.25, y: 33 }
-    facing: left
-  - label: fodder on floor A
-    slot: 1
-    position_h: { x: 17.25, y: 33 }
+    slot: 2
+    position_h: { x: 13, y: 33 }
     facing: left
   - label: fodder on floor B
     slot: 1
@@ -859,5 +774,5 @@ enemy_spawns:
     wave: 3
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 31
-  y_h: 37
+  x_h: 31.25
+  y_h: 37.5
