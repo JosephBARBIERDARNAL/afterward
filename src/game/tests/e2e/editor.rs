@@ -113,6 +113,7 @@ bonus: { x_h: 20, y_h: 1 }
         );
 
         game.tap(KeyCode::Escape);
+        game.tap(KeyCode::Escape);
         game.wait_for_screen(GameScreen::MainMenu, 1.0);
         let world = game.app.world_mut();
         assert!(
@@ -448,6 +449,39 @@ fn the_clean_view_hides_the_panels_until_g_or_escape() {
         GameScreen::Editor,
         "without leaving the editor"
     );
+}
+
+#[test]
+fn escape_asks_before_leaving_the_editor() {
+    let mut game = HeadlessGame::new();
+    game.press_menu(MenuAction::OpenEditor);
+    let asked = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&Text>()
+            .iter(world)
+            .any(|text| text.0.starts_with("Leave the editor?"))
+    };
+    assert!(!asked(&mut game));
+    game.tap(KeyCode::Escape);
+    game.run_seconds(0.1);
+    assert_eq!(
+        game.screen(),
+        GameScreen::Editor,
+        "one press does not leave"
+    );
+    assert!(asked(&mut game), "the status bar asks first");
+
+    // Doing anything else stays, and the next Escape asks again.
+    game.tap(KeyCode::ArrowDown);
+    game.run_seconds(0.1);
+    assert!(!asked(&mut game));
+    game.tap(KeyCode::Escape);
+    game.run_seconds(0.1);
+    assert_eq!(game.screen(), GameScreen::Editor);
+    assert!(asked(&mut game));
+    game.tap(KeyCode::Escape);
+    game.wait_for_screen(GameScreen::MainMenu, 1.0);
 }
 
 #[test]

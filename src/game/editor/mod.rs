@@ -627,7 +627,8 @@ struct RoomEditor {
     /// refreshed after each edit, or the last save refusing to write.
     problem: Option<String>,
     view_dirty: bool,
-    /// Escape was pressed once with unsaved rooms; a second press leaves.
+    /// Escape was pressed once and the status bar asks to confirm; a second
+    /// press leaves.
     leave_armed: bool,
     /// The toolbar's Help keeps the shortcuts up without H held.
     help_pinned: bool,
@@ -837,6 +838,7 @@ impl RoomEditor {
         }
         self.selected = item.into_iter().collect();
         self.attack = 0;
+        self.leave_armed = false;
     }
 }
 

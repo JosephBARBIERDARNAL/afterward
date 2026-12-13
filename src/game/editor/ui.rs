@@ -445,7 +445,7 @@ fn spawn_help(commands: &mut Commands) {
                 (String::from("Drag a corner"), "resize the selected block"),
                 (String::from("Tab"), "next item of the same kind"),
                 (format!("{COMMAND_KEY}+A"), "select all"),
-                (String::from("Esc"), "deselect, then leave"),
+                (String::from("Esc"), "deselect, then leave (twice)"),
             ],
         ),
         (

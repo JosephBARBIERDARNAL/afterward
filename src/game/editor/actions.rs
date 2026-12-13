@@ -64,8 +64,8 @@ pub(super) enum EditorAction {
     TypeField,
     ClearField,
     ClearFieldAt(usize),
-    /// Leaves the clean view, deselects, closes the help, then leaves (twice
-    /// with unsaved edits).
+    /// Leaves the clean view, closes the help, deselects, then asks before
+    /// leaving: a second one leaves.
     Escape,
     /// Hides or shows one layer of the room's backgrounds.
     ToggleLayer(BackgroundLayerRef),
@@ -373,16 +373,13 @@ pub(super) fn run_actions(resources: EditorActionResources) {
             }
             EditorAction::ClearField => editor.clear_field(&mut data),
             EditorAction::Escape => {
-                let unsaved = !editor.unsaved_rooms(&data).is_empty()
-                    || !editor.unsaved_chapters(&data).is_empty()
-                    || editor.unsaved_hitboxes(&data);
                 if editor.overlays.clean {
                     editor.overlays.clean = false;
                 } else if editor.help_pinned {
                     editor.help_pinned = false;
                 } else if !editor.selected.is_empty() {
                     editor.select(None);
-                } else if !unsaved || editor.leave_armed {
+                } else if editor.leave_armed {
                     next_screen.set(GameScreen::MainMenu);
                 } else {
                     editor.leave_armed = true;

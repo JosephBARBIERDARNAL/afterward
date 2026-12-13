@@ -164,7 +164,7 @@ pub(super) fn refresh_panels(
             ..default()
         },
         Part::StatusHint => {
-            let (text, color) = status_hint(&editor, room);
+            let (text, color) = status_hint(&editor, room, !unsaved.is_empty());
             Look {
                 text: Some(text),
                 color: Some(color),
@@ -289,16 +289,18 @@ fn inspector_hint(editor: &RoomEditor, data: &GameData) -> String {
     lines.join("\n")
 }
 
-/// The status bar's line: a warning before leaving with unsaved edits, else
+/// The status bar's line: the question asked before leaving, else
 /// what is under the cursor, else what can be done from here.
-fn status_hint(editor: &RoomEditor, room: &RoomConfig) -> (String, Color) {
+fn status_hint(editor: &RoomEditor, room: &RoomConfig, unsaved: bool) -> (String, Color) {
     if editor.leave_armed {
-        return (
+        let question = if unsaved {
             format!(
                 "Unsaved edits: Esc again leaves anyway ({COMMAND_KEY}+S saves first; edits stay in memory until the game quits)."
-            ),
-            ACCENT,
-        );
+            )
+        } else {
+            String::from("Leave the editor? Esc again leaves, any other action stays.")
+        };
+        return (question, ACCENT);
     }
     if let Some(hovered) = editor
         .hovered
