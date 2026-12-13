@@ -62,18 +62,81 @@ glossary:
       scale: 1
       layers:
         - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
-        - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.35, once: true }
-        - { sheet: player_strike_2, at_px: [-40, 0], from_s: 0.65, for_s: 0.4, once: true }
-        - { sheet: player_kick, at_px: [-40, 0], from_s: 1.05, for_s: 0.45, once: true }
+        - {
+            sheet: player_strike_1,
+            at_px: [-40, 0],
+            from_s: 0.3,
+            for_s: 0.35,
+            once: true,
+          }
+        - {
+            sheet: player_strike_2,
+            at_px: [-40, 0],
+            from_s: 0.65,
+            for_s: 0.4,
+            once: true,
+          }
+        - {
+            sheet: player_kick,
+            at_px: [-40, 0],
+            from_s: 1.05,
+            for_s: 0.45,
+            once: true,
+          }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 1.5 }
         - { sheet: blade_unit_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
-        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.35, once: true, mirrored: true }
-        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.85, for_s: 0.35, once: true, mirrored: true }
-        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 1.2, for_s: 0.4, once: true, mirrored: true }
-        - { sheet: blade_unit_idle, at_px: [14, 0], from_s: 1.6, mirrored: true }
-        - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.5, for_s: 0.2, once: true }
-        - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.85, for_s: 0.2, once: true }
-        - { sheet: effect_hit_spark, at_px: [0, 18], scale: 1.5, from_s: 1.2, for_s: 0.2, once: true }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [14, 0],
+            from_s: 0.5,
+            for_s: 0.35,
+            once: true,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [14, 0],
+            from_s: 0.85,
+            for_s: 0.35,
+            once: true,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [14, 0],
+            from_s: 1.2,
+            for_s: 0.4,
+            once: true,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_idle,
+            at_px: [14, 0],
+            from_s: 1.6,
+            mirrored: true,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [4, 24],
+            from_s: 0.5,
+            for_s: 0.2,
+            once: true,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [4, 24],
+            from_s: 0.85,
+            for_s: 0.2,
+            once: true,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [0, 18],
+            scale: 1.5,
+            from_s: 1.2,
+            for_s: 0.2,
+            once: true,
+          }
   - term: 3rd hit
     words: [3rd hit]
     definition: The last hit of the Attack combo, the kick.
@@ -82,12 +145,42 @@ glossary:
       scale: 1
       layers:
         - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
-        - { sheet: player_kick, at_px: [-40, 0], from_s: 0.3, for_s: 0.5, once: true }
+        - {
+            sheet: player_kick,
+            at_px: [-40, 0],
+            from_s: 0.3,
+            for_s: 0.5,
+            once: true,
+          }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 0.8 }
-        - { sheet: blade_unit_idle, at_px: [14, 0], for_s: 0.45, mirrored: true }
-        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.45, for_s: 0.45, once: true, mirrored: true }
-        - { sheet: blade_unit_idle, at_px: [14, 0], from_s: 0.9, mirrored: true }
-        - { sheet: effect_hit_spark, at_px: [0, 18], scale: 1.5, from_s: 0.45, for_s: 0.2, once: true }
+        - {
+            sheet: blade_unit_idle,
+            at_px: [14, 0],
+            for_s: 0.45,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [14, 0],
+            from_s: 0.45,
+            for_s: 0.45,
+            once: true,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_idle,
+            at_px: [14, 0],
+            from_s: 0.9,
+            mirrored: true,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [0, 18],
+            scale: 1.5,
+            from_s: 0.45,
+            for_s: 0.2,
+            once: true,
+          }
   - term: Dash
     words: [dash, dashes, dashing]
     definition: A short burst on the ground or in mid-air. Nothing can touch you through most of it.
@@ -96,8 +189,21 @@ glossary:
       scale: 1
       layers:
         - { sheet: player_idle, at_px: [-90, 0], for_s: 0.4 }
-        - { sheet: vfx_dust_dash, at_px: [-90, 0], from_s: 0.4, for_s: 0.6, once: true }
-        - { sheet: player_dash, at_px: [-90, 0], move_px: [150, 0], from_s: 0.4, for_s: 0.5, once: true }
+        - {
+            sheet: vfx_dust_dash,
+            at_px: [-90, 0],
+            from_s: 0.4,
+            for_s: 0.6,
+            once: true,
+          }
+        - {
+            sheet: player_dash,
+            at_px: [-90, 0],
+            move_px: [150, 0],
+            from_s: 0.4,
+            for_s: 0.5,
+            once: true,
+          }
         - { sheet: player_idle, at_px: [60, 0], from_s: 0.9 }
   - term: Technique
     words: [technique, techniques]
@@ -107,12 +213,38 @@ glossary:
       scale: 1
       layers:
         - { sheet: player_idle, at_px: [-95, 0], for_s: 0.4 }
-        - { sheet: player_pounce, at_px: [-95, 0], move_px: [95, 0], from_s: 0.4, for_s: 0.4, once: true }
+        - {
+            sheet: player_pounce,
+            at_px: [-95, 0],
+            move_px: [95, 0],
+            from_s: 0.4,
+            for_s: 0.4,
+            once: true,
+          }
         - { sheet: player_idle, at_px: [0, 0], from_s: 0.8 }
         - { sheet: blade_unit_idle, at_px: [45, 0], for_s: 0.7, mirrored: true }
-        - { sheet: blade_unit_hurt, at_px: [45, 0], from_s: 0.7, for_s: 0.45, once: true, mirrored: true }
-        - { sheet: blade_unit_idle, at_px: [45, 0], from_s: 1.15, mirrored: true }
-        - { sheet: effect_hit_spark, at_px: [32, 18], scale: 1.5, from_s: 0.7, for_s: 0.2, once: true }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [45, 0],
+            from_s: 0.7,
+            for_s: 0.45,
+            once: true,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_idle,
+            at_px: [45, 0],
+            from_s: 1.15,
+            mirrored: true,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [32, 18],
+            scale: 1.5,
+            from_s: 0.7,
+            for_s: 0.2,
+            once: true,
+          }
   - term: Burn
     words: [burn, burns, burning, fire, ablaze]
     definition: Damage every second for a few seconds. A fresh burn replaces a weaker one.
@@ -132,8 +264,20 @@ glossary:
         - { sheet: blade_unit_idle, at_px: [-85, 0], mirrored: true }
         - { sheet: blade_unit_idle, at_px: [0, 0], mirrored: true }
         - { sheet: blade_unit_idle, at_px: [85, 0], mirrored: true }
-        - { sheet: vfx_lightning_arc, at_px: [-45, 12], from_s: 0.1, for_s: 0.45, once: true }
-        - { sheet: vfx_lightning_arc, at_px: [40, 12], from_s: 0.4, for_s: 0.45, once: true }
+        - {
+            sheet: vfx_lightning_arc,
+            at_px: [-45, 12],
+            from_s: 0.1,
+            for_s: 0.45,
+            once: true,
+          }
+        - {
+            sheet: vfx_lightning_arc,
+            at_px: [40, 12],
+            from_s: 0.4,
+            for_s: 0.45,
+            once: true,
+          }
   - term: Armor
     words: [armor]
     definition: Each layer soaks one hit whole. Burn waits until it is gone.
@@ -142,15 +286,40 @@ glossary:
       scale: 1
       layers:
         - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
-        - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.4, once: true }
+        - {
+            sheet: player_strike_1,
+            at_px: [-40, 0],
+            from_s: 0.3,
+            for_s: 0.4,
+            once: true,
+          }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 0.7 }
         - { sheet: blade_unit_idle, at_px: [14, 0], mirrored: true }
-        - { sheet: enemy_shield, at_px: [20, 66], scale: 2, for_s: 0.5, frame: 0 }
-        - { sheet: enemy_shield, at_px: [20, 66], scale: 2, from_s: 0.5, for_s: 0.4, once: true }
-        - { sheet: effect_hit_spark, at_px: [4, 24], from_s: 0.5, for_s: 0.2, once: true }
+        - {
+            sheet: enemy_shield,
+            at_px: [20, 66],
+            scale: 2,
+            for_s: 0.5,
+            frame: 0,
+          }
+        - {
+            sheet: enemy_shield,
+            at_px: [20, 66],
+            scale: 2,
+            from_s: 0.5,
+            for_s: 0.4,
+            once: true,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [4, 24],
+            from_s: 0.5,
+            for_s: 0.2,
+            once: true,
+          }
   - term: Dust
     words: [dust]
-    definition: What you are made of, held in units. Your blows and kills fill it, a wound knocks some out, and Release and your techniques spend it. It stays with you from room to room.
+    definition: What you are made of, held in units. Your blows and kills fill it, a wound knocks some out, and Release and your techniques spend it.
   - term: Release
     words: [release]
     definition: Lets every whole unit of your Dust go at once around you. The more units go, the harder and further it hits.
@@ -168,12 +337,38 @@ glossary:
       scale: 1
       layers:
         - { sheet: player_idle, at_px: [-40, 0], for_s: 0.3 }
-        - { sheet: player_strike_1, at_px: [-40, 0], from_s: 0.3, for_s: 0.4, once: true }
+        - {
+            sheet: player_strike_1,
+            at_px: [-40, 0],
+            from_s: 0.3,
+            for_s: 0.4,
+            once: true,
+          }
         - { sheet: player_idle, at_px: [-40, 0], from_s: 0.7 }
         - { sheet: blade_unit_idle, at_px: [14, 0], for_s: 0.5, mirrored: true }
-        - { sheet: blade_unit_hurt, at_px: [14, 0], from_s: 0.5, for_s: 0.5, once: true, mirrored: true }
-        - { sheet: blade_unit_idle, at_px: [14, 0], from_s: 1.0, mirrored: true }
-        - { sheet: effect_hit_spark, at_px: [4, 10], scale: 2, from_s: 0.5, for_s: 0.2, once: true, tint: "#FF4040" }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [14, 0],
+            from_s: 0.5,
+            for_s: 0.5,
+            once: true,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_idle,
+            at_px: [14, 0],
+            from_s: 1.0,
+            mirrored: true,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [4, 10],
+            scale: 2,
+            from_s: 0.5,
+            for_s: 0.2,
+            once: true,
+            tint: "#FF4040",
+          }
 # The moves a text names, each followed on screen by the keys (or the pad's
 # buttons, while the pad is in use) that do it, where it is first named:
 # `words` are looked for as whole words written exactly so (Attack, and not
@@ -478,9 +673,28 @@ bonuses:
       scale: 0.75
       layers:
         - { sheet: player_idle, for_s: 0.3 }
-        - { sheet: player_jump, from_s: 0.3, for_s: 0.25, move_px: [0, 28], once: true }
-        - { sheet: player_descend, at_px: [0, 28], from_s: 0.55, for_s: 0.15, frame: 0 }
-        - { sheet: player_ground_slam, at_px: [0, 28], from_s: 0.7, for_s: 0.25, move_px: [0, -28], once: true }
+        - {
+            sheet: player_jump,
+            from_s: 0.3,
+            for_s: 0.25,
+            move_px: [0, 28],
+            once: true,
+          }
+        - {
+            sheet: player_descend,
+            at_px: [0, 28],
+            from_s: 0.55,
+            for_s: 0.15,
+            frame: 0,
+          }
+        - {
+            sheet: player_ground_slam,
+            at_px: [0, 28],
+            from_s: 0.7,
+            for_s: 0.25,
+            move_px: [0, -28],
+            once: true,
+          }
         - { sheet: player_ground_slam, from_s: 0.95, for_s: 0.05, frame: 12 }
         - { sheet: player_ground_slam, from_s: 1.0, for_s: 0.05, frame: 14 }
         - { sheet: player_ground_slam, from_s: 1.05, for_s: 0.05, frame: 16 }
@@ -489,14 +703,57 @@ bonuses:
         - { sheet: player_ground_slam, from_s: 1.2, for_s: 0.05, frame: 22 }
         - { sheet: player_idle, from_s: 1.25 }
         - { sheet: blade_unit_idle, at_px: [-80, 0], for_s: 0.95 }
-        - { sheet: blade_unit_hurt, at_px: [-80, 0], from_s: 0.95, for_s: 0.45, once: true }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [-80, 0],
+            from_s: 0.95,
+            for_s: 0.45,
+            once: true,
+          }
         - { sheet: blade_unit_idle, at_px: [-80, 0], from_s: 1.4 }
-        - { sheet: blade_unit_idle, at_px: [80, 0], for_s: 0.95, mirrored: true }
-        - { sheet: blade_unit_hurt, at_px: [80, 0], from_s: 0.95, for_s: 0.45, once: true, mirrored: true }
-        - { sheet: blade_unit_idle, at_px: [80, 0], from_s: 1.4, mirrored: true }
-        - { sheet: vfx_ground_slam, from_s: 0.95, for_s: 1.2, once: true, scale: 1 }
-        - { sheet: effect_hit_spark, at_px: [-72, 16], from_s: 1.0, for_s: 0.2, once: true, scale: 1.2 }
-        - { sheet: effect_hit_spark, at_px: [72, 16], from_s: 1.0, for_s: 0.2, once: true, scale: 1.2 }
+        - {
+            sheet: blade_unit_idle,
+            at_px: [80, 0],
+            for_s: 0.95,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_hurt,
+            at_px: [80, 0],
+            from_s: 0.95,
+            for_s: 0.45,
+            once: true,
+            mirrored: true,
+          }
+        - {
+            sheet: blade_unit_idle,
+            at_px: [80, 0],
+            from_s: 1.4,
+            mirrored: true,
+          }
+        - {
+            sheet: vfx_ground_slam,
+            from_s: 0.95,
+            for_s: 1.2,
+            once: true,
+            scale: 1,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [-72, 16],
+            from_s: 1.0,
+            for_s: 0.2,
+            once: true,
+            scale: 1.2,
+          }
+        - {
+            sheet: effect_hit_spark,
+            at_px: [72, 16],
+            from_s: 1.0,
+            for_s: 0.2,
+            once: true,
+            scale: 1.2,
+          }
   - id: grab
     name: Grab
     path: technique
