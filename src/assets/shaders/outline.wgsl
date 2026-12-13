@@ -66,7 +66,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     if outline.state.z < 0.0 {
         let alpha = textureLoad(sheet, vec2<i32>(outline.frame.xy) + at, 0).a;
-        return vec4<f32>(outline.light.rgb, outline.light.a * alpha);
+        return vec4<f32>(outline.light.rgb, outline.light.a * alpha * outline.state.y);
     }
 
     var window: array<bool, 81>;

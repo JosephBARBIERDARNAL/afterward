@@ -107,6 +107,7 @@ bonus: { x_h: 43, y_h: 1 }
                     world::Rolled {
                         type_id: &"blade_unit".parse().expect("a type id"),
                         armor: 2,
+                        silhouette: None,
                     },
                     &data,
                     &sheets,

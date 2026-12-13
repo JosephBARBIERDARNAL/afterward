@@ -58,14 +58,14 @@ pub(super) fn spawn_room(
     session.untouched = true;
     session.flawless = false;
     session.wave_wait_s = 0.0;
-    if chapter.blackout.is_some() || session.has_enemies(&data) {
+    if session.has_enemies(&data) {
         spawn_enemies(
             &mut commands,
             room,
             chapter,
             &data,
             sheets,
-            chapter.blackout.is_none().then_some(0),
+            Some(0),
             Some(&mut random),
         );
     }
@@ -400,52 +400,6 @@ pub(super) fn spawn_enemies(
     wave: Option<u8>,
     mut rolls: Option<&mut RandomState>,
 ) {
-    if let Some(blackout) = &chapter.blackout {
-        for spawn in &room.enemy_spawns {
-            let type_id = spawn.enemy.type_in(chapter);
-            let key = type_id.idle_sheet();
-            let (Some(sheet), Some(profile)) = (sheets.0.get(key), data.enemies.types.get(type_id))
-            else {
-                continue;
-            };
-            let (scale, bottom_padding) = profile
-                .sprite
-                .as_ref()
-                .map_or((ENEMY_SPRITE_SCALE, 0.0), |sprite| {
-                    (sprite.scale, sprite.bottom_padding_px)
-                });
-            let mut sprite = Sprite::from_atlas_image(
-                sheet.image.clone(),
-                TextureAtlas {
-                    layout: sheet.layout.clone(),
-                    index: 0,
-                },
-            );
-            sprite.color = Color::NONE;
-            sprite.flip_x = f32::from(spawn.facing) < 0.0;
-            commands.spawn((
-                sprite,
-                Anchor(Vec2::new(0.0, bottom_padding / sheet.frame_size.y - 0.5)),
-                Transform::from_xyz(
-                    spawn.position_h.x_h * H_WORLD_UNITS,
-                    (spawn.position_h.y_h + profile.hover_h) * H_WORLD_UNITS,
-                    3.0,
-                )
-                .with_scale(Vec3::splat(scale)),
-                AnimatedSprite {
-                    sheet: key.to_string(),
-                    frame: 0,
-                    frames: sheet.frames,
-                    timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-                    looping: true,
-                },
-                shaders::FlatSilhouette(Color::from(blackout.silhouette)),
-                Unlit,
-                RoomEntity,
-            ));
-        }
-        return;
-    }
     // Only the enemies of `wave`, or all of them without one (the editor
     // shows every wave at once). Those of the wave a room opens with appear
     // one after another, evenly spread over the intro window; a later wave
@@ -465,6 +419,10 @@ pub(super) fn spawn_enemies(
         let mut rolled = Rolled {
             type_id: spawn.enemy.type_in(chapter),
             armor: 0,
+            silhouette: chapter
+                .blackout
+                .as_ref()
+                .map(|dark| Color::from(dark.silhouette)),
         };
         let boss = spawn.enemy == SpawnedEnemy::Slot(EnemySlot::Boss)
             || data
@@ -505,6 +463,7 @@ pub(super) fn spawn_enemies(
 pub(super) struct Rolled<'a> {
     pub(super) type_id: &'a EnemyTypeId,
     pub(super) armor: u8,
+    pub(super) silhouette: Option<Color>,
 }
 
 /// One enemy of a room, with its health bar and its armor's icons. An
@@ -520,7 +479,11 @@ pub(super) fn spawn_enemy(
     arrival: entrances::Arrival,
     born_of_a_split: Option<&EnemySplitConfig>,
 ) -> Option<Entity> {
-    let Rolled { type_id, armor } = rolled;
+    let Rolled {
+        type_id,
+        armor,
+        silhouette,
+    } = rolled;
     let profile = data.enemies.types.get(type_id)?;
     let key = type_id.idle_sheet();
     let sheet = sheets.0.get(key)?;
@@ -699,6 +662,11 @@ pub(super) fn spawn_enemy(
             RoomEntity,
         ))
         .id();
+    if let Some(color) = silhouette {
+        commands
+            .entity(enemy)
+            .insert(shaders::FlatSilhouette(color));
+    }
     if arrival.arriving {
         commands
             .entity(enemy)

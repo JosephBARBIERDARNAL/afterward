@@ -80,7 +80,7 @@ pub(super) fn send_a_pulse(
     if random.roll() < 0.5 {
         std::mem::swap(&mut start, &mut end);
     }
-    // A brighter tip followed by two fading strokes.
+    // A bright stroke followed by two smaller sparks.
     for trail in [0.0, 1.0, 2.0] {
         commands.spawn((
             Sprite::from_color(Color::from(blackout.silhouette).with_alpha(0.0), Vec2::ZERO),
@@ -121,14 +121,18 @@ pub(super) fn trace_platform_edges(
         let phase = trace.life.fraction();
         let delta = to - from;
         let head = (phase * 1.3 - trace.trail * 0.15).clamp(0.0, 1.0);
-        let tail = (head - 0.15).max(0.0);
+        let tail = (head - 0.16 / (1.0 + trace.trail)).max(0.0);
         let span = trace.end - trace.start;
         let middle = trace.start + span * (head + tail) / 2.0;
         let length = delta.length() * span.abs() * (head - tail);
         let alpha = (phase * std::f32::consts::PI).sin() * 0.55 / (1.0 + trace.trail);
         sprite.color = sprite.color.with_alpha(alpha);
         sprite.custom_size = Some(Vec2::new(length, 0.033 * H_WORLD_UNITS));
-        transform.translation = (from + delta * middle).extend(1.5);
-        transform.rotation = Quat::from_rotation_z(delta.to_angle());
+        let bow = (head * std::f32::consts::PI).sin();
+        let outward = -delta.perp().normalize_or_zero();
+        let lift = (0.03 + 0.045 * trace.trail) * H_WORLD_UNITS;
+        transform.translation = (from + delta * middle + outward * lift * bow).extend(1.5);
+        transform.rotation =
+            Quat::from_rotation_z(delta.to_angle() + 0.18 * span.signum() * (1.0 - 2.0 * head));
     }
 }

@@ -542,7 +542,6 @@ impl RunSession {
     /// has nothing to clear: its bonus is there from the first frame.
     pub(crate) fn has_enemies(&self, data: &GameData) -> bool {
         !self.playtest.no_enemies
-            && data.chapter(self.chapter_id).blackout.is_none()
             && data
                 .rooms
                 .get(&self.room_id)

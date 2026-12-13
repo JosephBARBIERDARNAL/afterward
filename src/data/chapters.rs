@@ -23,7 +23,7 @@ pub struct ChapterConfig {
     pub look: Look,
     /// How dark its rooms stand, the grade over them, and what drifts in them.
     pub mood: MoodConfig,
-    /// Hides scenery and turns the room's enemy placements into decoration.
+    /// Hides scenery and draws its enemies as yellow silhouettes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blackout: Option<Blackout>,
     /// How its enemies come into a room.

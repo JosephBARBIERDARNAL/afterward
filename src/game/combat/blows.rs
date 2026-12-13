@@ -479,6 +479,7 @@ pub(crate) fn land_the_blow(
             {
                 let feet_h = (enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS;
                 let x_h = enemy_transform.translation.x / H_WORLD_UNITS;
+                let chapter = data.chapter(session.chapter_id);
                 for piece in 0..split.count {
                     let side = if piece % 2 == 0 { -1.0 } else { 1.0 };
                     let spread_h = split.spread_h * f32::from(piece / 2 + 1);
@@ -501,13 +502,17 @@ pub(crate) fn land_the_blow(
                         world::Rolled {
                             type_id: &enemy.type_id,
                             armor: 0,
+                            silhouette: chapter
+                                .blackout
+                                .as_ref()
+                                .map(|dark| Color::from(dark.silhouette)),
                         },
                         data,
                         sheets,
                         entrances::Arrival {
                             arriving: true,
                             delay_s: 0.0,
-                            style: data.chapter(session.chapter_id).enemy_entrance,
+                            style: chapter.enemy_entrance,
                         },
                         Some(split),
                     );

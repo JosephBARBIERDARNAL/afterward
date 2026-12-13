@@ -6,7 +6,7 @@
 //! `player.outline` of `config/gameplay.yaml`.
 
 use super::*;
-use bevy::sprite::Anchor;
+use bevy::{camera::visibility::RenderLayers, sprite::Anchor};
 
 pub(super) const SHADER_PATH: &str = "shaders/outline.wgsl";
 /// Just behind the sprite, so the rings only show past its edge.
@@ -20,7 +20,7 @@ pub(in crate::game) struct Outlined;
 
 /// Draws just the silhouette of the sprite's current frame in this color.
 #[derive(Component)]
-#[require(Outlined)]
+#[require(Outlined, RenderLayers = RenderLayers::none())]
 pub(in crate::game) struct FlatSilhouette(pub(in crate::game) Color);
 
 /// The material of an `Outlined` sprite's quad, once hung.
@@ -90,11 +90,16 @@ pub(super) fn attach_outlines(
         commands
             .entity(entity)
             .insert(OutlineQuad(material.clone()))
-            .with_child((
-                Mesh2d(quad.0.clone()),
-                MeshMaterial2d(material),
-                Transform::from_xyz(0.0, 0.0, OUTLINE_Z_OFFSET).with_scale(Vec3::ZERO),
-            ));
+            .with_children(|parent| {
+                let mut quad = parent.spawn((
+                    Mesh2d(quad.0.clone()),
+                    MeshMaterial2d(material),
+                    Transform::from_xyz(0.0, 0.0, OUTLINE_Z_OFFSET).with_scale(Vec3::ZERO),
+                ));
+                if silhouette.is_some() {
+                    quad.insert(Unlit);
+                }
+            });
     }
 }
 
