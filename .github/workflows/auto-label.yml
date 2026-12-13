@@ -1,0 +1,30 @@
+name: Auto-label issues
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign label based on title
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          case "${ISSUE_TITLE,,}" in
+            feat:*)         LABEL="enhancement" ;;
+            bug:*)          LABEL="bug" ;;
+            idea:*)         LABEL="idea" ;;
+            settings:*)     LABEL="settings" ;;
+            "sound effect:"*) LABEL="sound effect" ;;
+            *) exit 0 ;;
+          esac
+
+          gh issue edit "$ISSUE_NUMBER" --add-label "$LABEL"
