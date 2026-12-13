@@ -145,7 +145,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     // the mask it leaves, and the run ends once it is shut.
     hold(&mut app, &[], 1);
     app.world_mut().resource_mut::<RunSession>().health = 5.0;
-    shoot_at_player(&mut app, 10.0);
+    shoot_at_player(&mut app, 1000.0);
     app.update();
     assert_eq!(sheet(&app), "player_death");
     assert_eq!(
