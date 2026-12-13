@@ -41,6 +41,15 @@ pub struct Blackout {
     pub hero_glow_radius_h: f32,
     pub pulse_interval_s: [f32; 2],
     pub pulse_duration_s: f32,
+    /// Maximum distance a pulse sweeps along an edge, in H.
+    #[serde(default = "Blackout::default_pulse_length_h")]
+    pub pulse_length_h: f32,
+}
+
+impl Blackout {
+    fn default_pulse_length_h() -> f32 {
+        2.7
+    }
 }
 
 impl ChapterConfig {

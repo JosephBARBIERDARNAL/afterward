@@ -160,6 +160,7 @@ impl Display for ChapterConfig {
                 "  pulse_duration_s: {}",
                 blackout.pulse_duration_s
             )?;
+            writeln!(formatter, "  pulse_length_h: {}", blackout.pulse_length_h)?;
         }
         writeln!(formatter, "enemy_entrance: {}", self.enemy_entrance)?;
         writeln!(

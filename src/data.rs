@@ -1178,6 +1178,13 @@ impl GameData {
                     "chapter {chapter_id} needs a positive, finite platform pulse duration and an ordered, positive, finite interval"
                 )));
             }
+            if chapter.blackout.as_ref().is_some_and(|blackout| {
+                !blackout.pulse_length_h.is_finite() || blackout.pulse_length_h <= 0.0
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id} needs a positive, finite platform pulse length"
+                )));
+            }
             for particles in &chapter.mood.particles {
                 if particles.flake.is_some() && particles.paper.is_some() {
                     return Err(InvalidGameData::from(format!(
