@@ -5,7 +5,7 @@ blackout:
   silhouette: "#FFDD22"
   hero_glow: "#918478"
   hero_glow_radius_h: 1.4
-  pulse_interval_s: [0.4, 0.8]
+  pulse_interval_s: [0.33, 0.55]
   pulse_duration_s: 0.28
 enemy_entrance: summoning
 enemy_slots:

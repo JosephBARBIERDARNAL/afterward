@@ -75,7 +75,7 @@ bonus: { x_h: 3, y_h: 1 }
             let now = world.resource::<Time>().elapsed_secs();
             if let Some(previous) = last_pulse {
                 let elapsed = now - previous;
-                assert!((0.4 - FRAME_S..=0.8 + 2.0 * FRAME_S).contains(&elapsed));
+                assert!((0.33 - FRAME_S..=0.55 + 2.0 * FRAME_S).contains(&elapsed));
             }
             last_pulse = Some(now);
             pulse_count += 1;

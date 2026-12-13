@@ -61,7 +61,7 @@ pub(super) fn send_a_pulse(
                 continue;
             }
             let along = (center - from).dot(delta) / delta.length_squared();
-            let span = (2.4 * H_WORLD_UNITS / length).min(1.0);
+            let span = (2.7 * H_WORLD_UNITS / length).min(1.0);
             let start = (along - span * 0.5).clamp(0.0, 1.0 - span);
             let middle = from + delta * (start + span * 0.5);
             if (middle - center).abs().cmplt(half_view).all() {
