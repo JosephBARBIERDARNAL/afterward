@@ -16,83 +16,85 @@ platforms:
   - material: sci_fi_green_edge
     rect_h: { x: 4, y: 0.5, width: 44, height: 0.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 48.5, y: 0.5, width: 3.5, height: 12.5 }
+    rect_h: { x: 48.5, y: 0.5, width: 3.5, height: 9.5 }
   - material: sci_fi_trim_wall_right
     rect_h: { x: 3.5, y: 1, width: 0.5, height: 12 }
   - material: sci_fi_trim_wall_left
     rect_h: { x: 48, y: 1, width: 0.5, height: 2.5 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 6.5, y: 3.5, width: 12, height: 0.5 }
+    rect_h: { x: 6.5, y: 3.5, width: 3, height: 0.5 }
   - material: sci_fi_trim_ceiling
     rect_h: { x: 33.5, y: 3.5, width: 14.5, height: 0.5 }
   - material: sci_fi_trim_wall_left
     rect_h: { x: 6, y: 4, width: 0.5, height: 16 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 6.5, y: 4, width: 12, height: 1.5 }
-  - material: sci_fi_trim_wall_right
-    rect_h: { x: 18.5, y: 4, width: 0.5, height: 1.5 }
   - material: sci_fi_trim_wall_left
     rect_h: { x: 33, y: 4, width: 0.5, height: 1.5 }
   - material: sci_fi_dark_rivets
     rect_h: { x: 33.5, y: 4, width: 15, height: 1.5 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 6.5, y: 5.5, width: 9, height: 2.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 16, y: 5.5, width: 2.5, height: 0.5 }
+  - material: sci_fi_trim_ceiling
+    rect_h: { x: 10, y: 3.5, width: 8.5, height: 0.5 }
   - material: sci_fi_green_edge
     rect_h: { x: 33.5, y: 5.5, width: 2.5, height: 0.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 36.5, y: 5.5, width: 12, height: 2.5 }
-  - material: sci_fi_trim_wall_right
-    rect_h: { x: 15.5, y: 6, width: 0.5, height: 2 }
+    rect_h: { x: 36.5, y: 5.5, width: 12, height: 1.5 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 36, y: 6, width: 0.5, height: 2 }
+    rect_h: { x: 36, y: 6, width: 0.5, height: 1 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 23.5, y: 7, width: 5, height: 0.5 }
+    rect_h: { x: 23.5, y: 6.5, width: 5, height: 0.5 }
   - material: sci_fi_green_edge
     rect_h: { x: 23.5, y: 7.5, width: 5, height: 0.5 }
-  - material: sci_fi_dark_rivets
-    rect_h: { x: 6.5, y: 8, width: 6, height: 2.5 }
   - material: sci_fi_green_edge
-    rect_h: { x: 13, y: 8, width: 2.5, height: 0.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 36.5, y: 8, width: 2.5, height: 0.5 }
+    rect_h: { x: 36.5, y: 7, width: 2.5, height: 0.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 39.5, y: 8, width: 9, height: 2.5 }
-  - material: sci_fi_trim_wall_right
-    rect_h: { x: 12.5, y: 8.5, width: 0.5, height: 2 }
+    rect_h: { x: 39.5, y: 7, width: 9, height: 1.5 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 39, y: 8.5, width: 0.5, height: 2 }
+    rect_h: { x: 39, y: 7.5, width: 0.5, height: 1 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 6.5, y: 10.5, width: 3, height: 9.5 }
+    rect_h: { x: 6.5, y: 4, width: 3, height: 16 }
   - material: sci_fi_green_edge
-    rect_h: { x: 10, y: 10.5, width: 2.5, height: 0.5 }
-  - material: sci_fi_green_edge
-    rect_h: { x: 39.5, y: 10.5, width: 2.5, height: 0.5 }
+    rect_h: { x: 39.5, y: 8.5, width: 2.5, height: 0.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 42.5, y: 10.5, width: 6, height: 2.5 }
+    rect_h: { x: 42.5, y: 8.5, width: 6, height: 1.5 }
   - material: sci_fi_trim_wall_right
-    rect_h: { x: 9.5, y: 11, width: 0.5, height: 2 }
+    rect_h: { x: 9.5, y: 5, width: 0.5, height: 3 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 42, y: 11, width: 0.5, height: 2 }
+    rect_h: { x: 42, y: 9, width: 0.5, height: 1 }
   - material: sci_fi_dark_rivets
     rect_h: { x: 0, y: 13, width: 0.5, height: 7 }
   - material: sci_fi_green_edge
     rect_h: { x: 1, y: 13, width: 2.5, height: 0.5 }
   - material: sci_fi_green_edge
-    rect_h: { x: 42.5, y: 13, width: 8.5, height: 0.5 }
+    rect_h: { x: 42.5, y: 10, width: 8.5, height: 0.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 51.5, y: 13, width: 0.5, height: 7 }
+    rect_h: { x: 51.5, y: 10, width: 0.5, height: 10 }
   - material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 13.5, width: 0.5, height: 6.5 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 51, y: 13.5, width: 0.5, height: 6.5 }
+    rect_h: { x: 51, y: 10.5, width: 0.5, height: 9.5 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 10, y: 13, width: 26.5, height: 0.5 }
+    rect_h: { x: 17, y: 13, width: 19.5, height: 0.5 }
   - material: sci_fi_dark_rivets
     rect_h: { x: 9.5, y: 13.5, width: 27, height: 6.5 }
   - material: sci_fi_trim_wall_right
     rect_h: { x: 36.5, y: 13.5, width: 0.5, height: 6.5 }
+  - material: sci_fi_green_edge
+    rect_h: { x: 10, y: 4.5, width: 8.5, height: 0.5 }
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 9.5, y: 4, width: 9, height: 0.5 }
+  - material: sci_fi_trim_wall_right
+    rect_h: { x: 18.5, y: 4, width: 0.5, height: 0.5 }
+  - material: sci_fi_trim_wall_left
+    rect_h: { x: 23, y: 7, width: 0.5, height: 0.5 }
+  - material: sci_fi_trim_wall_right
+    rect_h: { x: 28.5, y: 7, width: 0.5, height: 0.5 }
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 23.5, y: 7, width: 5, height: 0.5 }
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 9.5, y: 8.5, width: 7, height: 5 }
+  - material: sci_fi_trim_ceiling
+    rect_h: { x: 10, y: 8, width: 6.5, height: 0.5 }
+  - material: sci_fi_trim_wall_right
+    rect_h: { x: 16.5, y: 8.5, width: 0.5, height: 4.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -111,37 +113,22 @@ props:
     position_h: { x: 6.25, y: 3.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 9.75, y: 10.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 12.75, y: 8 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 12.75, y: 10.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 15.75, y: 5.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 15.75, y: 8 }
-  - label: corner
-    prop: sci_fi_steel_block
     position_h: { x: 18.75, y: 3.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 18.75, y: 5.5 }
+    position_h: { x: 18.75, y: 4.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 9.75, y: 13 }
+    position_h: { x: 16.75, y: 13 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 23.25, y: 7 }
+    position_h: { x: 23.25, y: 6.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 7.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 28.75, y: 7 }
+    position_h: { x: 28.75, y: 6.5 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 28.75, y: 7.5 }
@@ -159,19 +146,19 @@ props:
     position_h: { x: 36.25, y: 5.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 36.25, y: 8 }
+    position_h: { x: 36.25, y: 7 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 39.25, y: 8 }
+    position_h: { x: 39.25, y: 7 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 39.25, y: 10.5 }
+    position_h: { x: 39.25, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 42.25, y: 10.5 }
+    position_h: { x: 42.25, y: 8.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 42.25, y: 13 }
+    position_h: { x: 42.25, y: 10 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 48.25, y: 3.5 }
@@ -180,11 +167,11 @@ props:
     position_h: { x: 48.25, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 51.25, y: 13 }
+    position_h: { x: 51.25, y: 10 }
   - prop: sci_fi_framed_fan
     position_h: { x: 2.25, y: 6.5 }
   - prop: sci_fi_framed_fan
-    position_h: { x: 50.5, y: 9.5 }
+    position_h: { x: 50, y: 2 }
   - prop: sci_fi_framed_fan
     position_h: { x: 40.25, y: 4.75 }
   - prop: sci_fi_framed_fan
@@ -199,6 +186,18 @@ props:
     position_h: { x: 18, y: 16.75 }
   - prop: sci_fi_framed_fan
     position_h: { x: 7.75, y: 14.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 9.75, y: 4.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 9.75, y: 3.5 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 9.75, y: 8 }
+  - label: corner
+    prop: sci_fi_steel_block
+    position_h: { x: 16.75, y: 8 }
 enemy_spawns:
   - slot: 1
     position_h: { x: 20.5, y: 1 }
@@ -209,14 +208,11 @@ enemy_spawns:
   - slot: 4
     position_h: { x: 16.5, y: 1 }
     facing: left
-  - slot: 1
-    position_h: { x: 23.75, y: 1 }
-    facing: left
   - slot: 3
     position_h: { x: 14, y: 1 }
     facing: left
   - slot: 1
-    position_h: { x: 14.25, y: 8.5 }
+    position_h: { x: 14.5, y: 5 }
     facing: right
     wave: 1
   - slot: 1
@@ -224,19 +220,19 @@ enemy_spawns:
     facing: left
     wave: 2
   - slot: 2
-    position_h: { x: 17, y: 6 }
+    position_h: { x: 16.75, y: 5 }
     facing: right
     wave: 1
   - slot: 2
-    position_h: { x: 40.5, y: 11 }
+    position_h: { x: 42.75, y: 10.5 }
     facing: left
     wave: 3
   - slot: 2
-    position_h: { x: 46.25, y: 13.5 }
+    position_h: { x: 46.75, y: 10.5 }
     facing: left
     wave: 3
   - slot: 1
-    position_h: { x: 11.5, y: 11 }
+    position_h: { x: 11.5, y: 5 }
     facing: right
     wave: 1
   - slot: 3
@@ -260,15 +256,15 @@ enemy_spawns:
     facing: left
     wave: 2
   - slot: 4
-    position_h: { x: 44.25, y: 13.5 }
+    position_h: { x: 44.75, y: 10.5 }
     facing: left
     wave: 3
   - slot: 1
-    position_h: { x: 37.5, y: 8.5 }
+    position_h: { x: 37.5, y: 7.5 }
     facing: left
     wave: 3
   - slot: 1
-    position_h: { x: 34.5, y: 6 }
+    position_h: { x: 34, y: 6 }
     facing: left
     wave: 3
   - slot: 1
@@ -281,4 +277,4 @@ enemy_spawns:
 # The bonus item, laid once every enemy is down.
 bonus:
   x_h: 50
-  y_h: 13.5
+  y_h: 10.5

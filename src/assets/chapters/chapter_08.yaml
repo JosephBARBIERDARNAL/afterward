@@ -3,10 +3,10 @@ look:
   background_profiles: [bloom]
   colorway: bloom
 bloom:
-  trail_radius_h: 1.65
-  kill_radius_h: 2.45
-  growth_s: 0.32
-  clear_spread_s: 1.5
+  trail_radius_h: 1.15
+  kill_radius_h: 2.5
+  growth_s: 0.8
+  clear_spread_s: 5.0
 enemy_entrance: heave
 enemy_slots:
   - { base: catto, stronger: dark_catto }

@@ -218,27 +218,27 @@ enemy_spawns:
   - slot: 1
     position_h: { x: 14.75, y: 12 }
     facing: right
-    wave: 2
+    wave: 3
   - slot: 1
     position_h: { x: 8.75, y: 12 }
     facing: right
-    wave: 2
+    wave: 3
   - slot: 1
     position_h: { x: 13, y: 12 }
     facing: right
-    wave: 2
+    wave: 3
   - slot: 4
     position_h: { x: 10, y: 12 }
     facing: right
-    wave: 2
+    wave: 3
   - slot: 2
     position_h: { x: 11.75, y: 9 }
     facing: left
-    wave: 2
+    wave: 3
   - slot: 1
     position_h: { x: 8.5, y: 9 }
     facing: left
-    wave: 2
+    wave: 3
 # The bonus item, laid once every enemy is down.
 bonus:
   x_h: 14.5
