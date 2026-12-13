@@ -685,13 +685,20 @@ pub(super) fn update_hud(
     }
 }
 
+/// The health bar's frame, kept apart from the fill and the ghost inside it.
+type OnlyHealthBarFrame = (
+    With<HealthBarFrame>,
+    Without<HealthFill>,
+    Without<HealthGhost>,
+);
+
 /// Fills the health bar, lets what a hit took linger behind the fill, and
 /// pulses the bar in danger when little is left.
 pub(super) fn update_health_bar(
     session: Res<RunSession>,
     data: Res<GameData>,
     time: Res<Time<Real>>,
-    mut frame_query: Query<&mut Node, With<HealthBarFrame>>,
+    mut frame_query: Query<&mut Node, OnlyHealthBarFrame>,
     mut fill_query: Query<(&mut Node, &mut BackgroundColor), With<HealthFill>>,
     mut ghost_query: Query<&mut Node, (With<HealthGhost>, Without<HealthFill>)>,
     mut ghost: Local<HealthGhostState>,
