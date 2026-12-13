@@ -7,11 +7,8 @@ use bevy::audio::{
     SpatialListener, SpatialScale, Volume,
 };
 
-mod mask_sounds;
 mod mixing;
 mod music;
-
-pub(super) use mask_sounds::{score_the_mask, score_the_title_mask};
 
 use mixing::gameplay_effects_muted;
 pub(super) use mixing::{AudioFade, update_audio_volume};
@@ -143,8 +140,6 @@ pub(super) enum SoundCue {
     BonusTaken,
     /// The player taking in what the bonus item held, as it shatters.
     Empowered,
-    /// The mask meeting the face, as the hero puts it back on.
-    MaskOn,
     /// The bonus item's glass shattering.
     BonusShatter,
     /// The fallen body fading away.
@@ -276,10 +271,6 @@ pub(super) struct SoundBank {
     fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The charge a boss wears once it has turned.
     boss_charge: Option<(Handle<AudioSource>, f32)>,
-    /// The riser as the mask is taken up, and the hum of its light running
-    /// down the body.
-    mask_tension: Option<(Handle<AudioSource>, f32)>,
-    energy_hum: Option<(Handle<AudioSource>, f32)>,
 }
 
 /// A looping background layer: the file it plays and how loud it plays it.
@@ -330,7 +321,6 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BonusSelected, &recorded.bonus_chosen),
         (SoundCue::BonusTaken, &recorded.bonus_taken),
         (SoundCue::Empowered, &recorded.empowered),
-        (SoundCue::MaskOn, &recorded.mask_on),
         (SoundCue::BonusShatter, &recorded.bonus_shatter),
         (SoundCue::DeathVanish, &recorded.death_vanish),
         (SoundCue::MeleeMiss, &recorded.punch_missed),
@@ -427,11 +417,6 @@ pub(super) fn initialize_sound_bank(
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
     let charge = &recorded.boss_charge;
     bank.boss_charge = Some((asset_server.load(charge.asset.clone()), charge.gain));
-    let effect = |sound: &crate::data::AudioAsset| {
-        Some((asset_server.load(sound.asset.clone()), sound.gain))
-    };
-    bank.mask_tension = effect(&recorded.mask_tension);
-    bank.energy_hum = effect(&recorded.energy_hum);
 }
 
 /// The fire Slow Fuse leaves on the floor, heard burning.
@@ -643,7 +628,7 @@ fn fade_intro_music_out(
     active_audio: &Query<(Entity, &ManagedAudio, Option<&AudioFade>)>,
 ) {
     for (entity, audio, fade) in active_audio {
-        // Already on its way out (the mask put on in the Hub sent it): left
+        // Already on its way out: left
         // to finish rather than turned back up to begin again.
         if audio.class == AudioClass::IntroMusic && !fade.is_some_and(AudioFade::is_going) {
             commands.entity(entity).insert(AudioFade::out_over(
@@ -710,9 +695,8 @@ impl RunMusic<'_, '_> {
 }
 
 /// Starts the music of a run, on the first room it enters that belongs to a
-/// chapter, if putting the mask on in the Hub has not already
-/// (`mask_sounds::score_the_mask`). Room 0 is left to the opening music until
-/// then; later rooms find a track already playing and leave it alone. A
+/// chapter. Room 0 is left to the opening music until then; later rooms find
+/// a track already playing and leave it alone. A
 /// track plays once, then `play_the_next_track` follows it with another, to
 /// the end of the run. A run started past the opening room (`--room 7`)
 /// sends the opening music away here.

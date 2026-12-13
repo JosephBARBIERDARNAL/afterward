@@ -1,11 +1,11 @@
 use super::*;
 use crate::{
     data::{DeviceConfig, DeviceKind, Placement, SpawnPosition, TerminalConfig},
-    game::{crossing::Iris, death::OnTheMask, devices::Device, run_end::RunEndOverlay},
+    game::{crossing::Iris, death::OnTheHero, devices::Device, run_end::RunEndOverlay},
 };
 
 #[test]
-fn a_lethal_hit_plays_the_death_then_the_hub_opens_on_the_mask_without_a_word() {
+fn a_lethal_hit_plays_the_dissolve_then_the_hub_opens_without_a_word() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.give_up_every_bonus();
@@ -23,7 +23,6 @@ fn a_lethal_hit_plays_the_death_then_the_hub_opens_on_the_mask_without_a_word() 
             SpawnPosition { x_h: 9.0, y_h: 2.0 },
         ];
         hub.devices.push(DeviceConfig {
-            label: None,
             position_h: SpawnPosition {
                 x_h: 12.0,
                 y_h: 2.0,
@@ -78,11 +77,11 @@ fn a_lethal_hit_plays_the_death_then_the_hub_opens_on_the_mask_without_a_word() 
     );
     assert_eq!(
         world
-            .query_filtered::<(), (With<Iris>, With<OnTheMask>)>()
+            .query_filtered::<(), (With<Iris>, With<OnTheHero>)>()
             .iter(world)
             .count(),
         1,
-        "the dark closes in on the mask"
+        "the dark closes in on the hero"
     );
     assert_eq!(
         game.layers(AudioClass::Music),
@@ -111,7 +110,7 @@ fn a_lethal_hit_plays_the_death_then_the_hub_opens_on_the_mask_without_a_word() 
     let close = game.app.world().resource::<CameraFocus>().zoom;
     assert!(
         (close - zoom).abs() < 1e-3,
-        "the camera closed on the mask: {close}"
+        "the camera closed on the dissolving hero: {close}"
     );
 
     // No summary of the run: the Hub opens straight from the dark.
@@ -141,18 +140,19 @@ fn a_lethal_hit_plays_the_death_then_the_hub_opens_on_the_mask_without_a_word() 
         );
         assert_eq!(world.query::<&RunEndOverlay>().iter(world).count(), 0);
         assert_eq!(world.query::<&Wash>().iter(world).count(), 0);
-        let mask = world
-            .query_filtered::<&mask::LyingMask, ()>()
+        let hero = world
+            .query_filtered::<&Transform, With<PlayerBody>>()
             .single(world)
-            .expect("the mask lies in the Hub")
-            .spot;
+            .expect("the hero stands in the Hub")
+            .translation
+            .truncate();
         let iris = world
-            .query_filtered::<&Iris, With<OnTheMask>>()
+            .query_filtered::<&Iris, With<OnTheHero>>()
             .single(world)
             .expect("the Hub opens out of the dark");
         assert!(
-            (iris.center.x - mask.x).abs() < 1.0 && iris.radius < H_WORLD_UNITS,
-            "from the mask lying there"
+            (iris.center.x - hero.x).abs() < 1.0 && iris.radius < H_WORLD_UNITS,
+            "from the Hub's starting spot"
         );
     }
     game.app.update();
@@ -162,21 +162,22 @@ fn a_lethal_hit_plays_the_death_then_the_hub_opens_on_the_mask_without_a_word() 
         .single(world)
         .expect("one camera")
         .translation;
-    let mask = world
-        .query_filtered::<&mask::LyingMask, ()>()
+    let hero = world
+        .query_filtered::<&Transform, With<PlayerBody>>()
         .single(world)
-        .expect("the mask lies in the Hub")
-        .spot;
+        .expect("the hero stands in the Hub")
+        .translation
+        .truncate();
     assert!(
-        (camera.x - mask.x).abs() < 3.0 * H_WORLD_UNITS,
-        "the camera stands over the mask: {} against {}",
+        (camera.x - hero.x).abs() < 3.0 * H_WORLD_UNITS,
+        "the camera stands over the hero: {} against {}",
         camera.x,
-        mask.x
+        hero.x
     );
     let focus = game.app.world().resource::<CameraFocus>();
     assert!(
         focus.zoom > 1.5,
-        "the camera holds close on the mask: {}",
+        "the camera holds close on the hero: {}",
         focus.zoom
     );
 

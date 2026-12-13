@@ -22,7 +22,7 @@ impl BonusPickup {
 /// are many: once the pool cannot still offer a choice of two, the room lays
 /// nothing and its way on simply opens (`drift`). Either waits for the win to be played
 /// out (`room_won`), as its motes land there. The Hub lays none: its way on
-/// opens once the hero has put their mask on (`mask.rs`).
+/// offers the bonus that starts the next run.
 pub(super) fn spawn_bonus_pickup(
     mut commands: Commands,
     resources: BonusPickupResources,
@@ -40,7 +40,6 @@ pub(super) fn spawn_bonus_pickup(
         || session.way_open
         || !pickups.is_empty()
         || !winning.is_empty()
-        || session.room_id == RoomConfig::HUB_ID
         || session.awaits_boss_drops()
     {
         return;
@@ -137,6 +136,9 @@ pub(super) fn update_bonus_pickup(
         }
         in_reach.0 = None;
         commands.entity(entity).remove::<Interactable>();
+        if session.room_id == RoomConfig::HUB_ID {
+            session.way_open = true;
+        }
         session.offered_bonuses =
             flow::draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new());
         session.previous_offers = session

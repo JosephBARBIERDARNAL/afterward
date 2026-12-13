@@ -12,7 +12,7 @@ use crate::{data::RunEndConfig, game::ui_style::TEXT_BODY};
 use bevy::text::FontSize;
 
 /// The bare-faced hero standing beside the card.
-const HERO_SHEET: &str = "player_bare_idle";
+const HERO_SHEET: &str = "player_idle";
 
 /// Everything the run-end screen stands up outside the menu's card: the
 /// hero, and the line saying which key goes on.
@@ -79,8 +79,8 @@ pub(super) fn open_the_run_end(
             RunEndOverlay,
         ))
         .with_children(|overlay| {
-            // The hero stands bare-faced at the left edge, the mask left
-            // where the run fell, larger than they ever stand in a room.
+            // The hero stands at the left edge, larger than they ever stand
+            // in a room.
             if let Some(sheet) = sheets.0.get(HERO_SHEET) {
                 let size = sheet.frame_size * config.hero_scale;
                 overlay

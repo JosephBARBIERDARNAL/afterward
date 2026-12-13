@@ -218,117 +218,94 @@ impl<T: Display> Display for YamlList<'_, T> {
 
 impl Display for PlatformConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        let label = self
-            .label
-            .iter()
-            .map(|label| format!("label: {}", YamlText(label)));
-        let fields = label
-            .chain([
-                YamlFill(&self.fill).to_string(),
-                format!("rect_h: {}", self.rect_h),
-            ])
-            .chain(placement_fields(&self.placement))
-            .collect();
+        let fields = [
+            YamlFill(&self.fill).to_string(),
+            format!("rect_h: {}", self.rect_h),
+        ]
+        .into_iter()
+        .chain(placement_fields(&self.placement))
+        .collect();
         write!(formatter, "{}", YamlEntry(fields))
     }
 }
 
 impl Display for DecorationConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        let label = self
-            .label
-            .iter()
-            .map(|label| format!("label: {}", YamlText(label)));
-        let fields = label
-            .chain([
-                YamlFill(&self.fill).to_string(),
-                format!("layer: {}", self.layer),
-                format!("rect_h: {}", self.rect_h),
-            ])
-            .chain(placement_fields(&self.placement))
-            .collect();
+        let fields = [
+            YamlFill(&self.fill).to_string(),
+            format!("layer: {}", self.layer),
+            format!("rect_h: {}", self.rect_h),
+        ]
+        .into_iter()
+        .chain(placement_fields(&self.placement))
+        .collect();
         write!(formatter, "{}", YamlEntry(fields))
     }
 }
 
 impl Display for EnemySpawnConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        let label = self
-            .label
-            .iter()
-            .map(|label| format!("label: {}", YamlText(label)));
         let wave = (self.wave > 0).then(|| format!("wave: {}", self.wave));
-        let fields = label
-            .chain([
-                match &self.enemy {
-                    SpawnedEnemy::Slot(slot) => format!("slot: {slot}"),
-                    SpawnedEnemy::TypeId(type_id) => format!("type_id: {type_id}"),
-                },
-                format!(
-                    "position_h: {{ x: {}, y: {} }}",
-                    self.position_h.x_h, self.position_h.y_h
-                ),
-                format!("facing: {}", self.facing),
-            ])
-            .chain(wave)
-            .collect();
+        let fields = [
+            match &self.enemy {
+                SpawnedEnemy::Slot(slot) => format!("slot: {slot}"),
+                SpawnedEnemy::TypeId(type_id) => format!("type_id: {type_id}"),
+            },
+            format!(
+                "position_h: {{ x: {}, y: {} }}",
+                self.position_h.x_h, self.position_h.y_h
+            ),
+            format!("facing: {}", self.facing),
+        ]
+        .into_iter()
+        .chain(wave)
+        .collect();
         write!(formatter, "{}", YamlEntry(fields))
     }
 }
 
 impl Display for PropConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        let label = self
-            .label
-            .iter()
-            .map(|label| format!("label: {}", YamlText(label)));
-        let fields = label
-            .chain([
-                format!("prop: {}", self.prop),
-                format!(
-                    "position_h: {{ x: {}, y: {} }}",
-                    self.position_h.x_h, self.position_h.y_h
-                ),
-            ])
-            .chain(
-                (self.layer != DecorationLayer::default())
-                    .then(|| format!("layer: {}", self.layer)),
-            )
-            .chain(self.solid.map(|solid| format!("solid: {solid}")))
-            .chain(placement_fields(&self.placement))
-            .collect();
+        let fields = [
+            format!("prop: {}", self.prop),
+            format!(
+                "position_h: {{ x: {}, y: {} }}",
+                self.position_h.x_h, self.position_h.y_h
+            ),
+        ]
+        .into_iter()
+        .chain((self.layer != DecorationLayer::default()).then(|| format!("layer: {}", self.layer)))
+        .chain(self.solid.map(|solid| format!("solid: {solid}")))
+        .chain(placement_fields(&self.placement))
+        .collect();
         write!(formatter, "{}", YamlEntry(fields))
     }
 }
 
 impl Display for DeviceConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        let label = self
-            .label
-            .iter()
-            .map(|label| format!("label: {}", YamlText(label)));
         // Every value its kind lists, in the order the kind lists them.
         let mut kind = self.kind.clone();
         let params = kind
             .params()
             .into_iter()
             .map(|param| match &param.value {
-                // Words are quoted, as a label is.
+                // Words are quoted as YAML strings.
                 ParamValue::Text(text) => format!("{}: {}", param.key, YamlText(text)),
                 value => format!("{}: {value}", param.key),
             })
             .collect::<Vec<_>>();
-        let fields = label
-            .chain([
-                format!("kind: {}", self.kind.tag()),
-                format!(
-                    "position_h: {{ x: {}, y: {} }}",
-                    self.position_h.x_h, self.position_h.y_h
-                ),
-            ])
-            .chain(params)
-            .chain(placement_fields(&self.placement))
-            .collect();
+        let fields = [
+            format!("kind: {}", self.kind.tag()),
+            format!(
+                "position_h: {{ x: {}, y: {} }}",
+                self.position_h.x_h, self.position_h.y_h
+            ),
+        ]
+        .into_iter()
+        .chain(params)
+        .chain(placement_fields(&self.placement))
+        .collect();
         write!(formatter, "{}", YamlEntry(fields))
     }
 }
@@ -591,7 +568,6 @@ bonus: { x_h: 20, y_h: 1 }
                     param.value.step(1.0);
                 }
                 room.devices.push(DeviceConfig {
-                    label: Some(format!("{tag}")),
                     position_h: SpawnPosition {
                         x_h: index as f32,
                         y_h: 1.0,
@@ -716,7 +692,7 @@ platforms:
   - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 props:
   - { prop: sci_fi_small_crate, position_h: { x: 6.5, y: 1 } }
-  - { label: lamp, prop: sci_fi_ceiling_lamp, position_h: { x: 10, y: 8 }, layer: foreground }
+  - { prop: sci_fi_ceiling_lamp, position_h: { x: 10, y: 8 }, layer: foreground }
   - { prop: sci_fi_crate_stack, position_h: { x: 14, y: 1 }, solid: false }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }

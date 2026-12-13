@@ -35,7 +35,7 @@ pub struct RoomConfig {
     pub devices: Vec<DeviceConfig>,
     pub enemy_spawns: Vec<EnemySpawnConfig>,
     /// Where the room's bonus item lies once every enemy is down; in the
-    /// Hub, where the hero's mask lies.
+    /// Hub, where the next run's bonus choice is offered.
     pub bonus: SpawnPosition,
     /// Where an echo of the hero may stand (its feet), one for each run that
     /// died, each on a spot drawn at random. Only the Hub places any.
@@ -52,9 +52,7 @@ impl RoomConfig {
     /// can open, where the build window toggles every bonus and the waves
     /// start over once they are down.
     pub(crate) const TEST_ROOM_ID: u16 = 999;
-    /// The Hub: the room a run is begun from and that death leads
-    /// back to. It is not a room of the run, and offers no bonus: its
-    /// `bonus` spot is where the hero's mask lies (`room_flow.hub`).
+    /// The Hub: where death leads back to and the next run's bonus is chosen.
     pub(crate) const HUB_ID: u16 = 0;
 
     /// The room chapter `chapter_id`'s boss is fought in: its boss room,
@@ -107,9 +105,6 @@ pub struct SpawnPosition {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct PlatformConfig {
-    /// What the block is ("floor", "upper walkway"), shown in the debug editor.
-    #[serde(default)]
-    pub label: Option<String>,
     /// What it is painted with: a material or a plain color.
     #[serde(flatten)]
     pub fill: Fill,
@@ -219,9 +214,6 @@ impl RectH {
 /// hanging in front of it.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct DecorationConfig {
-    /// What the panel is ("back wall"), shown in the debug editor.
-    #[serde(default)]
-    pub label: Option<String>,
     #[serde(flatten)]
     pub fill: Fill,
     pub layer: DecorationLayer,
@@ -234,8 +226,6 @@ pub struct DecorationConfig {
 /// own size, with the middle of its bottom edge on `position_h`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct PropConfig {
-    #[serde(default)]
-    pub label: Option<String>,
     pub prop: PropId,
     pub position_h: SpawnPosition,
     /// Behind the bodies (over the platforms) when left out, or over them.
@@ -261,9 +251,6 @@ pub enum DecorationLayer {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct EnemySpawnConfig {
-    /// What the enemy is there for ("sniper perch"), shown in the debug editor.
-    #[serde(default)]
-    pub label: Option<String>,
     /// Who stands there: `slot: 1` to `slot: 4` or `slot: boss`, filled by
     /// the chapter the room is played in.
     #[serde(flatten)]

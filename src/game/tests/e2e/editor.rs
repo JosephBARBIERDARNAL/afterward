@@ -3,7 +3,7 @@ use crate::data::{ChapterConfig, DeviceKind, RoomConfig};
 use bevy::audio::{PlaybackSettings, Volume};
 
 #[test]
-fn the_editor_keeps_echoes_and_the_mask_in_the_hub() {
+fn the_editor_keeps_echoes_and_the_bonus_spot_in_the_hub() {
     for from_run in [false, true] {
         let mut game = HeadlessGame::new();
         {
@@ -48,16 +48,6 @@ bonus: { x_h: 8, y_h: 1 }
                 world.query::<&hub::Echo>().iter(world).count(),
                 expected,
                 "echoes belong only in the edited Hub"
-            );
-            assert_eq!(
-                world.query::<&mask::LyingMask>().iter(world).count(),
-                expected,
-                "the mask belongs only in the edited Hub"
-            );
-            assert_eq!(
-                world.query::<&BareFace>().iter(world).count(),
-                expected,
-                "only the Hub's hero is bare-faced"
             );
             game.tap(if room_id == RoomConfig::HUB_ID {
                 KeyCode::PageDown

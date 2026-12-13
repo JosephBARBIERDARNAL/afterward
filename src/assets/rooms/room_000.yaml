@@ -12,14 +12,11 @@ player_spawn:
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
-  - label: left wall face
-    material: sci_fi_trim_wall_right
+  - material: sci_fi_trim_wall_right
     rect_h: { x: 0, y: 5.75, width: 0.5, height: 9.75 }
-  - label: right wall face
-    material: sci_fi_trim_wall_left
+  - material: sci_fi_trim_wall_left
     rect_h: { x: 39.5, y: 5.75, width: 0.5, height: 9.75 }
-  - label: dais trim
-    material: sci_fi_green_edge
+  - material: sci_fi_green_edge
     rect_h: { x: 0.5, y: 5.25, width: 39, height: 0.75 }
   - material: sci_fi_trim_ceiling
     rect_h: { x: 0.5, y: 15.5, width: 39, height: 0.5 }
@@ -53,11 +50,9 @@ props:
     position_h: { x: 36.5, y: 10.5 }
   - prop: sci_fi_green_slab
     position_h: { x: 32.75, y: 11 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 0.25, y: 5.25 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 39.75, y: 5.25 }
   - prop: sci_fi_green_slab
     position_h: { x: 5.75, y: 2.75 }
@@ -101,17 +96,14 @@ props:
     position_h: { x: 5.75, y: 9.5 }
   - prop: sci_fi_green_slab
     position_h: { x: 4.75, y: 12 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 0.25, y: 15.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 39.75, y: 15.5 }
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
-  - label: the merchant on the dais
-    kind: merchant
+  - kind: merchant
     position_h: { x: 18.25, y: 6.25 }
 enemy_spawns: []
 # The bonus item, laid once every enemy is down.

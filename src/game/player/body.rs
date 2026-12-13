@@ -199,10 +199,6 @@ pub(crate) enum PlayerAction {
     Land,
     /// Pushing off a wall.
     WallJump,
-    /// Taking the mask up off the floor and putting it on (`mask.rs`).
-    Don,
-    /// Attack bare-faced: a blow that comes to nothing (`mask.rs`).
-    Fizzle,
     /// Attack held: the dust held let go at once (`combat/dust.rs`).
     Release,
 }

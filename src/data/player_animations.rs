@@ -10,18 +10,7 @@ pub struct PlayerAnimations {
     pub feet_row_px: f32,
     pub body_height_h: f32,
     pub jog_speed_fraction: f32,
-    pub don_mask: DonMask,
     pub clips: PlayerAnimationClips,
-}
-
-/// Where the `don` clip has the mask: lying in front of the feet, then on
-/// the face.
-#[derive(Debug, Deserialize)]
-pub struct DonMask {
-    /// How far in front of the body's middle it lies, in pixels of a frame.
-    pub in_front_px: f32,
-    /// The frame it meets the face on.
-    pub on_face_frame: usize,
 }
 
 impl PlayerAnimations {
@@ -41,7 +30,6 @@ impl PlayerAnimations {
             ("player_climb", &clips.climb),
             ("player_ledge_climb", &clips.ledge_climb),
             ("player_hit", &clips.hit),
-            ("player_death", &clips.death),
             ("player_strike_1", &clips.strike_1),
             ("player_strike_2", &clips.strike_2),
             ("player_kick", &clips.kick),
@@ -56,11 +44,9 @@ impl PlayerAnimations {
             ("player_summon", &clips.summon),
             ("player_dissolve", &clips.dissolve),
             ("player_materialize", &clips.materialize),
+            ("player_death_dissolve", &clips.death_dissolve),
             ("player_empowered", &clips.empowered),
-            ("player_don", &clips.don),
-            ("player_fizzle", &clips.fizzle),
             ("player_release", &clips.release),
-            ("player_lying_mask", &clips.lying_mask),
         ]
         .into_iter()
         .map(|(key, clip)| (key.to_string(), clip))
@@ -82,7 +68,6 @@ pub struct PlayerAnimationClips {
     pub climb: AnimationClip,
     pub ledge_climb: AnimationClip,
     pub hit: AnimationClip,
-    pub death: AnimationClip,
     pub strike_1: AnimationClip,
     pub strike_2: AnimationClip,
     pub kick: AnimationClip,
@@ -97,11 +82,9 @@ pub struct PlayerAnimationClips {
     pub summon: AnimationClip,
     pub dissolve: AnimationClip,
     pub materialize: AnimationClip,
+    pub death_dissolve: AnimationClip,
     pub empowered: AnimationClip,
-    pub don: AnimationClip,
-    pub fizzle: AnimationClip,
     pub release: AnimationClip,
-    pub lying_mask: AnimationClip,
 }
 
 /// Which blow the player lands, and so which clip it plays: a step of the
@@ -163,21 +146,12 @@ pub struct AnimationClip {
     /// Grid column of the clip's first frame.
     #[serde(default)]
     pub first_frame: u32,
-    /// Also drawn with the face bare, from `bare/` beside its sheet.
-    #[serde(default)]
-    pub bare: bool,
     /// The frames a foot comes down on, each heard as a step.
     #[serde(default)]
     pub footfalls: Vec<usize>,
 }
 
 impl AnimationClip {
-    /// The sheet drawn with the face bare, for a clip that has one.
-    pub(crate) fn bare_sheet(&self) -> Option<String> {
-        let (folder, file) = self.sheet.rsplit_once('/')?;
-        self.bare.then(|| format!("{folder}/bare/{file}"))
-    }
-
     pub(crate) fn duration_s(&self) -> f32 {
         self.frames as f32 / self.fps
     }

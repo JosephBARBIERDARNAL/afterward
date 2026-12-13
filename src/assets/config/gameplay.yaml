@@ -362,15 +362,15 @@ room_flow:
   # A boss down drops a shard (the merchant's currency) where it fell, every
   # time (`boss_drops.rs`), drawn `size_h` tall and glowing in its `color`.
   # The hero picks it up within `reach_h`, and the room's bonus waits until
-  # they do. As they do, its `label` (`label_px` tall) lifts `label_rise_h`
-  # off the hero's head over `label_s`.
+  # they do. As they do, its pickup text (`text_px` tall) lifts `text_rise_h`
+  # off the hero's head over `text_s`.
   boss_drops:
     size_h: 0.5
     reach_h: 0.7
-    shard: { label: "+1 SHARD", color: "#F2C14E" }
-    label_px: 10
-    label_rise_h: 0.45
-    label_s: 0.75
+    shard: { text: "+1 SHARD", color: "#F2C14E" }
+    text_px: 10
+    text_rise_h: 0.45
+    text_s: 0.75
   bonus_reroll_animation_s: 0.8
   # How long the bonus screen stays up after a bonus is chosen, so the spark
   # thrown on the box that was pressed plays out, and the box flares
@@ -408,38 +408,9 @@ room_flow:
   # and so does not count.
   untouched:
     rarer_weight_multiplier: 2
-  # The Hub, room 0: where a run is begun, from the main menu, and where
-  # death leads back to (`hub.rs`). It offers no bonus: the hero comes in
-  # bare-faced, their mask left where they fell, and finds it lying on the
-  # Hub's `bonus` spot (`mask.rs`). While standing within `reach_h` of it,
-  # Interact or a click on its prompt starts the `don` clip; the eye catches in
-  # a flare (`lighting.lights.mask_on`), and the way on opens. The mask keeps the scars
-  # of the runs that died: the first shows once `scars_at_deaths[0]` have,
-  # and so on.
-  #
-  # `don`: the camera closes in on the hero over the clip to `zoom` times
-  # nearer, drawn `pull` of the way to them, while `gather_motes_per_s`
-  # specks of light (`mote_colors`, `mote_size_h` across, drawn out along
-  # their way as they speed) swirl in to the face from up to
-  # `gather_reach_h` off; as the eye
-  # catches the game holds still `freeze_s`, the camera is thrown `shake_h`,
-  # and `burst_motes` specks burst off the face, flung up to `burst_reach_h`.
-  # Attack bare-faced plays the `fizzle` clip: a blow coming to nothing.
+  # The Hub, room 0: the merchant, the records, and the next run's opening
+  # bonus choice.
   hub:
-    mask:
-      reach_h: 0.4
-      scars_at_deaths: [1, 3, 6, 10, 15]
-      mote_colors: ["#FFFFFF", "#FFE4E8", "#FFA8B4", "#F05A70", "#C42240"]
-      mote_size_h: [0.022, 0.04]
-      don:
-        zoom: 1.35
-        pull: 0.7
-        freeze_s: 0.12
-        shake_h: 0.06
-        gather_motes_per_s: 70
-        gather_reach_h: 2.5
-        burst_motes: 90
-        burst_reach_h: 3
     # A faint copy of the hero for each run that died, as many as the Hub
     # has `echo_spots` (placed in the editor), each on one of them drawn at
     # random. Each idles `opacity` opaque, breathing over `breathe_s`, and
@@ -462,7 +433,7 @@ room_flow:
       - "RECOVERED FROM ROOM {room}. CAUSE: {killer}."
     first_visit:
       - "NO ONE HAS GONE IN FROM HERE YET."
-      - "THE MASK ON THE LEDGE IS YOURS. PUT IT ON."
+      - "THE FIRST RUN IS YOURS. PICK WHAT CARRIES YOU THROUGH IT."
     fell_to: THE DROP
     rumors:
       - "THEY TAKE TURNS. NEVER MORE THAN TWO AT ONCE."
@@ -812,11 +783,6 @@ lighting:
     entrance: { color: "#7FE8FF", radius_h: 3.0, intensity: 0.9 }
     # Lights the room round the smoke carrying the hero between rooms.
     drift: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
-    # The faint glow of the mask lying in the Hub, and the flare of its eye
-    # catching as it goes on.
-    mask: { color: "#9C86FF", radius_h: 1.8, intensity: 1.1 }
-    mask_on:
-      { color: "#FF9AA8", radius_h: 4.0, intensity: 1.3, duration_s: 0.45 }
     # An arc, a blast, a bolt from the sky: the power's own colour.
     power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
   # The devices that give light, by kind and look.
@@ -874,16 +840,12 @@ moments:
   # and throws the camera `shake_h`. The enemies give up the fight at once
   # and walk off the body at `enemies_leave_pace` of their pace, fading out
   # over `enemies_fade_s` from `enemies_fade_from_s`; the shots and the fires
-  # go out. The camera closes on the mask, `zoom` times nearer, over
-  # `zoom_s`. The death clip burns the body away into embers on its own, and
-  # `embers` more rise off it in the colours of the run's build (the mask's
-  # light, with none). The whoosh (`death_vanish`) is played at
-  # `vanish_sound_at_s`, its peak (0.67 s in) landing on the clip's burst
-  # (frame 30, 1 s in). The mask drops (frame 58), lands `mask_ahead_h`
-  # ahead of the feet and `mask_up_h` up (frame 64), and its eye goes out
-  # (frame 78). From `iris_from_s` the dark closes in on it over `iris_s`,
-  # stays shut `black_s`, and the run ends without a word: the Hub opens out
-  # from the mask lying there over `open_s`, the camera easing back.
+  # go out. The camera closes on the dissolving hero, `zoom` times nearer,
+  # over `zoom_s`. The dissolve is followed by `embers` rising in the colours
+  # of the run's build. The whoosh (`death_vanish`) is played at
+  # `vanish_sound_at_s`. From `iris_from_s` the dark closes in around the hero
+  # over `iris_s`, stays shut `black_s`, and the run ends; the Hub opens out
+  # over `open_s`, the camera easing back.
   death:
     freeze_s: 0.24
     shake_h: 0.22
@@ -899,8 +861,6 @@ moments:
       over_s: 0.9
       rise_h: [0.5, 1.5]
       life_s: [0.6, 1.2]
-    mask_ahead_h: 0.22
-    mask_up_h: 0.08
     iris_from_s: 1.5
     iris_s: 1.7
     black_s: 0.4
@@ -1242,9 +1202,6 @@ audio:
   # dash lays it, and dies away over it once the last flame is out.
   fire_trail_fade_s: 0.4
   boss_charge_fade_s: 0.8
-  # The mask's sounds (`recorded_effects.mask_*`, `energy_hum`), see there.
-  mask_tension_peak_s: 3.2
-  energy_hum_fade_s: 1.5
   # What keeps a sound heard over and over from sounding the same each time.
   # A cue never plays the same recording twice in a row while it has another.
   # The same cue fired again within `stacked_s` of the last is dropped, so a
@@ -1407,15 +1364,6 @@ audio:
     fire_burst:
       - { asset: audio/sfx/fire-burst-1.wav, gain: 0.3 }
       - { asset: audio/sfx/fire-burst-2.wav, gain: 0.3 }
-    # A riser from the mask taken up to its meeting the face: started as far
-    # into the recording that its peak (`audio.mask_tension_peak_s` in)
-    # lands on that moment, and cut by it.
-    mask_tension: { asset: audio/sfx/tension.mp3, gain: 0.5 }
-    # The mask meeting the face, as its specks burst off it.
-    mask_on: { asset: audio/sfx/magic-burst.wav, gain: 0.35 }
-    # The mask's light running down the body: from the mask meeting the face
-    # until the hero is let go, then dying away over `audio.energy_hum_fade_s`.
-    energy_hum: { asset: audio/sfx/energy-hum.mp3, gain: 0.15 }
 
 controls:
   move_left: [KeyA, KeyQ, ArrowLeft]

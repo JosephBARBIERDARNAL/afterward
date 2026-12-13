@@ -15,7 +15,7 @@ boss chapter="1":
 # Capture screenshots of part of a run into target/visual-walkthrough:
 # `just walkthrough menus`, `just walkthrough 3`, `just walkthrough 3-5`,
 # `just walkthrough dust` (the hero's dust staged beat by beat in room 1),
-# `just walkthrough death` (the death, on into the Hub opening on the mask);
+# `just walkthrough death` (the death, on into the Hub opening);
 # `just walkthrough 1 --bonuses all` plays it holding every bonus.
 walkthrough what *args:
     cargo run -- --visual-walkthrough {{what}} {{args}}

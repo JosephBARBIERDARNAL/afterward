@@ -28,7 +28,7 @@ pub enum WalkthroughScope {
     /// full, brimming, let go, knocked out by a wound, drawn in, refused.
     Dust,
     /// The hero's death in room 1, staged beat by beat (`DEATH_SHOTS`), on
-    /// into the Hub opening from the mask.
+    /// into the Hub opening from its starting spot.
     Death,
 }
 
@@ -56,8 +56,8 @@ const DEATH_SHOTS: [(f32, &str); 11] = [
     (1.6, "death-02-kneel"),
     (2.05, "death-03-burst"),
     (2.45, "death-04-embers"),
-    (3.05, "death-05-mask-drop"),
-    (3.6, "death-06-eye-out"),
+    (3.05, "death-05-dissolve"),
+    (3.6, "death-06-dissolve"),
     (4.2, "death-07-shut"),
     (4.8, "death-08-hub-dark"),
     (5.3, "death-09-hub-pool"),
@@ -329,7 +329,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         && let (Some(room), Ok(mut player)) = (data.rooms.get(&scene.room_id), players.single_mut())
     {
         let offset_h = if scene.room_id == RoomConfig::HUB_ID {
-            data.gameplay.room_flow.hub.mask.reach_h / 2.0
+            data.gameplay.room_flow.bonus_pickup.reach_h / 2.0
         } else {
             0.5
         };
@@ -340,7 +340,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     let capture_delay_s = match scene.screen {
         // The prompt at its brightest, a blink in.
         GameScreen::MainMenu if scene.title == TitleStage::Waiting => 2.6,
-        // Just as the mask goes on, the light bursting off his face.
+        // Just as the opening choice takes effect, light bursts from the hero.
         GameScreen::MainMenu if scene.title == TitleStage::Waking => 1.05,
         // Begin pressed: off the roof, in the air over the street.
         GameScreen::MainMenu if scene.title == TitleStage::Leaping => 0.62,
@@ -519,8 +519,8 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::Playing if scene.way_open => {}
         // The win plays itself out; the item stands once it is over.
         GameScreen::Playing if scene.winning => {}
-        // The cleared room's bonus item waits to be taken; in the Hub, the
-        // mask waits on the same spot to be put on.
+        // The cleared room's bonus item waits to be taken; in the Hub, it
+        // starts the next run.
         GameScreen::Playing if scene.room_cleared => {
             if let (Some(room), Ok(mut player)) =
                 (data.rooms.get(&scene.room_id), players.single_mut())

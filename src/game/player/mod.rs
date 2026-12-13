@@ -32,7 +32,6 @@ pub(super) fn update_player(
         &mut Transform,
         &mut Sprite,
         &mut AnimatedSprite,
-        Has<BareFace>,
     )>,
 ) {
     let PlayerUpdateResources {
@@ -46,8 +45,7 @@ pub(super) fn update_player(
         mut sounds,
         mut tells,
     } = resources;
-    let Ok((mut player, mut transform, mut sprite, mut animation, bare_faced)) =
-        player_query.single_mut()
+    let Ok((mut player, mut transform, mut sprite, mut animation)) = player_query.single_mut()
     else {
         return;
     };
@@ -244,8 +242,7 @@ pub(super) fn update_player(
     // something holds the player up again. It cuts a blow in hand short:
     // `combat/player_melee.rs` lets the blow go once its clip is no longer
     // the one playing.
-    if !bare_faced
-        && tapped(GameAction::Dash)
+    if tapped(GameAction::Dash)
         && player.dash_s.is_none()
         && player.dash_cooldown_s == 0.0
         && !player.slamming

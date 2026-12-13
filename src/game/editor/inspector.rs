@@ -54,7 +54,6 @@ pub(super) enum Field {
     RoomHeight,
     Background,
     BackgroundOver,
-    Label,
     Fill,
     Layer,
     /// Which sprite of `props/props.yaml` a prop is.
@@ -100,7 +99,7 @@ pub(super) enum Field {
     HitboxHeight,
 }
 
-/// The rows of each kind of device: its label and spot, then every value
+/// The rows of each kind of device: its spot, then every value
 /// its kind lists.
 static DEVICE_FIELDS: LazyLock<BTreeMap<DeviceTag, Vec<Field>>> = LazyLock::new(|| {
     DeviceTag::ALL
@@ -109,7 +108,6 @@ static DEVICE_FIELDS: LazyLock<BTreeMap<DeviceTag, Vec<Field>>> = LazyLock::new(
             let count = DeviceKind::from(tag).params().len();
             let params = (0..count).filter_map(|index| u8::try_from(index).ok());
             let fields = [
-                Field::Label,
                 Field::X,
                 Field::Y,
                 Field::Rotation,
@@ -185,7 +183,6 @@ impl Field {
     fn for_item(item: EditorItem) -> &'static [Self] {
         match Some(item) {
             Some(EditorItem::Platform(_)) => &[
-                Self::Label,
                 Self::Fill,
                 Self::X,
                 Self::Y,
@@ -196,7 +193,6 @@ impl Field {
                 Self::Opacity,
             ],
             Some(EditorItem::Decoration(_)) => &[
-                Self::Label,
                 Self::Fill,
                 Self::Layer,
                 Self::X,
@@ -208,7 +204,6 @@ impl Field {
                 Self::Opacity,
             ],
             Some(EditorItem::Enemy(_)) => &[
-                Self::Label,
                 Self::EnemyType,
                 Self::EnemyFacing,
                 Self::X,
@@ -230,7 +225,6 @@ impl Field {
                 Self::HurtboxHeight,
             ],
             Some(EditorItem::Prop(_)) => &[
-                Self::Label,
                 Self::PropType,
                 Self::Layer,
                 Self::Solid,
@@ -242,7 +236,7 @@ impl Field {
             ],
             Some(EditorItem::Device(_, tag)) => DEVICE_FIELDS
                 .get(&tag)
-                .map_or(&[Self::Label, Self::X, Self::Y], Vec::as_slice),
+                .map_or(&[Self::X, Self::Y], Vec::as_slice),
             Some(EditorItem::Bonus | EditorItem::Echo(_)) | None => &[Self::X, Self::Y],
         }
     }
@@ -274,7 +268,6 @@ impl Field {
             Self::RoomHeight => "Room height",
             Self::Background => "Background 1",
             Self::BackgroundOver => "Background 2",
-            Self::Label => "Label",
             Self::Fill => "Fill",
             Self::Layer => "Layer",
             Self::PropType => "Prop",
@@ -308,10 +301,8 @@ impl Field {
     }
 
     pub(super) fn is_text(self) -> bool {
-        matches!(
-            self,
-            Self::Label | Self::Fill | Self::Background | Self::BackgroundOver
-        ) || self.is_device_words()
+        matches!(self, Self::Fill | Self::Background | Self::BackgroundOver)
+            || self.is_device_words()
             || self.is_mood_color()
     }
 
@@ -451,15 +442,14 @@ impl Field {
 
     /// Whether Left/Right (and the row's < and >) change the field.
     pub(super) fn steps(self) -> bool {
-        self != Self::Label && !self.is_device_words() && !self.is_mood_color()
+        !self.is_device_words() && !self.is_mood_color()
     }
 
     /// Whether C (and the row's x) clears the field: see `Field::clear`.
     pub(super) fn clears(self) -> bool {
         matches!(
             self,
-            Self::Label
-                | Self::BackgroundOver
+            Self::BackgroundOver
                 | Self::Rotation
                 | Self::Mirrored
                 | Self::Opacity
@@ -485,26 +475,6 @@ impl Field {
     /// The field's text, for typing into it.
     pub(super) fn text(self, room: &RoomConfig, item: Option<EditorItem>) -> Option<String> {
         match (self, item) {
-            (Self::Label, Some(EditorItem::Platform(index))) => room
-                .platforms
-                .get(index)
-                .and_then(|block| block.label.clone()),
-            (Self::Label, Some(EditorItem::Enemy(index))) => room
-                .enemy_spawns
-                .get(index)
-                .and_then(|spawn| spawn.label.clone()),
-            (Self::Label, Some(EditorItem::Decoration(index))) => room
-                .decorations
-                .get(index)
-                .and_then(|decoration| decoration.label.clone()),
-            (Self::Label, Some(EditorItem::Prop(index))) => room
-                .props
-                .get(index)
-                .and_then(|placed| placed.label.clone()),
-            (Self::Label, Some(EditorItem::Device(index, _))) => room
-                .devices
-                .get(index)
-                .and_then(|device| device.label.clone()),
             (Self::Fill, Some(item)) => item.fill(room).map(ToString::to_string),
             (Self::DeviceParam(_, param), Some(EditorItem::Device(index, _))) => {
                 let mut kind = room.devices.get(index)?.kind.clone();
@@ -520,8 +490,7 @@ impl Field {
         }
     }
 
-    /// Sets a text field from what was typed. A label is removed by empty
-    /// text. A fill or a background takes a material or profile name it
+    /// Sets a text field from what was typed. A fill or a background takes a material or profile name it
     /// knows, else a hex code, and is left alone by anything else; Background
     /// 2 is taken off by empty text.
     pub(super) fn set_text(
@@ -533,10 +502,6 @@ impl Field {
     ) {
         let text = text.trim();
         match self {
-            Self::Label => {
-                let label = Some(text.to_string()).filter(|text| !text.is_empty());
-                Self::set_label(room, selection.last().copied(), label);
-            }
             Self::Fill => {
                 let fill = text
                     .parse::<MaterialId>()
@@ -668,37 +633,6 @@ impl Field {
         look.forget_unused_layers();
     }
 
-    fn set_label(room: &mut RoomConfig, item: Option<EditorItem>, text: Option<String>) {
-        match item {
-            Some(EditorItem::Platform(index)) => {
-                if let Some(block) = room.platforms.get_mut(index) {
-                    block.label = text;
-                }
-            }
-            Some(EditorItem::Enemy(index)) => {
-                if let Some(spawn) = room.enemy_spawns.get_mut(index) {
-                    spawn.label = text;
-                }
-            }
-            Some(EditorItem::Decoration(index)) => {
-                if let Some(decoration) = room.decorations.get_mut(index) {
-                    decoration.label = text;
-                }
-            }
-            Some(EditorItem::Prop(index)) => {
-                if let Some(placed) = room.props.get_mut(index) {
-                    placed.label = text;
-                }
-            }
-            Some(EditorItem::Device(index, _)) => {
-                if let Some(device) = room.devices.get_mut(index) {
-                    device.label = text;
-                }
-            }
-            _ => {}
-        }
-    }
-
     /// The field's value as the inspector shows it, the room played in
     /// `chapter`.
     pub(super) fn value(
@@ -756,7 +690,6 @@ impl Field {
                     .collect::<Vec<_>>()
                     .join(", "),
             },
-            Self::Label => self.text(room, item).unwrap_or_else(|| String::from("-")),
             Self::Fill => item
                 .and_then(|item| item.fill(room))
                 .map_or_else(String::new, ToString::to_string),
@@ -1048,7 +981,6 @@ impl Field {
             }
             // Hitboxes live outside the room: see `Field::adjust_hitbox`.
             Self::Room
-            | Self::Label
             | Self::BodyHeight
             | Self::HurtboxWidth
             | Self::HurtboxHeight
@@ -1060,13 +992,8 @@ impl Field {
         }
     }
 
-    /// Removes a label, stands a turned platform square again, or leaves a
-    /// prop as solid as its sprite is.
+    /// Stands a turned platform square again, or leaves a prop as solid as its sprite is.
     pub(super) fn clear(self, room: &mut RoomConfig, item: Option<EditorItem>) {
-        if self == Self::Label {
-            Self::set_label(room, item, None);
-            return;
-        }
         if matches!(self, Self::Rotation | Self::Mirrored | Self::Opacity)
             && let Some(placement) = item.and_then(|item| item.placement_mut(room))
         {

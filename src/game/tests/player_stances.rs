@@ -141,13 +141,13 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     hold(&mut app, &[KeyCode::KeyS], 2);
     assert_eq!(sheet(&app), "player_idle");
 
-    // A lethal hit plays the death animation, then the dark closes in on
-    // the mask it leaves, and the run ends once it is shut.
+    // A lethal hit plays the slow dissolve, then the dark closes in around
+    // the hero and the run ends once it is shut.
     hold(&mut app, &[], 1);
     app.world_mut().resource_mut::<RunSession>().health = 5.0;
     shoot_at_player(&mut app, 1000.0);
     app.update();
-    assert_eq!(sheet(&app), "player_death");
+    assert_eq!(sheet(&app), "player_dissolve");
     assert_eq!(
         *app.world().resource::<State<GameScreen>>().get(),
         GameScreen::Playing,
@@ -156,15 +156,19 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     for _ in 0..usize::try_from((iris_from_s / 0.05).ceil() as i64).unwrap_or(0) + 1 {
         app.update();
     }
-    assert_eq!(sheet(&app), "player_death", "the body stays where it fell");
+    assert_eq!(
+        sheet(&app),
+        "player_dissolve",
+        "the body stays where it fell"
+    );
     let world = app.world_mut();
     assert_eq!(
         world
-            .query_filtered::<(), With<death::OnTheMask>>()
+            .query_filtered::<(), With<death::OnTheHero>>()
             .iter(world)
             .count(),
         1,
-        "the dark closes in on the mask"
+        "the dark closes in on the hero"
     );
     for _ in 0..usize::try_from(((death_s - iris_from_s) / 0.05).ceil() as i64).unwrap_or(0) + 2 {
         app.update();

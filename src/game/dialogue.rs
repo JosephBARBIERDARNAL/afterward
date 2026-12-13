@@ -14,9 +14,8 @@ use std::collections::VecDeque;
 
 use super::*;
 use crate::{
-    data::{Conversation, DeviceKind, Line, MerchantTalk, Variants},
+    data::{Conversation, Line, MerchantTalk, Variants},
     game::{
-        devices::Device,
         save::Slot,
         ui_style::{ACCENT, BODY_PX, PanelFrames, TEXT, TEXT_MUTED, panel_node},
     },
@@ -55,9 +54,10 @@ pub(crate) struct Talk {
     /// The lines said lately, newest last, which variants steer clear of.
     recently: VecDeque<String>,
     /// Draws of its own, so talk never shifts a run's.
-    random: RandomState,
-    /// The merchant has had their say this Hub visit, or found nothing due.
-    visited: bool,
+    pub(super) random: RandomState,
+    /// Trade was selected before this conversation, so open the shelves once
+    /// the merchant has finished speaking.
+    pub(super) resume_trade: bool,
     /// Seconds the marker has blinked for.
     blink_s: f32,
 }
@@ -72,7 +72,7 @@ impl Default for Talk {
             toward_next: 0.0,
             recently: VecDeque::new(),
             random: RandomState::default(),
-            visited: false,
+            resume_trade: false,
             blink_s: 0.0,
         }
     }
@@ -164,7 +164,7 @@ impl Talk {
 /// conditions hold, not heard unless it repeats, and of those keyed to
 /// deaths only the one with the highest count reached. A repeating one is
 /// said by its chance, drawn from `random`.
-fn due<'a>(
+pub(super) fn due<'a>(
     talk: &'a MerchantTalk,
     slot: &Slot,
     random: &mut RandomState,
@@ -188,38 +188,6 @@ fn due<'a>(
             && (!when.bought || slot.bought_any())
             && (!conversation.repeat || random.roll() < conversation.chance)
     })
-}
-
-/// As the hero first comes within reach of the merchant on a Hub visit, the
-/// merchant says the conversation due, if any.
-pub(super) fn talk_on_approach(
-    (data, save, in_reach): (Res<GameData>, Res<PlayerSave>, Res<InReach>),
-    arrived: Query<(), (Added<PlayerBody>, With<BareFace>)>,
-    devices: Query<&Device>,
-    mut talk: ResMut<Talk>,
-    mut next_screen: ResMut<NextState<GameScreen>>,
-) {
-    // The hero laid bare-faced is the Hub opening: a new visit.
-    if !arrived.is_empty() {
-        talk.visited = false;
-    }
-    if talk.visited
-        || !in_reach.0.is_some_and(|entity| {
-            devices
-                .get(entity)
-                .is_ok_and(|device| device.config.kind == DeviceKind::Merchant)
-        })
-    {
-        return;
-    }
-    talk.visited = true;
-    let talk = &mut *talk;
-    let Some(conversation) = due(&data.dialogue.merchant, save.slot(), &mut talk.random) else {
-        return;
-    };
-    let heard_as = (!conversation.repeat).then(|| conversation.id.clone());
-    talk.begin(&data, &conversation.lines, heard_as);
-    next_screen.set(GameScreen::Dialogue);
 }
 
 /// Lets the letters out, and goes on, or ends the talk.
@@ -265,7 +233,12 @@ pub(super) fn go_on_talking(
         save.slot_mut().heard.insert(id);
         save.write(&preferences);
     }
-    next_screen.set(GameScreen::Playing);
+    next_screen.set(if talk.resume_trade {
+        talk.resume_trade = false;
+        GameScreen::Shop
+    } else {
+        GameScreen::Playing
+    });
 }
 
 /// What moves talk on: Interact, Confirm, a click, and the time letting the

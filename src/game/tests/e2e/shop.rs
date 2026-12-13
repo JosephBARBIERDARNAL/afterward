@@ -23,7 +23,6 @@ impl HeadlessGame {
             .get_mut(&RoomConfig::HUB_ID)
         {
             hub.devices = vec![DeviceConfig {
-                label: None,
                 position_h: MERCHANT_AT,
                 kind: DeviceKind::Merchant,
                 placement: Placement::default(),
@@ -273,7 +272,7 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     assert_eq!(game.screen(), GameScreen::Playing);
 
     // The next run opens holding it.
-    game.put_on_the_mask();
+    game.choose_opening_bonus();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     game.tap(KeyCode::Escape);
@@ -377,7 +376,7 @@ fn the_merchant_sells_dust_orbs_rerolls_afterlives_and_health_for_the_runs_that_
     // The next run holds them all.
     game.tap(KeyCode::Escape);
     game.run_seconds(0.1);
-    game.put_on_the_mask();
+    game.choose_opening_bonus();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     game.tap(KeyCode::Escape);

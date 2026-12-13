@@ -88,10 +88,6 @@ pub struct AudioConfig {
     /// How long the charge a turned boss wears takes to rise, and to die
     /// away once it is down.
     pub boss_charge_fade_s: f32,
-    /// Where in `recorded_effects.mask_tension` its peak is, in seconds.
-    pub mask_tension_peak_s: f32,
-    /// How long the energy hum takes to die away once the hero is let go.
-    pub energy_hum_fade_s: f32,
     pub variety: SoundVariety,
     pub recorded_effects: RecordedEffects,
 }
@@ -242,12 +238,6 @@ pub struct RecordedEffects {
     pub fire_trail: AudioAsset,
     /// Any other fire going off: one of them at random each time.
     pub fire_burst: Vec<AudioAsset>,
-    /// The riser from the mask taken up to its meeting the face.
-    pub mask_tension: AudioAsset,
-    /// The mask meeting the face.
-    pub mask_on: AudioAsset,
-    /// The mask's light running down the body as it goes on.
-    pub energy_hum: AudioAsset,
 }
 
 /// A sound file and how loud it plays relative to its volume setting.
@@ -802,24 +792,24 @@ pub struct AfterlifeConfig {
     pub invulnerable_s: f32,
 }
 
-/// The shard a boss drops as it goes down, and how the label that says what was
-/// picked up lifts off the hero's head (`boss_drops.rs`).
+/// The shard a boss drops as it goes down, and how its pickup text lifts from
+/// the hero's head (`boss_drops.rs`).
 #[derive(Debug, Deserialize)]
 pub struct BossDropsConfig {
     /// How tall it is drawn, and how near the hero must come to pick it up.
     pub size_h: f32,
     pub reach_h: f32,
     pub shard: BossDropConfig,
-    pub label_px: f32,
-    pub label_rise_h: f32,
-    pub label_s: f32,
+    pub text_px: f32,
+    pub text_rise_h: f32,
+    pub text_s: f32,
 }
 
 /// What is said as the shard is picked up, and the colour it is said and
 /// glows in.
 #[derive(Debug, Deserialize)]
 pub struct BossDropConfig {
-    pub label: String,
+    pub text: String,
     pub color: HexColor,
 }
 
@@ -927,46 +917,15 @@ mod enemy_rolls_tests {
     }
 }
 
-/// The Hub (room 0, where every run begins): the mask the hero puts back on
-/// there, and what keeps it alive.
+/// The Hub (room 0, where runs after the first begin).
 #[derive(Debug, Deserialize)]
 pub struct HubConfig {
-    pub mask: HubMaskConfig,
     pub echoes: HubEchoesConfig,
     pub last_run: Vec<String>,
     pub first_visit: Vec<String>,
     /// What `{killer}` says of a fall.
     pub fell_to: String,
     pub rumors: Vec<String>,
-}
-
-/// The mask lying on the Hub's `bonus` spot, which the hero takes up on
-/// touching it (`mask.rs`).
-#[derive(Debug, Deserialize)]
-pub struct HubMaskConfig {
-    /// How near its spot the middle of the body must come, sideways.
-    pub reach_h: f32,
-    /// How many runs must have died for each of its scars to show, in order.
-    pub scars_at_deaths: Vec<u32>,
-    /// The colours of the specks of light gathering to the face as it goes
-    /// on, and the least and most they measure across, in H.
-    pub mote_colors: Vec<HexColor>,
-    pub mote_size_h: [f32; 2],
-    pub don: DonConfig,
-}
-
-/// Putting the mask on: the camera closing in and specks gathering to the
-/// face, then the moment the eye catches and they burst off it.
-#[derive(Debug, Deserialize)]
-pub struct DonConfig {
-    pub zoom: f32,
-    pub pull: f32,
-    pub freeze_s: f32,
-    pub shake_h: f32,
-    pub gather_motes_per_s: f32,
-    pub gather_reach_h: f32,
-    pub burst_motes: usize,
-    pub burst_reach_h: f32,
 }
 
 /// The faint copies of the hero the Hub keeps, one per run that died.

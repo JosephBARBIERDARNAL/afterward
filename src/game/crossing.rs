@@ -181,7 +181,7 @@ pub(super) struct IrisMoment<'w> {
 pub(super) fn close_in_on_the_hero(
     mut commands: Commands,
     moment: IrisMoment,
-    mut irises: Query<&mut Iris, Without<death::OnTheMask>>,
+    mut irises: Query<&mut Iris, Without<death::OnTheHero>>,
     players: Query<&Transform, With<PlayerBody>>,
     camera: Query<&Transform, With<RoomCamera>>,
 ) {
@@ -211,7 +211,7 @@ pub(super) fn close_in_on_the_hero(
 pub(super) fn open_out_from_the_hero(
     mut commands: Commands,
     moment: IrisMoment,
-    mut irises: Query<(Entity, &mut Iris), Without<death::OnTheMask>>,
+    mut irises: Query<(Entity, &mut Iris), Without<death::OnTheHero>>,
     players: Query<&Transform, With<PlayerBody>>,
     camera: Query<&Transform, With<RoomCamera>>,
 ) {

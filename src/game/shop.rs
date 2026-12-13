@@ -331,8 +331,8 @@ pub(super) fn spawn_the_shop(
         });
 }
 
-/// Interact on the merchant opens their list, once the hero has brought
-/// something back to trade; until then the merchant says so.
+/// Selecting Trade at the merchant opens the list once the hero has brought
+/// something back. Any due conversation plays first and returns to the list.
 pub(super) fn open_the_shop_at_the_merchant(
     (keys, controls, in_reach): (
         Res<ButtonInput<KeyCode>>,
@@ -340,13 +340,18 @@ pub(super) fn open_the_shop_at_the_merchant(
         Res<InReach>,
     ),
     (data, save): (Res<GameData>, Res<PlayerSave>),
-    devices: Query<&Device>,
-    mut talk: ResMut<Talk>,
-    mut focus: ResMut<ShopFocus>,
-    mut sounds: ResMut<SoundQueue>,
+    (devices, mut clicks, prompt_buttons): (
+        Query<&Device>,
+        MessageReader<PointerClick>,
+        Query<(), With<interact::InteractButton>>,
+    ),
+    (mut talk, mut focus, mut sounds): (ResMut<Talk>, ResMut<ShopFocus>, ResMut<SoundQueue>),
     mut next_screen: ResMut<NextState<GameScreen>>,
 ) {
-    if !controls.just_pressed(GameAction::Interact, &keys) {
+    let clicked_trade = clicks.read().any(|click| {
+        click.button == PointerButton::Primary && prompt_buttons.contains(click.entity)
+    });
+    if !clicked_trade && !controls.just_pressed(GameAction::Interact, &keys) {
         return;
     }
     let Some(entity) = in_reach.0 else {
@@ -363,6 +368,15 @@ pub(super) fn open_the_shop_at_the_merchant(
     }
     if !save.slot().brought_back() {
         talk.begin(&data, &data.dialogue.merchant.empty_handed, None);
+        next_screen.set(GameScreen::Dialogue);
+        return;
+    }
+    if let Some(conversation) =
+        dialogue::due(&data.dialogue.merchant, save.slot(), &mut talk.random)
+    {
+        let heard_as = (!conversation.repeat).then(|| conversation.id.clone());
+        talk.begin(&data, &conversation.lines, heard_as);
+        talk.resume_trade = true;
         next_screen.set(GameScreen::Dialogue);
         return;
     }
@@ -575,6 +589,7 @@ pub(super) struct ShopResources<'w, 's> {
     focus: ResMut<'w, ShopFocus>,
     purchase: ResMut<'w, ShopPurchase>,
     save: ResMut<'w, PlayerSave>,
+    session: ResMut<'w, RunSession>,
     sounds: ResMut<'w, SoundQueue>,
     next_screen: ResMut<'w, NextState<GameScreen>>,
     bought: MessageWriter<'w, WareBought>,
@@ -603,6 +618,7 @@ pub(super) fn shop_at_the_merchant(resources: ShopResources, pointer: ShopPointe
         mut focus,
         mut purchase,
         mut save,
+        mut session,
         mut sounds,
         mut next_screen,
         mut bought,
@@ -716,13 +732,49 @@ pub(super) fn shop_at_the_merchant(resources: ShopResources, pointer: ShopPointe
     let slot = save.slot_mut();
     slot.shards = slot.shards.saturating_sub(price);
     if data.bonuses.bonus(&id).is_some() {
-        slot.bought.insert(id);
+        slot.bought.insert(id.clone());
     } else {
-        *slot.supplies.entry(id).or_default() += 1;
+        *slot.supplies.entry(id.clone()).or_default() += 1;
     }
+    apply_purchase_to_session(&data, &id, &mut session);
     save.write(&preferences);
     bought.write(WareBought);
     sounds.push(SoundCue::UiConfirm);
+}
+
+/// Applies a saved purchase to the live Hub session at once. The next run
+/// rebuilds this session from the save, so these changes are not counted
+/// twice.
+fn apply_purchase_to_session(data: &GameData, id: &str, session: &mut RunSession) {
+    if let Some(bonus) = data.bonuses.bonus(id) {
+        let Some(&rarity) = bonus.rarities.keys().next() else {
+            return;
+        };
+        session.take(data, BonusPick::new(id, rarity));
+        return;
+    }
+    let Some(ware) = data.gameplay.shop.wares().find(|ware| ware.id == id) else {
+        return;
+    };
+    let units = format!("{:.0}", ware.per_level)
+        .parse::<u8>()
+        .unwrap_or_default();
+    match id {
+        "max_health" => {
+            session.max_health += ware.per_level;
+            session.health += ware.per_level;
+        }
+        "dust_unit" => {
+            session.dust_units = session
+                .dust_units
+                .saturating_add(units)
+                .min(data.gameplay.dust.units.most);
+        }
+        "reroll" => session.rerolls = session.rerolls.saturating_add(units),
+        "afterlife" => session.afterlives = session.afterlives.saturating_add(units),
+        "critical_hits" => session.critical_hits = true,
+        _ => {}
+    }
 }
 
 /// Lays the list out again once a ware was bought, where it was scrolled.

@@ -344,12 +344,9 @@ impl GameData {
             || !(animations.body_height_px..=animations.frame_size_px.height as f32)
                 .contains(&animations.feet_row_px)
             || !(animations.jog_speed_fraction > 0.0 && animations.jog_speed_fraction <= 1.0)
-            || animations.don_mask.on_face_frame >= animations.clips.don.frames
-            || !animations.don_mask.in_front_px.is_finite()
         {
             return Err(InvalidGameData::from(
-                "player sprite body heights, feet row, jog speed fraction or where the \
-                 `don` clip puts the mask on are out of range",
+                "player sprite body heights, feet row or jog speed fraction are out of range",
             ));
         }
         for (key, clip) in animations.keyed() {
@@ -363,15 +360,11 @@ impl GameData {
                     "{key} has a footfall past its last frame"
                 )));
             }
-            for sheet in [Some(clip.sheet.clone()), clip.bare_sheet()]
-                .into_iter()
-                .flatten()
-            {
-                if !asset_root.join(&sheet).is_file() {
-                    return Err(InvalidGameData::from(format!(
-                        "missing player sprite sheet: {sheet}"
-                    )));
-                }
+            if !asset_root.join(&clip.sheet).is_file() {
+                return Err(InvalidGameData::from(format!(
+                    "missing player sprite sheet: {}",
+                    clip.sheet
+                )));
             }
         }
         let expected_jump_impulse =
@@ -489,18 +482,6 @@ impl GameData {
             ));
         }
         let hub = &self.gameplay.room_flow.hub;
-        let mask = &hub.mask;
-        if !(mask.reach_h.is_finite() && mask.reach_h > 0.0)
-            || !mask.scars_at_deaths.is_sorted_by(|a, b| a < b)
-            || mask.scars_at_deaths.len() + 1 != self.player_animations.clips.lying_mask.frames
-        {
-            return Err(InvalidGameData::from(
-                "the Hub's mask needs a positive reach and its scars' deaths in rising \
-                 order, one for each frame of `lying_mask` after its first",
-            ));
-        }
-        let don = &mask.don;
-        let nonnegative = |value: f32| value.is_finite() && value >= 0.0;
         let positive = |value: f32| value.is_finite() && value > 0.0;
         self.validate_the_shop()?;
         let dust = &self.gameplay.dust;
@@ -514,32 +495,6 @@ impl GameData {
             return Err(InvalidGameData::from(
                 "dust needs a positive unit, a start of 1 to `units.most`, \
                  and a Release reach and damage for each unit",
-            ));
-        }
-        if mask.mote_colors.is_empty()
-            || !mask.mote_size_h.into_iter().all(positive)
-            || mask.mote_size_h[1] < mask.mote_size_h[0]
-            || !(don.zoom.is_finite() && don.zoom >= 1.0)
-            || !(0.0..=1.0).contains(&don.pull)
-            || ![
-                don.freeze_s,
-                don.shake_h,
-                don.gather_motes_per_s,
-                don.gather_reach_h,
-                don.burst_reach_h,
-            ]
-            .into_iter()
-            .all(nonnegative)
-        {
-            return Err(InvalidGameData::from(
-                "the Hub mask needs mote colours, and putting it on a zoom of at \
-                 least 1, a pull between 0 and 1 and nonnegative everything else",
-            ));
-        }
-        let audio = &self.gameplay.audio;
-        if !nonnegative(audio.mask_tension_peak_s) || !positive(audio.energy_hum_fade_s) {
-            return Err(InvalidGameData::from(
-                "the mask's sounds need a nonnegative tension peak and a positive hum fade",
             ));
         }
         let echoes = &hub.echoes;
@@ -732,13 +687,13 @@ impl GameData {
         for (type_id, enemy) in &self.enemies.types {
             // Two attacks of a type never answer to one name, or a sequence
             // could not say which of them it meant.
-            let mut labels = BTreeSet::new();
+            let mut attack_ids = BTreeSet::new();
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
-                if let Some(label) = &attack.label
-                    && !labels.insert(label.as_str())
+                if let Some(id) = &attack.id
+                    && !attack_ids.insert(id.as_str())
                 {
                     return Err(InvalidGameData::from(format!(
-                        "enemy {type_id} gives two attacks the label {label}"
+                        "enemy {type_id} gives two attacks the id {id}"
                     )));
                 }
                 if attack
@@ -773,7 +728,7 @@ impl GameData {
                         "enemy {type_id} writes an order for a phase it never reaches"
                     )));
                 }
-                match order.iter().find(|label| !labels.contains(label.as_str())) {
+                match order.iter().find(|id| !attack_ids.contains(id.as_str())) {
                     Some(unknown) => {
                         return Err(InvalidGameData::from(format!(
                             "enemy {type_id} calls for {unknown}, which is not one of its attacks"

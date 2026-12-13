@@ -208,11 +208,12 @@ pub(in crate::game) fn update_enemy_ai(
         let mark = player_mark;
         let dx = mark.feet.x - transform.translation.x;
         let distance_h = dx.abs() / H_WORLD_UNITS;
-        let committed = (enemy.windup_remaining > 0.0 || enemy.stance.is_some())
-            && enemy
-                .attacks
-                .get(enemy.active_attack)
-                .is_some_and(|attack| attack.lock_facing);
+        let committed = enemy.windup_remaining > 0.0
+            || (enemy.stance.is_some()
+                && enemy
+                    .attacks
+                    .get(enemy.active_attack)
+                    .is_some_and(|attack| attack.lock_facing));
         if !committed {
             enemy.facing = if dx < 0.0 { -1.0 } else { 1.0 };
         }
@@ -582,15 +583,16 @@ pub(in crate::game) fn update_enemy_ai(
                         &enemy.type_id,
                     )));
                     attack.show_the_strike(&mut commands, &sheets, feet, enemy.facing);
+                    let target = enemy.attack_target.unwrap_or(mark.feet);
                     let floor = surfaces
-                        .floor_below(mark.feet.x, mark.feet.y + SLOPE_STRIDE)
-                        .unwrap_or(mark.feet.y);
+                        .floor_below(target.x, target.y + SLOPE_STRIDE)
+                        .unwrap_or(target.y);
                     let half_width = hazard.size_h.width / 2.0 * H_WORLD_UNITS;
                     let patch = Hazard {
                         area: Rect::new(
-                            mark.feet.x - half_width,
+                            target.x - half_width,
                             floor,
-                            mark.feet.x + half_width,
+                            target.x + half_width,
                             floor + hazard.size_h.height * H_WORLD_UNITS,
                         ),
                         damage: attack.damage,
@@ -730,11 +732,9 @@ pub(in crate::game) fn update_enemy_ai(
                         ));
                     }
                 } else {
-                    let strike_direction = if attack.lock_facing {
-                        enemy.facing
-                    } else {
-                        dx.signum()
-                    };
+                    // The charge began in this direction; a player who
+                    // dodges behind the enemy does not turn the committed blow.
+                    let strike_direction = enemy.facing;
                     let mut lunge = 0.0;
                     if (kind == "telegraphed_lunge" || kind == "lunge")
                         && distance_h > (attack.reach_h + player_half_width_h)
@@ -1002,6 +1002,7 @@ pub(in crate::game) fn update_enemy_ai(
                     &mut enemy,
                     (place, chosen, cycle_len),
                     &attack,
+                    mark.feet,
                     cooldown_multiplier,
                     &mut sounds,
                     (&mut sprite, &mut animation, &sheets),
@@ -1238,6 +1239,7 @@ pub(in crate::game) fn update_enemy_ai(
                     &mut enemy,
                     (place, chosen, cycle_len),
                     &attack,
+                    mark.feet,
                     cooldown_multiplier,
                     &mut sounds,
                     (&mut sprite, &mut animation, &sheets),
@@ -1261,6 +1263,7 @@ fn begin_the_attack(
     enemy: &mut EnemyBody,
     (place, chosen, cycle_len): (usize, usize, usize),
     attack: &EnemyAttack,
+    target: Vec2,
     cooldown_multiplier: f32,
     sounds: &mut SoundQueue,
     (sprite, animation, sheets): (&mut Sprite, &mut AnimatedSprite, &SpriteSheets),
@@ -1269,6 +1272,7 @@ fn begin_the_attack(
     enemy.active_attack = chosen;
     enemy.next_attack = (place + 1) % cycle_len;
     enemy.windup_remaining = attack.windup_s;
+    enemy.attack_target = attack.hazard.as_ref().map(|_| target);
     enemy.attack_cooldown = attack.cooldown_s * cooldown_multiplier;
     sounds.push(SoundCue::EnemyTelegraph(audio::EnemySoundStyle::from(
         &enemy.type_id,

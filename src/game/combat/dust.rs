@@ -479,7 +479,7 @@ pub(in crate::game) struct ShedResources<'w> {
 pub(in crate::game) fn shed_the_dust(
     mut commands: Commands,
     resources: ShedResources,
-    players: Query<(Entity, &PlayerBody, &Transform, Has<BareFace>)>,
+    players: Query<(Entity, &PlayerBody, &Transform)>,
     worn: Query<Entity, With<BrimGlow>>,
 ) {
     let ShedResources {
@@ -489,12 +489,12 @@ pub(in crate::game) fn shed_the_dust(
         mut sounds,
         mut shedding,
     } = resources;
-    let Ok((entity, player, transform, bare_faced)) = players.single() else {
+    let Ok((entity, player, transform)) = players.single() else {
         return;
     };
     let shed = &data.gameplay.dust.shed;
     let capacity = session.dust_capacity(&data).max(1.0);
-    let held = if bare_faced || player.dying_s.is_some() {
+    let held = if player.dying_s.is_some() {
         0.0
     } else {
         (session.dust / capacity).clamp(0.0, 1.0)
@@ -594,7 +594,7 @@ pub(in crate::game) struct ReleaseResources<'w> {
 pub(in crate::game) fn release_the_dust(
     mut commands: Commands,
     resources: ReleaseResources,
-    mut players: Query<(&mut PlayerBody, &Transform, Has<BareFace>), Without<EnemyBody>>,
+    mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
     mut enemies: MeleeEnemiesQuery,
 ) {
     let ReleaseResources {
@@ -606,7 +606,7 @@ pub(in crate::game) fn release_the_dust(
         sheets,
         mut sounds,
     } = resources;
-    let Ok((mut player, transform, bare_faced)) = players.single_mut() else {
+    let Ok((mut player, transform)) = players.single_mut() else {
         return;
     };
     let release = &data.gameplay.dust.release;
@@ -615,7 +615,6 @@ pub(in crate::game) fn release_the_dust(
     }
     let free = player.dying_s.is_none()
         && !player.held_still
-        && !bare_faced
         && player.climbing.is_none()
         && player.ledge_climb.is_none()
         && player.pounce.is_none()

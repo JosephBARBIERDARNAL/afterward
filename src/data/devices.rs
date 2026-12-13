@@ -22,8 +22,6 @@ use super::{Facing, Placement, SpawnPosition};
 /// A device placed in a room.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct DeviceConfig {
-    #[serde(default)]
-    pub label: Option<String>,
     /// The middle of the device's bottom edge.
     pub position_h: SpawnPosition,
     #[serde(flatten)]

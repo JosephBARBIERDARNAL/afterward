@@ -22,8 +22,8 @@ reshapes. Bonuses then combine because they act on the same thing.
 ## The resource: Dust
 
 The hero is already made of it: they come apart as purple smoke between rooms
-(`room_flow.drift`, `#8B5CF6` / `#C4A8FF`) and form out of it on arrival. The
-mask is what holds it in. Dust becomes the run's only resource.
+(`room_flow.drift`, `#8B5CF6` / `#C4A8FF`) and form out of it on arrival. Dust
+becomes the run's only resource.
 
 One gauge, not two: no mana plus stamina. A melee platformer already asks the
 player to watch enemies, their tells and their own position. Dash keeps its
@@ -45,7 +45,7 @@ way to spend, and the gauge would mean nothing in the first runs.
 ### Readability
 
 - The amount held is shown by how much the hero sheds. At 100 ("brimming") the
-  hero glows a little, and the eye slit catches the light.
+  hero glows a little.
 - Gaining dust draws motes in toward the hero. Spending it throws them out.
   Losing it scatters wisps.
 - An action that is too expensive is refused with a short puff and no

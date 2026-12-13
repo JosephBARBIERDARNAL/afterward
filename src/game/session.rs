@@ -210,6 +210,8 @@ pub(crate) struct RunSession {
     /// The room is done with: its bonus taken, or none left to offer. The
     /// hero is carried on to the next room (`drift.rs`).
     pub(crate) way_open: bool,
+    /// The run is waiting on its opening bonus before its first room is shown.
+    pub(crate) starting_bonus: bool,
     pub(crate) world_loaded: bool,
     /// The run was begun from the main menu, the hero leaping off its roof:
     /// they fall into its first room rather than forming in it.
@@ -641,6 +643,7 @@ impl Default for RunSession {
             boss_dropped: false,
             boss_drops_left: 0,
             way_open: false,
+            starting_bonus: false,
             world_loaded: false,
             falling_in: false,
         }

@@ -491,7 +491,6 @@ impl RoomEditor {
                 .unwrap_or(SpawnedEnemy::Slot(EnemySlot::Regular(0)));
             self.edit(data, |room| {
                 room.enemy_spawns.push(EnemySpawnConfig {
-                    label: None,
                     enemy,
                     position_h: SpawnPosition {
                         x_h: snap(at_h.x, false),
@@ -522,7 +521,6 @@ impl RoomEditor {
             let tag = self.device;
             self.edit(data, |room| {
                 room.devices.push(DeviceConfig {
-                    label: None,
                     position_h: SpawnPosition {
                         x_h: snap(at_h.x, false),
                         y_h: snap(at_h.y, false),
@@ -547,7 +545,6 @@ impl RoomEditor {
             };
             self.edit(data, |room| {
                 room.props.push(PropConfig {
-                    label: None,
                     prop,
                     position_h: SpawnPosition {
                         x_h: snap(at_h.x, false),
@@ -594,7 +591,6 @@ impl RoomEditor {
         self.edit(data, |room| {
             added = Some(if decoration {
                 room.decorations.push(DecorationConfig {
-                    label: None,
                     fill,
                     layer: DecorationLayer::Background,
                     rect_h,
@@ -603,7 +599,6 @@ impl RoomEditor {
                 EditorItem::Decoration(room.decorations.len() - 1)
             } else {
                 room.platforms.push(PlatformConfig {
-                    label: None,
                     fill,
                     rect_h,
                     placement: Placement::default(),

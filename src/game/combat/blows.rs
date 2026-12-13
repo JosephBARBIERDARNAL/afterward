@@ -503,7 +503,6 @@ pub(crate) fn land_the_blow(
                     world::spawn_enemy(
                         commands,
                         &EnemySpawnConfig {
-                            label: None,
                             enemy: SpawnedEnemy::TypeId(enemy.type_id.clone()),
                             position_h: SpawnPosition {
                                 x_h: x_h + side * spread_h,

@@ -48,7 +48,7 @@ fn the_main_menus_scene_shows_only_while_the_main_menu_is_up() {
 }
 
 #[test]
-fn a_press_has_the_hero_put_his_mask_on_and_the_menu_eases_in() {
+fn a_press_brings_up_the_menu_without_forcing_a_conversation() {
     let mut game = HeadlessGame::new();
     game.app.world_mut().resource_mut::<Title>().stage = TitleStage::Waiting;
     game.app.update();
@@ -69,37 +69,19 @@ fn a_press_has_the_hero_put_his_mask_on_and_the_menu_eases_in() {
     assert_eq!(buttons(&mut game), 0, "no buttons before a press");
     assert_eq!(backdrops(&mut game).0, Visibility::Visible);
 
-    // Any key wakes the screen: the hero takes his mask up.
+    // Any key wakes the screen and begins the menu transition.
     game.tap(KeyCode::KeyS);
     assert_eq!(game.screen(), GameScreen::MainMenu);
-    let title = |game: &HeadlessGame| {
-        let title = game.app.world().resource::<Title>();
-        (title.stage, title.mask_on)
-    };
-    assert_eq!(title(&game), (TitleStage::Waking, false));
+    let title = |game: &HeadlessGame| game.app.world().resource::<Title>().stage;
+    assert_eq!(title(&game), TitleStage::Waking);
     assert_eq!(prompt(&mut game), Visibility::Hidden);
     game.run_seconds(0.5);
-    assert_eq!(
-        title(&game),
-        (TitleStage::Waking, false),
-        "the mask is on its way to his face"
-    );
+    assert_eq!(title(&game), TitleStage::Awake, "the menu comes up");
     assert_eq!(buttons(&mut game), 0, "no buttons while he puts it on");
-
-    game.run_seconds(0.6);
-    assert_eq!(
-        title(&game),
-        (TitleStage::Waking, true),
-        "the mask is on, with the Hub's sound of it"
-    );
-    assert!(
-        game.layers(AudioClass::InterfaceEffect) >= 2,
-        "the riser, the burst and the hum are heard over the menu"
-    );
 
     // The menu eases in rather than appearing all at once.
     game.run_seconds(0.55);
-    assert_eq!(title(&game).0, TitleStage::Awake);
+    assert_eq!(title(&game), TitleStage::Awake);
     assert!(buttons(&mut game) > 0, "the menu is up");
     let heading = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();

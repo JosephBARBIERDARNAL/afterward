@@ -53,7 +53,7 @@ bonus: { x_h: 28, y_h: 1 }
         "the run ends on a playable boss arena: {:?}",
         game.session().room_order.last()
     );
-    game.put_on_the_mask();
+    game.choose_opening_bonus();
     game.wait_for_screen(GameScreen::RoomIntro, 8.0);
     // The husk is not drawn while the core shows alone, then comes in dark
     // and is lit into its own colours. (The core is cut out of the art,

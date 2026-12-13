@@ -150,7 +150,7 @@ pub(super) fn pick_up_what_the_boss_held(
             &mut commands,
             &data,
             hero,
-            &reward.label,
+            &reward.text,
             Color::from(reward.color),
         );
         commands.entity(entity).despawn();
@@ -174,7 +174,7 @@ fn lift_label(
     commands.spawn((
         Text2d::new(label.to_owned()),
         TextFont {
-            font_size: FontSize::Px(drops.label_px * fonts::FLOATING_TEXT_RESOLUTION),
+            font_size: FontSize::Px(drops.text_px * fonts::FLOATING_TEXT_RESOLUTION),
             ..default()
         },
         TextColor(color),
@@ -182,9 +182,9 @@ fn lift_label(
         Transform::from_translation(above.extend(20.0))
             .with_scale(Vec3::splat(fonts::FLOATING_TEXT_RESOLUTION.recip())),
         Lift {
-            timer: Timer::from_seconds(drops.label_s.max(0.01), TimerMode::Once),
+            timer: Timer::from_seconds(drops.text_s.max(0.01), TimerMode::Once),
             from: above,
-            rise: drops.label_rise_h * H_WORLD_UNITS,
+            rise: drops.text_rise_h * H_WORLD_UNITS,
         },
         Unlit,
         RoomEntity,

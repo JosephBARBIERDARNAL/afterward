@@ -2,9 +2,8 @@
 //! `config/gameplay.yaml`). The fatal blow holds the game still; the enemies
 //! give up the fight and walk off the body, fading out; the camera closes on
 //! it while the death clip burns the body away, embers of the run's build
-//! rising off it, and drops the mask, whose eye goes out; the dark closes in
-//! on the mask, and the run ends without a word. The Hub opens out of the
-//! dark from the mask lying there, the camera easing back from it.
+//! rising off it; the dark closes in on the hero, and the run ends without a
+//! word. The Hub opens from its starting spot, the camera easing back from it.
 //!
 //! `PlayerBody::dying_s` is the whole state: the fatal blow sets it, and
 //! everything here reads the scene off it. A fall out of the room skips the
@@ -24,14 +23,14 @@ use crate::{
 /// stride the enemy AI tests a floor with.
 const STRIDE: f32 = HALF_BODY_WIDTH;
 
-/// The dark closing in on the mask as a run dies, or opening out from it in
+/// The dark closing in on the hero as a run ends, or opening out from it in
 /// the Hub.
 #[derive(Component)]
-pub(super) struct OnTheMask;
+pub(super) struct OnTheHero;
 
-/// The dark opening out from the Hub's mask: how long it has been opening.
+/// The dark opening out from the Hub's opening: how long it has been opening.
 #[derive(Component, Default)]
-pub(super) struct OpeningOnTheMask {
+pub(super) struct OpeningOnTheHero {
     opening_s: f32,
 }
 
@@ -54,14 +53,14 @@ fn scatter(k: u32, salt: f32) -> f32 {
         .abs()
 }
 
-/// Runs the scene's clock: closes the camera on the mask, lets the build's
-/// embers off the burning body, closes the dark in on the mask once its eye
-/// is going out, and ends the run once the dark has been shut a beat.
+/// Runs the scene's clock: closes the camera on the hero, lets the build's
+/// embers off the dissolving body, closes the dark in, and ends the run once
+/// the dark has been shut a beat.
 pub(super) fn stage_the_death(
     mut commands: Commands,
     resources: DeathResources,
     mut players: Query<(&mut PlayerBody, &Transform)>,
-    mut irises: Query<&mut Iris, With<OnTheMask>>,
+    mut irises: Query<&mut Iris, With<OnTheHero>>,
     camera: Query<&Transform, With<RoomCamera>>,
 ) {
     let DeathResources {
@@ -76,7 +75,6 @@ pub(super) fn stage_the_death(
     let Ok((mut player, transform)) = players.single_mut() else {
         return;
     };
-    let facing = player.facing;
     let Some(dying_s) = player.dying_s.as_mut() else {
         return;
     };
@@ -85,12 +83,13 @@ pub(super) fn stage_the_death(
     *dying_s += time.delta_secs();
     let now = *dying_s;
 
-    let feet = transform.translation.truncate() - Vec2::Y * H_WORLD_UNITS / 2.0;
-    let mask = feet + Vec2::new(facing * scene.mask_ahead_h, scene.mask_up_h) * H_WORLD_UNITS;
+    let hero = transform.translation.truncate();
+    let facing = player.facing;
+    let feet = hero - Vec2::Y * H_WORLD_UNITS / 2.0;
     let closing = (now / scene.zoom_s).min(1.0);
     let eased = closing * closing * (3.0 - 2.0 * closing);
     focus.hold(
-        mask / H_WORLD_UNITS,
+        hero / H_WORLD_UNITS,
         1.0 + (scene.zoom - 1.0) * eased,
         eased,
     );
@@ -114,15 +113,7 @@ pub(super) fn stage_the_death(
             .map(|(bonus, _)| paths[bonus.path].color.into())
             .collect();
         if colors.is_empty() {
-            colors = data
-                .gameplay
-                .room_flow
-                .hub
-                .mask
-                .mote_colors
-                .iter()
-                .map(|color| (*color).into())
-                .collect();
+            colors.push(Color::WHITE);
         }
         let [least_rise, most_rise] = embers.rise_h;
         let [least_life, most_life] = embers.life_s;
@@ -148,23 +139,23 @@ pub(super) fn stage_the_death(
         }
     }
 
-    // The dark closes in on the mask: to a pool round it, then shut.
+    // The dark closes in on the dissolving hero: to a pool round them, then shut.
     if now >= scene.iris_from_s {
         let shutting = ((now - scene.iris_from_s) / scene.iris_s).min(1.0);
         let camera = camera
             .single()
-            .map_or(mask, |camera| camera.translation.truncate());
+            .map_or(hero, |camera| camera.translation.truncate());
         let radius = crossing::opened(
             1.0 - shutting,
             data.gameplay.room_flow.drift.hug_h * H_WORLD_UNITS,
-            crossing::wide_open(&data, mask, camera),
+            crossing::wide_open(&data, hero, camera),
         );
         if let Ok(mut iris) = irises.single_mut() {
-            iris.center = mask;
+            iris.center = hero;
             iris.radius = radius;
         } else {
-            let iris = Iris::spawn(&mut commands, &hole, mask, radius);
-            commands.entity(iris).insert(OnTheMask);
+            let iris = Iris::spawn(&mut commands, &hole, hero, radius);
+            commands.entity(iris).insert(OnTheHero);
         }
     }
     if now >= scene.ends_at_s() {
@@ -274,42 +265,41 @@ pub(super) fn back_to_the_hub(
     ));
 }
 
-/// Where the Hub's mask lies, in world units: where the dark opens from.
-fn hub_mask(data: &GameData) -> Option<Vec2> {
+/// The Hub's starting spot, in world units: where the dark opens from.
+fn hub_start(data: &GameData) -> Option<Vec2> {
     let room = data.rooms.get(&RoomConfig::HUB_ID)?;
-    let up = data.gameplay.moments.death.mask_up_h;
-    Some(Vec2::new(room.bonus.x_h, room.bonus.y_h + up) * H_WORLD_UNITS)
+    Some(Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS)
 }
 
-/// As the Hub opens after a death, the dark stands shut on the mask lying
-/// there, in place of the black the run ended on.
-pub(super) fn shut_on_the_mask(
+/// As the Hub opens after a death, the dark stands shut on its starting spot,
+/// in place of the black the run ended on.
+pub(super) fn shut_on_the_hero(
     mut commands: Commands,
     (data, hole): (Res<GameData>, Res<IrisHole>),
     washes: Query<Entity, With<wash::Wash>>,
 ) {
-    let Some(mask) = hub_mask(&data) else {
+    let Some(hero) = hub_start(&data) else {
         return;
     };
     for wash in &washes {
         commands.entity(wash).despawn();
     }
-    let iris = Iris::spawn(&mut commands, &hole, mask, 0.0);
+    let iris = Iris::spawn(&mut commands, &hole, hero, 0.0);
     commands
         .entity(iris)
-        .insert((OnTheMask, OpeningOnTheMask::default()));
+        .insert((OnTheHero, OpeningOnTheHero::default()));
 }
 
-/// Opens the Hub out of the dark from its mask, the camera held close on it
+/// Opens the Hub out of the dark from its starting spot, the camera held close on it
 /// and easing back to its usual view, then lets the camera go.
-pub(super) fn open_out_from_the_mask(
+pub(super) fn open_out_from_the_hero(
     mut commands: Commands,
     (time, data): (Res<Time>, Res<GameData>),
     mut focus: ResMut<CameraFocus>,
-    mut irises: Query<(Entity, &mut Iris, &mut OpeningOnTheMask)>,
+    mut irises: Query<(Entity, &mut Iris, &mut OpeningOnTheHero)>,
     camera: Query<&Transform, With<RoomCamera>>,
 ) {
-    let Some(mask) = hub_mask(&data) else {
+    let Some(hero) = hub_start(&data) else {
         return;
     };
     let scene = &data.gameplay.moments.death;
@@ -322,16 +312,16 @@ pub(super) fn open_out_from_the_mask(
         }
         let camera = camera
             .single()
-            .map_or(mask, |camera| camera.translation.truncate());
-        iris.center = mask;
+            .map_or(hero, |camera| camera.translation.truncate());
+        iris.center = hero;
         iris.radius = crossing::opened(
             t,
             data.gameplay.room_flow.drift.hug_h * H_WORLD_UNITS,
-            crossing::wide_open(&data, mask, camera),
+            crossing::wide_open(&data, hero, camera),
         );
         let back = t * t * (3.0 - 2.0 * t);
         focus.hold(
-            mask / H_WORLD_UNITS,
+            hero / H_WORLD_UNITS,
             scene.zoom + (1.0 - scene.zoom) * back,
             1.0 - back,
         );

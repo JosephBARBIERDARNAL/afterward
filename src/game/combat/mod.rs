@@ -220,7 +220,7 @@ fn apply_player_damage(
     );
     if session.health == 0.0 && session.afterlives > 0 {
         // An afterlife bought at the merchant is spent: the hero comes back
-        // with some of their health, flaring in the mask's light, and
+        // with some of their health, flaring in a pale light, and
         // nothing can hurt them a while.
         let afterlife = &data.gameplay.afterlife;
         session.afterlives -= 1;
@@ -240,10 +240,10 @@ fn apply_player_damage(
         lighting::flare(
             commands,
             transform.translation.truncate(),
-            &data.gameplay.lighting.lights.mask_on,
+            &data.gameplay.lighting.lights.power,
             None,
         );
-        sounds.push(SoundCue::MaskOn);
+        sounds.push(SoundCue::Pickup);
     } else if session.health == 0.0 {
         // The death scene plays out before the run ends (`death.rs`).
         player.dying_s = Some(0.0);

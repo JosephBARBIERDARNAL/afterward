@@ -689,11 +689,23 @@ pub(super) fn update_hud(
 /// pulses the bar in danger when little is left.
 pub(super) fn update_health_bar(
     session: Res<RunSession>,
+    data: Res<GameData>,
     time: Res<Time<Real>>,
+    mut frame_query: Query<&mut Node, With<HealthBarFrame>>,
     mut fill_query: Query<(&mut Node, &mut BackgroundColor), With<HealthFill>>,
     mut ghost_query: Query<&mut Node, (With<HealthGhost>, Without<HealthFill>)>,
     mut ghost: Local<HealthGhostState>,
 ) {
+    let base_width = 320.0;
+    let base_health = data.gameplay.player.max_health;
+    let width = if base_health > 0.0 {
+        base_width * session.max_health / base_health
+    } else {
+        base_width
+    };
+    for mut node in &mut frame_query {
+        node.width = px(width);
+    }
     let health_fraction = if session.max_health > 0.0 {
         (session.health / session.max_health).clamp(0.0, 1.0)
     } else {

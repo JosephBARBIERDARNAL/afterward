@@ -47,7 +47,7 @@ impl HeadlessGame {
 }
 
 #[test]
-fn the_merchant_speaks_once_as_the_hero_comes_near() {
+fn the_merchant_speaks_only_after_trade_is_selected() {
     let mut game = HeadlessGame::new();
     game.begin_run();
     game.app
@@ -57,11 +57,9 @@ fn the_merchant_speaks_once_as_the_hero_comes_near() {
         .heard
         .clear();
     game.step_up_to_the_hubs_merchant();
-    assert_eq!(
-        game.screen(),
-        GameScreen::Dialogue,
-        "coming near starts the talk"
-    );
+    assert_eq!(game.screen(), GameScreen::Playing, "approach is silent");
+    game.tap(KeyCode::KeyE);
+    assert_eq!(game.screen(), GameScreen::Dialogue, "Trade starts the talk");
     let (by_hero, first) = game.said().expect("a line on show");
     assert!(!by_hero);
     assert!(first.contains("this one wasn't different"), "{first}");
@@ -83,14 +81,16 @@ fn the_merchant_speaks_once_as_the_hero_comes_near() {
     let (by_hero, reply) = game.said().expect("the merchant goes on");
     assert!(!by_hero);
     assert!(
-        reply.contains("The mask") || reply.contains("the mask"),
+        reply.contains("first choice") || reply.contains("pick what you need"),
         "{reply}"
     );
 
     // The last line goes, and with it the talk, saved as heard.
     game.go_on();
-    assert_eq!(game.screen(), GameScreen::Playing);
+    assert_eq!(game.screen(), GameScreen::Shop);
     assert!(game.save().slot().heard.contains("first_return"));
+    game.tap(KeyCode::Escape);
+    assert_eq!(game.screen(), GameScreen::Playing);
 
     // Stepping away and back says nothing more on the same visit.
     game.run_seconds(0.2);

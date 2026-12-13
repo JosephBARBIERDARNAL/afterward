@@ -65,7 +65,6 @@ fn play_chapter_one(seed: u64) {
     };
     let mut sheets = BTreeMap::from([
         (String::from("player_idle"), placeholder_sheet.clone()),
-        (String::from("player_lying_mask"), placeholder_sheet.clone()),
         (
             bonus_pickup::BonusPickup::SHEET.to_string(),
             placeholder_sheet.clone(),
@@ -113,7 +112,6 @@ fn play_chapter_one(seed: u64) {
         .add_message::<BonusTell>()
         .add_message::<Tally>()
         .add_message::<combat::DustMoment>()
-        .add_message::<mask::MaskMoment>()
         .add_message::<menus::MenuPressed>()
         .add_message::<combat::Power>()
         .init_resource::<ControlBindings>()
@@ -365,7 +363,6 @@ fn play_chapter_one(seed: u64) {
                         }
                     }
                 },
-                mask::lay_the_mask,
                 player::update_player,
                 combat::player_melee,
                 (
@@ -387,7 +384,6 @@ fn play_chapter_one(seed: u64) {
                     .chain(),
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
-                (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
                 bonus_pickup::update_bonus_pickup,
                 bonus_pickup::start_the_opening,
                 bonus_pickup::open_the_bonus,

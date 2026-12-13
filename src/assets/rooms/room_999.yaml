@@ -8,143 +8,109 @@ player_spawn:
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
-  - label: left wall
-    material: sci_fi_dark_rivets
+  - material: sci_fi_dark_rivets
     rect_h: { x: 0, y: 0, width: 0.5, height: 13.5 }
-  - label: left wall face
-    material: sci_fi_trim_wall_right
+  - material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 1, width: 0.5, height: 12.5 }
-  - label: floor base
-    material: sci_fi_dark_rivets
+  - material: sci_fi_dark_rivets
     rect_h: { x: 0, y: 0, width: 36, height: 0.5 }
-  - label: floor trim
-    material: sci_fi_green_edge
+  - material: sci_fi_green_edge
     rect_h: { x: 1, y: 0.5, width: 34, height: 0.5 }
-  - label: right wall face
-    material: sci_fi_trim_wall_left
+  - material: sci_fi_trim_wall_left
     rect_h: { x: 35, y: 1, width: 0.5, height: 12.5 }
-  - label: right wall
-    material: sci_fi_dark_rivets
+  - material: sci_fi_dark_rivets
     rect_h: { x: 35.5, y: 0, width: 0.5, height: 13.5 }
-  - label: low ledge trim, climbed from the floor
-    material: sci_fi_green_edge
+  - material: sci_fi_green_edge
     rect_h: { x: 6, y: 3, width: 4, height: 0.5 }
-  - label: low ledge underside
-    material: sci_fi_trim_ceiling
+  - material: sci_fi_trim_ceiling
     rect_h: { x: 6, y: 2.5, width: 4, height: 0.5 }
-  - label: walkway trim, for the slam
-    material: sci_fi_green_edge
+  - material: sci_fi_green_edge
     rect_h: { x: 12, y: 5.5, width: 5, height: 0.5 }
-  - label: walkway underside
-    material: sci_fi_trim_ceiling
+  - material: sci_fi_trim_ceiling
     rect_h: { x: 12, y: 5, width: 5, height: 0.5 }
-  - label: cover base
-    material: sci_fi_dark_rivets
+  - material: sci_fi_dark_rivets
     rect_h: { x: 19.5, y: 1, width: 1.5, height: 1 }
-  - label: cover trim
-    material: sci_fi_green_edge
+  - material: sci_fi_green_edge
     rect_h: { x: 19.5, y: 2, width: 1.5, height: 0.5 }
-  - label: tall pillar, to cling to and run up
-    material: sci_fi_dark_rivets
+  - material: sci_fi_dark_rivets
     rect_h: { x: 25, y: 1, width: 1.5, height: 8 }
-  - label: tall pillar top
-    material: sci_fi_green_edge
+  - material: sci_fi_green_edge
     rect_h: { x: 25, y: 9, width: 1.5, height: 0.5 }
-  - label: high shelf trim, up the ladder
-    material: sci_fi_green_edge
+  - material: sci_fi_green_edge
     rect_h: { x: 30, y: 8, width: 5, height: 0.5 }
-  - label: high shelf underside
-    material: sci_fi_trim_ceiling
+  - material: sci_fi_trim_ceiling
     rect_h: { x: 30, y: 7.5, width: 5, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props: []
 devices:
-  - label: up to the high shelf
-    kind: ladder
+  - kind: ladder
     position_h: { x: 29.5, y: 1 }
     height_h: 7.5
 enemy_spawns:
-  - label: fodder
-    type_id: blade_unit
+  - type_id: blade_unit
     position_h: { x: 12, y: 1 }
     facing: left
-  - label: fodder
-    type_id: blade_unit
+  - type_id: blade_unit
     position_h: { x: 16, y: 1 }
     facing: left
-  - label: shooter on the walkway
-    type_id: rifle_unit
+  - type_id: rifle_unit
     position_h: { x: 14.5, y: 6 }
     facing: left
-  - label: the tough one, armored
-    type_id: heavy_unit
+  - type_id: heavy_unit
     position_h: { x: 18, y: 1 }
     facing: left
     wave: 1
-  - label: the elite
-    type_id: dark_blade_unit
+  - type_id: dark_blade_unit
     position_h: { x: 23, y: 1 }
     facing: left
     wave: 1
-  - label: fodder
-    type_id: blade_unit
+  - type_id: blade_unit
     position_h: { x: 8, y: 3.5 }
     facing: right
     wave: 1
-  - label: pouncing cat
-    type_id: catto
+  - type_id: catto
     position_h: { x: 14, y: 1 }
     facing: left
     wave: 2
-  - label: pouncing cat
-    type_id: catto
+  - type_id: catto
     position_h: { x: 22, y: 1 }
     facing: left
     wave: 2
-  - label: mage on the walkway
-    type_id: mage
+  - type_id: mage
     position_h: { x: 14.5, y: 6 }
     facing: left
     wave: 2
-  - label: blinking ghost
-    type_id: mad_ghost
+  - type_id: mad_ghost
     position_h: { x: 18, y: 1 }
     facing: left
     wave: 3
-  - label: lashing brute
-    type_id: abomination
+  - type_id: abomination
     position_h: { x: 23, y: 1 }
     facing: left
     wave: 3
-  - label: scarab, runs the pillar
-    type_id: scarab
+  - type_id: scarab
     position_h: { x: 23, y: 1 }
     facing: left
     wave: 4
-  - label: splinter, runs the walls
-    type_id: splinter
+  - type_id: splinter
     position_h: { x: 33, y: 8.5 }
     facing: left
     wave: 4
-  - label: heliograph, flies
-    type_id: heliograph
+  - type_id: heliograph
     position_h: { x: 17, y: 1 }
     facing: left
     wave: 4
-  - label: welder, stands its ground
-    type_id: welder_unit
+  - type_id: welder_unit
     position_h: { x: 20.25, y: 2.5 }
     facing: left
     wave: 4
-  - label: the belfry
-    type_id: belfry
+  - type_id: belfry
     position_h: { x: 22, y: 1 }
     facing: left
     wave: 5
-  - label: the foreman
-    type_id: foreman
+  - type_id: foreman
     position_h: { x: 22, y: 1 }
     facing: left
     wave: 6

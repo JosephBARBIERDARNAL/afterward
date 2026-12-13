@@ -103,74 +103,51 @@ platforms:
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props:
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 13 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 3.75, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 3.75, y: 13 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 6.25, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 18.75, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 18.75, y: 4.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 16.75, y: 13 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 6.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 7.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 28.75, y: 6.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 28.75, y: 7.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 36.75, y: 13 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 33.25, y: 5.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 36.25, y: 5.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 36.25, y: 7 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 39.25, y: 7 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 39.25, y: 8.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 42.25, y: 8.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 42.25, y: 10 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 48.25, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 48.25, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 51.25, y: 10 }
   - prop: sci_fi_framed_fan
     position_h: { x: 2.25, y: 6.5 }
@@ -184,29 +161,21 @@ props:
     position_h: { x: 15, y: 9.5 }
   - prop: sci_fi_framed_fan
     position_h: { x: 7.75, y: 14.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 9.75, y: 4.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 9.75, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 9.75, y: 8 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 16.75, y: 8 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 21.25, y: 3 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 23.25, y: 3 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 28.75, y: 3.5 }
-  - label: corner
-    prop: sci_fi_steel_block
+  - prop: sci_fi_steel_block
     position_h: { x: 30.75, y: 3.5 }
 enemy_spawns:
   - slot: 1

@@ -46,7 +46,6 @@ mod impact;
 mod interact;
 mod interface;
 mod lighting;
-mod mask;
 mod menus;
 mod motes;
 mod pause_blur;
@@ -98,7 +97,6 @@ use flow::PhaseTimer;
 use fonts::FontRole;
 use interact::{InReach, Interactable};
 use lighting::Unlit;
-use mask::BareFace;
 use menus::{MenuAction, MenuFocus, PendingLeave, SlotChoice, SlotPurpose, VolumeChannel};
 use player::{PlayerAction, PlayerBody, Strike};
 use random::RandomState;
@@ -223,8 +221,6 @@ impl Plugin for GamePlugin {
         .init_resource::<crossing::IrisHole>()
         .init_resource::<CameraFocus>()
         .init_resource::<run_end::RunEndTally>()
-        .add_message::<mask::MaskMoment>()
-        .add_message::<title::TitleMoment>()
         .init_resource::<SkylineVeil>()
         .init_resource::<StartRoom>()
         .init_resource::<PlayerSettings>()
@@ -370,6 +366,13 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             OnTransition {
+                exited: GameScreen::MainMenu,
+                entered: GameScreen::Bonus,
+            },
+            stats::begin_a_run,
+        )
+        .add_systems(
+            OnTransition {
                 exited: GameScreen::ConfirmLeave,
                 entered: GameScreen::RoomIntro,
             },
@@ -396,13 +399,10 @@ impl Plugin for GamePlugin {
                 exited: GameScreen::Dead,
                 entered: GameScreen::RoomIntro,
             },
-            (stats::begin_a_run, death::shut_on_the_mask),
+            (stats::begin_a_run, death::shut_on_the_hero),
         )
         .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
         .add_systems(Update, (hub::wake_the_hub, hub::stir_the_echoes).chain())
-        .add_systems(Update, mask::lay_the_mask.before(player::update_player))
-        // Once every clip has been picked for the frame.
-        .add_systems(PostUpdate, mask::show_the_face)
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
         .add_systems(OnEnter(GameScreen::Shop), shop::open_the_list)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::name_the_build_key)
@@ -423,12 +423,7 @@ impl Plugin for GamePlugin {
                 )
                     .chain()
                     .run_if(in_state(GameScreen::Shop)),
-                (
-                    dialogue::talk_on_approach,
-                    shop::open_the_shop_at_the_merchant,
-                )
-                    .chain()
-                    .run_if(in_state(GameScreen::Playing)),
+                (shop::open_the_shop_at_the_merchant,).run_if(in_state(GameScreen::Playing)),
                 dialogue::go_on_talking.run_if(in_state(GameScreen::Dialogue)),
                 dialogue::show_the_chat_box,
                 shop::update_the_shop,
@@ -508,7 +503,7 @@ impl Plugin for GamePlugin {
                 boss_bar::update_boss_bars,
                 enemy_markers::update_enemy_markers.after(camera::follow_camera),
                 shaders::attach_glows,
-                interact::show_the_interact_prompt.after(mask::take_up_the_mask),
+                interact::show_the_interact_prompt,
                 (
                     skyline::show_the_skyline,
                     skyline::slide_the_skyline,
@@ -520,12 +515,12 @@ impl Plugin for GamePlugin {
         .add_systems(
             Update,
             (
-                // The Hub opening from the mask after a death holds the
+                // The Hub opening after a death holds the
                 // camera on it from the room's first frame, before the hero
                 // is let go.
                 camera::follow_camera.run_if(
                     not(in_state(GameScreen::RoomIntro))
-                        .or_else(any_with_component::<death::OpeningOnTheMask>),
+                        .or_else(any_with_component::<death::OpeningOnTheHero>),
                 ),
                 (player::update_player, player::feel_the_weight)
                     .chain()
@@ -614,8 +609,6 @@ impl Plugin for GamePlugin {
                     .chain(),
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
-                (mask::take_up_the_mask, mask::put_on_the_mask).chain(),
-                mask::strike_at_nothing,
                 (
                     (
                         bonus_pickup::update_bonus_pickup,
@@ -705,7 +698,7 @@ impl Plugin for GamePlugin {
         // Wherever the dark between two rooms stands, on whatever screen.
         .add_systems(
             Update,
-            (death::open_out_from_the_mask, crossing::draw_the_iris)
+            (death::open_out_from_the_hero, crossing::draw_the_iris)
                 .chain()
                 .before(camera::follow_camera),
         )
@@ -775,8 +768,6 @@ impl Plugin for GamePlugin {
                 audio::play_the_next_track,
                 audio::sound_the_fire_trail,
                 audio::sound_the_boss_charge,
-                audio::score_the_mask,
-                audio::score_the_title_mask.after(title::wake_the_title),
                 audio::update_audio_volume,
             )
                 .chain(),

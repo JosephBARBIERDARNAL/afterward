@@ -26,21 +26,17 @@ colorways:
   dusk:
     swatch: "#C2457E"
     shifts:
-      - label: glow
-        hue_deg: [165, 200]
+      - hue_deg: [165, 200]
         min_saturation: 0.6
         rotate_deg: 90
-      - label: steel
-        hue_deg: [195, 260]
+      - hue_deg: [195, 260]
         rotate_deg: 65
         saturation: 0.9
-      - label: trim
-        hue_deg: [85, 195]
+      - hue_deg: [85, 195]
         min_saturation: 0.25
         rotate_deg: -170
         saturation: 1.1
-      - label: warm
-        hue_deg: [330, 45]
+      - hue_deg: [330, 45]
         min_saturation: 0.25
         rotate_deg: -25
 
@@ -48,22 +44,18 @@ colorways:
   rust:
     swatch: "#D0802E"
     shifts:
-      - label: glow
-        hue_deg: [165, 200]
+      - hue_deg: [165, 200]
         min_saturation: 0.6
         rotate_deg: -150
-      - label: steel
-        hue_deg: [195, 260]
+      - hue_deg: [195, 260]
         rotate_deg: 155
         saturation: 0.75
-      - label: trim
-        hue_deg: [85, 195]
+      - hue_deg: [85, 195]
         min_saturation: 0.25
         rotate_deg: -115
         saturation: 1.3
         lightness: 1.1
-      - label: warm
-        hue_deg: [330, 45]
+      - hue_deg: [330, 45]
         min_saturation: 0.25
         rotate_deg: 180
         saturation: 0.8
@@ -72,24 +64,20 @@ colorways:
   frost:
     swatch: "#5CC8E6"
     shifts:
-      - label: glow
-        hue_deg: [165, 200]
+      - hue_deg: [165, 200]
         min_saturation: 0.6
         rotate_deg: 0
         lightness: 1.1
-      - label: steel
-        hue_deg: [195, 260]
+      - hue_deg: [195, 260]
         rotate_deg: -35
         saturation: 0.5
         lightness: 1.8
-      - label: trim
-        hue_deg: [85, 195]
+      - hue_deg: [85, 195]
         min_saturation: 0.25
         rotate_deg: 60
         saturation: 1.1
         lightness: 1.15
-      - label: warm
-        hue_deg: [330, 45]
+      - hue_deg: [330, 45]
         min_saturation: 0.25
         rotate_deg: -60
         saturation: 0.7
@@ -99,25 +87,21 @@ colorways:
   sandstone:
     swatch: "#C8A064"
     shifts:
-      - label: glow
-        hue_deg: [165, 200]
+      - hue_deg: [165, 200]
         min_saturation: 0.6
         rotate_deg: 22
         saturation: 0.85
         lightness: 1.1
-      - label: steel
-        hue_deg: [195, 260]
+      - hue_deg: [195, 260]
         rotate_deg: 168
         saturation: 0.45
         lightness: 1.5
-      - label: trim
-        hue_deg: [85, 195]
+      - hue_deg: [85, 195]
         min_saturation: 0.25
         rotate_deg: 55
         saturation: 0.8
         lightness: 1.25
-      - label: warm
-        hue_deg: [330, 45]
+      - hue_deg: [330, 45]
         min_saturation: 0.25
         rotate_deg: 8
         saturation: 0.75
@@ -126,22 +110,18 @@ colorways:
   sulfur:
     swatch: "#D8C23A"
     shifts:
-      - label: glow
-        hue_deg: [165, 200]
+      - hue_deg: [165, 200]
         min_saturation: 0.6
         rotate_deg: -65
-      - label: steel
-        hue_deg: [195, 260]
+      - hue_deg: [195, 260]
         rotate_deg: 170
         saturation: 0.25
-      - label: trim
-        hue_deg: [85, 195]
+      - hue_deg: [85, 195]
         min_saturation: 0.25
         rotate_deg: -82
         saturation: 1.2
         lightness: 1.35
-      - label: warm
-        hue_deg: [330, 45]
+      - hue_deg: [330, 45]
         min_saturation: 0.25
         rotate_deg: 270
         saturation: 0.7
@@ -150,23 +130,19 @@ colorways:
   jade:
     swatch: "#3B9C83"
     shifts:
-      - label: glow
-        hue_deg: [165, 200]
+      - hue_deg: [165, 200]
         min_saturation: 0.6
         rotate_deg: -100
         saturation: 0.8
-      - label: steel
-        hue_deg: [195, 260]
+      - hue_deg: [195, 260]
         rotate_deg: -65
         saturation: 1.1
         lightness: 1.25
-      - label: trim
-        hue_deg: [85, 195]
+      - hue_deg: [85, 195]
         min_saturation: 0.25
         rotate_deg: 30
         saturation: 0.85
-      - label: warm
-        hue_deg: [330, 45]
+      - hue_deg: [330, 45]
         min_saturation: 0.25
         rotate_deg: 65
         saturation: 0.65
@@ -278,19 +254,16 @@ colorways:
     swatch: "#59D06B"
     surface_props: { sci_fi_steel_block: sci_fi_dark, sci_fi_bench: sci_fi_dark }
     shifts:
-      - label: muted green devices
-        hue_deg: [75, 195]
+      - hue_deg: [75, 195]
         min_saturation: 0.4
         rotate_deg: -25
         saturation: 0.5
-      - label: earthen steel
-        hue_deg: [195, 295]
+      - hue_deg: [195, 295]
         min_saturation: 0.08
         rotate_deg: 158
         saturation: 0.65
         lightness: 0.76
-      - label: weathered fittings
-        hue_deg: [295, 75]
+      - hue_deg: [295, 75]
         min_saturation: 0.1
         saturation: 0.45
         lightness: 0.8

@@ -275,10 +275,8 @@ def animation(family, actor=None, clip="idle", *, bare=False):
         from .hero.space import space
 
         space.resize(128, 128)
-        spec = (q_export.BARE_ONLY if clip in q_export.BARE_ONLY else q_export.SPECS)[
-            clip
-        ]
-        frames = q_export.render_frames(q_export.frames_of(spec, bare=bare))
+        spec = q_export.SPECS[clip]
+        frames = q_export.render_frames(q_export.frames_of(spec, bare=True))
         return _animation(
             lambda i: frames[i][:2],
             size=(128, 128),

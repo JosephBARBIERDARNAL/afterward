@@ -86,8 +86,6 @@ impl Colorway {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct HueShift {
-    /// What the family is ("green trim"): a note for whoever tunes it.
-    pub label: Option<String>,
     /// The hues it holds, in degrees, read round the wheel from the first to
     /// the second, so `[330, 40]` holds the reds and oranges.
     pub hue_deg: [f32; 2],
@@ -102,7 +100,6 @@ impl Default for HueShift {
     /// Every hue, and nothing changed.
     fn default() -> Self {
         Self {
-            label: None,
             hue_deg: [0.0, 360.0],
             min_saturation: 0.0,
             rotate_deg: 0.0,

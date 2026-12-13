@@ -437,16 +437,26 @@ pub(super) fn reset_run(
         ..default()
     };
     session.draw_room_order(data, random);
-    // A new game wakes in its first room, the mask on: the Hub is found
-    // only once a run has led back to it.
+    // A new game starts with the same bonus choice the Hub offers on later
+    // runs, before it opens in its first room.
+    let mut opening_bonus = false;
     if start_room.room_id == RoomConfig::HUB_ID
         && slot.hub_unmet
         && let Some(first) = session.next_room()
     {
         session.enter(first);
+        session.starting_bonus = true;
+        opening_bonus = true;
     }
     // What was bought at the Hub is held before anything the run earns.
     session.grant_bought_bonuses(data, &slot.bought);
     session.grant_starting_bonuses(data, random);
-    GameScreen::RoomIntro
+    if opening_bonus {
+        session.offered_bonuses =
+            crate::game::flow::draw_bonus_offers(data, session, random, &session.previous_offers);
+        session.selected_choice = crate::game::bonus_screen::BonusChoice::Offer(0);
+        GameScreen::Bonus
+    } else {
+        GameScreen::RoomIntro
+    }
 }

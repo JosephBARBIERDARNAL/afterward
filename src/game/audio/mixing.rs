@@ -143,13 +143,6 @@ impl AudioFade {
         }
     }
 
-    /// Moves from where it has got to toward `target` (0 takes the layer
-    /// away), at the pace that would cover the whole way in `seconds`.
-    pub(super) fn ease_to(&mut self, target: f32, seconds: f32) {
-        self.target = target;
-        self.per_second = 1.0 / seconds;
-    }
-
     /// Turns a layer on its way out back up to full over `seconds`, from
     /// where it has got to.
     pub(super) fn rise_again(&mut self, seconds: f32) {
@@ -211,7 +204,7 @@ pub fn update_audio_volume(
         *inputs.screen.get(),
         *inputs.settings_return,
         // The Hub has no fight to have won: its music, the menu's before the
-        // mask goes on and the run's after, plays at its own volume.
+        // the run's opening bonus plays at its own volume.
         inputs.session.room_cleared && inputs.session.room_id != RoomConfig::HUB_ID,
         &inputs.data.gameplay.audio,
     );
@@ -342,8 +335,6 @@ mod tests {
             ambience_fade_in_s: 2.0,
             fire_trail_fade_s: 0.4,
             boss_charge_fade_s: 0.8,
-            mask_tension_peak_s: 3.2,
-            energy_hum_fade_s: 1.5,
             variety: SoundVariety {
                 stacked_s: 0.0,
                 pan: 0.0,
@@ -402,9 +393,6 @@ mod tests {
                 dust_refused: sound(),
                 fire_trail: sound(),
                 fire_burst: Vec::new(),
-                mask_tension: sound(),
-                mask_on: sound(),
-                energy_hum: sound(),
             },
         }
     }

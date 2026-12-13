@@ -394,9 +394,7 @@ pub(super) fn spawn_room_player(
         // Ringed light then dark, so it reads on any chapter's backdrop.
         shaders::Outlined,
     ));
-    if room.room_id == RoomConfig::HUB_ID {
-        hero.insert(BareFace);
-    } else if let Some(blackout) = blackout {
+    if let Some(blackout) = blackout {
         hero.insert(Glowing {
             color: Color::from(blackout.hero_glow),
             radius_h: blackout.hero_glow_radius_h,
@@ -558,10 +556,10 @@ pub(super) fn spawn_enemy(
                 |order| {
                     order
                         .iter()
-                        .filter_map(|label| {
+                        .filter_map(|id| {
                             written
                                 .iter()
-                                .position(|attack| attack.label.as_deref() == Some(label.as_str()))
+                                .position(|attack| attack.id.as_deref() == Some(id.as_str()))
                         })
                         .collect()
                 },
@@ -643,6 +641,7 @@ pub(super) fn spawn_enemy(
                 engaged: born_of_a_split.is_some(),
                 attack_cooldown: 0.0,
                 windup_remaining: 0.0,
+                attack_target: None,
                 combo_hit_pending: None,
                 active_attack: 0,
                 next_attack: 0,

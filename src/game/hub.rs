@@ -39,11 +39,9 @@ enum EchoStance {
     },
 }
 
-// The runs they stand for never got their mask back: they are drawn
-// bare-faced.
-const IDLE: &str = "player_bare_idle";
-const DISSOLVE: &str = "player_bare_dissolve";
-const MATERIALIZE: &str = "player_bare_materialize";
+const IDLE: &str = "player_idle";
+const DISSOLVE: &str = "player_dissolve";
+const MATERIALIZE: &str = "player_materialize";
 /// Just behind the hero.
 const ECHO_Z: f32 = 3.9;
 /// The echoes are the hero's smoke gone cold: its own sheets, drawn paler.
@@ -63,7 +61,7 @@ pub(super) struct HubParts<'w> {
 pub(super) fn wake_the_hub(
     mut commands: Commands,
     parts: HubParts,
-    opened: Query<(), (Added<PlayerBody>, With<BareFace>)>,
+    opened: Query<(), Added<PlayerBody>>,
     mut devices: Query<&mut Device>,
 ) {
     let HubParts {

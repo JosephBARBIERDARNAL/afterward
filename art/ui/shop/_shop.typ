@@ -44,8 +44,8 @@
     "m": rgb("#2f9f94"),
     "l": rgb("#7fe8d8"),
   ),
-  // Afterlife: the mask, pale, its eye lit in its own pink.
-  mask: (
+  // Afterlife: a heart in the colour of the return.
+  life: (
     "#": rgb("#1a0c14"),
     "l": rgb("#d8c8d0"),
     "w": rgb("#f6eef2"),

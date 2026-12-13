@@ -7,8 +7,8 @@ hero_words: ["?", "..."]
 # A line's variants steer clear of the last lines said.
 recent_lines: 8
 merchant:
-  # Said as the hero comes near, one a visit at most: the first whose `when`
-  # holds and that was not heard yet. `when` takes `deaths` (at least),
+  # Said when the hero selects Trade, one a visit at most: the first whose
+  # `when` holds and that was not heard yet. `when` takes `deaths` (at least),
   # `chapter_cleared`, `brought_back` and `bought`. Of the conversations
   # keyed to deaths, only the highest count reached is due.
   conversations:
@@ -19,8 +19,8 @@ merchant:
             - "Back already. I guess this one wasn't different?"
         - hero: "?"
         - merchant:
-            - "The mask. Go on, you'll get it."
-            - "Never mind. The mask, go on."
+            - "The first choice is yours. Go on, pick what you need."
+            - "No rush. Pick what feels right."
     - id: brought_back
       when: { brought_back: true }
       lines:
@@ -76,8 +76,8 @@ merchant:
       when: { deaths: 8 }
       lines:
         - merchant:
-            - "The mask is getting heavier. Or you're getting lighter."
-            - "Is the mask heavier, or are you lighter?"
+            - "The run is getting heavier. Or you're getting lighter."
+            - "Is the run heavier, or are you lighter?"
     - id: deaths_12
       when: { deaths: 12 }
       lines:

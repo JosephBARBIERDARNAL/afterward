@@ -300,7 +300,7 @@ pub struct EnemyTypeConfig {
     #[serde(default)]
     pub phases: Vec<BossPhaseConfig>,
     /// The order it throws its attacks in, phase by phase, naming them by
-    /// their `label`. A phase with no line here works through `attacks` in
+    /// their `id`. A phase with no line here works through `attacks` in
     /// turn, as every other type does; a line may name an attack twice, to
     /// throw it twice a cycle.
     #[serde(default)]
@@ -470,7 +470,7 @@ pub struct ProceduralMovementConfig {
 pub struct EnemyAttackConfig {
     /// What a `sequences` line calls this attack; two attacks of a type
     /// never share one.
-    pub label: Option<String>,
+    pub id: Option<String>,
     pub kind: String,
     pub damage: Option<f32>,
     pub damage_per_hit: Option<f32>,

@@ -117,7 +117,7 @@ bonus: { x_h: 28, y_h: 1 }
         room_id: 1,
         chapter_id: 4,
     };
-    game.put_on_the_mask();
+    game.choose_opening_bonus();
     game.wait_for_screen(GameScreen::RoomIntro, 8.0);
 
     let mut sand = 0;

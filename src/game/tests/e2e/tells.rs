@@ -57,7 +57,7 @@ bonus: { x_h: 20, y_h: 1 }
     session.place = u16::try_from(boss_place).expect("a place in the run");
     game.defeat_enemies();
     // The boss drops its shard; picked up, it says so over the head
-    // for `room_flow.boss_drops.label_s`.
+    // for `room_flow.boss_drops.text_s`.
     game.run_seconds(0.1);
     let world = game.app.world_mut();
     let dropped = world

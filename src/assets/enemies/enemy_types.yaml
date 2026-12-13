@@ -411,12 +411,13 @@ types:
       kind: hazard
       clip: attack
       strike_frame: 9
+      animated_telegraph: true
       damage: 12
       cooldown_s: 3
       windup_s: 0.8
       hazard:
         size_h: { width: 2.6, height: 1.3 }
-        arm_s: 0.7
+        arm_s: 1.0
         burn_s: 0.9
         art: { sheet: welder_surge, rise_frame: 8 }
   # The dark robots: the four chassis above, rebuilt heavier. Each takes
@@ -1069,7 +1070,7 @@ types:
       # are let go of, one over them first, the rest out to either side,
       # each marked on the floor before it lands. Stepped out from under,
       # into a gap.
-      - label: lamps
+      - id: lamps
         kind: rain
         clip: call
         strike_frame: 17
@@ -1092,7 +1093,7 @@ types:
           mark: { sheet: belfry_mark, size_h: 0.45 }
       # What the turn adds: every lamp in the room let go of, out from
       # under it across the floor a pair at a time.
-      - label: wave
+      - id: wave
         kind: rain
         clip: call
         strike_frame: 17
@@ -1115,7 +1116,7 @@ types:
           burst: { sheet: belfry_lamp_burst, size_h: 1.0 }
           mark: { sheet: belfry_mark, size_h: 0.45 }
       # A low arm swept along the floor in front of it: jumped.
-      - label: sweep
+      - id: sweep
         kind: melee
         clip: sweep
         strike_frame: 13
@@ -1130,7 +1131,7 @@ types:
       # It sinks into the floor and rises elsewhere on it, at least
       # lands_apart_h from the player; once up it stands for recovery_s
       # before it tolls again.
-      - label: blink
+      - id: blink
         kind: blink
         clip: blink
         strike_frame: 14
@@ -1234,7 +1235,7 @@ types:
       # front of it. Dashed through, or simply not stood in front of. Its
       # `recovery_s` is the point of it: the arm is buried in the floor for
       # most of a second, and the boss is rooted there while it is.
-      - label: ram
+      - id: ram
         kind: melee
         clip: ram
         strike_frame: 9
@@ -1252,7 +1253,7 @@ types:
       # through, or answered from a ledge. `start_range_h` is what keeps it a
       # ranged move — without one it would close to arm's length before
       # firing, since that is as far as a shot's own hitbox reaches.
-      - label: volley
+      - id: volley
         kind: projectile
         clip: volley
         strike_frame: 6
@@ -1275,7 +1276,7 @@ types:
         recovery_s: 0.35
       # What its second phase trades the ram for: the same swing, and the
       # floor split where the drum lands, the crack running on ahead of it.
-      - label: ram_split
+      - id: ram_split
         kind: melee
         clip: ram
         strike_frame: 9
@@ -1297,7 +1298,7 @@ types:
       # the chamber into the floor in front of it, which stays live for a
       # while afterwards. The one answer it has not asked for is this one —
       # keep moving.
-      - label: discharge
+      - id: discharge
         kind: hazard
         clip: discharge
         strike_frame: 8
@@ -1392,7 +1393,7 @@ types:
       two: [fling, sweep, toll, wisps]
     attacks:
       # The front lantern burns up and is thrown off its cord at the player.
-      - label: fling
+      - id: fling
         kind: projectile
         clip: fling
         strike_frame: 10
@@ -1415,7 +1416,7 @@ types:
       # The yoke heaved up at the front and brought down in front of it, the
       # lanterns dragged along behind: tall, so it is kept away from rather
       # than jumped.
-      - label: sweep
+      - id: sweep
         kind: melee
         clip: sweep
         strike_frame: 11
@@ -1429,7 +1430,7 @@ types:
         heavy: { distance_h: 2.0, duration_s: 0.2 }
       # It hops and drops the whole bell on its lip, and the sound runs
       # along the water: low, so it is jumped.
-      - label: toll
+      - id: toll
         kind: melee
         clip: toll
         strike_frame: 13
@@ -1451,7 +1452,7 @@ types:
       # What the turn adds: the toll calls the marsh's spirits up under the
       # player. No minimum range — it is also what it answers someone
       # standing under the yoke with.
-      - label: wisps
+      - id: wisps
         kind: hazard
         clip: toll
         strike_frame: 13
@@ -1583,7 +1584,7 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 31, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 66, "y": 29, "size": 26}
     attacks:
-      - label: stab
+      - id: stab
         kind: melee
         clip: attack
         strike_frame: 23
@@ -1593,7 +1594,7 @@ types:
         hitbox_h: { x: 0.5, y: 0.65, width: 0.65, height: 0.4 }
         cooldown_s: 2.4
         windup_s: 0.7666667
-      - label: leap
+      - id: leap
         kind: jump_slam
         clip: jump
         strike_frame: 2
@@ -1616,7 +1617,7 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 78, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 85, "y": 81, "size": 18}
     attacks:
-      - label: chain_throw
+      - id: chain_throw
         kind: melee
         clip: attack
         strike_frame: 44
@@ -1649,7 +1650,7 @@ types:
       # It rears back over its hands and drives the near fist down through
       # where the player is standing, so the blow lands in front of it and
       # low: a player who jumps the wind-up clears it.
-      - label: smash
+      - id: smash
         kind: melee
         clip: attack
         strike_frame: 10
@@ -1678,7 +1679,7 @@ types:
       # Both fists hauled over the head and brought down together. The haul
       # is two thirds of the telegraph and the drop is four frames, so what
       # the player has to read is held still before anything moves fast.
-      - label: slam
+      - id: slam
         kind: melee
         clip: attack
         strike_frame: 16
@@ -1705,7 +1706,7 @@ types:
     attacks:
       # The ring closes onto the core, the core is drawn back into the
       # chest, and both arms push it out: the shot leaves at full stretch.
-      - label: shard
+      - id: shard
         kind: projectile
         clip: attack
         strike_frame: 13
@@ -1741,7 +1742,7 @@ types:
       # It gathers onto the hind pair and throws the knot forward so both
       # front shins arrive together. The legs are the weapon; there is no
       # head to bite with.
-      - label: lunge
+      - id: lunge
         kind: melee
         clip: attack
         strike_frame: 7
@@ -1752,7 +1753,7 @@ types:
         cooldown_s: 1.5
         windup_s: 0.2916667
       # And the leap it crosses a gap with, the damage landing on touchdown.
-      - label: pounce
+      - id: pounce
         kind: jump_slam
         clip: jump
         strike_frame: 2
@@ -1788,7 +1789,7 @@ types:
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 44 }
     head_px: { x: 61, y: 36, size: 22 }
     attacks:
-      - label: smash
+      - id: smash
         kind: melee
         clip: attack
         strike_frame: 10
@@ -1808,7 +1809,7 @@ types:
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 53 }
     head_px: { x: 46, y: 38, size: 26 }
     attacks:
-      - label: slam
+      - id: slam
         kind: melee
         clip: attack
         strike_frame: 16
@@ -1832,7 +1833,7 @@ types:
     attacks:
       # The shot is recoloured with the body: a golem burning orange that
       # throws a blue shard is two chapters in one room.
-      - label: shard
+      - id: shard
         kind: projectile
         clip: attack
         strike_frame: 13
@@ -1861,7 +1862,7 @@ types:
     sprite: { scale: 0.7058824, top_padding_px: 0, bottom_padding_px: 0, origin_above_feet_px: 29 }
     head_px: { x: 35, y: 23, size: 20 }
     attacks:
-      - label: lunge
+      - id: lunge
         kind: melee
         clip: attack
         strike_frame: 7
@@ -1871,7 +1872,7 @@ types:
         hitbox_h: { x: 0.1, y: 0, width: 1.2, height: 0.6 }
         cooldown_s: 1.4
         windup_s: 0.2916667
-      - label: pounce
+      - id: pounce
         kind: jump_slam
         clip: jump
         strike_frame: 2
@@ -1925,7 +1926,7 @@ types:
       # The forelimb along the floor. It is on the ground the whole way, so
       # there is nothing to duck: it is jumped, or it is not stood in front
       # of. Wide and low, and the widest reach in the chapter.
-      - label: sweep
+      - id: sweep
         kind: melee
         clip: sweep
         strike_frame: 11
@@ -1940,7 +1941,7 @@ types:
         impact_effect: { sheet: vfx_ground_slam, size_h: 1.1, lands_on_frame: 2 }
       # Both forelimbs into the floor from a rear. The longest telegraph it
       # has, and the one that reaches the whole room: the floor carries it.
-      - label: quake
+      - id: quake
         kind: melee
         clip: quake
         strike_frame: 12
@@ -1962,7 +1963,7 @@ types:
       # What it throws when neither of the others is the answer: the lode's
       # own shards, the same crystal the Geode carries, at four times the
       # weight.
-      - label: shards
+      - id: shards
         kind: projectile
         clip: shards
         strike_frame: 10
@@ -1984,7 +1985,7 @@ types:
       # What the turn adds: the floor in front of it opens and the seam
       # comes up through it. No minimum range — it is also what it answers
       # someone standing on top of it with.
-      - label: spines
+      - id: spines
         kind: hazard
         clip: quake
         strike_frame: 12
@@ -2114,7 +2115,7 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 31, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 66, "y": 29, "size": 26}
     attacks:
-      - label: stab
+      - id: stab
         kind: melee
         clip: attack
         strike_frame: 23
@@ -2124,7 +2125,7 @@ types:
         hitbox_h: { x: 0.5, y: 0.65, width: 0.65, height: 0.4 }
         cooldown_s: 2.4
         windup_s: 0.7666667
-      - label: leap
+      - id: leap
         kind: jump_slam
         clip: jump
         strike_frame: 2
@@ -2147,7 +2148,7 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 78, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 85, "y": 81, "size": 18}
     attacks:
-      - label: chain_throw
+      - id: chain_throw
         kind: melee
         clip: attack
         strike_frame: 44
@@ -2181,7 +2182,7 @@ types:
     attacks:
       # It rears onto its tail and throws the snout and both claws forward
       # and down: the blow lands low in front of it, so a jump clears it.
-      - label: rake
+      - id: rake
         kind: melee
         clip: attack
         strike_frame: 8
@@ -2206,7 +2207,7 @@ types:
     head_px: { x: 46, y: 39, size: 22 }
     attacks:
       # The crouch and the hop are the telegraph; the jaw shuts as it lands.
-      - label: hop_bite
+      - id: hop_bite
         kind: melee
         clip: attack
         strike_frame: 8
@@ -2237,7 +2238,7 @@ types:
       # The panes swing forward round the drum and the light runs down them
       # into the lens, which lets it go at its hottest. The shot borrows the
       # Quarry's shard until the chapter has a beam of its own.
-      - label: flash
+      - id: flash
         kind: projectile
         clip: attack
         strike_frame: 13
@@ -2271,7 +2272,7 @@ types:
     attacks:
       # The lance drawn back past the hip and held long enough to be read,
       # then thrown forward in three frames at the height it is carried.
-      - label: thrust
+      - id: thrust
         kind: melee
         clip: attack
         strike_frame: 16
@@ -2295,7 +2296,7 @@ types:
     attacks:
       # It rears onto its tail and throws the snout and both claws forward
       # and down: the blow lands low in front of it, so a jump clears it.
-      - label: rake
+      - id: rake
         kind: melee
         clip: attack
         strike_frame: 8
@@ -2317,7 +2318,7 @@ types:
     head_px: { x: 46, y: 39, size: 22 }
     attacks:
       # The crouch and the hop are the telegraph; the jaw shuts as it lands.
-      - label: hop_bite
+      - id: hop_bite
         kind: melee
         clip: attack
         strike_frame: 8
@@ -2343,7 +2344,7 @@ types:
       # The panes swing forward round the drum and the light runs down them
       # into the lens, which lets it go at its hottest. The shot borrows the
       # Quarry's shard until the chapter has a beam of its own.
-      - label: flash
+      - id: flash
         kind: projectile
         clip: attack
         strike_frame: 13
@@ -2373,7 +2374,7 @@ types:
     attacks:
       # The lance drawn back past the hip and held long enough to be read,
       # then thrown forward in three frames at the height it is carried.
-      - label: thrust
+      - id: thrust
         kind: melee
         clip: attack
         strike_frame: 16
@@ -2423,7 +2424,7 @@ types:
     attacks:
       # The S wound tight and held, then the head thrown five H along the
       # floor at the height of a standing hero: jumped, or kept away from.
-      - label: strike
+      - id: strike
         kind: melee
         clip: strike
         strike_frame: 15
@@ -2436,7 +2437,7 @@ types:
         heavy: { distance_h: 2.4, duration_s: 0.2 }
       # The tail whipped out of the drift and low across the floor in front
       # of it: jumped.
-      - label: sweep
+      - id: sweep
         kind: melee
         clip: sweep
         strike_frame: 14
@@ -2450,7 +2451,7 @@ types:
         impact_effect: { sheet: vfx_dust_land, size_h: 1.2, lands_on_frame: 2 }
       # Reared and spat: a shard of its glass at anyone out of reach of the
       # other two, the Heliograph's shot at twice its weight.
-      - label: spit
+      - id: spit
         kind: projectile
         clip: spit
         strike_frame: 13
@@ -2476,7 +2477,7 @@ types:
       # It sinks, comes back beside its mark and bursts up out of the sand
       # there: whoever still stands over the churning patch when it breaks
       # the surface (six frames, 0.3 s, after it moves) is wounded.
-      - label: dive
+      - id: dive
         kind: blink
         clip: dive
         strike_frame: 16
@@ -2536,7 +2537,7 @@ types:
       # It rears back with the mandibles spread while the ink climbs their
       # serrations, then lunges and snaps them shut in an ink slash low in
       # front of it.
-      - label: snap
+      - id: snap
         kind: melee
         clip: attack
         strike_frame: 12
@@ -2561,7 +2562,7 @@ types:
       # The brush drawn back over the shoulder while an ink bead swells on
       # it, held trembling, then swept over and down in a thick crescent at
       # head-to-chest height.
-      - label: stroke
+      - id: stroke
         kind: melee
         clip: attack
         strike_frame: 15
@@ -2586,7 +2587,7 @@ types:
     head_px: { x: 73, y: 38, size: 26 }
     attacks:
       # It rears its neck back and flicks a glob of ink off its nib beak.
-      - label: flick
+      - id: flick
         kind: projectile
         clip: attack
         strike_frame: 12
@@ -2617,7 +2618,7 @@ types:
       # It rears back with the mandibles spread while the ink climbs their
       # serrations, then lunges and snaps them shut in an ink slash low in
       # front of it.
-      - label: snap
+      - id: snap
         kind: melee
         clip: attack
         strike_frame: 12
@@ -2640,7 +2641,7 @@ types:
       # The brush drawn back over the shoulder while an ink bead swells on
       # it, held trembling, then swept over and down in a thick crescent at
       # head-to-chest height.
-      - label: stroke
+      - id: stroke
         kind: melee
         clip: attack
         strike_frame: 15
@@ -2664,7 +2665,7 @@ types:
     head_px: { x: 73, y: 38, size: 26 }
     attacks:
       # It rears its neck back and flicks a glob of ink off its nib beak.
-      - label: flick
+      - id: flick
         kind: projectile
         clip: attack
         strike_frame: 12
@@ -2691,7 +2692,7 @@ types:
     behavior: melee_pursuit
     sprite: { scale: 1.0, top_padding_px: 20, bottom_padding_px: 6, origin_above_feet_px: 20 }
     attack:
-      label: tuck_and_roll
+      id: tuck_and_roll
       kind: telegraphed_lunge
       clip: attack
       strike_frame: 12
@@ -2712,7 +2713,7 @@ types:
     behavior: melee_pursuit
     sprite: { scale: 1.0, top_padding_px: 20, bottom_padding_px: 6, origin_above_feet_px: 20 }
     attack:
-      label: tuck_and_roll
+      id: tuck_and_roll
       kind: telegraphed_lunge
       clip: attack
       strike_frame: 12
@@ -2736,7 +2737,7 @@ types:
     preferred_distance_h: 4.5
     backs_away_within_h: 2.1
     attack:
-      label: pressure_pellet
+      id: pressure_pellet
       kind: projectile
       clip: attack
       strike_frame: 12
@@ -2765,7 +2766,7 @@ types:
     preferred_distance_h: 4.5
     backs_away_within_h: 2.1
     attack:
-      label: pressure_pellet
+      id: pressure_pellet
       kind: projectile
       clip: attack
       strike_frame: 12
@@ -2791,7 +2792,7 @@ types:
     behavior: melee_pursuit
     sprite: { scale: 1.0, top_padding_px: 22, bottom_padding_px: 6, origin_above_feet_px: 19 }
     attack:
-      label: double_cheek
+      id: double_cheek
       kind: melee
       clip: attack
       strike_frame: 12
@@ -2813,7 +2814,7 @@ types:
     behavior: melee_pursuit
     sprite: { scale: 1.0, top_padding_px: 22, bottom_padding_px: 6, origin_above_feet_px: 19 }
     attack:
-      label: double_cheek
+      id: double_cheek
       kind: melee
       clip: attack
       strike_frame: 12
@@ -2836,7 +2837,7 @@ types:
     sprite: { scale: 1.0, top_padding_px: 26, bottom_padding_px: 6, origin_above_feet_px: 17 }
     preferred_distance_h: 3.0
     attack:
-      label: bellows_stamp
+      id: bellows_stamp
       kind: melee
       clip: attack
       strike_frame: 12
@@ -2863,7 +2864,7 @@ types:
     sprite: { scale: 1.0, top_padding_px: 26, bottom_padding_px: 6, origin_above_feet_px: 17 }
     preferred_distance_h: 3.0
     attack:
-      label: bellows_stamp
+      id: bellows_stamp
       kind: melee
       clip: attack
       strike_frame: 12
@@ -2892,7 +2893,7 @@ types:
     head_px: { x: 75, y: 58, size: 29 }
     dodge: { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
     attacks:
-      - label: coil_and_pounce
+      - id: coil_and_pounce
         kind: jump_slam
         clip: pounce
         strike_frame: 9
@@ -2903,7 +2904,7 @@ types:
         min_range_h: 2
         cooldown_s: 1.6
         windup_s: 0.45
-      - label: snap
+      - id: snap
         kind: melee
         clip: attack
         strike_frame: 6
@@ -2924,7 +2925,7 @@ types:
     head_px: { x: 75, y: 58, size: 29 }
     dodge: { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
     attacks:
-      - label: coil_and_pounce
+      - id: coil_and_pounce
         kind: jump_slam
         clip: pounce
         strike_frame: 9
@@ -2935,7 +2936,7 @@ types:
         min_range_h: 2
         cooldown_s: 1.6
         windup_s: 0.45
-      - label: snap
+      - id: snap
         kind: melee
         clip: attack
         strike_frame: 6
@@ -2956,7 +2957,7 @@ types:
     sprite: { scale: 1.1, top_padding_px: 38, bottom_padding_px: 16, origin_above_feet_px: 25 }
     head_px: { x: 51, y: 38, size: 45 }
     attack:
-      label: cast_seed
+      id: cast_seed
       kind: projectile
       clip: attack
       strike_frame: 13
@@ -2985,7 +2986,7 @@ types:
     sprite: { scale: 1.1, top_padding_px: 38, bottom_padding_px: 16, origin_above_feet_px: 25 }
     head_px: { x: 51, y: 38, size: 45 }
     attack:
-      label: cast_seed
+      id: cast_seed
       kind: projectile
       clip: attack
       strike_frame: 13
@@ -3013,7 +3014,7 @@ types:
     sprite: { scale: 0.62, top_padding_px: 26, bottom_padding_px: 16, origin_above_feet_px: 17 }
     head_px: { x: 87, y: 53, size: 28 }
     attack:
-      label: clamp_and_bite
+      id: clamp_and_bite
       kind: melee
       clip: attack
       strike_frame: 8
@@ -3034,7 +3035,7 @@ types:
     sprite: { scale: 0.62, top_padding_px: 26, bottom_padding_px: 16, origin_above_feet_px: 17 }
     head_px: { x: 87, y: 53, size: 28 }
     attack:
-      label: clamp_and_bite
+      id: clamp_and_bite
       kind: melee
       clip: attack
       strike_frame: 8
@@ -3061,7 +3062,7 @@ types:
       tint: "#ECA2A4"
       effect: { sheet: bloom_root_wave, size_h: 1.2 }
     attack:
-      label: root_slam
+      id: root_slam
       kind: melee
       clip: attack
       strike_frame: 12
@@ -3095,7 +3096,7 @@ types:
       tint: "#ECA2A4"
       effect: { sheet: bloom_root_wave, size_h: 1.2 }
     attack:
-      label: root_slam
+      id: root_slam
       kind: melee
       clip: attack
       strike_frame: 12

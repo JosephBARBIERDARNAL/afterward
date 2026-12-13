@@ -86,7 +86,7 @@ pub struct DeathSceneConfig {
     pub enemies_leave_pace: f32,
     pub enemies_fade_from_s: f32,
     pub enemies_fade_s: f32,
-    /// The camera closes on the mask, `zoom` times nearer, over `zoom_s`.
+    /// The camera closes on the dissolving hero, `zoom` times nearer, over `zoom_s`.
     pub zoom: f32,
     pub zoom_s: f32,
     /// When `audio.recorded_effects.death_vanish` is played, from the fatal
@@ -94,17 +94,13 @@ pub struct DeathSceneConfig {
     pub vanish_sound_at_s: f32,
     /// The run's build burning off the body as it goes.
     pub embers: DeathEmbersConfig,
-    /// Where the death clip leaves the mask lying, from the body's feet, in
-    /// H: ahead of the body the way it faced, and up.
-    pub mask_ahead_h: f32,
-    pub mask_up_h: f32,
-    /// When the dark starts closing in on the mask, and how long it takes to
+    /// When the dark starts closing in on the hero, and how long it takes to
     /// shut: down to a pool round it (`room_flow.drift.hug_h`), then shut.
     pub iris_from_s: f32,
     pub iris_s: f32,
     /// How long the dark stays shut before the Hub opens.
     pub black_s: f32,
-    /// How long the Hub takes to open out from the mask lying there, the
+    /// How long the Hub takes to open out from its starting spot, the
     /// camera easing back from `zoom` to its usual view.
     pub open_s: f32,
 }
@@ -116,8 +112,7 @@ impl DeathSceneConfig {
     }
 }
 
-/// Embers of the colours of the bonuses the run held (or of the mask's
-/// light, with none), rising off the body as the death clip burns it away.
+/// Embers in the colours of the run's bonuses, rising off the body as it dissolves.
 #[derive(Debug, Deserialize)]
 pub struct DeathEmbersConfig {
     pub count: u32,

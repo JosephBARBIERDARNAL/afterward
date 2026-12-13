@@ -70,7 +70,7 @@ pub(crate) struct Slot {
     /// How the last run that died ended, which a Hub terminal tells.
     pub(crate) last_death: Option<Death>,
     /// No run of this game has led back to the Hub yet: a run skips it and
-    /// opens in its first room, the mask already on. Set as New starts a
+    /// begins with a bonus choice before its first room. Set as New starts a
     /// game.
     pub(crate) hub_unmet: bool,
     /// The conversations heard, by id (`config/dialogue.yaml`): each is said

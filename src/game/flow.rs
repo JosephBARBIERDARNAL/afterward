@@ -143,7 +143,12 @@ pub(super) fn handle_bonus_input(
         session.bonus_chosen_hold_remaining_s =
             (session.bonus_chosen_hold_remaining_s - time.delta_secs().min(0.05)).max(0.0);
         if session.bonus_chosen_hold_remaining_s <= 0.0 {
-            next_screen.set(GameScreen::Playing);
+            next_screen.set(if session.starting_bonus {
+                session.starting_bonus = false;
+                GameScreen::RoomIntro
+            } else {
+                GameScreen::Playing
+            });
         }
         return;
     }

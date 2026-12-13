@@ -4,9 +4,8 @@
 //! under every other node, and stays up under the settings and controls the
 //! main menu opens.
 //!
-//! The game opens on the scene alone, the hero bare-faced, with a slowly
-//! blinking prompt to press a button. A press has him take up his mask and
-//! put it on, as in the Hub, and once it is on the menu's buttons ease in.
+//! The game opens on the scene alone with a slowly blinking prompt to press
+//! a button; then the menu's buttons ease in.
 //! Begin has him leap off the roof: the menu fades, he drops out of sight,
 //! the screen goes dark, and the run opens with him falling into its first
 //! room.
@@ -26,11 +25,8 @@ use bevy::{
 };
 
 pub(super) const SHADER_PATH: &str = "shaders/title.wgsl";
-/// How long after the press the mask meets his face, in seconds: the shader
-/// times the hand's reach and the eye catching by it.
-const MASK_ON_S: f32 = 0.95;
 /// How long after the press the menu starts to come up.
-const WAKING_S: f32 = 1.55;
+const WAKING_S: f32 = 0.25;
 /// How long each piece of the menu takes to ease in, how far behind the
 /// one above it each row starts, and how far it slides in from the right.
 const ENTRANCE_S: f32 = 0.6;
@@ -61,7 +57,7 @@ pub(super) enum TitleStage {
     /// The scene alone, waiting for a press.
     #[default]
     Waiting,
-    /// A button was pressed: the hero puts his mask on.
+    /// A button was pressed: the menu comes up.
     Waking,
     /// The menu is up. Coming back to the main menu later finds it so.
     Awake,
@@ -69,26 +65,11 @@ pub(super) enum TitleStage {
     Leaping,
 }
 
-/// The mask going on over the main menu, for its sounds to follow.
-#[derive(Message, Clone, Copy)]
-pub(crate) enum TitleMoment {
-    /// Taken up, `on_face_s` before it meets the face.
-    TakenUp { on_face_s: f32 },
-    /// Meeting the face.
-    On,
-    /// The menu up.
-    Settled,
-    /// His feet leaving the roof, Begin pressed.
-    Leapt,
-}
-
 #[derive(Resource, Default)]
 pub(super) struct Title {
     pub(super) stage: TitleStage,
     /// When the press came, on the clock the shaders read.
     woke_at_s: f32,
-    /// The mask has met his face, and been heard to.
-    pub(super) mask_on: bool,
     /// When the menu started to come up, if it eases in.
     awoke_at_s: Option<f32>,
     /// When Begin had him leap, and whether his feet have left the roof.
@@ -100,7 +81,6 @@ impl Title {
     pub(super) fn wake(&mut self, time: &Time) {
         self.stage = TitleStage::Waking;
         self.woke_at_s = time.elapsed_secs_wrapped();
-        self.mask_on = false;
     }
 
     /// Begin: he leaps off the roof, and the run opens once he is gone.
@@ -119,8 +99,8 @@ pub(super) fn menu_is_up(screen: Res<State<GameScreen>>, title: Res<Title>) -> b
 
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(super) struct TitleMaterial {
-    /// x: when a button woke the screen, on the shaders' clock; y: how long
-    /// after that the mask meets his face; z: when Begin had him leap; w: how
+    /// x: when a button woke the screen, on the shaders' clock; y: unused;
+    /// z: when Begin had him leap; w: how
     /// long after that the screen is dark.
     #[uniform(0)]
     woke: Vec4,
@@ -149,8 +129,7 @@ pub(super) struct TitleBackdrop;
 #[derive(Component)]
 pub(super) struct TitlePrompt;
 
-/// Far ahead of the shaders' clock, which wraps round within the hour: the
-/// mask stays in his lap until a press.
+/// Far ahead of the shaders' clock, which wraps round within the hour.
 const NEVER_WOKEN_S: f32 = 1.0e6;
 
 pub(super) fn spawn_the_title(
@@ -167,7 +146,7 @@ pub(super) fn spawn_the_title(
             ..default()
         },
         MaterialNode(materials.add(TitleMaterial {
-            woke: Vec4::new(NEVER_WOKEN_S, MASK_ON_S, NEVER_WOKEN_S, LEAP_S),
+            woke: Vec4::new(NEVER_WOKEN_S, 0.0, NEVER_WOKEN_S, LEAP_S),
         })),
         // Under the veil, the menus and everything else on the screen.
         GlobalZIndex(-1),
@@ -209,7 +188,6 @@ pub(super) fn wake_the_title(
     mouse: Option<Res<ButtonInput<MouseButton>>>,
     gamepads: Query<&Gamepad>,
     mut title: ResMut<Title>,
-    mut moments: MessageWriter<TitleMoment>,
 ) {
     if *screen.get() != GameScreen::MainMenu {
         return;
@@ -223,29 +201,20 @@ pub(super) fn wake_the_title(
                     .any(|pad| pad.get_just_pressed().next().is_some());
             if pressed {
                 title.wake(&time);
-                moments.write(TitleMoment::TakenUp {
-                    on_face_s: MASK_ON_S,
-                });
             }
         }
         TitleStage::Waking => {
             let now = time.elapsed_secs_wrapped();
             let elapsed = now - title.woke_at_s;
-            if !title.mask_on && elapsed >= MASK_ON_S {
-                title.mask_on = true;
-                moments.write(TitleMoment::On);
-            }
             if elapsed >= WAKING_S {
                 title.stage = TitleStage::Awake;
                 title.awoke_at_s = Some(now);
-                moments.write(TitleMoment::Settled);
             }
         }
         TitleStage::Awake => {}
         TitleStage::Leaping => {
             if !title.took_off && time.elapsed_secs_wrapped() - title.leapt_at_s >= TAKE_OFF_S {
                 title.took_off = true;
-                moments.write(TitleMoment::Leapt);
             }
         }
     }
@@ -357,7 +326,7 @@ type MenuPiece<'a> = (
     Option<&'a LaidColors>,
 );
 
-/// Eases the main menu in once the mask is on (run on the main menu only): the title, then each row a
+/// Eases the main menu in after the opening press (run on the main menu only): the title, then each row a
 /// beat after the one above, fading up and sliding a little way in from the
 /// right. Begin fades it all out again as he leaps. A button's own colours
 /// and words are dressed on each frame by `menus::highlight_menu_buttons`, so

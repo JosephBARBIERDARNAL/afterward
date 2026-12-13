@@ -51,6 +51,8 @@ pub(crate) struct EnemyBody {
     pub(crate) engaged: bool,
     pub(crate) attack_cooldown: f32,
     pub(crate) windup_remaining: f32,
+    /// Where a ground hazard was aimed when its wind-up began.
+    pub(crate) attack_target: Option<Vec2>,
     /// A combo's next hit is due, at the end of a wait this long, over
     /// which its clip runs on to the frame that hit lands on.
     pub(crate) combo_hit_pending: Option<f32>,

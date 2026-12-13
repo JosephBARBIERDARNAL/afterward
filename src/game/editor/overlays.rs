@@ -181,7 +181,7 @@ room_id: 3
 size: { width_h: 48, height_h: 27 }
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
-  - { label: floor, material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
 enemy_spawns: []
 bonus: { x_h: 43, y_h: 1 }
 ",

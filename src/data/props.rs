@@ -180,7 +180,6 @@ mod tests {
             .expect("game data should load")
             .props;
         let placed = |prop: &str, placement: Placement| PropConfig {
-            label: None,
             prop: prop.parse().expect("a valid prop ID"),
             position_h: SpawnPosition { x_h: 5.0, y_h: 1.0 },
             layer: DecorationLayer::Background,

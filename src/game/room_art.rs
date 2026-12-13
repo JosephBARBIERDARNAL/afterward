@@ -167,7 +167,6 @@ pub(super) fn draw(
             let low = corners.into_iter().reduce(Vec2::min).unwrap_or_default();
             let high = corners.into_iter().reduce(Vec2::max).unwrap_or_default();
             platforms.push(crate::data::PlatformConfig {
-                label: None,
                 fill: Fill::Material(material.clone()),
                 rect_h: RectH {
                     x: low.x,

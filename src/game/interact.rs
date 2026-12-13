@@ -1,4 +1,4 @@
-//! What the Interact key acts on. The mask, bonus item, buttons and terminals
+//! What the Interact key acts on. The bonus item, buttons and terminals
 //! carry `Interactable`; `mark_what_is_in_reach` names the
 //! nearest one the player stands within reach of, the systems owning those
 //! things act on it when Interact is pressed, and `show_the_interact_prompt`
@@ -26,7 +26,7 @@ pub(super) struct InReach(pub(super) Option<Entity>);
 #[derive(Component)]
 pub(super) struct InteractPrompt;
 
-/// The prompt's key badge, clickable when the mask is in reach.
+/// The prompt's key badge, clickable when the merchant or item is in reach.
 #[derive(Component)]
 pub(super) struct InteractButton;
 
@@ -111,7 +111,7 @@ pub(super) fn spawn_interact_prompt(mut commands: Commands, data: Res<GameData>)
 /// key Interact is bound to (so a rebind shows) and what it does there.
 pub(super) fn show_the_interact_prompt(
     (screen, controls, in_reach): (Res<State<GameScreen>>, Res<ControlBindings>, Res<InReach>),
-    things: Query<(&Interactable, Has<mask::LyingMask>)>,
+    things: Query<(&Interactable, Option<&devices::Device>)>,
     mut prompts: Query<&mut Visibility, With<InteractPrompt>>,
     mut buttons: Query<&mut Pickable, With<InteractButton>>,
     mut keys: Query<&mut Text, With<InteractKey>>,
@@ -129,11 +129,15 @@ pub(super) fn show_the_interact_prompt(
         });
     }
     for mut pickable in &mut buttons {
-        pickable.set_if_neq(if thing.is_some_and(|(_, is_mask)| is_mask) {
-            Pickable::default()
-        } else {
-            Pickable::IGNORE
-        });
+        pickable.set_if_neq(
+            if thing.is_some_and(|(_, device)| {
+                device.is_some_and(|device| device.config.kind == crate::data::DeviceKind::Merchant)
+            }) {
+                Pickable::default()
+            } else {
+                Pickable::IGNORE
+            },
+        );
     }
     let Some((thing, _)) = thing else {
         return;

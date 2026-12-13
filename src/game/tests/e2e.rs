@@ -5,7 +5,7 @@
 //! Scenarios press keys as a player would. Three steps take a shortcut so
 //! room layout edits never break them: `defeat_enemies` finishes a room's
 //! enemies, `take_bonus` steps onto the bonus item it leaves behind and takes
-//! it, and `put_on_the_mask` steps onto the Hub's mask and puts it on.
+//! it, and `choose_opening_bonus` selects the Hub's next-run bonus.
 //! The player is then carried on to the next room by itself (`drift_on`).
 
 use super::super::*;
@@ -417,6 +417,11 @@ impl HeadlessGame {
     /// (`new_game.rs`).
     fn begin_run(&mut self) {
         assert_eq!(self.screen(), GameScreen::MainMenu);
+        self.app
+            .world_mut()
+            .resource_mut::<PlayerSave>()
+            .slot_mut()
+            .hub_unmet = false;
         self.tap(KeyCode::Enter);
         if self.screen() == GameScreen::Saves {
             self.tap(KeyCode::Enter);
@@ -445,7 +450,7 @@ impl HeadlessGame {
     }
 
     /// From the main menu, starts a run and plays it to room 1: a run opens
-    /// in the Hub, where the hero puts their mask on, which opens the way on.
+    /// in the Hub, where the hero chooses its opening bonus.
     /// Room 1 is put first among the rooms the run drew, so a scenario's
     /// inline room 1 is the one played, even when it is not marked playable.
     /// It takes the first drawn room's place, so the boss room keeps its own.
@@ -475,14 +480,14 @@ impl HeadlessGame {
                 None => session.room_order.push(room_1),
             },
         }
-        self.put_on_the_mask();
+        self.choose_opening_bonus();
         self.drift_on();
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 
-    /// Steps onto the Hub's mask, presses Interact, and waits for the hero
-    /// to have put it on. The spot comes from the current Hub layout.
-    fn put_on_the_mask(&mut self) {
+    /// Steps onto the Hub's opening bonus, selects one, and waits for the way
+    /// to open. The spot comes from the current Hub layout.
+    fn choose_opening_bonus(&mut self) {
         let spot = self
             .data()
             .rooms
@@ -499,14 +504,16 @@ impl HeadlessGame {
             body.velocity = Vec2::ZERO;
             body.grounded = true;
         }
-        // A frame for the mask to be the thing in reach: whatever was in
+        // A frame for the bonus to be the thing in reach: whatever was in
         // reach before (the merchant, say) is still named until it is read
         // again.
         self.app.update();
         self.tap(KeyCode::KeyE);
+        self.wait_for_screen(GameScreen::Bonus, 2.0);
+        self.tap(KeyCode::KeyE);
         let mut waited_s = 0.0;
         while !self.session().way_open {
-            assert!(waited_s < 3.0, "expected the mask to go on");
+            assert!(waited_s < 3.0, "expected the opening bonus to take effect");
             self.app.update();
             waited_s += FRAME_S;
         }

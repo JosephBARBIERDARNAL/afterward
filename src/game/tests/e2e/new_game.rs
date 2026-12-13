@@ -1,9 +1,9 @@
 use super::*;
 
-/// A new game wakes in the first room of a run, the mask on, and meets the
-/// Hub only once a run has led back to it.
+/// A new game chooses its first bonus before entering room 1, then returns to
+/// the Hub after its first death.
 #[test]
-fn a_new_game_opens_in_room_1_masked_and_its_first_death_leads_to_the_hub() {
+fn a_new_game_opens_with_a_bonus_and_its_first_death_leads_to_the_hub() {
     let mut game = HeadlessGame::new();
     let inline: RoomConfig = yaml_serde::from_str(
         "
@@ -31,32 +31,24 @@ bonus: { x_h: 20, y_h: 1 }
             }
         }
     }
-    let bare = |game: &mut HeadlessGame| {
-        let world = game.app.world_mut();
-        (
-            world
-                .query_filtered::<(), With<BareFace>>()
-                .iter(world)
-                .count(),
-            world.query::<&mask::LyingMask>().iter(world).count(),
-        )
-    };
-
-    // New, nothing saved: the hero leaps into a fresh game.
+    // New, nothing saved: choose the opening bonus before room 1.
     game.tap(KeyCode::Enter);
+    game.wait_for_screen(GameScreen::Bonus, 10.0);
+    game.tap(KeyCode::KeyE);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, 1, "the run opens past the Hub");
     assert_eq!(game.session().room_place(), 1);
-    assert_eq!(bare(&mut game), (0, 0), "the mask is on, none lies about");
+    assert_eq!(game.session().owned_bonuses.len(), 1);
     assert!(game.save().slot().hub_unmet);
 
-    // The first death leads to the Hub, bare-faced, the mask lying there.
+    // The first death leads to the Hub, where the next run's bonus waits.
     game.hit_player(1000.0);
     let death_s = game.data().gameplay.moments.death.ends_at_s();
     game.wait_for_screen(GameScreen::RoomIntro, death_s + 0.5);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
-    assert_eq!(bare(&mut game), (1, 1));
+    let world = game.app.world_mut();
+    assert_eq!(world.query::<&BonusPickup>().iter(world).count(), 1);
     assert_eq!(game.save().slot().deaths, 1);
     assert!(!game.save().slot().hub_unmet, "every run opens there now");
 }

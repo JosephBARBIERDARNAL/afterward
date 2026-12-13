@@ -69,9 +69,7 @@ impl Plugin for EditorPlugin {
                         palette::handle_palette,
                         actions::run_actions,
                         pointer::handle_pointer,
-                        draw::refresh_room_view
-                            .before(hub::wake_the_hub)
-                            .before(mask::lay_the_mask),
+                        draw::refresh_room_view.before(hub::wake_the_hub),
                         light_the_edited_room,
                         // Places the redrawn background layers on the camera
                         // before the frame renders, so an edit doesn't flash
@@ -453,30 +451,7 @@ impl EditorItem {
     }
 
     fn describe(self, room: &RoomConfig) -> String {
-        let label = match self {
-            Self::Enemy(index) => room
-                .enemy_spawns
-                .get(index)
-                .and_then(|spawn| spawn.label.as_deref()),
-            Self::Platform(index) => room
-                .platforms
-                .get(index)
-                .and_then(|block| block.label.as_deref()),
-            Self::Decoration(index) => room
-                .decorations
-                .get(index)
-                .and_then(|decoration| decoration.label.as_deref()),
-            Self::Prop(index) => room
-                .props
-                .get(index)
-                .and_then(|placed| placed.label.as_deref()),
-            Self::Device(index, _) => room
-                .devices
-                .get(index)
-                .and_then(|device| device.label.as_deref()),
-            Self::PlayerSpawn | Self::Bonus | Self::Echo(_) => None,
-        };
-        let name = match self {
+        match self {
             Self::PlayerSpawn => String::from("player spawn"),
             Self::Bonus => String::from("bonus"),
             Self::Echo(index) => format!("echo spot #{}", index + 1),
@@ -498,10 +473,6 @@ impl EditorItem {
                 format!("prop #{} {} ({})", index + 1, placed.prop, placed.layer)
             }),
             Self::Device(index, tag) => format!("device #{} {tag}", index + 1),
-        };
-        match label {
-            Some(label) => format!("{name} \"{label}\""),
-            None => name,
         }
     }
 
@@ -582,7 +553,7 @@ struct RoomEditor {
     drag: Option<Drag>,
     /// Inspector row Up/Down moves between.
     field: usize,
-    /// Text being typed into a label.
+    /// Text being typed into the current inspector value.
     text_entry: Option<String>,
     /// The typing handled this frame's keys, so shortcuts ignore them.
     keys_consumed: bool,
@@ -945,9 +916,9 @@ room_id: 3
 size: { width_h: 48, height_h: 27 }
 player_spawn: { x_h: 2.5, y_h: 1 }
 platforms:
-  - { label: floor, material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
-  - { label: walkway, color: \"#4C5A74\", rect_h: { x: 13, y: 6, width: 14, height: 1 } }
-  - { label: step, material: city_pavement, rect_h: { x: 28, y: 1, width: 2, height: 1.5 } }
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 48, height: 1 } }
+  - { color: \"#4C5A74\", rect_h: { x: 13, y: 6, width: 14, height: 1 } }
+  - { material: city_pavement, rect_h: { x: 28, y: 1, width: 2, height: 1.5 } }
 props:
   - { prop: crate, position_h: { x: 6, y: 1 } }
 enemy_spawns: []
@@ -999,7 +970,7 @@ bonus: { x_h: 43, y_h: 1 }
         let step = room
             .platforms
             .iter()
-            .position(|block| block.label.as_deref() == Some("step"))
+            .position(|block| (block.rect_h.x - 28.0).abs() < f32::EPSILON)
             .map(EditorItem::Platform);
         assert_eq!(EditorItem::at(room, catalogs, Vec2::new(29.0, 1.0)), step);
         assert_eq!(EditorItem::at(room, catalogs, Vec2::new(-5.0, -5.0)), None);

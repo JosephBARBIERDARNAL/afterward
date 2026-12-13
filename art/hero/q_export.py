@@ -1,5 +1,5 @@
-"""Render the hero's sheets for the game, from `q_moves.py`, with Lean's
-body (`l_rig.py`).
+"""Render the hero's unmasked sheets for the game, from `q_moves.py`, with
+Lean's body (`l_rig.py`).
 
 
 Writes one sheet per clip of `src/assets/player/animations.yaml` into
@@ -9,36 +9,27 @@ the `frames` and `fps` each clip's line must give. A clip is a source clip of
 blow, a landing, the wall push, the grab and the slam last exactly as long as
 their clip), and a blow lands on its `contact_s` of `config/gameplay.yaml`.
 
-The clips the hero can play before the mask is on (the Hub, as a run
-begins) are drawn again with the face bare into `sheets/bare/`, and the mask
-as it lies waiting there into `sheets/lying_mask.png`, one frame for each
-of its scars.
-
 Only what belongs to the body is baked in: its threads, the smears of its
-fists and feet, the glow of its knuckles and mask, the dash's afterimages,
+fists and feet, the glow of its knuckles, the dash's afterimages,
 the light leaving its chest, its burning and embers. The game plays its own
 dust, hit sparks and hit flash.
 """
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from art.pixels import as_pixels
-from tinyworld import Style
-
-from .space import space
-
 HERE = Path(__file__).resolve().parent
 
 
-from .q_moves import JUMP, MASK_LYING, Shown, clip_frame, keyed  # noqa: E402
+from .q_moves import JUMP, Shown, clip_frame, keyed  # noqa: E402
 from .q_preview import render_frames, shift_x  # noqa: E402
-from .q_rig import SCARS, Fx, ShedFrame, draw_mask  # noqa: E402
+from .q_rig import Fx  # noqa: E402
 
 ROOT = HERE.parents[1]
 SHEETS = ROOT / "src" / "assets" / "player" / "sheets"
@@ -84,7 +75,6 @@ SPECS = {
     "wall_jump": Sheet("wall_jump", 6, 48, (15, 21)),
     "ledge_climb": Sheet("ledge_climb", 20, 40, (0, 24)),
     "hit": Sheet("hit", 10, 48, (0, 15)),
-    "death": Sheet("death", 84, 30, (0, 83)),
     "strike_1": Sheet("punch_1", 14, 48, (0, 15), contact=(0.12, 5)),
     "strike_2": Sheet("punch_2", 16, 48, (0, 19), contact=(0.14, 7)),
     "kick": Sheet("punch_3", 13, 48, (0, 23), contact=(0.11, 7)),
@@ -99,33 +89,10 @@ SPECS = {
     "dissolve": Sheet("dissolve", 20, 48, (0, 19)),
     "materialize": Sheet("dissolve", 20, 48, (0, 19), reverse=True),
     "empowered": Sheet("empowered_game", 40, 50, (0, 40)),
-    # 60 frames keep the sheet within a texture's 8192 px; the source's frame
-    # 42 (the mask meeting the face) falls on the sheet's frame 35.
-    "don": Sheet("don", 60, 24, (0, 70.8)),
     # Release: the gather, the burst on the source's frame 8, and the
     # settle, 0.42 s in all.
     "release": Sheet("release", 20, 48, (0, 20)),
 }
-# The sheets drawn again with the face bare, for the hero before the mask
-# is on: whatever it can do in the Hub.
-# The clips only the bare-faced hero plays, drawn into `sheets/bare/` alone:
-# a blow thrown without the mask, coming to nothing.
-BARE_ONLY = {"fizzle": Sheet("fizzle", 14, 30, (0, 15))}
-BARE = [
-    "idle",
-    "walk",
-    "jog",
-    "jump",
-    "ascend",
-    "descend",
-    "land",
-    "wall_slide",
-    "wall_jump",
-    "ledge_climb",
-    "hit",
-    "dissolve",
-    "materialize",
-]
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).
 BORROWED = {
@@ -188,35 +155,13 @@ def frames_of(spec: Sheet, bare: bool = False):
 
 def export(output=SHEETS):
     output.mkdir(parents=True, exist_ok=True)
-    rendered = {}
+    for name in ("death", "don", "lying_mask"):
+        (output / f"{name}.png").unlink(missing_ok=True)
+    shutil.rmtree(output / "bare", ignore_errors=True)
     for name, spec in SPECS.items():
-        frames = [
-            shift_x(img, CENTRE_SHIFT) for img, _, _ in render_frames(frames_of(spec))
-        ]
-        rendered[name] = frames
-        Image.fromarray(np.concatenate(frames, axis=1)).save(output / f"{name}.png")
-        print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")
-    (output / "bare").mkdir(exist_ok=True)
-    for name, spec in [(name, SPECS[name]) for name in BARE] + list(BARE_ONLY.items()):
         frames = [
             shift_x(img, CENTRE_SHIFT)
             for img, _, _ in render_frames(frames_of(spec, bare=True))
         ]
-        Image.fromarray(np.concatenate(frames, axis=1)).save(
-            output / "bare" / f"{name}.png"
-        )
-        print(f"bare/{name}: frames {spec.frames}, fps {spec.fps:g}")
-    # The mask lying where the hero takes it up, as the `don` clip has it,
-    # without a scar, then with each of `SCARS` in turn.
-    lying = []
-    for scars in range(len(SCARS) + 1):
-        f = ShedFrame(
-            size=space.size,
-            style=Style(rim="#9c86ff", rim_strength=0.5, outline="#030207"),
-        )
-        at, turn = MASK_LYING
-        draw_mask(f, at, 0.0, 0.0, turn, 0.0, scars)
-        img, _ = as_pixels(f.render())
-        lying.append(shift_x(img, CENTRE_SHIFT))
-    Image.fromarray(np.concatenate(lying, axis=1)).save(output / "lying_mask.png")
-    print(f"lying_mask: frames {len(lying)}")
+        Image.fromarray(np.concatenate(frames, axis=1)).save(output / f"{name}.png")
+        print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")

@@ -57,7 +57,7 @@ impl PlayerSprite<'_> {
         let restart = player.action_started;
         player.action_started = false;
         if player.dying_s.is_some() {
-            self.play("player_death", false);
+            self.play("player_death_dissolve", false);
             return;
         }
         if player.ledge_climb.is_some() {
@@ -80,8 +80,6 @@ impl PlayerSprite<'_> {
                 PlayerAction::Hit => "player_hit",
                 PlayerAction::Land => "player_land",
                 PlayerAction::WallJump => "player_wall_jump",
-                PlayerAction::Don => "player_don",
-                PlayerAction::Fizzle => "player_fizzle",
                 PlayerAction::Release => "player_release",
             };
             if restart {

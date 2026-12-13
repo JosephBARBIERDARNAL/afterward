@@ -22,12 +22,12 @@ fn a_fight(layout: &str, keep: &str) -> App {
     let clip = foreman
         .attacks
         .iter()
-        .find(|attack| attack.label.as_deref() == Some(keep))
+        .find(|attack| attack.id.as_deref() == Some(keep))
         .and_then(|attack| attack.clip.clone())
         .expect("the attack kept should be one of its own, and name a clip");
     foreman
         .attacks
-        .retain(|attack| attack.label.as_deref() == Some(keep));
+        .retain(|attack| attack.id.as_deref() == Some(keep));
     assert_eq!(
         foreman.attacks.len(),
         1,
@@ -279,7 +279,7 @@ fn label_at(app: &App, index: usize) -> String {
         .expect("the Foreman is in the data")
         .attacks
         .get(index)
-        .and_then(|attack| attack.label.clone())
+        .and_then(|attack| attack.id.clone())
         .unwrap_or_default()
 }
 
@@ -405,7 +405,7 @@ bonus: { x_h: 43, y_h: 1 }
         .expect("the Foreman is in the data")
         .attacks
         .iter()
-        .find(|attack| attack.label.as_deref() == Some("ram"))
+        .find(|attack| attack.id.as_deref() == Some("ram"))
         .and_then(|attack| attack.recovery_s)
         .expect("the ram should ask for a recovery");
     engage(&mut app);
@@ -454,7 +454,7 @@ bonus: { x_h: 43, y_h: 1 }
         .expect("the Foreman is in the data")
         .attacks
         .iter()
-        .find(|attack| attack.label.as_deref() == Some("ram"))
+        .find(|attack| attack.id.as_deref() == Some("ram"))
         .and_then(|attack| attack.heavy)
         .expect("the ram should land heavily")
         .distance_h;

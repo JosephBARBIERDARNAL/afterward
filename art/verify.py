@@ -92,12 +92,8 @@ def snapshot(family):
         exporter = importlib.import_module(f"art.{package}.q_export")
 
         for name, spec in exporter.SPECS.items():
-            record(name, exporter.render_frames(exporter.frames_of(spec)))
-        for name, spec in [
-            (name, exporter.SPECS[name]) for name in exporter.BARE
-        ] + list(exporter.BARE_ONLY.items()):
             record(
-                f"bare/{name}",
+                name,
                 exporter.render_frames(exporter.frames_of(spec, bare=True)),
             )
     else:
