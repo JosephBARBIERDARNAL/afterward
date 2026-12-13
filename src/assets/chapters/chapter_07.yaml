@@ -8,6 +8,7 @@ blackout:
   pulse_interval_s: [0.33, 0.55]
   pulse_duration_s: 0.28
   pulse_length_h: 2.7
+  pulse_min_length_h: null
 enemy_entrance: summoning
 enemy_slots:
   - { base: mad_ghost, stronger: dark_mad_ghost }

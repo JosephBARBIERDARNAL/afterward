@@ -161,6 +161,11 @@ impl Display for ChapterConfig {
                 blackout.pulse_duration_s
             )?;
             writeln!(formatter, "  pulse_length_h: {}", blackout.pulse_length_h)?;
+            if let Some(minimum) = blackout.pulse_min_length_h {
+                writeln!(formatter, "  pulse_min_length_h: {minimum}")?;
+            } else {
+                writeln!(formatter, "  pulse_min_length_h: null")?;
+            }
         }
         writeln!(formatter, "enemy_entrance: {}", self.enemy_entrance)?;
         writeln!(

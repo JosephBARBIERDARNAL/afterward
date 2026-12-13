@@ -41,6 +41,11 @@ pub(super) fn send_a_pulse(
         TimerMode::Once,
     );
 
+    let maximum_h = blackout.pulse_length_h;
+    let length_h = blackout.pulse_min_length_h.map_or(maximum_h, |minimum| {
+        minimum + (maximum_h - minimum) * random.roll()
+    });
+    let shortest_edge_h = blackout.pulse_min_length_h.unwrap_or(0.35).max(0.35);
     let center = view.translation.truncate();
     let half_view = Vec2::new(
         data.gameplay.viewport_width_h(),
@@ -57,11 +62,11 @@ pub(super) fn send_a_pulse(
         {
             let delta = to - from;
             let length = delta.length();
-            if length < 0.35 * H_WORLD_UNITS {
+            if length < shortest_edge_h * H_WORLD_UNITS {
                 continue;
             }
             let along = (center - from).dot(delta) / delta.length_squared();
-            let span = (blackout.pulse_length_h * H_WORLD_UNITS / length).min(1.0);
+            let span = (length_h * H_WORLD_UNITS / length).min(1.0);
             let start = (along - span * 0.5).clamp(0.0, 1.0 - span);
             let middle = from + delta * (start + span * 0.5);
             if (middle - center).abs().cmplt(half_view).all() {

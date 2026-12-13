@@ -44,6 +44,8 @@ pub struct Blackout {
     /// Maximum distance a pulse sweeps along an edge, in H.
     #[serde(default = "Blackout::default_pulse_length_h")]
     pub pulse_length_h: f32,
+    /// Optional minimum sweep length, in H.
+    pub pulse_min_length_h: Option<f32>,
 }
 
 impl Blackout {

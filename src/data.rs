@@ -1185,6 +1185,15 @@ impl GameData {
                     "chapter {chapter_id} needs a positive, finite platform pulse length"
                 )));
             }
+            if chapter.blackout.as_ref().is_some_and(|blackout| {
+                blackout.pulse_min_length_h.is_some_and(|minimum| {
+                    !minimum.is_finite() || minimum <= 0.0 || minimum > blackout.pulse_length_h
+                })
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id} needs a positive platform pulse minimum length no greater than its maximum"
+                )));
+            }
             for particles in &chapter.mood.particles {
                 if particles.flake.is_some() && particles.paper.is_some() {
                     return Err(InvalidGameData::from(format!(
