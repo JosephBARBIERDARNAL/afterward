@@ -106,7 +106,11 @@ fn a_run_left_is_given_up_and_the_next_one_starts_over() {
     game.take_bonus();
     game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 3.0);
-    assert_eq!(game.session().owned_bonuses.len(), 1, "room 1's bonus");
+    assert_eq!(
+        game.session().owned_bonuses.len(),
+        2,
+        "the opening bonus and room 1's"
+    );
 
     // Given up, the run makes way for a new one in the Hub, which starts
     // over with nothing of its own yet.

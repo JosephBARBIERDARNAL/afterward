@@ -8,6 +8,9 @@ fn bonus_shortcuts_do_nothing_and_confirm_still_selects() {
     game.take_bonus();
     let offers = game.session().offered_bonuses.clone();
     let rerolls = game.session().rerolls;
+    // What the opening bonus left behind.
+    let chosen = game.session().chosen_offers.clone();
+    let owned = game.session().owned_bonuses.clone();
     for key in [
         KeyCode::Digit1,
         KeyCode::Digit2,
@@ -18,7 +21,8 @@ fn bonus_shortcuts_do_nothing_and_confirm_still_selects() {
         assert_eq!(game.screen(), GameScreen::Bonus);
         assert_eq!(game.session().offered_bonuses, offers);
         assert_eq!(game.session().rerolls, rerolls);
-        assert!(game.session().chosen_offers.is_empty());
+        assert_eq!(game.session().chosen_offers, chosen);
+        assert_eq!(game.session().owned_bonuses, owned);
     }
     game.choose_bonus(1);
     assert_eq!(game.session().chosen_offers, [1]);

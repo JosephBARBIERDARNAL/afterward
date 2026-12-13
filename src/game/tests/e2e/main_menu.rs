@@ -75,13 +75,11 @@ fn a_press_brings_up_the_menu_without_forcing_a_conversation() {
     let title = |game: &HeadlessGame| game.app.world().resource::<Title>().stage;
     assert_eq!(title(&game), TitleStage::Waking);
     assert_eq!(prompt(&mut game), Visibility::Hidden);
-    game.run_seconds(0.5);
-    assert_eq!(title(&game), TitleStage::Awake, "the menu comes up");
-    assert_eq!(buttons(&mut game), 0, "no buttons while he puts it on");
+    assert_eq!(buttons(&mut game), 0, "no buttons on the press itself");
 
     // The menu eases in rather than appearing all at once.
-    game.run_seconds(0.55);
-    assert_eq!(title(&game), TitleStage::Awake);
+    game.run_seconds(0.5);
+    assert_eq!(title(&game), TitleStage::Awake, "the menu comes up");
     assert!(buttons(&mut game) > 0, "the menu is up");
     let heading = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();

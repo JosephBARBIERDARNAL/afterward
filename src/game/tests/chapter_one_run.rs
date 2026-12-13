@@ -695,7 +695,8 @@ fn play_chapter_one(seed: u64) {
         "every room should open on its entrance animation"
     );
     assert_eq!(bonus_rooms, chapter_one);
-    assert_eq!(session.owned_bonuses.len(), chapter_rooms_played);
+    // One from each room, and the opening bonus before the first.
+    assert_eq!(session.owned_bonuses.len(), chapter_rooms_played + 1);
     assert_eq!(owned_bonuses.len(), session.owned_bonuses.len());
     assert_eq!(
         cleared_rosters,

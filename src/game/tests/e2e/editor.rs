@@ -268,7 +268,7 @@ fn the_editor_selects_all_copies_into_another_room_adds_and_paints_a_decoration(
     assert_eq!(room(&game, 2), second);
     assert_eq!(room(&game, 1), first, "copying leaves room 1 as it was");
 
-    // D adds a decoration; Down to its Fill field and Right repaints it.
+    // D adds a decoration, its Fill row first: Right repaints it.
     game.tap(KeyCode::KeyD);
     let added = room(&game, 2).decorations.len();
     assert_eq!(added, second.decorations.len() + 1);
@@ -281,7 +281,6 @@ fn the_editor_selects_all_copies_into_another_room_adds_and_paints_a_decoration(
             .clone()
     };
     let before = fill(&game);
-    game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
     assert_ne!(fill(&game), before);
 
@@ -608,7 +607,6 @@ fn tab_moves_the_selection_to_the_closest_item_of_the_same_kind() {
     // put on another slot so the two can be told apart.
     game.tap(KeyCode::KeyE);
     game.tap(KeyCode::KeyE);
-    game.tap(KeyCode::ArrowDown);
     game.tap(KeyCode::ArrowRight);
     let (first, second) = (
         enemies(&game)
@@ -645,15 +643,14 @@ fn the_editor_places_a_prop_swaps_its_sprite_saves_and_deletes_it() {
     };
     let authored = props(&game).len();
 
-    // O places the catalog's first prop and selects it; its rows run Label,
-    // Prop, Layer, X, Y.
+    // O places the catalog's first prop and selects it; its rows run Prop,
+    // Layer, Solid, X, Y.
     game.tap(KeyCode::KeyO);
     assert_eq!(props(&game).len(), authored + 1);
     let placed = props(&game).get(authored).expect("the prop placed").clone();
     assert_eq!(game.data().props.props.keys().next(), Some(&placed.prop));
 
-    // Down to Prop, and Right swaps it for the next sprite on the same spot.
-    game.tap(KeyCode::ArrowDown);
+    // Right swaps it for the next sprite on the same spot.
     game.tap(KeyCode::ArrowRight);
     let swapped = props(&game).get(authored).expect("the prop placed").clone();
     assert_ne!(swapped.prop, placed.prop);
@@ -724,7 +721,7 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     let authored = devices(&game).len();
 
     // T places a laser, the kind picked when nothing else was; its rows run
-    // Label, X, Y, Rotation, Mirrored, Opacity, then its colour, its
+    // X, Y, Rotation, Mirrored, Opacity, then its colour, its
     // orientation and its length.
     game.tap(KeyCode::KeyT);
     assert_eq!(devices(&game).len(), authored + 1);
@@ -734,7 +731,7 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
             _ => None,
         };
     let before = length(&game).expect("T added a laser");
-    for _ in 0..8 {
+    for _ in 0..7 {
         game.tap(KeyCode::ArrowDown);
     }
     game.tap(KeyCode::ArrowRight);

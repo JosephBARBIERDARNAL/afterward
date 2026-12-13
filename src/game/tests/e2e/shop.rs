@@ -264,14 +264,13 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     assert!(slot.bought.contains(&upgrade), "the upgrade is sold");
     assert_eq!(slot.shards, left - price(&game, &upgrade));
 
-    // The run being played is not given it: what is bought is held from the
-    // next run on.
-    assert!(!game.session().has_bonus(&bought));
+    // The run about to leave the Hub holds it at once.
+    assert!(game.session().has_bonus(&bought));
     game.tap(KeyCode::Escape);
     game.run_seconds(0.1);
     assert_eq!(game.screen(), GameScreen::Playing);
 
-    // The next run opens holding it.
+    // So does every run that follows.
     game.choose_opening_bonus();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);

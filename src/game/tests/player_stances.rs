@@ -147,7 +147,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     app.world_mut().resource_mut::<RunSession>().health = 5.0;
     shoot_at_player(&mut app, 1000.0);
     app.update();
-    assert_eq!(sheet(&app), "player_dissolve");
+    assert_eq!(sheet(&app), "player_death_dissolve");
     assert_eq!(
         *app.world().resource::<State<GameScreen>>().get(),
         GameScreen::Playing,
@@ -158,7 +158,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     }
     assert_eq!(
         sheet(&app),
-        "player_dissolve",
+        "player_death_dissolve",
         "the body stays where it fell"
     );
     let world = app.world_mut();

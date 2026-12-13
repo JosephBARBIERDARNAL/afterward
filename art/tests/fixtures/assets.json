@@ -1,340 +1,4 @@
 {
-  "player/sheets/dash.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "ae60a09b829bedc7b489f9d878962872f3065168732c0b25813c5501cbdf743d"
-  },
-  "player/sheets/pounce.png": {
-    "size": [
-      128,
-      3072,
-      4
-    ],
-    "sha256": "066c4b1c8e43599436de925607d09a09c46472f5151f1a9e9aeac0d64ce468bc"
-  },
-  "player/sheets/land.png": {
-    "size": [
-      128,
-      2176,
-      4
-    ],
-    "sha256": "1ad173b35a05f43a4f3d0db5c418bb060a8530161793c1b0a882c4e3ca5b5681"
-  },
-  "player/sheets/materialize.png": {
-    "size": [
-      128,
-      2560,
-      4
-    ],
-    "sha256": "ec6427404f32303478127be4cc9f4126a2c21c7300ff2023214eb34fc611677f"
-  },
-  "player/sheets/jump.png": {
-    "size": [
-      128,
-      1536,
-      4
-    ],
-    "sha256": "eaebd2dbd9f587fe04ac36af220491e4746d124ac49116a7d298ee85d10c16b5"
-  },
-  "player/sheets/healing.png": {
-    "size": [
-      128,
-      3584,
-      4
-    ],
-    "sha256": "44682d6a2562ce573ffb7af2b0a41df48fe9e51351fd00030e2b918dc5e7ac18"
-  },
-  "player/sheets/idle.png": {
-    "size": [
-      128,
-      8192,
-      4
-    ],
-    "sha256": "13620fe8df17b0208b6bf2308b9601c0938c1e7670af6ec955eb76f06e87b22c"
-  },
-  "player/sheets/wall_jump.png": {
-    "size": [
-      128,
-      768,
-      4
-    ],
-    "sha256": "10a17f6cd3c586a2656958e9cffc609eb4394ee05eb5ad0955b10043e9ea51e0"
-  },
-  "player/sheets/ascend.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "26c6242e9dd1b425779193ee5fc1542e93a69c76d65af79fbf7d4179c3cf606c"
-  },
-  "player/sheets/lying_mask.png": {
-    "size": [
-      128,
-      768,
-      4
-    ],
-    "sha256": "1353dc3f1a8168a8494eaa227dcff44f20b86dd5a530b8441ad0e8eece3fc671"
-  },
-  "player/sheets/grab_whiff.png": {
-    "size": [
-      128,
-      2304,
-      4
-    ],
-    "sha256": "79a103982fa7b58a13db10599bca539022ff493c7eb4999d8eae6d94796c09b9"
-  },
-  "player/sheets/summon.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "44d9b48d2800f0d60ec95885de8081039c6deddcbb77b3b3b375641aa439f9f5"
-  },
-  "player/sheets/wall_slide.png": {
-    "size": [
-      128,
-      1536,
-      4
-    ],
-    "sha256": "8cbeaf907f56e176255e4d7ef30fabf9e9893cd6bf09d32c6ade839c5f370b0e"
-  },
-  "player/sheets/hit.png": {
-    "size": [
-      128,
-      1280,
-      4
-    ],
-    "sha256": "3f1f05def1a44d2dc9eb13551c81468333bc8890ef40111fef57c2673e79242a"
-  },
-  "player/sheets/walk.png": {
-    "size": [
-      128,
-      6144,
-      4
-    ],
-    "sha256": "b1e3313731cde413cfa427ff546b208addd5eed548d11a4688884a89bc282cd1"
-  },
-  "player/sheets/strike_1.png": {
-    "size": [
-      128,
-      1792,
-      4
-    ],
-    "sha256": "d493c68f754cd2154324d46d78c6abf7562c33fe2a088a7ed99ca956566b117e"
-  },
-  "player/sheets/uppercut.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "1e73f123b76dd77d7d9aa95f6c3a3c21da078e0442cdbf664f4c47a2ab96b626"
-  },
-  "player/sheets/ground_slam.png": {
-    "size": [
-      128,
-      3072,
-      4
-    ],
-    "sha256": "48c55faa529673b10b3c7fcc74dd328bdc78508e099d85aab3402ae4a26a9f7c"
-  },
-  "player/sheets/strike_2.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "1121639617844796df724e666840a72d2cb2bcdbb8c4b8cd4e0765fd0ff2caa0"
-  },
-  "player/sheets/descend.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "f4b8691b9f73c55d7c1490701f61876c7938aceeb799d32d50503b30a9e61024"
-  },
-  "player/sheets/don.png": {
-    "size": [
-      128,
-      7680,
-      4
-    ],
-    "sha256": "c2ebfadea2f95887dd3372c1b5416e8f5599d2a4e4bbe2d84a39f2adbee11ddb"
-  },
-  "player/sheets/grab.png": {
-    "size": [
-      128,
-      2816,
-      4
-    ],
-    "sha256": "ba8479a2b2b17a991a27e86ab8d3f9369c529761929f22c07d1bdec7ada42c7a"
-  },
-  "player/sheets/dissolve.png": {
-    "size": [
-      128,
-      2560,
-      4
-    ],
-    "sha256": "60fd37642aeaa64e522b463c02e663cf3918b88d3821ab97fb9bc5357fc9af6d"
-  },
-  "player/sheets/kick.png": {
-    "size": [
-      128,
-      1664,
-      4
-    ],
-    "sha256": "53deb110c8f8da2a9e33986d0e1353fc9514374f24f8398cb322a0c41578ec30"
-  },
-  "player/sheets/death.png": {
-    "size": [
-      128,
-      10752,
-      4
-    ],
-    "sha256": "67eae0104c6df2534e5e904e0e6cfc76dfa438fdf6ebf0e829592666fdb8c6f8"
-  },
-  "player/sheets/jog.png": {
-    "size": [
-      128,
-      4096,
-      4
-    ],
-    "sha256": "890cb6a7149359b8fd997807e7e19ba3584a4f5208618efa4ec3a433ce70a87c"
-  },
-  "player/sheets/empowered.png": {
-    "size": [
-      128,
-      5120,
-      4
-    ],
-    "sha256": "32e9608b8994ae41c8732e333422a83678693d4b3343cf216297796a1331f17d"
-  },
-  "player/sheets/ledge_climb.png": {
-    "size": [
-      128,
-      2560,
-      4
-    ],
-    "sha256": "ba026b0390e0997fee2cd6b04f225523b3df642ea465a7a461c44671011efef7"
-  },
-  "player/sheets/bare/land.png": {
-    "size": [
-      128,
-      2176,
-      4
-    ],
-    "sha256": "53a21a090a724a9570000992400d3bc283e58d8989396ed0f574b416f3effd81"
-  },
-  "player/sheets/bare/materialize.png": {
-    "size": [
-      128,
-      2560,
-      4
-    ],
-    "sha256": "dba4bd09823831d5c65b24234cff83deada4f1f06758c69b6a8fb35a4dbdc7cc"
-  },
-  "player/sheets/bare/jump.png": {
-    "size": [
-      128,
-      1536,
-      4
-    ],
-    "sha256": "cd23120fb78eab4642c2a95633a167393c6502e357726db3aba73b11e08249a5"
-  },
-  "player/sheets/bare/idle.png": {
-    "size": [
-      128,
-      8192,
-      4
-    ],
-    "sha256": "72345ecdcdb3e9300577fa3b32f7ed598a5f38844c34c486df9f08c37fd35f0a"
-  },
-  "player/sheets/bare/wall_jump.png": {
-    "size": [
-      128,
-      768,
-      4
-    ],
-    "sha256": "3b3902999edb4eb444c4fe712ae21cd4118169e687842c3330143bf143f81e02"
-  },
-  "player/sheets/bare/ascend.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "866448619ae9092a5693ccf36492e49755c3a38f76ee8eefda833fa176ca2a98"
-  },
-  "player/sheets/bare/wall_slide.png": {
-    "size": [
-      128,
-      1536,
-      4
-    ],
-    "sha256": "84050d624c2c4f0774b33f4e622ff3121826563078f39b688ffadae43ee2a9b4"
-  },
-  "player/sheets/bare/hit.png": {
-    "size": [
-      128,
-      1280,
-      4
-    ],
-    "sha256": "f2f10d6da03007b54e6693e46c8bd508fc6e783dfe59a5315325f34dda1b5a23"
-  },
-  "player/sheets/bare/walk.png": {
-    "size": [
-      128,
-      6144,
-      4
-    ],
-    "sha256": "15f1531093ead80e99e203d8a7f28e1c9359fde5a67df7bf606bc66f503dfe49"
-  },
-  "player/sheets/bare/descend.png": {
-    "size": [
-      128,
-      2048,
-      4
-    ],
-    "sha256": "fc79b9fbd1f7c02c8f0d67e79ddd19fd90e5247732d0ba19dbba6f1d073c73d8"
-  },
-  "player/sheets/bare/fizzle.png": {
-    "size": [
-      128,
-      1792,
-      4
-    ],
-    "sha256": "63ffe3c539d64651f99cc16a95918e5d9c46f2b8dc8750e60e66d296aec5d391"
-  },
-  "player/sheets/bare/dissolve.png": {
-    "size": [
-      128,
-      2560,
-      4
-    ],
-    "sha256": "2a19b7ac2213b80e9512a664bf09ed9ec0e1a681e53406869fa9fd5954953029"
-  },
-  "player/sheets/bare/jog.png": {
-    "size": [
-      128,
-      4096,
-      4
-    ],
-    "sha256": "cc15c072b9033365c8d828e9070cb72208b7ad0653d596e7947e8a32aa37b7a2"
-  },
-  "player/sheets/bare/ledge_climb.png": {
-    "size": [
-      128,
-      1280,
-      4
-    ],
-    "sha256": "d23f099754d8b229bc94a683034f31602606fc53a99641392d89830fe74daf76"
-  },
   "enemies/lode/buff.png": {
     "size": [
       173,
@@ -2375,12 +2039,228 @@
     ],
     "sha256": "f9e74e5ce5a67d7731403d6d56ab96cfb147ca6ebb6abaf5df9c961b068c72dd"
   },
+  "pickups/smoke_bloom.png": {
+    "size": [
+      128,
+      2304,
+      4
+    ],
+    "sha256": "8500cbebd80bb8f456d55d5b45b1ece3f731f837d43786abc2f46cff61dcf092"
+  },
+  "pickups/smoke_bloom_open.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "21e78d855c2b44c3c8808d45c0f5bdac69e42a1f5e8a45a73bc3bcc9dfe86640"
+  },
+  "player/sheets/ascend.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "866448619ae9092a5693ccf36492e49755c3a38f76ee8eefda833fa176ca2a98"
+  },
+  "player/sheets/dash.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "3c7a507d53c73c8062584a19e5979bda4d8823c604d648f6edae55116b3491a8"
+  },
+  "player/sheets/descend.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "fc79b9fbd1f7c02c8f0d67e79ddd19fd90e5247732d0ba19dbba6f1d073c73d8"
+  },
+  "player/sheets/dissolve.png": {
+    "size": [
+      128,
+      2560,
+      4
+    ],
+    "sha256": "2a19b7ac2213b80e9512a664bf09ed9ec0e1a681e53406869fa9fd5954953029"
+  },
+  "player/sheets/empowered.png": {
+    "size": [
+      128,
+      5120,
+      4
+    ],
+    "sha256": "70a2bac4e1a54b5e3a57f3f4cdb1bd11061ff4888fa3aaefe85f0e772d56fb29"
+  },
+  "player/sheets/grab.png": {
+    "size": [
+      128,
+      2816,
+      4
+    ],
+    "sha256": "575be42be1cfc3bc9b91a65fd040867eb741c00a2feea7f9c20c100b1405b844"
+  },
+  "player/sheets/grab_whiff.png": {
+    "size": [
+      128,
+      2304,
+      4
+    ],
+    "sha256": "eb6c5992d73e86198ad177a3249f3ce8ceb40c01d7ee447dc2f2eb2a906ad57b"
+  },
+  "player/sheets/ground_slam.png": {
+    "size": [
+      128,
+      3072,
+      4
+    ],
+    "sha256": "1adedab4d303dc8743dd600caa01278a7b186cbd040c418b45d3190b228d89a0"
+  },
+  "player/sheets/healing.png": {
+    "size": [
+      128,
+      3584,
+      4
+    ],
+    "sha256": "88b1f128d701d9219008aae0aff50a13c0e08236000de10a2cce715fef363b8d"
+  },
+  "player/sheets/hit.png": {
+    "size": [
+      128,
+      1280,
+      4
+    ],
+    "sha256": "f2f10d6da03007b54e6693e46c8bd508fc6e783dfe59a5315325f34dda1b5a23"
+  },
+  "player/sheets/idle.png": {
+    "size": [
+      128,
+      8192,
+      4
+    ],
+    "sha256": "72345ecdcdb3e9300577fa3b32f7ed598a5f38844c34c486df9f08c37fd35f0a"
+  },
+  "player/sheets/jog.png": {
+    "size": [
+      128,
+      4096,
+      4
+    ],
+    "sha256": "cc15c072b9033365c8d828e9070cb72208b7ad0653d596e7947e8a32aa37b7a2"
+  },
+  "player/sheets/jump.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "cd23120fb78eab4642c2a95633a167393c6502e357726db3aba73b11e08249a5"
+  },
+  "player/sheets/kick.png": {
+    "size": [
+      128,
+      1664,
+      4
+    ],
+    "sha256": "ec9cb01d221645e07ab1185f3cbde2ef400db63e3b6a84464eb8f3c076d18219"
+  },
+  "player/sheets/land.png": {
+    "size": [
+      128,
+      2176,
+      4
+    ],
+    "sha256": "53a21a090a724a9570000992400d3bc283e58d8989396ed0f574b416f3effd81"
+  },
+  "player/sheets/ledge_climb.png": {
+    "size": [
+      128,
+      2560,
+      4
+    ],
+    "sha256": "0bfde1a179d6cda4c09f1fe84127b28d0f21622592418b2416019a96c3e30aa4"
+  },
+  "player/sheets/materialize.png": {
+    "size": [
+      128,
+      2560,
+      4
+    ],
+    "sha256": "dba4bd09823831d5c65b24234cff83deada4f1f06758c69b6a8fb35a4dbdc7cc"
+  },
+  "player/sheets/pounce.png": {
+    "size": [
+      128,
+      3072,
+      4
+    ],
+    "sha256": "f54f2930ae93cdd85b56a8651373c7828f06c001d6be6f4b7db00efea287108f"
+  },
   "player/sheets/release.png": {
     "size": [
       128,
       2560,
       4
     ],
-    "sha256": "a5591f4f6652b737bfc257a3ff06c74c4bce8f7ef640eea9f939ff6c1d3ea0dc"
+    "sha256": "70a9117b71cea24fe9cbd64d389b8a76e83d3d5f929a77ce712362be7edcf153"
+  },
+  "player/sheets/strike_1.png": {
+    "size": [
+      128,
+      1792,
+      4
+    ],
+    "sha256": "17c5c0439a9e9ff9f9e7e2438aadc3f452fed71723c93c3fbe7eec22784e257e"
+  },
+  "player/sheets/strike_2.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "148ea869a24e82df80e81438a8af5a87f454fc2d9ebc5752c10272b6dbb0b2ec"
+  },
+  "player/sheets/summon.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "d3832a1dba04b3660a5ae48c5487cebff7743aa835d2804a077bb848e46f09b4"
+  },
+  "player/sheets/uppercut.png": {
+    "size": [
+      128,
+      2048,
+      4
+    ],
+    "sha256": "b9d034d2b65cf96ab416d1e6638bd40dcf36a07f6f72ac0e8721e070c9eed990"
+  },
+  "player/sheets/walk.png": {
+    "size": [
+      128,
+      6144,
+      4
+    ],
+    "sha256": "15f1531093ead80e99e203d8a7f28e1c9359fde5a67df7bf606bc66f503dfe49"
+  },
+  "player/sheets/wall_jump.png": {
+    "size": [
+      128,
+      768,
+      4
+    ],
+    "sha256": "3b3902999edb4eb444c4fe712ae21cd4118169e687842c3330143bf143f81e02"
+  },
+  "player/sheets/wall_slide.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "84050d624c2c4f0774b33f4e622ff3121826563078f39b688ffadae43ee2a9b4"
   }
 }

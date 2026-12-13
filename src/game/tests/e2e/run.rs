@@ -32,7 +32,6 @@ bonus: { x_h: 20, y_h: 1 }
     }
     game.begin_run();
     assert_eq!(game.session().rooms_in_the_run(), 70);
-    game.choose_opening_bonus();
     game.drift_on();
     for place in 1..=70 {
         game.wait_for_screen(GameScreen::Playing, 10.0);

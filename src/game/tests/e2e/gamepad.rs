@@ -76,8 +76,10 @@ fn a_gamepad_walks_the_menus_moves_the_player_and_pauses() {
             .x
     };
 
-    // Cross begins a run.
+    // Cross begins a run, and takes its opening bonus.
     assert_eq!(game.screen(), GameScreen::MainMenu);
+    press(&mut game, GamepadButton::South);
+    game.wait_for_screen(GameScreen::Bonus, 10.0);
     press(&mut game, GamepadButton::South);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(
