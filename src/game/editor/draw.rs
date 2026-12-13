@@ -54,7 +54,13 @@ pub(super) fn refresh_room_view(
     let chapter = data.chapter(editor.chapter_id);
     world::draw_room(&mut commands, room, chapter, &data, &mut art);
     let sheets = &*art.sheets;
-    world::spawn_player(&mut commands, room, &data, sheets);
+    world::spawn_room_player(
+        &mut commands,
+        room,
+        &data,
+        sheets,
+        chapter.blackout.as_ref(),
+    );
     world::spawn_enemies(&mut commands, room, chapter, &data, sheets, None, None);
     for spawn in &room.enemy_spawns {
         let height_h = data

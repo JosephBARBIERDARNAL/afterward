@@ -13,6 +13,7 @@ use crate::data::{
 
 mod assets;
 mod audio;
+mod blackout;
 mod bonus_pickup;
 mod bonus_screen;
 mod bonus_text;
@@ -294,6 +295,11 @@ impl Plugin for GamePlugin {
         .add_systems(
             Last,
             save::keep_the_time_played.run_if(on_message::<bevy::app::AppExit>),
+        )
+        .add_systems(
+            Update,
+            (blackout::send_a_pulse, blackout::trace_platform_edges)
+                .run_if(in_state(GameScreen::Playing)),
         )
         .add_systems(
             OnEnter(GameScreen::Playing),

@@ -58,6 +58,7 @@ mod dissolve;
 mod dunes;
 // The editor and the hitbox overlay are compiled out of release builds.
 mod belfry;
+mod blackout;
 mod crossing;
 mod dust;
 #[cfg(debug_assertions)]

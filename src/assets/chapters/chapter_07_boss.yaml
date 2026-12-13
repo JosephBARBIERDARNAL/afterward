@@ -1,0 +1,14 @@
+room_id: 907
+playable: true
+size: { width_h: 20, height_h: 11.25 }
+player_spawn: { x_h: 5, y_h: 1 }
+platforms:
+  - label: unseen floor
+    material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0, width: 20, height: 1 }
+enemy_spawns:
+  - { slot: 1, position_h: { x_h: 2.5, y_h: 4.5 } }
+  - { slot: 2, position_h: { x_h: 10, y_h: 5 } }
+  - { slot: 3, position_h: { x_h: 17.5, y_h: 1 } }
+  - { slot: 4, position_h: { x_h: 15.5, y_h: 7 } }
+bonus: { x_h: 15, y_h: 1 }

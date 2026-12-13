@@ -1,0 +1,52 @@
+chapter_id: 7
+look:
+  background_profiles: ["#000000"]
+blackout:
+  silhouette: "#FFDD22"
+  hero_glow: "#918478"
+  hero_glow_radius_h: 1.4
+  pulse_interval_s: [1, 3]
+  pulse_duration_s: 0.6
+enemy_entrance: summoning
+enemy_slots:
+  - { base: mad_ghost, stronger: dark_mad_ghost }
+  - { base: inkwing, stronger: vermilion_inkwing }
+  - { base: catto, stronger: dark_catto }
+  - { base: chain_reaper, stronger: dark_chain_reaper }
+boss: belfry
+mood:
+  ambient: "#FFFFFF"
+  ambient_level: 1
+  backdrop: "#000000"
+  backdrop_level: 0
+  backdrop_light: 0
+  haze: "#000000"
+  haze_far: 0
+  haze_near: 0
+  backdrop_grade: { saturation: 1, contrast: 1, pivot: 0 }
+  saturation: 1
+  contrast: 1
+  tint: "#FFFFFF"
+  tint_strength: 0
+  vignette: 0
+  shafts:
+    per_view: 0
+    color: "#FFFFFF"
+    intensity: 0
+    width_h: [1, 2]
+    angle_deg: 0
+    length_h: 16
+  foreground:
+    parallax: 1
+    color: "#000000"
+    opacity: 0
+  sky:
+    searchlights: 0
+    searchlight_color: "#FFFFFF"
+    searchlight_alpha: 0
+    searchlight_sweep_s: 18
+    beacons: 0
+    beacon_color: "#FFFFFF"
+    beacon_period_s: 3
+    flyers: 0
+    flyer_speed_h_s: 1

@@ -15,8 +15,13 @@ const OUTLINE_Z_OFFSET: f32 = -0.01;
 const MARGIN_PX: f32 = 2.0;
 
 /// Wears the double outline. `attach_outlines` hangs its quad.
-#[derive(Component)]
+#[derive(Component, Default)]
 pub(in crate::game) struct Outlined;
+
+/// Draws just the silhouette of the sprite's current frame in this color.
+#[derive(Component)]
+#[require(Outlined)]
+pub(in crate::game) struct FlatSilhouette(pub(in crate::game) Color);
 
 /// The material of an `Outlined` sprite's quad, once hung.
 #[derive(Component)]
@@ -61,18 +66,24 @@ pub(super) fn attach_outlines(
     data: Res<GameData>,
     quad: Res<ShadedQuad>,
     mut materials: ResMut<Assets<OutlineMaterial>>,
-    outlined: Query<(Entity, &Sprite), Added<Outlined>>,
+    outlined: Query<(Entity, &Sprite, Option<&FlatSilhouette>), Added<Outlined>>,
 ) {
     let config = &data.gameplay.player.outline;
-    for (entity, sprite) in &outlined {
+    for (entity, sprite, silhouette) in &outlined {
         let light = LinearRgba::from(Color::from(config.light)).with_alpha(config.light_alpha);
         let dark = LinearRgba::from(Color::from(config.dark)).with_alpha(config.dark_alpha);
         let material = materials.add(OutlineMaterial {
             settings: OutlineSettings {
-                light: light.to_vec4(),
+                light: silhouette
+                    .map_or(light, |fill| LinearRgba::from(fill.0))
+                    .to_vec4(),
                 dark: dark.to_vec4(),
                 frame: Vec4::ZERO,
-                state: Vec4::new(1.0, 0.0, config.body_luminance, MARGIN_PX),
+                state: if silhouette.is_some() {
+                    Vec4::new(1.0, 1.0, -1.0, 0.0)
+                } else {
+                    Vec4::new(1.0, 0.0, config.body_luminance, MARGIN_PX)
+                },
             },
             sheet: sprite.image.clone(),
         });
@@ -106,13 +117,15 @@ pub(super) fn trace_outlines(
         let frame_px = cell.size().as_vec2();
         let size = sprite.custom_size.unwrap_or(frame_px);
         let world_per_px = size / frame_px;
-        if let Some(mut material) = materials.get_mut(&outline.0) {
-            material.sheet = sprite.image.clone();
-            material.settings.frame =
-                Vec4::new(cell.min.x as f32, cell.min.y as f32, frame_px.x, frame_px.y);
-            material.settings.state.x = if sprite.flip_x { -1.0 } else { 1.0 };
-            material.settings.state.y = sprite.color.alpha();
-        }
+        let Some(mut material) = materials.get_mut(&outline.0) else {
+            continue;
+        };
+        material.sheet = sprite.image.clone();
+        material.settings.frame =
+            Vec4::new(cell.min.x as f32, cell.min.y as f32, frame_px.x, frame_px.y);
+        material.settings.state.x = if sprite.flip_x { -1.0 } else { 1.0 };
+        material.settings.state.y = sprite.color.alpha();
+        let margin = material.settings.state.w;
         // A sprite is drawn about its origin, half an `Anchor` off the
         // middle of its frame; the quad reaches the margin past it.
         for &child in children {
@@ -120,7 +133,7 @@ pub(super) fn trace_outlines(
                 continue;
             };
             transform.translation = (-anchor.0 * size).extend(OUTLINE_Z_OFFSET);
-            transform.scale = (size + 2.0 * MARGIN_PX * world_per_px).extend(1.0);
+            transform.scale = (size + 2.0 * margin * world_per_px).extend(1.0);
         }
     }
 }

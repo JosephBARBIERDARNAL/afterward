@@ -1158,6 +1158,26 @@ impl GameData {
             ));
         }
         for (chapter_id, chapter) in &self.chapters {
+            if chapter.blackout.as_ref().is_some_and(|blackout| {
+                !blackout.hero_glow_radius_h.is_finite() || blackout.hero_glow_radius_h <= 0.0
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id} needs a positive, finite hero glow radius"
+                )));
+            }
+            if chapter.blackout.as_ref().is_some_and(|blackout| {
+                let [shortest, longest] = blackout.pulse_interval_s;
+                let duration = blackout.pulse_duration_s;
+                !(duration.is_finite()
+                    && longest.is_finite()
+                    && 0.0 < duration
+                    && duration < shortest
+                    && shortest <= longest)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id} needs a positive platform pulse duration shorter than its interval"
+                )));
+            }
             for particles in &chapter.mood.particles {
                 if particles.flake.is_some() && particles.paper.is_some() {
                     return Err(InvalidGameData::from(format!(

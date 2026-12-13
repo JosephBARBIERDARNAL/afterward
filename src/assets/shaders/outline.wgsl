@@ -27,7 +27,7 @@ struct Outline {
     frame: vec4<f32>,
     // x: -1 while the sprite is drawn mirrored
     // y: the sprite's alpha
-    // z: how dark a pixel must be to count as body, in sRGB luminance
+    // z: body luminance cutoff in sRGB, or negative for a solid silhouette
     // w: how many art pixels the quad reaches past the frame
     state: vec4<f32>,
 }
@@ -62,6 +62,11 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // The sprite is drawn mirrored when it faces the other way.
     if outline.state.x < 0.0 {
         at.x = i32(outline.frame.z) - 1 - at.x;
+    }
+
+    if outline.state.z < 0.0 {
+        let alpha = textureLoad(sheet, vec2<i32>(outline.frame.xy) + at, 0).a;
+        return vec4<f32>(outline.light.rgb, outline.light.a * alpha);
     }
 
     var window: array<bool, 81>;

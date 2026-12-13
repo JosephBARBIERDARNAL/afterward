@@ -47,19 +47,25 @@ pub(super) fn spawn_room(
     let chapter = data.chapter(session.chapter_id);
     draw_room(&mut commands, room, chapter, &data, &mut art);
     let sheets = &*art.sheets;
-    spawn_player(&mut commands, room, &data, sheets);
+    spawn_room_player(
+        &mut commands,
+        room,
+        &data,
+        sheets,
+        chapter.blackout.as_ref(),
+    );
     session.wave = 0;
     session.untouched = true;
     session.flawless = false;
     session.wave_wait_s = 0.0;
-    if session.has_enemies(&data) {
+    if chapter.blackout.is_some() || session.has_enemies(&data) {
         spawn_enemies(
             &mut commands,
             room,
             chapter,
             &data,
             sheets,
-            Some(0),
+            chapter.blackout.is_none().then_some(0),
             Some(&mut random),
         );
     }
@@ -86,6 +92,29 @@ pub(super) fn draw_room(
     let (asset_server, sheets, colorways) = (&*art.asset_server, &*art.sheets, &*art.colorways);
     let shaders = &mut art.shaders;
     let look = room.look.as_ref().unwrap_or(&chapter.look);
+    let colorway = look.colorway.as_ref();
+    if let Some(blackout) = &chapter.blackout
+        && room.room_id != RoomConfig::HUB_ID
+    {
+        commands.spawn((
+            blackout::PulseClock(Timer::from_seconds(
+                blackout.pulse_interval_s[0],
+                TimerMode::Once,
+            )),
+            RoomEntity,
+        ));
+        spawn_room_platforms(commands, room, data);
+        devices::spawn_devices(
+            commands,
+            room,
+            data,
+            asset_server,
+            colorways,
+            colorway,
+            true,
+        );
+        return;
+    }
     // The profiles are mixed rather than laid one over the other. Their skies
     // are blended in equal parts, each drawn over the ones before it at the
     // share that leaves them all even; a plain color is a sky like any other,
@@ -256,7 +285,6 @@ pub(super) fn draw_room(
     }
 
     spawn_room_platforms(commands, room, data);
-    let colorway = look.colorway.as_ref();
     room_art::draw(
         commands,
         room,
@@ -266,7 +294,15 @@ pub(super) fn draw_room(
         sheets,
         colorways,
     );
-    devices::spawn_devices(commands, room, data, asset_server, colorways, colorway);
+    devices::spawn_devices(
+        commands,
+        room,
+        data,
+        asset_server,
+        colorways,
+        colorway,
+        false,
+    );
 }
 
 /// Spawns the colliders of the room's platforms and solid props;
@@ -277,11 +313,22 @@ pub(super) fn spawn_room_platforms(commands: &mut Commands, room: &RoomConfig, d
     }
 }
 
+#[cfg(test)]
 pub(super) fn spawn_player(
     commands: &mut Commands,
     room: &RoomConfig,
     data: &GameData,
     sheets: &SpriteSheets,
+) {
+    spawn_room_player(commands, room, data, sheets, None);
+}
+
+pub(super) fn spawn_room_player(
+    commands: &mut Commands,
+    room: &RoomConfig,
+    data: &GameData,
+    sheets: &SpriteSheets,
+    blackout: Option<&crate::data::Blackout>,
 ) {
     let animations = &data.player_animations;
     let key = "player_idle";
@@ -330,6 +377,12 @@ pub(super) fn spawn_player(
     ));
     if room.room_id == RoomConfig::HUB_ID {
         hero.insert(BareFace);
+    } else if let Some(blackout) = blackout {
+        hero.insert(Glowing {
+            color: Color::from(blackout.hero_glow),
+            radius_h: blackout.hero_glow_radius_h,
+            brightness: 1.0,
+        });
     }
 }
 
@@ -347,6 +400,52 @@ pub(super) fn spawn_enemies(
     wave: Option<u8>,
     mut rolls: Option<&mut RandomState>,
 ) {
+    if let Some(blackout) = &chapter.blackout {
+        for spawn in &room.enemy_spawns {
+            let type_id = spawn.enemy.type_in(chapter);
+            let key = type_id.idle_sheet();
+            let (Some(sheet), Some(profile)) = (sheets.0.get(key), data.enemies.types.get(type_id))
+            else {
+                continue;
+            };
+            let (scale, bottom_padding) = profile
+                .sprite
+                .as_ref()
+                .map_or((ENEMY_SPRITE_SCALE, 0.0), |sprite| {
+                    (sprite.scale, sprite.bottom_padding_px)
+                });
+            let mut sprite = Sprite::from_atlas_image(
+                sheet.image.clone(),
+                TextureAtlas {
+                    layout: sheet.layout.clone(),
+                    index: 0,
+                },
+            );
+            sprite.color = Color::NONE;
+            sprite.flip_x = f32::from(spawn.facing) < 0.0;
+            commands.spawn((
+                sprite,
+                Anchor(Vec2::new(0.0, bottom_padding / sheet.frame_size.y - 0.5)),
+                Transform::from_xyz(
+                    spawn.position_h.x_h * H_WORLD_UNITS,
+                    (spawn.position_h.y_h + profile.hover_h) * H_WORLD_UNITS,
+                    3.0,
+                )
+                .with_scale(Vec3::splat(scale)),
+                AnimatedSprite {
+                    sheet: key.to_string(),
+                    frame: 0,
+                    frames: sheet.frames,
+                    timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
+                    looping: true,
+                },
+                shaders::FlatSilhouette(Color::from(blackout.silhouette)),
+                Unlit,
+                RoomEntity,
+            ));
+        }
+        return;
+    }
     // Only the enemies of `wave`, or all of them without one (the editor
     // shows every wave at once). Those of the wave a room opens with appear
     // one after another, evenly spread over the intro window; a later wave

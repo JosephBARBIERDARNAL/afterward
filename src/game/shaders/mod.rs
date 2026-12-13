@@ -24,7 +24,7 @@ pub(super) use glow::GlowAttached;
 pub(super) use glow::{Glowing, attach_glows};
 #[cfg(test)]
 pub(in crate::game) use outline::OutlineMaterial;
-pub(in crate::game) use outline::Outlined;
+pub(in crate::game) use outline::{FlatSilhouette, Outlined};
 
 pub(super) struct ShaderPlugin;
 

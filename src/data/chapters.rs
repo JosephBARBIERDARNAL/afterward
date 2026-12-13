@@ -23,12 +23,24 @@ pub struct ChapterConfig {
     pub look: Look,
     /// How dark its rooms stand, the grade over them, and what drifts in them.
     pub mood: MoodConfig,
+    /// Hides scenery and turns the room's enemy placements into decoration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blackout: Option<Blackout>,
     /// How its enemies come into a room.
     pub enemy_entrance: EntranceStyle,
     /// The enemy types standing on a room's slots, the first on slot 1.
     pub enemy_slots: [SlotEnemies; ChapterConfig::ENEMY_SLOTS],
     /// The enemy standing on its boss room's boss slot.
     pub boss: EnemyTypeId,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Blackout {
+    pub silhouette: super::HexColor,
+    pub hero_glow: super::HexColor,
+    pub hero_glow_radius_h: f32,
+    pub pulse_interval_s: [f32; 2],
+    pub pulse_duration_s: f32,
 }
 
 impl ChapterConfig {

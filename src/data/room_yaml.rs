@@ -144,6 +144,23 @@ impl Display for ChapterConfig {
         )?;
         writeln!(formatter, "look:")?;
         write!(formatter, "{}", YamlLook(&self.look))?;
+        if let Some(blackout) = &self.blackout {
+            writeln!(formatter, "blackout:")?;
+            writeln!(formatter, "  silhouette: \"{}\"", blackout.silhouette)?;
+            writeln!(formatter, "  hero_glow: \"{}\"", blackout.hero_glow)?;
+            writeln!(
+                formatter,
+                "  hero_glow_radius_h: {}",
+                blackout.hero_glow_radius_h
+            )?;
+            let [shortest, longest] = blackout.pulse_interval_s;
+            writeln!(formatter, "  pulse_interval_s: [{shortest}, {longest}]")?;
+            writeln!(
+                formatter,
+                "  pulse_duration_s: {}",
+                blackout.pulse_duration_s
+            )?;
+        }
         writeln!(formatter, "enemy_entrance: {}", self.enemy_entrance)?;
         writeln!(
             formatter,

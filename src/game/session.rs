@@ -303,6 +303,7 @@ impl RunSession {
                 authored_boss
             } else {
                 let earlier_bosses = (1..chapter_id)
+                    .filter(|id| data.chapter(*id).blackout.is_none())
                     .map(RoomConfig::boss_room_id)
                     .filter(|id| playable(*id))
                     .collect::<Vec<_>>();
@@ -541,6 +542,7 @@ impl RunSession {
     /// has nothing to clear: its bonus is there from the first frame.
     pub(crate) fn has_enemies(&self, data: &GameData) -> bool {
         !self.playtest.no_enemies
+            && data.chapter(self.chapter_id).blackout.is_none()
             && data
                 .rooms
                 .get(&self.room_id)
@@ -899,7 +901,11 @@ mod tests {
             let boss = chapter.last().expect("each chapter has a boss");
             // Every authored boss room but chapter 3's, which this test
             // puts out of action.
-            assert!(matches!(boss.room_id, 901 | 902 | 904 | 905));
+            if boss.chapter_id == 7 {
+                assert_eq!(boss.room_id, 907);
+            } else {
+                assert!(matches!(boss.room_id, 901 | 902 | 904 | 905));
+            }
             assert!(chapter.iter().all(|room| {
                 data.rooms
                     .get(&room.room_id)
