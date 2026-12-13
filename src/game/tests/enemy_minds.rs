@@ -14,6 +14,7 @@ fn only_two_strike_at_once_and_the_others_wait_their_turn_on_both_sides() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("the data should load");
     data.enemies.idle_life.startle_hop_h = 0.0;
+    data.enemies.tactics.max_attackers = 2;
     // A flat street, the player in the middle and two blade units to each
     // side of them, all in sight.
     *data.rooms.get_mut(&3).expect("room 3 should exist") = yaml_serde::from_str(
