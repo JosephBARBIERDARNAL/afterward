@@ -142,6 +142,13 @@ def export_paper_environment(*, output=ASSETS):
     environment.export(Path(output))
 
 
+def export_chapter_seven(*, output=ASSETS):
+    """Export the Chapter 7 bodies and pressure pellet."""
+    from . import chapter_seven
+
+    chapter_seven.export(Path(output))
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -155,6 +162,7 @@ def export_all(*, output=ASSETS):
         export_dunes,
         export_dunes_boss,
         export_paper,
+        export_chapter_seven,
         export_hero,
         export_merchant,
         export_backdrop,
@@ -189,6 +197,28 @@ def animation(family, actor=None, clip="idle", *, bare=False):
     Actor names are recipe module stems, e.g. cutter, catto, a_knapper, b_scarab,
     or the approved Marsh IDs such as crimson_duelist.
     """
+    if family == "chapter_seven":
+        from . import chapter_seven
+
+        if actor is None:
+            raise ValueError("A Chapter 7 actor name is required")
+        count, fps = (
+            (chapter_seven.IDLE_FRAMES[actor], 10)
+            if clip == "idle"
+            else chapter_seven.CLIPS[clip]
+        )
+
+        def draw(index):
+            pixels = np.asarray(chapter_seven.frame(actor, clip, index))
+            return pixels, np.zeros(pixels.shape[:2], dtype=bool)
+
+        return _animation(
+            draw,
+            size=chapter_seven.CELL,
+            count=count,
+            fps=fps,
+            loop=clip in {"idle", "walk"},
+        )
     if family not in FAMILIES:
         raise ValueError(f"Unknown family: {family!r}")
     package = "art." + FAMILIES[family]

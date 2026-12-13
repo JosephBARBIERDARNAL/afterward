@@ -122,6 +122,14 @@ impl EnemyTypeId {
             "vermilion_inkclaw" => "vermilion_inkclaw_idle",
             "vermilion_inkwing" => "vermilion_inkwing_idle",
             "vermilion_scribe" => "vermilion_scribe_idle",
+            "coilback" => "coilback_idle",
+            "puffskull" => "puffskull_idle",
+            "splitjaw" => "splitjaw_idle",
+            "bellows_snail" => "bellows_snail_idle",
+            "greater_coilback" => "greater_coilback_idle",
+            "greater_puffskull" => "greater_puffskull_idle",
+            "greater_splitjaw" => "greater_splitjaw_idle",
+            "greater_bellows_snail" => "greater_bellows_snail_idle",
             _ => "blade_unit_idle",
         }
     }

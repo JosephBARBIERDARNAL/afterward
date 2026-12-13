@@ -1,6 +1,7 @@
 use super::*;
 use crate::{data::GameplayConfig, game::bonus_pickup::BonusPickup};
 
+mod blackout_sheets;
 mod boss_sheets;
 mod dunes_sheets;
 mod effect_sheets;
@@ -71,6 +72,7 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .chain(quarry_sheets::sprites())
         .chain(dunes_sheets::sprites())
         .chain(paper_sheets::sprites())
+        .chain(blackout_sheets::sprites())
         .chain(effect_sheets::sprites())
         .chain(bonus_pickup_sheets(&data.gameplay))
         // Every prop, still or animated, so a room draws them all one way.
@@ -160,6 +162,7 @@ mod tests {
             .chain(quarry_sheets::sprites())
             .chain(dunes_sheets::sprites())
             .chain(paper_sheets::sprites())
+            .chain(blackout_sheets::sprites())
             .map(|sheet| (sheet.key, sheet.frames))
             .collect::<BTreeMap<_, _>>();
         for (type_id, enemy) in &data.enemies.types {
@@ -306,6 +309,7 @@ mod tests {
             .chain(quarry_sheets::sprites())
             .chain(dunes_sheets::sprites())
             .chain(paper_sheets::sprites())
+            .chain(blackout_sheets::sprites())
             .chain(effect_sheets::sprites())
             .chain(bonus_pickup_sheets(&data.gameplay));
 

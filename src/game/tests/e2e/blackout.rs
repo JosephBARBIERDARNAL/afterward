@@ -103,3 +103,58 @@ bonus: { x_h: 3, y_h: 1 }
     game.wait_for_the_clear(3.0);
     game.take_bonus();
 }
+
+#[test]
+fn chapter_seven_slots_play_their_own_attack_clips() {
+    for (slot, actor, enemy_x, enemy_y, stronger) in [
+        (1, "coilback", 5.2, 1.0, false),
+        (2, "puffskull", 7.3, 3.8, true),
+        (3, "splitjaw", 3.8, 1.0, true),
+        (4, "bellows_snail", 6.0, 1.0, false),
+    ] {
+        let mut game = HeadlessGame::new();
+        let room = yaml_serde::from_str(&format!(
+            "
+room_id: 1
+size: {{ width_h: 20, height_h: 11.25 }}
+player_spawn: {{ x_h: 3, y_h: 1 }}
+platforms:
+  - {{ material: sci_fi_dark_rivets, rect_h: {{ x: 0, y: 0, width: 20, height: 1 }} }}
+enemy_spawns:
+  - {{ slot: {slot}, position_h: {{ x_h: {enemy_x}, y_h: {enemy_y} }}, facing: left }}
+bonus: {{ x_h: 12, y_h: 1 }}
+",
+        ))
+        .expect("Chapter 7 test room");
+        {
+            let mut data = game.app.world_mut().resource_mut::<GameData>();
+            data.rooms.insert(1, room);
+            data.gameplay.room_flow.enemy_rolls.stronger = if stronger { 1.0 } else { 0.0 };
+        }
+        game.app.insert_resource(StartRoom {
+            room_id: 0,
+            chapter_id: 7,
+        });
+        game.start_run();
+        let health = game.session().health;
+        let attack_clip = if stronger {
+            format!("greater_{actor}_attack")
+        } else {
+            format!("{actor}_attack")
+        };
+        let mut attacked = false;
+        for _ in 0..600 {
+            game.app.update();
+            let world = game.app.world_mut();
+            attacked |= world
+                .query::<(&EnemyBody, &AnimatedSprite)>()
+                .iter(world)
+                .any(|(_, animation)| animation.sheet == attack_clip && animation.frame >= 12);
+            if attacked && game.session().health < health {
+                break;
+            }
+        }
+        assert!(attacked, "{actor} should play its attack through contact");
+        assert!(game.session().health < health, "{actor} should deal damage");
+    }
+}

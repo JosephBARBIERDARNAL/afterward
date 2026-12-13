@@ -11,10 +11,10 @@ blackout:
   pulse_min_length_h: 2
 enemy_entrance: summoning
 enemy_slots:
-  - { base: mad_ghost, stronger: dark_mad_ghost }
-  - { base: inkwing, stronger: vermilion_inkwing }
-  - { base: catto, stronger: dark_catto }
-  - { base: chain_reaper, stronger: dark_chain_reaper }
+  - { base: coilback, stronger: greater_coilback }
+  - { base: puffskull, stronger: greater_puffskull }
+  - { base: splitjaw, stronger: greater_splitjaw }
+  - { base: bellows_snail, stronger: greater_bellows_snail }
 boss: belfry
 mood:
   ambient: "#FFFFFF"
