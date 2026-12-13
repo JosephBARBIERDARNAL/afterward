@@ -1158,6 +1158,20 @@ impl GameData {
             ));
         }
         for (chapter_id, chapter) in &self.chapters {
+            if let Some(bloom) = chapter.bloom {
+                for (field, value) in [
+                    ("trail_radius_h", bloom.trail_radius_h),
+                    ("kill_radius_h", bloom.kill_radius_h),
+                    ("growth_s", bloom.growth_s),
+                    ("clear_spread_s", bloom.clear_spread_s),
+                ] {
+                    if !value.is_finite() || value <= 0.0 {
+                        return Err(InvalidGameData::from(format!(
+                            "chapter {chapter_id} bloom {field} must be positive and finite"
+                        )));
+                    }
+                }
+            }
             if chapter.blackout.as_ref().is_some_and(|blackout| {
                 !blackout.hero_glow_radius_h.is_finite() || blackout.hero_glow_radius_h <= 0.0
             }) {

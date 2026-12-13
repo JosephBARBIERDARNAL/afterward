@@ -274,3 +274,22 @@ colorways:
       props/sci_fi/wall_light_capsule.png: props/paper/wall_light_capsule.png
       props/sci_fi/wall_light_small.png: props/paper/wall_light_small.png
       props/sci_fi/wall_light_dashes.png: props/paper/wall_light_dashes.png
+  bloom:
+    swatch: "#59D06B"
+    shifts:
+      - label: muted green devices
+        hue_deg: [75, 195]
+        min_saturation: 0.4
+        rotate_deg: -25
+        saturation: 0.5
+      - label: earthen steel
+        hue_deg: [195, 295]
+        min_saturation: 0.08
+        rotate_deg: 158
+        saturation: 0.65
+        lightness: 0.76
+      - label: weathered fittings
+        hue_deg: [295, 75]
+        min_saturation: 0.1
+        saturation: 0.45
+        lightness: 0.8

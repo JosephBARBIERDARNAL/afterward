@@ -1,0 +1,52 @@
+chapter_id: 8
+look:
+  background_profiles: [bloom]
+  colorway: bloom
+bloom:
+  trail_radius_h: 1.65
+  kill_radius_h: 2.45
+  growth_s: 0.32
+  clear_spread_s: 1.5
+enemy_entrance: heave
+enemy_slots:
+  - { base: catto, stronger: dark_catto }
+  - { base: geode, stronger: ember_geode }
+  - { base: scarab, stronger: amethyst_scarab }
+  - { base: abomination, stronger: dark_abomination }
+boss: lode
+mood:
+  ambient: "#FFFFFF"
+  ambient_level: 1
+  backdrop: "#FFFFFF"
+  backdrop_level: 1
+  backdrop_light: 0
+  haze: "#000000"
+  haze_far: 0
+  haze_near: 0
+  backdrop_grade: { saturation: 1, contrast: 1, pivot: 0 }
+  saturation: 1
+  contrast: 1
+  tint: "#FFFFFF"
+  tint_strength: 0
+  vignette: 0
+  shafts:
+    per_view: 0
+    color: "#FFFFFF"
+    intensity: 0
+    width_h: [1, 2]
+    angle_deg: 0
+    length_h: 16
+  foreground:
+    parallax: 1
+    color: "#000000"
+    opacity: 0
+  sky:
+    searchlights: 0
+    searchlight_color: "#FFFFFF"
+    searchlight_alpha: 0
+    searchlight_sweep_s: 18
+    beacons: 0
+    beacon_color: "#FFFFFF"
+    beacon_period_s: 3
+    flyers: 0
+    flyer_speed_h_s: 1

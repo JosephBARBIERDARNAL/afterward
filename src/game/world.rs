@@ -25,6 +25,7 @@ pub(super) struct RoomArt<'w> {
     pub(super) sheets: Res<'w, SpriteSheets>,
     colorways: Res<'w, ColorwayImages>,
     shaders: ShaderAssets<'w>,
+    bloom: bloom::BloomArt<'w>,
 }
 
 pub(super) fn spawn_room(
@@ -93,6 +94,10 @@ pub(super) fn draw_room(
     let shaders = &mut art.shaders;
     let look = room.look.as_ref().unwrap_or(&chapter.look);
     let colorway = look.colorway.as_ref();
+    let bloom = chapter
+        .bloom
+        .filter(|_| room.room_id != RoomConfig::HUB_ID)
+        .map(|config| art.bloom.open(commands, room, config));
     if let Some(blackout) = &chapter.blackout
         && room.room_id != RoomConfig::HUB_ID
     {
@@ -246,29 +251,36 @@ pub(super) fn draw_room(
         } else {
             (0, 0)
         };
-        let filtering = profile.filtering;
-        let image = asset_server
-            .load_builder()
-            .with_settings(move |settings: &mut ImageLoaderSettings| {
-                settings.sampler = filtering.into();
-            })
-            .load(asset.to_string());
-        // One material per layer, so its tiles batch together: it draws the
-        // layer as a sprite would, with its lit windows and stars breathing.
-        let material = shaders.city_lights.add(CityLightsMaterial::new(
-            image,
-            Color::WHITE.with_alpha(alpha),
-            depth,
-            &data.gameplay.effects.city_lights,
-            haze_at(parallax),
-        ));
+        let bloom_material = bloom
+            .as_ref()
+            .filter(|_| asset.starts_with("background/bloom/"))
+            .map(|mask| {
+                art.bloom
+                    .materials
+                    .add(mask.scenery(asset_server, asset, alpha))
+            });
+        let city_material = bloom_material.is_none().then(|| {
+            let filtering = profile.filtering;
+            let image = asset_server
+                .load_builder()
+                .with_settings(move |settings: &mut ImageLoaderSettings| {
+                    settings.sampler = filtering.into();
+                })
+                .load(asset.to_string());
+            shaders.city_lights.add(CityLightsMaterial::new(
+                image,
+                Color::WHITE.with_alpha(alpha),
+                depth,
+                &data.gameplay.effects.city_lights,
+                haze_at(parallax),
+            ))
+        });
         for tile_index in first_tile..=last_tile {
             let base_x = (tile_index as f32 + 0.5) * tile.x;
             let reflected = profile.mirror_repeat && tile_index % 2 != 0;
             let scale = Vec3::new(if reflected { -tile.x } else { tile.x }, tile.y, 1.0);
-            commands.spawn((
+            let mut tile_entity = commands.spawn((
                 Mesh2d(shaders.quad.0.clone()),
-                MeshMaterial2d(material.clone()),
                 // `update_background_parallax` keeps it centered on the
                 // camera vertically.
                 Transform::from_xyz(base_x, 0.0, -80.0 + depth as f32).with_scale(scale),
@@ -281,6 +293,12 @@ pub(super) fn draw_room(
                 },
                 RoomEntity,
             ));
+            if let Some(material) = &bloom_material {
+                tile_entity.insert(MeshMaterial2d(material.clone()));
+            }
+            if let Some(material) = &city_material {
+                tile_entity.insert(MeshMaterial2d(material.clone()));
+            }
         }
     }
 
@@ -290,9 +308,10 @@ pub(super) fn draw_room(
         room,
         chapter,
         data,
-        asset_server,
-        sheets,
-        colorways,
+        (asset_server, sheets, colorways),
+        bloom
+            .as_ref()
+            .map(|mask| (mask, &shaders.quad.0, &mut *art.bloom.materials)),
     );
     devices::spawn_devices(
         commands,

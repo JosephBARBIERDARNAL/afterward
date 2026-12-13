@@ -149,6 +149,13 @@ def export_chapter_seven(*, output=ASSETS):
     chapter_seven.export(Path(output))
 
 
+def export_bloom(*, output=ASSETS):
+    """Chapter 8's ash and living scenery."""
+    from . import bloom
+
+    bloom.export(Path(output))
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -168,6 +175,7 @@ def export_all(*, output=ASSETS):
         export_backdrop,
         export_dunes_backdrop,
         export_paper_environment,
+        export_bloom,
     ):
         export(output=output)
 

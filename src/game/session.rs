@@ -898,12 +898,13 @@ mod tests {
             .chunks(7)
         {
             let boss = chapter.last().expect("each chapter has a boss");
-            // Every authored boss room but chapter 3's, which this test
-            // puts out of action.
-            if boss.chapter_id == 7 {
-                assert_eq!(boss.room_id, 907);
-            } else {
-                assert!(matches!(boss.room_id, 901 | 902 | 904 | 905));
+            // Chapters with their own playable boss always get that room.
+            // Chapter 3 is disabled above, and blackout bosses are never
+            // chosen as stand-ins for unfinished chapters.
+            match boss.chapter_id {
+                7 => assert_eq!(boss.room_id, 907),
+                8 => assert_eq!(boss.room_id, 908),
+                _ => assert!(matches!(boss.room_id, 901 | 902 | 904 | 905 | 908)),
             }
             assert!(chapter.iter().all(|room| {
                 data.rooms

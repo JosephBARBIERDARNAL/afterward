@@ -267,6 +267,17 @@ pub(crate) fn land_the_blow(
             enemy.stance = None;
         }
         let middle = enemy.hurtbox(&enemy_transform).center();
+        let blooming = data.chapter(session.chapter_id).bloom.is_some()
+            && session.room_id != RoomConfig::HUB_ID;
+        if blooming && !tick {
+            commands.write_message(bloom::BloomImpact {
+                at: enemy
+                    .hurtbox(&enemy_transform)
+                    .intersect(blow.area)
+                    .center(),
+                kind: bloom::BloomImpactKind::Hit,
+            });
+        }
         // The blow's powers go on whether or not armor soaks it: armor stops
         // damage, not a burn waiting for it to go.
         let armored = enemy.armor > 0;
@@ -399,6 +410,12 @@ pub(crate) fn land_the_blow(
             }
         } else {
             killed = true;
+            if blooming {
+                commands.write_message(bloom::BloomImpact {
+                    at: middle,
+                    kind: bloom::BloomImpactKind::Kill,
+                });
+            }
             commands.write_message(Tally::kill(&enemy.type_id));
             // A boss goes off rather than falling quiet.
             sounds.push_at(

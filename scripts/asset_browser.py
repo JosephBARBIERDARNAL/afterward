@@ -477,12 +477,38 @@ for pid, p in profiles.items():
             stage,
             pid,
             f"{folder}/ · {len(layers)} images",
-            "where: "
+            "Chapter 8"
+            if pid == "bloom"
+            else "where: "
             + rooms_where(lambda r: pid in (r.get("background_profiles") or [])),
             wide=True,
         )
     )
 w(grid(cards, wide=True))
+
+# Bloom's alternate layers share the live profile's geometry. The plants are
+# placed by the room renderer, so they have no entries in the shared prop catalog.
+if "bloom" in profiles:
+    bloom = profiles["bloom"]
+    layers = [bloom["backdrop"]] + [layer["asset"] for layer in bloom["layers"]]
+    ash_layers = [path.removesuffix(".png") + "_ash.png" for path in layers]
+    stage = (
+        '<div class="ab-bg">'
+        + "".join(f'<img src="{layer}" alt="">' for layer in ash_layers)
+        + "</div>"
+    )
+    w(
+        grid(
+            [card(stage, "Bloom in ash", "background/bloom/", "Chapter 8", wide=True)],
+            wide=True,
+        )
+    )
+    cards = []
+    for path in sorted((A / "props/bloom").glob("*.png")):
+        relative = str(path.relative_to(A))
+        iw, ih = struct.unpack(">II", path.read_bytes()[16:24])
+        cards.append(card(sprite(relative, iw, ih), path.stem, relative, "Chapter 8"))
+    w(grid(cards))
 
 # --- images the code loads itself --------------------------------------------
 # Every PNG the Rust names outright and no section above shows.

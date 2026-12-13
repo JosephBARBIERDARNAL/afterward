@@ -243,3 +243,17 @@ profiles:
         parallax: 0.28
       - asset: background/sci_fi/layer-5.png
         parallax: 0.4
+  bloom:
+    backdrop: background/bloom/sky.png
+    source_size_px: { width: 480, height: 270 }
+    tile_h: 13.5
+    repeat_horizontal: true
+    mirror_repeat: true
+    filtering: nearest
+    layers:
+      - asset: background/bloom/far.png
+        parallax: 0.08
+      - asset: background/bloom/middle.png
+        parallax: 0.18
+      - asset: background/bloom/near.png
+        parallax: 0.33

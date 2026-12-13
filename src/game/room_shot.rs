@@ -177,6 +177,7 @@ struct RoomImages<'w, 's> {
     images: Res<'w, Assets<Image>>,
     sprites: Query<'w, 's, &'static Sprite>,
     backdrops: Res<'w, Assets<CityLightsMaterial>>,
+    bloom: Res<'w, Assets<bloom::BloomMaterial>>,
 }
 
 /// Frames the whole room every frame, over what the game's own camera systems
@@ -228,6 +229,7 @@ fn take_the_shot(
         images,
         sprites,
         backdrops,
+        bloom,
     } = room_images;
     let loaded = session.world_loaded
         && sprites
@@ -235,7 +237,10 @@ fn take_the_shot(
             .all(|sprite| images.contains(sprite.image.id()))
         && backdrops
             .iter()
-            .all(|(_, backdrop)| images.contains(backdrop.layer.id()));
+            .all(|(_, backdrop)| images.contains(backdrop.layer.id()))
+        && bloom
+            .iter()
+            .all(|(_, material)| material.images_loaded(&images));
     if !loaded {
         shot.settled_frames = 0;
         if shot.waited_frames > GIVE_UP_FRAMES {

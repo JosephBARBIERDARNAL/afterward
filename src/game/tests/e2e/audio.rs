@@ -246,10 +246,10 @@ bonus: { x_h: 44, y_h: 1 }
     assert!((7..=8).contains(&steps), "{steps} steps in 1.5 s");
 }
 
-/// How fast each copy of `path` heard so far plays, oldest first.
-fn speeds(game: &mut HeadlessGame, path: &str) -> Vec<f32> {
+/// How fast each copy of `path` still in the headless world plays.
+fn speeds(game: &mut HeadlessGame, path: &str) -> BTreeMap<Entity, f32> {
     let world = game.app.world_mut();
-    let mut heard = world
+    world
         .query::<(Entity, &AudioPlayer, &PlaybackSettings)>()
         .iter(world)
         .filter(|(_, player, _)| {
@@ -259,9 +259,7 @@ fn speeds(game: &mut HeadlessGame, path: &str) -> Vec<f32> {
                 .is_some_and(|asset| asset.path() == Path::new(path))
         })
         .map(|(entity, _, settings)| (entity, settings.speed))
-        .collect::<Vec<_>>();
-    heard.sort_by_key(|(entity, _)| *entity);
-    heard.into_iter().map(|(_, speed)| speed).collect()
+        .collect()
 }
 
 fn queue(game: &mut HeadlessGame, cue: SoundCue) {
@@ -293,12 +291,15 @@ fn a_repeated_sound_strays_in_pitch() {
     let mut game = HeadlessGame::new();
     game.start_run();
     let stray = game.data().gameplay.audio.variety.cues.landing.pitch;
-    let before = speeds(&mut game, landing).len();
+    let before = speeds(&mut game, landing);
     for _ in 0..6 {
         queue(&mut game, SoundCue::Landing);
         game.run_seconds(0.1);
     }
-    let heard = speeds(&mut game, landing).split_off(before);
+    let heard = speeds(&mut game, landing)
+        .into_iter()
+        .filter_map(|(entity, speed)| (!before.contains_key(&entity)).then_some(speed))
+        .collect::<Vec<_>>();
     assert_eq!(heard.len(), 6);
     assert!(
         heard.iter().all(|speed| (speed - 1.0).abs() <= stray),
@@ -322,14 +323,23 @@ fn dust_gained_in_a_streak_climbs() {
     game.start_run();
     let streak = &game.data().gameplay.audio.variety.dust_streak;
     let (every_s, reset_s) = (streak.reset_s / 4.0, streak.reset_s * 2.0);
-    let before = speeds(&mut game, gained).len();
-    for _ in 0..5 {
+    let mut before = speeds(&mut game, gained);
+    let mut heard = Vec::new();
+    for index in 0..6 {
+        if index == 5 {
+            game.run_seconds(reset_s);
+        }
         queue(&mut game, SoundCue::DustGained);
+        let after = speeds(&mut game, gained);
+        // A newly played sound may reuse an entity index from an old room.
+        heard.extend(
+            after
+                .iter()
+                .filter_map(|(entity, speed)| (!before.contains_key(entity)).then_some(*speed)),
+        );
+        before = after;
         game.run_seconds(every_s);
     }
-    game.run_seconds(reset_s);
-    queue(&mut game, SoundCue::DustGained);
-    let heard = speeds(&mut game, gained).split_off(before);
     assert_eq!(heard.len(), 6);
     let (first, fifth, again) = (heard.first(), heard.get(4), heard.last());
     assert!(fifth > first, "{heard:?}");

@@ -129,10 +129,14 @@ pub(super) fn draw(
     room: &RoomConfig,
     chapter: &ChapterConfig,
     data: &GameData,
-    asset_server: &AssetServer,
-    sheets: &SpriteSheets,
-    colorways: &ColorwayImages,
+    textures: (&AssetServer, &SpriteSheets, &ColorwayImages),
+    bloom: Option<(
+        &bloom::BloomMask,
+        &Handle<Mesh>,
+        &mut Assets<bloom::BloomMaterial>,
+    )>,
 ) {
+    let (asset_server, sheets, colorways) = textures;
     let surfaces = &data.surfaces;
     let texel_h = surfaces.texel_h();
     // The colorway the room's look redraws every image in.
@@ -245,6 +249,10 @@ pub(super) fn draw(
         .unwrap_or(&surfaces.edges);
     let outline = Color::from(edges.outline_color).with_alpha(edges.outline_alpha);
     let highlight = Color::from(edges.highlight_color).with_alpha(edges.highlight_alpha);
+    let mut bloom = bloom.map(|(mask, quad, materials)| {
+        let trees = materials.add(mask.scenery(asset_server, "props/bloom/tree.png", 1.0));
+        (mask, quad, materials, trees)
+    });
     for (index, block) in platforms.iter().enumerate() {
         let z = PLATFORM_Z + index as f32 * BLOCK_Z_STEP;
         let rect = block.rect_h;
@@ -258,6 +266,78 @@ pub(super) fn draw(
             }
         };
         let opacity = block.placement.opacity;
+        if let Some((mask, quad, materials, trees)) = &mut bloom {
+            let earth = materials.add(mask.surface(
+                Srgba::hex("7A4A34").expect("earth color"),
+                Srgba::hex("29272A").expect("ash color"),
+                opacity,
+                true,
+            ));
+            let edge = materials.add(mask.surface(
+                Srgba::hex("59D06B").expect("grass color"),
+                Srgba::hex("A39E98").expect("ash edge color"),
+                opacity,
+                false,
+            ));
+            let mut draw = |rect, z, material| {
+                let (sprite, transform, _) = placed(Sprite::default(), rect, z, pivot, turn);
+                commands.spawn((
+                    Mesh2d((*quad).clone()),
+                    MeshMaterial2d(material),
+                    transform.with_scale(sprite.custom_size.expect("placed size").extend(1.0)),
+                    RoomEntity,
+                ));
+            };
+            draw(rect, z, earth);
+            let spans = uncovered(Side::Top);
+            for &span in &spans {
+                draw(
+                    Side::Top.strip(&rect, span, 2.0 * texel_h),
+                    z + OUTLINE_Z_OFFSET,
+                    edge.clone(),
+                );
+            }
+            for (start, end) in spans {
+                let rotate =
+                    |x| pivot + Vec2::from_angle(turn).rotate(Vec2::new(x, rect.top()) - pivot);
+                if turn.cos() > 0.7 {
+                    bloom::sow(
+                        commands,
+                        asset_server,
+                        room.room_id,
+                        rotate(start),
+                        rotate(end),
+                        z + 0.06,
+                    );
+                }
+                // Root the trees on long, low stretches where they frame the
+                // arena, and keep their trunks out of the opening patch.
+                if turn == 0.0 && rect.top() <= 2.1 && rect.top() > 0.05 {
+                    let mut x = start + 5.0 + f32::from(room.room_id % 4) * 0.53;
+                    while x < end - 2.0 {
+                        if (x - room.player_spawn.x_h).abs() > 2.2 {
+                            let height = 3.2;
+                            commands.spawn((
+                                Mesh2d((*quad).clone()),
+                                MeshMaterial2d(trees.clone()),
+                                Transform::from_xyz(
+                                    x * H_WORLD_UNITS,
+                                    (rect.top() + height * 0.5) * H_WORLD_UNITS,
+                                    -16.0,
+                                )
+                                .with_scale(
+                                    Vec3::new(2.93, height, 1.0)
+                                        * Vec3::new(H_WORLD_UNITS, H_WORLD_UNITS, 1.0),
+                                ),
+                                RoomEntity,
+                            ));
+                        }
+                        x += 8.8;
+                    }
+                }
+            }
+            continue;
+        }
         let mut fill = painted(&block.fill, rect, Color::WHITE.with_alpha(opacity));
         fill.flip_x = block.placement.mirrored;
         commands.spawn(placed(fill, rect, z, pivot, turn));

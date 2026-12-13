@@ -167,6 +167,13 @@ impl Display for ChapterConfig {
                 writeln!(formatter, "  pulse_min_length_h: null")?;
             }
         }
+        if let Some(bloom) = self.bloom {
+            writeln!(formatter, "bloom:")?;
+            writeln!(formatter, "  trail_radius_h: {}", bloom.trail_radius_h)?;
+            writeln!(formatter, "  kill_radius_h: {}", bloom.kill_radius_h)?;
+            writeln!(formatter, "  growth_s: {}", bloom.growth_s)?;
+            writeln!(formatter, "  clear_spread_s: {}", bloom.clear_spread_s)?;
+        }
         writeln!(formatter, "enemy_entrance: {}", self.enemy_entrance)?;
         writeln!(
             formatter,

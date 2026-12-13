@@ -26,6 +26,8 @@ pub struct ChapterConfig {
     /// Hides scenery and draws its enemies as yellow silhouettes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blackout: Option<Blackout>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bloom: Option<ChapterBloom>,
     /// How its enemies come into a room.
     pub enemy_entrance: EntranceStyle,
     /// The enemy types standing on a room's slots, the first on slot 1.
@@ -46,6 +48,14 @@ pub struct Blackout {
     pub pulse_length_h: f32,
     /// Optional minimum sweep length, in H.
     pub pulse_min_length_h: Option<f32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
+pub struct ChapterBloom {
+    pub trail_radius_h: f32,
+    pub kill_radius_h: f32,
+    pub growth_s: f32,
+    pub clear_spread_s: f32,
 }
 
 impl Blackout {

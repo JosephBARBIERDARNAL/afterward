@@ -14,6 +14,7 @@ use crate::data::{
 mod assets;
 mod audio;
 mod blackout;
+mod bloom;
 mod bonus_pickup;
 mod bonus_screen;
 mod bonus_text;
@@ -204,6 +205,7 @@ impl Plugin for GamePlugin {
             pause_blur::PauseBlurPlugin,
             lighting::LightingPlugin,
             shaders::ShaderPlugin,
+            bloom::BloomPlugin,
             title::TitlePlugin,
             devices::DevicesPlugin,
         ))
