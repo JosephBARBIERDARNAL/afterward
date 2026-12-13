@@ -1171,11 +1171,11 @@ impl GameData {
                 !(duration.is_finite()
                     && longest.is_finite()
                     && 0.0 < duration
-                    && duration < shortest
+                    && 0.0 < shortest
                     && shortest <= longest)
             }) {
                 return Err(InvalidGameData::from(format!(
-                    "chapter {chapter_id} needs a positive platform pulse duration shorter than its interval"
+                    "chapter {chapter_id} needs a positive, finite platform pulse duration and an ordered, positive, finite interval"
                 )));
             }
             for particles in &chapter.mood.particles {

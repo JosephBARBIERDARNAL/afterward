@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use super::*;
 use crate::game::blackout::EdgeTrace;
 
@@ -18,11 +20,18 @@ bonus: { x_h: 3, y_h: 1 }
 ",
     )
     .expect("blackout room");
-    game.app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .insert(1, room);
+    let [shortest, longest] = [0.2, 0.3];
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        data.rooms.insert(1, room);
+        let blackout = data
+            .chapters
+            .get_mut(&7)
+            .and_then(|chapter| chapter.blackout.as_mut())
+            .expect("Chapter 7 blackout");
+        blackout.pulse_interval_s = [shortest, longest];
+        blackout.pulse_duration_s = 0.45;
+    }
     game.app.insert_resource(StartRoom {
         room_id: 0,
         chapter_id: 7,
@@ -59,30 +68,35 @@ bonus: { x_h: 3, y_h: 1 }
     let mut last_pulse = None;
     let mut pulse_count = 0;
     let world = game.app.world_mut();
-    let mut tracing = world
-        .query_filtered::<Entity, With<EdgeTrace>>()
-        .iter(world)
-        .next()
-        .is_some();
+    let mut traces = world.query_filtered::<(Entity, &Sprite), With<EdgeTrace>>();
+    let mut previous_traces = traces.iter(world).map(|(entity, _)| entity).collect();
     let mut reached_peak = false;
+    let mut overlapped = false;
     for _ in 0..180 {
         game.app.update();
         let world = game.app.world_mut();
-        let mut traces = world.query_filtered::<&Sprite, With<EdgeTrace>>();
-        let is_tracing = traces.iter(world).next().is_some();
-        reached_peak |= traces.iter(world).any(|sprite| sprite.color.alpha() > 0.1);
-        if is_tracing && !tracing {
+        let mut current_traces = HashSet::new();
+        for (entity, sprite) in traces.iter(world) {
+            current_traces.insert(entity);
+            reached_peak |= sprite.color.alpha() > 0.1;
+        }
+        if !current_traces.is_subset(&previous_traces) {
+            overlapped |= !current_traces.is_disjoint(&previous_traces);
             let now = world.resource::<Time>().elapsed_secs();
             if let Some(previous) = last_pulse {
                 let elapsed = now - previous;
-                assert!((0.33 - FRAME_S..=0.55 + 2.0 * FRAME_S).contains(&elapsed));
+                assert!((shortest - FRAME_S..=longest + 2.0 * FRAME_S).contains(&elapsed));
             }
             last_pulse = Some(now);
             pulse_count += 1;
         }
-        tracing = is_tracing;
+        previous_traces = current_traces;
     }
     assert!(pulse_count >= 3 && reached_peak, "brief traces recur");
+    assert!(
+        overlapped,
+        "a pulse starts while an earlier one is still visible"
+    );
     assert!(game.session().health < health, "the silhouette attacks");
 
     game.defeat_enemies();
