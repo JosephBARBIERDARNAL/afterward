@@ -39,6 +39,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -142,7 +143,7 @@ class Pose:
 def _mix(a: Pose, b: Pose, k: float) -> Pose:
     """A pose `k` of the way from `a` to `b`."""
 
-    def lerp(x, y):
+    def lerp(x, y) -> Any:
         if isinstance(x, tuple):
             return tuple(lerp(u, v) for u, v in zip(x, y))
         return x + (y - x) * k
@@ -169,6 +170,11 @@ def _gait(u: float, phase: float, stride: float, lift: float):
 def _rustle(i: int, k: int) -> float:
     """A small fixed pseudo-random value in -1..1 for frame `i`, channel `k`."""
     return math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1.0 * 2 - 1
+
+
+def _jitter(i: int) -> tuple[float, float, float]:
+    """Frame `i`'s rustle on each of its three channels."""
+    return (0.35 * _rustle(i, 0), 0.35 * _rustle(i, 1), 0.35 * _rustle(i, 2))
 
 
 def pose_at(clip: str, i: int) -> Pose:
@@ -201,13 +207,13 @@ def pose_at(clip: str, i: int) -> Pose:
         jaw=jaw,
         feeler=smooth(pulse(t, 0.12, 0.08)) + 0.6 * smooth(pulse(t, 0.7, 0.07)),
         near=((0.0, 0.0), (2.5 * smooth(pulse(t, 0.08, 0.06)), 1.0), (0.0, 0.0)),
-        jitter=tuple(0.35 * _rustle(i, c) for c in range(3)),
+        jitter=_jitter(i),
     )
 
 
 def _moves(clip: str, i: int, n: int, t: float) -> Pose:
     rest = replace(pose_at("idle", 0), t=t)
-    jit = tuple(0.35 * _rustle(i, c) for c in range(3))
+    jit = _jitter(i)
     if clip == "walk":
         # A skitter, two strides a loop on alternating tripods: near hind,
         # near front and far middle, then the rest. Every leg hinges at its

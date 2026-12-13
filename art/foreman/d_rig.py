@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, fields, replace
+from typing import Any
 
 from tinyworld import Canvas, Style
 
@@ -92,7 +93,7 @@ class Pose:
     fade: float = 0.0  # 0..1 the body going dark as it dies
 
     def mix(self, other: Pose, k: float) -> Pose:
-        out = {}
+        out: dict[str, Any] = {}
         for fd in fields(self):
             a, b = getattr(self, fd.name), getattr(other, fd.name)
             if isinstance(a, tuple):

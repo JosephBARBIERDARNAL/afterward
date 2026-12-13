@@ -121,8 +121,8 @@ def frame(t: float) -> Canvas:
         f.ribbon(
             pts,
             [3.2 - i * 0.3 for i in range(6)],
-            [0.5 * math.sin(math.tau * (t * 2 + ph - i / 5)) for i in range(6)],
             LACQUER,
+            twist=[0.5 * math.sin(math.tau * (t * 2 + ph - i / 5)) for i in range(6)],
             group=f"cloth{k}",
         )
 

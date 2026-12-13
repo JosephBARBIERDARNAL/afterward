@@ -70,7 +70,7 @@ def size(path):
 
 
 def zoom(w, h):
-    s = min(4, BOX / h, BOX / w)
+    s = min(4.0, BOX / h, BOX / w)
     return int(s) if s >= 1 else round(s, 3)
 
 
@@ -156,7 +156,10 @@ def guessed(path):
             return still(path), f"{w}×{h}, shown whole"
     cells = [(x, y) for y in range(0, h, fh) for x in range(0, w, fw)]
     stage = frames(path, fw, fh, cells, [GUESSED_MS] * len(cells))
-    return stage, f"{len(cells)} frames of {fw}×{fh} (guessed), {1000 / GUESSED_MS:g} fps"
+    return (
+        stage,
+        f"{len(cells)} frames of {fw}×{fh} (guessed), {1000 / GUESSED_MS:g} fps",
+    )
 
 
 def pvfx_page(root, title):
@@ -171,18 +174,28 @@ def pvfx_page(root, title):
                 continue
             manifest = json.loads((root / art["manifest"]).read_text())
             cells = [(f["sheet"]["x"], f["sheet"]["y"]) for f in manifest["frames"]]
-            durations = [f["duration"]["numerator_ms"] / f["duration"]["denominator"] for f in manifest["frames"]]
-            w, h = manifest["frames"][0]["sheet"]["width"], manifest["frames"][0]["sheet"]["height"]
+            durations = [
+                f["duration"]["numerator_ms"] / f["duration"]["denominator"]
+                for f in manifest["frames"]
+            ]
+            w, h = (
+                manifest["frames"][0]["sheet"]["width"],
+                manifest["frames"][0]["sheet"]["height"],
+            )
             stages.append(
                 f"<figure>{frames(root / art['sheet'], w, h, cells, durations)}"
                 f"<figcaption>{tier}</figcaption></figure>"
             )
-        by_category[effect["category"]].append(card(
-            "".join(stages), effect["name"], effect["id"],
-            f"{effect['frames']} frames · {effect['frame_ms']} ms · {'loops' if effect.get('loop') else 'once'}",
-            html.escape(effect.get("description", "")),
-            wide=True,
-        ))
+        by_category[effect["category"]].append(
+            card(
+                "".join(stages),
+                effect["name"],
+                effect["id"],
+                f"{effect['frames']} frames · {effect['frame_ms']} ms · {'loops' if effect.get('loop') else 'once'}",
+                html.escape(effect.get("description", "")),
+                wide=True,
+            )
+        )
     body = f"# {title}\n\n`{root.relative_to(A)}/`, version {pack['version']}: {len(pack['effects'])} effects, each in its strict tier (hard alpha, a short palette) and its lit one (soft glow), at the pace its manifest gives.\n"
     for category, cards in sorted(by_category.items()):
         body += f"\n## {category}\n\n" + grid(cards)
@@ -195,11 +208,21 @@ def aw_page(root):
     for effect in pack["effects"]:
         small = effect["sizes"]["Small"]
         cells = [(i * small["frame_w"], 0) for i in range(small["frames"])]
-        stage = frames(root / small["sheet"], small["frame_w"], small["frame_h"], cells, [pack["frame_ms"]] * small["frames"])
-        by_category[effect["category"]].append(card(
-            stage, effect["name"], small["sheet"],
-            f"{small['frames']} frames of {small['frame_w']}×{small['frame_h']} · {pack['fps']} fps · {'loops' if effect.get('loop') else 'once'} · also Large",
-        ))
+        stage = frames(
+            root / small["sheet"],
+            small["frame_w"],
+            small["frame_h"],
+            cells,
+            [pack["frame_ms"]] * small["frames"],
+        )
+        by_category[effect["category"]].append(
+            card(
+                stage,
+                effect["name"],
+                small["sheet"],
+                f"{small['frames']} frames of {small['frame_w']}×{small['frame_h']} · {pack['fps']} fps · {'loops' if effect.get('loop') else 'once'} · also Large",
+            )
+        )
     body = f"# AW VFX Mega Pack\n\n`{root.relative_to(A)}/`: {len(pack['effects'])} effects, each in its Small size (Large is the same at twice the size), at the pack's {pack['fps']} fps.\n"
     for category, cards in sorted(by_category.items()):
         body += f"\n## {category}\n\n" + grid(cards)
@@ -224,20 +247,31 @@ def generic_cards(files, base):
         members.sort()
         paths = [f for _, f in members]
         w, h = size(paths[0])
-        cards.append((folder, card(
-            sequence(paths), f"{stem or folder.name} ×{len(paths)}",
-            f"{folder.relative_to(base)}/", f"{len(paths)} images of {w}×{h} · {1000 / GUESSED_MS:g} fps (guessed)",
-        )))
+        cards.append(
+            (
+                folder,
+                card(
+                    sequence(paths),
+                    f"{stem or folder.name} ×{len(paths)}",
+                    f"{folder.relative_to(base)}/",
+                    f"{len(paths)} images of {w}×{h} · {1000 / GUESSED_MS:g} fps (guessed)",
+                ),
+            )
+        )
     for f in alone:
         stage, note = guessed(f)
-        cards.append((f.parent, card(stage, f.name, f"{f.parent.relative_to(base)}/", note)))
+        cards.append(
+            (f.parent, card(stage, f.name, f"{f.parent.relative_to(base)}/", note))
+        )
     return cards
 
 
 def pack_page(root):
     files = sorted(
-        f for f in root.rglob("*")
-        if f.suffix.lower() in MEDIA and "separated" not in str(f.relative_to(root)).lower()
+        f
+        for f in root.rglob("*")
+        if f.suffix.lower() in MEDIA
+        and "separated" not in str(f.relative_to(root)).lower()
     )
     by_folder = defaultdict(list)
     for folder, c in generic_cards(files, root):
@@ -250,7 +284,10 @@ def pack_page(root):
 
 def loose_page():
     index = (A / "index.md").read_text()
-    shown = {u.strip().lstrip("/") for u in re.findall(r"[\w./() -]+?\.(?:png|wav|ogg|mp3|ttf|otf)", index)}
+    shown = {
+        u.strip().lstrip("/")
+        for u in re.findall(r"[\w./() -]+?\.(?:png|wav|ogg|mp3|ttf|otf)", index)
+    }
     code = "\n".join(f.read_text() for f in (ROOT / "src/game").rglob("*.rs"))
     data = "\n".join(f.read_text() for f in A.rglob("*.yaml") if PACKS not in f.parents)
 
@@ -264,7 +301,8 @@ def loose_page():
         return bool(alone) and str(f.parent.relative_to(A)) + "/" in code + data
 
     files = sorted(
-        f for f in A.rglob("*")
+        f
+        for f in A.rglob("*")
         if f.suffix.lower() in MEDIA
         and not any(p in f.parents for p in (PACKS, OUT))
         and not used(f)
@@ -291,7 +329,9 @@ for root in sorted(p for p in PACKS.iterdir() if p.is_dir()) if PACKS.exists() e
         page = pack_page(root)
     pages.append((root.name, f"packs/{root.name}", *page))
 
-listing = "\n".join(f"- [{title}]({slug}.md): {count}" for slug, title, _, count in pages)
+listing = "\n".join(
+    f"- [{title}]({slug}.md): {count}" for slug, title, _, count in pages
+)
 (OUT / "index.md").write_text(
     "# Unused assets\n\nWhat this machine holds that the game does not use: the art packs as they "
     "ship (most of them git-ignored) and the files of `src/assets/` nothing loads. A page each, "

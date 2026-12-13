@@ -118,9 +118,7 @@ def lean_idle(i):
     sink = round((1 - math.cos(math.tau * t * 2)) / 2)
     p = IDLE.moved(upper_dy=sink)
     sway = lambda q, ph: (q[0] + round(0.6 * wave(t, 1, ph)), q[1])  # noqa: E731
-    return Pose(
-        **{**p.__dict__, "n_fist": sway(p.n_fist, 0.2), "f_fist": sway(p.f_fist, 0.7)}
-    )
+    return replace(p, n_fist=sway(p.n_fist, 0.2), f_fist=sway(p.f_fist, 0.7))
 
 
 def lerp(a, b, k):

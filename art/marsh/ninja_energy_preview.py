@@ -28,8 +28,9 @@ def energy_frame(
     weapon_half=8,
     transparent=False,
 ):
-    charging = attack_frame is not None and 3 <= attack_frame <= 21
-    charge = (attack_frame - 3) / 18 if charging else 0
+    charge_age = attack_frame - 3 if attack_frame is not None else -1
+    charging = 0 <= charge_age <= 18
+    charge = charge_age / 18 if charging else 0
     release_age = attack_frame - 23 if attack_frame is not None else -1
     release = (1 - release_age / 11) ** 1.5 if 0 <= release_age <= 11 else 0
     shot = draw(pose, "combined") if shot is None else shot
@@ -66,9 +67,7 @@ def energy_frame(
     count = 14 if charging else 8
     for n in range(count):
         life = (
-            ((attack_frame - 3) / 12 + n / count) % 1
-            if charging
-            else (phase + n / count) % 1
+            (charge_age / 12 + n / count) % 1 if charging else (phase + n / count) % 1
         )
         strength = math.sin(math.pi * life) ** 2
         along = (9 + (n * 17 % 49) + life * 3) * weapon_length / 66
@@ -97,9 +96,7 @@ def energy_frame(
 
     # Fainter motes by the shoulder and flank: no trailing cloth shape.
     for n in range(3):
-        life = (
-            ((attack_frame - 3) / 16 + n / 3) % 1 if charging else (phase + n / 3) % 1
-        )
+        life = (charge_age / 16 + n / 3) % 1 if charging else (phase + n / 3) % 1
         x = pose.chest[0] - 10 - n * 3 - life * 3
         y = pose.chest[1] + 8 + n * 12 - life * 15
         if charging:

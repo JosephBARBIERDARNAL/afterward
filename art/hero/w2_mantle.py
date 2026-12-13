@@ -243,7 +243,7 @@ def frame_bare(t: float) -> Canvas:
         y = y0 - u * reach * 0.22 + 1.5 * math.sin(math.tau * (u * 2 + wob))
         k = min(3, int(u * 4))
         for j in range(3 if u < 0.6 else 2):
-            xi, yi = int(math.floor(x + j)), int(math.floor(y + j * 0.22))
+            xi, yi = math.floor(x + j), math.floor(y + j * 0.22)
             if 0 <= xi < space.width and 0 <= yi < space.height and not f.alpha[yi, xi]:
                 m = np.zeros((space.height, space.width), dtype=bool)
                 m[yi, xi] = True

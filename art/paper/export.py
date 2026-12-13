@@ -2,7 +2,7 @@
 
 Writes one sheet per clip into `src/assets/enemies/<type>/<clip>.png` — a row
 of cells, the body standing on the middle of each — and the stronger type's
-vermilion paper beside it in `vermilion_<type>/`, then prints the lines
+black paper beside it in `vermilion_<type>/`, then prints the lines
 `src/game/assets/paper_sheets.rs` and `enemies/enemy_types.yaml` must give.
 It follows `art/dunes/export.py`: a frame of the source is a frame of the
 sheet, every clip of a body keeps the rows kept over all of its clips, and a
@@ -40,24 +40,17 @@ CELL_WIDTHS = {
     "c_inkwing": {"idle": 108, "walk": 112, "hurt": 106, "dead": 130},
 }
 SCALE = 48.0 / PX_PER_H
-# The stronger types fold the same bodies out of vermilion paper: every
-# paper tone keeps its place on a red ramp, and the black outline, creases
-# and ink stay as they are.
-DEEP = np.array([0x86, 0x1C, 0x18], dtype=np.float64)
-LIGHT = np.array([0xF4, 0x6E, 0x52], dtype=np.float64)
-INK_LEVEL = 0.32
+# The stronger types are the same bodies in negative: black paper, pale creases
+# and white ink. Only the outline stays black, so they still read against the
+# chapter's white rooms.
+OUTLINE = (0x0A, 0x0A, 0x0C)
 
 
-def vermilion(img: np.ndarray) -> np.ndarray:
-    rgb = img[..., :3].astype(np.float64) / 255.0
-    lum = rgb @ np.array([0.299, 0.587, 0.114])
-    paper = (lum > INK_LEVEL) & (img[..., 3] > 0)
-    t = np.clip((lum - INK_LEVEL) / (1.0 - INK_LEVEL), 0.0, 1.0)[..., None]
-    red = DEEP + (LIGHT - DEEP) * t
+def negative(img: np.ndarray) -> np.ndarray:
+    body = np.pad(img[..., 3] > 0, 1)
+    inside = body[:-2, 1:-1] & body[2:, 1:-1] & body[1:-1, :-2] & body[1:-1, 2:]
     out = img.copy()
-    out[..., :3] = np.where(paper[..., None], np.round(red), img[..., :3]).astype(
-        np.uint8
-    )
+    out[..., :3] = np.where(inside[..., None], 255 - img[..., :3], OUTLINE)
     return out
 
 
@@ -102,7 +95,7 @@ def export(names, output=ASSETS):
             cut = (slice(top, floor_row + 1), slice(pad + mid - half, pad + mid + half))
             cells = [np.pad(img, ((0, 0), (pad, pad), (0, 0)))[cut] for img in frames]
             Image.fromarray(np.concatenate(cells, axis=1)).save(out / f"{clip}.png")
-            Image.fromarray(np.concatenate([vermilion(c) for c in cells], axis=1)).save(
+            Image.fromarray(np.concatenate([negative(c) for c in cells], axis=1)).save(
                 stronger / f"{clip}.png"
             )
             n, fps, _ = mod.CLIPS[clip]

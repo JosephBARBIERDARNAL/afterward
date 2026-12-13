@@ -40,9 +40,9 @@ def export(output: Path):
             ink |= img[..., 3] > 0
     rows = np.nonzero(ink.any(axis=1))[0]
     cols = np.nonzero(ink.any(axis=0))[0]
-    floor_row = int(round(rig.FLOOR))
+    floor_row = round(rig.FLOOR)
     top = int(rows.min())
-    mid = int(round(rig.MID))
+    mid = round(rig.MID)
     half = max(mid - int(cols.min()), int(cols.max()) + 1 - mid) + 2
     if half > min(mid, rig.CELL - mid):
         raise SystemExit(f"the Drowned Bell reaches {half} px from MID; grow CELL")

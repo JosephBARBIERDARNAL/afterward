@@ -617,10 +617,10 @@ def sweep(sp, radius, pitch, slide=0.0, rough=1.0) -> Body:
     R = radius(d)
     W = np.concatenate([[0.0], np.cumsum(step / (pitch * R[1:]))]) + slide
     pad = 4
-    x0 = int(max(0, (P[:, 0] - R).min() - pad))
-    x1 = int(min(CELL, (P[:, 0] + R).max() + pad))
-    y0 = int(max(0, (P[:, 1] - R).min() - pad + OY))
-    y1 = int(min(CELL, (P[:, 1] + R).max() + pad + OY))
+    x0 = max(0, int((P[:, 0] - R).min() - pad))
+    x1 = min(CELL, int((P[:, 0] + R).max() + pad))
+    y0 = max(0, int((P[:, 1] - R).min() - pad + OY))
+    y1 = min(CELL, int((P[:, 1] + R).max() + pad + OY))
     X, Y = XX[y0:y1, x0:x1], YY[y0:y1, x0:x1]
     best = np.full(X.shape, np.inf)
     bi = np.zeros(X.shape, dtype=int)
@@ -972,7 +972,7 @@ def reared(q: Pose):
     # The neck's approach to the head, turned with it.
     ax, ay = -26 * c + 6 * s, -26 * s - 6 * c
     root = (ROOT[0], ROOT[1] + q.sink)
-    sp = Spine([root, *map(tuple, pts), (head[0] + ax, head[1] + ay), head])
+    sp = Spine([root, *((x, y) for x, y in pts), (head[0] + ax, head[1] + ay), head])
     return sp, head, HEAD_ANGLE + turn
 
 
@@ -1104,7 +1104,14 @@ def draw(q: Pose) -> Canvas:
 
     # --- the coil on the floor: the body's back half, lying in loops ---------
     cs = q.sink + q.coil_sink
-    cpts = [(30, 440), (56, 368), (114, 336), (180, 340), (224, 370), (240, 440)]
+    cpts: list[tuple[float, float]] = [
+        (30, 440),
+        (56, 368),
+        (114, 336),
+        (180, 340),
+        (224, 370),
+        (240, 440),
+    ]
     if q.wave_amp:
         # The wave runs on into the coil, along it toward the tail end.
         for j in (1, 2, 3, 4):

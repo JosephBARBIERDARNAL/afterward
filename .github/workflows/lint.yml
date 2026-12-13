@@ -34,3 +34,37 @@ jobs:
 
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings
+
+  python:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Check out tinyworld
+        # The art's renderer, a separate repository pyproject.toml reads from here.
+        uses: actions/checkout@v6
+        with:
+          repository: josephbarbierdarnal/tinyworld
+          path: tinyworld
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the art environment
+        run: uv sync --locked
+
+      - name: Check formatting
+        run: uv run --locked ruff format --check
+
+      - name: Run Ruff
+        run: uv run --locked ruff check
+
+      - name: Run ty
+        run: uv run --locked ty check
+
+      - name: Run Pyrefly
+        run: uv run --locked pyrefly check

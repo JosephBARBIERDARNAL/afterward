@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, fields, replace
+from typing import Any
 
 import numpy as np
 from tinyworld.material import rgb
@@ -134,7 +135,7 @@ class Pose:
 
     def mix(self, other: Pose, k: float) -> Pose:
         """Between this pose (k=0) and `other` (k=1)."""
-        out = {}
+        out: dict[str, Any] = {}
         for fd in fields(self):
             a, b = getattr(self, fd.name), getattr(other, fd.name)
             if isinstance(a, str):
@@ -356,7 +357,7 @@ class ShedFrame(Canvas):
     def draw(
         self,
         shape,
-        mat,
+        material,
         group=None,
         lines=True,
         outline=True,
@@ -365,18 +366,16 @@ class ShedFrame(Canvas):
     ):
         self._lighting()
         mask = shape.mask if clip is None else shape.mask & clip
-        super().draw(shape, mat, group, lines, outline, light_bias, clip)
+        super().draw(shape, material, group, lines, outline, light_bias, clip)
         if not mask.any():
             return
         if shape.n is not None:
             self.nrm[:, mask] = shape.n[:, mask]
-        self.warmable[mask] = not mat.emissive and group not in ("mask", "trail")
+        self.warmable[mask] = not material.emissive and group not in ("mask", "trail")
 
-    def paint(
-        self, mask, colours, group=None, emissive=False, lines=True, outline=True
-    ):
+    def paint(self, mask, colors, group=None, emissive=False, lines=True, outline=True):
         self._lighting()
-        super().paint(mask, colours, group, emissive, lines, outline)
+        super().paint(mask, colors, group, emissive, lines, outline)
         self.nrm[:, mask] = np.array([0.0, 0.0, 1.0])[:, None]
         self.warmable[mask] = not emissive and group != "mask"
 

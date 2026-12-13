@@ -282,7 +282,7 @@ def _mirror(f, root, angle, length, width, face, glint, k):
 def _sand(f, left, right, peak, lean, group, normal):
     """A drift of sand along the floor from `left` to `right`, `peak` high in
     the middle and piled `lean` higher toward the left."""
-    pts = [(left, FLOOR + 1)]
+    pts: list[tuple[float, float]] = [(left, FLOOR + 1)]
     for j in range(25):
         u = j / 24
         h = peak * smooth(min(u, 1 - u) / 0.2) * (1 + lean * (1 - u))

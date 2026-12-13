@@ -764,7 +764,7 @@ def chain_curve(q, clip, i):
             sag = 14 + 10 * math.sin(math.pi * recall)
             wave = 1.5 + 5 * math.sin(math.pi * recall)
     delta = end - start
-    if control_a is None:
+    if control_a is None or control_b is None:
         control_a = start + delta * 0.28 + (0, sag)
         control_b = start + delta * 0.72 + (0, sag)
     t = np.linspace(0, 1, 65)[:, None]

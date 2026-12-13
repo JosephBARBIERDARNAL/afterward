@@ -74,6 +74,14 @@ GLASS = {
 PREVIEW_BG = (226, 206, 160)
 
 
+GLASS_LIT: Material
+GLASS_DIM: Material
+GLASS_HOT: Material
+EYE: Material
+EYE_DIM: Material
+EYE_HOT: Material
+
+
 def use_glass(name: str = "sky"):
     """Glass materials for `name`. `glass()` is lit, `glass_dim()` cold,
     `glass_hot()` flaring, `eye(level)` a core or an eye at 0..1."""

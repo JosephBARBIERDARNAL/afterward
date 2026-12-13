@@ -43,6 +43,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 from functools import cache
+from typing import Any
 
 import numpy as np
 
@@ -180,7 +181,7 @@ class Pose:
     hood: tuple = (0.0, 0.0)
     cuff: float = math.pi / 2
     trail: tuple = ()
-    chains: object = None
+    chains: np.ndarray | None = None
 
 
 class Body(Canvas):
@@ -324,13 +325,14 @@ def _tube(points, radii) -> Shape:
     """A tapered tube along `points`, lit round across its width and never
     across its joints: each pixel takes the link it lies deepest inside, so
     no link's end shows as a ring on the next."""
-    mask = depth = normal = None
+    shape = (space.height, space.width)
+    mask = np.zeros(shape, dtype=bool)
+    depth = np.full(shape, np.inf)
+    normal = np.zeros((3, *shape))
     for k in range(len(points) - 1):
         link = space.geometry.capsule(points[k], points[k + 1], radii[k], radii[k + 1])
+        assert link.n is not None  # a capsule is always rounded
         d = np.where(link.mask, np.hypot(link.n[0], link.n[1]), np.inf)
-        if mask is None:
-            mask, depth, normal = link.mask.copy(), d, link.n.copy()
-            continue
         deeper = d < depth
         normal = np.where(deeper[None], link.n, normal)
         depth = np.minimum(depth, d)
@@ -987,7 +989,7 @@ def _clip(clip: str) -> tuple[Pose, ...]:
             if lap == laps - 1:
                 p = key(clip, i)
                 lag = np.clip(hood - np.array(_at(p, 0, 0)), -HOOD_SLACK, HOOD_SLACK)
-                extra = dict(chains=pos.copy(), hood=tuple(lag))
+                extra: dict[str, Any] = dict(chains=pos.copy(), hood=tuple(lag))
                 if p.claw > 0.05:
                     # The cuff hangs and trails the wrist; the smear is where
                     # the hand was across the frame before this one.

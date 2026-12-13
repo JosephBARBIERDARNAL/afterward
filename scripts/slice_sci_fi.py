@@ -142,7 +142,10 @@ STRIPS = {
     "fan": ("props/sci_fi", row("background-wall/fans.png", 0, 0, 32, 32, 4)),
     "framed_fan": ("props/sci_fi", row("background-wall/fans.png", 0, 32, 32, 32, 4)),
     "laser": ("props/sci_fi", row("traps/lasers.png", 0, 0, 16, 48, 4)),
-    "hover_platform": ("props/sci_fi", row("platforms/hovering-platforms.png", 0, 0, 64, 32, 5)),
+    "hover_platform": (
+        "props/sci_fi",
+        row("platforms/hovering-platforms.png", 0, 0, 64, 32, 5),
+    ),
     "hover_platform_small": (
         "props/sci_fi",
         row("platforms/hovering-platforms.png", 0, 32, 32, 32, 5),
@@ -170,7 +173,8 @@ STRIPS = {
     },
     "press": (
         "devices/sci_fi",
-        row("traps/press-trap.png", 0, 0, 48, 80, 9) + row("traps/press-trap.png", 0, 80, 48, 80, 6),
+        row("traps/press-trap.png", 0, 0, 48, 80, 9)
+        + row("traps/press-trap.png", 0, 80, 48, 80, 6),
     ),
     # Three frames of the gear turning, its teeth seen, then two of it blurred
     # into a disc: a blade shows the first near the ends of its route, where
@@ -178,45 +182,99 @@ STRIPS = {
     "blade": ("devices/sci_fi", row("traps/spinning-blade.png", 0, 0, 32, 32, 5)),
     "turret": (
         "devices/sci_fi",
-        row("traps/turret.png", 0, 0, 32, 16, 5) + row("traps/turret.png", 0, 32, 32, 16, 4),
+        row("traps/turret.png", 0, 0, 32, 16, 5)
+        + row("traps/turret.png", 0, 32, 32, 16, 4),
     ),
-    "conveyor_belt": ("devices/sci_fi", row("traps/conveyor-belt.png", 0, 0, 48, 16, 4)),
+    "conveyor_belt": (
+        "devices/sci_fi",
+        row("traps/conveyor-belt.png", 0, 0, 48, 16, 4),
+    ),
     # Six cells of spikes, laid one after the other along a row of them.
     "spikes": ("devices/sci_fi", row("traps/spikes.png", 0, 0, 16, 16, 6)),
-    "folding_green": ("devices/sci_fi", row("platforms/folding-platforms.png", 0, 0, 48, 16, 4)),
-    "folding_steel": ("devices/sci_fi", row("platforms/folding-platforms.png", 0, 16, 48, 16, 4)),
+    "folding_green": (
+        "devices/sci_fi",
+        row("platforms/folding-platforms.png", 0, 0, 48, 16, 4),
+    ),
+    "folding_steel": (
+        "devices/sci_fi",
+        row("platforms/folding-platforms.png", 0, 16, 48, 16, 4),
+    ),
     "button": ("devices/sci_fi", row("interactables/button.png", 0, 14, 16, 16, 4)),
     "door": ("devices/sci_fi", row("interactables/door.png", 0, 0, 16, 32, 7)),
     # The ladder's top and a middle rung, from its one column.
-    "ladder": ("devices/sci_fi", [("interactables/ladder.png", 0, y, 16, 16) for y in (0, 16)]),
+    "ladder": (
+        "devices/sci_fi",
+        [("interactables/ladder.png", 0, y, 16, 16) for y in (0, 16)],
+    ),
     # Enemies, out of the game and kept in unused_enemies/ with the shots and
     # the explosion only they used: a frame per clip cell, one strip per
     # clip. The walker is drawn
     # looking left and every enemy sheet of the game looks right, so its
     # frames are mirrored (`FLOPPED`).
-    "orb_idle": ("unused_enemies/sci_fi", row("enemies/enemy-01.png", 0, 0, 48, 48, 3) + row("enemies/enemy-01.png", 0, 48, 48, 48, 2)),
-    "walker_idle": ("unused_enemies/sci_fi", row("enemies/enemy-02.png", 0, 0, 48, 48, 5)),
-    "walker_walk": ("unused_enemies/sci_fi", row("enemies/enemy-02.png", 0, 48, 48, 48, 6)),
-    "walker_shoot": ("unused_enemies/sci_fi", row("enemies/enemy-02.png", 0, 144, 48, 48, 6)),
-    "drone_fly": ("unused_enemies/sci_fi", row("enemies/enemy-03.png", 0, 0, 48, 48, 4)),
-    "drone_shoot": ("unused_enemies/sci_fi", row("enemies/enemy-03.png", 0, 48, 48, 48, 4)),
+    "orb_idle": (
+        "unused_enemies/sci_fi",
+        row("enemies/enemy-01.png", 0, 0, 48, 48, 3)
+        + row("enemies/enemy-01.png", 0, 48, 48, 48, 2),
+    ),
+    "walker_idle": (
+        "unused_enemies/sci_fi",
+        row("enemies/enemy-02.png", 0, 0, 48, 48, 5),
+    ),
+    "walker_walk": (
+        "unused_enemies/sci_fi",
+        row("enemies/enemy-02.png", 0, 48, 48, 48, 6),
+    ),
+    "walker_shoot": (
+        "unused_enemies/sci_fi",
+        row("enemies/enemy-02.png", 0, 144, 48, 48, 6),
+    ),
+    "drone_fly": (
+        "unused_enemies/sci_fi",
+        row("enemies/enemy-03.png", 0, 0, 48, 48, 4),
+    ),
+    "drone_shoot": (
+        "unused_enemies/sci_fi",
+        row("enemies/enemy-03.png", 0, 48, 48, 48, 4),
+    ),
     # Effects.
     "dust": ("effects/sci_fi", row("effects/dust.png", 0, 0, 16, 16, 5)),
-    "explosion": ("unused_enemies/sci_fi_effects", row("effects/explosion.png", 0, 0, 48, 48, 9)),
+    "explosion": (
+        "unused_enemies/sci_fi_effects",
+        row("effects/explosion.png", 0, 0, 48, 48, 9),
+    ),
     "shot_red": ("effects/sci_fi", row("effects/projectiles.png", 0, 16, 16, 16, 4)),
-    "shot_blue": ("unused_enemies/sci_fi_effects", row("effects/projectiles.png", 0, 48, 16, 16, 4)),
+    "shot_blue": (
+        "unused_enemies/sci_fi_effects",
+        row("effects/projectiles.png", 0, 48, 16, 16, 4),
+    ),
     # A round shot, for one fired straight down.
-    "ball_blue": ("unused_enemies/sci_fi_effects", row("effects/projectiles.png", 0, 32, 16, 16, 4)),
-    "shot_burst_red": ("effects/sci_fi", row("effects/projectile-explosion.png", 0, 0, 16, 16, 4)),
-    "shot_burst_blue": ("effects/sci_fi", row("effects/projectile-explosion.png", 0, 16, 16, 16, 4)),
-    "muzzle_red": ("effects/sci_fi", row("effects/muzzle-flashes.png", 0, 0, 16, 16, 4)),
-    "muzzle_blue": ("effects/sci_fi", row("effects/muzzle-flashes.png", 0, 48, 16, 16, 4)),
+    "ball_blue": (
+        "unused_enemies/sci_fi_effects",
+        row("effects/projectiles.png", 0, 32, 16, 16, 4),
+    ),
+    "shot_burst_red": (
+        "effects/sci_fi",
+        row("effects/projectile-explosion.png", 0, 0, 16, 16, 4),
+    ),
+    "shot_burst_blue": (
+        "effects/sci_fi",
+        row("effects/projectile-explosion.png", 0, 16, 16, 16, 4),
+    ),
+    "muzzle_red": (
+        "effects/sci_fi",
+        row("effects/muzzle-flashes.png", 0, 0, 16, 16, 4),
+    ),
+    "muzzle_blue": (
+        "effects/sci_fi",
+        row("effects/muzzle-flashes.png", 0, 48, 16, 16, 4),
+    ),
 }
 
 FLOPPED = {"walker_idle", "walker_walk", "walker_shoot"}
 
 COPIES = {
-    f"background/sci_fi/layer-{n}.png": f"background/layer-{n}.png" for n in (0, 2, 3, 4, 5)
+    f"background/sci_fi/layer-{n}.png": f"background/layer-{n}.png"
+    for n in (0, 2, 3, 4, 5)
 }
 # The clouds' layer and its flat colours, from the furthest band to the
 # nearest: `background/sci_fi/clouds-<n>.png`, n counted from 1.
@@ -227,7 +285,15 @@ CLOUD_BANDS = ["#1D2044", "#232F5A", "#2A3A6E", "#34467E", "#3F528E"]
 def crop(sheet, x, y, width, height, flop=False):
     """One box of a sheet, mirrored left to right when `flop` is set."""
     mirror = ["-flop"] if flop else []
-    return ["(", PACK / sheet, "-crop", f"{width}x{height}+{x}+{y}", "+repage", *mirror, ")"]
+    return [
+        "(",
+        PACK / sheet,
+        "-crop",
+        f"{width}x{height}+{x}+{y}",
+        "+repage",
+        *mirror,
+        ")",
+    ]
 
 
 def magick(*args):
@@ -243,8 +309,17 @@ def main():
         target = textures / f"{name}.png"
         magick(
             target,
-            "(", "+clone", "-crop", f"{width}x{height}+{x}+{y}", "+repage", ")",
-            "-geometry", f"+{to_x}+{to_y}", "-composite", "-strip", target,
+            "(",
+            "+clone",
+            "-crop",
+            f"{width}x{height}+{x}+{y}",
+            "+repage",
+            ")",
+            "-geometry",
+            f"+{to_x}+{to_y}",
+            "-composite",
+            "-strip",
+            target,
         )
     props = ASSETS / "props/sci_fi"
     props.mkdir(parents=True, exist_ok=True)
@@ -253,14 +328,22 @@ def main():
     for name, (folder, frames) in STRIPS.items():
         target = ASSETS / folder / f"{name}.png"
         target.parent.mkdir(parents=True, exist_ok=True)
-        parts = [part for frame in frames for part in crop(*frame, flop=name in FLOPPED)]
+        parts = [
+            part for frame in frames for part in crop(*frame, flop=name in FLOPPED)
+        ]
         magick(*parts, "-background", "none", "+append", "-strip", target)
     for target, source in COPIES.items():
         (ASSETS / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PACK / source, ASSETS / target)
     for band, colour in enumerate(CLOUD_BANDS):
-        further = [arg for c in CLOUD_BANDS[:band] for arg in ("-fill", "none", "-opaque", c)]
-        nearer = [arg for c in CLOUD_BANDS[band + 1 :] for arg in ("-fill", colour, "-opaque", c)]
+        further = [
+            arg for c in CLOUD_BANDS[:band] for arg in ("-fill", "none", "-opaque", c)
+        ]
+        nearer = [
+            arg
+            for c in CLOUD_BANDS[band + 1 :]
+            for arg in ("-fill", colour, "-opaque", c)
+        ]
         target = ASSETS / f"background/sci_fi/clouds-{band + 1}.png"
         magick(PACK / CLOUDS, *further, *nearer, "-strip", target)
 

@@ -357,7 +357,8 @@ def draw(q: Pose) -> Canvas:
         return [(gx + u * ca - v * sa, gy + u * sa + v * ca) for u, v in points]
 
     if q.drawn > 0.02:
-        f.capsule(*at([(0.0, -5.5), (0.0, 5.5)]), 2.2, HARDWARE, group="guard")
+        guard_top, guard_end = at([(0.0, -5.5), (0.0, 5.5)])
+        f.capsule(guard_top, guard_end, 2.2, HARDWARE, group="guard")
         length = BLADE_LEN * q.drawn
         f.polygon(
             at(

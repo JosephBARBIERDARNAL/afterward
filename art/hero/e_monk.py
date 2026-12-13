@@ -175,7 +175,7 @@ def frame(t: float) -> Canvas:
             )
         widths = [w * (1 - 0.3 * j / 5) for j in range(6)]
         twist = [0.5 * math.sin(math.tau * (t * 2 + ph - j / 5)) for j in range(6)]
-        f.ribbon(pts, widths, twist, CLOTH, group=f"rag{i}")
+        f.ribbon(pts, widths, CLOTH, twist=twist, group=f"rag{i}")
     # a belt of brass over the rags
     f.polygon(
         [(56, 94 - heave), (77, 94 - heave), (77, 98 - heave), (56, 98 - heave)],
@@ -281,7 +281,7 @@ def frame(t: float) -> Canvas:
         )
         f.pixels([(ox, oy)], Material(["#ffffff"], emissive=True), group="optic")
     # ragged cowl hem over the shoulders
-    hem = [(hx - 10, hy + 6)]
+    hem: list[tuple[float, float]] = [(hx - 10, hy + 6)]
     for i, (dx, dy) in enumerate(
         ((-9, 10), (-6, 8), (-3, 11), (0, 8), (3, 10), (6, 7))
     ):

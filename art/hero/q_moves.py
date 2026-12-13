@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from .l_rig import IDLE, lean_idle
 from .q_rig import (
@@ -86,7 +87,7 @@ G = IDLE
 
 
 def pose(**kw):
-    return Pose(**{**G.__dict__, **kw})
+    return replace(G, **kw)
 
 
 # --- punch 1: a jab with the lead fist --------------------------------------
@@ -748,7 +749,7 @@ def gait_pose(g: Gait, i):
             return "toe" if p > g.stance * 0.72 else "flat"
         return "toe" if p < 0.8 else "flat"
 
-    kw = {}
+    kw: dict[str, Any] = {}
     for side in ("n", "f"):
         p, hip, knee, ank = legs[side]
         hip, knee, ank = (
@@ -1328,49 +1329,43 @@ DEATH = [
     # kneeling, swaying, the light pouring out of it ever longer
     (
         24,
-        Pose(
-            **{
-                **KNEEL.__dict__,
-                "head": (77, 84),
-                "wind_rot": -1.0,
-                "wind_len": 1.7,
-                "n_hot": 0.6,
-                "f_hot": 0.6,
-            }
+        replace(
+            KNEEL,
+            head=(77, 84),
+            wind_rot=-1.0,
+            wind_len=1.7,
+            n_hot=0.6,
+            f_hot=0.6,
         ),
         "inout",
     ),
     (
         30,
-        Pose(
-            **{
-                **KNEEL.__dict__,
-                "chest": (69, 92),
-                "head": (76, 82),
-                "n_fist": (56, 104),
-                "f_fist": (82, 102),
-                "wind_rot": -1.2,
-                "wind_len": 2.1,
-                "n_hot": 1.0,
-                "f_hot": 1.0,
-            }
+        replace(
+            KNEEL,
+            chest=(69, 92),
+            head=(76, 82),
+            n_fist=(56, 104),
+            f_fist=(82, 102),
+            wind_rot=-1.2,
+            wind_len=2.1,
+            n_hot=1.0,
+            f_hot=1.0,
         ),
         "inout",
     ),
     (
         60,
-        Pose(
-            **{
-                **KNEEL.__dict__,
-                "chest": (69, 92),
-                "head": (76, 82),
-                "n_fist": (55, 103),
-                "f_fist": (83, 101),
-                "wind_rot": -1.3,
-                "wind_len": 2.3,
-                "n_hot": 1.0,
-                "f_hot": 1.0,
-            }
+        replace(
+            KNEEL,
+            chest=(69, 92),
+            head=(76, 82),
+            n_fist=(55, 103),
+            f_fist=(83, 101),
+            wind_rot=-1.3,
+            wind_len=2.3,
+            n_hot=1.0,
+            f_hot=1.0,
         ),
         "linear",
     ),
@@ -2284,7 +2279,7 @@ def ledge_pose(i):
         return p
     rise, across = ledge_shift(t)
     y = 124 - LEDGE_RISE + rise
-    held = {}
+    held: dict[str, Any] = {}
     for which, dx in (("n", 1), ("f", 4)):
         x0, y0 = getattr(p, f"{which}_fist")
         x = LEDGE_EDGE - across + dx

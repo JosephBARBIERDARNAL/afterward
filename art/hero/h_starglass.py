@@ -280,8 +280,8 @@ def paint_space(f, window, t, lift):
     lit = []
     for x, y, b, k, ph, ci in STARS:
         sx, sy = (
-            int(math.floor(x + dx)) % space.width,
-            int(math.floor(y + dy)) % space.height,
+            math.floor(x + dx) % space.width,
+            math.floor(y + dy) % space.height,
         )
         if not window[sy, sx]:
             continue
@@ -324,7 +324,7 @@ def constellation(f, window, t, sy):
         glow[i] = b
     for a, b in links:
         (x0, y0), (x1, y1) = nodes[a], nodes[b]
-        n = int(max(abs(x1 - x0), abs(y1 - y0)))
+        n = max(abs(x1 - x0), abs(y1 - y0))
         k = min(glow[a], glow[b])
         c = LINE_OFF + (LINE_ON - LINE_OFF) * min(1, k * 1.4)
         for s in range(1, n):

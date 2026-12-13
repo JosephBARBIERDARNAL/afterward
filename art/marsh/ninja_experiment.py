@@ -9,6 +9,7 @@ import math
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -44,7 +45,7 @@ class Pose:
 
 
 def blend(a: Pose, b: Pose, t: float) -> Pose:
-    values = {}
+    values: dict[str, Any] = {}
     for name in a.__dataclass_fields__:
         start, end = getattr(a, name), getattr(b, name)
         if isinstance(start, tuple):

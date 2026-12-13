@@ -124,6 +124,12 @@ def _gait(t: float, phase: float, stride: float, lift: float):
     return 0.0, stride * (1 - 2 * (u - 0.5) / 0.5)
 
 
+def _feet(legs):
+    """The lifts and the reaches of three legs, each a (lift, reach)."""
+    (l0, r0), (l1, r1), (l2, r2) = legs
+    return (l0, l1, l2), (r0, r1, r2)
+
+
 def pose_at(clip: str, i: int) -> Pose:
     n, _, loops = CLIPS[clip]
     t = i / n if loops else i / max(1, n - 1)
@@ -165,15 +171,16 @@ def _moves(clip: str, i: int, n: int, t: float) -> Pose:
         # its nose dips a hair as each tripod takes the weight.
         u = t * 2 + 1 / n
         a = [_gait(u, 0.0, 3.0, 4.0), _gait(u, 0.5, 3.0, 4.0)]
-        near, far = (a[0], a[1], a[0]), (a[1], a[0], a[1])
+        lift, reach = _feet((a[0], a[1], a[0]))
+        far_lift, far_reach = _feet((a[1], a[0], a[1]))
         return Pose(
             tilt=0.015 * wave(t, 4),
             glow=0.5 + 0.1 * wave(t, 2),
             antenna=0.35 + 0.25 * wave(t, 4, 0.25),
-            lift=tuple(lf for lf, _ in near),
-            reach=tuple(r for _, r in near),
-            far_lift=tuple(lf for lf, _ in far),
-            far_reach=tuple(r for _, r in far),
+            lift=lift,
+            reach=reach,
+            far_lift=far_lift,
+            far_reach=far_reach,
         )
     strike = STRIKE_FRAMES["attack"]
     if clip == "attack":
@@ -217,15 +224,16 @@ def _moves(clip: str, i: int, n: int, t: float) -> Pose:
         r = smooth((i - strike) / (n - 1 - strike))
         u = (i - strike) / (n - 1 - strike)
         a = [_gait(u, 0.0, -1.5 * (1 - r), 2.0), _gait(u, 0.5, -1.5 * (1 - r), 2.0)]
-        near, far = (a[0], a[1], a[0]), (a[1], a[0], a[1])
+        lift, _ = _feet((a[0], a[1], a[0]))
+        far_lift, _ = _feet((a[1], a[0], a[1]))
         return Pose(
             bob=-1.0 * (1 - r),
             dx=9.0 * (1 - r),
             tilt=0.17 * (1 - r),
             glow=1.0 - 0.55 * r,
             antenna=0.6 * (1 - r),
-            lift=tuple(lf for lf, _ in near),
-            far_lift=tuple(lf for lf, _ in far),
+            lift=lift,
+            far_lift=far_lift,
         )
     if clip == "jump":
         # Off the floor nose first, the legs folding up under the shell and
@@ -264,11 +272,8 @@ def _moves(clip: str, i: int, n: int, t: float) -> Pose:
         k = math.sin(math.pi * t)
         u = t * 2 + 1 / n
         a = [_gait(u, 0.0, 2.0, 3.0), _gait(u, 0.5, 2.0, 3.0)]
-        near, far = (a[0], a[1], a[0]), (a[1], a[0], a[1])
-        lift = [lf for lf, _ in near]
-        reach = [r for _, r in near]
-        far_lift = [lf for lf, _ in far]
-        far_reach = [r for _, r in far]
+        lift, reach = map(list, _feet((a[0], a[1], a[0])))
+        far_lift, far_reach = map(list, _feet((a[1], a[0], a[1])))
         if clip == "turn_in":
             lift[0] += 6.0 * k
             reach[0] += 4.0 * k
@@ -287,10 +292,10 @@ def _moves(clip: str, i: int, n: int, t: float) -> Pose:
             tilt=tilt,
             glow=0.5 + 0.12 * k,
             antenna=0.35 + 0.5 * k,
-            lift=tuple(lift),
-            reach=tuple(reach),
-            far_lift=tuple(far_lift),
-            far_reach=tuple(far_reach),
+            lift=(lift[0], lift[1], lift[2]),
+            reach=(reach[0], reach[1], reach[2]),
+            far_lift=(far_lift[0], far_lift[1], far_lift[2]),
+            far_reach=(far_reach[0], far_reach[1], far_reach[2]),
         )
     if clip == "hurt":
         # Knocked back and up on its tail, the legs thrashing, the bead

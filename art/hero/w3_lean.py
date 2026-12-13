@@ -116,6 +116,8 @@ def body_field(parts):
         inside = np.clip(-d / r, 0, 1)
         hgt = z + r * np.sqrt(1 - (1 - inside) ** 2) - np.clip(d, 0, None) * 1.2
         hs.append((hgt, far))
+    if sdf is None:
+        raise ValueError("A body needs at least one part")
     # a soft maximum of the heights, so the parts swell into each other
     stack = np.array([h for h, _ in hs])
     top = stack.max(axis=0)

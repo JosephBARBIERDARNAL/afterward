@@ -330,7 +330,6 @@ def masked_body(t):
         near_arm,
     )
     joints = {
-        "br": round(br),
         "head": (hx, hy),
         "nape": (hx - 4, hy + 1),
         "crown": (hx - 2, hy - 5),
@@ -344,7 +343,7 @@ def masked_body(t):
         "calf": (57, 112),
         "far_calf": (66, 113),
     }
-    return sd, far, joints
+    return sd, far, round(br), joints
 
 
 def thread(f, t, root, length, ang0, ph, droop=0.0, amp=0.7, hot=0.0):
@@ -436,10 +435,8 @@ def frame(t: float) -> Canvas:
     )
     na, nb = wind_noise(t, slope=0.2)
     g = grain(t, slope=0.15)
-    sd, far, j = masked_body(t)
+    sd, far, dy, j = masked_body(t)
     core = np.clip((1.2 - sd) / 3.0, 0, 1)
-
-    dy = j["br"]
 
     def limb_threads(front):
         for k, (name, off, ln, ang, ph, droop, hot, fr) in enumerate(LIMB_THREADS):

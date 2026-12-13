@@ -131,8 +131,7 @@ def grow(image: Image.Image, seam, seed: int) -> Image.Image:
     """Crystal out of the rooflines: a dark facet, a lit one, and a hot edge
     along the ridge between them — the same three steps the bodies' shards
     are cut in, at the size a backdrop can carry."""
-    tops = rooflines(image)
-    standing = [x for x, top in enumerate(tops) if top is not None]
+    standing = [(x, top) for x, top in enumerate(rooflines(image)) if top is not None]
     if not standing:
         return image
     canvas = Canvas(image.size)
@@ -155,8 +154,10 @@ def grow(image: Image.Image, seam, seed: int) -> Image.Image:
     # them: a skyline with every spire in one place is a mistake, not a vein.
     step = len(standing) // seam["count"]
     for i in range(seam["count"]):
-        x = standing[min(len(standing) - 1, i * step + rng.randrange(0, max(1, step)))]
-        y = tops[x] + rng.randrange(0, 6)
+        x, top = standing[
+            min(len(standing) - 1, i * step + rng.randrange(0, max(1, step)))
+        ]
+        y = top + rng.randrange(0, 6)
         length = rng.randrange(*seam["length"])
         half = max(2, length // 7)
         angle = -math.pi / 2 + rng.uniform(-0.4, 0.4)

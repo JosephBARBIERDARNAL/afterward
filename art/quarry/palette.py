@@ -128,6 +128,16 @@ def _shift(code: str, k: float) -> str:
     return "#%02X%02X%02X" % tuple(round(c * (1 + k)) for c in (r, g, b))
 
 
+CRYSTAL: Material
+CRYSTAL_DIM: Material
+CRYSTAL_HOT: Material
+EYE: Material
+EYE_DIM: Material
+EYE_HOT: Material
+FLASH: Material
+VEIN: str
+
+
 def use_vein(name: str):
     """Put the chapter in one of `VEINS`. Everything that draws crystal asks
     for its material through `lit`, `spark`, `vein` or `dull`, so this is the

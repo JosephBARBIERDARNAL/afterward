@@ -75,7 +75,9 @@ def frame(t: float) -> Canvas:
         u = i / 7
         pts.append((60 - u * 5 + sway * 3 * u * u + 1.2 * u * flut(-u), 92 + u * 30))
         widths.append(4.2 - u * 1.2)
-    f.ribbon(pts, widths, [0.5 * flut(-i / 7) for i in range(8)], LINING, group="tail")
+    f.ribbon(
+        pts, widths, LINING, twist=[0.5 * flut(-i / 7) for i in range(8)], group="tail"
+    )
 
     # far leg, a little forward and bent; near leg straight, bearing weight
     f.capsule((70, 95), (73, 109), 3.4, BODY, end_radius=2.7, group="farleg")
@@ -135,7 +137,11 @@ def frame(t: float) -> Canvas:
         pts.append((67.5 + sway * 1.6 * u * u + 0.9 * u * flut(0.15 - u), 93 + u * 21))
         widths.append(4.6 - u * 1.0)
     f.ribbon(
-        pts, widths, [0.45 * flut(0.15 - i / 6) for i in range(7)], SASH, group="tabard"
+        pts,
+        widths,
+        SASH,
+        twist=[0.45 * flut(0.15 - i / 6) for i in range(7)],
+        group="tabard",
     )
     gx, gy = pts[4]
     f.pixels(

@@ -78,7 +78,7 @@ export_hero()             # Masked/bare clips and the lying mask
 | `art/monsters/boss_belfry.py` | The chapter 2 boss and its clips | `export_belfry()` |
 | `art/marsh/` | Approved actors in `chapter_three_rework.py`; energy and ivory/crimson variants | `export_marsh()` |
 | `art/quarry/` | `a_knapper`, `b_anvil`, `c_geode`, `d_splinter`, `e_lode`; both veins and shots | `export_quarry(names=None)` |
-| `art/paper/` | `a_inkclaw`, `b_scribe`, `c_inkwing`; vermilion variants and the ink shot | `export_paper(names=None)` |
+| `art/paper/` | `a_inkclaw`, `b_scribe`, `c_inkwing`; black-paper variants (`vermilion_*`) and the ink shot | `export_paper(names=None)` |
 | `art/hero/` | `q_moves.py`, `l_rig.py`, `q_rig.py`; game sampling in `q_export.py` | `export_hero()` |
 | `art/merchant/` | `k_ceiling_oracle.py` | `export_merchant()` |
 | `art/marsh/drowned_bell.py` | The chapter 3 boss; sheets cut by `bell_export.py` | `export_drowned_bell()` |
@@ -89,7 +89,7 @@ export_hero()             # Masked/bare clips and the lying mask
 - New artwork should use tinyworld `Material`, `Style`, `Canvas` drawing functions and `Animation` with a `Timeline` or pose callback. Keep game-specific shapes, materials, seeds and poses in `art/`; general rendering/export improvements belong in tinyworld. Do not copy its rasterizer back into this repository.
 - Migrated rigs return tinyworld `Canvas` objects; `.render()` returns a tinyworld `Frame`. `art/pixels.py` exposes arrays for the game's custom postprocessing and gives each family an independent geometry grid. Use the public `animation()` wrapper when mixing families: it selects the correct cell. The hero's directional outline and cloth lighting remain specialized Canvas subclasses; historical Pillow masks retain exact borrowed-skyline pixel edges. Neither requires the removed renderer or global import aliases.
 - Preserve source pixel coordinates, facing, floors/anchors, random seeds, emissive masks, clip counts/FPS and strike/contact timing. Review previews after intentional changes, then export the source and generated PNGs together. Regenerate the asset-browser index with `uv run --with pyyaml python scripts/asset_browser.py` after asset/provenance changes.
-- Check Python changes with `uv run ruff check art`, `uv run ruff format --check art`, and `uv run python -m pytest`. These fast tests cover all recipe imports, each current family's preview path, independent geometry and representative committed PNGs. Also run `just check` for the main project.
+- Check Python changes in `art/` and `scripts/` with `uv run ruff check`, `uv run ruff format --check`, `uv run ty check`, `uv run pyrefly check`, and `uv run python -m pytest`. The first four also run on commit and in CI. The fast tests cover all recipe imports, each current family's preview path, independent geometry and representative committed PNGs. Also run `just check` for the main project.
 - For full parity, use the Python checks below. `frames.json` records all original frame pixels/emissive masks; `assets.json` records decoded committed PNG pixels. They were captured before this migration. Update references only for intentional art changes after reviewing previews; never regenerate them just to hide a migration regression.
 
 ```python

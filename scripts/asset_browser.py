@@ -19,6 +19,7 @@ import subprocess
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -29,20 +30,41 @@ A = ROOT / "src/assets"
 with tempfile.TemporaryDirectory() as tmp:
     sheets_tsv = Path(tmp) / "sheets.tsv"
     subprocess.run(
-        ["cargo", "test", "--quiet", "--bin", "afterward",
-         "write_sheet_specs_for_the_asset_browser", "--", "--ignored"],
-        cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
+        [
+            "cargo",
+            "test",
+            "--quiet",
+            "--bin",
+            "afterward",
+            "write_sheet_specs_for_the_asset_browser",
+            "--",
+            "--ignored",
+        ],
+        cwd=ROOT,
+        check=True,
+        stdout=subprocess.DEVNULL,
         env={**os.environ, "ASSET_BROWSER_SHEETS": str(sheets_tsv)},
     )
     sheet_lines = sheets_tsv.read_text().splitlines()
 
-sheets = []
+sheets: list[dict[str, Any]] = []
 for line in sheet_lines:
     k, p, w, h, n, fps, x, y, paced = line.split("\t")
     # How long the game shows each frame, for a clip it paces itself.
     durations = [float(d) for d in paced.split(",")] if paced else None
-    sheets.append(dict(key=k, path=p, w=int(w), h=int(h), n=int(n), fps=float(fps), x=int(x), y=int(y),
-                       durations=durations))
+    sheets.append(
+        dict(
+            key=k,
+            path=p,
+            w=int(w),
+            h=int(h),
+            n=int(n),
+            fps=float(fps),
+            x=int(x),
+            y=int(y),
+            durations=durations,
+        )
+    )
 by_key = {s["key"]: s for s in sheets}
 
 rooms = {}
@@ -74,7 +96,8 @@ def rooms_where(pred):
 
 def used_in_code(*needles):
     hits = [
-        f for f, text in code.items()
+        f
+        for f, text in code.items()
         if any(re.search(rf"\b{re.escape(n)}\b", text) for n in needles)
     ]
     hits += [f"{f}" for f, t in configs.items() if any(n in t for n in needles)]
@@ -138,7 +161,7 @@ def pace(s):
 
 
 def card(stage, name, *lines, wide=False):
-    meta = "".join(f"<small>{l}</small>" for l in lines if l)
+    meta = "".join(f"<small>{line}</small>" for line in lines if line)
     return (
         f'<div class="ab-card{" ab-wide" if wide else ""}">'
         f'<div class="ab-stage">{stage}</div>'
@@ -148,12 +171,23 @@ def card(stage, name, *lines, wide=False):
 
 def grid(cards, wide=False, rows=False):
     kind = " ab-grid-rows" if rows else " ab-grid-wide" if wide else ""
-    return f'<div class="ab-grid{kind}" markdown="0">\n' + "\n".join(cards) + "\n</div>\n"
+    return (
+        f'<div class="ab-grid{kind}" markdown="0">\n' + "\n".join(cards) + "\n</div>\n"
+    )
 
 
 def sheet_card(s, name=None, *extra):
     return card(
-        sprite(s["path"], s["w"], s["h"], s["n"], s["fps"], s["x"], s["y"], durations=s["durations"]),
+        sprite(
+            s["path"],
+            s["w"],
+            s["h"],
+            s["n"],
+            s["fps"],
+            s["x"],
+            s["y"],
+            durations=s["durations"],
+        ),
         name or s["key"],
         f"{s['path']} · {pace(s)}",
         *extra,
@@ -201,8 +235,18 @@ config name it.
 """)
 
 # --- player ------------------------------------------------------------------
-w("## Player\n\nClips of `player/animations.yaml`, posed on a skeleton and rendered by `art/hero/q_export.py` (`art.assets.export_hero()`).\n")
-w(grid([sheet_card(s, s["key"].removeprefix("player_")) for s in sheets if s["key"].startswith("player_")]))
+w(
+    "## Player\n\nClips of `player/animations.yaml`, posed on a skeleton and rendered by `art/hero/q_export.py` (`art.assets.export_hero()`).\n"
+)
+w(
+    grid(
+        [
+            sheet_card(s, s["key"].removeprefix("player_"))
+            for s in sheets
+            if s["key"].startswith("player_")
+        ]
+    )
+)
 
 # --- enemies -----------------------------------------------------------------
 types = yaml.safe_load((A / "enemies/enemy_types.yaml").read_text())["types"]
@@ -211,7 +255,7 @@ for s in sheets:
     k = s["key"]
     owner = max((t for t in types if k.startswith(t + "_")), key=len, default=None)
     if owner:
-        clips[owner].append((k.removeprefix(owner + "_"), s))
+        clips[owner].append((k.removeprefix(f"{owner}_"), s))
 
 
 def enemy_card(type_id, role):
@@ -220,19 +264,29 @@ def enemy_card(type_id, role):
     # Every clip side by side, each named under it with its frames and pace.
     stage = "".join(
         f'<figure class="ab-clip">'
-        f'{sprite(c["path"], c["w"], c["h"], c["n"], c["fps"], c["x"], c["y"], 140, 140, c["durations"])}'
-        f'<figcaption>{html.escape(name)} · {pace(c)}</figcaption></figure>'
+        f"{sprite(c['path'], c['w'], c['h'], c['n'], c['fps'], c['x'], c['y'], 140, 140, c['durations'])}"
+        f"<figcaption>{html.escape(name)} · {pace(c)}</figcaption></figure>"
         for name, c in clips[type_id]
     )
     folder = clips[type_id][0][1]["path"].rsplit("/", 1)[0]
     return card(
-        stage, type_id, html.escape(role), folder + "/",
-        "where: " + rooms_where(lambda r: any(e.get("type_id") == type_id for e in items_of(r, "enemy_spawns"))),
+        stage,
+        type_id,
+        html.escape(role),
+        folder + "/",
+        "where: "
+        + rooms_where(
+            lambda r: any(
+                e.get("type_id") == type_id for e in items_of(r, "enemy_spawns")
+            )
+        ),
         wide=True,
     )
 
 
-w("## Enemies\n\nGrouped by chapter, in slot order, with each regular enemy followed by its stronger variant and the chapter boss last. Every animation clip is shown at its in-game pace.\n")
+w(
+    "## Enemies\n\nGrouped by chapter, in slot order, with each regular enemy followed by its stronger variant and the chapter boss last. Every animation clip is shown at its in-game pace.\n"
+)
 chapters = [
     yaml.safe_load(path.read_text())
     for path in (A / "chapters").glob("chapter_*.yaml")
@@ -247,7 +301,12 @@ for chapter in sorted(chapters, key=lambda chapter: chapter["chapter_id"]):
     for slot, variants in enumerate(chapter["enemy_slots"], 1):
         members.append((variants["base"], f"Regular · Slot {slot}"))
         if variants["stronger"] != variants["base"]:
-            members.append((variants["stronger"], f"Stronger variant of {variants['base']} · Slot {slot}"))
+            members.append(
+                (
+                    variants["stronger"],
+                    f"Stronger variant of {variants['base']} · Slot {slot}",
+                )
+            )
     members.append((chapter["boss"], "Boss"))
     cards, seen = [], set()
     for type_id, role in members:
@@ -262,27 +321,66 @@ for chapter in sorted(chapters, key=lambda chapter: chapter["chapter_id"]):
 unassigned = [type_id for type_id in types if type_id not in placed]
 if unassigned:
     w("### Unassigned enemies\n")
-    w(grid([enemy_card(type_id, "Not assigned to a chapter") for type_id in unassigned], rows=True))
+    w(
+        grid(
+            [
+                enemy_card(type_id, "Not assigned to a chapter")
+                for type_id in unassigned
+            ],
+            rows=True,
+        )
+    )
 
 # --- effects -----------------------------------------------------------------
-w("## Effects\n\nLoose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx/`.\n")
+w(
+    "## Effects\n\nLoose effect sheets (`effects/`) and the clips `just vfx` cuts into `effects/vfx/`.\n"
+)
 fx = [s for s in sheets if s["path"].startswith("effects/")]
-w(grid([
-    sheet_card(s, s["key"], "where: " + (used_in_code(s["key"], s["key"].removeprefix("vfx_").removeprefix("effect_")) or "—"))
-    for s in fx
-]))
+w(
+    grid(
+        [
+            sheet_card(
+                s,
+                s["key"],
+                "where: "
+                + (
+                    used_in_code(
+                        s["key"], s["key"].removeprefix("vfx_").removeprefix("effect_")
+                    )
+                    or "—"
+                ),
+            )
+            for s in fx
+        ]
+    )
+)
 
 # --- pickups and ui ---------------------------------------------------------
 w("## Pickups and UI\n")
-misc = [by_key[k] for k in ("bonus_pickup", "bonus_pickup_open", "enemy_shield",
-                            "enemy_marker", "enemy_pointer")]
+misc = [
+    by_key[k]
+    for k in (
+        "bonus_pickup",
+        "bonus_pickup_open",
+        "enemy_shield",
+        "enemy_marker",
+        "enemy_pointer",
+    )
+]
 cards = [sheet_card(s, s["key"], "where: " + used_in_code(s["path"])) for s in misc]
 for f in sorted((A / "ui").rglob("*.png")):
     rel = str(f.relative_to(A))
     if rel in {s["path"] for s in misc}:
         continue
     iw, ih = struct.unpack(">II", f.read_bytes()[16:24])  # PNG IHDR
-    cards.append(card(sprite(rel, iw, ih), f.stem, rel, "where: " + (used_in_code(rel, f.stem) or "—")))
+    cards.append(
+        card(
+            sprite(rel, iw, ih),
+            f.stem,
+            rel,
+            "where: " + (used_in_code(rel, f.stem) or "—"),
+        )
+    )
 w(grid(cards))
 
 # --- props -------------------------------------------------------------------
@@ -293,12 +391,19 @@ for pid, p in props.items():
     anim = p.get("animation") or {}
     n, fps = anim.get("frames", 1), anim.get("fps", 1)
     pw, ph = p["size_px"]
-    cards.append(card(
-        sprite(p["sprite"], pw, ph, n, fps),
-        pid.removeprefix("sci_fi_"),
-        p["sprite"] + (f" · {n} frames" if n > 1 else "") + (" · solid" if p.get("solid_px") else ""),
-        "where: " + rooms_where(lambda r: any(e.get("prop") == pid for e in items_of(r, "props"))),
-    ))
+    cards.append(
+        card(
+            sprite(p["sprite"], pw, ph, n, fps),
+            pid.removeprefix("sci_fi_"),
+            p["sprite"]
+            + (f" · {n} frames" if n > 1 else "")
+            + (" · solid" if p.get("solid_px") else ""),
+            "where: "
+            + rooms_where(
+                lambda r: any(e.get("prop") == pid for e in items_of(r, "props"))
+            ),
+        )
+    )
 w(grid(cards))
 
 # --- devices -----------------------------------------------------------------
@@ -306,55 +411,93 @@ devices = yaml.safe_load((A / "devices/devices.yaml").read_text())["kinds"]
 w("## Devices\n\n`devices/devices.yaml`: every look of every kind.\n")
 cards = []
 for kind, d in devices.items():
-    where = "where: " + rooms_where(lambda r: any(e.get("kind") == kind for e in items_of(r, "devices")))
-    for look, l in d["sheets"].items():
-        fw, fh = l.get("frame_px", d["frame_px"])
-        n = l["frames"]
+    where = "where: " + rooms_where(
+        lambda r: any(e.get("kind") == kind for e in items_of(r, "devices"))
+    )
+    for look, sheet in d["sheets"].items():
+        fw, fh = sheet.get("frame_px", d["frame_px"])
+        n = sheet["frames"]
         name = kind if look == "default" else f"{kind} · {look}"
-        cards.append(card(
-            sprite(l["sheet"], fw, fh, n, d.get("fps", 6)),
-            name, l["sheet"] + (f" · {n} frames" if n > 1 else ""), where,
-        ))
+        cards.append(
+            card(
+                sprite(sheet["sheet"], fw, fh, n, d.get("fps", 6)),
+                name,
+                sheet["sheet"] + (f" · {n} frames" if n > 1 else ""),
+                where,
+            )
+        )
 w(grid(cards))
 
 # --- materials ---------------------------------------------------------------
 materials = yaml.safe_load((A / "surfaces/materials.yaml").read_text())["materials"]
-w("## Materials\n\n`surfaces/materials.yaml`: the tiles platforms and decorations are filled with.\n")
+w(
+    "## Materials\n\n`surfaces/materials.yaml`: the tiles platforms and decorations are filled with.\n"
+)
 cards = []
 for mid, m in materials.items():
     tex = m.get("texture")
     if not tex:
         continue
-    used = lambda r: any(e.get("material") == mid for f in ("platforms", "decorations") for e in items_of(r, f))
-    cards.append(card(
-        f'<div class="ab-tile" style="background-image:url(\'{tex}\')"></div>',
-        mid, tex, "where: " + rooms_where(used),
-    ))
+
+    def used(r):
+        return any(
+            e.get("material") == mid
+            for f in ("platforms", "decorations")
+            for e in items_of(r, f)
+        )
+
+    cards.append(
+        card(
+            f'<div class="ab-tile" style="background-image:url(\'{tex}\')"></div>',
+            mid,
+            tex,
+            "where: " + rooms_where(used),
+        )
+    )
 w(grid(cards))
 
 # --- backgrounds -------------------------------------------------------------
-profiles = yaml.safe_load((A / "background/background_profiles.yaml").read_text())["profiles"]
-w("## Backgrounds\n\n`background/background_profiles.yaml`: each profile's sky with its layers laid over it.\n")
+profiles = yaml.safe_load((A / "background/background_profiles.yaml").read_text())[
+    "profiles"
+]
+w(
+    "## Backgrounds\n\n`background/background_profiles.yaml`: each profile's sky with its layers laid over it.\n"
+)
 cards = []
 for pid, p in profiles.items():
-    layers = [p["backdrop"]] + [l["asset"] for l in p.get("layers", [])]
-    stage = '<div class="ab-bg">' + "".join(f'<img src="{l}" alt="">' for l in layers) + "</div>"
+    layers = [p["backdrop"]] + [layer["asset"] for layer in p.get("layers", [])]
+    stage = (
+        '<div class="ab-bg">'
+        + "".join(f'<img src="{layer}" alt="">' for layer in layers)
+        + "</div>"
+    )
     folder = p["backdrop"].rsplit("/", 1)[0]
-    cards.append(card(
-        stage, pid, f"{folder}/ · {len(layers)} images",
-        "where: " + rooms_where(lambda r: pid in (r.get("background_profiles") or [])),
-        wide=True,
-    ))
+    cards.append(
+        card(
+            stage,
+            pid,
+            f"{folder}/ · {len(layers)} images",
+            "where: "
+            + rooms_where(lambda r: pid in (r.get("background_profiles") or [])),
+            wide=True,
+        )
+    )
 w(grid(cards, wide=True))
 
 # --- images the code loads itself --------------------------------------------
 # Every PNG the Rust names outright and no section above shows.
 shown = "".join(out)
-named = sorted({
-    m for text in code.values() for m in re.findall(r'"([\w/.-]+\.png)"', text)
-    if (A / m).exists() and m not in shown
-})
-w("## Images the code loads itself\n\nPictures loaded by name from the code rather than as a sheet: the planes in the sky, the grab hook and its chain, the turret's shot.\n")
+named = sorted(
+    {
+        m
+        for text in code.values()
+        for m in re.findall(r'"([\w/.-]+\.png)"', text)
+        if (A / m).exists() and m not in shown
+    }
+)
+w(
+    "## Images the code loads itself\n\nPictures loaded by name from the code rather than as a sheet: the planes in the sky, the grab hook and its chain, the turret's shot.\n"
+)
 cards = []
 for rel in named:
     iw, ih = struct.unpack(">II", (A / rel).read_bytes()[16:24])  # PNG IHDR
@@ -386,19 +529,39 @@ for f in sorted((A / "audio").rglob("*")):
     if f.suffix not in {".mp3", ".wav", ".ogg"}:
         continue
     rel = str(f.relative_to(A))
-    cards.append(card(f'<audio controls preload="none" src="{rel}"></audio>', f.stem, rel, "where: " + audio_key(rel)))
-w(grid(cards).replace('class="ab-stage"', 'class="ab-stage" style="min-height:0;background:none"'))
+    cards.append(
+        card(
+            f'<audio controls preload="none" src="{rel}"></audio>',
+            f.stem,
+            rel,
+            "where: " + audio_key(rel),
+        )
+    )
+w(
+    grid(cards).replace(
+        'class="ab-stage"', 'class="ab-stage" style="min-height:0;background:none"'
+    )
+)
 
 # --- fonts -------------------------------------------------------------------
 fonts = sorted(f for f in (A / "fonts").rglob("*.ttf"))
 faces = "".join(
-    f"@font-face{{font-family:'ab-{f.stem}';src:url('{f.relative_to(A)}')}}" for f in fonts
+    f"@font-face{{font-family:'ab-{f.stem}';src:url('{f.relative_to(A)}')}}"
+    for f in fonts
 )
 w(f"## Fonts\n\n`fonts:` of `config/gameplay.yaml`.\n\n<style>{faces}</style>\n")
-w(grid([
-    card(f'<div class="ab-font" style="font-family:\'ab-{f.stem}\'">Aa 0123</div>', f.stem, str(f.relative_to(A)))
-    for f in fonts
-]))
+w(
+    grid(
+        [
+            card(
+                f'<div class="ab-font" style="font-family:\'ab-{f.stem}\'">Aa 0123</div>',
+                f.stem,
+                str(f.relative_to(A)),
+            )
+            for f in fonts
+        ]
+    )
+)
 
 (A / "index.md").write_text("\n".join(out))
 print("wrote", A / "index.md")

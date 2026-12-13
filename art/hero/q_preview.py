@@ -225,7 +225,7 @@ def stage(
     s = np.zeros((h, w, 4), dtype=np.uint8)
     e = np.zeros((h, w), dtype=bool)
     y = TOP - round(lift)
-    dx = int(round(slide_x))
+    dx = round(slide_x)
     y0, y1 = max(0, y), min(h, y + 128)
     for src, dst in ((img, s), (em, e)):
         part = np.zeros((128, w) + src.shape[2:], dtype=src.dtype)

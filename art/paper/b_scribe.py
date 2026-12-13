@@ -223,7 +223,8 @@ def _attack_body(fi: float) -> Pose:
         q = _mix(rest, wound, smooth(fi / 10.0))
         # The fists come up first, then the brush turns back over them.
         g = smooth(min(1.0, fi / 6.0))
-        q.grip = tuple(r + (w - r) * g for r, w in zip(_grip_of(rest), wound.grip))
+        (rx, ry), (wx, wy) = _grip_of(rest), _grip_of(wound)
+        q.grip = (rx + (wx - rx) * g, ry + (wy - ry) * g)
         q.behind = fi > 4.0
         q.bead = 0.2 + 0.8 * smooth(fi / 10.0)
         return q
@@ -233,6 +234,7 @@ def _attack_body(fi: float) -> Pose:
         q.bead = 1.0
         return q
     if fi <= 16.0:
+        a = WIND_A
         for (f0, a0), (f1, a1) in zip(SWING, SWING[1:]):
             if f0 <= fi <= f1:
                 k = (fi - f0) / (f1 - f0)

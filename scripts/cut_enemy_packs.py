@@ -58,11 +58,9 @@ def files(folder, first=1, last=None):
 
 BOSS = "dark_fantasy_boss/dark fantasy big boss"
 HALLOKIN = "shadow_series/SHADOW Series - Hallokin (free)/sprite sheet 9x12 (free).png"
-DUELIST = "pixel_art_09/Enemy01"
 GUNNER = "pixel_art_09/Enemy02"
 MOON = "character_pack/Player"
 WISP = "pixel_art_05/PlayerAllAnim"
-JADE = "pixel_art_09/Player"
 SHIELD = "pixel_art_09/Shield"
 
 
@@ -129,14 +127,22 @@ TYPES = {
         "hurt": wisp(1, 2),
         "dead": wisp(95, 128),
     },
-    # PackCharacterPixelArt09's hero: it stands with its sword put away
-    # until it notices the player, and takes it out (`draw`) before anything
-    # else; then it holds it out ahead, as its attacks end (StopAttack's first
-    # frames), rather than lowered. A parry split as the duelist's is.
+}
+
+
+def run(*args):
+    return subprocess.run(
+        ["magick", *map(str, args)], check=True, capture_output=True, text=True
+    ).stdout
+
+
+def frame(layers):
     """The arguments that draw one frame: its layers, one over the other."""
     args = []
     for source, crop, extra in layers:
-        drawn = [source] + (["-crop", crop] if crop else []) + ["+repage"] if source else []
+        drawn = (
+            [source] + (["-crop", crop] if crop else []) + ["+repage"] if source else []
+        )
         args += ["(", *drawn, *extra, ")"]
     return args + ["-background", "none", "-flatten"]
 
@@ -209,7 +215,12 @@ with tempfile.TemporaryDirectory() as temp:
         columns = [
             float(line.split("(")[1].split(")")[0].split(",")[0])
             for line in run(
-                flat["idle"][0], "-alpha", "extract", "-scale", f"{idle_trim[1]}x1!", "txt:"
+                flat["idle"][0],
+                "-alpha",
+                "extract",
+                "-scale",
+                f"{idle_trim[1]}x1!",
+                "txt:",
             ).splitlines()[1:]
         ]
         smooth = [sum(columns[max(0, x - 3) : x + 4]) for x in range(len(columns))]
@@ -266,7 +277,8 @@ SHEETS = {
     # The warden's shot: the shield hovering, as it ships.
     "hooded_warden/shot.png": files(f"{SHIELD}/Idle"),
     # Its armor: the shield, then its break.
-    "hooded_warden/shield.png": files(f"{SHIELD}/Idle", last=1) + files(f"{SHIELD}/Break"),
+    "hooded_warden/shield.png": files(f"{SHIELD}/Idle", last=1)
+    + files(f"{SHIELD}/Break"),
 }
 for target, frames in SHEETS.items():
     args = [arg for layers in frames for arg in ["(", *frame(layers), ")"]]

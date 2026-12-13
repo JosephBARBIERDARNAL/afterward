@@ -145,10 +145,10 @@ def tube(points, radii) -> Shape:
     h, w = xx.shape
     pts = np.array(points, dtype=np.float64)
     pad = max(radii) + 2
-    x0 = int(max(0, math.floor(pts[:, 0].min() - pad)))
-    x1 = int(min(w, math.ceil(pts[:, 0].max() + pad)))
-    y0 = int(max(0, math.floor(pts[:, 1].min() - pad)))
-    y1 = int(min(h, math.ceil(pts[:, 1].max() + pad)))
+    x0 = max(0, math.floor(pts[:, 0].min() - pad))
+    x1 = min(w, math.ceil(pts[:, 0].max() + pad))
+    y0 = max(0, math.floor(pts[:, 1].min() - pad))
+    y1 = min(h, math.ceil(pts[:, 1].max() + pad))
     mask = np.zeros((h, w), dtype=bool)
     normals = np.zeros((3, h, w))
     if x1 <= x0 or y1 <= y0:
@@ -157,7 +157,9 @@ def tube(points, radii) -> Shape:
     best = np.full(sx.shape, np.inf)
     nx = np.zeros(sx.shape)
     ny = np.zeros(sx.shape)
-    for (a, b), (ra, rb) in zip(zip(pts, pts[1:]), zip(radii, radii[1:])):
+    for i in range(min(len(pts), len(radii)) - 1):
+        a, b = pts[i], pts[i + 1]
+        ra, rb = radii[i], radii[i + 1]
         dx, dy = b[0] - a[0], b[1] - a[1]
         ll = dx * dx + dy * dy
         t = (

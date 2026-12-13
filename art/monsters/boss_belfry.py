@@ -774,7 +774,7 @@ def _ground(q: Pose) -> Body | None:
     if q.pool > 0.0:
         w = 100.0 * q.pool**0.7
         h = 15.0 * q.pool
-        pts = [(MID - w, FLOOR + 1)]
+        pts: list[tuple[float, float]] = [(MID - w, FLOOR + 1)]
         for j in range(1, 24):
             u = j / 24
             x = MID - w + 2 * w * u

@@ -399,7 +399,7 @@ def frame(t: float) -> Canvas:
     )
     na, nb = wind_noise(t)
     lean, br, parts = _body_parts(t)
-    head = (int(round(65 + lean)), 69 + br)
+    head = (round(65 + lean), 69 + br)
     hx, hy = head
 
     # the hood's inside and its tip, behind everything

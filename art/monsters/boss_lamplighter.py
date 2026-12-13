@@ -459,8 +459,9 @@ class Lit(Canvas):
         self.squash = 1.0
         self.spread = 1.0
         self.dissolve = 0.0
-        self.under = None
-        self.over = None
+        self.lamp_at = (0.0, 0.0)  # where the lantern on the crook hangs
+        self.under: Lit | None = None
+        self.over: Canvas | None = None
 
     def render(self):
         img, em = as_pixels(super().render())
@@ -844,7 +845,6 @@ def draw(q: Pose) -> Canvas:
     # --- the crook's smear, and the pole, planted ahead of it -----------------
     if q.trail:
         _trail(f, q.trail)
-    f.lamp_at = (0.0, 0.0)
     if q.topple is None:
         hang = _pole(f, q)
         f.lamp_at = (hang[0], hang[1] + 18)
@@ -1273,7 +1273,7 @@ def _claws(f: Canvas, wrist, curl: float):
 # --- the effects ------------------------------------------------------------------
 
 
-def _effect_canvas(name: str) -> Canvas:
+def _effect_canvas(name: str) -> Lit:
     w, h = EFFECTS[name][3]
     return Lit(size=(w, h), style=Style(rim=RIM, rim_strength=0.3, outline=OUTLINE))
 

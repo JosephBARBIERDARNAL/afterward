@@ -63,7 +63,14 @@ CLIPS = {
     # called down on one.
     "lightning_arc": (AW, aw("04_Spells/Lightning_Arc"), 90, 36, 18, range(18)),
     "lightning_strike": (AW, aw("04_Spells/Lightning_Strike"), 40, 96, 15, range(15)),
-    "electric_burst": (AW, aw("01_Explosions/Explosion_Electric"), 64, 64, 18, range(18)),
+    "electric_burst": (
+        AW,
+        aw("01_Explosions/Explosion_Electric"),
+        64,
+        64,
+        18,
+        range(18),
+    ),
     # The Foreman's charge (`enemies/enemy_types.yaml`). The three above are
     # the Shock power's and read warm, which is the one thing the Foreman
     # must not: everything it gives off is cut from PVFX's lightning and
@@ -88,8 +95,22 @@ CLIPS = {
     # yellow-hot cores (`YELLOW_CORE`): the Riveter's charged rivet in
     # flight and where it bursts, the Hauler's ball of charge, and the
     # Cutter's lunge and the arcs off its saw.
-    "robot_bolt": (PVFX, pvfx("projectiles/lightning-bolt-flight"), 72, 32, 8, range(10)),
-    "robot_bolt_hit": (PVFX, pvfx("projectiles/lightning-bolt-impact"), 64, 64, 8, range(10)),
+    "robot_bolt": (
+        PVFX,
+        pvfx("projectiles/lightning-bolt-flight"),
+        72,
+        32,
+        8,
+        range(10),
+    ),
+    "robot_bolt_hit": (
+        PVFX,
+        pvfx("projectiles/lightning-bolt-impact"),
+        64,
+        64,
+        8,
+        range(10),
+    ),
     "robot_plasma": (PVFX, pvfx("scifi/plasma-bolt-flight"), 72, 28, 8, range(8)),
     "robot_dash": (PVFX, pvfx("lightning/lightning-dash"), 126, 60, 8, range(11)),
     "robot_arc": (PVFX, pvfx("lightning/arc-discharge"), 100, 66, 8, range(14)),
@@ -142,20 +163,76 @@ CLIPS = {
     # The dark attacks of Chapter 2's monsters and their boss (no fire
     # past room 10). A rift opening and a hand reaching out of it: the
     # abomination's lash.
-    "dark_rift_hand": (DARK, "Dark VFX 3/Dark VFX 3 (64x48).png", 64, 48, 16, range(16)),
+    "dark_rift_hand": (
+        DARK,
+        "Dark VFX 3/Dark VFX 3 (64x48).png",
+        64,
+        48,
+        16,
+        range(16),
+    ),
     # A grinning spirit, called down and standing a while: the summon.
     "dark_spirit": (DARK, "Dark VFX 4/Dark VFX 4 (48x56).png", 48, 56, 31, range(31)),
     # A skull wisp forming, flying, and bursting: the mage's far shot.
-    "dark_wisp_start": (DARK, "Dark VFX 5/Dark VFX 5 Start (48x48).png", 48, 48, 5, range(5)),
-    "dark_wisp": (DARK, "Dark VFX 5/Dark VFX 5 Repeatable (48x48).png", 48, 48, 10, range(10)),
-    "dark_wisp_hit": (DARK, "Dark VFX 5/Dark VFX 5 Hit (48x48).png", 48, 48, 7, range(7)),
+    "dark_wisp_start": (
+        DARK,
+        "Dark VFX 5/Dark VFX 5 Start (48x48).png",
+        48,
+        48,
+        5,
+        range(5),
+    ),
+    "dark_wisp": (
+        DARK,
+        "Dark VFX 5/Dark VFX 5 Repeatable (48x48).png",
+        48,
+        48,
+        10,
+        range(10),
+    ),
+    "dark_wisp_hit": (
+        DARK,
+        "Dark VFX 5/Dark VFX 5 Hit (48x48).png",
+        48,
+        48,
+        7,
+        range(7),
+    ),
     # A slash tearing a rift that closes again: the ghost's and the
     # Belfry's blinks, upright; slantwise, it waits for a use.
-    "dark_rift": (DARK, "Dark VFX 6/Dark VFX 6 Vertical (48x64).png", 48, 64, 16, range(16)),
-    "dark_rift_diagonal": (DARK, "Dark VFX 6/Dark VFX 6 Diagonal (48x64).png", 48, 64, 16, range(16)),
+    "dark_rift": (
+        DARK,
+        "Dark VFX 6/Dark VFX 6 Vertical (48x64).png",
+        48,
+        64,
+        16,
+        range(16),
+    ),
+    "dark_rift_diagonal": (
+        DARK,
+        "Dark VFX 6/Dark VFX 6 Diagonal (48x64).png",
+        48,
+        64,
+        16,
+        range(16),
+    ),
     # A ringed black orb, flying, then collapsing: the gold abomination's.
-    "dark_orb": (DARK, "Dark VFX 7/Dark VFX 7 Repeatable (48x48).png", 48, 48, 12, range(12)),
-    "dark_orb_end": (DARK, "Dark VFX 7/Dark VFX 7 Ending (48x48).png", 48, 48, 17, range(17)),
+    "dark_orb": (
+        DARK,
+        "Dark VFX 7/Dark VFX 7 Repeatable (48x48).png",
+        48,
+        48,
+        12,
+        range(12),
+    ),
+    "dark_orb_end": (
+        DARK,
+        "Dark VFX 7/Dark VFX 7 Ending (48x48).png",
+        48,
+        48,
+        17,
+        range(17),
+    ),
     # A rune and a streak bursting forward: a pounce's and a lunge's trail.
     "dark_streak": (DARK, "Dark VFX 8/Dark VFX 8 (72x32).png", 72, 32, 16, range(16)),
     # Thorns rising out of the floor: the abomination's wave.
@@ -165,7 +242,14 @@ CLIPS = {
     # A ring warning on the floor, then a pillar erupting: the mage's patch.
     "dark_pillar": (DARK, "Dark VFX 11/Dark VFX 11 (32x48).png", 32, 48, 14, range(14)),
     # A crescent drawn, then slashed: the ghost's claws.
-    "dark_crescent": (DARK, "Dark VFX 12/Dark VFX 12 (48x48).png", 48, 48, 13, range(13)),
+    "dark_crescent": (
+        DARK,
+        "Dark VFX 12/Dark VFX 12 (48x48).png",
+        48,
+        48,
+        13,
+        range(13),
+    ),
 }
 
 
@@ -214,7 +298,13 @@ HUE_TURN = {
 
 # Clips whose white-hot pixels are turned a pale yellow after they are cut,
 # so the charge reads blue and yellow.
-YELLOW_CORE = {"robot_bolt", "robot_bolt_hit", "robot_plasma", "robot_dash", "robot_arc"}
+YELLOW_CORE = {
+    "robot_bolt",
+    "robot_bolt_hit",
+    "robot_plasma",
+    "robot_dash",
+    "robot_arc",
+}
 
 
 def main(names):
@@ -229,18 +319,36 @@ def main(names):
         for index in frames:
             x = (index % columns) * width
             y = (index // columns) * height + top
-            crops += ["(", str(source), "-crop", f"{width}x{kept}+{x}+{y}", "+repage", ")"]
+            crops += [
+                "(",
+                str(source),
+                "-crop",
+                f"{width}x{kept}+{x}+{y}",
+                "+repage",
+                ")",
+            ]
         target = OUT / f"{name}.png"
         recolour = ["-modulate", RECOLOUR[name]] if name in RECOLOUR else []
         if name in HUE_TURN:
             recolour += [
-                "-colorspace", "HSL", "-channel", "R",
+                "-colorspace",
+                "HSL",
+                "-channel",
+                "R",
                 "-fx",
                 f"u.g > 0.25 ? (u.r + {HUE_TURN[name]} > 1 ? u.r + {HUE_TURN[name] - 1} : u.r + {HUE_TURN[name]}) : u.r",
-                "+channel", "-colorspace", "sRGB",
+                "+channel",
+                "-colorspace",
+                "sRGB",
             ]
         if name in YELLOW_CORE:
-            recolour += ["-channel", "RGB", "-fx", "intensity>0.8 ? channel(1.0,0.95,0.7,1) : u", "+channel"]
+            recolour += [
+                "-channel",
+                "RGB",
+                "-fx",
+                "intensity>0.8 ? channel(1.0,0.95,0.7,1) : u",
+                "+channel",
+            ]
         subprocess.run(
             [
                 "magick",

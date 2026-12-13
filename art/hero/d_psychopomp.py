@@ -58,7 +58,7 @@ def frame(t: float) -> Canvas:
         pts.append((x, y))
         widths.append(3.2 + 4.2 * math.sin(math.pi * min(1.0, u * 1.15)) ** 0.8)
         twist.append(0.5 * math.sin(math.tau * (t - u * 0.5)))
-    f.ribbon(pts, widths, twist, FUR_FAR, group="tail")
+    f.ribbon(pts, widths, FUR_FAR, twist=twist, group="tail")
     tip = pts[-1]
     f.capsule(
         pts[6],
@@ -68,7 +68,7 @@ def frame(t: float) -> Canvas:
         end_radius=widths[7] / 2 + 0.3,
         group="tailring",
     )
-    f.ribbon(pts[7:], widths[7:], twist[7:], FUR_FAR, group="tailtip")
+    f.ribbon(pts[7:], widths[7:], FUR_FAR, twist=twist[7:], group="tailtip")
     f.ellipse((tip[0] - 0.5, tip[1] - 0.5), (2.2, 2.0), FUR_FAR, group="tailtip")
 
     # --- the far ear (behind the head)
@@ -151,7 +151,7 @@ def frame(t: float) -> Canvas:
         pts.append((68 + 2.2 * sway * u * u + 1.0 * u * flut(0.12 - u), 93 + u * 25))
         widths.append(6.2 - u * 1.8)
         twist.append(0.5 * flut(0.12 - u))
-    f.ribbon(pts, widths, twist, CLOTH, group="cloth")
+    f.ribbon(pts, widths, CLOTH, twist=twist, group="cloth")
 
     # --- the belt
     f.polygon(

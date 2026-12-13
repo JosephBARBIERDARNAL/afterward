@@ -64,7 +64,7 @@ def export_dunes(names=None, *, output=ASSETS):
 
 
 def export_paper(names=None, *, output=ASSETS):
-    """Chapter 6's paper bodies, their vermilion variants and the ink glob."""
+    """Chapter 6's paper bodies, their black-paper variants and the ink glob."""
     from .paper import export as recipe
     from .paper import fold
 
@@ -207,17 +207,16 @@ def animation(family, actor=None, clip="idle", *, bare=False):
             draw, size=(recipe.CELL, recipe.CELL), count=count, fps=fps, loop=loop
         )
     if family == "foreman":
-        from .foreman import d_export, d_moves, d_rig, palette
+        from .foreman import d_export, d_moves, d_rig
+        from .foreman.palette import BOSS_CELL, use_cell
 
         count, fps, loop = d_export.SHEETS_SPEC[clip]
 
         def draw(index):
-            palette.use_cell(palette.BOSS_CELL)
+            use_cell(BOSS_CELL)
             return d_rig.draw(*d_moves.clip_frame(clip, index)).render()
 
-        return _animation(
-            draw, size=(palette.BOSS_CELL,) * 2, count=count, fps=fps, loop=loop
-        )
+        return _animation(draw, size=(BOSS_CELL,) * 2, count=count, fps=fps, loop=loop)
     if family == "hero":
         from .hero import q_export
         from .hero.space import space

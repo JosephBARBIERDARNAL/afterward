@@ -35,7 +35,7 @@ TELLING = {"ram": 9, "pull": 10, "volley": 6, "land": 2, "buff": 8, "dead": 18}
 
 def frames_of(name: str):
     out = []
-    for i in range(int(d_moves.LENGTHS[name]) + 1):
+    for i in range(d_moves.LENGTHS[name] + 1):
         pose, t, fx = d_moves.clip_frame(name, i)
         out.append(as_pixels(d_rig.draw(pose, t, fx).render()))
     return out
