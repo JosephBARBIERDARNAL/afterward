@@ -3,12 +3,12 @@ look:
   background_profiles: ["#000000"]
 blackout:
   silhouette: "#FFDD22"
-  hero_glow: "#918478"
+  hero_glow: "#FFDD22"
   hero_glow_radius_h: 1.4
-  pulse_interval_s: [0.33, 0.55]
-  pulse_duration_s: 0.28
-  pulse_length_h: 2.7
-  pulse_min_length_h: null
+  pulse_interval_s: [0.22, 0.44]
+  pulse_duration_s: 0.42
+  pulse_length_h: 4
+  pulse_min_length_h: 2
 enemy_entrance: summoning
 enemy_slots:
   - { base: mad_ghost, stronger: dark_mad_ghost }

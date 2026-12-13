@@ -128,7 +128,7 @@ platforms:
     rect_h: { x: 39.5, y: 3.5, width: 0.5, height: 8 }
   - label: face left
     material: sci_fi_trim_wall_left
-    rect_h: { x: 36, y: 9, width: 0.5, height: 2 }
+    rect_h: { x: 35.5, y: 9, width: 0.5, height: 2 }
   - label: base
     material: sci_fi_dark_rivets
     rect_h: { x: 36, y: 5.5, width: 0.5, height: 3 }
@@ -164,7 +164,7 @@ platforms:
     rect_h: { x: 23.5, y: 11.5, width: 12, height: 4.5 }
   - label: underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 23.5, y: 11, width: 12.5, height: 0.5 }
+    rect_h: { x: 23.5, y: 11, width: 12, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 21.5, y: 7.5, width: 1.5, height: 0.5 }
@@ -261,6 +261,9 @@ platforms:
   - label: underside
     material: sci_fi_trim_ceiling
     rect_h: { x: 17.5, y: 9.5, width: 1, height: 0.5 }
+  - label: base
+    material: sci_fi_dark_rivets
+    rect_h: { x: 36, y: 9, width: 0.5, height: 2.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -384,7 +387,7 @@ props:
     position_h: { x: 23.25, y: 11 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 36.25, y: 11 }
+    position_h: { x: 35.75, y: 11 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 13.25, y: 11.5 }
@@ -505,7 +508,7 @@ enemy_spawns:
     facing: left
     wave: 2
   - slot: 1
-    position_h: { x: 42.75, y: 12 }
+    position_h: { x: 38.75, y: 12 }
     facing: left
     wave: 2
 # The bonus item, laid once every enemy is down.

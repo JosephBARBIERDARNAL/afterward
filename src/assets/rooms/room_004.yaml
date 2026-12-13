@@ -11,16 +11,7 @@ player_spawn:
 platforms:
   - label: the ledge the whole room stands on, trim
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 0.5, width: 7.5, height: 0.5 }
-  - label: the ledge the whole room stands on, trim
-    material: sci_fi_green_edge
-    rect_h: { x: 9, y: 0.5, width: 7, height: 0.5 }
-  - label: the ledge the whole room stands on, trim
-    material: sci_fi_green_edge
-    rect_h: { x: 16.5, y: 0.5, width: 7, height: 0.5 }
-  - label: the ledge the whole room stands on, trim
-    material: sci_fi_green_edge
-    rect_h: { x: 24, y: 0.5, width: 7, height: 0.5 }
+    rect_h: { x: 1, y: 0.5, width: 30, height: 0.5 }
   - label: the ledge the whole room stands on, base
     material: sci_fi_dark_rivets
     rect_h: { x: 31.5, y: 0.5, width: 1.5, height: 0.5 }
@@ -429,15 +420,6 @@ props:
     position_h: { x: 0.75, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 8.75, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 16.25, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
-    position_h: { x: 23.75, y: 0.5 }
-  - label: corner
-    prop: sci_fi_steel_block
     position_h: { x: 31.25, y: 0.5 }
   - label: corner
     prop: sci_fi_steel_block
@@ -689,79 +671,6 @@ props:
   - prop: sci_fi_framed_fan
     position_h: { x: 27.25, y: 31 }
     opacity: 0.90000004
-# Devices: traps, moving and folding platforms, buttons, doors and
-# ladders, each standing on a spot (the middle of its bottom edge).
-devices:
-  - kind: laser
-    position_h: { x: 12.25, y: 33 }
-    color: red
-    orientation: vertical
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 13.75, y: 33 }
-    color: red
-    orientation: vertical
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 15, y: 25 }
-    color: red
-    orientation: vertical
-    length_h: 4
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 1.35
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 6.5, y: 17 }
-    color: red
-    orientation: vertical
-    length_h: 4
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 13, y: 9 }
-    color: red
-    orientation: vertical
-    length_h: 4
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 1.35
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 14, y: 1 }
-    color: red
-    orientation: vertical
-    length_h: 4
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 26, y: 1 }
-    color: red
-    orientation: vertical
-    length_h: 6
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 1.35
-    damage: 10.5
 enemy_spawns:
   - label: fodder on floor A
     slot: 1

@@ -1,5 +1,4 @@
 room_id: 12
-playable: true
 size:
   width_h: 75
   height_h: 13.5
@@ -189,16 +188,6 @@ props:
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
-  - kind: laser
-    position_h: { x: 5, y: 3 }
-    color: red
-    orientation: vertical
-    length_h: 8
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
   - kind: spikes
     position_h: { x: 22.25, y: 2.5 }
     cells: 11
@@ -207,16 +196,6 @@ devices:
     position_h: { x: 43.25, y: 2.5 }
     cells: 19
     damage: 7
-  - kind: laser
-    position_h: { x: 12, y: 3 }
-    color: red
-    orientation: vertical
-    length_h: 8
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
   - kind: laser
     position_h: { x: 49, y: 3 }
     color: red

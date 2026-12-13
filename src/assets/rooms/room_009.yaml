@@ -199,48 +199,12 @@ props:
     position_h: { x: 18, y: 16.75 }
   - prop: sci_fi_framed_fan
     position_h: { x: 7.75, y: 14.5 }
-# Devices: traps, moving and folding platforms, buttons, doors and
-# ladders, each standing on a spot (the middle of its bottom edge).
-devices:
-  - label: west vent beam
-    kind: laser
-    position_h: { x: 12, y: 1 }
-    color: red
-    orientation: vertical
-    length_h: 2.5
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - label: east vent beam
-    kind: laser
-    position_h: { x: 40, y: 1 }
-    color: red
-    orientation: vertical
-    length_h: 2.5
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - label: altar beam
-    kind: laser
-    position_h: { x: 26, y: 8 }
-    color: red
-    orientation: vertical
-    length_h: 5
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 1.1
-    damage: 10.5
 enemy_spawns:
   - slot: 1
-    position_h: { x: 6.25, y: 1 }
+    position_h: { x: 20.5, y: 1 }
     facing: left
   - slot: 1
-    position_h: { x: 11, y: 1 }
+    position_h: { x: 12, y: 1 }
     facing: left
   - slot: 4
     position_h: { x: 16.5, y: 1 }
@@ -253,10 +217,6 @@ enemy_spawns:
     facing: left
   - slot: 1
     position_h: { x: 14.25, y: 8.5 }
-    facing: right
-    wave: 1
-  - slot: 1
-    position_h: { x: 21.5, y: 4 }
     facing: right
     wave: 1
   - slot: 1
@@ -314,6 +274,10 @@ enemy_spawns:
   - slot: 1
     position_h: { x: 9.5, y: 1 }
     facing: left
+  - slot: 3
+    position_h: { x: 24, y: 8 }
+    facing: left
+    wave: 1
 # The bonus item, laid once every enemy is down.
 bonus:
   x_h: 50

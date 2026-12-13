@@ -290,49 +290,6 @@ props:
     position_h: { x: 23.5, y: 34.25 }
   - prop: sci_fi_framed_fan
     position_h: { x: 2, y: 40 }
-# Devices: traps, moving and folding platforms, buttons, doors and
-# ladders, each standing on a spot (the middle of its bottom edge).
-devices:
-  - kind: laser
-    position_h: { x: 26, y: 12 }
-    color: red
-    orientation: horizontal
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 4.5, y: 25.5 }
-    color: red
-    orientation: horizontal
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 4.5, y: 33.5 }
-    color: red
-    orientation: horizontal
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
-  - kind: laser
-    position_h: { x: 19, y: 10.75 }
-    color: red
-    orientation: horizontal
-    length_h: 2
-    off_s: 1.2
-    warn_s: 0.5
-    on_s: 1
-    offset_s: 0
-    damage: 10.5
 enemy_spawns:
   - slot: 1
     position_h: { x: 19, y: 8 }

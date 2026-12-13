@@ -23,7 +23,7 @@ platforms:
     rect_h: { x: 0, y: 0.5, width: 0.5, height: 15.5 }
   - label: the ledge the whole room stands on, face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 1, width: 0.5, height: 12.5 }
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 11 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 3.5, y: 9.5, width: 3, height: 0.5 }
@@ -56,16 +56,16 @@ platforms:
     rect_h: { x: 6.5, y: 1, width: 0.5, height: 8.5 }
   - label: trim
     material: sci_fi_green_edge
-    rect_h: { x: 1, y: 15.5, width: 12, height: 0.5 }
+    rect_h: { x: 1, y: 15.5, width: 15, height: 0.5 }
   - label: base
     material: sci_fi_dark_rivets
-    rect_h: { x: 0.5, y: 14, width: 12.5, height: 1.5 }
+    rect_h: { x: 0.5, y: 12.5, width: 15.5, height: 3 }
   - label: face right
     material: sci_fi_trim_wall_right
-    rect_h: { x: 13, y: 14, width: 0.5, height: 1.5 }
+    rect_h: { x: 16, y: 12.5, width: 0.5, height: 3 }
   - label: underside
     material: sci_fi_trim_ceiling
-    rect_h: { x: 1, y: 13.5, width: 12, height: 0.5 }
+    rect_h: { x: 1, y: 12, width: 15, height: 0.5 }
   - label: trim
     material: sci_fi_green_edge
     rect_h: { x: 9.5, y: 7.5, width: 6.5, height: 0.5 }
@@ -210,16 +210,16 @@ props:
     position_h: { x: 6.75, y: 9.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 13.25, y: 13.5 }
+    position_h: { x: 16.25, y: 12 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 0.75, y: 13.5 }
+    position_h: { x: 0.75, y: 12 }
   - label: corner
     prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 15.5 }
   - label: corner
     prop: sci_fi_steel_block
-    position_h: { x: 13.25, y: 15.5 }
+    position_h: { x: 16.25, y: 15.5 }
   - prop: sci_fi_green_step
     position_h: { x: 9.5, y: 10 }
   - label: corner
@@ -382,7 +382,11 @@ enemy_spawns:
     position_h: { x: 29.25, y: 11 }
     facing: left
     wave: 2
+  - slot: 3
+    position_h: { x: 37.75, y: 6 }
+    facing: left
+    wave: 2
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 18.25
+  x_h: 17.75
   y_h: 12
