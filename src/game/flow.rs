@@ -223,7 +223,8 @@ pub(super) fn handle_bonus_input(
     session.take(&data, chosen_pick);
     sounds.push(SoundCue::BonusSelected);
 
-    session.way_open = true;
+    // The opening bonus comes before the first room, which is still to play.
+    session.way_open = !session.starting_bonus;
     session.bonus_chosen_hold_remaining_s = data.gameplay.room_flow.bonus_chosen_hold_s;
     if session.bonus_chosen_hold_remaining_s <= 0.0 {
         next_screen.set(GameScreen::Playing);

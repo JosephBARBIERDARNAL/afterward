@@ -81,16 +81,15 @@ fn the_merchant_speaks_only_after_trade_is_selected() {
     let (by_hero, reply) = game.said().expect("the merchant goes on");
     assert!(!by_hero);
     assert!(
-        reply.contains("first choice") || reply.contains("pick what you need"),
+        reply.contains("first choice") || reply.contains("No rush"),
         "{reply}"
     );
 
-    // The last line goes, and with it the talk, saved as heard.
+    // The last line goes, and with it the talk, saved as heard. With nothing
+    // brought back yet, the shelves stay hidden.
     game.go_on();
-    assert_eq!(game.screen(), GameScreen::Shop);
-    assert!(game.save().slot().heard.contains("first_return"));
-    game.tap(KeyCode::Escape);
     assert_eq!(game.screen(), GameScreen::Playing);
+    assert!(game.save().slot().heard.contains("first_return"));
 
     // Stepping away and back says nothing more on the same visit.
     game.run_seconds(0.2);
@@ -106,6 +105,20 @@ fn the_merchant_speaks_only_after_trade_is_selected() {
     game.run_seconds(0.2);
     game.step_up_to_the_hubs_merchant();
     assert_eq!(game.screen(), GameScreen::Playing);
+
+    // Once something is brought back, the talk it brings on opens the shelves.
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .slot_mut()
+        .shards = 1;
+    game.tap(KeyCode::KeyE);
+    assert_eq!(game.screen(), GameScreen::Dialogue);
+    while game.screen() == GameScreen::Dialogue {
+        game.go_on();
+    }
+    assert_eq!(game.screen(), GameScreen::Shop);
+    assert!(game.save().slot().heard.contains("brought_back"));
 }
 
 #[test]

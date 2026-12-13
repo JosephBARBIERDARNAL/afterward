@@ -39,6 +39,10 @@ enum EchoStance {
     },
 }
 
+/// The hero laid in the Hub, in a run or in the editor.
+#[derive(Component)]
+pub(super) struct HubHero;
+
 const IDLE: &str = "player_idle";
 const DISSOLVE: &str = "player_dissolve";
 const MATERIALIZE: &str = "player_materialize";
@@ -61,7 +65,7 @@ pub(super) struct HubParts<'w> {
 pub(super) fn wake_the_hub(
     mut commands: Commands,
     parts: HubParts,
-    opened: Query<(), Added<PlayerBody>>,
+    opened: Query<(), (Added<PlayerBody>, With<HubHero>)>,
     mut devices: Query<&mut Device>,
 ) {
     let HubParts {

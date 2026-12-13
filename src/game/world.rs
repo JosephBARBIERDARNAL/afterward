@@ -394,7 +394,9 @@ pub(super) fn spawn_room_player(
         // Ringed light then dark, so it reads on any chapter's backdrop.
         shaders::Outlined,
     ));
-    if let Some(blackout) = blackout {
+    if room.room_id == RoomConfig::HUB_ID {
+        hero.insert(hub::HubHero);
+    } else if let Some(blackout) = blackout {
         hero.insert(Glowing {
             color: Color::from(blackout.hero_glow),
             radius_h: blackout.hero_glow_radius_h,

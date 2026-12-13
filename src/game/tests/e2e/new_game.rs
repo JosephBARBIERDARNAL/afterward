@@ -39,6 +39,7 @@ bonus: { x_h: 20, y_h: 1 }
     assert_eq!(game.session().room_id, 1, "the run opens past the Hub");
     assert_eq!(game.session().room_place(), 1);
     assert_eq!(game.session().owned_bonuses.len(), 1);
+    assert!(!game.session().way_open, "room 1 is still to be played");
     assert!(game.save().slot().hub_unmet);
 
     // The first death leads to the Hub, where the next run's bonus waits.
@@ -47,8 +48,22 @@ bonus: { x_h: 20, y_h: 1 }
     game.wait_for_screen(GameScreen::RoomIntro, death_s + 0.5);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
+    game.run_seconds(0.1);
     let world = game.app.world_mut();
     assert_eq!(world.query::<&BonusPickup>().iter(world).count(), 1);
+    assert_eq!(
+        world.query::<&hub::Echo>().iter(world).count(),
+        1,
+        "an echo stands in the Hub for the run that died"
+    );
     assert_eq!(game.save().slot().deaths, 1);
     assert!(!game.save().slot().hub_unmet, "every run opens there now");
+
+    // The echoes stay in the Hub.
+    game.choose_opening_bonus();
+    game.drift_on();
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    assert_eq!(game.session().room_place(), 1);
+    let world = game.app.world_mut();
+    assert_eq!(world.query::<&hub::Echo>().iter(world).count(), 0);
 }

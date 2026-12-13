@@ -331,8 +331,9 @@ pub(super) fn spawn_the_shop(
         });
 }
 
-/// Selecting Trade at the merchant opens the list once the hero has brought
-/// something back. Any due conversation plays first and returns to the list.
+/// Selecting Trade at the merchant plays any conversation due, then opens the
+/// list once the hero has brought something back; until then the merchant only
+/// says there is nothing to trade.
 pub(super) fn open_the_shop_at_the_merchant(
     (keys, controls, in_reach): (
         Res<ButtonInput<KeyCode>>,
@@ -366,17 +367,17 @@ pub(super) fn open_the_shop_at_the_merchant(
     if talk.said.is_some() {
         return;
     }
-    if !save.slot().brought_back() {
-        talk.begin(&data, &data.dialogue.merchant.empty_handed, None);
-        next_screen.set(GameScreen::Dialogue);
-        return;
-    }
     if let Some(conversation) =
         dialogue::due(&data.dialogue.merchant, save.slot(), &mut talk.random)
     {
         let heard_as = (!conversation.repeat).then(|| conversation.id.clone());
         talk.begin(&data, &conversation.lines, heard_as);
-        talk.resume_trade = true;
+        talk.resume_trade = save.slot().brought_back();
+        next_screen.set(GameScreen::Dialogue);
+        return;
+    }
+    if !save.slot().brought_back() {
+        talk.begin(&data, &data.dialogue.merchant.empty_handed, None);
         next_screen.set(GameScreen::Dialogue);
         return;
     }
