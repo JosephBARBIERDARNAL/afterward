@@ -571,7 +571,7 @@ room_flow:
   # about ten times as hard as chapter 1. A room's devices are left as they
   # are.
   enemy_damage:
-    first_chapter: 0.75
+    first_chapter: 0.375
     per_chapter: 1.29
 
 # The screen a run ends on (`run_end.rs`): the rooms, then the enemies, each
