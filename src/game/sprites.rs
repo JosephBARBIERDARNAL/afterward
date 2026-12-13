@@ -130,6 +130,15 @@ impl EnemyTypeId {
             "greater_puffskull" => "greater_puffskull_idle",
             "greater_splitjaw" => "greater_splitjaw_idle",
             "greater_bellows_snail" => "greater_bellows_snail_idle",
+            // Chapter 8, Bloom.
+            "ash_hare" => "ash_hare_idle",
+            "elder_ash_hare" => "elder_ash_hare_idle",
+            "ash_censer" => "ash_censer_idle",
+            "elder_ash_censer" => "elder_ash_censer_idle",
+            "shrineback" => "shrineback_idle",
+            "elder_shrineback" => "elder_shrineback_idle",
+            "gravebough" => "gravebough_idle",
+            "elder_gravebough" => "elder_gravebough_idle",
             _ => "blade_unit_idle",
         }
     }

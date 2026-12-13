@@ -93,6 +93,14 @@ fn a_melee_kill_brings_the_ground_beyond_the_hero_alive() {
     );
     assert!(!game.session().room_cleared);
     assert!(alive(&mut game, at));
+    let world = game.app.world_mut();
+    assert!(
+        world
+            .query::<(&EnemyBody, &AnimatedSprite)>()
+            .iter(world)
+            .any(|(enemy, animation)| enemy.health <= 0.0 && animation.sheet == "ash_censer_dead"),
+        "the kill plays the Censer's own death clip"
+    );
 }
 
 #[test]
@@ -142,6 +150,81 @@ fn other_chapters_create_no_garden() {
     let mut game = garden(1);
     let world = game.app.world_mut();
     assert_eq!(world.query::<&BloomRoom>().iter(world).count(), 0);
+}
+
+#[test]
+fn bloom_slots_play_their_own_attacks_and_use_the_elder_sheets() {
+    for (slot, actor, strike, effect) in [
+        (1, "ash_hare", 6, None),
+        (2, "ash_censer", 13, Some("bloom_seed")),
+        (3, "shrineback", 8, None),
+        (4, "gravebough", 12, Some("bloom_root_wave")),
+    ] {
+        for elder in [false, true] {
+            let mut game = HeadlessGame::new();
+            let room = yaml_serde::from_str(&format!(
+                "
+room_id: 1
+size: {{ width_h: 20, height_h: 11.25 }}
+player_spawn: {{ x_h: 3, y_h: 1 }}
+platforms:
+  - {{ material: city_pavement, rect_h: {{ x: 0, y: 0, width: 20, height: 1 }} }}
+enemy_spawns:
+  - {{ slot: {slot}, position_h: {{ x_h: 14, y_h: 1 }}, facing: left }}
+bonus: {{ x_h: 12, y_h: 1 }}
+",
+            ))
+            .expect("inline Bloom arena");
+            {
+                let mut data = game.app.world_mut().resource_mut::<GameData>();
+                data.rooms.insert(1, room);
+                data.gameplay.room_flow.enemy_rolls.stronger = if elder { 1.0 } else { 0.0 };
+                data.enemies.idle_life.patrol_h = 0.0;
+            }
+            game.app.insert_resource(StartRoom {
+                room_id: RoomConfig::HUB_ID,
+                chapter_id: 8,
+            });
+            game.start_run();
+
+            let id = if elder {
+                format!("elder_{actor}")
+            } else {
+                actor.to_owned()
+            };
+            let idle = format!("{id}_idle");
+            let attack = format!("{id}_attack");
+            let health = game.session().health;
+            let world = game.app.world_mut();
+            let (enemy, clip) = world
+                .query::<(&EnemyBody, &AnimatedSprite)>()
+                .single(world)
+                .expect("the room resolves its one enemy slot");
+            assert_eq!(&*enemy.type_id, id.as_str());
+            assert_eq!(clip.sheet, idle);
+
+            game.key(KeyCode::KeyD, ButtonState::Pressed);
+            let mut struck = false;
+            let mut showed_effect = effect.is_none();
+            for tick in 0..480 {
+                if tick == 51 {
+                    game.key(KeyCode::KeyD, ButtonState::Released);
+                }
+                game.app.update();
+                let world = game.app.world_mut();
+                for clip in world.query::<&AnimatedSprite>().iter(world) {
+                    struck |= clip.sheet == attack && clip.frame >= strike;
+                    showed_effect |= effect == Some(clip.sheet.as_str());
+                }
+                if struck && showed_effect && game.session().health < health {
+                    break;
+                }
+            }
+            assert!(struck, "{id} plays its own attack through contact");
+            assert!(showed_effect, "{id} shows the art for its attack");
+            assert!(game.session().health < health, "{id} deals damage");
+        }
+    }
 }
 
 #[test]

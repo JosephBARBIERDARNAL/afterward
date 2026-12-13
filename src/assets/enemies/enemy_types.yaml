@@ -2879,3 +2879,236 @@ types:
         speed_h_s: 5.2
         range_h: 5.4
         size_h: { width: 0.59, height: 0.23 }
+  # Chapter 8. The elders keep their ordinary forms' movement and tells.
+  ash_hare:
+    health: 60
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.49, height: 0.42 }
+    movement: jump
+    movement_speed_h_s: 4
+    behavior: melee_pursuit
+    sprite: { scale: 0.62, top_padding_px: 45, bottom_padding_px: 16, origin_above_feet_px: 16 }
+    head_px: { x: 75, y: 58, size: 29 }
+    dodge: { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
+    attacks:
+      - label: coil_and_pounce
+        kind: jump_slam
+        clip: pounce
+        strike_frame: 9
+        animated_telegraph: true
+        damage: 9
+        hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
+        start_range_h: 4
+        min_range_h: 2
+        cooldown_s: 1.6
+        windup_s: 0.45
+      - label: snap
+        kind: melee
+        clip: attack
+        strike_frame: 6
+        animated_telegraph: true
+        damage: 6
+        hitbox_h: { x: 0, y: 0, width: 0.59, height: 0.84 }
+        cooldown_s: 0.9
+        windup_s: 0.3
+  elder_ash_hare:
+    health: 60
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.49, height: 0.42 }
+    movement: jump
+    movement_speed_h_s: 4
+    behavior: melee_pursuit
+    sprite: { scale: 0.62, top_padding_px: 45, bottom_padding_px: 16, origin_above_feet_px: 16 }
+    head_px: { x: 75, y: 58, size: 29 }
+    dodge: { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
+    attacks:
+      - label: coil_and_pounce
+        kind: jump_slam
+        clip: pounce
+        strike_frame: 9
+        animated_telegraph: true
+        damage: 9
+        hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
+        start_range_h: 4
+        min_range_h: 2
+        cooldown_s: 1.6
+        windup_s: 0.45
+      - label: snap
+        kind: melee
+        clip: attack
+        strike_frame: 6
+        animated_telegraph: true
+        damage: 6
+        hitbox_h: { x: 0, y: 0, width: 0.59, height: 0.84 }
+        cooldown_s: 0.9
+        windup_s: 0.3
+  ash_censer:
+    health: 95
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.5, height: 1.15 }
+    movement_speed_h_s: 1.5
+    behavior: ranged_keep_distance
+    preferred_distance_h: 7
+    backs_away_within_h: 3
+    sprite: { scale: 1.1, top_padding_px: 38, bottom_padding_px: 16, origin_above_feet_px: 25 }
+    head_px: { x: 51, y: 38, size: 45 }
+    attack:
+      label: cast_seed
+      kind: projectile
+      clip: attack
+      strike_frame: 13
+      animated_telegraph: true
+      damage: 10
+      projectile_size_h: { width: 0.3, height: 0.3 }
+      projectile_speed_h_s: 5.5
+      cooldown_s: 2.4
+      windup_s: 0.5416667
+      shot:
+        sheet: bloom_seed
+        size_h: 0.5
+        burst: bloom_seed_burst
+        light: "#D77B84"
+        muzzle_h: { x_h: 0.65, y_h: 0.73 }
+        aim_at_player: true
+  elder_ash_censer:
+    health: 210
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.5, height: 1.15 }
+    movement_speed_h_s: 1.7
+    behavior: ranged_keep_distance
+    preferred_distance_h: 7
+    backs_away_within_h: 3
+    sprite: { scale: 1.1, top_padding_px: 38, bottom_padding_px: 16, origin_above_feet_px: 25 }
+    head_px: { x: 51, y: 38, size: 45 }
+    attack:
+      label: cast_seed
+      kind: projectile
+      clip: attack
+      strike_frame: 13
+      animated_telegraph: true
+      damage: 14
+      projectile_size_h: { width: 0.3, height: 0.3 }
+      projectile_speed_h_s: 6.5
+      cooldown_s: 2.2
+      windup_s: 0.5416667
+      shot:
+        sheet: bloom_seed
+        size_h: 0.5
+        burst: bloom_seed_burst
+        light: "#FD7D91"
+        muzzle_h: { x_h: 0.65, y_h: 0.73 }
+        aim_at_player: true
+  shrineback:
+    health: 30
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.75, height: 0.45 }
+    movement: wall_walk
+    movement_speed_h_s: 3.8
+    behavior: melee_pursuit
+    sprite: { scale: 0.62, top_padding_px: 26, bottom_padding_px: 16, origin_above_feet_px: 17 }
+    head_px: { x: 87, y: 53, size: 28 }
+    attack:
+      label: clamp_and_bite
+      kind: melee
+      clip: attack
+      strike_frame: 8
+      lock_facing: true
+      animated_telegraph: true
+      damage: 6
+      hitbox_h: { x: 0.1, y: 0, width: 0.7, height: 0.5 }
+      cooldown_s: 1.3
+      windup_s: 0.3333333
+  elder_shrineback:
+    health: 30
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.75, height: 0.45 }
+    movement: wall_walk
+    movement_speed_h_s: 3.8
+    behavior: melee_pursuit
+    sprite: { scale: 0.62, top_padding_px: 26, bottom_padding_px: 16, origin_above_feet_px: 17 }
+    head_px: { x: 87, y: 53, size: 28 }
+    attack:
+      label: clamp_and_bite
+      kind: melee
+      clip: attack
+      strike_frame: 8
+      lock_facing: true
+      animated_telegraph: true
+      damage: 6
+      hitbox_h: { x: 0.1, y: 0, width: 0.7, height: 0.5 }
+      cooldown_s: 1.3
+      windup_s: 0.3333333
+  gravebough:
+    health: 220
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.98, height: 1.26 }
+    movement: climb
+    movement_speed_h_s: 1.4
+    behavior: melee_pursuit
+    sprite: { scale: 0.94, top_padding_px: 15, bottom_padding_px: 16, origin_above_feet_px: 32 }
+    head_px: { x: 55, y: 25, size: 46 }
+    berserk:
+      health_fraction: 0.35
+      speed_multiplier: 1.5
+      cooldown_multiplier: 0.6
+      tint: "#ECA2A4"
+      effect: { sheet: bloom_root_wave, size_h: 1.2 }
+    attack:
+      label: root_slam
+      kind: melee
+      clip: attack
+      strike_frame: 12
+      animated_telegraph: true
+      lock_facing: true
+      damage: 14
+      hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
+      strike_effect: { sheet: bloom_root_wave, size_h: 1.35 }
+      cooldown_s: 2.4
+      windup_s: 0.7
+      shockwave:
+        damage: 10
+        speed_h_s: 7
+        range_h: 6
+        size_h: { width: 0.5, height: 0.4 }
+        art: { sheet: bloom_root_wave, size_h: 0.9, every_h: 0.7 }
+  elder_gravebough:
+    health: 220
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.98, height: 1.26 }
+    movement: climb
+    movement_speed_h_s: 1.4
+    behavior: melee_pursuit
+    sprite: { scale: 0.94, top_padding_px: 15, bottom_padding_px: 16, origin_above_feet_px: 32 }
+    head_px: { x: 55, y: 25, size: 46 }
+    berserk:
+      health_fraction: 0.35
+      speed_multiplier: 1.5
+      cooldown_multiplier: 0.6
+      tint: "#ECA2A4"
+      effect: { sheet: bloom_root_wave, size_h: 1.2 }
+    attack:
+      label: root_slam
+      kind: melee
+      clip: attack
+      strike_frame: 12
+      animated_telegraph: true
+      lock_facing: true
+      damage: 14
+      hitbox_h: { x: 0.28, y: 0, width: 2.03, height: 0.84 }
+      strike_effect: { sheet: bloom_root_wave, size_h: 1.35 }
+      cooldown_s: 2.4
+      windup_s: 0.7
+      shockwave:
+        damage: 10
+        speed_h_s: 7
+        range_h: 6
+        size_h: { width: 0.5, height: 0.4 }
+        art: { sheet: bloom_root_wave, size_h: 0.9, every_h: 0.7 }

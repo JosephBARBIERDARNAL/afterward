@@ -156,6 +156,13 @@ def export_bloom(*, output=ASSETS):
     bloom.export(Path(output))
 
 
+def export_bloom_enemies(*, output=ASSETS):
+    """Export Chapter 8’s rooted enemies and the effects their attacks use."""
+    from .bloom import enemies
+
+    enemies.export(Path(output))
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -176,6 +183,7 @@ def export_all(*, output=ASSETS):
         export_dunes_backdrop,
         export_paper_environment,
         export_bloom,
+        export_bloom_enemies,
     ):
         export(output=output)
 
@@ -201,10 +209,17 @@ def _animation(draw, *, size, count, fps, loop):
 def animation(family, actor=None, clip="idle", *, bare=False):
     """Return a tinyworld animation for a current game actor, without writing files.
 
-    Family names: robot, monster, quarry, dunes, foreman, marsh, hero, merchant.
+    Family names include robot, monster, quarry, dunes, foreman, marsh, hero,
+    merchant, chapter_seven and bloom.
     Actor names are recipe module stems, e.g. cutter, catto, a_knapper, b_scarab,
     or the approved Marsh IDs such as crimson_duelist.
     """
+    if family == "bloom":
+        from .bloom import enemies
+
+        if actor is None:
+            raise ValueError("A Bloom actor name is required")
+        return enemies.animation(actor, clip)
     if family == "chapter_seven":
         from . import chapter_seven
 

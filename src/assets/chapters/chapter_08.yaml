@@ -9,10 +9,10 @@ bloom:
   clear_spread_s: 5.0
 enemy_entrance: heave
 enemy_slots:
-  - { base: catto, stronger: dark_catto }
-  - { base: geode, stronger: ember_geode }
-  - { base: scarab, stronger: amethyst_scarab }
-  - { base: abomination, stronger: dark_abomination }
+  - { base: ash_hare, stronger: elder_ash_hare }
+  - { base: ash_censer, stronger: elder_ash_censer }
+  - { base: shrineback, stronger: elder_shrineback }
+  - { base: gravebough, stronger: elder_gravebough }
 boss: lode
 mood:
   ambient: "#FFFFFF"
