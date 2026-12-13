@@ -140,7 +140,7 @@ pub(super) enum SoundCue {
     BonusTaken,
     /// The player taking in what the bonus item held, as it shatters.
     Empowered,
-    /// The bonus item's glass shattering.
+    /// The bonus item bursting.
     BonusShatter,
     /// The fallen body fading away.
     DeathVanish,

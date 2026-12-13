@@ -1,5 +1,5 @@
 //! The bonus item standing on a cleared room's `bonus` spot: the same
-//! capsule every time. Interact pressed within reach of it opens the bonus
+//! smoke bloom every time. Interact pressed within reach of it opens the bonus
 //! screen, which then offers three bonuses, each at the rarity it was drawn
 //! at.
 
@@ -103,7 +103,7 @@ pub(super) struct BonusPickupResources<'w> {
 
 /// The item opening once its bonus is chosen, and how far that has gone: how
 /// long since it began, the motes it still owes the air, where it stood, and
-/// whether its glass has burst yet.
+/// whether it has burst yet.
 #[derive(Component)]
 pub(super) struct Opening {
     elapsed_s: f32,
@@ -196,8 +196,8 @@ pub(super) fn start_the_opening(
 }
 
 /// Plays the item opening: the camera closes on it while it charges up,
-/// shuddering, burning brighter and drawing motes of air in; then its glass
-/// shatters in a flare of light and a jolt, its glow dies while the pieces
+/// shuddering, burning brighter and drawing motes of air in; then it
+/// bursts in a flare of light and a jolt, its glow dies while the petals
 /// fly, and the player takes in what it held (`PlayerAction::Empowered`)
 /// before it lets them go. Its clip is set frame by frame
 /// from the time: the frames before the shatter spread over `duration_s`,

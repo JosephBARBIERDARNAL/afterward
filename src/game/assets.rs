@@ -93,7 +93,7 @@ fn sheet_specs(data: &GameData) -> Vec<SpriteSheetSpec> {
         .collect()
 }
 
-/// The capsule a cleared room's bonus is taken from, the same every time: its
+/// The smoke bloom a cleared room's bonus is taken from, the same every time: its
 /// idle loop, and its taking, whose `fps` is only its average pace (the
 /// opening sets its frames itself).
 fn bonus_pickup_sheets(gameplay: &GameplayConfig) -> [SpriteSheetSpec; 2] {
@@ -407,7 +407,7 @@ mod tests {
             data.gameplay.room_flow.drift.dissolve_s,
             None,
         );
-        // The capsule charging up to its shatter, then its pieces flying
+        // The bloom opening up to its burst, then its petals flying
         // (`bonus_pickup`).
         let opening = &data.gameplay.moments.bonus_opening;
         spread(

@@ -81,6 +81,7 @@ export_hero()             # Masked/bare clips and the lying mask
 | `art/paper/` | `a_inkclaw`, `b_scribe`, `c_inkwing`; black-paper variants (`vermilion_*`) and the ink shot | `export_paper(names=None)` |
 | `art/hero/` | `q_moves.py`, `l_rig.py`, `q_rig.py`; game sampling in `q_export.py` | `export_hero()` |
 | `art/merchant/` | `k_ceiling_oracle.py` | `export_merchant()` |
+| `art/pickups/smoke_bloom.py` | The bonus item: its idle loop and its opening | `export_smoke_bloom()` |
 | `art/marsh/drowned_bell.py` | The chapter 3 boss; sheets cut by `bell_export.py` | `export_drowned_bell()` |
 | `art/quarry/backdrop.py` | Recolored skyline and deterministic crystal masks | `export_backdrop()` |
 

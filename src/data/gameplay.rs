@@ -171,9 +171,9 @@ pub struct RecordedEffects {
     pub bonus_chosen: AudioAsset,
     /// Taking the bonus item: the air drawn in as it opens.
     pub bonus_taken: AudioAsset,
-    /// The player taking in what the bonus item held, as its glass shatters.
+    /// The player taking in what the bonus item held, as it bursts.
     pub empowered: AudioAsset,
-    /// The bonus item's glass shattering.
+    /// The bonus item bursting.
     pub bonus_shatter: AudioAsset,
     /// The fallen body fading away.
     pub death_vanish: AudioAsset,

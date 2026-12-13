@@ -438,7 +438,7 @@ room_flow:
     rumors:
       - "THEY TAKE TURNS. NEVER MORE THAN TWO AT ONCE."
       - "A DASH GOES THROUGH A SHOT. NOTHING ELSE DOES."
-      - "LEAVE A ROOM UNTOUCHED AND THE CAPSULE LEANS RARER."
+      - "LEAVE A ROOM UNTOUCHED AND THE BLOOM LEANS RARER."
       - "EVERY ROOM CLEARED LEAVES YOU A LITTLE HARDIER."
       - "THE ARMORED ONES DO NOT FLINCH UNTIL THE LAST SHIELD BREAKS."
       - "THE THIRD HIT IS THE HEAVY ONE."
@@ -484,19 +484,19 @@ room_flow:
   # The bonus item lying on the room's `bonus` spot once every enemy is down.
   # Interact pressed within `reach_h` of it opens the bonus screen, which then
   # offers three bonuses, each at the rarity it was drawn at. It is the same
-  # capsule every time (drawn in Typst, `art/pickups/bonus_capsule.typ`):
+  # smoke bloom every time (drawn in Python, `art/pickups/smoke_bloom.py`):
   # `sheet` is one row of `frames` frames played
   # in a loop at `fps`, and a frame is drawn `height_h` tall with its foot on
-  # the spot. Once its bonus is chosen it plays `open_sheet` (`art/pickups/bonus_capsule_open.typ`,
-  # `open_frames` frames of the same size) over `moments.bonus_opening`: the
-  # frames before `shatter_frame`, where the glass bursts, over its
+  # the spot. Once its bonus is chosen it plays `open_sheet`
+  # (`open_frames` frames of the same size) over `moments.bonus_opening`: the
+  # frames before `shatter_frame`, where the flower bursts, over its
   # `duration_s`, the rest over its `settle_s`.
   bonus_pickup:
-    sheet: pickups/bonus_capsule.png
+    sheet: pickups/smoke_bloom.png
     frame_size_px: { width: 96, height: 128 }
     frames: 24
     fps: 12
-    open_sheet: pickups/bonus_capsule_open.png
+    open_sheet: pickups/smoke_bloom_open.png
     open_frames: 16
     shatter_frame: 11
     height_h: 1
@@ -640,8 +640,8 @@ effects:
     strength: 0.45
     pulse: 0.25
     pulse_period_s: 2.8
-    # The bonus item's colour (the flare it shatters in).
-    bonus_color: "#FFD27A"
+    # The bonus item's colour (the flare it bursts in).
+    bonus_color: "#F06478"
   # Fire (`shaders/fire.wgsl`): the patch a mage sets alight, a rust
   # monster's last blast and the wave a brute sends along the floor. As the
   # burn comes, embers of `warning_color` climb off the floor, and the jet that follows is `burn_color`
@@ -817,15 +817,15 @@ lighting:
 moments:
   # The bonus item opening once its bonus is chosen and the room is played
   # again (Interact beside it only opens the bonus screen), which plays the
-  # capsule's open clip (`room_flow.bonus_pickup.open_sheet`). Over `duration_s`, timed to
+  # bloom's open clip (`room_flow.bonus_pickup.open_sheet`). Over `duration_s`, timed to
   # end on the peak of `audio.recorded_effects.bonus_taken`, the camera closes
   # on the item, `zoom` times nearer and drawn `pull` of the way from the
   # player to it, while it charges up: it shudders up to `shudder_h` and draws
   # in `motes_per_s` motes
-  # from as far as `mote_reach_h`. Then it shatters, lighting the room in the
+  # from as far as `mote_reach_h`. Then it bursts, lighting the room in the
   # bonus colour (`lighting.lights.kill`) and throwing the camera `shake_h`;
-  # the pieces fly over `settle_s`, and it is gone. As it
-  # shatters the player takes the bonus in, playing `empowered`.
+  # the petals fly over `settle_s`, and it is gone. As it
+  # bursts the player takes the bonus in, playing `empowered`.
   bonus_opening:
     duration_s: 1.0
     settle_s: 0.3
@@ -834,7 +834,7 @@ moments:
     shudder_h: 0.025
     motes_per_s: 35
     mote_reach_h: 1.2
-    mote_color: "#FFD27A"
+    mote_color: "#F06478"
     shake_h: 0.1
   # The player's death. The fatal blow holds the game still for `freeze_s`
   # and throws the camera `shake_h`. The enemies give up the fight at once
@@ -1268,12 +1268,12 @@ audio:
     # The bonus item taken: the air drawn in, peaking as it gives way
     # (`moments.bonus_opening.duration_s` in).
     bonus_taken: { asset: audio/sfx/bonus-suction.wav, gain: 0.35 }
-    # The player taking in what it held as its glass shatters (the
+    # The player taking in what it held as it bursts (the
     # `empowered` clip): the hologram's whine spinning up like a generator,
     # sparks catching on it, then a low hum, made from the hologram and
     # electricity recordings.
     empowered: { asset: audio/sfx/power-on.wav, gain: 0.19 }
-    # The bonus item's glass shattering (`room_flow.bonus_pickup.shatter_frame`).
+    # The bonus item bursting (`room_flow.bonus_pickup.shatter_frame`).
     bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.2 }
     # The fallen body burning away (`moments.death.vanish_sound_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }

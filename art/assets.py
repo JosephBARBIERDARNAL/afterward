@@ -110,6 +110,13 @@ def export_merchant(*, output=ASSETS):
     recipe.export(Path(output) / "devices/merchant/oracle.png")
 
 
+def export_smoke_bloom(*, output=ASSETS):
+    """The item a cleared room's bonus is taken from."""
+    from .pickups import smoke_bloom
+
+    smoke_bloom.export(Path(output) / "pickups")
+
+
 def export_marsh(*, output=ASSETS, update_catalogs=False):
     """Export sprites; opt in to updating the generated Rust/YAML catalogs."""
     from .marsh import chapter_three_export
@@ -179,6 +186,7 @@ def export_all(*, output=ASSETS):
         export_chapter_seven,
         export_hero,
         export_merchant,
+        export_smoke_bloom,
         export_backdrop,
         export_dunes_backdrop,
         export_paper_environment,

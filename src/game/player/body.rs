@@ -189,7 +189,7 @@ pub(crate) enum PlayerAction {
     Dash {
         speed: f32,
     },
-    /// Taking in a bonus as its capsule shatters: lifted off the floor, the
+    /// Taking in a bonus as its bloom bursts: lifted off the floor, the
     /// chest thrown to the sky, in a rising glow.
     Empowered,
     /// Healing: a health drop off the floor, or a bonus paying out on a
