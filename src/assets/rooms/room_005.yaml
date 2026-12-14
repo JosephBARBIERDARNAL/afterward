@@ -281,10 +281,10 @@ enemy_spawns:
     facing: left
     wave: 2
   - slot: 3
-    position_h: { x: 37.75, y: 6 }
+    position_h: { x: 33.25, y: 9 }
     facing: left
     wave: 2
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 17.75
-  y_h: 12
+  x_h: 37.5
+  y_h: 6

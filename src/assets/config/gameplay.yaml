@@ -564,7 +564,7 @@ room_flow:
   # the same way.
   enemy_health:
     first_chapter: 1.0
-    per_chapter: 1.29
+    per_chapter: 1.12
   # What a slot's stronger type is worth against its base type, whose
   # `health` and `damage` it is written with: these many times each, on top
   # of the chapter's own.

@@ -285,5 +285,5 @@ enemy_spawns:
     wave: 2
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 45.75
+  x_h: 45
   y_h: 9
