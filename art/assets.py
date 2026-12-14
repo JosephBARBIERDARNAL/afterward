@@ -159,7 +159,15 @@ def export_quarry_platforms(*, output=ASSETS):
     tiles.export(Path(output))
 
 
+def export_dunes_platforms(*, output=ASSETS):
+    """Chapter 5's platforms, and the growth and fittings on them."""
+    from .dunes import tiles
+
+    tiles.export(Path(output))
+
+
 def export_dunes_backdrop(*, output=ASSETS):
+    """Chapter 5's skyline: buried palaces under a colossus of their king."""
     from .dunes import backdrop
 
     backdrop.export(Path(output) / "background/dunes")
@@ -237,6 +245,7 @@ def export_all(*, output=ASSETS):
         export_lamps,
         export_backdrop,
         export_quarry_platforms,
+        export_dunes_platforms,
         export_dunes_backdrop,
         export_paper_environment,
         export_ruins,

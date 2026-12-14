@@ -251,6 +251,66 @@ colorways:
       props/lamps/cage_lamp.png: props/quarry/safety_lamp.png
       props/crossings/facade.png: props/quarry/facade.png
 
+  # Chapter 5: the sandstone of buried palaces, worn bronze and bleached cloth.
+  # The surfaces are strips up to 24 H long (`art.assets.export_dunes_platforms()`);
+  # low sand banks, jars and dry brush lie on the floors, and shade cloth, rope,
+  # trickles of sand and rounded glass hang under them. Steel turns to stone,
+  # trim to bronze, and what glowed to lamplight. The glass is a dull sea green:
+  # the bright blue is the enemies' own, and amethyst the stronger ones'.
+  glass_dunes:
+    swatch: "#B0A488"
+    prop_light_color: "#8F8262"
+    shifts:
+      - hue_deg: [165, 200]
+        min_saturation: 0.6
+        rotate_deg: -140
+        saturation: 0.55
+      - hue_deg: [195, 260]
+        rotate_deg: 180
+        saturation: 0.3
+        lightness: 1.15
+      - hue_deg: [85, 195]
+        min_saturation: 0.25
+        rotate_deg: -110
+        saturation: 0.45
+      - hue_deg: [330, 45]
+        min_saturation: 0.25
+        saturation: 0.6
+    edges:
+      outline_color: "#2B2A32"
+      outline_alpha: 0.9
+      outline_px: 1
+      highlight_color: "#F0E6CC"
+      highlight_alpha: 0.3
+      highlight_px: 1
+    surface_growth:
+      standing:
+        texture: surfaces/textures/glass_dunes/standing.png
+        cell_px: [32, 32]
+        variants: 14
+        width_h: 1
+        spacing_h: [1.2, 3.8]
+      hanging:
+        texture: surfaces/textures/glass_dunes/hanging.png
+        cell_px: [32, 64]
+        variants: 12
+        width_h: 1
+        spacing_h: [1.7, 5]
+    texture_overrides:
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/glass_dunes/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/glass_dunes/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/glass_dunes/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/glass_dunes/floor.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/glass_dunes/ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/glass_dunes/side_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/glass_dunes/side_right.png
+      props/sci_fi/steel_block.png: props/glass_dunes/corner.png
+      props/sci_fi/green_slab.png: props/glass_dunes/ledge.png
+      props/sci_fi/framed_fan.png: props/glass_dunes/sun_wheel.png
+      props/lamps/tube_light.png: props/glass_dunes/lamp_bar.png
+      props/lamps/cage_lamp.png: props/glass_dunes/hung_lamp.png
+      props/crossings/facade.png: props/glass_dunes/facade.png
+
   # Brown steel, amber trim: a scorched, rusted quarter.
   rust:
     swatch: "#D0802E"
@@ -270,30 +330,6 @@ colorways:
         min_saturation: 0.25
         rotate_deg: 180
         saturation: 0.8
-
-  # Sandstone steel, light-blue trim and glass: a sun-bleached
-  # quarter half buried in dunes. Made for Chapter 5, the Glass Dunes.
-  sandstone:
-    swatch: "#C8A064"
-    shifts:
-      - hue_deg: [165, 200]
-        min_saturation: 0.6
-        rotate_deg: 22
-        saturation: 0.85
-        lightness: 1.1
-      - hue_deg: [195, 260]
-        rotate_deg: 168
-        saturation: 0.45
-        lightness: 1.5
-      - hue_deg: [85, 195]
-        min_saturation: 0.25
-        rotate_deg: 55
-        saturation: 0.8
-        lightness: 1.25
-      - hue_deg: [330, 45]
-        min_saturation: 0.25
-        rotate_deg: 8
-        saturation: 0.75
 
   # Charcoal steel, sulfur-yellow trim: an industrial, poisoned quarter.
   sulfur:

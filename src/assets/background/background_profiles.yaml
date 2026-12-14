@@ -232,24 +232,26 @@ profiles:
         parallax: 0.2
       - asset: background/quarry/layer-6.png
         parallax: 0.34
-  # Chapter 5's backdrop: the unused peach-sunset skyline, recoloured into
-  # sand, its nearer towers broken and buried in dunes, a few glass pillars
-  # standing in the sand, by `art.assets.export_dunes_backdrop()`.
+  # Chapter 5's skyline: the blue-morning blocks turned to palace fronts and
+  # let down into dunes, under a colossus of the chapter's old king, by
+  # `art.assets.export_dunes_backdrop()`. One tile is 48 H wide.
   dunes_glass:
     backdrop: background/dunes/layer-1.png
-    source_size_px: { width: 576, height: 324 }
+    source_size_px: { width: 1152, height: 324 }
     tile_h: 13.5
     repeat_horizontal: true
     filtering: nearest
     layers:
       - asset: background/dunes/layer-2.png
-        parallax: 0.08
+        parallax: 0.04
       - asset: background/dunes/layer-3.png
-        parallax: 0.18
+        parallax: 0.08
       - asset: background/dunes/layer-4.png
-        parallax: 0.32
+        parallax: 0.12
       - asset: background/dunes/layer-5.png
-        parallax: 0.5
+        parallax: 0.2
+      - asset: background/dunes/layer-6.png
+        parallax: 0.34
   # The sci-fi platformer pack's industrial skyline (packs/sci_fi, cut by
   # `just sci-fi`): a starry sky, five bands of clouds (cut apart from the
   # pack's one layer, so a room's `layer_drift` can move each at its own

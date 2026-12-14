@@ -2822,5 +2822,165 @@
       4
     ],
     "sha256": "788fe6bb5446b871297819531183f940cbace00c31f1286bb191e0ea0f7a22cc"
+  },
+  "background/dunes/layer-1.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "ee3f509c071590ba5fdf1c65559cc7848d9009153900833d683c47f0c8d53169"
+  },
+  "background/dunes/layer-2.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "0a9ebfcafead574dab538149456e584f8aba260a8c96ffe0afa63718de708543"
+  },
+  "background/dunes/layer-3.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "509a731c79182647d219ed83c1511b7173b4e684227e326ad48701ba67aae1c3"
+  },
+  "background/dunes/layer-4.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "71d2c59f7f633d8bf5dade166d7e79e09b5e462d9ef6e52dde9e8751c09bd472"
+  },
+  "background/dunes/layer-5.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "68440350666fb91fc32023bba2eb5a80762e59b2887a5ba3d879be2d07974799"
+  },
+  "background/dunes/layer-6.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "3d7634bdb43d248468ec16d58852b5498e09480fc19aea2801cbf393862bf60e"
+  },
+  "background/dunes/preview.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "6720df0710ffba9a5b194746636a8518c11fe77741c766ea0ec4ad613e27bb17"
+  },
+  "props/glass_dunes/corner.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "2a0d46ee84536f0accb6fa4dd6d827e4769157f075723d47294bb216b7cf6369"
+  },
+  "props/glass_dunes/facade.png": {
+    "size": [
+      576,
+      768,
+      4
+    ],
+    "sha256": "06e724a6264e8d6dac0f43347da6c8784b09f7277cb26dcf303703b4663184ed"
+  },
+  "props/glass_dunes/hung_lamp.png": {
+    "size": [
+      64,
+      32,
+      4
+    ],
+    "sha256": "cf6b763412b61846d63387556a0f78ab76319480ede28911f03857c66dda9f90"
+  },
+  "props/glass_dunes/lamp_bar.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "7102ca060bc508888ca766582308844db7990a1d39a8260d5caf7466a354268b"
+  },
+  "props/glass_dunes/ledge.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "3e9fbb82da25719fc2de2b883e46f32c09a64771d363a6f6e85b6bf11c457ce6"
+  },
+  "props/glass_dunes/sun_wheel.png": {
+    "size": [
+      32,
+      128,
+      4
+    ],
+    "sha256": "a19da2375ff15716d26e385af971e99cacc732b6c4953ba63f5c8e12f087d65c"
+  },
+  "surfaces/textures/glass_dunes/ceiling.png": {
+    "size": [
+      16,
+      640,
+      4
+    ],
+    "sha256": "564bebc9121cb018d5236fcb8c301b879c5c04e796d095147c976fc6b6867e73"
+  },
+  "surfaces/textures/glass_dunes/floor.png": {
+    "size": [
+      16,
+      768,
+      4
+    ],
+    "sha256": "7c2034242cc1065ac6b9a85c25e0b95878283831de1dc80bcd22a4d18820255a"
+  },
+  "surfaces/textures/glass_dunes/hanging.png": {
+    "size": [
+      64,
+      384,
+      4
+    ],
+    "sha256": "07b359f3743101472d3b734a673b3829de52e515c442b0414e344c93e1c0f4aa"
+  },
+  "surfaces/textures/glass_dunes/side_left.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "a87a3f474d25a37e982639fe6dd0e5b1e1ef6de9a4fa09ce4bb77c5bb093e211"
+  },
+  "surfaces/textures/glass_dunes/side_right.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "eda1951f522c83d81a777af3e26320c2f9f90f238754bdc77fe99866862dea1a"
+  },
+  "surfaces/textures/glass_dunes/standing.png": {
+    "size": [
+      32,
+      448,
+      4
+    ],
+    "sha256": "7cd746c37fdf63079178a6e9ba78497228592a3eec99d85554e49a380a85aa8c"
+  },
+  "surfaces/textures/glass_dunes/wall.png": {
+    "size": [
+      768,
+      1024,
+      4
+    ],
+    "sha256": "1680a1c40c5dde6c9c6c4c48a36ba8210fba86ac0a3140dc9db87d1a3040bd9c"
   }
 }

@@ -1,7 +1,7 @@
 chapter_id: 5
 look:
   background_profiles: [dunes_glass]
-  colorway: sandstone
+  colorway: glass_dunes
 enemy_entrance: mirage
 # Stronger types wear charcoal bodies and amethyst glass; only colors differ.
 enemy_slots:
@@ -11,54 +11,54 @@ enemy_slots:
   - { base: lancer, stronger: amethyst_lancer }
 boss: glass_serpent
 mood:
-  ambient: "#FFF0D2"
-  ambient_level: 0.86
-  backdrop: "#FFF2DA"
-  backdrop_level: 0.92
-  backdrop_light: 0.34
-  haze: "#E6C68C"
-  haze_far: 0.2
-  haze_near: 0.06
-  floor_mist: { height_h: 1.2, opacity: 0.1, drift_h: 0.8 }
-  backdrop_grade: { saturation: 0.85, contrast: 0.6, pivot: 0.055 }
-  saturation: 0.96
+  ambient: "#F2EEE4"
+  ambient_level: 0.92
+  backdrop: "#FFFFFF"
+  backdrop_level: 0.94
+  backdrop_light: 0.18
+  haze: "#D6D2C3"
+  haze_far: 0.04
+  haze_near: 0.0
+  floor_mist: { height_h: 1.2, opacity: 0.05, drift_h: 0.8 }
+  backdrop_grade: { saturation: 1.0, contrast: 1.0, pivot: 0.3 }
+  saturation: 1.0
   contrast: 1.04
-  tint: "#FFC870"
-  tint_strength: 0.05
+  tint: "#8FA3AC"
+  tint_strength: 0.03
   vignette: 0.16
   shafts:
-    per_view: 1.4
-    color: "#FFE6A8"
-    intensity: 0.26
+    per_view: 0.8
+    color: "#EFE8D2"
+    intensity: 0.1
     width_h: [1.2, 2.8]
     angle_deg: 8
     length_h: 16
   particles:
-    - count: 14
-      color: "#BFE8FF"
-      alpha: [0.35, 0.9]
+    # Dust hanging in the light.
+    - count: 24
+      color: "#EFE6CE"
+      alpha: [0.2, 0.5]
       size_px: [0.7, 1.2]
-      velocity_h_s: [0.05, 0.03]
+      velocity_h_s: [0.3, -0.04]
       wander_h_s: 0.14
       depth: [0.85, 1.15]
-      glows: true
-      twinkle_s: 2.2
-    # The sandstorm: fine grains of sand blown fast across the room, some
-    # behind the platforms and some in front, faint enough that the fight
-    # reads through them.
-    - count: 180
-      color: "#B88A52"
+      twinkle_s: 3.4
+    # The sandstorm: fine grains of sand blown fast across the room. Nearly
+    # all of them pass behind the platforms and the fight; the few in front
+    # are smaller and fainter than anything that can hurt.
+    - count: 340
+      color: "#8C7652"
       alpha: [0.5, 0.85]
-      size_px: [0.25, 0.35]
+      size_px: [0.35, 0.6]
       velocity_h_s: [6.5, -0.7]
       wander_h_s: 0.3
-      depth: [0.8, 0.94]
+      depth: [0.78, 0.94]
       twinkle_s: 1.6
-      streak: 3
-    - count: 160
-      color: "#FFF0CC"
-      alpha: [0.4, 0.7]
-      size_px: [0.25, 0.35]
+      streak: 5
+    - count: 60
+      color: "#E6D9B6"
+      alpha: [0.2, 0.4]
+      size_px: [0.25, 0.3]
       velocity_h_s: [7.2, -0.78]
       wander_h_s: 0.3
       depth: [1.12, 1.24]
@@ -66,15 +66,15 @@ mood:
       streak: 3
   foreground:
     parallax: 1.35
-    color: "#C49A62"
+    color: "#D2C8B0"
     opacity: 0.95
   sky:
     searchlights: 0
-    searchlight_color: "#FFE6A8"
+    searchlight_color: "#EFE8D2"
     searchlight_alpha: 0
     searchlight_sweep_s: 18
     beacons: 0
-    beacon_color: "#8CCBF5"
+    beacon_color: "#EFE8D2"
     beacon_period_s: 3
     flyers: 0
     flyer_speed_h_s: 1
