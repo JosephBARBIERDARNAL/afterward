@@ -14,8 +14,8 @@ use bevy::image::ImageLoaderSettings;
 
 /// Behind everything else the camera draws.
 const SKYLINE_Z: f32 = -100.0;
-/// In front of it instead, while a crossing into a new chapter stands the
-/// city over the room.
+/// Where a crossing into a new chapter stands that chapter's city instead:
+/// over the room.
 const VEIL_Z: f32 = 50.0;
 
 /// How opaque the skyline stands in front of the room: 0 while the room is in
@@ -37,26 +37,66 @@ pub(super) struct Skyline {
     opacity: f32,
 }
 
+/// The skyline of the chapter being entered, standing over the new room for
+/// as long as the crossing into it lasts. The menus' own has none of this.
+#[derive(Component)]
+pub(super) struct CrossedSkyline;
+
 /// One tile of a layer: which of the tiles laid side by side it is, how wide
-/// a tile is, and how fast its layer slides, in world units per second.
+/// a tile is, how far it slides before it is wrapped round, and how fast its
+/// layer slides, in world units per second.
 #[derive(Component)]
 pub(super) struct SkylineTile {
     slot: f32,
     width: f32,
+    turn: f32,
     speed: f32,
 }
 
-/// Lays the skyline, hidden until a screen stands over it.
+/// Lays the menus' skyline, hidden until a screen stands over it.
 pub(super) fn spawn_the_skyline(
     mut commands: Commands,
     data: Res<GameData>,
     asset_server: Res<AssetServer>,
     mut assets: ShaderAssets,
 ) {
-    let config = &data.gameplay.effects.skyline;
-    let Some(chapter) = data.chapters.get(&config.chapter) else {
+    lay_the_skyline(
+        &mut commands,
+        &data,
+        &asset_server,
+        &mut assets,
+        data.gameplay.effects.skyline.chapter,
+    );
+}
+
+/// Lays the skyline of the chapter a crossing leads into, hidden until the
+/// crossing raises its veil. `update_the_crossing` takes it away.
+pub(super) fn spawn_the_crossed_skyline(
+    mut commands: Commands,
+    data: Res<GameData>,
+    asset_server: Res<AssetServer>,
+    mut assets: ShaderAssets,
+    crossing: Res<Crossing>,
+) {
+    let Some(chapter_id) = crossing.into_chapter else {
         return;
     };
+    let skyline = lay_the_skyline(&mut commands, &data, &asset_server, &mut assets, chapter_id);
+    commands
+        .entity(skyline)
+        .insert((CrossedSkyline, RoomEntity));
+}
+
+/// Lays a chapter's skyline, hidden, and gives its root.
+fn lay_the_skyline(
+    commands: &mut Commands,
+    data: &GameData,
+    asset_server: &AssetServer,
+    assets: &mut ShaderAssets,
+    chapter_id: u8,
+) -> Entity {
+    let config = &data.gameplay.effects.skyline;
+    let chapter = data.chapter(chapter_id);
     let look = &chapter.look;
     let view = Vec2::new(
         data.gameplay.viewport_width_h(),
@@ -69,6 +109,8 @@ pub(super) fn spawn_the_skyline(
         image: Option<(&'a str, TextureFiltering)>,
         color: Color,
         tile: Vec2,
+        /// Whether every other tile is reflected, so its sides meet.
+        mirrored: bool,
         parallax: f32,
         /// The look's own `layer_drift`, in H per second, rightwards.
         drift: f32,
@@ -87,6 +129,7 @@ pub(super) fn spawn_the_skyline(
                         image: Some((profile.backdrop.as_str(), profile.filtering)),
                         color: Color::WHITE.with_alpha(look.layer_opacity(name, ProfileLayer::Sky)),
                         tile,
+                        mirrored: profile.mirror_repeat,
                         parallax: 0.0,
                         drift: look.layer_drift(name, ProfileLayer::Sky),
                     });
@@ -102,6 +145,7 @@ pub(super) fn spawn_the_skyline(
                             color: Color::WHITE
                                 .with_alpha(look.layer_opacity(name, ProfileLayer::Scenery(index))),
                             tile,
+                            mirrored: profile.mirror_repeat,
                             parallax: layer.parallax,
                             drift: look.layer_drift(name, ProfileLayer::Scenery(index)),
                         }),
@@ -111,6 +155,7 @@ pub(super) fn spawn_the_skyline(
                 image: None,
                 color: Color::from(*color),
                 tile: view,
+                mirrored: false,
                 parallax: 0.0,
                 drift: 0.0,
             }),
@@ -134,6 +179,15 @@ pub(super) fn spawn_the_skyline(
 
     let mut materials = Vec::new();
     let mut tiles = Vec::new();
+    // Black behind it all, so the room a crossing stands it over never shows
+    // through a look with no sky, or before the layers' images are in.
+    let ground = assets.city_lights.add(CityLightsMaterial::new(
+        Handle::default(),
+        Color::BLACK,
+        0,
+        &data.gameplay.effects.city_lights,
+        Color::NONE,
+    ));
     for (depth, layer) in skies.into_iter().chain(scenery).enumerate() {
         let image = layer
             .image
@@ -155,16 +209,28 @@ pub(super) fn spawn_the_skyline(
         ));
         // Enough tiles side by side to cover the view wherever the slide
         // stands.
-        let slots = (view.x / layer.tile.x).ceil() as i32 + 1;
+        // A mirrored layer wraps round by two tiles, so each keeps its side.
+        let turns = if layer.mirrored { 2 } else { 1 };
+        let slots = (view.x / layer.tile.x).ceil() as i32 + turns;
         for slot in -1..slots {
+            let reflected = layer.mirrored && slot % 2 != 0;
+            let width = if reflected {
+                -layer.tile.x
+            } else {
+                layer.tile.x
+            };
             tiles.push((
                 Mesh2d(assets.quad.0.clone()),
                 MeshMaterial2d(material.clone()),
-                Transform::from_xyz(0.0, 0.0, depth as f32 * LAYER_STEP_Z)
-                    .with_scale(layer.tile.extend(1.0)),
+                Transform::from_xyz(0.0, 0.0, depth as f32 * LAYER_STEP_Z).with_scale(Vec3::new(
+                    width,
+                    layer.tile.y,
+                    1.0,
+                )),
                 SkylineTile {
                     slot: slot as f32,
                     width: layer.tile.x,
+                    turn: layer.tile.x * turns as f32,
                     // The pan slides leftwards, the room's drift rightwards.
                     speed: (config.drift_h_s * layer.parallax - layer.drift) * H_WORLD_UNITS,
                 },
@@ -181,17 +247,21 @@ pub(super) fn spawn_the_skyline(
         &data.gameplay.effects.city_lights,
         Color::NONE,
     ));
-    tiles.push((
-        Mesh2d(assets.quad.0.clone()),
-        MeshMaterial2d(veil.clone()),
-        Transform::from_xyz(0.0, 0.0, (materials.len() + 1) as f32 * LAYER_STEP_Z)
-            .with_scale(view.extend(1.0)),
-        SkylineTile {
-            slot: 0.0,
-            width: view.x,
-            speed: 0.0,
-        },
-    ));
+    let in_front = (materials.len() + 1) as f32;
+    for (material, depth) in [(&ground, -1.0), (&veil, in_front)] {
+        tiles.push((
+            Mesh2d(assets.quad.0.clone()),
+            MeshMaterial2d(material.clone()),
+            Transform::from_xyz(0.0, 0.0, depth * LAYER_STEP_Z).with_scale(view.extend(1.0)),
+            SkylineTile {
+                slot: 0.0,
+                width: view.x,
+                turn: view.x,
+                speed: 0.0,
+            },
+        ));
+    }
+    materials.push((ground, 1.0));
     materials.push((veil, config.dim));
     commands
         .spawn((
@@ -206,32 +276,38 @@ pub(super) fn spawn_the_skyline(
             for tile in tiles {
                 root.spawn(tile);
             }
-        });
+        })
+        .id()
 }
 
-/// Shows the skyline under the screens that stand over no room, wherever the
-/// camera was left standing — and stands it in front of the room instead
-/// while the veil is up.
+/// Shows the menus' skyline under the screens that stand over no room,
+/// wherever the camera was left standing, and the entered chapter's in front
+/// of the room while the veil is up.
 pub(in crate::game) fn show_the_skyline(
     screen: Res<State<GameScreen>>,
     settings_return: Res<SettingsReturn>,
     veil: Res<SkylineVeil>,
     mut materials: ResMut<Assets<CityLightsMaterial>>,
     camera: Query<&Transform, (With<RoomCamera>, Without<Skyline>)>,
-    mut roots: Query<(&mut Transform, &mut Visibility, &mut Skyline)>,
+    mut roots: Query<(
+        &mut Transform,
+        &mut Visibility,
+        &mut Skyline,
+        Has<CrossedSkyline>,
+    )>,
 ) {
     let Ok(camera) = camera.single() else {
         return;
     };
     let over_the_skyline = settings_return.over_the_skyline(*screen.get());
-    let (depth, opacity) = if veil.0 > 0.0 {
-        (VEIL_Z, veil.0)
-    } else {
-        (SKYLINE_Z, 1.0)
-    };
-    for (mut transform, mut visibility, mut skyline) in &mut roots {
+    for (mut transform, mut visibility, mut skyline, crossed) in &mut roots {
+        let (shown, depth, opacity) = if crossed {
+            (veil.0 > 0.0, VEIL_Z, veil.0)
+        } else {
+            (over_the_skyline, SKYLINE_Z, 1.0)
+        };
         transform.translation = camera.translation.truncate().extend(depth);
-        *visibility = if over_the_skyline || veil.0 > 0.0 {
+        *visibility = if shown {
             Visibility::Visible
         } else {
             Visibility::Hidden
@@ -249,14 +325,14 @@ pub(in crate::game) fn show_the_skyline(
 }
 
 /// Slides every layer on at its own pace, wrapping a tile round once it has
-/// slid a whole tile's width.
+/// slid a whole turn.
 pub(in crate::game) fn slide_the_skyline(
     time: Res<Time>,
     mut tiles: Query<(&mut Transform, &SkylineTile)>,
 ) {
     let elapsed_s = time.elapsed_secs();
     for (mut transform, tile) in &mut tiles {
-        let slid = (elapsed_s * tile.speed).rem_euclid(tile.width);
+        let slid = (elapsed_s * tile.speed).rem_euclid(tile.turn);
         transform.translation.x = tile.slot * tile.width - slid;
     }
 }

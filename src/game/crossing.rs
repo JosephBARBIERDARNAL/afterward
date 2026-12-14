@@ -7,14 +7,14 @@
 //! light opens back out from the hero as they form there (`room_intro`).
 //!
 //! Into a new chapter the smoke crosses the city instead
-//! (`room_flow.chapter_crossing`): the dark opens out from it onto the skyline,
-//! the camera pulling back, the chapter's title stands over it as it streaks
+//! (`room_flow.chapter_crossing`): the dark opens out from it onto the new
+//! chapter's skyline, the camera pulling back, the chapter's title stands over it as it streaks
 //! across, and the dark closes back on it as it comes down in the new room.
 
 use super::*;
 use crate::game::{
     fonts::FontRole,
-    skyline::{Skyline, SkylineVeil},
+    skyline::{CrossedSkyline, SkylineVeil},
 };
 use bevy::{
     asset::RenderAssetUsages,
@@ -401,6 +401,11 @@ fn spawn_the_title(
                     },
                     TextLayout::justify(Justify::Center),
                     TextColor(Color::WHITE.with_alpha(0.0)),
+                    // So it reads over a pale sky too (Chapter 6's paper).
+                    TextShadow {
+                        offset: Vec2::splat(2.0),
+                        color: Color::NONE,
+                    },
                     FontRole::Display,
                 )
             };
@@ -417,16 +422,16 @@ pub(super) struct CityCrossing<'w> {
     veil: ResMut<'w, SkylineVeil>,
 }
 
-/// Into a new chapter: the city stands over the new room, the camera pulling
+/// Into a new chapter: that chapter's city stands over the new room, the camera pulling
 /// back from it, while the dark opens out from the smoke and later closes on
 /// it again, and the title fades in and out.
 pub(super) fn cross_the_city(
     city_crossing: CityCrossing,
     mut irises: Query<&mut Iris>,
-    smokes: Query<&Transform, (With<drift::Smoke>, Without<Skyline>)>,
-    mut skylines: Query<&mut Transform, With<Skyline>>,
-    camera: Query<&Transform, (With<RoomCamera>, Without<Skyline>)>,
-    mut titles: Query<&mut TextColor>,
+    smokes: Query<&Transform, (With<drift::Smoke>, Without<CrossedSkyline>)>,
+    mut skylines: Query<&mut Transform, With<CrossedSkyline>>,
+    camera: Query<&Transform, (With<RoomCamera>, Without<CrossedSkyline>)>,
+    mut titles: Query<(&mut TextColor, &mut TextShadow)>,
     title_roots: Query<&Children, With<ChapterTitle>>,
 ) {
     let CityCrossing {
@@ -468,12 +473,16 @@ pub(super) fn cross_the_city(
         .clamp(0.0, 1.0);
     for children in &title_roots {
         for child in children.iter() {
-            if let Ok(mut color) = titles.get_mut(child) {
+            if let Ok((mut color, mut shadow)) = titles.get_mut(child) {
                 color.0 = color.0.with_alpha(shown);
+                shadow.color = Color::BLACK.with_alpha(shown * TITLE_SHADOW);
             }
         }
     }
 }
+
+/// What a crossing into a new chapter stands over the room.
+type OverTheNewRoom = Or<(With<CrossedSkyline>, With<ChapterTitle>)>;
 
 /// Waits out the smoke's flight, then lets the room open. Out of the city,
 /// the skyline and the title are taken away at once, under the closed dark.
@@ -483,8 +492,7 @@ pub(super) fn update_the_crossing(
     mut timer: ResMut<PhaseTimer>,
     mut next_screen: ResMut<NextState<GameScreen>>,
     (mut crossing, mut veil): (ResMut<Crossing>, ResMut<SkylineVeil>),
-    mut skylines: Query<&mut Transform, With<Skyline>>,
-    titles: Query<Entity, With<ChapterTitle>>,
+    over_the_room: Query<Entity, OverTheNewRoom>,
 ) {
     timer.0.tick(time.delta());
     if !timer.0.is_finished() {
@@ -492,11 +500,8 @@ pub(super) fn update_the_crossing(
     }
     if crossing.into_chapter.take().is_some() {
         veil.0 = 0.0;
-        for mut skyline in &mut skylines {
-            skyline.scale = Vec3::ONE;
-        }
-        for title in &titles {
-            commands.entity(title).despawn();
+        for entity in &over_the_room {
+            commands.entity(entity).despawn();
         }
     }
     next_screen.set(GameScreen::RoomIntro);
@@ -518,6 +523,8 @@ const DARK_REACH: f32 = 1.0e5;
 const CHAPTER_WORDS: [&str; 11] = [
     "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN",
 ];
+/// How dark the title's shadow is while the title is whole.
+const TITLE_SHADOW: f32 = 0.7;
 /// How far the dark's pieces overlap, in H, so no seam shows between them.
 const SEAM_H: f32 = 0.02;
 /// The share of the opening spent opening to the pool round the hero.
