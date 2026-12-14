@@ -6,8 +6,8 @@ look:
   background_profiles: [ruined_city]
   colorway: ruins
 player_spawn:
-  x_h: 2.25
-  y_h: 18
+  x_h: 1.75
+  y_h: 14.25
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:

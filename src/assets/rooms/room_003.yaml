@@ -278,6 +278,10 @@ props:
     opacity: 0.90000004
   - prop: sci_fi_steel_block
     position_h: { x: 17.25, y: 9.5 }
+  - prop: tube_light
+    position_h: { x: 9.75, y: 6.5 }
+  - prop: tube_light
+    position_h: { x: 31.25, y: 10.5 }
 enemy_spawns:
   - slot: 1
     position_h: { x: 4.25, y: 5 }

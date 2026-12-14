@@ -214,6 +214,8 @@ props:
     position_h: { x: 14.25, y: 5 }
   - prop: sci_fi_steel_block
     position_h: { x: 10.25, y: 5 }
+  - prop: tube_light
+    position_h: { x: 15.75, y: 8 }
 enemy_spawns:
   - slot: 2
     position_h: { x: 12.5, y: 2 }

@@ -141,8 +141,8 @@ props:
     position_h: { x: 30.25, y: 5.5 }
   - prop: tube_light
     position_h: { x: 10, y: 2.5 }
-  - prop: cage_lamp
-    position_h: { x: 27.5, y: 7 }
+  - prop: tube_light
+    position_h: { x: 21, y: 6.5 }
 enemy_spawns:
   - slot: 1
     position_h: { x: 11, y: 1 }
@@ -204,5 +204,5 @@ enemy_spawns:
     wave: 2
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 30.5
+  x_h: 32
   y_h: 1
