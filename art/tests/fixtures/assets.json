@@ -3166,5 +3166,885 @@
       4
     ],
     "sha256": "e91f6b531e207724c263aa90893ea83c75395c995ccde282fe2a7c9ac7410009"
+  },
+  "effects/paper/ink_shot.png": {
+    "size": [
+      32,
+      256,
+      4
+    ],
+    "sha256": "3922e2caa5cc9d2845437fa407de917e1b4fe3cceeca9ac82d54e35fa38384ef"
+  },
+  "effects/paper/scrap.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "25b56dd0e7cc90ea82cf38fd657232b23c91075324ae4827fe837dba95f22cdf"
+  },
+  "enemies/inkclaw/attack.png": {
+    "size": [
+      68,
+      5408,
+      4
+    ],
+    "sha256": "09120e2fd299d8a36ec93f5c4c02f95574c3834ce8fedd505e02e287ed159435"
+  },
+  "enemies/inkclaw/dead.png": {
+    "size": [
+      68,
+      4800,
+      4
+    ],
+    "sha256": "e091d48863b2069c5cd158b10001ddb97b03f4cef337e66d727647649ff0a2e6"
+  },
+  "enemies/inkclaw/fold.png": {
+    "size": [
+      68,
+      5500,
+      4
+    ],
+    "sha256": "49d422d317586c0de28bad1f362a53fe4eb501ab065c3442fa29ea0677733918"
+  },
+  "enemies/inkclaw/hurt.png": {
+    "size": [
+      68,
+      852,
+      4
+    ],
+    "sha256": "96fd52c798b3e12fb1b6660335296af6d5778d0ae22ded69d42dab7e863b133e"
+  },
+  "enemies/inkclaw/idle.png": {
+    "size": [
+      68,
+      5360,
+      4
+    ],
+    "sha256": "43205840a8937ab90508c3eb222d9c0e35f7a1d44081ee8773009c6cedd840a7"
+  },
+  "enemies/inkclaw/walk.png": {
+    "size": [
+      68,
+      2144,
+      4
+    ],
+    "sha256": "2e2d9aa1e15adee4aa7e4c4e4ee6a868cefe53536e08cf172f55ad047ff02cac"
+  },
+  "enemies/inkwing/attack.png": {
+    "size": [
+      142,
+      3080,
+      4
+    ],
+    "sha256": "849e18a1d1b5986cc673dac651537760c355fb4da01a82abfee7259863f85a0d"
+  },
+  "enemies/inkwing/dead.png": {
+    "size": [
+      142,
+      4420,
+      4
+    ],
+    "sha256": "b46ed5a050fbb6624d873ed702eca99b8357fa5a9f0026b0e1c048589df3634f"
+  },
+  "enemies/inkwing/fold.png": {
+    "size": [
+      142,
+      3800,
+      4
+    ],
+    "sha256": "256b72f15e69c7f49fbeb6a0d2c69e69c1a4a0c824b0a1e66de42f67f22feb48"
+  },
+  "enemies/inkwing/hurt.png": {
+    "size": [
+      142,
+      636,
+      4
+    ],
+    "sha256": "2a945e244045899062270daf50494c8e862b742127cdac7eb48f5faec9ba39a1"
+  },
+  "enemies/inkwing/idle.png": {
+    "size": [
+      142,
+      4320,
+      4
+    ],
+    "sha256": "6fa94015b97f05af94c91de3ac29f8a2b59c6580fd16250c1d77d7c2cc0c2745"
+  },
+  "enemies/inkwing/walk.png": {
+    "size": [
+      142,
+      1792,
+      4
+    ],
+    "sha256": "0f5b386c39f32fbc8abaa0ccae9a9d626c9fbaa54535358ddfc2bbb6047895eb"
+  },
+  "enemies/scribe/attack.png": {
+    "size": [
+      130,
+      5472,
+      4
+    ],
+    "sha256": "ce4c54a02fdba0e4192f9e57529d4fd538792bea53a3d870efac6b4b97c7e96e"
+  },
+  "enemies/scribe/dead.png": {
+    "size": [
+      130,
+      8000,
+      4
+    ],
+    "sha256": "1f2bfa262f4c5f758f0889b963c2403b654ac0e6edeb2971dcee508cd687a7c4"
+  },
+  "enemies/scribe/fold.png": {
+    "size": [
+      130,
+      5400,
+      4
+    ],
+    "sha256": "00cbf4d2d928b1737915cecef20f732d947e864577eb0c95f4bf138393c71dea"
+  },
+  "enemies/scribe/hurt.png": {
+    "size": [
+      130,
+      696,
+      4
+    ],
+    "sha256": "5fcb7df95b8275c6f0f15ffbb53c7d9124a9dd591fb0e88dfd6ba3955b2322a5"
+  },
+  "enemies/scribe/idle.png": {
+    "size": [
+      130,
+      5440,
+      4
+    ],
+    "sha256": "c4738658a71184ec2e490fc1bb97eb03b78697128270eeb7696fbfeea7022a52"
+  },
+  "enemies/scribe/walk.png": {
+    "size": [
+      130,
+      3712,
+      4
+    ],
+    "sha256": "a164078ad28b8296044fb79f69d5b345aebcd0706c406f77513dc8bd33aefde8"
+  },
+  "enemies/vermilion_inkclaw/attack.png": {
+    "size": [
+      68,
+      5408,
+      4
+    ],
+    "sha256": "e55c4951025b97b200fe308f20f321f78c6e07f477d2c6471c68b87612496348"
+  },
+  "enemies/vermilion_inkclaw/dead.png": {
+    "size": [
+      68,
+      4800,
+      4
+    ],
+    "sha256": "eef432a2986f4972a574e83190544eadddfaf0cdd1a10eb513edb863ea1dc25e"
+  },
+  "enemies/vermilion_inkclaw/fold.png": {
+    "size": [
+      68,
+      5500,
+      4
+    ],
+    "sha256": "2d9ce79191ff65c67dd39d5ac6580d43ed7c6e0e4a4193d2969b7064d25eac97"
+  },
+  "enemies/vermilion_inkclaw/hurt.png": {
+    "size": [
+      68,
+      852,
+      4
+    ],
+    "sha256": "47e66472534953f9bff19a57c2433b67c490c1eb051a207c7570c8d11688bbc8"
+  },
+  "enemies/vermilion_inkclaw/idle.png": {
+    "size": [
+      68,
+      5360,
+      4
+    ],
+    "sha256": "820d999cbb8a2fb0caefacf6c96efeffcd521351d8920fa97e56efc54f61e3fd"
+  },
+  "enemies/vermilion_inkclaw/walk.png": {
+    "size": [
+      68,
+      2144,
+      4
+    ],
+    "sha256": "79ef1dbdb0bcdbb22f50ac458efcfccf4d1306aeb4e13197d80f9c21c3f3bb9b"
+  },
+  "enemies/vermilion_inkwing/attack.png": {
+    "size": [
+      142,
+      3080,
+      4
+    ],
+    "sha256": "5e5347c9a3037495fb3421575979192673fb5e8717ff3df8aad651adc0e22d6d"
+  },
+  "enemies/vermilion_inkwing/dead.png": {
+    "size": [
+      142,
+      4420,
+      4
+    ],
+    "sha256": "c733034f32b25853f04adf8f7b46257f66410008c4294843387e7fe48b6face8"
+  },
+  "enemies/vermilion_inkwing/fold.png": {
+    "size": [
+      142,
+      3800,
+      4
+    ],
+    "sha256": "1fd14c88007e6fc8a75365c01ebe79658ea48ac757414cc737c40c94572eb1f4"
+  },
+  "enemies/vermilion_inkwing/hurt.png": {
+    "size": [
+      142,
+      636,
+      4
+    ],
+    "sha256": "e35b579bdbec94260a075e4846277fab64ad0f9c887334da5a85be156ee52cf1"
+  },
+  "enemies/vermilion_inkwing/idle.png": {
+    "size": [
+      142,
+      4320,
+      4
+    ],
+    "sha256": "90f473d88fc4e766bda5e0720b622fa4699df05c41e602105876f74101c50404"
+  },
+  "enemies/vermilion_inkwing/walk.png": {
+    "size": [
+      142,
+      1792,
+      4
+    ],
+    "sha256": "033fdd0e799349cabd50626827e54843c47166d3d7bf5fc58f9c311df2c5bc7f"
+  },
+  "enemies/vermilion_scribe/attack.png": {
+    "size": [
+      130,
+      5472,
+      4
+    ],
+    "sha256": "cf444df32f2c584dc2b7f1f52e5563641bebfd3f138938436448d717b871ff5d"
+  },
+  "enemies/vermilion_scribe/dead.png": {
+    "size": [
+      130,
+      8000,
+      4
+    ],
+    "sha256": "4a6891e3e17f682b790de1ccf1a1222947e26105412d683c5d3bf95650e60273"
+  },
+  "enemies/vermilion_scribe/fold.png": {
+    "size": [
+      130,
+      5400,
+      4
+    ],
+    "sha256": "040558a42432c26565c7b01d49df9bdcf1181475db2c1a2370e808db34949393"
+  },
+  "enemies/vermilion_scribe/hurt.png": {
+    "size": [
+      130,
+      696,
+      4
+    ],
+    "sha256": "dd5278e7697c9bdd72288539994a50d9fa2d9f77d632d86cbc7a400b214e398f"
+  },
+  "enemies/vermilion_scribe/idle.png": {
+    "size": [
+      130,
+      5440,
+      4
+    ],
+    "sha256": "3c7c01c821920febc44729cd538bd6c3b341da1b1153f91c99f6e01c61245ae7"
+  },
+  "enemies/vermilion_scribe/walk.png": {
+    "size": [
+      130,
+      3712,
+      4
+    ],
+    "sha256": "34de8bb7cb59618cabe3f6e50cd9f73eb3fd0bd6643478482b0e986d75c725a2"
+  },
+  "props/crossings/facade.png": {
+    "size": [
+      192,
+      192,
+      4
+    ],
+    "sha256": "9622421bce8e14fa7b465eec56b234660fd598871c7d75192c3ede7c4b6ecc63"
+  },
+  "props/crossings/gangway.png": {
+    "size": [
+      128,
+      96,
+      4
+    ],
+    "sha256": "fce5f24031d5bc63c4396a4135f887ca87e1a3a6c25594c99af776f5e4b1d3ae"
+  },
+  "props/crossings/gate.png": {
+    "size": [
+      144,
+      1152,
+      4
+    ],
+    "sha256": "2d3a596cbd0d125b6a4452c677a14919a02bd84577e39d155b0aadce1d9e538c"
+  },
+  "props/crossings/marker.png": {
+    "size": [
+      27,
+      27,
+      4
+    ],
+    "sha256": "c05654e08cdf76d8a7455d5044abf195db7c8849985d1f6d0983b094c1081171"
+  },
+  "props/crossings/pointer.png": {
+    "size": [
+      13,
+      9,
+      4
+    ],
+    "sha256": "d3fa8802f4c2eac6981f6b81048c51bbe366b63d23378f0f3a085330b00088e3"
+  },
+  "props/paper/barrel.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "bd47292f06eeacd294033a92e3e8e11fa941f375e4d6359e413497a07561f391"
+  },
+  "props/paper/bench.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "c2d3fd1a1022d0ba7af69cd57c7e3d7a60c3b50449ad8f06399804a70f7496e3"
+  },
+  "props/paper/bolt_plate.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "0773e7463cbdc59aeec8a1ea13ddf24075ea05ec274bc764cf133cfe24390fde"
+  },
+  "props/paper/ceiling_lamp.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "3c380e78feb719f833954c7951c1ffa4cc3f3234e63fdda5171f40dbded581bb"
+  },
+  "props/paper/conveyor.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "e87201eafd1d7df735c129ac65ccbc7d149b8a7e0d57785ff0053ddc1433a013"
+  },
+  "props/paper/conveyor_middle.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "9b4566dbe53766cf0709bd79512f0acd02ecd6d8321b5d0503b285fadeaa111e"
+  },
+  "props/paper/crate_stack.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "9babb0d7728975fd6f648c62046726d666fb3bc03e9c0ef73b9dee3b7a3977fa"
+  },
+  "props/paper/dark_bevel.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "9b4566dbe53766cf0709bd79512f0acd02ecd6d8321b5d0503b285fadeaa111e"
+  },
+  "props/paper/dark_panel.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "cbaaaf2349eaeed3426edaecfb60566668e63502212d849e4363455357ecfeaa"
+  },
+  "props/paper/elevator_door.png": {
+    "size": [
+      48,
+      48,
+      4
+    ],
+    "sha256": "275c31df5f9f55b07ab3ebb7d032ebece36cd541d2ca85dfb05d22eed7258e45"
+  },
+  "props/paper/fuse_box.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "2b5be0fc0ab0a7b7ec3220a71ad9b78404cb2ca885448bc4d215693d2764b364"
+  },
+  "props/paper/grate_panel.png": {
+    "size": [
+      32,
+      48,
+      4
+    ],
+    "sha256": "70e972df36f4edcb8d8d771c68f0af5c3e55bd2eea2ed82ca0f6b09484bb9e63"
+  },
+  "props/paper/green_panel.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "cbaaaf2349eaeed3426edaecfb60566668e63502212d849e4363455357ecfeaa"
+  },
+  "props/paper/green_pipe.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "9b4566dbe53766cf0709bd79512f0acd02ecd6d8321b5d0503b285fadeaa111e"
+  },
+  "props/paper/green_slab.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "9ac0b42ed732f6c7788c3547f77a4a519d68aedbc86ea428d4b6a2eea2c65572"
+  },
+  "props/paper/green_step.png": {
+    "size": [
+      16,
+      32,
+      4
+    ],
+    "sha256": "3b880183135b21d1630e4dbf7ef728c28f83f9471f8d3df1ee48f87922853aa9"
+  },
+  "props/paper/green_window.png": {
+    "size": [
+      48,
+      48,
+      4
+    ],
+    "sha256": "c416e55f6719d26a031e8713cdcd52218a7ab52f2867f0ad52f62b664938da37"
+  },
+  "props/paper/hover_pad_left.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "35445a9202194bd3b2b27cc47f0e0c887a83aed1ebf38dc8e7266438fc6dfda0"
+  },
+  "props/paper/hover_pad_right.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "2675b86f5a7594268bebc46f0db55c2a8203d21e0aa3d22027cd3aae8475204b"
+  },
+  "props/paper/hover_platform.png": {
+    "size": [
+      32,
+      320,
+      4
+    ],
+    "sha256": "7071563b2c5b30bb672f3c1742a9fd1d272b478d1c94ac0b81228449dc48b228"
+  },
+  "props/paper/hover_platform_small.png": {
+    "size": [
+      32,
+      160,
+      4
+    ],
+    "sha256": "d867986b8093745d00d83ad18e51789bb38640aeffcbb4fbf267d7d8a9d98e8d"
+  },
+  "props/paper/lamp_off.png": {
+    "size": [
+      16,
+      32,
+      4
+    ],
+    "sha256": "9cf14665c487bfdf5218dc582a0cc636eada0ce8c86ff0d88f7ecf02fe687a87"
+  },
+  "props/paper/laser.png": {
+    "size": [
+      48,
+      64,
+      4
+    ],
+    "sha256": "b9db8e584de80e80c71ea73ec5e7e38c4280ef8a500d28d45641c1b20eeae336"
+  },
+  "props/paper/pipe_bend.png": {
+    "size": [
+      32,
+      16,
+      4
+    ],
+    "sha256": "92590e795ee73fea217f1a4af243b5da6eb303c48a33a864d361fa2984015800"
+  },
+  "props/paper/pipe_cross.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "7d0b7dc5e725f5bb04129faf83b691f516971632392ef8f61e38c2d37b913cde"
+  },
+  "props/paper/pipe_elbow.png": {
+    "size": [
+      32,
+      16,
+      4
+    ],
+    "sha256": "615674d44ed62587e0d3dddcbc3186527e33de0120903811486211884d2b9eae"
+  },
+  "props/paper/pipe_horizontal.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "8a2b18180a14202732cd777c8da348a3dc19a93b5c6bb96f2e5374ba39097262"
+  },
+  "props/paper/pipe_horizontal_short.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "e3305cc682674073bf962c19172d50412373e5966e6f714d2a6b6ef80f13b00c"
+  },
+  "props/paper/pipe_junction.png": {
+    "size": [
+      48,
+      48,
+      4
+    ],
+    "sha256": "74efa0e811a5c5ec26050509b89eb3f0dc540d4c75f9d06f2a939a343969622e"
+  },
+  "props/paper/pipe_vertical.png": {
+    "size": [
+      48,
+      16,
+      4
+    ],
+    "sha256": "28e5b714fc209080206083517af403117782383815e5813e02cb43b34b7cc456"
+  },
+  "props/paper/pipe_vertical_short.png": {
+    "size": [
+      48,
+      16,
+      4
+    ],
+    "sha256": "95622cd860c295a65ac23b48324eb188ebb3129d9c12c6e4bfdd9406f60c8327"
+  },
+  "props/paper/rivets.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "f0667e032fc2b85cd1aa3310f150b0ed04301e700b22d9e9b1522ea91211371c"
+  },
+  "props/paper/round_vent.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "99c29c39269addfbfe6b899e377df0f467c1fbdbe4f78ecfb6c6278b22dff8fb"
+  },
+  "props/paper/rounded_frame.png": {
+    "size": [
+      48,
+      48,
+      4
+    ],
+    "sha256": "125ae9c23da69718ff3d775931e61c2fdcd565d3daba42debed9441ea7894314"
+  },
+  "props/paper/shutter.png": {
+    "size": [
+      32,
+      48,
+      4
+    ],
+    "sha256": "62594112ea65b06dde0ffd42f5f5e1f309c96c84950e8caf10f16619b8e244c6"
+  },
+  "props/paper/small_crate.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "cc84788d61f4cfbdd811f6905635980f0f86e49e0ae876b7ef09665e6627ceab"
+  },
+  "props/paper/spikes.png": {
+    "size": [
+      16,
+      96,
+      4
+    ],
+    "sha256": "b0972c4fea72656db48afabcb2949d07ea1d43faaf0457417a55555e72e4c3ea"
+  },
+  "props/paper/square_frame.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "fa94d006c9c1a4e468e4686fbe219cef600632f0358ab9b3191fe15b49d1ec48"
+  },
+  "props/paper/steel_block.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/steel_cap_bottom_right.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/steel_cap_top_left.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/steel_crate.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "a9ee9d891c91da183f3d3c3aeda228da41ce902fc7104865f1b6bf10ed925e76"
+  },
+  "props/paper/steel_door_block.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "cbaaaf2349eaeed3426edaecfb60566668e63502212d849e4363455357ecfeaa"
+  },
+  "props/paper/steel_frame.png": {
+    "size": [
+      48,
+      48,
+      4
+    ],
+    "sha256": "265694bb92b9e187a1bb1a488e488df3f4e5f380cd5901327dc01065230cc093"
+  },
+  "props/paper/steel_plate.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/strut.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "27089f66a46374e7ca918709f5fd0c348e86cf0c32b114573d4fa06a63e162d0"
+  },
+  "props/paper/terminal.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "0bb17a7a583a1148d9207c562214510eca7389050c7f48a50ce29126ae0f6b84"
+  },
+  "props/paper/trim_ceiling_joint.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_ceiling_notch.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_ceiling_ramp_down.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_ceiling_ramp_up.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_floor_notch.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_floor_ramp_down.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_floor_ramp_up.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_left_joint.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_left_notch.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_left_ramp.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_left_ramp_back.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_right_joint.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_right_notch.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_right_ramp.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/trim_wall_right_ramp_back.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "591ebf3f2bf03f4bbf39ad40b69c119e9c59c27ac0050c32a4494495b52f2323"
+  },
+  "props/paper/vent_grille.png": {
+    "size": [
+      32,
+      32,
+      4
+    ],
+    "sha256": "02bb9bc90886d892b321f09d5672c53aaa68779b58a58d6190560444ac7cbf57"
+  },
+  "props/paper/wall_light_capsule.png": {
+    "size": [
+      32,
+      64,
+      4
+    ],
+    "sha256": "31bd6139ba9afc0bad761b6f89a343b461bfd2672938f618b1718d4ad7e488f6"
+  },
+  "props/paper/wall_light_dashes.png": {
+    "size": [
+      32,
+      64,
+      4
+    ],
+    "sha256": "b060968f6abb7abb8dc2030c2a8cbb7b2c1b00396ef6a02b633310b11f3b4b21"
+  },
+  "props/paper/wall_light_small.png": {
+    "size": [
+      32,
+      64,
+      4
+    ],
+    "sha256": "95cd4fa0ff57e5f045fa631ca10030fdafa3cb4d7b875522a08d106ad4579fa6"
+  },
+  "props/paper/wall_window.png": {
+    "size": [
+      32,
+      64,
+      4
+    ],
+    "sha256": "d04defb329fa25f2b0a67b88067d373a423f123eb742664e796c5cc087ea030c"
   }
 }
