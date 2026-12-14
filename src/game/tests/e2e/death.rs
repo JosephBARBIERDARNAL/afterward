@@ -18,6 +18,11 @@ fn a_lethal_hit_plays_the_dissolve_then_the_hub_opens_without_a_word() {
         .rooms
         .get_mut(&RoomConfig::HUB_ID)
     {
+        // Far enough from the wall for the close view to stand over the hero,
+        // and near enough for the usual one not to.
+        if let Some(spawn) = &mut hub.player_spawn {
+            spawn.x_h = 6.0;
+        }
         hub.echo_spots = vec![
             SpawnPosition { x_h: 6.0, y_h: 2.0 },
             SpawnPosition { x_h: 9.0, y_h: 2.0 },

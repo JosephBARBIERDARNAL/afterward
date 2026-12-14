@@ -185,7 +185,34 @@ fn clearing_a_room_gives_the_player_all_their_health_back() {
 #[test]
 fn a_hit_thrown_on_the_run_only_nudges_the_player_on() {
     let mut game = HeadlessGame::new();
-    game.begin_run();
+    // A bare floor to run on, with no ledge to catch on the way.
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") = yaml_serde::from_str(
+        "
+room_id: 1
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+",
+    )
+    .expect("the floor should parse");
+    game.start_run();
+    let body = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        let body = world
+            .query::<&PlayerBody>()
+            .single(world)
+            .expect("one player");
+        (body.grounded, body.velocity.x, body.strike.is_some())
+    };
     let x = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
@@ -198,9 +225,16 @@ fn a_hit_thrown_on_the_run_only_nudges_the_player_on() {
     // Running right at full speed, then a hit with nothing to reach.
     game.key(KeyCode::KeyD, ButtonState::Pressed);
     game.run_seconds(0.5);
+    let (grounded, speed, _) = body(&mut game);
+    let full_speed = game.data().gameplay.player.max_speed_h_s * H_WORLD_UNITS;
+    assert!(
+        grounded && (speed - full_speed).abs() < 1.0,
+        "the player runs at full speed"
+    );
     game.key(KeyCode::KeyD, ButtonState::Released);
     let from = x(&mut game);
     game.tap(KeyCode::KeyJ);
+    assert!(body(&mut game).2, "the hit is thrown");
     game.run_seconds(0.6);
     let moved_h = (x(&mut game) - from) / H_WORLD_UNITS;
     assert!(
