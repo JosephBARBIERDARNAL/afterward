@@ -5,7 +5,11 @@ use crate::game::{
     drift::Smoke,
     interface::HealthBarFrame,
     motes::Mote,
+    shaders::CityLightsMaterial,
+    skyline::{CrossedSkyline, SkylineTile},
 };
+use bevy::ecs::query::QueryFilter;
+use std::collections::BTreeSet;
 
 /// A room is left as smoke, in the dark, rather than through a door or with
 /// the camera sliding across: once its way on is open (here, the Hub's bonus
@@ -281,5 +285,155 @@ impl HeadlessGame {
             .first()
             .and_then(|child| world.get::<Text>(*child))
             .map(|text| text.0.clone())
+    }
+}
+
+/// The city crossed into a new chapter is that chapter's own, in its haze,
+/// and it is gone with the crossing; the menus' city stays as it was laid.
+#[test]
+fn a_crossing_shows_the_skyline_of_the_chapter_being_entered() {
+    for chapter_id in 2..=3 {
+        let mut game = HeadlessGame::new();
+        let menus = game.city::<Without<CrossedSkyline>>();
+        assert_eq!(
+            menus,
+            game.city_of(game.data().gameplay.effects.skyline.chapter),
+            "the menus stand over the configured chapter"
+        );
+        game.cross_into(chapter_id);
+        let entered = game.city_of(chapter_id);
+        assert_ne!(entered, menus);
+        assert_eq!(game.city::<With<CrossedSkyline>>(), entered);
+        assert_eq!(
+            game.city_shown::<With<CrossedSkyline>>(),
+            [Visibility::Visible]
+        );
+        assert_eq!(
+            game.city_shown::<Without<CrossedSkyline>>(),
+            [Visibility::Hidden],
+            "the menus' city does not stand in its way"
+        );
+
+        game.wait_for_screen(GameScreen::RoomIntro, 5.0);
+        assert!(game.city_shown::<With<CrossedSkyline>>().is_empty());
+        assert_eq!(game.city::<Without<CrossedSkyline>>(), menus);
+    }
+}
+
+/// A chapter whose look is a plain color is entered over that color alone.
+#[test]
+fn a_crossing_into_a_chapter_with_a_plain_sky_shows_its_color() {
+    let mut game = HeadlessGame::new();
+    let color = "#336699";
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .chapters
+        .get_mut(&2)
+        .expect("chapter 2 is made")
+        .look
+        .background_profiles = vec![color.parse().expect("a color is a backdrop")];
+    game.cross_into(2);
+    assert!(game.city::<With<CrossedSkyline>>().is_empty());
+    let sky = LinearRgba::from(Srgba::hex(color).expect("a color")).to_vec4();
+    let world = game.app.world_mut();
+    let drawn = world
+        .query_filtered::<(&MeshMaterial2d<CityLightsMaterial>, &ChildOf), With<SkylineTile>>()
+        .iter(world)
+        .filter(|(_, root)| world.get::<CrossedSkyline>(root.parent()).is_some())
+        .filter_map(|(material, _)| {
+            world
+                .resource::<Assets<CityLightsMaterial>>()
+                .get(&material.0)
+        })
+        .any(|material| material.settings.tint.abs_diff_eq(sky, 1e-4));
+    assert!(drawn, "the plain sky stands over the room");
+}
+
+/// A city's layers: each one's image, and the haze over it in thousandths.
+type City = BTreeSet<(String, [i32; 4])>;
+
+fn thousandths(haze: Vec4) -> [i32; 4] {
+    haze.to_array()
+        .map(|channel| (channel * 1000.0).round() as i32)
+}
+
+impl HeadlessGame {
+    /// Clears the boss room before `chapter_id` and runs on to the middle of
+    /// the crossing into it.
+    fn cross_into(&mut self, chapter_id: u8) {
+        self.app
+            .insert_resource(StartRoom::new(RoomConfig::boss_room_id(chapter_id - 1)));
+        self.begin_run();
+        self.defeat_enemies();
+        self.take_bonus();
+        self.choose_bonus(0);
+        self.wait_for_screen(GameScreen::Crossing, 10.0);
+        self.run_seconds(1.0);
+        assert_eq!(self.screen(), GameScreen::Crossing);
+        assert_eq!(self.session().chapter_id, chapter_id);
+    }
+
+    /// What the skyline `F` picks out is laid from.
+    fn city<F: QueryFilter>(&mut self) -> City {
+        let world = self.app.world_mut();
+        let tiles = world
+            .query_filtered::<&Children, (With<Skyline>, F)>()
+            .iter(world)
+            .flat_map(|children| children.iter())
+            .collect::<Vec<_>>();
+        let materials = world.resource::<Assets<CityLightsMaterial>>();
+        tiles
+            .into_iter()
+            .filter_map(|tile| world.get::<MeshMaterial2d<CityLightsMaterial>>(tile))
+            .filter_map(|material| materials.get(&material.0))
+            .filter_map(|material| {
+                let image = material.layer.path()?.to_string();
+                Some((image, thousandths(material.settings.haze)))
+            })
+            .collect()
+    }
+
+    /// What a chapter's skyline should be laid from, going by its data.
+    fn city_of(&self, chapter_id: u8) -> City {
+        let data = self.data();
+        let chapter = data.chapter(chapter_id);
+        let mood = &chapter.mood;
+        let mut layers = Vec::new();
+        for backdrop in &chapter.look.background_profiles {
+            if let crate::data::Backdrop::Profile(name) = backdrop {
+                let profile = data
+                    .backgrounds
+                    .profiles
+                    .get(name)
+                    .expect("a known profile");
+                layers.push((profile.backdrop.to_string(), 0.0));
+                layers.extend(
+                    profile
+                        .layers
+                        .iter()
+                        .map(|layer| (layer.asset.to_string(), layer.parallax)),
+                );
+            }
+        }
+        let nearest = layers.iter().map(|layer| layer.1).fold(0.0, f32::max);
+        layers
+            .into_iter()
+            .map(|(image, parallax)| {
+                let thickness =
+                    mood.haze_far + (mood.haze_near - mood.haze_far) * parallax / nearest;
+                let haze = LinearRgba::from(Color::from(mood.haze).with_alpha(thickness));
+                (image, thousandths(haze.to_vec4()))
+            })
+            .collect()
+    }
+
+    fn city_shown<F: QueryFilter>(&mut self) -> Vec<Visibility> {
+        let world = self.app.world_mut();
+        world
+            .query_filtered::<&Visibility, (With<Skyline>, F)>()
+            .iter(world)
+            .copied()
+            .collect()
     }
 }

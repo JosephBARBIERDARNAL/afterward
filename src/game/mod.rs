@@ -324,6 +324,7 @@ impl Plugin for GamePlugin {
                 crossing::leave_the_room,
                 world::spawn_room,
                 crossing::start_the_crossing,
+                skyline::spawn_the_crossed_skyline,
             )
                 .chain(),
         )

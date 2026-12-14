@@ -16,15 +16,15 @@ pub(super) const SHADER_PATH: &str = "shaders/city_lights.wgsl";
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(in crate::game) struct CityLightsMaterial {
     #[uniform(0)]
-    settings: CityLightsSettings,
+    pub(in crate::game) settings: CityLightsSettings,
     #[texture(1)]
     #[sampler(2)]
     pub(in crate::game) layer: Handle<Image>,
 }
 
 #[derive(Clone, ShaderType)]
-struct CityLightsSettings {
-    tint: Vec4,
+pub(in crate::game) struct CityLightsSettings {
+    pub(in crate::game) tint: Vec4,
     /// How far above its surroundings a pixel must stand to count as a light,
     /// the margin over which that fades in, how far its brightness swings, and
     /// how long one breath takes.
@@ -34,7 +34,7 @@ struct CityLightsSettings {
     surround: Vec4,
     /// The haze laid over the layer, and how thick it is: the further the
     /// layer, the thicker (`lighting`'s mood).
-    haze: Vec4,
+    pub(in crate::game) haze: Vec4,
 }
 
 impl CityLightsMaterial {

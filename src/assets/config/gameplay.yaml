@@ -483,8 +483,8 @@ room_flow:
     colors: ["#8B5CF6", "#C4A8FF", "#FFF4E6", "#FF4D6A"]
   # Into a new chapter the smoke crosses the city rather than the dark
   # (`crossing.rs`): once the hero has come apart, the dark opens out from the
-  # smoke over `open_s` onto the skyline (the menus' city, in the new
-  # chapter's mood), the camera pulling back from `pull_back_from` times
+  # smoke over `open_s` onto the skyline of the new chapter, in its
+  # mood, the camera pulling back from `pull_back_from` times
   # nearer; the smoke streaks over it for the whole `travel_s`, bowing
   # `arc_h`, under the chapter's title (`CHAPTER TWO`, `title_px` tall,
   # fading in and out over `title_fade_s`); and the dark closes back on it over `close_s` as it
@@ -727,13 +727,14 @@ effects:
     # power (a Pounce's leap).
     speed_color: "#58AD68"
     power_color: "#D74444"
-  # The city the main menu and the screen a run ends on stand over, and a
-  # crossing into a new chapter streaks across: the backdrop of `room`, drawn through the same
+  # The city the main menu stands over, and the one a crossing into a new
+  # chapter streaks across: a chapter's backdrop, drawn through the same
   # breathing lights as a room's, panning slowly by as if seen from a moving
   # train. Each layer slides `drift_h_s` times its own parallax, so the far
   # towers crawl and the near ones pass.
   skyline:
-    # Drawn as this chapter draws its rooms' backdrop: its profiles and
+    # The menus' chapter; a crossing shows the chapter it enters. Drawn as
+    # that chapter draws its rooms' backdrop: its profiles and
     # plain skies mixed, without the layers it hides, faded as it fades them,
     # and graded by the lighting pass in its mood, as a room's backdrop is.
     chapter: 1

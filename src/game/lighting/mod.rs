@@ -369,7 +369,7 @@ fn gather_the_light(
         orthographic.area.size(),
     );
     // The skyline behind the menus and over a chapter crossing is drawn as the backdrop
-    // of the chapter it shows (`effects.skyline.chapter`), in that chapter's mood and
+    // of the chapter it shows (`effects.skyline.chapter`, or the one entered), in that chapter's mood and
     // with none of the room's lights, which it covers as the veil rises.
     let over_the_skyline = settings_return.over_the_skyline(*screen.get());
     let veil = veil.0.clamp(0.0, 1.0);
