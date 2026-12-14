@@ -48,6 +48,9 @@ pub struct Colorway {
     /// Relief strips and corner folds applied inside the shared solid geometry.
     #[serde(default)]
     pub surface_relief: Option<SurfaceRelief>,
+    /// What grows on the exposed edges, outside the solid geometry.
+    #[serde(default)]
+    pub surface_growth: Option<SurfaceGrowth>,
     /// Higher-resolution replacement sheets, retaining the prop's world size
     /// and frame count. Only decorative props can change their silhouette.
     #[serde(default)]
@@ -63,6 +66,39 @@ pub struct SurfaceRelief {
     pub fold_size_h: f32,
     pub fold_min_size_h: [f32; 2],
     pub crease_size_h: [f32; 2],
+}
+
+/// Plants standing along the floors and things hanging from the undersides.
+/// Drawing only: none of it is solid.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SurfaceGrowth {
+    pub standing: GrowthSheet,
+    pub hanging: GrowthSheet,
+}
+
+/// One row of variants, each rooted on the edge of its cell that touches the
+/// platform.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GrowthSheet {
+    pub texture: String,
+    pub cell_px: [u32; 2],
+    pub variants: u32,
+    /// How wide a cell is drawn.
+    pub width_h: f32,
+    /// The shortest and longest distance from one to the next.
+    pub spacing_h: [f32; 2],
+}
+
+impl GrowthSheet {
+    pub(crate) fn is_valid(&self) -> bool {
+        self.variants > 0
+            && self.cell_px.iter().all(|side| *side > 0)
+            && [self.width_h, self.spacing_h[0]]
+                .iter()
+                .all(|value| value.is_finite() && *value > 0.0)
+            && self.spacing_h[1].is_finite()
+            && self.spacing_h[0] <= self.spacing_h[1]
+    }
 }
 
 impl Colorway {
@@ -196,6 +232,7 @@ mod tests {
             surface_pixels_per_h: None,
             surface_props: BTreeMap::new(),
             surface_relief: None,
+            surface_growth: None,
             prop_sheet_scale: BTreeMap::new(),
             #[cfg(debug_assertions)]
             swatch: "#FF0000".parse().expect("a valid color"),

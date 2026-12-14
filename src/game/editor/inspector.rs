@@ -9,7 +9,7 @@
 use super::*;
 use crate::data::{
     Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, EntranceStyle, Facing,
-    HexColor, MaterialId, MoodConfig, MoodValue, ParamValue, Placement, RoomExit,
+    HexColor, LightScale, MaterialId, MoodConfig, MoodValue, ParamValue, Placement, RoomExit,
 };
 use std::sync::LazyLock;
 
@@ -19,6 +19,9 @@ const ROOM_SIZE_STEP_H: f32 = 0.5;
 const ROTATION_STEP_DEG: f32 = 5.0;
 /// How much one Left/Right press fades an item in or out.
 const OPACITY_STEP: f32 = 0.05;
+/// Light brightness and reach step by tenths, up to this many times the kind's.
+const LIGHT_STEPS_PER_UNIT: f32 = 10.0;
+const MAX_LIGHT_SCALE: f32 = 4.0;
 const MAX_WAVE: u8 = 9;
 
 /// What the inspector shows while nothing is selected (M walks through
@@ -78,6 +81,9 @@ pub(super) enum Field {
     /// Flipped left to right, and how opaque: of anything a room places.
     Mirrored,
     Opacity,
+    /// How many times as bright, and as far, as its kind a lamp shines.
+    LightBrightness,
+    LightReach,
     /// The colorway of `surfaces/colorways.yaml` the room's look redraws
     /// its art in.
     Colorway,
@@ -240,6 +246,8 @@ impl Field {
                 Self::Rotation,
                 Self::Mirrored,
                 Self::Opacity,
+                Self::LightBrightness,
+                Self::LightReach,
             ],
             Some(EditorItem::Device(_, tag)) => DEVICE_FIELDS
                 .get(&tag)
@@ -298,6 +306,8 @@ impl Field {
             Self::Rotation => "Rotation",
             Self::Mirrored => "Mirrored",
             Self::Opacity => "Opacity",
+            Self::LightBrightness => "Light brightness",
+            Self::LightReach => "Light reach",
             Self::Colorway => "Colorway",
             Self::Wave => "Wave",
             Self::BodyHeight => "Body height",
@@ -728,6 +738,19 @@ impl Field {
                     "no"
                 })
             }),
+            Self::LightBrightness | Self::LightReach => placed
+                .filter(|placed| data.gameplay.lighting.props.contains_key(&placed.prop))
+                .map_or_else(
+                    || String::from("no light"),
+                    |placed| {
+                        let scale = if self == Self::LightReach {
+                            placed.light.reach
+                        } else {
+                            placed.light.brightness
+                        };
+                        format!("{scale}x")
+                    },
+                ),
             Self::DeviceParam(_, param) => match item {
                 Some(EditorItem::Device(index, _)) => {
                     room.devices.get(index).map_or_else(String::new, |device| {
@@ -1006,6 +1029,23 @@ impl Field {
                     placement.opacity = faded.clamp(0.0, 1.0);
                 }
             }
+            Self::LightBrightness | Self::LightReach => {
+                if let Some(EditorItem::Prop(index)) = item
+                    && let Some(placed) = room.props.get_mut(index)
+                    && data.gameplay.lighting.props.contains_key(&placed.prop)
+                {
+                    // A light may go out, but one that shines reaches somewhere.
+                    let (scale, least) = if self == Self::LightReach {
+                        (&mut placed.light.reach, LIGHT_STEPS_PER_UNIT.recip())
+                    } else {
+                        (&mut placed.light.brightness, 0.0)
+                    };
+                    // Rounded to the step, so repeated presses don't drift.
+                    let stepped =
+                        (*scale * LIGHT_STEPS_PER_UNIT + steps).round() / LIGHT_STEPS_PER_UNIT;
+                    *scale = stepped.clamp(least, MAX_LIGHT_SCALE);
+                }
+            }
             Self::Wave => {
                 if let Some(EditorItem::Enemy(index)) = item
                     && let Some(spawn) = room.enemy_spawns.get_mut(index)
@@ -1031,7 +1071,7 @@ impl Field {
     }
 
     /// Stands a turned platform square again, leaves a prop as solid as its
-    /// sprite is, or takes the room's exit away.
+    /// sprite is and as bright as its kind, or takes the room's exit away.
     pub(super) fn clear(self, room: &mut RoomConfig, item: Option<EditorItem>) {
         if matches!(self, Self::Rotation | Self::Mirrored | Self::Opacity)
             && let Some(placement) = item.and_then(|item| item.placement_mut(room))
@@ -1048,10 +1088,17 @@ impl Field {
             room.exit = None;
             return;
         }
-        if let (Self::Solid, Some(EditorItem::Prop(index))) = (self, item)
+        if let Some(EditorItem::Prop(index)) = item
             && let Some(placed) = room.props.get_mut(index)
         {
-            placed.solid = None;
+            match self {
+                Self::Solid => placed.solid = None,
+                Self::LightBrightness => {
+                    placed.light.brightness = LightScale::default().brightness;
+                }
+                Self::LightReach => placed.light.reach = LightScale::default().reach,
+                _ => {}
+            }
         }
     }
 }

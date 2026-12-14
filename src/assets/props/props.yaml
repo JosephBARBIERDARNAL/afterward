@@ -270,6 +270,15 @@ props:
     sprite: props/sci_fi/wall_light_dashes.png
     size_px: [32, 32]
     animation: { frames: 2, fps: 1 }
+  # Lamps (`art/lamps/lamps.py`), lighting the room round them as
+  # `lighting.props` of `config/gameplay.yaml` says. They hang from what is
+  # above them, the top of their frame against its underside.
+  cage_lamp:
+    sprite: props/lamps/cage_lamp.png
+    size_px: [32, 64]
+  tube_light:
+    sprite: props/lamps/tube_light.png
+    size_px: [48, 16]
   # Dark shapes passing in front of the room (`art/foreground/`): drawn over
   # everything, the player too, in the chapter mood's `foreground` tint, and
   # sliding past at its `parallax`. Where the camera is centred on one, it

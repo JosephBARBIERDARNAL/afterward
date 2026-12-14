@@ -1,5 +1,5 @@
 // The scene the main menu stands over, laid over the chapter's skyline as it
-// pans by: the aurora rippling over it, stars, fog drifting through the
+// pans by: morning light behind it, fog drifting through the
 // streets, snow, and on the left the hero sitting on the edge of a rooftop,
 // legs hanging over the drop, breathing, looking far off. Bare-faced, he is
 // slouched and mostly dust, the wind
@@ -15,8 +15,8 @@
 // outline on the side away from the light.
 //
 // The picture is laid out in units of the window's height, the origin at its
-// middle and y upwards. It is drawn premultiplied: light (the aurora, the
-// stars, the threads) only adds to the skyline under it, while the rooftop
+// middle and y upwards. It is drawn premultiplied: light (the morning,
+// the threads) only adds to the skyline under it, while the rooftop
 // and the hero cover it.
 
 struct UiVertexOutput {
@@ -400,7 +400,7 @@ fn body_ramp(x_in: f32) -> vec3<f32> {
     return mix(ramp[i], ramp[i + 1], x - f32(i));
 }
 
-// Light from above and a little behind him, toward the viewer: the aurora.
+// Light from above and a little behind him, toward the viewer: the morning sky.
 const LIGHT: vec3<f32> = vec3<f32>(-0.4, 0.72, 0.56);
 const RIM: vec3<f32> = vec3<f32>(0.435, 0.361, 0.682);
 const OUTLINE: vec3<f32> = vec3<f32>(0.016, 0.008, 0.035);
@@ -463,11 +463,11 @@ fn shade_body(q: vec2<f32>, r: Rig, t: f32, hpx: f32) -> vec4<f32> {
     var col = body_ramp(light * 0.72);
 
     // The restrained violet rim where his edge faces the light, a touch of
-    // the aurora's green over his top edges.
+    // the morning's gold over his top edges.
     let facing = clamp(dot(outward, normalize(LIGHT.xy)), 0.0, 1.0);
     let rim = exp(min(f.x, 0.0) / (hpx * 2.4)) * pow(facing, 1.4) * (1.0 - 0.6 * f.z);
     col = mix(col, RIM, rim * 0.5);
-    col += hex(120.0, 255.0, 205.0) * rim * 0.05 * smoothstep(0.3, 1.0, outward.y);
+    col += hex(255.0, 214.0, 160.0) * rim * 0.05 * smoothstep(0.3, 1.0, outward.y);
     // The near-black outline on the side away from the light.
     let seam = exp(min(f.x, 0.0) / (hpx * 1.3)) * (1.0 - facing) * (1.0 - 0.5 * rim);
     col = mix(col, OUTLINE, seam * 0.9);
@@ -523,7 +523,7 @@ fn plume(q: vec2<f32>, r: Rig, t: f32) -> vec4<f32> {
     let carried = q - r.wind * t * 0.06 + vec2<f32>(0.0, -t * 0.025);
     let billow = fbm(rotate(carried, 0.4) * 5.0) * 0.7 + fbm(carried * 15.0 + 3.0) * 0.3;
     let density = smoothstep(0.28, 0.66, billow) * max(envelope, close);
-    // Lit a little from above by the aurora, so it stands off the night.
+    // Lit a little from above by the sky.
     let col = mix(hex(78.0, 64.0, 118.0), hex(40.0, 32.0, 68.0), smoothstep(0.35, 0.8, billow));
     return vec4<f32>(col, clamp(density * 1.5 * bare, 0.0, 0.9));
 }
@@ -764,14 +764,14 @@ fn building(p: vec2<f32>, edge: f32, seat: vec2<f32>, px: f32, t: f32, sitting: 
     let below = step(p.y, coping - 0.03);
     let window = step(0.22, wx) * step(wx, 0.7) * step(0.28, wy) * step(wy, 0.78) * below;
     wall *= 1.0 - 0.26 * window;
-    // The coping, a touch lighter, its top edge catching the aurora.
+    // The coping, a touch lighter, its top edge catching the sun.
     let on_coping = step(coping, p.y);
     wall = mix(wall, hex(17.0, 20.0, 30.0), on_coping);
-    wall += hex(120.0, 255.0, 205.0) * exp(-max(ROOF_Y - p.y, 0.0) / 0.0018) * 0.22;
+    wall += hex(255.0, 214.0, 160.0) * exp(-max(ROOF_Y - p.y, 0.0) / 0.0018) * 0.22;
     // He shades the coping where he sits, until he has gone.
     let contact = exp(-length((p - seat) * vec2<f32>(1.0, 3.5)) / 0.045) * on_coping * sitting;
     wall *= 1.0 - 0.5 * contact;
-    // Darker down the face, where the aurora does not reach.
+    // Darker down the face, where the light does not reach.
     wall *= mix(0.55, 1.0, smoothstep(-0.5, ROOF_Y, p.y));
     return vec4<f32>(wall, cover);
 }
@@ -792,57 +792,25 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
 
     var acc = vec4<f32>(0.0);
 
-    // Stars over the city's sky, twinkling.
-    let cell = 0.014;
-    let id = floor(p / cell);
-    let h = hash12(id + 17.0);
-    if (h > 0.95) {
-        let at = (id + hash22(id)) * cell;
-        let dist = length(p - at);
-        let twinkle = 0.5 + 0.5 * sin(t * (1.2 + 3.0 * h) + h * 80.0);
-        acc = glow(acc, vec3<f32>(0.8, 0.9, 1.0) * exp(-dist * dist / (px * px * 1.4)) * twinkle * (h - 0.95) * 14.0 * smoothstep(0.05, 0.3, p.y));
-    }
+    // The morning: warm light spreading from behind the towers, in a few
+    // slow beams.
+    let from_sun = p - vec2<f32>(0.12, 0.06);
+    let reach = length(from_sun * vec2<f32>(0.7, 1.0));
+    let turn = atan2(from_sun.y, from_sun.x);
+    let beams = 0.7 + 0.3 * noise(vec2<f32>(turn * 7.0 + t * 0.03, t * 0.05));
+    acc = glow(acc, hex(255.0, 206.0, 150.0) * exp(-reach * 4.2) * beams * 0.16 * smoothstep(-0.2, 0.1, p.y));
 
-    // The aurora: two curtains rippling and folding, green at their hems,
-    // violet where they thin out above, fading before the towers.
-    for (var layer = 0; layer < 2; layer++) {
-        let fl = f32(layer);
-        let x = p.x * (1.0 + fl * 0.4) + fl * 3.0;
-        let fold = fbm(vec2<f32>(x * 1.2 + t * 0.025, t * 0.04 + fl));
-        let hem = 0.21 + fl * 0.09 + 0.18 * (fold - 0.5) + 0.04 * sin(x * 2.3 + t * 0.3 + fl);
-        let above = p.y - hem;
-        let rays = 0.55 + 0.45 * noise(vec2<f32>(x * 60.0 + fold * 30.0, t * 0.4));
-        let shape = smoothstep(-0.05, 0.03, above) * exp(-max(above, 0.0) / (0.12 + 0.05 * fl));
-        let pulse = 0.75 + 0.25 * sin(t * 0.35 + fl * 2.0 + x * 1.5);
-        let tint = mix(vec3<f32>(0.15, 1.0, 0.55), vec3<f32>(0.55, 0.2, 0.9), smoothstep(0.0, 0.22, above));
-        let strength = shape * rays * pulse * (0.24 - fl * 0.08) * smoothstep(0.02, 0.3, p.y);
-        acc = vec4<f32>(acc.rgb + lin(tint) * strength, acc.a);
-        // Its light washing the sky under it.
-        acc = vec4<f32>(acc.rgb + lin(vec3<f32>(0.1, 0.5, 0.4)) * exp(-abs(above) / 0.08) * 0.015 * smoothstep(0.0, 0.2, p.y), acc.a);
-    }
-
-    // A falling star, now and then.
-    let every = 9.0;
-    let k = floor(t / every);
-    let since = t - k * every;
-    if (since < 0.9) {
-        let rs = hash22(vec2<f32>(k, 3.0));
-        let head = vec2<f32>(-0.2 + rs.x * 0.9, 0.44 - rs.y * 0.08) + vec2<f32>(-0.5, -0.18) * since;
-        let dir = normalize(vec2<f32>(-0.5, -0.18));
-        let rel = p - head;
-        let behind = dot(rel, -dir);
-        let off = abs(dot(rel, vec2<f32>(-dir.y, dir.x)));
-        let fade = sin(since / 0.9 * 3.14159);
-        acc = glow(acc, vec3<f32>(0.85, 0.95, 1.0) * smoothstep(px * 1.5, 0.0, off) * smoothstep(0.12, 0.0, behind) * step(0.0, behind) * fade);
-    }
-
-    // The aurora's light, washing the whole sky above the towers.
-    acc = glow(acc, hex(40.0, 120.0, 100.0) * 0.06 * smoothstep(-0.1, 0.15, p.y) * smoothstep(0.55, 0.2, p.y));
+    // Shade gathered on the right, for the menu's pale letters to stand on.
+    let shade = smoothstep(0.1, 0.62, p.x / frame + 0.12) * (1.0 - 0.45 * smoothstep(0.1, 0.5, p.y));
+    acc = over(acc, hex(16.0, 24.0, 32.0), shade * 0.72);
 
     // Fog drifting through the streets far below.
     let mist = fbm(vec2<f32>(p.x * 2.0 - t * 0.012, p.y * 6.0));
     let low = smoothstep(-0.05, -0.45, p.y);
-    acc = over(acc, vec3<f32>(0.05, 0.11, 0.14) * (0.7 + 0.6 * mist), low * smoothstep(0.4, 0.8, mist) * 0.3);
+    acc = over(acc, hex(150.0, 164.0, 164.0) * (0.8 + 0.3 * mist), low * smoothstep(0.4, 0.8, mist) * 0.3);
+
+    // The streets fall into shade at the very bottom, under the prompt.
+    acc = over(acc, hex(16.0, 24.0, 32.0), 0.7 * smoothstep(-0.16, -0.42, p.y));
 
     // The building he sits on.
     let leap = since_leap(t);

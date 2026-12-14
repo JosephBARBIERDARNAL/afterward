@@ -5,7 +5,8 @@
 use super::*;
 use crate::data::{
     BackgroundLayerRef, ChapterConfig, DecorationConfig, DecorationLayer, DeviceConfig, DeviceKind,
-    EnemySlot, EnemySpawnConfig, Facing, Placement, PropConfig, SpawnPosition, SpawnedEnemy,
+    EnemySlot, EnemySpawnConfig, Facing, LightScale, Placement, PropConfig, SpawnPosition,
+    SpawnedEnemy,
 };
 use std::fs;
 
@@ -560,6 +561,7 @@ impl RoomEditor {
                     },
                     layer: DecorationLayer::default(),
                     solid: None,
+                    light: LightScale::default(),
                     placement: Placement::default(),
                 });
                 added = Some(EditorItem::Prop(room.props.len() - 1));

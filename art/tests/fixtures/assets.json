@@ -2262,5 +2262,133 @@
       4
     ],
     "sha256": "84050d624c2c4f0774b33f4e622ff3121826563078f39b688ffadae43ee2a9b4"
+  },
+  "background/ruins/layer-1.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "ba2224d7bb3772ef1339bdbf730c8be91fb18c8a6c4afd48844ca4ad35c4e8c4"
+  },
+  "background/ruins/layer-2.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "385e069bb9f44c07c428f69447d1de7d2ab9794247488693b0ad1069d2a2904e"
+  },
+  "background/ruins/layer-3.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "b0584d06171935a0597e6cc88a1085cce6ab0ecfeb3f7860be6c1d598e78bceb"
+  },
+  "background/ruins/layer-4.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "a9fca724358f00869cdb78cf125b51de7c0721dbdf10e597c357197163d665c2"
+  },
+  "background/ruins/layer-5.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "ec7eac94a00cff016d75fd5997175d6ea9b1c5fec2848fad103c9db1dce9344f"
+  },
+  "background/ruins/layer-6.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "5816253e0e3bca7c1c63b502a14fdff53e1d806440a898be8b56e2680148e30f"
+  },
+  "background/ruins/preview.png": {
+    "size": [
+      324,
+      576,
+      4
+    ],
+    "sha256": "9d48f8ded9246961de33c84f087dfa891c13c5070455c0eec67b139ff795ad2a"
+  },
+  "props/ruins/corner.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "9e0865f845b0d116cac0edfbaf7edd36e9e56271b0e986c08030061426534f38"
+  },
+  "props/ruins/ledge.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "aa62651608741b3ac55e1a1ce7b731ffdf040a0e08108da90cab9cc1a768b250"
+  },
+  "surfaces/textures/ruins/ceiling.png": {
+    "size": [
+      16,
+      256,
+      4
+    ],
+    "sha256": "0b7d491bcdf7d84e9cf50e40b98b21bd8b78c7a223b831c4f6a1c1fb1e58b5e0"
+  },
+  "surfaces/textures/ruins/floor.png": {
+    "size": [
+      16,
+      768,
+      4
+    ],
+    "sha256": "3cd285c6257b892eefa07709827c0ee6c30a7781dbae199641be1348fa46ac49"
+  },
+  "surfaces/textures/ruins/hangings.png": {
+    "size": [
+      64,
+      256,
+      4
+    ],
+    "sha256": "72e26356fc99c6094e146c935b69cc39caf04b1d60bceded1e7b7aa582f1524e"
+  },
+  "surfaces/textures/ruins/side_left.png": {
+    "size": [
+      256,
+      16,
+      4
+    ],
+    "sha256": "55698d4d27c9862976ac1c57c465b126591662d1f3b41676c84e44605a9cb9c2"
+  },
+  "surfaces/textures/ruins/side_right.png": {
+    "size": [
+      256,
+      16,
+      4
+    ],
+    "sha256": "3294d2a06110e4927e563d09082a077b460ce7d23369786a45957e4405ba221c"
+  },
+  "surfaces/textures/ruins/tufts.png": {
+    "size": [
+      32,
+      256,
+      4
+    ],
+    "sha256": "51a2720d58b72b923cde839f8cf694333aad4bd5b6239f0b685d3a50836882ed"
+  },
+  "surfaces/textures/ruins/wall.png": {
+    "size": [
+      512,
+      512,
+      4
+    ],
+    "sha256": "8a858e5482e1225802720ee8360f8bcad0edbbcaa83eba072f9049e821fbde81"
   }
 }

@@ -677,6 +677,45 @@ fn the_editor_places_a_prop_swaps_its_sprite_saves_and_deletes_it() {
 }
 
 #[test]
+fn the_editor_makes_a_lamp_brighter_and_farther_reaching_and_saves_it() {
+    let mut game = HeadlessGame::with_copied_data();
+    game.press_menu(MenuAction::OpenEditor);
+    game.tap(KeyCode::PageDown);
+    let placed = |game: &HeadlessGame| {
+        game.data()
+            .rooms
+            .get(&1)
+            .and_then(|room| room.props.last())
+            .expect("the prop placed")
+            .clone()
+    };
+
+    // O places the catalog's first prop, the caged lamp; its two light rows
+    // are the last, so Up from the first reaches them.
+    game.tap(KeyCode::KeyO);
+    assert_eq!(&*placed(&game).prop, "cage_lamp");
+    game.tap(KeyCode::ArrowUp);
+    game.tap(KeyCode::ArrowLeft);
+    assert_eq!(placed(&game).light.reach, 0.9);
+    game.tap(KeyCode::ArrowUp);
+    game.tap(KeyCode::ArrowRight);
+    game.tap(KeyCode::ArrowRight);
+    assert_eq!(placed(&game).light.brightness, 1.2);
+
+    // Cmd+S writes both, and C gives the lamp its kind's brightness back.
+    command_presses(&mut game, KeyCode::KeyS, "s", 1);
+    let saved: RoomConfig = yaml_serde::from_str(
+        &fs::read_to_string(RoomConfig::file_path(&game.data().asset_root, 1))
+            .expect("the editor wrote the room file"),
+    )
+    .expect("the saved room is valid YAML");
+    assert_eq!(saved.props.last(), Some(&placed(&game)));
+    game.tap(KeyCode::KeyC);
+    assert_eq!(placed(&game).light.brightness, 1.0);
+    assert_eq!(placed(&game).light.reach, 0.9);
+}
+
+#[test]
 fn the_editor_redraws_the_chapter_in_a_colorway_saves_it_and_clears_it() {
     let mut game = HeadlessGame::with_copied_data();
     game.press_menu(MenuAction::OpenEditor);
@@ -685,15 +724,13 @@ fn the_editor_redraws_the_chapter_in_a_colorway_saves_it_and_clears_it() {
 
     // The chapter's rows (M) run Chapter, Background 1, Background 2, then
     // Colorway.
-    assert_eq!(
-        colorway(&game),
-        None,
-        "chapter 1 keeps the art's own colors"
-    );
     game.tap(KeyCode::KeyM);
     for _ in 0..3 {
         game.tap(KeyCode::ArrowDown);
     }
+    // C takes off the colorway the chapter is authored in.
+    game.tap(KeyCode::KeyC);
+    assert_eq!(colorway(&game), None);
     // Right walks from none to the catalog's first colorway.
     game.tap(KeyCode::ArrowRight);
     let first = game.data().colorways.colorways.keys().next().cloned();

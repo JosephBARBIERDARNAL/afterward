@@ -139,6 +139,10 @@ props:
     position_h: { x: 28.25, y: 5.5 }
   - prop: sci_fi_steel_block
     position_h: { x: 30.25, y: 5.5 }
+  - prop: tube_light
+    position_h: { x: 10, y: 2.5 }
+  - prop: cage_lamp
+    position_h: { x: 27.5, y: 7 }
 enemy_spawns:
   - slot: 1
     position_h: { x: 11, y: 1 }

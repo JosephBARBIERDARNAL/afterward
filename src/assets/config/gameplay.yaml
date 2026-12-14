@@ -829,8 +829,34 @@ lighting:
       horizontal: { color: "#9FB8FF", radius_h: 2.0, intensity: 0.45 }
     door:
       default: { color: "#FF4058", radius_h: 1.4, intensity: 0.45 }
-  # The props that give light, by name, from the middle of their frame.
+  # The props that give light, by name, from the middle of their frame or
+  # `offset_h` from it. One with a `tube_h` shines along that length, and with
+  # a `spread_deg` only downwards, as far as that to either side; both turn
+  # with the prop. `backdrop_share` is how much of it the backdrop takes, the
+  # mood's `backdrop_light` when left out. A room may make each it places
+  # brighter or farther reaching (`light:`), and a colorway shifts their colour
+  # as it does their sprite's.
   props:
+    cage_lamp:
+      {
+        color: "#FFC870",
+        radius_h: 6.5,
+        intensity: 1.5,
+        shadows: true,
+        offset_h: [0, -0.5],
+        backdrop_share: 0.7,
+      }
+    tube_light:
+      {
+        color: "#FFCC88",
+        radius_h: 5,
+        intensity: 1.5,
+        shadows: true,
+        offset_h: [0, 0.1],
+        tube_h: 1.2,
+        spread_deg: 63,
+        backdrop_share: 0.7,
+      }
     sci_fi_ceiling_lamp:
       { color: "#7FF0E8", radius_h: 4.5, intensity: 0.9, shadows: true }
     sci_fi_wall_light_capsule:

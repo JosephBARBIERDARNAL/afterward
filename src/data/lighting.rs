@@ -70,6 +70,19 @@ pub struct LightPreset {
     /// How long a light that flares and dies lasts.
     #[serde(default)]
     pub duration_s: f32,
+    /// Where it shines from, off the middle of what gives it.
+    #[serde(default)]
+    pub offset_h: [f32; 2],
+    /// How long a tube it shines along, level and centred; a point at 0.
+    #[serde(default)]
+    pub tube_h: f32,
+    /// A tube shining only downwards, as far as this to either side; all
+    /// round it when left out.
+    #[serde(default)]
+    pub spread_deg: Option<f32>,
+    /// The share of it the backdrop takes; the mood's when left out.
+    #[serde(default)]
+    pub backdrop_share: Option<f32>,
 }
 
 #[derive(Debug, Deserialize)]

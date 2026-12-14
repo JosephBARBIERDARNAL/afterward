@@ -463,7 +463,10 @@ fn gather_the_light(
         *reach = Vec4::new(
             light.reach_h.x * h,
             light.reach_h.y * h,
-            light.beam_width_h * h,
+            // A beam's width, or below 0 the cosine an aimed line spreads to.
+            light.spread_deg.map_or(light.beam_width_h * h, |degrees| {
+                -degrees.to_radians().cos().max(0.01)
+            }),
             light.backdrop_share.unwrap_or(-1.0),
         );
     }

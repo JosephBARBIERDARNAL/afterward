@@ -2,9 +2,8 @@ chapter_id: 1
 # How its rooms are drawn: the backdrop, and the colorway every
 # platform, decoration, prop and device is redrawn in.
 look:
-  background_profiles: [sci_fi_industrial, "#1A2038"]
-  hidden_background_layers: [sci_fi_industrial/sky, sci_fi_industrial/4]
-  layer_drift: { sci_fi_industrial/1: 0.04, sci_fi_industrial/2: -0.05, sci_fi_industrial/3: 0.06, sci_fi_industrial/4: -0.07, sci_fi_industrial/5: -0.08 }
+  background_profiles: [ruined_city]
+  colorway: ruins
 enemy_entrance: glitch
 # The enemy types on a room's slots 1 to 4: the one it holds, and the
 # stronger one it now and then holds instead.
@@ -16,31 +15,31 @@ enemy_slots:
 boss: foreman
 # How dark its rooms stand, the grade over them, and what drifts in them.
 mood:
-  ambient: "#C2CAE6"
-  ambient_level: 0.72
-  backdrop: "#C6CDEA"
-  backdrop_level: 0.8
-  backdrop_light: 0.25
-  haze: "#2C3A70"
-  haze_far: 0.42
-  haze_near: 0.12
-  backdrop_grade: { saturation: 0.47, contrast: 0.4, pivot: 0.055 }
-  saturation: 0.92
-  contrast: 1.08
-  tint: "#4A5070"
-  tint_strength: 0.04
-  vignette: 0.3
+  ambient: "#F0F0EC"
+  ambient_level: 0.9
+  backdrop: "#FFFFFF"
+  backdrop_level: 0.96
+  backdrop_light: 0.2
+  haze: "#F0CFA6"
+  haze_far: 0.06
+  haze_near: 0.0
+  backdrop_grade: { saturation: 1.0, contrast: 1.0, pivot: 0.3 }
+  saturation: 1.0
+  contrast: 1.04
+  tint: "#FFE0B0"
+  tint_strength: 0.02
+  vignette: 0.16
   shafts:
     per_view: 1.6
-    color: "#B8C8FF"
-    intensity: 0.32
+    color: "#FFE2B0"
+    intensity: 0.24
     width_h: [1.2, 2.6]
     angle_deg: 18
     length_h: 16
   particles:
     - {
         count: 60,
-        color: "#C8D4FF",
+        color: "#FFE8CC",
         alpha: [0.15, 0.5],
         size_px: [0.7, 1.2],
         velocity_h_s: [0.08, -0.05],
@@ -50,7 +49,7 @@ mood:
       }
     - {
         count: 5,
-        color: "#C8D4FF",
+        color: "#FFE8CC",
         alpha: [0.3, 0.6],
         size_px: [1, 1.5],
         velocity_h_s: [0.12, -0.06],

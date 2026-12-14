@@ -5,8 +5,8 @@ use std::fmt::{self, Display, Formatter};
 
 use super::{
     Backdrop, ChapterConfig, DecorationConfig, DecorationLayer, DeviceConfig, EnemySpawnConfig,
-    EntranceStyle, Facing, Fill, Look, ParamValue, Placement, PlatformConfig, PropConfig, RectH,
-    RoomConfig, SizeH, SpawnedEnemy,
+    EntranceStyle, Facing, Fill, LightScale, Look, ParamValue, Placement, PlatformConfig,
+    PropConfig, RectH, RoomConfig, SizeH, SpawnedEnemy,
 };
 
 impl Display for RoomConfig {
@@ -295,6 +295,12 @@ impl Display for PropConfig {
         .into_iter()
         .chain((self.layer != DecorationLayer::default()).then(|| format!("layer: {}", self.layer)))
         .chain(self.solid.map(|solid| format!("solid: {solid}")))
+        .chain((self.light != LightScale::default()).then(|| {
+            format!(
+                "light: {{ brightness: {}, reach: {} }}",
+                self.light.brightness, self.light.reach
+            )
+        }))
         .chain(placement_fields(&self.placement))
         .collect();
         write!(formatter, "{}", YamlEntry(fields))
@@ -713,6 +719,7 @@ props:
   - { prop: sci_fi_small_crate, position_h: { x: 6.5, y: 1 } }
   - { prop: sci_fi_ceiling_lamp, position_h: { x: 10, y: 8 }, layer: foreground }
   - { prop: sci_fi_crate_stack, position_h: { x: 14, y: 1 }, solid: false }
+  - { prop: cage_lamp, position_h: { x: 18, y: 8 }, light: { brightness: 1.5, reach: 0.8 } }
 enemy_spawns: []
 bonus: { x_h: 20, y_h: 1 }
 ",
@@ -727,6 +734,11 @@ bonus: { x_h: 20, y_h: 1 }
             written.matches("solid:").count(),
             1,
             "only the prop that says whether it is solid writes it: {written}"
+        );
+        assert_eq!(
+            written.matches("light:").count(),
+            1,
+            "only the lamp that differs from its kind writes its light: {written}"
         );
         let read_back: RoomConfig =
             yaml_serde::from_str(&written).expect("the written room is valid YAML");

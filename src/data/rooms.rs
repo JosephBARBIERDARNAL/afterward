@@ -414,8 +414,28 @@ pub struct PropConfig {
     /// (`PropCatalog::is_solid`): left out, it is as its sprite is.
     #[serde(default)]
     pub solid: Option<bool>,
+    /// How its light differs from its kind's; nothing for a prop without one.
+    #[serde(default)]
+    pub light: LightScale,
     #[serde(flatten)]
     pub placement: Placement,
+}
+
+/// How many times as bright, and as far, as its preset a placed prop shines.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LightScale {
+    pub brightness: f32,
+    pub reach: f32,
+}
+
+impl Default for LightScale {
+    fn default() -> Self {
+        Self {
+            brightness: 1.0,
+            reach: 1.0,
+        }
+    }
 }
 
 /// Where a decoration panel is drawn: behind the platforms, or over the

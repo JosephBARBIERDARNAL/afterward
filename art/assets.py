@@ -124,6 +124,13 @@ def export_crossings(*, output=ASSETS):
     gangway.export(Path(output) / "props")
 
 
+def export_lamps(*, output=ASSETS):
+    """The props that light the room round them."""
+    from .lamps import lamps
+
+    lamps.export(Path(output) / "props")
+
+
 def export_marsh(*, output=ASSETS, update_catalogs=False):
     """Export sprites; opt in to updating the generated Rust/YAML catalogs."""
     from .marsh import chapter_three_export
@@ -148,6 +155,14 @@ def export_dunes_backdrop(*, output=ASSETS):
     from .dunes import backdrop
 
     backdrop.export(Path(output) / "background/dunes")
+
+
+def export_ruins(*, output=ASSETS):
+    """Chapter 1's platforms, the growth on them, and its skyline."""
+    from .ruins import backdrop, tiles
+
+    tiles.export(Path(output))
+    backdrop.export(Path(output) / "background/ruins")
 
 
 def export_paper_environment(*, output=ASSETS):
@@ -195,9 +210,11 @@ def export_all(*, output=ASSETS):
         export_merchant,
         export_smoke_bloom,
         export_crossings,
+        export_lamps,
         export_backdrop,
         export_dunes_backdrop,
         export_paper_environment,
+        export_ruins,
         export_bloom,
         export_bloom_enemies,
     ):

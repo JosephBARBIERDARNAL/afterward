@@ -1,5 +1,5 @@
 //! The scene the main menu stands over, laid over the chapter's skyline: the
-//! aurora, and the hero sitting on a rooftop's edge, looking far off. It is
+//! morning light, and the hero sitting on a rooftop's edge, looking far off. It is
 //! painted whole by `shaders/title.wgsl` on a node covering the window,
 //! under every other node, and stays up under the settings and controls the
 //! main menu opens.
@@ -111,7 +111,7 @@ impl UiMaterial for TitleMaterial {
         SHADER_PATH.into()
     }
 
-    /// Drawn premultiplied, so the aurora and the threads add their light to
+    /// Drawn premultiplied, so the morning light and the threads add their light to
     /// the skyline under them while the hero and his rooftop cover it.
     fn specialize(descriptor: &mut RenderPipelineDescriptor, _key: UiMaterialKey<Self>) {
         if let Some(fragment) = descriptor.fragment.as_mut() {

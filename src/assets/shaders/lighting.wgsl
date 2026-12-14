@@ -177,6 +177,13 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
             }
             let fall = 1.0 - distance / place.z;
             falloff = banded(fall * fall);
+            if (shape.z < 0.0) {
+                // Aimed: only to the right of the way its line runs, softly
+                // out to the cosine `-shape.z`.
+                let aim = normalize(vec2<f32>(segment.y, -segment.x));
+                let facing = dot(at - nearest, aim) / max(distance, 1e-3);
+                falloff = banded(fall * smoothstep(-shape.z, mix(1.0, -shape.z, 0.36), facing));
+            }
             source = nearest;
         }
         if (falloff <= 0.0) {

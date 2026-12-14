@@ -1,0 +1,161 @@
+"""Chapter 1's skyline: the city after everyone left, in the early morning.
+
+Reads the pack's `background/city/peach-sunset/` rows and reworks them into
+`background/ruins/` at their own 576 x 324. The towers are the pack's, their
+tops broken off and their windows dark. The colossus among them is the
+chapter's own boss, the Foreman, pixel for pixel, dead on its feet.
+
+The bodies are near black, so the picture is built backwards from the usual:
+each row is dark slate at its rooflines and dissolves downward into pale
+street mist. Skyline stays dark against the dawn, and the part of the view a
+fight stands in stays light. Warmth is kept to a low band of sky.
+"""
+
+from __future__ import annotations
+
+import random
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageColor
+
+from art.dunes.backdrop import erode, rooflines
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "src/assets/background/city/peach-sunset"
+FOREMAN = ROOT / "src/assets/enemies/foreman/idle.png"
+SIZE = (576, 324)
+BAYER = (
+    np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5
+) / 16
+
+SKY = ["#6F97B2", "#86A9BD", "#A3BDC4", "#C6CDC2", "#E4D0B2", "#F0C8A0", "#F3D2AC"]
+MIST = "#C9CFC5"
+# For each row: the wall's dark and light, how far down the picture its mist
+# starts and is full, how thick it gets, and the towers that lost their tops.
+ROWS = [
+    ("#8DA3AB", "#A6B6B8", 110, 230, 0.85, 2, (6, 18)),
+    ("#64808C", "#86999E", 130, 260, 0.82, 4, (8, 28)),
+    ("#466170", "#6C848C", 150, 290, 0.78, 4, (12, 36)),
+    ("#2F4757", "#526B76", 190, 318, 0.74, 5, (12, 40)),
+]
+MOSS = ("#4F6B50", "#71884F")
+
+
+def rgb(colour):
+    return np.array(ImageColor.getrgb(colour), dtype=float)
+
+
+def dither():
+    return np.tile(BAYER, (SIZE[1] // 4, SIZE[0] // 4))
+
+
+def sky():
+    """Flat bands from cool to warm, each meeting the next in a dither."""
+    rows = np.arange(SIZE[1])[:, None] / 215 * (len(SKY) - 1)
+    band = np.clip(np.floor(rows + (dither() - 0.5) * 0.4), 0, len(SKY) - 1)
+    colours = np.array([rgb(colour) for colour in SKY])[band.astype(int)]
+    ys, xs = np.mgrid[0 : SIZE[1], 0 : SIZE[0]]
+    # The sun, low and veiled: two steps of light round a pale disc.
+    far = np.hypot(xs - 392, ys - 132)
+    for radius, colour, amount in (
+        (88, "#F3DDBB", 0.35),
+        (52, "#F7E5C6", 0.5),
+        (19, "#FFF6DF", 1),
+    ):
+        inside = far + (dither() - 0.5) * (18 if radius > 20 else 0) < radius
+        colours[inside] += (rgb(colour) - colours[inside]) * amount
+    return Image.fromarray(colours.round().astype(np.uint8)).convert("RGBA")
+
+
+def misted(rgba, start, full, thickness):
+    """Lay the mist over a row in six dithered steps, thicker further down."""
+    rows = np.arange(SIZE[1])[:, None]
+    depth = np.clip((rows - start) / (full - start), 0, 1) * 6
+    step = np.clip(np.floor(depth + 0.5 + (dither() - 0.5) * 0.4), 0, 6) / 6 * thickness
+    colours = rgba[..., :3].astype(float)
+    colours += (rgb(MIST) - colours) * step[..., None]
+    rgba[..., :3] = colours.round().astype(np.uint8)
+
+
+def overgrow(rgba, seed):
+    """Moss along some rooflines, and ivy let down the walls under it."""
+    rng = random.Random(seed)
+    tops = rooflines(rgba[..., 3] > 0)
+    x = 0
+    while x < SIZE[0]:
+        width = rng.randrange(8, 30)
+        if rng.random() < 0.45:
+            for column in range(x, min(SIZE[0], x + width)):
+                top = int(tops[column])
+                for y in range(top, min(SIZE[1], top + rng.choice((1, 2, 2, 3, 5, 9)))):
+                    rgba[y, column, :3] = rgb(MOSS[y - top < 1])
+        x += width + rng.randrange(6, 34)
+
+
+def tower_row(index):
+    dark, light, start, full, thickness, broken, depth = ROWS[index]
+    source = Image.open(SOURCE / f"layer-{index + 2}.png").convert("RGBA")
+    rgba = np.asarray(source).copy()
+    rgba[..., 3] = np.where(rgba[..., 3] > 127, 255, 0)
+    value = rgba[..., :3] @ np.array([0.3, 0.59, 0.11])
+    solid = rgba[..., 3] > 0
+    tones = np.unique(value[solid])
+    # The pack lights its windows brightest. Here they are the darkest holes.
+    spread = (value - tones[0]) / max(1.0, tones[-1] - tones[0])
+    walls = (
+        rgb(dark) + (rgb(light) - rgb(dark)) * np.clip(spread * 1.3, 0, 1)[..., None]
+    )
+    walls[spread > 0.72] = rgb(dark) * 0.82
+    rgba[..., :3] = walls.round().astype(np.uint8)
+    erode(rgba, broken, depth, 40 + index)
+    if index:
+        overgrow(rgba, 60 + index)
+    misted(rgba, start, full, thickness)
+    return rgba
+
+
+def colossus():
+    """The dead machine, standing between two rows with its lights out."""
+    cell = Image.open(FOREMAN).convert("RGBA")
+    cell = cell.crop((0, 0, cell.height, cell.height))
+    pixels = np.asarray(cell).copy()
+    # Its stack still smokes on the sheet: keep only what joins the body.
+    solid = pixels[..., 3] > 127
+    body = np.zeros_like(solid)
+    body[solid.shape[0] * 2 // 3] = solid[solid.shape[0] * 2 // 3]
+    while True:
+        grown = np.pad(body, 1)
+        grown = grown[:-2, 1:-1] | grown[2:, 1:-1] | grown[1:-1, :-2] | grown[1:-1, 2:]
+        grown = (grown | body) & solid
+        if (grown == body).all():
+            break
+        body = grown
+    pixels[~body, 3] = 0
+    cell = Image.fromarray(pixels)
+    pixels = np.asarray(cell.crop(cell.getbbox())).copy()
+    solid = pixels[..., 3] > 127
+    value = pixels[..., :3] @ np.array([0.3, 0.59, 0.11]) / 255
+    steps = np.floor(np.clip(value * 1.5, 0, 0.99) * 4) / 4
+    pixels[..., :3] = (
+        rgb("#3F5966") + (rgb("#7C9298") - rgb("#3F5966")) * steps[..., None]
+    )
+    pixels[..., 3] = np.where(solid, 255, 0)
+    layer = Image.new("RGBA", SIZE)
+    layer.paste(Image.fromarray(pixels), (236, 236 - pixels.shape[0]))
+    rgba = np.asarray(layer).copy()
+    overgrow(rgba, 7)
+    misted(rgba, 130, 270, 0.85)
+    return rgba
+
+
+def export(output):
+    output.mkdir(parents=True, exist_ok=True)
+    layers = [np.asarray(sky()), tower_row(0), tower_row(1), colossus()]
+    layers += [tower_row(2), tower_row(3)]
+    preview = Image.new("RGBA", SIZE)
+    for number, rgba in enumerate(layers, start=1):
+        layer = Image.fromarray(rgba)
+        layer.save(output / f"layer-{number}.png", optimize=True)
+        preview.alpha_composite(layer)
+    preview.save(output / "preview.png", optimize=True)

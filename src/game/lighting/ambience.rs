@@ -414,6 +414,7 @@ fn lay_the_shafts(commands: &mut Commands, mood: &MoodConfig, size_h: Vec2, scat
             reach_h: down * shafts.length_h,
             beam_width_h: scatter.between(shafts.width_h),
             backdrop_share: Some(1.0),
+            spread_deg: None,
         };
         light.radius_h = light.beam_width_h;
         commands.spawn((

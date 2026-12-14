@@ -1080,6 +1080,16 @@ impl GameData {
                     placed.prop
                 )));
             }
+            if room.props.iter().any(|placed| {
+                let light = placed.light;
+                !(light.brightness.is_finite() && light.brightness >= 0.0)
+                    || !(light.reach.is_finite() && light.reach > 0.0)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "room {room_id} has a prop whose light needs a brightness of at least 0 \
+                     and a reach above 0"
+                )));
+            }
             if let Some(device) = room.devices.iter().find(|device| {
                 !self.devices.kinds.contains_key(&device.kind.tag())
                     || match &device.kind {
@@ -1405,6 +1415,15 @@ impl GameData {
             {
                 return Err(InvalidGameData::from(format!(
                     "colorway {id} needs existing relief textures and positive finite sizes"
+                )));
+            }
+            if let Some(growth) = &colorway.surface_growth
+                && [&growth.standing, &growth.hanging]
+                    .iter()
+                    .any(|sheet| !sheet.is_valid() || !asset_root.join(&sheet.texture).is_file())
+            {
+                return Err(InvalidGameData::from(format!(
+                    "colorway {id} needs existing growth textures, with cells, variants and spacing above 0"
                 )));
             }
             if colorway.surface_props.iter().any(|(prop, material)| {

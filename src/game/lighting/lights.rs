@@ -22,6 +22,9 @@ pub(in crate::game) struct Light {
     pub(in crate::game) beam_width_h: f32,
     /// The share of it the backdrop takes, when not the mood's.
     pub(in crate::game) backdrop_share: Option<f32>,
+    /// A light along a line that shines only to the right of the way the
+    /// line runs, as far as this angle to either side, in degrees.
+    pub(in crate::game) spread_deg: Option<f32>,
 }
 
 impl From<&LightPreset> for Light {
@@ -31,11 +34,22 @@ impl From<&LightPreset> for Light {
             radius_h: preset.radius_h,
             intensity: preset.intensity,
             shadows: preset.shadows,
-            offset_h: Vec2::ZERO,
-            reach_h: Vec2::ZERO,
+            offset_h: Vec2::from_array(preset.offset_h) - Vec2::X * preset.tube_h / 2.0,
+            reach_h: Vec2::X * preset.tube_h,
             beam_width_h: 0.0,
-            backdrop_share: None,
+            backdrop_share: preset.backdrop_share,
+            spread_deg: preset.spread_deg,
         }
+    }
+}
+
+impl Light {
+    /// Turned about its entity's middle, as the sprite giving it is.
+    pub(in crate::game) fn turned(mut self, degrees: f32) -> Self {
+        let turn = Vec2::from_angle(degrees.to_radians());
+        self.offset_h = turn.rotate(self.offset_h);
+        self.reach_h = turn.rotate(self.reach_h);
+        self
     }
 }
 

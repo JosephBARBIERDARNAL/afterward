@@ -22,6 +22,9 @@ const FOREGROUND_DECORATION_Z: f32 = 6.0;
 const BACKGROUND_PROP_Z: f32 = 1.0;
 const FOREGROUND_PROP_Z: f32 = 7.0;
 
+/// Growth stands over the platforms and behind the props and the bodies.
+const GROWTH_Z: f32 = 0.5;
+
 /// A side of a platform, for finding the parts of its edges left uncovered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Side {
@@ -364,6 +367,60 @@ pub(super) fn draw(
                 ));
             }
         }
+        if let Some(growth) = skin.and_then(|skin| skin.surface_growth.as_ref())
+            && turn == 0.0
+        {
+            for (side, sheet) in [
+                (Side::Top, &growth.standing),
+                (Side::Bottom, &growth.hanging),
+            ] {
+                let [cell_w, cell_h] = sheet.cell_px.map(|side| side as f32);
+                let height_h = sheet.width_h * cell_h / cell_w;
+                for (from, to) in uncovered(side) {
+                    // Placed by where the edge lies, never by the run's RNG.
+                    let mut seed = from.to_bits() ^ rect.y.to_bits().rotate_left(11) ^ side as u32;
+                    let mut roll = || {
+                        seed = (seed ^ (seed >> 15)).wrapping_mul(0x9E37_79B9) ^ 0x5bd1_e995;
+                        ((seed >> 8) & 0xffff) as f32 / 65536.0
+                    };
+                    let mut left = from + roll() * sheet.spacing_h[0];
+                    while left + sheet.width_h <= to {
+                        let variant = (roll() * sheet.variants as f32).floor();
+                        let y = match side {
+                            Side::Top => rect.top(),
+                            _ => rect.y - height_h,
+                        };
+                        // Nothing hangs out of the bottom of the room.
+                        if y > -height_h {
+                            commands.spawn(placed(
+                                Sprite {
+                                    rect: Some(Rect::new(
+                                        variant * cell_w,
+                                        0.0,
+                                        (variant + 1.0) * cell_w,
+                                        cell_h,
+                                    )),
+                                    flip_x: roll() < 0.5,
+                                    color: Color::WHITE.with_alpha(opacity),
+                                    ..Sprite::from_image(load_texture(asset_server, &sheet.texture))
+                                },
+                                RectH {
+                                    x: left,
+                                    y,
+                                    width: sheet.width_h,
+                                    height: height_h,
+                                },
+                                GROWTH_Z + index as f32 * BLOCK_Z_STEP,
+                                pivot,
+                                0.0,
+                            ));
+                        }
+                        left +=
+                            sheet.spacing_h[0] + roll() * (sheet.spacing_h[1] - sheet.spacing_h[0]);
+                    }
+                }
+            }
+        }
         if let Some(relief) = skin.and_then(|skin| skin.surface_relief.as_ref()) {
             // Each exposed edge gets a torn, overlapping paper lip. All art
             // stays inside its solid, including rotated platforms.
@@ -575,14 +632,20 @@ pub(super) fn draw(
         }
         // A lamp lights the room round it, as faint as it is drawn.
         if let Some(preset) = data.gameplay.lighting.props.get(&placed.prop) {
-            let mut light = lighting::Light::from(preset);
-            if let Some(color) = colorway
-                .and_then(|id| data.colorways.colorways.get(id))
-                .and_then(|colorway| colorway.prop_light_color)
-            {
-                light.color = LinearRgba::from(Color::from(color));
+            let mut light = lighting::Light::from(preset).turned(placement.rotation_deg);
+            if let Some(colorway) = colorway.and_then(|id| data.colorways.colorways.get(id)) {
+                // Its colour shifts as its sprite's does.
+                light.color = colorway.prop_light_color.map_or_else(
+                    || LinearRgba::from(colorway.recolor(Color::from(preset.color).to_srgba())),
+                    |color| LinearRgba::from(Color::from(color)),
+                );
             }
-            light.intensity *= placement.opacity;
+            light.intensity *= placement.opacity * placed.light.brightness;
+            light.radius_h *= placed.light.reach;
+            // A chapter whose backdrop takes no light takes none of a lamp's.
+            if chapter.mood.backdrop_light <= 0.0 {
+                light.backdrop_share = None;
+            }
             spawned.insert(light);
         }
     }

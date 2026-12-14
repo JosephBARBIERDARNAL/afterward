@@ -170,7 +170,7 @@ impl Display for PropId {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{DecorationLayer, GameData, Placement, SpawnPosition};
+    use crate::data::{DecorationLayer, GameData, LightScale, Placement, SpawnPosition};
     use std::path::Path;
 
     #[test]
@@ -184,6 +184,7 @@ mod tests {
             position_h: SpawnPosition { x_h: 5.0, y_h: 1.0 },
             layer: DecorationLayer::Background,
             solid: None,
+            light: LightScale::default(),
             placement,
         };
         // The lower-left and upper-right corners of each solid box.

@@ -22,6 +22,59 @@
 # Made for Chapter 2, under the pale pink sky of `dead_city_ephemeral`.
 
 colorways:
+  # Chapter 1: cracked concrete, rust, worn hazard paint and moss. The
+  # surfaces are strips up to 24 H long (`art.assets.export_ruins()`), and plants,
+  # ivy and torn cables grow on their exposed edges.
+  ruins:
+    swatch: "#8FA06A"
+    prop_light_color: "#FFD9A0"
+    shifts:
+      - hue_deg: [165, 200]
+        min_saturation: 0.6
+        rotate_deg: -140
+        saturation: 0.8
+      - hue_deg: [195, 260]
+        rotate_deg: -25
+        saturation: 0.45
+        lightness: 1.15
+      - hue_deg: [85, 152]
+        min_saturation: 0.25
+        rotate_deg: -45
+        saturation: 0.55
+        lightness: 0.95
+      - hue_deg: [330, 45]
+        min_saturation: 0.25
+        saturation: 0.85
+    edges:
+      outline_color: "#12171C"
+      outline_alpha: 0.9
+      outline_px: 1
+      highlight_color: "#F2E6C4"
+      highlight_alpha: 0.35
+      highlight_px: 1
+    surface_growth:
+      standing:
+        texture: surfaces/textures/ruins/tufts.png
+        cell_px: [32, 32]
+        variants: 8
+        width_h: 1
+        spacing_h: [0.9, 3.2]
+      hanging:
+        texture: surfaces/textures/ruins/hangings.png
+        cell_px: [32, 64]
+        variants: 8
+        width_h: 1
+        spacing_h: [1.4, 4.5]
+    texture_overrides:
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/ruins/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/ruins/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/ruins/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/ruins/floor.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/ruins/ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/ruins/side_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/ruins/side_right.png
+      props/sci_fi/steel_block.png: props/ruins/corner.png
+      props/sci_fi/green_slab.png: props/ruins/ledge.png
   # Plum steel, rose trim: the sky's own colors, darkened.
   dusk:
     swatch: "#C2457E"

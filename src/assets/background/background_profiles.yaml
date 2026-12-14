@@ -24,6 +24,25 @@ profiles:
       - asset: background/paper/layer-6.png
         parallax: 0.7
         sway: { amplitude_h: [0.025, 0.015], period_s: 11 }
+  # Chapter 1's skyline: the peach-sunset rows broken, emptied and stood in
+  # morning mist, a dead colossus among them, by `art.assets.export_ruins()`.
+  ruined_city:
+    backdrop: background/ruins/layer-1.png
+    source_size_px: { width: 576, height: 324 }
+    tile_h: 13.5
+    repeat_horizontal: true
+    filtering: nearest
+    layers:
+      - asset: background/ruins/layer-2.png
+        parallax: 0.05
+      - asset: background/ruins/layer-3.png
+        parallax: 0.12
+      - asset: background/ruins/layer-4.png
+        parallax: 0.17
+      - asset: background/ruins/layer-5.png
+        parallax: 0.24
+      - asset: background/ruins/layer-6.png
+        parallax: 0.4
   # City skylines (craftpix.net). `layer-1` is the opaque sky; higher layers
   # are nearer rows of buildings. The front row stops at 0.5 because rooms
   # draw their own ground.

@@ -84,6 +84,8 @@ export_hero()             # Masked/bare clips and the lying mask
 | `art/merchant/` | `k_ceiling_oracle.py` | `export_merchant()` |
 | `art/pickups/smoke_bloom.py` | The bonus item: its idle loop and its opening | `export_smoke_bloom()` |
 | `art/crossings/gangway.py` | The gate between rooms, the gangway, the buildings' facade and the marker pointing to the way out; drawn in the colour families the colorways shift, with a paper cut for Chapter 6 | `export_crossings()` |
+| `art/lamps/lamps.py` | The lamps rooms place as props: the caged lamp and the tube under a platform | `export_lamps()` |
+| `art/ruins/` | Chapter 1, the Reclaimed City: `tiles.py` (concrete surfaces, corner, ledge, plants and cables of the `ruins` colorway) and `backdrop.py` (its skyline, shared by the Hub and the menus) | `export_ruins()` |
 | `art/marsh/drowned_bell.py` | The chapter 3 boss; sheets cut by `bell_export.py` | `export_drowned_bell()` |
 | `art/quarry/backdrop.py` | Recolored skyline and deterministic crystal masks | `export_backdrop()` |
 
