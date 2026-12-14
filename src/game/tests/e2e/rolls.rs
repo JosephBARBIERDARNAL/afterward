@@ -16,8 +16,8 @@ bonus: { x_h: 20, y_h: 1 }
 ";
 
 /// Plays the hall in `chapter_id` with the rolls' odds set to `stronger` and
-/// `armor`, and lists who walked in and with how much armor.
-fn walked_in(chapter_id: u8, stronger: f32, armor: Vec<f32>) -> Vec<(String, u8)> {
+/// `armor`.
+fn hall(chapter_id: u8, stronger: f32, armor: Vec<f32>) -> HeadlessGame {
     let mut game = HeadlessGame::new();
     {
         let mut data = game.app.world_mut().resource_mut::<GameData>();
@@ -33,6 +33,12 @@ fn walked_in(chapter_id: u8, stronger: f32, armor: Vec<f32>) -> Vec<(String, u8)
     });
     game.start_run();
     assert_eq!(game.session().chapter_id, chapter_id);
+    game
+}
+
+/// Who walked into the hall, and with how much armor.
+fn walked_in(chapter_id: u8, stronger: f32, armor: Vec<f32>) -> Vec<(String, u8)> {
+    let mut game = hall(chapter_id, stronger, armor);
     let world = game.app.world_mut();
     let mut enemies = world
         .query::<(&EnemyBody, &Transform)>()
@@ -102,4 +108,37 @@ fn a_room_brings_in_its_chapters_enemies_and_each_regular_one_rolls_apart() {
         walked_in(2, 1.0, vec![0.0, 0.0, 1.0]),
         named(&[("dark_catto", 3), ("dark_mage", 3), ("belfry", 0)])
     );
+}
+
+#[test]
+fn enemies_have_more_health_by_chapter_and_the_stronger_ones_more_of_both() {
+    for chapter_id in [1, 3] {
+        for stronger in [false, true] {
+            let mut game = hall(chapter_id, if stronger { 1.0 } else { 0.0 }, vec![]);
+            let world = game.app.world_mut();
+            let mut enemies = world.query::<&EnemyBody>();
+            let data = world.resource::<GameData>();
+            let flow = &data.gameplay.room_flow;
+            let grown = flow.enemy_health.multiplier(chapter_id);
+            for enemy in enemies.iter(world) {
+                let written = data
+                    .enemies
+                    .types
+                    .get(&enemy.type_id)
+                    .expect("a known type");
+                // The boss grows with its chapter, and is never stronger.
+                let (health, damage) = if stronger && enemy.behavior != "boss" {
+                    (flow.stronger_enemies.health, flow.stronger_enemies.damage)
+                } else {
+                    (1.0, 1.0)
+                };
+                assert_eq!(enemy.max_health, written.health * grown * health);
+                let attacks = written.attack.iter().chain(&written.attacks);
+                for (attack, written) in enemy.attacks.iter().zip(attacks) {
+                    let written = written.damage.or(written.damage_per_hit).unwrap_or(0.0);
+                    assert_eq!(attack.damage, written * damage);
+                }
+            }
+        }
+    }
 }

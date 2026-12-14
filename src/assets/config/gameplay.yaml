@@ -544,6 +544,17 @@ room_flow:
   enemy_damage:
     first_chapter: 0.375
     per_chapter: 1.29
+  # What an enemy's `health` (bosses' too) is worth in each chapter, counted
+  # the same way.
+  enemy_health:
+    first_chapter: 1.0
+    per_chapter: 1.29
+  # What a slot's stronger type is worth against its base type, whose
+  # `health` and `damage` it is written with: these many times each, on top
+  # of the chapter's own.
+  stronger_enemies:
+    health: 2.0
+    damage: 1.5
 
 # The screen a run ends on (`run_end.rs`): the rooms, then the enemies, each
 # counting up over `count_s` after `count_gap_s` of stillness, beside the

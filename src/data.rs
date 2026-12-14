@@ -431,13 +431,26 @@ impl GameData {
                  than 1",
             ));
         }
-        let damage = &self.gameplay.room_flow.enemy_damage;
-        if [damage.first_chapter, damage.per_chapter]
-            .iter()
-            .any(|value| !value.is_finite() || *value <= 0.0)
+        let RoomFlowConfig {
+            enemy_damage,
+            enemy_health,
+            stronger_enemies,
+            ..
+        } = &self.gameplay.room_flow;
+        if [
+            enemy_damage.first_chapter,
+            enemy_damage.per_chapter,
+            enemy_health.first_chapter,
+            enemy_health.per_chapter,
+            stronger_enemies.health,
+            stronger_enemies.damage,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
         {
             return Err(InvalidGameData::from(
-                "the enemy damage needs a positive first chapter and growth per chapter",
+                "the enemy damage and health need a positive first chapter and growth per \
+                 chapter, and the stronger enemies positive multipliers",
             ));
         }
         let drift = &self.gameplay.room_flow.drift;
@@ -1707,6 +1720,42 @@ mod tests {
                 "{} has no icon at {}",
                 ware.id,
                 ware.icon()
+            );
+        }
+    }
+
+    #[test]
+    fn a_stronger_type_is_written_with_its_base_types_numbers() {
+        // `room_flow.stronger_enemies` is all that sets their health and
+        // damage apart.
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("Chapter 1 YAML should be valid");
+        let numbers = |type_id| {
+            let enemy = data.enemies.types.get(type_id).expect("a known type");
+            let damage = enemy
+                .attack
+                .iter()
+                .chain(&enemy.attacks)
+                .map(|attack| {
+                    (
+                        attack.damage,
+                        attack.damage_per_hit,
+                        attack.shockwave.as_ref().map(|wave| wave.damage),
+                    )
+                })
+                .collect::<Vec<_>>();
+            (enemy.health, damage)
+        };
+        for slot in data
+            .chapters
+            .values()
+            .flat_map(|chapter| &chapter.enemy_slots)
+        {
+            assert_eq!(
+                numbers(&slot.stronger),
+                numbers(&slot.base),
+                "{}",
+                slot.stronger
             );
         }
     }

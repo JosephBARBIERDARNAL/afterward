@@ -194,6 +194,8 @@ bonus: {{ x_h: 12, y_h: 1 }}
             };
             let idle = format!("{id}_idle");
             let attack = format!("{id}_attack");
+            // An elder's first two blows would fell a hero of 50 health.
+            game.app.world_mut().resource_mut::<RunSession>().health = 400.0;
             let health = game.session().health;
             let world = game.app.world_mut();
             let (enemy, clip) = world

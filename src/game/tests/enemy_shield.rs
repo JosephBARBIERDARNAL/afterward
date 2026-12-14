@@ -106,6 +106,8 @@ bonus: { x_h: 43, y_h: 1 }
                     &armored,
                     world::Rolled {
                         type_id: &"blade_unit".parse().expect("a type id"),
+                        stronger: false,
+                        chapter_id: 1,
                         armor: 2,
                         silhouette: None,
                     },

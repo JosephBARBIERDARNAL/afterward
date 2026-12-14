@@ -517,6 +517,8 @@ pub(crate) fn land_the_blow(
                         },
                         world::Rolled {
                             type_id: &enemy.type_id,
+                            stronger: enemy.stronger,
+                            chapter_id: session.chapter_id,
                             armor: 0,
                             silhouette: chapter
                                 .blackout

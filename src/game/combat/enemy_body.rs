@@ -9,6 +9,8 @@ use crate::data::{
 #[derive(Component)]
 pub(crate) struct EnemyBody {
     pub(crate) type_id: EnemyTypeId,
+    /// Its slot's stronger type (`room_flow.stronger_enemies`).
+    pub(crate) stronger: bool,
     pub(crate) material: EnemyMaterial,
     /// The layers of armor still up. Each soaks one ordinary blow, and while
     /// any is left a hit does not interrupt the enemy.
@@ -308,6 +310,17 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             shot: config.shot.clone(),
             recovery_s: config.recovery_s,
         }
+    }
+}
+
+impl EnemyAttack {
+    /// The same attack dealing `times` its damage, its shockwave's too.
+    pub(crate) fn scaled(mut self, times: f32) -> Self {
+        self.damage *= times;
+        if let Some(wave) = &mut self.shockwave {
+            wave.damage *= times;
+        }
+        self
     }
 }
 

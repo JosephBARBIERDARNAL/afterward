@@ -437,6 +437,13 @@ pub(super) fn spawn_enemies(
     for (index, spawn) in spawns.into_iter().enumerate() {
         let mut rolled = Rolled {
             type_id: spawn.enemy.type_in(chapter),
+            // One placed by name is stronger if a chapter names it so.
+            stronger: matches!(&spawn.enemy, SpawnedEnemy::TypeId(type_id) if data
+                .chapters
+                .values()
+                .flat_map(|chapter| &chapter.enemy_slots)
+                .any(|slot| slot.stronger == *type_id)),
+            chapter_id: chapter.chapter_id,
             armor: 0,
             silhouette: chapter
                 .blackout
@@ -458,6 +465,7 @@ pub(super) fn spawn_enemies(
                 && let Some(type_id) = chapter.stronger_on(slot)
             {
                 rolled.type_id = type_id;
+                rolled.stronger = true;
             }
             rolled.armor = odds.armor_for(armor);
         }
@@ -477,10 +485,13 @@ pub(super) fn spawn_enemies(
     }
 }
 
-/// Who walks in on an enemy spawn: the type its chapter stands there, and the
+/// Who walks in on an enemy spawn: the type its chapter stands there, whether
+/// that is a stronger one, the chapter its health is measured for, and the
 /// layers of armor it comes with.
 pub(super) struct Rolled<'a> {
     pub(super) type_id: &'a EnemyTypeId,
+    pub(super) stronger: bool,
+    pub(super) chapter_id: u8,
     pub(super) armor: u8,
     pub(super) silhouette: Option<Color>,
 }
@@ -500,9 +511,17 @@ pub(super) fn spawn_enemy(
 ) -> Option<Entity> {
     let Rolled {
         type_id,
+        stronger,
+        chapter_id,
         armor,
         silhouette,
     } = rolled;
+    let flow = &data.gameplay.room_flow;
+    let (stronger_health, stronger_damage) = if stronger {
+        (flow.stronger_enemies.health, flow.stronger_enemies.damage)
+    } else {
+        (1.0, 1.0)
+    };
     let profile = data.enemies.types.get(type_id)?;
     let key = type_id.idle_sheet();
     let sheet = sheets.0.get(key)?;
@@ -530,11 +549,14 @@ pub(super) fn spawn_enemy(
     };
     let attacks = written
         .iter()
-        .map(|config| EnemyAttack::from(*config))
+        .map(|config| EnemyAttack::from(*config).scaled(stronger_damage))
         .collect::<Vec<_>>();
     // One born of another's fall has its share of the health, and does not
     // come apart again.
-    let health = profile.health * born_of_a_split.map_or(1.0, |split| split.health_fraction);
+    let health = profile.health
+        * flow.enemy_health.multiplier(chapter_id)
+        * stronger_health
+        * born_of_a_split.map_or(1.0, |split| split.health_fraction);
     let phases = profile
         .phases
         .iter()
@@ -605,6 +627,7 @@ pub(super) fn spawn_enemy(
             },
             EnemyBody {
                 type_id: type_id.clone(),
+                stronger,
                 material: profile.material,
                 armor,
                 health,

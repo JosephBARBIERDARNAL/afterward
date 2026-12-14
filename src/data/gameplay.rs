@@ -841,26 +841,37 @@ pub struct RoomFlowConfig {
     /// whose enemy count sits nearest what it asks for. 1 draws flat.
     pub ramp_candidates: u8,
     pub enemy_rolls: EnemyRollsConfig,
-    pub enemy_damage: EnemyDamageConfig,
+    /// What every blow, shot and patch an enemy lands is worth.
+    pub enemy_damage: ChapterGrowthConfig,
+    /// What an enemy's health is worth.
+    pub enemy_health: ChapterGrowthConfig,
+    pub stronger_enemies: StrongerEnemiesConfig,
 }
 
-/// How hard enemies hit in each chapter: every blow, shot and patch an
-/// enemy lands is worth `first_chapter` times its type's `damage` in
-/// chapter 1, and `per_chapter` times more in each chapter after that.
+/// How a number of the enemies' grows over a run: `first_chapter` times what
+/// its type writes in chapter 1, and `per_chapter` times more in each chapter
+/// after that.
 #[derive(Debug, Deserialize)]
-pub struct EnemyDamageConfig {
+pub struct ChapterGrowthConfig {
     pub first_chapter: f32,
     pub per_chapter: f32,
 }
 
-impl EnemyDamageConfig {
-    /// What an enemy's damage is multiplied by in `chapter_id`.
+impl ChapterGrowthConfig {
+    /// What the number is multiplied by in `chapter_id`.
     pub(crate) fn multiplier(&self, chapter_id: u8) -> f32 {
         self.first_chapter
             * self
                 .per_chapter
                 .powi(i32::from(chapter_id.saturating_sub(1)))
     }
+}
+
+/// How many times its written health and damage a slot's stronger type has.
+#[derive(Debug, Deserialize)]
+pub struct StrongerEnemiesConfig {
+    pub health: f32,
+    pub damage: f32,
 }
 
 /// The two rolls a regular enemy makes as it comes into a room, apart from
@@ -905,13 +916,13 @@ mod enemy_rolls_tests {
     }
 
     #[test]
-    fn enemy_damage_grows_by_chapter_from_the_first() {
-        let damage = super::EnemyDamageConfig {
+    fn enemies_grow_by_chapter_from_the_first() {
+        let growth = super::ChapterGrowthConfig {
             first_chapter: 0.5,
             per_chapter: 2.0,
         };
         assert_eq!(
-            [1, 2, 4].map(|chapter| damage.multiplier(chapter)),
+            [1, 2, 4].map(|chapter| growth.multiplier(chapter)),
             [0.5, 1.0, 4.0]
         );
     }

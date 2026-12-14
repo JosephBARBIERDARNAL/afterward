@@ -171,6 +171,9 @@ movement:
 # spread over windup_s, so the telegraph ends exactly as it hits, and the
 # frames after it are played out before the enemy moves again — its
 # follow-through is the opening it leaves.
+# A stronger type (the `stronger` of a chapter's `enemy_slots`) is written with
+# its base type's health and damage: `room_flow.stronger_enemies` in
+# config/gameplay.yaml is what makes it tougher, for all of them at once.
 types:
   # The chapter 1 robots, drawn on the rigs in art/robots/
   # (cutter.py, riveter.py, hauler.py) at the hero's 68 px to the H and
@@ -420,14 +423,13 @@ types:
         arm_s: 1.0
         burn_s: 0.9
         art: { sheet: welder_surge, rise_frame: 8 }
-  # The dark robots: the four chassis above, rebuilt heavier. Each takes
-  # more, hits harder, moves faster and winds up sooner than the one it is
-  # drawn from, and their sheets are those robots' recoloured by
+  # The dark robots: the four chassis above, rebuilt heavier. Each moves
+  # faster and winds up sooner than the one it is drawn from, and their sheets are those robots' recoloured by
   # `art.assets.export_robots()`. They are meant to be met one or two to a room,
   # under a few layers of armor given by their room spawn.
   dark_blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
-    health: 250
+    health: 50
     material: metal
     head_px: { x: 54, y: 5, size: 22 }
     sprite:
@@ -464,7 +466,7 @@ types:
     # plain blade does.
     attacks:
       - kind: jump_slam
-        damage: 16
+        damage: 10
         hitbox_h: { x: -0.6, y: 0, width: 1.2, height: 0.95 }
         strike_effect: { sheet: vfx_robot_arc, size_h: 1.1 }
         start_range_h: 4.5
@@ -474,14 +476,14 @@ types:
       - kind: melee
         clip: attack
         strike_frame: 4
-        damage: 14
+        damage: 8
         hitbox_h: { x: -0.3, y: 0, width: 0.8, height: 0.95 }
         strike_effect: { sheet: vfx_robot_arc, size_h: 0.9 }
         cooldown_s: 0.9
         windup_s: 0.3
   dark_rifle_unit:
     hurtbox_h: { width: 0.6, height: 1 }
-    health: 250
+    health: 60
     material: metal
     head_px: { x: 35, y: -1, size: 22 }
     # The origin sits at the height the gun is levelled at, which is where
@@ -518,7 +520,7 @@ types:
       clip: attack
       strike_frame: 6
       shot_sound: electricity
-      damage: 12
+      damage: 8
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 10
       shot:
@@ -532,7 +534,7 @@ types:
       windup_s: 0.35
   dark_heavy_unit:
     hurtbox_h: { width: 1.0, height: 0.9 }
-    health: 250
+    health: 140
     material: metal
     head_px: { x: 65, y: 24, size: 24 }
     # The origin sits just under the mortar's mouth as it fires, which is
@@ -572,7 +574,7 @@ types:
       clip: attack
       strike_frame: 9
       shot_sound: electricity
-      damage: 20
+      damage: 14
       projectile_size_h: { width: 0.3, height: 0.17 }
       projectile_speed_h_s: 9
       shot:
@@ -586,7 +588,7 @@ types:
       windup_s: 0.6
   dark_welder_unit:
     hurtbox_h: { width: 1.0, height: 0.8 }
-    health: 250
+    health: 45
     material: metal
     head_px: { x: 64, y: 3, size: 18 }
     sprite:
@@ -626,7 +628,7 @@ types:
       kind: hazard
       clip: attack
       strike_frame: 9
-      damage: 16
+      damage: 12
       cooldown_s: 2.2
       windup_s: 0.6
       hazard:
@@ -1774,13 +1776,8 @@ types:
   # silhouette and its crystal is the whole of the signal, so the variant
   # moves across the colour wheel rather than up the value scale: a player
   # should know which one they are looking at before they know what it is.
-  #
-  # The numbers below are a first guess, as the rest of the chapter's are.
-  # They lean on more health than more damage: a stronger golem should take
-  # longer to put down rather than punish a mistake harder, since the
-  # mistakes are the same ones.
   ember_knapper:
-    health: 180
+    health: 80
     death: shatter
     material: stone
     hurtbox_h: { width: 0.8, height: 0.9 }
@@ -1795,12 +1792,12 @@ types:
         strike_frame: 10
         lock_facing: true
         animated_telegraph: true
-        damage: 15
+        damage: 11
         hitbox_h: { x: 0.35, y: 0, width: 1.3, height: 0.85 }
         cooldown_s: 1.75
         windup_s: 0.4166667
   ember_anvil:
-    health: 500
+    health: 240
     death: shatter
     material: stone
     hurtbox_h: { width: 1.05, height: 1.35 }
@@ -1815,12 +1812,12 @@ types:
         strike_frame: 16
         lock_facing: true
         animated_telegraph: true
-        damage: 24
+        damage: 18
         hitbox_h: { x: 0.2, y: 0, width: 1.75, height: 1.2 }
         cooldown_s: 3.0
         windup_s: 0.6666667
   ember_geode:
-    health: 210
+    health: 95
     death: shatter
     material: stone
     hurtbox_h: { width: 0.5, height: 1.15 }
@@ -1838,7 +1835,7 @@ types:
         clip: attack
         strike_frame: 13
         animated_telegraph: true
-        damage: 14
+        damage: 10
         projectile_size_h: { width: 0.3, height: 0.3 }
         projectile_speed_h_s: 6.5
         cooldown_s: 2.2
@@ -1851,7 +1848,7 @@ types:
           muzzle_h: { x_h: 0.6, y_h: 0.75 }
           aim_at_player: true
   ember_splinter:
-    health: 100
+    health: 45
     death: shatter
     material: stone
     hurtbox_h: { width: 0.75, height: 0.6 }
@@ -1868,7 +1865,7 @@ types:
         strike_frame: 7
         lock_facing: true
         animated_telegraph: true
-        damage: 11
+        damage: 8
         hitbox_h: { x: 0.1, y: 0, width: 1.2, height: 0.6 }
         cooldown_s: 1.4
         windup_s: 0.2916667
@@ -1878,7 +1875,7 @@ types:
         strike_frame: 2
         lock_facing: true
         animated_telegraph: true
-        damage: 14
+        damage: 11
         hitbox_h: { x: -0.4, y: 0, width: 1.3, height: 0.8 }
         start_range_h: 5
         cooldown_s: 3.2
@@ -2704,7 +2701,7 @@ types:
       windup_s: 0.55
       cooldown_s: 2.0
   greater_coilback:
-    health: 115
+    health: 85
     death: dissolve
     material: polymer
     hurtbox_h: { width: 0.83, height: 0.79 }
@@ -2719,7 +2716,7 @@ types:
       strike_frame: 12
       animated_telegraph: true
       lock_facing: true
-      damage: 13
+      damage: 11
       hitbox_h: { x: 0.10, y: 0, width: 0.92, height: 0.62 }
       start_range_h: 2.4
       windup_s: 0.55
@@ -2754,7 +2751,7 @@ types:
         muzzle_h: { x_h: 0.31, y_h: 0.60 }
         aim_at_player: true
   greater_puffskull:
-    health: 88
+    health: 65
     death: dissolve
     material: polymer
     hurtbox_h: { width: 0.65, height: 0.84 }
@@ -2771,7 +2768,7 @@ types:
       clip: attack
       strike_frame: 12
       animated_telegraph: true
-      damage: 10
+      damage: 8
       projectile_size_h: { width: 0.34, height: 0.34 }
       projectile_speed_h_s: 7.5
       windup_s: 0.62
@@ -2805,7 +2802,7 @@ types:
       windup_s: 0.63
       cooldown_s: 2.15
   greater_splitjaw:
-    health: 142
+    health: 105
     death: dissolve
     material: polymer
     hurtbox_h: { width: 1.13, height: 0.75 }
@@ -2821,7 +2818,7 @@ types:
       second_strike_frame: 19
       animated_telegraph: true
       lock_facing: true
-      damage_per_hit: 9
+      damage_per_hit: 7
       hits: 2
       hitbox_h: { x: 0.15, y: 0.10, width: 1.0, height: 0.64 }
       windup_s: 0.63
@@ -2854,7 +2851,7 @@ types:
         range_h: 5.4
         size_h: { width: 0.59, height: 0.23 }
   greater_bellows_snail:
-    health: 162
+    health: 120
     death: dissolve
     material: polymer
     hurtbox_h: { width: 1.0, height: 0.67 }
@@ -2870,13 +2867,13 @@ types:
       strike_frame: 12
       animated_telegraph: true
       lock_facing: true
-      damage: 12
+      damage: 10
       hitbox_h: { x: 0.15, y: 0, width: 0.62, height: 0.48 }
       start_range_h: 4.2
       windup_s: 0.84
       cooldown_s: 2.8
       shockwave:
-        damage: 12
+        damage: 10
         speed_h_s: 5.2
         range_h: 5.4
         size_h: { width: 0.59, height: 0.23 }
@@ -2975,7 +2972,7 @@ types:
         muzzle_h: { x_h: 0.65, y_h: 0.73 }
         aim_at_player: true
   elder_ash_censer:
-    health: 210
+    health: 95
     death: dissolve
     material: polymer
     hurtbox_h: { width: 0.5, height: 1.15 }
@@ -2991,7 +2988,7 @@ types:
       clip: attack
       strike_frame: 13
       animated_telegraph: true
-      damage: 14
+      damage: 10
       projectile_size_h: { width: 0.3, height: 0.3 }
       projectile_speed_h_s: 6.5
       cooldown_s: 2.2
