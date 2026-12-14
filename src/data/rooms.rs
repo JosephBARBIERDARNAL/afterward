@@ -28,8 +28,8 @@ pub struct RoomConfig {
     /// where the hero starts. Every room of a run has one.
     #[serde(default)]
     pub entrance: Option<RoomEntrance>,
-    /// The door in the room's right wall, and what carries the hero from it
-    /// to the next room. Every playable room of the pool has one; the Hub, a
+    /// The door in the room's right wall, which a gangway leads on from to the
+    /// next room. Every playable room of the pool has one; the Hub, a
     /// boss room and the test room are left as smoke.
     #[serde(default)]
     pub exit: Option<RoomExit>,
@@ -217,7 +217,6 @@ pub struct RoomExit {
     /// The floor it opens on, in H. It always stands in the room's right
     /// wall, wherever that is.
     pub y_h: f32,
-    pub transport: Transport,
 }
 
 /// The gate, the gangway and the outside of the buildings, drawn by
@@ -229,21 +228,6 @@ pub(crate) const GANGWAY_ART: &str = "props/crossings/gangway.png";
 pub(crate) const FACADE_ART: &str = "props/crossings/facade.png";
 pub(crate) const MARKER_ART: &str = "props/crossings/marker.png";
 pub(crate) const POINTER_ART: &str = "props/crossings/pointer.png";
-
-/// What carries the hero from a room's exit to the next room's entrance, on
-/// the outside of the buildings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Transport {
-    /// A bridge to the next building, crossed on foot.
-    Gangway,
-}
-
-impl Transport {
-    /// Every transport, in the order the editor steps through them.
-    #[cfg(debug_assertions)]
-    pub(crate) const ALL: [Self; 1] = [Self::Gangway];
-}
 
 /// The room's extent in H. Both sides are at least one viewport, so the view
 /// never shows past the room.

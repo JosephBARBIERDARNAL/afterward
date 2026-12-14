@@ -7,11 +7,9 @@ size:
 # starts on.
 entrance:
   y_h: 1
-# The door out, in the right wall: the floor it opens on, and what
-# carries the hero from it to the next room.
+# The door out, in the right wall: the floor it opens on.
 exit:
   y_h: 6
-  transport: gangway
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:

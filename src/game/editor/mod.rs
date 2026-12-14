@@ -506,9 +506,7 @@ impl EditorItem {
             Self::PlayerSpawn => String::from("player spawn"),
             Self::Bonus => String::from("bonus"),
             Self::Entrance => String::from("entrance"),
-            Self::Exit => room
-                .exit
-                .map_or_else(String::new, |exit| format!("exit ({})", exit.transport)),
+            Self::Exit => String::from("exit"),
             Self::Echo(index) => format!("echo spot #{}", index + 1),
             Self::Enemy(index) => room
                 .enemy_spawns

@@ -10,7 +10,7 @@ room_id: {room_id}
 playable: true
 size: {{ width_h: 24, height_h: {height_h} }}
 entrance: {{ y_h: {entrance_h} }}
-exit: {{ y_h: {exit_h}, transport: gangway }}
+exit: {{ y_h: {exit_h} }}
 platforms:
   - {{ material: sci_fi_green_edge, rect_h: {{ x: 1, y: 0, width: 22, height: 1 }} }}
   - {{ material: sci_fi_dark_rivets, rect_h: {{ x: 0, y: 0, width: 1, height: {height_h} }} }}

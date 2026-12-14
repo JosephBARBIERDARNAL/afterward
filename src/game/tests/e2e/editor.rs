@@ -911,12 +911,12 @@ fn the_editor_gives_a_room_its_exit_and_refuses_one_out_of_reach() {
         game.tap(KeyCode::ArrowDown);
     }
     game.tap(KeyCode::ArrowRight);
-    assert_eq!(exit(&game), None, "past the last transport, none");
+    assert_eq!(exit(&game), None, "taken away");
     game.tap(KeyCode::ArrowRight);
     let spawn_h = game.data().rooms.get(&1).expect("room 1").spawn().y_h;
     assert_eq!(
-        exit(&game).map(|exit| (exit.y_h, exit.transport)),
-        Some((spawn_h, original.transport)),
+        exit(&game).map(|exit| exit.y_h),
+        Some(spawn_h),
         "a new door opens on the floor the hero starts on"
     );
 

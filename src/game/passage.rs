@@ -12,9 +12,7 @@
 
 use super::*;
 use crate::{
-    data::{
-        ColorwayId, FACADE_ART, GANGWAY_ART, GATE_ART, MARKER_ART, POINTER_ART, RectH, Transport,
-    },
+    data::{ColorwayId, FACADE_ART, GANGWAY_ART, GATE_ART, MARKER_ART, POINTER_ART, RectH},
     game::bonus_pickup::BonusPickup,
 };
 use bevy::sprite_render::MeshMaterial2d;
@@ -81,16 +79,16 @@ pub(super) struct Passage {
     left_height: f32,
 }
 
-/// What the run leaves the room it is in through: its exit, when the next
-/// room is in the same chapter and can be walked into.
-pub(super) fn way_out(data: &GameData, session: &RunSession) -> Option<Transport> {
-    let exit = data.rooms.get(&session.room_id)?.exit?;
+/// The doorway the run leaves the room it is in through: its exit, when the
+/// next room is in the same chapter and can be walked into.
+pub(super) fn way_out(data: &GameData, session: &RunSession) -> Option<RectH> {
+    let exit = data.rooms.get(&session.room_id)?.exit_h()?;
     let next = session.next_room()?;
     let walked_into = data.rooms.get(&next.room_id)?.entrance_h().is_some();
     let on_foot = next.chapter_id == session.chapter_id
         && data.chapter(session.chapter_id).has_gates()
         && !session.in_the_test_room();
-    (walked_into && on_foot).then_some(exit.transport)
+    (walked_into && on_foot).then_some(exit)
 }
 
 /// A piece of the art `size_px` large, whose top left corner is `at_px` into

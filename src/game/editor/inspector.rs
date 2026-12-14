@@ -9,7 +9,7 @@
 use super::*;
 use crate::data::{
     Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, EntranceStyle, Facing,
-    HexColor, MaterialId, MoodConfig, MoodValue, ParamValue, Placement, RoomExit, Transport,
+    HexColor, MaterialId, MoodConfig, MoodValue, ParamValue, Placement, RoomExit,
 };
 use std::sync::LazyLock;
 
@@ -55,7 +55,7 @@ pub(super) enum Field {
     /// Whether the room is walked into through a door, which the hero then
     /// starts at.
     RoomEntrance,
-    /// What carries the hero out of the room: none leaves it as smoke.
+    /// Whether the room is left through a door: with none, as smoke.
     Exit,
     Background,
     BackgroundOver,
@@ -244,7 +244,7 @@ impl Field {
             Some(EditorItem::Device(_, tag)) => DEVICE_FIELDS
                 .get(&tag)
                 .map_or(&[Self::X, Self::Y], Vec::as_slice),
-            Some(EditorItem::Exit) => &[Self::Exit, Self::Y],
+            Some(EditorItem::Exit) => &[Self::Y],
             // The hero starts at it, so it has their rows too.
             Some(EditorItem::Entrance) => &[
                 Self::Y,
@@ -697,9 +697,7 @@ impl Field {
             Self::RoomWidth => room.size.width_h.to_string(),
             Self::RoomHeight => room.size.height_h.to_string(),
             Self::RoomEntrance => String::from(if room.entrance.is_some() { "yes" } else { "no" }),
-            Self::Exit => room
-                .exit
-                .map_or_else(|| String::from("none"), |exit| exit.transport.to_string()),
+            Self::Exit => String::from(if room.exit.is_some() { "yes" } else { "no" }),
             Self::Background => look
                 .background_profiles
                 .first()
@@ -837,19 +835,13 @@ impl Field {
                 }
             }
             Self::Exit => {
-                // A new door opens on the floor the hero starts on.
-                let y_h = room.exit.map_or(room.spawn().y_h, |exit| exit.y_h);
-                let ways = std::iter::once(None)
-                    .chain(Transport::ALL.map(Some))
-                    .collect::<Vec<_>>();
-                let current = room.exit.map(|exit| exit.transport);
-                let at = ways.iter().position(|way| *way == current).unwrap_or(0) as isize;
-                let next = (at + steps.signum() as isize).rem_euclid(ways.len() as isize);
-                room.exit = ways
-                    .get(next.cast_unsigned())
-                    .copied()
-                    .flatten()
-                    .map(|transport| RoomExit { y_h, transport });
+                room.exit = match room.exit {
+                    Some(_) => None,
+                    // A new door opens on the floor the hero starts on.
+                    None => Some(RoomExit {
+                        y_h: room.spawn().y_h,
+                    }),
+                };
             }
             Self::Fill => {
                 let materials = data
