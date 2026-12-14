@@ -173,6 +173,14 @@ def export_haunted(*, output=ASSETS):
     backdrop.export(Path(output) / "background/haunted")
 
 
+def export_lantern_marsh(*, output=ASSETS):
+    """Chapter 3's platforms, the growth and fittings on them, and its skyline."""
+    from .lantern_marsh import backdrop, tiles
+
+    tiles.export(Path(output))
+    backdrop.export(Path(output) / "background/lantern_marsh")
+
+
 def export_paper_environment(*, output=ASSETS):
     from .paper import environment
 
@@ -224,6 +232,7 @@ def export_all(*, output=ASSETS):
         export_paper_environment,
         export_ruins,
         export_haunted,
+        export_lantern_marsh,
         export_bloom,
         export_bloom_enemies,
     ):

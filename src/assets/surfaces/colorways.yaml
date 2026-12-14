@@ -131,6 +131,65 @@ colorways:
       props/lamps/cage_lamp.png: props/haunted/lantern.png
       props/crossings/facade.png: props/haunted/facade.png
 
+  # Chapter 3: plank walkways on wet fieldstone, rope and paper lanterns. The
+  # surfaces are strips up to 24 H long (`art.assets.export_lantern_marsh()`);
+  # reeds, lilies and small offerings stand on the floors, and roots, rope,
+  # nets and paper charms hang under them. Steel turns to weathered timber,
+  # trim to muted jade, and what glowed to lantern gold.
+  lantern_marsh:
+    swatch: "#7FA79B"
+    prop_light_color: "#FFCB7A"
+    shifts:
+      - hue_deg: [165, 200]
+        min_saturation: 0.6
+        rotate_deg: -142
+        saturation: 0.85
+      - hue_deg: [195, 260]
+        rotate_deg: -35
+        saturation: 0.4
+        lightness: 1.25
+      - hue_deg: [85, 195]
+        min_saturation: 0.25
+        rotate_deg: 15
+        saturation: 0.45
+      - hue_deg: [330, 45]
+        min_saturation: 0.25
+        saturation: 0.75
+    edges:
+      outline_color: "#10191C"
+      outline_alpha: 0.9
+      outline_px: 1
+      highlight_color: "#EDE6C8"
+      highlight_alpha: 0.3
+      highlight_px: 1
+    surface_growth:
+      standing:
+        texture: surfaces/textures/lantern_marsh/standing.png
+        cell_px: [32, 32]
+        variants: 14
+        width_h: 1
+        spacing_h: [1.1, 3.6]
+      hanging:
+        texture: surfaces/textures/lantern_marsh/hanging.png
+        cell_px: [32, 64]
+        variants: 12
+        width_h: 1
+        spacing_h: [1.6, 4.8]
+    texture_overrides:
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/lantern_marsh/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/lantern_marsh/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/lantern_marsh/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/lantern_marsh/floor.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/lantern_marsh/ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/lantern_marsh/side_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/lantern_marsh/side_right.png
+      props/sci_fi/steel_block.png: props/lantern_marsh/corner.png
+      props/sci_fi/green_slab.png: props/lantern_marsh/ledge.png
+      props/sci_fi/framed_fan.png: props/lantern_marsh/culvert.png
+      props/lamps/tube_light.png: props/lantern_marsh/lantern_pole.png
+      props/lamps/cage_lamp.png: props/lantern_marsh/hung_lantern.png
+      props/crossings/facade.png: props/lantern_marsh/facade.png
+
   # Brown steel, amber trim: a scorched, rusted quarter.
   rust:
     swatch: "#D0802E"
@@ -216,27 +275,6 @@ colorways:
         min_saturation: 0.25
         rotate_deg: 270
         saturation: 0.7
-
-  # Wet jade stone, teal trim, and green-gold lantern light.
-  jade:
-    swatch: "#3B9C83"
-    shifts:
-      - hue_deg: [165, 200]
-        min_saturation: 0.6
-        rotate_deg: -100
-        saturation: 0.8
-      - hue_deg: [195, 260]
-        rotate_deg: -65
-        saturation: 1.1
-        lightness: 1.25
-      - hue_deg: [85, 195]
-        min_saturation: 0.25
-        rotate_deg: 30
-        saturation: 0.85
-      - hue_deg: [330, 45]
-        min_saturation: 0.25
-        rotate_deg: 65
-        saturation: 0.65
 
   # White paper artwork replaces the shared art without changing geometry.
   paper:

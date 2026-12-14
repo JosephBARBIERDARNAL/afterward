@@ -2550,5 +2550,165 @@
       4
     ],
     "sha256": "0fa7f883f096db61cddb4de07c8a9c238d24abc55686667373a2c688edcd5ba0"
+  },
+  "background/lantern_marsh/layer-1.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "6ce6f58cedb96631cd4410ca5a7302da7fa19099624d67d93153e2f506a74186"
+  },
+  "background/lantern_marsh/layer-2.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "84674f4b102541d28ea16495a129423fcd7c2f1cb7633a12710588895a7acb25"
+  },
+  "background/lantern_marsh/layer-3.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "7cbced152cc9628cf76344b8269b29096ce67fd6b1a79f1e440ed25599b3e8fa"
+  },
+  "background/lantern_marsh/layer-4.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "fc5a9ff692ff41cc13fd1b814bb9d218c7e7ab0197c09f1fb01bf527230f407d"
+  },
+  "background/lantern_marsh/layer-5.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "12e2643974fc426c27d94e8b52545b842c01fa09b3ce4263c874f7e051634d05"
+  },
+  "background/lantern_marsh/layer-6.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "09a007b4242899121d7b669215c99e963eff716447e52835c2b85c53b3185a50"
+  },
+  "background/lantern_marsh/preview.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "19c9bc31fcc032567f46efcd3f371268c4d16ae093a5772e62a61abec59015e7"
+  },
+  "props/lantern_marsh/corner.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "59a0d185281090afd495583d6d7677233912addfc7f1cdfeb5acafb756dd2ef3"
+  },
+  "props/lantern_marsh/culvert.png": {
+    "size": [
+      32,
+      128,
+      4
+    ],
+    "sha256": "b32c4ee858801eb83d315effa43c5d6ab572f6e34b41f136c0a96999b5872465"
+  },
+  "props/lantern_marsh/facade.png": {
+    "size": [
+      576,
+      768,
+      4
+    ],
+    "sha256": "7f271445a8e9b636c9ca8cdfef37c4598e34eb67b38c84675a25f70d620f2992"
+  },
+  "props/lantern_marsh/hung_lantern.png": {
+    "size": [
+      64,
+      32,
+      4
+    ],
+    "sha256": "2432282bf6a4f126f09b21291aa45bfc4287eb43b56dec1e76247939a212e623"
+  },
+  "props/lantern_marsh/lantern_pole.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "a76ad23b857b6476547628df59f41ffdc53b75d3784b206c526fee9ec3e99343"
+  },
+  "props/lantern_marsh/ledge.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "81e1c8f19bc938b0684e0e1f0a8338e89b8c5b30b80dab8b7bd6f1672e265791"
+  },
+  "surfaces/textures/lantern_marsh/ceiling.png": {
+    "size": [
+      16,
+      640,
+      4
+    ],
+    "sha256": "7eb9da259b068a8f6ad342046ea281178af68f8741513cc0749a1d177f07a4b4"
+  },
+  "surfaces/textures/lantern_marsh/floor.png": {
+    "size": [
+      16,
+      768,
+      4
+    ],
+    "sha256": "7624ea0ddedcfc6b552152b5bd5695781a88c1b01d457e03ed4ad971aa9ec0e8"
+  },
+  "surfaces/textures/lantern_marsh/hanging.png": {
+    "size": [
+      64,
+      384,
+      4
+    ],
+    "sha256": "277a384446ae5e3378fef777d4952a2f7e65503322e6b2fa69ad4280fda4a274"
+  },
+  "surfaces/textures/lantern_marsh/side_left.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "2ca61bae0761637f883a996012551b15c58619198e7464b224610d1b0445c3c7"
+  },
+  "surfaces/textures/lantern_marsh/side_right.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "cb67dd74af9d563fd0495396b355ff2b5c9eb6d7f0a0efb914c3955fa9239d3a"
+  },
+  "surfaces/textures/lantern_marsh/standing.png": {
+    "size": [
+      32,
+      448,
+      4
+    ],
+    "sha256": "73a1c6b4c8c08bfccd0b0596c3973cd34b74979cfc5cd9426850f7133e56dc11"
+  },
+  "surfaces/textures/lantern_marsh/wall.png": {
+    "size": [
+      768,
+      1024,
+      4
+    ],
+    "sha256": "adf6c05bbde663981c313d03eda12d688bdf21f6dd0cf2eef3ef27bc755298ab"
   }
 }

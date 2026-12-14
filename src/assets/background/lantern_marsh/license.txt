@@ -1,0 +1,4 @@
+Derived from background/city/teal-evening and blue-day by
+art/lantern_marsh/backdrop.py. The pack's own licence governs it.
+
+https://craftpix.net/file-licenses/

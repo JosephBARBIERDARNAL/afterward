@@ -63,6 +63,26 @@ profiles:
         parallax: 0.2
       - asset: background/haunted/layer-6.png
         parallax: 0.34
+  # Chapter 3's skyline: the teal-evening and blue-day rows let down into still
+  # water, with their reflections, and a leaning stone lantern over them, by
+  # `art.assets.export_lantern_marsh()`. One tile is 48 H wide.
+  drowned_quarter:
+    backdrop: background/lantern_marsh/layer-1.png
+    source_size_px: { width: 1152, height: 324 }
+    tile_h: 13.5
+    repeat_horizontal: true
+    filtering: nearest
+    layers:
+      - asset: background/lantern_marsh/layer-2.png
+        parallax: 0.04
+      - asset: background/lantern_marsh/layer-3.png
+        parallax: 0.08
+      - asset: background/lantern_marsh/layer-4.png
+        parallax: 0.12
+      - asset: background/lantern_marsh/layer-5.png
+        parallax: 0.2
+      - asset: background/lantern_marsh/layer-6.png
+        parallax: 0.34
   # City skylines (craftpix.net). `layer-1` is the opaque sky; higher layers
   # are nearer rows of buildings. The front row stops at 0.5 because rooms
   # draw their own ground.
