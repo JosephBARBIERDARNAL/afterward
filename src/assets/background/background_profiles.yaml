@@ -212,25 +212,26 @@ profiles:
         parallax: 0.32
       - asset: background/city/teal-evening/layer-5.png
         parallax: 0.5
-  # Chapter 4's skyline: the city pack's night-stars rows, which no chapter
-  # played, recoloured into the Quarry's own blues with crystal grown out of
-  # their rooflines by `art.assets.export_backdrop()`. The buildings are the pack's;
-  # only the colour and the seam are the chapter's.
+  # Chapter 4's skyline: the night-stars and neon-pink towers stood along the
+  # rim of a pit cut down in benches, a hammerhead crane over it, by
+  # `art.assets.export_backdrop()`. One tile is 48 H wide.
   quarry_cobalt:
     backdrop: background/quarry/layer-1.png
-    source_size_px: { width: 576, height: 324 }
+    source_size_px: { width: 1152, height: 324 }
     tile_h: 13.5
     repeat_horizontal: true
     filtering: nearest
     layers:
       - asset: background/quarry/layer-2.png
-        parallax: 0.08
+        parallax: 0.04
       - asset: background/quarry/layer-3.png
-        parallax: 0.18
+        parallax: 0.08
       - asset: background/quarry/layer-4.png
-        parallax: 0.32
+        parallax: 0.12
       - asset: background/quarry/layer-5.png
-        parallax: 0.5
+        parallax: 0.2
+      - asset: background/quarry/layer-6.png
+        parallax: 0.34
   # Chapter 5's backdrop: the unused peach-sunset skyline, recoloured into
   # sand, its nearer towers broken and buried in dunes, a few glass pillars
   # standing in the sand, by `art.assets.export_dunes_backdrop()`.

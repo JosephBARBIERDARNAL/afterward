@@ -190,6 +190,67 @@ colorways:
       props/lamps/cage_lamp.png: props/lantern_marsh/hung_lantern.png
       props/crossings/facade.png: props/lantern_marsh/facade.png
 
+  # Chapter 4: bedded rock cut back in benches, tram rail and iron. The
+  # surfaces are strips up to 24 H long (`art.assets.export_quarry_platforms()`);
+  # rubble, dull crystal and broken tools lie on the floors, and chains, hooks,
+  # pulleys and lime hang under them. Steel turns to slate, trim to bare iron,
+  # and what glowed to a miner's lamp: the bright blue and the bright orange
+  # are the golems' own.
+  quarry:
+    swatch: "#8C9BAE"
+    prop_light_color: "#EFE4C8"
+    shifts:
+      - hue_deg: [165, 200]
+        min_saturation: 0.6
+        rotate_deg: -138
+        saturation: 0.4
+      - hue_deg: [195, 260]
+        rotate_deg: -8
+        saturation: 0.35
+        lightness: 1.35
+      - hue_deg: [85, 195]
+        min_saturation: 0.25
+        rotate_deg: 60
+        saturation: 0.25
+        lightness: 1.1
+      - hue_deg: [330, 45]
+        min_saturation: 0.25
+        saturation: 0.4
+    edges:
+      outline_color: "#14181F"
+      outline_alpha: 0.9
+      outline_px: 1
+      highlight_color: "#ECEAE0"
+      highlight_alpha: 0.3
+      highlight_px: 1
+    surface_growth:
+      standing:
+        texture: surfaces/textures/quarry/standing.png
+        cell_px: [32, 32]
+        variants: 14
+        width_h: 1
+        spacing_h: [1.2, 3.9]
+      hanging:
+        texture: surfaces/textures/quarry/hanging.png
+        cell_px: [32, 64]
+        variants: 12
+        width_h: 1
+        spacing_h: [1.7, 5]
+    texture_overrides:
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/quarry/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/quarry/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/quarry/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/quarry/floor.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/quarry/ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/quarry/side_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/quarry/side_right.png
+      props/sci_fi/steel_block.png: props/quarry/corner.png
+      props/sci_fi/green_slab.png: props/quarry/ledge.png
+      props/sci_fi/framed_fan.png: props/quarry/sheave.png
+      props/lamps/tube_light.png: props/quarry/lamp_rail.png
+      props/lamps/cage_lamp.png: props/quarry/safety_lamp.png
+      props/crossings/facade.png: props/quarry/facade.png
+
   # Brown steel, amber trim: a scorched, rusted quarter.
   rust:
     swatch: "#D0802E"
@@ -209,28 +270,6 @@ colorways:
         min_saturation: 0.25
         rotate_deg: 180
         saturation: 0.8
-
-  # Slate steel, ice-blue trim: a cold, flooded quarter.
-  frost:
-    swatch: "#5CC8E6"
-    shifts:
-      - hue_deg: [165, 200]
-        min_saturation: 0.6
-        rotate_deg: 0
-        lightness: 1.1
-      - hue_deg: [195, 260]
-        rotate_deg: -35
-        saturation: 0.5
-        lightness: 1.8
-      - hue_deg: [85, 195]
-        min_saturation: 0.25
-        rotate_deg: 60
-        saturation: 1.1
-        lightness: 1.15
-      - hue_deg: [330, 45]
-        min_saturation: 0.25
-        rotate_deg: -60
-        saturation: 0.7
 
   # Sandstone steel, light-blue trim and glass: a sun-bleached
   # quarter half buried in dunes. Made for Chapter 5, the Glass Dunes.

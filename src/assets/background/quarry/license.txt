@@ -1,5 +1,4 @@
-Derived from background/city/night-stars by art/quarry/backdrop.py:
-the same craftpix skyline, recoloured, with crystal drawn over it. The pack's
-own licence governs it.
+Derived from background/city/night-stars and neon-pink by
+art/quarry/backdrop.py. The pack's own licence governs it.
 
 https://craftpix.net/file-licenses/

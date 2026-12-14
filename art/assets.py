@@ -146,9 +146,17 @@ def export_drowned_bell(*, output=ASSETS):
 
 
 def export_backdrop(*, output=ASSETS):
+    """Chapter 4's skyline: the terraced pit, its towers and its crane."""
     from .quarry import backdrop
 
     backdrop.export(Path(output) / "background/quarry")
+
+
+def export_quarry_platforms(*, output=ASSETS):
+    """Chapter 4's platforms, and the growth and fittings on them."""
+    from .quarry import tiles
+
+    tiles.export(Path(output))
 
 
 def export_dunes_backdrop(*, output=ASSETS):
@@ -228,6 +236,7 @@ def export_all(*, output=ASSETS):
         export_crossings,
         export_lamps,
         export_backdrop,
+        export_quarry_platforms,
         export_dunes_backdrop,
         export_paper_environment,
         export_ruins,

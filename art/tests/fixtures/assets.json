@@ -1994,50 +1994,50 @@
   "background/quarry/preview.png": {
     "size": [
       324,
-      576,
+      1152,
       4
     ],
-    "sha256": "99701399bccfef1a6a33af7765da1158468f71dffac26e11a5d2ee34e3b2628f"
+    "sha256": "9f68e14835212b63ab0330e3731e79a908fd63506d5c1cf0f11978fed07b509e"
   },
   "background/quarry/layer-1.png": {
     "size": [
       324,
-      576,
+      1152,
       4
     ],
-    "sha256": "f33dd3df88f25416ab92ed96563b6ed06a541a76bdef751a7556159e99d21492"
+    "sha256": "a2567a6f41270c6f2ad1a26020cf1db755613b041e31091deab49a6a79fcfc4c"
   },
   "background/quarry/layer-3.png": {
     "size": [
       324,
-      576,
+      1152,
       4
     ],
-    "sha256": "27663033b7f5316dc17fa9fcbd1cd1e419f06cdebe43d3c61eb5995be2b3c488"
+    "sha256": "4541e0727643e7432d4469dbf82762d856850178c213b9dfa21915603beb9d54"
   },
   "background/quarry/layer-2.png": {
     "size": [
       324,
-      576,
+      1152,
       4
     ],
-    "sha256": "9a51a7ad48b91452f53c2eafac49fa31c5ef344b77505263d101377d3b3e1144"
+    "sha256": "d5181c9643a8bc1bf254bed927a5b1b7d00c777d40c731cc770cc15731658522"
   },
   "background/quarry/layer-5.png": {
     "size": [
       324,
-      576,
+      1152,
       4
     ],
-    "sha256": "049d8c158836cd4b89fa11d7921c9384f40a61702c1be82a729d43db27f4c437"
+    "sha256": "2c6e36e209604c3ad75be009e35bc1be6071bb58eaacb0e0f53563e331837ee5"
   },
   "background/quarry/layer-4.png": {
     "size": [
       324,
-      576,
+      1152,
       4
     ],
-    "sha256": "f9e74e5ce5a67d7731403d6d56ab96cfb147ca6ebb6abaf5df9c961b068c72dd"
+    "sha256": "0967e81f198982927ec38375a997c4c91878808a12a79e32e452a2753ff2d736"
   },
   "pickups/smoke_bloom.png": {
     "size": [
@@ -2710,5 +2710,117 @@
       4
     ],
     "sha256": "adf6c05bbde663981c313d03eda12d688bdf21f6dd0cf2eef3ef27bc755298ab"
+  },
+  "background/quarry/layer-6.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "4be5453e239559609e937989de77fe863dca7a1dd882be34d9f3a649d7f0fc90"
+  },
+  "surfaces/textures/quarry/ceiling.png": {
+    "size": [
+      16,
+      640,
+      4
+    ],
+    "sha256": "e94bfe99146deae71413cb4b956ced100881f9c1d6128bf860d26731af8ceaa3"
+  },
+  "surfaces/textures/quarry/floor.png": {
+    "size": [
+      16,
+      768,
+      4
+    ],
+    "sha256": "91ad74fdbfd78f9627581001b2748f4817f1c148f86c332c4b3bcd526008101b"
+  },
+  "surfaces/textures/quarry/hanging.png": {
+    "size": [
+      64,
+      384,
+      4
+    ],
+    "sha256": "8fa6134777a12a85979c9745c03d2f22da90195c0fad0b03819478e99669441d"
+  },
+  "surfaces/textures/quarry/side_left.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "5b9197e4a216429890e609194b9572393129ce8512157e411bdd8881c7939d7b"
+  },
+  "surfaces/textures/quarry/side_right.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "d282407c08d9232d63b0f5a5a4d770f45febc7b56dda21f4d086b0c676d83d1c"
+  },
+  "surfaces/textures/quarry/standing.png": {
+    "size": [
+      32,
+      448,
+      4
+    ],
+    "sha256": "8570213e5f1c3ae078e34772ba9641f64ee607362f213f4e8b66d1aa3bb00886"
+  },
+  "surfaces/textures/quarry/wall.png": {
+    "size": [
+      768,
+      1024,
+      4
+    ],
+    "sha256": "5f832b9e3ce78aca9fd55ff94196bd29aa9ffad0c1ea98069faca4aabaeebd0a"
+  },
+  "props/quarry/corner.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "9f2029f7418dba409d59cc066046c7172b999b95ed5504c7aa6782b459f00a23"
+  },
+  "props/quarry/facade.png": {
+    "size": [
+      576,
+      768,
+      4
+    ],
+    "sha256": "3943e93a8383124a672a49b143460a38b4e24c4987bc5a280ab89d875bb7d1b1"
+  },
+  "props/quarry/lamp_rail.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "007a8f6e6a34c02132de1a252d3ed202da54b506a724a02502454a1db148b2ab"
+  },
+  "props/quarry/ledge.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "ef5729c20e709549e3fbee222b0b13b452a7e71af7edd4e16a5ef5e757675a23"
+  },
+  "props/quarry/safety_lamp.png": {
+    "size": [
+      64,
+      32,
+      4
+    ],
+    "sha256": "548b799b8f7e434867f62c78e7cc09300df107db976f0fb602d01273ae46aad0"
+  },
+  "props/quarry/sheave.png": {
+    "size": [
+      32,
+      128,
+      4
+    ],
+    "sha256": "788fe6bb5446b871297819531183f940cbace00c31f1286bb191e0ea0f7a22cc"
   }
 }

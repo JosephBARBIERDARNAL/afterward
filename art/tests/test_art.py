@@ -70,7 +70,7 @@ def test_family_geometry_and_custom_rendering_stay_independent():
 def test_export_paths_and_backdrop_match_committed_pngs(tmp_path):
     export_merchant(output=tmp_path)
     export_backdrop(output=tmp_path)
-    assert len(verify_exports(tmp_path, complete=False)) == 7
+    assert len(verify_exports(tmp_path, complete=False)) == 8
     with pytest.raises(AssertionError, match="Missing generated PNGs"):
         verify_exports(tmp_path)
     broken = tmp_path / "background/quarry/layer-1.png"
