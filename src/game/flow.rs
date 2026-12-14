@@ -272,12 +272,7 @@ pub(super) fn update_room_transition(
         next_screen.set(GameScreen::TransitioningOut);
         return;
     };
-    session.world_loaded = false;
-    session.way_open = false;
-    session.room_cleared = false;
-    session.boss_dropped = false;
-    session.boss_drops_left = 0;
-    session.enter(next);
+    session.move_on(next);
     next_screen.set(GameScreen::RoomLoading);
 }
 

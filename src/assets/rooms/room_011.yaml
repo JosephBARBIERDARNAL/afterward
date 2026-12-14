@@ -6,6 +6,11 @@ size:
 player_spawn:
   x_h: 2.75
   y_h: 1
+# The door out, in the right wall: the floor it opens on, and what
+# carries the hero from it to the next room.
+exit:
+  y_h: 1
+  transport: gangway
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
@@ -193,5 +198,5 @@ enemy_spawns:
     wave: 3
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 14.5
-  y_h: 9
+  x_h: 18
+  y_h: 16

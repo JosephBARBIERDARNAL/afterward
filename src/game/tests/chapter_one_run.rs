@@ -49,6 +49,11 @@ fn play_chapter_one(seed: u64) {
     // The pilot plays as a hero who bought some Vitality: on the 50 health
     // a new game starts with, its scripted fighting does not last.
     data.gameplay.player.max_health = 100.0;
+    // It is carried on as smoke, not walked out: it cannot find its way
+    // through a layout, and the gates have scenarios of their own.
+    for room in data.rooms.values_mut() {
+        room.exit = None;
+    }
     let chapter_rooms_played = usize::from(data.gameplay.room_flow.chapter_rooms_played);
     let expected_rosters = data
         .rooms

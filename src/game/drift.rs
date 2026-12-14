@@ -112,7 +112,7 @@ pub(super) struct SetOffResources<'w> {
     sounds: ResMut<'w, SoundQueue>,
 }
 
-/// Carries the player on once the room is done with: its way on open, the
+/// Carries the player on once a room not left on foot (`passage.rs`) is done with: its way on open, the
 /// bonus item gone (opened, or never laid), and the player let be for
 /// `wait_s` — any longer held by a moment, or falling, and the wait starts
 /// over.
@@ -133,7 +133,8 @@ pub(super) fn set_off(
     let busy = players
         .iter()
         .any(|player| player.held_still || player.dying_s.is_some());
-    if !session.way_open || !pickups.is_empty() || busy {
+    let on_foot = passage::way_out(&data, &session).is_some();
+    if !session.way_open || !pickups.is_empty() || busy || on_foot {
         drift.waited_s = 0.0;
         return;
     }

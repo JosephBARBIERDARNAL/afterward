@@ -154,6 +154,14 @@ fn the_edited_room_is_lit_and_laid_out_as_it_is_played() {
 #[test]
 fn the_editor_edits_undoes_with_cmd_z_on_azerty_saves_and_playtests() {
     let mut game = HeadlessGame::with_copied_data();
+    // Its door would have to be given a floor again in a wider room.
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("the room is in the data")
+        .exit = None;
     game.press_menu(MenuAction::OpenEditor);
     assert_eq!(game.screen(), GameScreen::Editor);
     // The editor opens the start room, the empty room 0; Page Down moves on
@@ -886,4 +894,52 @@ fn a_boss_room_is_shown_in_its_own_chapter() {
     game.run_seconds(0.2);
     let shown = game.app.world().resource::<lighting::ShownRoom>().0;
     assert_eq!(shown.map(|shown| shown.chapter_id), Some(2));
+}
+
+/// The room's Exit row gives it a door and takes it away; the door keeps to
+/// the right wall, moved up and down from its own rows, and a door nobody
+/// could walk up to is not saved.
+#[test]
+fn the_editor_gives_a_room_its_exit_and_refuses_one_out_of_reach() {
+    let mut game = HeadlessGame::with_copied_data();
+    game.press_menu(MenuAction::OpenEditor);
+    game.tap(KeyCode::PageDown);
+    let exit = |game: &HeadlessGame| game.data().rooms.get(&1).expect("room 1").exit;
+    let original = exit(&game).expect("room 1 is left through a door");
+    // Room, Chapter, Playable, Room width, Room height, Exit.
+    for _ in 0..5 {
+        game.tap(KeyCode::ArrowDown);
+    }
+    game.tap(KeyCode::ArrowRight);
+    assert_eq!(exit(&game), None, "past the last transport, none");
+    game.tap(KeyCode::ArrowRight);
+    let spawn_h = game.data().rooms.get(&1).expect("room 1").player_spawn.y_h;
+    assert_eq!(
+        exit(&game).map(|exit| (exit.y_h, exit.transport)),
+        Some((spawn_h, original.transport)),
+        "a new door opens on the floor the hero spawns on"
+    );
+
+    // Up off its floor, the door is refused, and the file left as it was.
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1")
+        .exit
+        .as_mut()
+        .expect("the new door")
+        .y_h = spawn_h + 3.0;
+    let problem = game
+        .data()
+        .validate()
+        .expect_err("out of reach")
+        .to_string();
+    assert!(problem.contains("room 1's exit"), "{problem}");
+    command_presses(&mut game, KeyCode::KeyS, "s", 1);
+    let path = RoomConfig::file_path(&game.data().asset_root, 1);
+    let saved: RoomConfig = yaml_serde::from_str(&fs::read_to_string(path).expect("room 1's file"))
+        .expect("valid YAML");
+    assert_eq!(saved.exit, Some(original));
 }

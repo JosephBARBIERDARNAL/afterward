@@ -6,7 +6,7 @@ use std::fmt::{self, Display, Formatter};
 use super::{
     Backdrop, ChapterConfig, DecorationConfig, DecorationLayer, DeviceConfig, EnemySpawnConfig,
     EntranceStyle, Facing, Fill, Look, ParamValue, Placement, PlatformConfig, PropConfig, RectH,
-    RoomConfig, SizeH, SpawnedEnemy,
+    RoomConfig, SizeH, SpawnedEnemy, Transport,
 };
 
 impl Display for RoomConfig {
@@ -25,6 +25,16 @@ impl Display for RoomConfig {
         writeln!(formatter, "player_spawn:")?;
         writeln!(formatter, "  x_h: {}", self.player_spawn.x_h)?;
         writeln!(formatter, "  y_h: {}", self.player_spawn.y_h)?;
+        if let Some(exit) = self.exit {
+            writeln!(
+                formatter,
+                "# The door out, in the right wall: the floor it opens on, and what\n\
+                 # carries the hero from it to the next room."
+            )?;
+            writeln!(formatter, "exit:")?;
+            writeln!(formatter, "  y_h: {}", exit.y_h)?;
+            writeln!(formatter, "  transport: {}", exit.transport)?;
+        }
         writeln!(
             formatter,
             "# Solid platforms: land on their top, stop against their sides, bump\n\
@@ -388,6 +398,14 @@ impl Display for EntranceStyle {
             Self::Heave => "heave",
             Self::Mirage => "mirage",
             Self::Paper => "paper",
+        })
+    }
+}
+
+impl Display for Transport {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Gangway => "gangway",
         })
     }
 }

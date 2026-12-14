@@ -87,7 +87,12 @@ pub(super) fn update_player(
     // keeps living, without input, behind the bonus screen: an airborne
     // player lands, then idles.
     let alive = player.dying_s.is_none();
-    let controllable = alive && !player.held_still && *screen.get() == GameScreen::Playing;
+    let answers = match screen.get() {
+        GameScreen::Playing | GameScreen::Passage => true,
+        GameScreen::RoomIntro => session.walked_in,
+        _ => false,
+    };
+    let controllable = alive && !player.held_still && answers;
     let held = |action| controllable && controls.pressed(action, &keys);
     let tapped = |action| controllable && controls.just_pressed(action, &keys);
 
@@ -412,7 +417,11 @@ pub(super) fn update_player(
         return;
     };
     let room_width_world = room.size.width_h * H_WORLD_UNITS;
-    let wanted_x = (previous_x + dx).clamp(HALF_BODY_WIDTH, room_width_world - HALF_BODY_WIDTH);
+    let [left, right] = player.strays_h.map(|strays_h| strays_h * H_WORLD_UNITS);
+    let wanted_x = (previous_x + dx).clamp(
+        HALF_BODY_WIDTH - left,
+        room_width_world - HALF_BODY_WIDTH + right,
+    );
     // Platform sides are solid: the player stops against them. The test takes
     // the frame's highest feet, so a body sinking into the floor it lands on
     // is never pushed sideways and a rise over a ledge is never cut short.

@@ -48,6 +48,7 @@ mod interface;
 mod lighting;
 mod menus;
 mod motes;
+mod passage;
 mod pause_blur;
 mod player;
 mod random;
@@ -218,6 +219,7 @@ impl Plugin for GamePlugin {
         })
         .init_resource::<Crossing>()
         .init_resource::<drift::Drift>()
+        .init_resource::<passage::Passage>()
         .init_resource::<crossing::IrisHole>()
         .init_resource::<CameraFocus>()
         .init_resource::<run_end::RunEndTally>()
@@ -324,6 +326,33 @@ impl Plugin for GamePlugin {
                 crossing::start_the_crossing,
             )
                 .chain(),
+        )
+        .add_systems(OnExit(GameScreen::RoomIntro), room_intro::end_room_intro)
+        .add_systems(
+            OnEnter(GameScreen::Passage),
+            (
+                passage::carry_the_room_over,
+                world::spawn_room,
+                passage::lay_the_passage,
+            )
+                .chain(),
+        )
+        .add_systems(
+            Update,
+            (
+                (passage::raise_the_gangway, passage::walk_the_passage)
+                    .chain()
+                    .after(player::update_player)
+                    .run_if(in_state(GameScreen::Passage)),
+                passage::point_to_the_gate.after(camera::follow_camera),
+                passage::work_the_gates
+                    .before(player::update_player)
+                    .run_if(
+                        in_state(GameScreen::Playing)
+                            .or_else(in_state(GameScreen::Passage))
+                            .or_else(in_state(GameScreen::RoomIntro)),
+                    ),
+            ),
         )
         .add_systems(
             OnEnter(GameScreen::MainMenu),
@@ -492,7 +521,8 @@ impl Plugin for GamePlugin {
                 interface::update_menu_modal,
                 bonus_screen::update_bonus_screen,
                 bonus_screen::light_the_offers,
-                camera::update_background_parallax,
+                // The skyline is laid behind the view as it now stands.
+                camera::update_background_parallax.after(passage::walk_the_passage),
                 interface::update_hud,
                 interface::update_run_supplies,
                 run_timer::update_run_timer,
@@ -520,11 +550,13 @@ impl Plugin for GamePlugin {
                 // is let go.
                 camera::follow_camera.run_if(
                     not(in_state(GameScreen::RoomIntro))
-                        .or_else(any_with_component::<death::OpeningOnTheHero>),
+                        .or_else(any_with_component::<death::OpeningOnTheHero>)
+                        .or_else(walked_in)
+                        .and_then(not(in_state(GameScreen::Passage))),
                 ),
                 (player::update_player, player::feel_the_weight)
                     .chain()
-                    .run_if(not(in_state(GameScreen::RoomIntro))),
+                    .run_if(not(in_state(GameScreen::RoomIntro)).or_else(walked_in)),
             )
                 .chain()
                 .before(combat::use_the_techniques)
@@ -533,6 +565,7 @@ impl Plugin for GamePlugin {
                         .or_else(in_state(GameScreen::Bonus))
                         // The hero settles behind the talk, without input.
                         .or_else(in_state(GameScreen::Dialogue))
+                        .or_else(in_state(GameScreen::Passage))
                         .or_else(in_state(GameScreen::RoomIntro)),
                 ),
         )
@@ -619,8 +652,10 @@ impl Plugin for GamePlugin {
                     devices::press_buttons,
                     devices::read_terminals,
                 ),
-                drift::set_off,
-                flow::room_clear_check,
+                // The step out comes last: the next room is not to be found
+                // cleared by the fallen of the one left.
+                (passage::open_the_way, drift::set_off).chain(),
+                (flow::room_clear_check, passage::step_out).chain(),
             )
                 .chain()
                 .run_if(in_state(GameScreen::Playing)),
@@ -677,6 +712,7 @@ impl Plugin for GamePlugin {
                     .run_if(
                         in_state(GameScreen::RoomLoading)
                             .or_else(in_state(GameScreen::Crossing))
+                            .or_else(in_state(GameScreen::Passage))
                             .or_else(in_state(GameScreen::TransitioningOut))
                             .or_else(in_state(GameScreen::RoomIntro)),
                     ),
@@ -754,6 +790,7 @@ impl Plugin for GamePlugin {
                         .or_else(in_state(GameScreen::RoomIntro))
                         .or_else(in_state(GameScreen::Transitioning))
                         .or_else(in_state(GameScreen::Crossing))
+                        .or_else(in_state(GameScreen::Passage))
                         .or_else(in_state(GameScreen::Bonus))
                         // The Hub goes on moving behind the merchant's shelves
                         // and the talk.
@@ -799,6 +836,8 @@ enum GameScreen {
     RoomLoading,
     /// In the dark between two rooms, the smoke carrying the hero across.
     Crossing,
+    /// Walking from one room's gate to the next one's (`passage.rs`).
+    Passage,
     TransitioningOut,
     Settings,
     Controls,
@@ -824,8 +863,14 @@ impl GameScreen {
                 | Self::Transitioning
                 | Self::RoomLoading
                 | Self::Crossing
+                | Self::Passage
         )
     }
+}
+
+/// Whether the room opening was walked into: the hero keeps the controls.
+fn walked_in(session: Res<RunSession>) -> bool {
+    session.walked_in
 }
 
 fn move_towards(current: f32, target: f32, max_delta: f32) -> f32 {

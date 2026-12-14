@@ -6,6 +6,11 @@ size:
 player_spawn:
   x_h: 2.25
   y_h: 37
+# The door out, in the right wall: the floor it opens on, and what
+# carries the hero from it to the next room.
+exit:
+  y_h: 1
+  transport: gangway
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:

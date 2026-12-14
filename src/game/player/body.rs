@@ -6,6 +6,9 @@ use crate::data::MeleeStrike;
 #[derive(Component)]
 pub(crate) struct PlayerBody {
     pub(crate) velocity: Vec2,
+    /// How far past the room's left and right sides the hero may go, in H:
+    /// nowhere, but through an open gate (`passage.rs`).
+    pub(crate) strays_h: [f32; 2],
     pub(crate) facing: f32,
     pub(crate) grounded: bool,
     pub(crate) jumps_used: u8,
@@ -86,6 +89,7 @@ impl Default for PlayerBody {
     fn default() -> Self {
         Self {
             velocity: Vec2::ZERO,
+            strays_h: [0.0; 2],
             facing: 1.0,
             grounded: true,
             jumps_used: 0,

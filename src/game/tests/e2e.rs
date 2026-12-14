@@ -26,6 +26,7 @@ use crate::game::{
 };
 use bevy::{
     audio::{AudioPlugin, AudioSource},
+    gilrs::GilrsPlugin,
     input::{
         ButtonState,
         keyboard::{Key, KeyboardInput, NativeKey},
@@ -66,6 +67,7 @@ mod dust;
 mod editor;
 mod enemy_markers;
 mod gamepad;
+mod gates;
 #[cfg(debug_assertions)]
 mod hitboxes;
 mod impact;
@@ -79,6 +81,7 @@ mod opening_room;
 mod outline;
 mod paper;
 mod paper_bodies;
+
 mod pause;
 mod powers;
 mod quarry;
@@ -200,6 +203,9 @@ impl HeadlessGame {
                     ..default()
                 })
                 .disable::<WinitPlugin>()
+                // A pad plugged into this machine, and whoever is playing on
+                // it, must not reach the scenarios.
+                .disable::<GilrsPlugin>()
                 .disable::<LogPlugin>()
                 .disable::<AudioPlugin>(),
         )
@@ -534,9 +540,14 @@ impl HeadlessGame {
     }
 
     /// Waits for the room, its way on open, to carry the player on as dust,
-    /// and for the next room.
+    /// and for the next room; a room left on foot is walked out of, from just
+    /// inside its gate.
     fn drift_on(&mut self) {
         self.pick_up_boss_drops();
+        if passage::way_out(self.data(), self.session()).is_some() {
+            self.walk_out();
+            return;
+        }
         self.wait_for_screen(GameScreen::Transitioning, 5.0);
         for _ in 0..600 {
             if self.screen() != GameScreen::Transitioning {
@@ -549,6 +560,46 @@ impl HeadlessGame {
             GameScreen::Transitioning,
             "the room should carry the player on"
         );
+    }
+
+    /// Shortcut: steps up to the room's open gate, then walks out through it
+    /// and into the next room.
+    fn walk_out(&mut self) {
+        let left = self.session().room_place();
+        let exit = self
+            .data()
+            .rooms
+            .get(&self.session().room_id)
+            .and_then(RoomConfig::exit_h)
+            .expect("the room has an exit");
+        let mut waited_s = 0.0;
+        loop {
+            let world = self.app.world_mut();
+            let open = world
+                .query::<&passage::Gate>()
+                .iter(world)
+                .any(|gate| gate.exit && gate.way >= 1.0);
+            if open {
+                break;
+            }
+            assert!(waited_s < 5.0, "the gate should open");
+            self.app.update();
+            waited_s += FRAME_S;
+        }
+        let world = self.app.world_mut();
+        for (mut transform, mut body) in world
+            .query::<(&mut Transform, &mut PlayerBody)>()
+            .iter_mut(world)
+        {
+            transform.translation.x = (exit.x - 0.5) * H_WORLD_UNITS;
+            transform.translation.y = (exit.y + 0.5) * H_WORLD_UNITS;
+            body.velocity = Vec2::ZERO;
+            body.grounded = true;
+        }
+        self.key(KeyCode::KeyD, ButtonState::Pressed);
+        self.wait_for_screen(GameScreen::RoomIntro, 10.0);
+        self.key(KeyCode::KeyD, ButtonState::Released);
+        assert_eq!(self.session().room_place(), left + 1);
     }
 
     fn enemies(&mut self) -> Vec<(f32, f32)> {

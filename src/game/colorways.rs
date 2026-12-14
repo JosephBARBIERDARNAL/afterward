@@ -3,7 +3,7 @@
 //! starts so that a room naming a colorway draws on its first frame.
 
 use super::*;
-use crate::data::{ColorwayId, PropId};
+use crate::data::{CROSSING_ART, ColorwayId, PropId};
 use bevy::{
     asset::RenderAssetUsages,
     image::{
@@ -68,6 +68,7 @@ pub(super) fn paint_colorways(
                 .values()
                 .flat_map(|kind| kind.sheets.values().map(|sheet| sheet.sheet.clone())),
         )
+        .chain(CROSSING_ART.map(String::from))
         .collect::<BTreeSet<_>>();
     let decode = |path: &str| {
         std::fs::read(data.asset_root.join(path))

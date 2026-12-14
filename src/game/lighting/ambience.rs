@@ -47,9 +47,16 @@ const SPIRE_REACH_PX: usize = 3;
 
 /// The room whose mood is laid out, so it is laid once.
 #[derive(Component)]
+#[require(OfTheAir)]
 pub(super) struct Ambience(PlannedRoom);
 
+/// On all that fills the air and the sky over a room rather than standing in
+/// it: each room lays its own.
+#[derive(Component, Default)]
+pub(in crate::game) struct OfTheAir;
+
 #[derive(Component)]
+#[require(OfTheAir)]
 pub(super) struct FloorMist {
     home_x: f32,
     drift: f32,
@@ -59,6 +66,7 @@ pub(super) struct FloorMist {
 /// A speck drifting in the air: where it is (moving with the room), how it
 /// moves, how deep it stands, and how it twinkles.
 #[derive(Component)]
+#[require(OfTheAir)]
 pub(in crate::game) struct Speck {
     home: Vec2,
     velocity: Vec2,
@@ -199,6 +207,7 @@ impl Silhouette {
 
 /// A searchlight sweeping the sky from behind the city.
 #[derive(Component)]
+#[require(OfTheAir)]
 pub(super) struct Searchlight {
     home_x: f32,
     sweep_s: f32,
@@ -207,6 +216,7 @@ pub(super) struct Searchlight {
 
 /// A light crossing the sky far off.
 #[derive(Component)]
+#[require(OfTheAir)]
 pub(super) struct Flyer {
     home_x: f32,
     height: f32,
@@ -216,6 +226,7 @@ pub(super) struct Flyer {
 
 /// A beacon blinking on a spire of the skyline.
 #[derive(Component)]
+#[require(OfTheAir)]
 pub(super) struct Beacon {
     period_s: f32,
     phase: f32,

@@ -55,16 +55,16 @@ fn the_hero_crosses_the_dark_as_smoke_and_the_light_opens_out_from_them() {
         first,
         "the next room stands in the dark"
     );
+    let room = game
+        .data()
+        .rooms
+        .get(&first)
+        .expect("the room is in the data")
+        .with_doorways(&game.data().props);
+    let gates = usize::from(room.entrance_h().is_some()) + usize::from(room.exit_h().is_some());
     assert_eq!(
         game.platform_colliders(),
-        PlatformSurface::of_room(
-            game.data()
-                .rooms
-                .get(&first)
-                .expect("the room is in the data"),
-            game.data()
-        )
-        .len(),
+        PlatformSurface::of_room(&room, game.data()).len() + gates,
         "and only it: a platform of the room left would stand in this one as \
          an invisible wall"
     );

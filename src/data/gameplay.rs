@@ -828,6 +828,7 @@ pub struct RoomFlowConfig {
     pub hub: HubConfig,
     pub boss_drops: BossDropsConfig,
     pub drift: DriftConfig,
+    pub gangway: GangwayConfig,
     pub chapter_crossing: ChapterCrossingConfig,
     pub bonus_pickup: BonusPickupConfig,
     pub interact: InteractConfig,
@@ -1114,6 +1115,19 @@ pub struct ChapterCrossingConfig {
     pub arc_h: f32,
     pub title_px: f32,
     pub title_fade_s: f32,
+}
+
+/// The gate out of a room and the gangway past it (`passage.rs`); the YAML
+/// says what each value does.
+#[derive(Debug, Deserialize)]
+pub struct GangwayConfig {
+    pub gate_s: f32,
+    pub length_h: f32,
+    pub rise_ahead_h: f32,
+    pub rise_h: f32,
+    pub rise_s: f32,
+    pub camera_per_s: f32,
+    pub camera_lead_h: f32,
 }
 
 /// The hero carried from one room to the next as smoke (`drift.rs`); the

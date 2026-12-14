@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use bevy::math::{Rect, Vec2};
 use serde::Deserialize;
 
-use super::{ChapterConfig, DeviceConfig, EnemySlot, EnemyTypeId, Fill, Look, PropId};
+use super::{ChapterConfig, DeviceConfig, EnemySlot, EnemyTypeId, Fill, Look, PropCatalog, PropId};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct RoomConfig {
@@ -21,6 +21,11 @@ pub struct RoomConfig {
     #[serde(default)]
     pub look: Option<Look>,
     pub player_spawn: SpawnPosition,
+    /// The door in the room's right wall, and what carries the hero from it
+    /// to the next room. Every playable room of the pool has one; the Hub, a
+    /// boss room and the test room are left as smoke.
+    #[serde(default)]
+    pub exit: Option<RoomExit>,
     /// Solid platforms: bodies land on their top, are stopped by their sides,
     /// and bump their head on their underside. They stop shots too.
     pub platforms: Vec<PlatformConfig>,
@@ -75,6 +80,101 @@ impl RoomConfig {
         room_id != Self::HUB_ID && room_id < Self::BOSS_ROOMS
     }
 
+    /// How wide and tall a doorway is, in H: the room's outer wall is one H
+    /// thick, and a doorway goes right through it.
+    const DOORWAY_H: Vec2 = Vec2::new(1.0, 2.0);
+
+    /// The doorway the hero walks in through, at the foot of the left wall by
+    /// the spawn: of a room that leads on through a door, and of a boss room,
+    /// which one leads into.
+    pub(crate) fn entrance_h(&self) -> Option<RectH> {
+        let walked_into = self.exit.is_some() || Self::boss_room_of(self.room_id).is_some();
+        walked_into.then(|| self.doorway(0.0, self.player_spawn.y_h))
+    }
+
+    /// The doorway of the room's exit, in its right wall.
+    pub(crate) fn exit_h(&self) -> Option<RectH> {
+        let exit = self.exit?;
+        Some(self.doorway(self.size.width_h - Self::DOORWAY_H.x, exit.y_h))
+    }
+
+    fn doorway(&self, x: f32, y: f32) -> RectH {
+        RectH {
+            x,
+            y,
+            width: Self::DOORWAY_H.x,
+            height: Self::DOORWAY_H.y,
+        }
+    }
+
+    /// The room as it stands in play: its doorways cut through the platforms
+    /// and cleared of the solid props that make up its walls.
+    pub(crate) fn with_doorways(&self, props: &PropCatalog) -> Self {
+        let mut room = self.clone();
+        for doorway in self.entrance_h().into_iter().chain(self.exit_h()) {
+            room.platforms = room
+                .platforms
+                .into_iter()
+                .flat_map(|block| {
+                    let pieces = if block.placement.rotation_deg == 0.0 {
+                        block.rect_h.without(&doorway)
+                    } else {
+                        vec![block.rect_h]
+                    };
+                    pieces.into_iter().map(move |rect_h| PlatformConfig {
+                        rect_h,
+                        ..block.clone()
+                    })
+                })
+                .collect();
+            room.props.retain(|placed| {
+                !props.solid_corners_h(placed).into_iter().any(|corners| {
+                    let middle = corners.into_iter().sum::<Vec2>() / 4.0;
+                    doorway.holds(middle)
+                })
+            });
+        }
+        room
+    }
+
+    /// What keeps `doorway` from being walked through, if anything: the floor
+    /// has to run up to it from inside the room, with nothing standing on it.
+    pub(crate) fn blocks_the_doorway(&self, doorway: &RectH) -> Option<&'static str> {
+        let inside = RectH {
+            x: if doorway.x > 0.0 {
+                doorway.x - doorway.width
+            } else {
+                doorway.right()
+            },
+            ..*doorway
+        };
+        let level = |block: &&PlatformConfig| block.placement.rotation_deg == 0.0;
+        let mut blocks = self
+            .platforms
+            .iter()
+            .filter(level)
+            .map(|block| block.rect_h);
+        if doorway.y < 0.0 || doorway.top() > self.size.height_h {
+            Some("stands outside the room")
+        } else if !self
+            .platforms
+            .iter()
+            .filter(level)
+            .map(|block| block.rect_h)
+            .any(|rect| {
+                (rect.top() - doorway.y).abs() < 0.02
+                    && rect.x <= inside.x + 0.01
+                    && rect.right() >= inside.right() - 0.01
+            })
+        {
+            Some("needs a floor running up to it, at its own height")
+        } else if blocks.any(|rect| rect.overlaps(&inside)) {
+            Some("has a platform standing in front of it")
+        } else {
+            None
+        }
+    }
+
     /// Where room `room_id` is stored under the asset root: a boss room
     /// beside its chapter, any other in `rooms/`.
     pub(crate) fn file_path(asset_root: &Path, room_id: u16) -> PathBuf {
@@ -85,6 +185,40 @@ impl RoomConfig {
             None => asset_root.join(format!("rooms/room_{room_id:03}.yaml")),
         }
     }
+}
+
+/// The door a room is left through.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct RoomExit {
+    /// The floor it opens on, in H. It always stands in the room's right
+    /// wall, wherever that is.
+    pub y_h: f32,
+    pub transport: Transport,
+}
+
+/// The gate, the gangway and the outside of the buildings, drawn by
+/// `art/crossings/gangway.py` and redrawn in every colorway.
+pub(crate) const CROSSING_ART: [&str; 5] =
+    [GATE_ART, GANGWAY_ART, FACADE_ART, MARKER_ART, POINTER_ART];
+pub(crate) const GATE_ART: &str = "props/crossings/gate.png";
+pub(crate) const GANGWAY_ART: &str = "props/crossings/gangway.png";
+pub(crate) const FACADE_ART: &str = "props/crossings/facade.png";
+pub(crate) const MARKER_ART: &str = "props/crossings/marker.png";
+pub(crate) const POINTER_ART: &str = "props/crossings/pointer.png";
+
+/// What carries the hero from a room's exit to the next room's entrance, on
+/// the outside of the buildings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Transport {
+    /// A bridge to the next building, crossed on foot.
+    Gangway,
+}
+
+impl Transport {
+    /// Every transport, in the order the editor steps through them.
+    #[cfg(debug_assertions)]
+    pub(crate) const ALL: [Self; 1] = [Self::Gangway];
 }
 
 /// The room's extent in H. Both sides are at least one viewport, so the view
@@ -208,6 +342,43 @@ impl RectH {
     pub(crate) fn top(&self) -> f32 {
         self.y + self.height
     }
+
+    /// Whether the two share more than an edge.
+    fn overlaps(&self, other: &Self) -> bool {
+        const SLACK_H: f32 = 0.02;
+        self.x < other.right() - SLACK_H
+            && self.right() > other.x + SLACK_H
+            && self.y < other.top() - SLACK_H
+            && self.top() > other.y + SLACK_H
+    }
+
+    fn holds(&self, point: Vec2) -> bool {
+        (self.x..=self.right()).contains(&point.x) && (self.y..=self.top()).contains(&point.y)
+    }
+
+    /// What is left of the rectangle once `hole` is cut out of it: up to a
+    /// piece below it, one above, and one on each side.
+    fn without(&self, hole: &Self) -> Vec<Self> {
+        if !self.overlaps(hole) {
+            return vec![*self];
+        }
+        let between = |x: f32, right: f32, y: f32, top: f32| Self {
+            x,
+            y,
+            width: right - x,
+            height: top - y,
+        };
+        let (low, high) = (self.y.max(hole.y), self.top().min(hole.top()));
+        [
+            between(self.x, self.right(), self.y, low),
+            between(self.x, self.right(), high, self.top()),
+            between(self.x, hole.x, low, high),
+            between(hole.right(), self.right(), low, high),
+        ]
+        .into_iter()
+        .filter(|piece| piece.width > 0.01 && piece.height > 0.01)
+        .collect()
+    }
 }
 
 /// A non-solid panel, such as a back wall behind the action or a sign
@@ -302,5 +473,42 @@ impl From<Facing> for f32 {
             Facing::Left => -1.0,
             Facing::Right => 1.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_doorway_is_cut_out_of_the_wall_it_stands_in() {
+        let wall = RectH {
+            x: 23.0,
+            y: 0.0,
+            width: 1.0,
+            height: 10.0,
+        };
+        let doorway = RectH {
+            x: 23.0,
+            y: 1.0,
+            width: 1.0,
+            height: 2.0,
+        };
+        let pieces = wall.without(&doorway);
+        assert_eq!(pieces.len(), 2, "the wall under the doorway and over it");
+        assert!(pieces.iter().all(|piece| !piece.overlaps(&doorway)));
+        let area = pieces
+            .iter()
+            .map(|piece| piece.width * piece.height)
+            .sum::<f32>();
+        assert!((area - 8.0).abs() < 0.001, "and nothing else goes: {area}");
+
+        let floor = RectH {
+            x: 1.0,
+            y: 0.0,
+            width: 22.0,
+            height: 1.0,
+        };
+        assert_eq!(floor.without(&doorway), [floor], "beside it, untouched");
     }
 }

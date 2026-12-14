@@ -161,6 +161,9 @@ struct VisualScene {
     /// The won fight is still being played out (`room_won`): no item yet.
     winning: bool,
     way_open: bool,
+    /// The gate out stands open, or how far over the gangway the hero is, in
+    /// thirds: each gets a shot.
+    leaving: Option<u8>,
     /// Each wave of a room's enemies is a scene of its own: the walkthrough
     /// clears the one standing, and must clear the next when it arrives.
     wave: u8,
@@ -198,6 +201,7 @@ struct VisualWalkthroughResources<'w, 's> {
     stats: ResMut<'w, PlayerStats>,
     tally: Res<'w, RunEndTally>,
     winning: Query<'w, 's, (), With<Won>>,
+    gates: Query<'w, 's, &'static passage::Gate>,
     players: Query<'w, 's, &'static mut Transform, With<PlayerBody>>,
     keys: ResMut<'w, ButtonInput<KeyCode>>,
     build: ResMut<'w, BuildFocus>,
@@ -262,6 +266,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         mut settings_return,
         enemies,
         winning,
+        gates,
         mut players,
         mut keys,
         mut build,
@@ -277,6 +282,18 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         room_cleared: session.room_cleared,
         winning: !winning.is_empty(),
         way_open: session.way_open,
+        leaving: match *screen.get() {
+            GameScreen::Playing => gates
+                .iter()
+                .any(|gate| gate.exit && gate.way >= 1.0)
+                .then_some(0),
+            GameScreen::Passage => players.single().ok().map(|player| {
+                let length_h = data.gameplay.room_flow.gangway.length_h;
+                let gone = player.translation.x / H_WORLD_UNITS / length_h + 1.0;
+                u8::try_from((gone * 3.0) as i64).unwrap_or(0).min(3)
+            }),
+            _ => None,
+        },
         wave: session.wave,
         title: title.stage,
         run_end: match *screen.get() {
@@ -337,7 +354,13 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         player.translation.y = room.bonus.y_h * H_WORLD_UNITS + H_WORLD_UNITS / 2.0;
     }
 
+    if scene.screen == GameScreen::RoomIntro {
+        keys.release(KeyCode::KeyD);
+    }
+
     let capture_delay_s = match scene.screen {
+        GameScreen::Passage => 0.0,
+        GameScreen::Playing if scene.leaving.is_some() => 0.5,
         // The prompt at its brightest, a blink in.
         GameScreen::MainMenu if scene.title == TitleStage::Waiting => 2.6,
         // Just as the opening choice takes effect, light bursts from the hero.
@@ -373,6 +396,14 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     };
     if !walkthrough.capture_requested && walkthrough.elapsed_s >= capture_delay_s {
         let screenshot_name = match scene.screen {
+            GameScreen::Passage => format!(
+                "room_{:03}_passage-{}",
+                scene.room_id,
+                scene.leaving.unwrap_or(0)
+            ),
+            GameScreen::Playing if scene.leaving.is_some() => {
+                format!("room_{:03}_way-out", scene.room_id)
+            }
             GameScreen::MainMenu if scene.title == TitleStage::Waiting => String::from("title"),
             GameScreen::MainMenu if scene.title == TitleStage::Waking => {
                 String::from("title-waking")
@@ -515,7 +546,19 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             next_screen.set(GameScreen::Build);
         }
         GameScreen::Build => next_screen.set(build.opened_from()),
-        // The smoke carries the player on by itself (`drift`).
+        // Out through the gate, from just inside it.
+        GameScreen::Playing if scene.leaving.is_some() => {
+            if let (Some(exit), Ok(mut player)) = (
+                data.rooms.get(&scene.room_id).and_then(RoomConfig::exit_h),
+                players.single_mut(),
+            ) {
+                player.translation.x = (exit.x - 1.5) * H_WORLD_UNITS;
+                player.translation.y = (exit.y + 0.5) * H_WORLD_UNITS;
+            }
+            keys.press(KeyCode::KeyD);
+        }
+        // The gate is on its way open, or the smoke carries the player on
+        // by itself (`drift`).
         GameScreen::Playing if scene.way_open => {}
         // The win plays itself out; the item stands once it is over.
         GameScreen::Playing if scene.winning => {}

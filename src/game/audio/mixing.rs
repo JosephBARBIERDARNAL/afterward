@@ -305,6 +305,7 @@ mod tests {
             GameScreen::Bonus,
             GameScreen::Transitioning,
             GameScreen::Crossing,
+            GameScreen::Passage,
             GameScreen::RoomLoading,
             GameScreen::TransitioningOut,
         ] {

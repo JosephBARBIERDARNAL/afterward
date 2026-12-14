@@ -173,6 +173,11 @@ colorways:
       highlight_alpha: 0.85
       highlight_px: 1
     texture_overrides:
+      props/crossings/gate.png: props/paper/crossings/gate.png
+      props/crossings/gangway.png: props/paper/crossings/gangway.png
+      props/crossings/facade.png: props/paper/crossings/facade.png
+      props/crossings/marker.png: props/paper/crossings/marker.png
+      props/crossings/pointer.png: props/paper/crossings/pointer.png
       surfaces/textures/sci_fi/conveyor.png: surfaces/textures/paper/stock.png
       surfaces/textures/sci_fi/dark.png: surfaces/textures/paper/stock.png
       surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/paper/stock.png

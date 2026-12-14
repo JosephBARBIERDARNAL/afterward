@@ -443,8 +443,24 @@ room_flow:
       - "THE ARMORED ONES DO NOT FLINCH UNTIL THE LAST SHIELD BREAKS."
       - "THE THIRD HIT IS THE HEAVY ONE."
       - "SOMETHING HORNED WAITS IN THE TENTH ROOM."
-  # There is no door, and the camera never slides from room to room: the hero
-  # is carried on as smoke, in the dark (`drift.rs`, `crossing.rs`). Once the
+  # A room is left through the gate in its right wall (`exit:` of a room file,
+  # `passage.rs`), which opens over `gate_s` once its bonus is taken (or none
+  # is left to offer). Past it, a gangway `length_h` long (a whole number of
+  # its sections, 2 H each) leads to the next room. Its sections rise into
+  # place `rise_ahead_h` ahead of the hero, from `rise_h` below over `rise_s`.
+  # The moment the hero is out, the camera swings off the room left and onto
+  # what lies ahead, aiming `camera_lead_h` past them; the higher
+  # `camera_per_s`, the faster it swings.
+  gangway:
+    gate_s: 0.7
+    length_h: 12
+    rise_ahead_h: 5
+    rise_h: 1.6
+    rise_s: 0.35
+    camera_per_s: 6
+    camera_lead_h: 7
+  # Into a new chapter, out of the Hub, and in the chapters without gates, the
+  # hero is carried on as smoke, in the dark (`drift.rs`, `crossing.rs`). Once the
   # way on is open (the room's bonus taken, or none left to offer) and the
   # room's vigor has shown, the player is let be for `wait_s`, then comes
   # apart where they stand over `dissolve_s` (the `dissolve` clip), shedding

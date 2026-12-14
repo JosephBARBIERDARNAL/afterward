@@ -37,6 +37,7 @@ pub(super) fn update_screen_text(
         | GameScreen::Playing
         | GameScreen::RoomLoading
         | GameScreen::Crossing
+        | GameScreen::Passage
         | GameScreen::Bonus
         | GameScreen::Build
         | GameScreen::Shop

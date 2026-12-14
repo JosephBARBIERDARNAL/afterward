@@ -4,13 +4,14 @@ import numpy as np
 import yaml
 from PIL import Image
 
-from art.assets import export_paper_environment
+from art.assets import export_crossings, export_paper_environment
 
 ASSETS = Path(__file__).resolve().parents[2] / "src/assets"
 
 
 def test_paper_exports_are_reproducible_monochrome_and_keep_shared_cells(tmp_path):
     export_paper_environment(output=tmp_path)
+    export_crossings(output=tmp_path)
     colorway = yaml.safe_load((ASSETS / "surfaces/colorways.yaml").read_text())[
         "colorways"
     ]["paper"]
@@ -29,6 +30,12 @@ def test_paper_exports_are_reproducible_monochrome_and_keep_shared_cells(tmp_pat
                 "paper grain uses a larger sheet"
             )
             assert colorway["surface_pixels_per_h"] > 0
+            continue
+        if source.startswith("props/crossings/"):
+            # The gate and the gangway are no props: only their colours change.
+            assert generated.size == original.size, replacement
+            assert np.array_equal(rgba[..., 0], rgba[..., 2]), replacement
+            assert np.array_equal(rgba[..., 3], np.asarray(original)[..., 3])
             continue
         prop_id = next(
             name

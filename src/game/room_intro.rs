@@ -26,6 +26,12 @@ pub(super) fn start_room_intro(
         intro.duration_s()
     };
     timer.0 = Timer::from_seconds(duration_s, TimerMode::Once);
+    if session.walked_in {
+        // The hero is standing there already: the enemies come in at once.
+        timer
+            .0
+            .tick(std::time::Duration::from_secs_f32(intro.enemies_start_s()));
+    }
 }
 
 /// How long the hero takes to fall into a room from the main menu's roof,
@@ -64,6 +70,12 @@ pub(super) fn update_room_intro(
         session.falling_in = false;
         next_screen.set(GameScreen::Playing);
     }
+}
+
+/// The room has opened. Only told once the intro is over, so that its last
+/// frame does not stand a hero who walked in back on the spawn.
+pub(super) fn end_room_intro(mut session: ResMut<RunSession>) {
+    session.walked_in = false;
 }
 
 #[derive(SystemParam)]
@@ -151,6 +163,7 @@ pub(super) fn pose_room_intro(
         set_animation(&mut sprite, &mut animation, &sheets, "player_descend", true);
     } else if let Ok((mut player, mut transform, mut sprite, mut animation)) = players.single_mut()
         && let Some(room) = data.rooms.get(&session.room_id)
+        && !session.walked_in
     {
         transform.translation.x = room.player_spawn.x_h * H_WORLD_UNITS;
         player.velocity = Vec2::ZERO;

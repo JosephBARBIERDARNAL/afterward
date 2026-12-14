@@ -65,6 +65,13 @@ impl Blackout {
 }
 
 impl ChapterConfig {
+    /// Whether its rooms are left through their gates: not where the rooms
+    /// stand in the dark, nor where they come alive under the hero's steps,
+    /// which nothing carries from one room to the next.
+    pub(crate) fn has_gates(&self) -> bool {
+        self.blackout.is_none() && self.bloom.is_none()
+    }
+
     /// How many enemy slots every chapter fills.
     pub(crate) const ENEMY_SLOTS: usize = 4;
 

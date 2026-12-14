@@ -216,6 +216,12 @@ pub(crate) struct RunSession {
     /// The run was begun from the main menu, the hero leaping off its roof:
     /// they fall into its first room rather than forming in it.
     pub(crate) falling_in: bool,
+    /// The room was walked into from the one before (`passage.rs`): the hero
+    /// is there already, the player at the controls.
+    pub(crate) walked_in: bool,
+    /// How far the skyline has been carried along by the rooms walked through
+    /// in a row, in world units.
+    pub(crate) skyline_slide: f32,
 }
 
 impl RunSession {
@@ -250,6 +256,16 @@ impl RunSession {
         self.room_id = next.room_id;
         self.chapter_id = next.chapter_id;
         self.place += 1;
+    }
+
+    /// Leaves the room being played for `next`, which is yet to be stood up.
+    pub(crate) fn move_on(&mut self, next: PlannedRoom) {
+        self.world_loaded = false;
+        self.way_open = false;
+        self.room_cleared = false;
+        self.boss_dropped = false;
+        self.boss_drops_left = 0;
+        self.enter(next);
     }
 
     #[cfg(test)]
@@ -646,6 +662,8 @@ impl Default for RunSession {
             starting_bonus: false,
             world_loaded: false,
             falling_in: false,
+            walked_in: false,
+            skyline_slide: 0.0,
         }
     }
 }

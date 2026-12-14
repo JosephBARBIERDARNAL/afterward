@@ -48,13 +48,16 @@ pub(super) fn spawn_room(
     let chapter = data.chapter(session.chapter_id);
     draw_room(&mut commands, room, chapter, &data, &mut art);
     let sheets = &*art.sheets;
-    spawn_room_player(
-        &mut commands,
-        room,
-        &data,
-        sheets,
-        chapter.blackout.as_ref(),
-    );
+    if !session.walked_in {
+        session.skyline_slide = 0.0;
+        spawn_room_player(
+            &mut commands,
+            room,
+            &data,
+            sheets,
+            chapter.blackout.as_ref(),
+        );
+    }
     session.wave = 0;
     session.untouched = true;
     session.flawless = false;
@@ -91,6 +94,8 @@ pub(super) fn draw_room(
     art: &mut RoomArt,
 ) {
     let (asset_server, sheets, colorways) = (&*art.asset_server, &*art.sheets, &*art.colorways);
+    let opened = chapter.has_gates().then(|| room.with_doorways(&data.props));
+    let room = opened.as_ref().unwrap_or(room);
     let shaders = &mut art.shaders;
     let look = room.look.as_ref().unwrap_or(&chapter.look);
     let colorway = look.colorway.as_ref();
@@ -322,6 +327,9 @@ pub(super) fn draw_room(
         colorway,
         false,
     );
+    if opened.is_some() {
+        passage::spawn_gates(commands, room, data, (asset_server, colorways), colorway);
+    }
 }
 
 /// Spawns the colliders of the room's platforms and solid props;

@@ -29,7 +29,7 @@ mod pass;
 #[cfg(test)]
 #[cfg(all(test, debug_assertions))]
 pub(super) use ambience::Speck;
-pub(super) use ambience::{SILHOUETTE_Z, Silhouette};
+pub(super) use ambience::{OfTheAir, SILHOUETTE_Z, Silhouette};
 pub(super) use lights::{Light, flare, tinted};
 
 pub(super) const SHADER_PATH: &str = "shaders/lighting.wgsl";
@@ -260,6 +260,9 @@ fn dim_for_the_moment(
     let won = &data.gameplay.moments.room_won;
     *calm = if session.room_cleared && session.world_loaded && session.has_enemies(&data) {
         (*calm + time.delta_secs() / won.calm_ease_s.max(f32::EPSILON)).min(1.0)
+    } else if session.walked_in {
+        // Walked out of, the room's light goes back down as it lifted.
+        (*calm - time.delta_secs() / won.calm_ease_s.max(f32::EPSILON)).max(0.0)
     } else {
         0.0
     };

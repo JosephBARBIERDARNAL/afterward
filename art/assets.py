@@ -117,6 +117,13 @@ def export_smoke_bloom(*, output=ASSETS):
     smoke_bloom.export(Path(output) / "pickups")
 
 
+def export_crossings(*, output=ASSETS):
+    """The gate out of a room, the gangway past it and the buildings' facade."""
+    from .crossings import gangway
+
+    gangway.export(Path(output) / "props")
+
+
 def export_marsh(*, output=ASSETS, update_catalogs=False):
     """Export sprites; opt in to updating the generated Rust/YAML catalogs."""
     from .marsh import chapter_three_export
@@ -187,6 +194,7 @@ def export_all(*, output=ASSETS):
         export_hero,
         export_merchant,
         export_smoke_bloom,
+        export_crossings,
         export_backdrop,
         export_dunes_backdrop,
         export_paper_environment,

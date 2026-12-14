@@ -475,6 +475,23 @@ impl GameData {
                 "the drift between rooms needs positive timings, a size and at least one colour",
             ));
         }
+        let gangway = &self.gameplay.room_flow.gangway;
+        if [
+            gangway.gate_s,
+            gangway.length_h,
+            gangway.rise_ahead_h,
+            gangway.rise_s,
+            gangway.camera_per_s,
+            gangway.camera_lead_h,
+        ]
+        .iter()
+        .any(|value| !value.is_finite() || *value <= 0.0)
+            || !gangway.rise_h.is_finite()
+        {
+            return Err(InvalidGameData::from(
+                "the gangway needs a positive length, gate time, rise and camera speed",
+            ));
+        }
         let chapter = &self.gameplay.room_flow.chapter_crossing;
         if [
             chapter.travel_s,
@@ -1091,6 +1108,20 @@ impl GameData {
                     device.kind.tag()
                 )));
             }
+            // A run leads from any room of the pool to any other, or to a boss
+            // room: out through the one's door, in through the other's.
+            if room.playable && RoomConfig::in_the_pool(*room_id) && room.exit.is_none() {
+                return Err(InvalidGameData::from(format!(
+                    "room {room_id} is playable, so it needs an exit"
+                )));
+            }
+            for (name, doorway) in [("exit", room.exit_h()), ("entrance", room.entrance_h())] {
+                if let Some(why) = doorway.and_then(|doorway| room.blocks_the_doorway(&doorway)) {
+                    return Err(InvalidGameData::from(format!(
+                        "room {room_id}'s {name} {why}"
+                    )));
+                }
+            }
             // A room of the run stands for any chapter's enemies: it names
             // none outright, and only a boss room places the boss.
             let boss_room = RoomConfig::boss_room_of(*room_id).is_some();
@@ -1322,7 +1353,16 @@ impl GameData {
                     .values()
                     .flat_map(|kind| kind.sheets.values().map(|sheet| sheet.sheet.as_str())),
             )
+            .chain(CROSSING_ART)
             .collect::<BTreeSet<_>>();
+        if let Some(missing) = CROSSING_ART
+            .iter()
+            .find(|path| !asset_root.join(path).is_file())
+        {
+            return Err(InvalidGameData::from(format!(
+                "missing crossing art: {missing}"
+            )));
+        }
         for (id, colorway) in &self.colorways.colorways {
             for (prop, scale) in &colorway.prop_sheet_scale {
                 let Some(sprite) = self.props.props.get(prop) else {

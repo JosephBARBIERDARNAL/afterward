@@ -6,6 +6,11 @@ size:
 player_spawn:
   x_h: 2
   y_h: 1
+# The door out, in the right wall: the floor it opens on, and what
+# carries the hero from it to the next room.
+exit:
+  y_h: 3
+  transport: gangway
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.
 platforms:
@@ -104,7 +109,7 @@ platforms:
   - material: sci_fi_dark_rivets
     rect_h: { x: 25.5, y: 2.5, width: 4, height: 2.5 }
   - material: sci_fi_green_edge
-    rect_h: { x: 30, y: 2.5, width: 14.5, height: 0.5 }
+    rect_h: { x: 30, y: 2.5, width: 15, height: 0.5 }
   - material: sci_fi_green_edge
     rect_h: { x: 37.5, y: 8.5, width: 1, height: 0.5 }
   - material: sci_fi_trim_wall_right
@@ -116,7 +121,7 @@ platforms:
   - material: sci_fi_dark_rivets
     rect_h: { x: 31, y: 8, width: 6, height: 1.5 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 44.5, y: 3, width: 0.5, height: 13 }
+    rect_h: { x: 44.5, y: 5, width: 0.5, height: 11 }
   - material: sci_fi_dark_rivets
     rect_h: { x: 37, y: 8, width: 1.5, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
@@ -332,5 +337,5 @@ enemy_spawns:
     wave: 3
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 3.25
-  y_h: 13
+  x_h: 41
+  y_h: 7

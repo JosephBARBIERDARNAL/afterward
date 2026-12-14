@@ -105,6 +105,8 @@ enum EditorItem {
     PlayerSpawn,
     /// Where the room's bonus item lies once every enemy is down.
     Bonus,
+    /// The door out, in the room's right wall (`RoomConfig::exit`).
+    Exit,
     Enemy(usize),
     Platform(usize),
     Decoration(usize),
@@ -147,6 +149,7 @@ impl EditorItem {
         match self {
             Self::PlayerSpawn => Some(body(room.player_spawn.x_h, room.player_spawn.y_h)),
             Self::Bonus => Some(body(room.bonus.x_h, room.bonus.y_h)),
+            Self::Exit => room.exit_h(),
             Self::Enemy(index) => room
                 .enemy_spawns
                 .get(index)
@@ -192,7 +195,7 @@ impl EditorItem {
                 .map(|decoration| &decoration.placement),
             Self::Prop(index) => room.props.get(index).map(|placed| &placed.placement),
             Self::Device(index, _) => room.devices.get(index).map(|device| &device.placement),
-            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) | Self::Echo(_) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Exit | Self::Enemy(_) | Self::Echo(_) => None,
         }
     }
 
@@ -214,7 +217,7 @@ impl EditorItem {
                 .devices
                 .get_mut(index)
                 .map(|device| &mut device.placement),
-            Self::PlayerSpawn | Self::Bonus | Self::Enemy(_) | Self::Echo(_) => None,
+            Self::PlayerSpawn | Self::Bonus | Self::Exit | Self::Enemy(_) | Self::Echo(_) => None,
         }
     }
 
@@ -253,6 +256,7 @@ impl EditorItem {
         match self {
             Self::PlayerSpawn => Some(Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h)),
             Self::Bonus => Some(Vec2::new(room.bonus.x_h, room.bonus.y_h)),
+            Self::Exit => room.exit_h().map(|door| Vec2::new(door.x, door.y)),
             Self::Enemy(index) => room
                 .enemy_spawns
                 .get(index)
@@ -279,6 +283,12 @@ impl EditorItem {
         match self {
             Self::PlayerSpawn => (room.player_spawn.x_h, room.player_spawn.y_h) = origin.into(),
             Self::Bonus => (room.bonus.x_h, room.bonus.y_h) = origin.into(),
+            // It keeps to its wall: only its floor moves.
+            Self::Exit => {
+                if let Some(exit) = room.exit.as_mut() {
+                    exit.y_h = origin.y;
+                }
+            }
             Self::Enemy(index) => {
                 if let Some(spawn) = room.enemy_spawns.get_mut(index) {
                     (spawn.position_h.x_h, spawn.position_h.y_h) = origin.into();
@@ -316,6 +326,7 @@ impl EditorItem {
                 .map(|decoration| &mut decoration.rect_h),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
             | Self::Prop(_)
@@ -333,6 +344,7 @@ impl EditorItem {
                 .map(|decoration| decoration.rect_h),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
             | Self::Prop(_)
@@ -350,6 +362,7 @@ impl EditorItem {
                 .map(|decoration| &decoration.fill),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
             | Self::Prop(_)
@@ -366,6 +379,7 @@ impl EditorItem {
                 .map(|decoration| &mut decoration.fill),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
             | Self::Prop(_)
@@ -388,11 +402,12 @@ impl EditorItem {
                 | Self::Prop(index)
                 | Self::Echo(index)
                 | Self::Device(index, _) => *index,
-                Self::PlayerSpawn | Self::Bonus => 0,
+                Self::PlayerSpawn | Self::Bonus | Self::Exit => 0,
             })
         });
         for item in items {
             match item {
+                Self::Exit => room.exit = None,
                 Self::Platform(index) if index < room.platforms.len() => {
                     room.platforms.remove(index);
                 }
@@ -426,6 +441,7 @@ impl EditorItem {
             .chain((0..room.enemy_spawns.len()).map(Self::Enemy))
             .chain((0..room.echo_spots.len()).map(Self::Echo))
             .chain([Self::PlayerSpawn, Self::Bonus])
+            .chain(room.exit.map(|_| Self::Exit))
     }
 
     /// Every device of the room, with its kind.
@@ -443,6 +459,7 @@ impl EditorItem {
             self,
             Self::PlayerSpawn
                 | Self::Bonus
+                | Self::Exit
                 | Self::Enemy(_)
                 | Self::Echo(_)
                 | Self::Prop(_)
@@ -454,6 +471,9 @@ impl EditorItem {
         match self {
             Self::PlayerSpawn => String::from("player spawn"),
             Self::Bonus => String::from("bonus"),
+            Self::Exit => room
+                .exit
+                .map_or_else(String::new, |exit| format!("exit ({})", exit.transport)),
             Self::Echo(index) => format!("echo spot #{}", index + 1),
             Self::Enemy(index) => room
                 .enemy_spawns
@@ -493,7 +513,8 @@ impl EditorItem {
             .chain((0..room.enemy_spawns.len()).rev().map(Self::Enemy))
             .chain((0..room.echo_spots.len()).rev().map(Self::Echo))
             .chain((0..room.props.len()).rev().map(Self::Prop))
-            .chain(Self::devices(room));
+            .chain(Self::devices(room))
+            .chain([Self::Exit]);
         let blocks = (0..room.platforms.len())
             .map(Self::Platform)
             .chain((0..room.decorations.len()).map(Self::Decoration));

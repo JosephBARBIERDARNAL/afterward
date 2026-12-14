@@ -9,7 +9,7 @@
 use super::*;
 use crate::data::{
     Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, EntranceStyle, Facing,
-    HexColor, MaterialId, MoodConfig, MoodValue, ParamValue, Placement,
+    HexColor, MaterialId, MoodConfig, MoodValue, ParamValue, Placement, RoomExit, Transport,
 };
 use std::sync::LazyLock;
 
@@ -52,6 +52,8 @@ pub(super) enum Field {
     Playable,
     RoomWidth,
     RoomHeight,
+    /// What carries the hero out of the room: none leaves it as smoke.
+    Exit,
     Background,
     BackgroundOver,
     Fill,
@@ -173,6 +175,7 @@ impl Field {
                 Self::Playable,
                 Self::RoomWidth,
                 Self::RoomHeight,
+                Self::Exit,
             ],
             (None, Page::Chapter) => CHAPTER_FIELDS.as_slice(),
             (None, Page::Mood) => MOOD_FIELDS.as_slice(),
@@ -237,6 +240,7 @@ impl Field {
             Some(EditorItem::Device(_, tag)) => DEVICE_FIELDS
                 .get(&tag)
                 .map_or(&[Self::X, Self::Y], Vec::as_slice),
+            Some(EditorItem::Exit) => &[Self::Exit, Self::Y],
             Some(EditorItem::Bonus | EditorItem::Echo(_)) | None => &[Self::X, Self::Y],
         }
     }
@@ -266,6 +270,7 @@ impl Field {
             Self::Playable => "Playable",
             Self::RoomWidth => "Room width",
             Self::RoomHeight => "Room height",
+            Self::Exit => "Exit",
             Self::Background => "Background 1",
             Self::BackgroundOver => "Background 2",
             Self::Fill => "Fill",
@@ -455,6 +460,7 @@ impl Field {
                 | Self::Opacity
                 | Self::Colorway
                 | Self::Solid
+                | Self::Exit
         )
     }
 
@@ -678,6 +684,9 @@ impl Field {
             Self::Playable => String::from(if room.playable { "yes" } else { "no" }),
             Self::RoomWidth => room.size.width_h.to_string(),
             Self::RoomHeight => room.size.height_h.to_string(),
+            Self::Exit => room
+                .exit
+                .map_or_else(|| String::from("none"), |exit| exit.transport.to_string()),
             Self::Background => look
                 .background_profiles
                 .first()
@@ -804,6 +813,21 @@ impl Field {
             Self::RoomHeight => {
                 room.size.height_h = (room.size.height_h + steps * ROOM_SIZE_STEP_H)
                     .max(data.gameplay.viewport.height_h);
+            }
+            Self::Exit => {
+                // A new door opens on the floor the hero spawns on.
+                let y_h = room.exit.map_or(room.player_spawn.y_h, |exit| exit.y_h);
+                let ways = std::iter::once(None)
+                    .chain(Transport::ALL.map(Some))
+                    .collect::<Vec<_>>();
+                let current = room.exit.map(|exit| exit.transport);
+                let at = ways.iter().position(|way| *way == current).unwrap_or(0) as isize;
+                let next = (at + steps.signum() as isize).rem_euclid(ways.len() as isize);
+                room.exit = ways
+                    .get(next.cast_unsigned())
+                    .copied()
+                    .flatten()
+                    .map(|transport| RoomExit { y_h, transport });
             }
             Self::Fill => {
                 let materials = data
@@ -992,7 +1016,8 @@ impl Field {
         }
     }
 
-    /// Stands a turned platform square again, or leaves a prop as solid as its sprite is.
+    /// Stands a turned platform square again, leaves a prop as solid as its
+    /// sprite is, or takes the room's exit away.
     pub(super) fn clear(self, room: &mut RoomConfig, item: Option<EditorItem>) {
         if matches!(self, Self::Rotation | Self::Mirrored | Self::Opacity)
             && let Some(placement) = item.and_then(|item| item.placement_mut(room))
@@ -1003,6 +1028,10 @@ impl Field {
                 Self::Mirrored => placement.mirrored = as_drawn.mirrored,
                 _ => placement.opacity = as_drawn.opacity,
             }
+            return;
+        }
+        if self == Self::Exit {
+            room.exit = None;
             return;
         }
         if let (Self::Solid, Some(EditorItem::Prop(index))) = (self, item)
