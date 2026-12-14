@@ -18,8 +18,6 @@
 # - trim: the green of the trims, belts and panels, hues 85 to 195;
 # - warm: the rust and orange of crates and barrels and the red of a laser,
 #   hues 330 to 45.
-#
-# Made for Chapter 2, under the pale pink sky of `dead_city_ephemeral`.
 
 colorways:
   # Chapter 1: cracked concrete, rust, worn hazard paint and moss. The
@@ -75,23 +73,63 @@ colorways:
       surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/ruins/side_right.png
       props/sci_fi/steel_block.png: props/ruins/corner.png
       props/sci_fi/green_slab.png: props/ruins/ledge.png
-  # Plum steel, rose trim: the sky's own colors, darkened.
-  dusk:
-    swatch: "#C2457E"
+  # Chapter 2: old ashlar, iron and candles. The surfaces are strips up to
+  # 24 H long (`art.assets.export_haunted()`); dead weeds, small graves and candles
+  # stand on the floors, and chains, roots and torn cloth hang under them.
+  # Steel turns to iron, trim to aged brass, and what glowed to candlelight.
+  haunted:
+    swatch: "#8B7F96"
+    prop_light_color: "#FFC27A"
     shifts:
       - hue_deg: [165, 200]
         min_saturation: 0.6
-        rotate_deg: 90
+        rotate_deg: -148
+        saturation: 0.8
       - hue_deg: [195, 260]
-        rotate_deg: 65
-        saturation: 0.9
+        rotate_deg: 40
+        saturation: 0.28
+        lightness: 1.3
       - hue_deg: [85, 195]
         min_saturation: 0.25
-        rotate_deg: -170
-        saturation: 1.1
+        rotate_deg: -102
+        saturation: 0.4
       - hue_deg: [330, 45]
         min_saturation: 0.25
-        rotate_deg: -25
+        saturation: 0.8
+    edges:
+      outline_color: "#17151D"
+      outline_alpha: 0.9
+      outline_px: 1
+      highlight_color: "#EADDD6"
+      highlight_alpha: 0.3
+      highlight_px: 1
+    surface_growth:
+      standing:
+        texture: surfaces/textures/haunted/standing.png
+        cell_px: [32, 32]
+        variants: 12
+        width_h: 1
+        spacing_h: [1.1, 3.8]
+      hanging:
+        texture: surfaces/textures/haunted/hanging.png
+        cell_px: [32, 64]
+        variants: 10
+        width_h: 1
+        spacing_h: [1.6, 5]
+    texture_overrides:
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/haunted/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/haunted/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/haunted/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/haunted/floor.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/haunted/ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/haunted/side_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/haunted/side_right.png
+      props/sci_fi/steel_block.png: props/haunted/corner.png
+      props/sci_fi/green_slab.png: props/haunted/ledge.png
+      props/sci_fi/framed_fan.png: props/haunted/oculus.png
+      props/lamps/tube_light.png: props/haunted/candle_bar.png
+      props/lamps/cage_lamp.png: props/haunted/lantern.png
+      props/crossings/facade.png: props/haunted/facade.png
 
   # Brown steel, amber trim: a scorched, rusted quarter.
   rust:

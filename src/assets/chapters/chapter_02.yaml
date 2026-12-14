@@ -2,9 +2,8 @@ chapter_id: 2
 # How its rooms are drawn: the backdrop, and the colorway every
 # platform, decoration, prop and device is redrawn in.
 look:
-  background_profiles: [dead_city_ephemeral]
-  hidden_background_layers: [dead_city_ephemeral/4, dead_city_ephemeral/5]
-  colorway: dusk
+  background_profiles: [haunted_quarter]
+  colorway: haunted
 enemy_entrance: summoning
 # The enemy types on a room's slots 1 to 4: the one it holds, and the
 # stronger one it now and then holds instead.
@@ -16,60 +15,60 @@ enemy_slots:
 boss: belfry
 # How dark its rooms stand, the grade over them, and what drifts in them.
 mood:
-  ambient: "#D8B0C4"
-  ambient_level: 0.66
-  backdrop: "#C8A2B8"
-  backdrop_level: 0.72
-  backdrop_light: 0.25
-  haze: "#5A2E4C"
-  haze_far: 0.5
-  haze_near: 0.18
-  backdrop_grade: { saturation: 1.0, contrast: 1.0, pivot: 0.0 }
+  ambient: "#ECE6EC"
+  ambient_level: 0.88
+  backdrop: "#FFFAFC"
+  backdrop_level: 0.94
+  backdrop_light: 0.2
+  haze: "#CFC6CC"
+  haze_far: 0.06
+  haze_near: 0.0
+  backdrop_grade: { saturation: 1.0, contrast: 1.0, pivot: 0.3 }
   saturation: 1.0
-  contrast: 1.08
-  tint: "#4A1838"
-  tint_strength: 0.06
-  vignette: 0.36
+  contrast: 1.04
+  tint: "#8A6A86"
+  tint_strength: 0.03
+  vignette: 0.22
   shafts:
-    per_view: 1.2
-    color: "#FFC0A8"
-    intensity: 0.3
-    width_h: [1.2, 2.4]
+    per_view: 1.0
+    color: "#E8DDE8"
+    intensity: 0.16
+    width_h: [1.4, 2.8]
     angle_deg: -22
     length_h: 16
   particles:
     - {
-        count: 55,
-        color: "#B8A8B0",
-        alpha: [0.25, 0.6],
+        count: 45,
+        color: "#EDE4E6",
+        alpha: [0.2, 0.5],
         size_px: [1, 1],
-        velocity_h_s: [0.05, -0.18],
+        velocity_h_s: [0.05, -0.12],
         wander_h_s: 0.1,
         depth: [0.85, 1.15],
         twinkle_s: 3.0,
       }
     - {
-        count: 14,
-        color: "#FF8A3A",
-        alpha: [0.6, 1.0],
+        count: 6,
+        color: "#FFB870",
+        alpha: [0.5, 0.9],
         size_px: [1, 1],
-        velocity_h_s: [0.06, 0.22],
+        velocity_h_s: [0.05, 0.16],
         wander_h_s: 0.2,
         depth: [0.9, 1.1],
         glows: true,
-        twinkle_s: 1.2,
+        twinkle_s: 1.6,
       }
   foreground:
     parallax: 1.35
-    color: "#FFD0E0"
+    color: "#DCD6E0"
     opacity: 0.95
   sky:
-    searchlights: 1
-    searchlight_color: "#FFD0C0"
+    searchlights: 0
+    searchlight_color: "#E8DDE8"
     searchlight_alpha: 0.12
     searchlight_sweep_s: 18
-    beacons: 2
+    beacons: 0
     beacon_color: "#FF3040"
     beacon_period_s: 2.8
-    flyers: 1
+    flyers: 0
     flyer_speed_h_s: 1.0

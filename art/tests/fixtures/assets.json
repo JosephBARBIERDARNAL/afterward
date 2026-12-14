@@ -2390,5 +2390,165 @@
       4
     ],
     "sha256": "8a858e5482e1225802720ee8360f8bcad0edbbcaa83eba072f9049e821fbde81"
+  },
+  "background/haunted/layer-1.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "d1497f3f5d5fe10eb19d50007429e868fc81464a5f455d17ba799ffa73b97090"
+  },
+  "background/haunted/layer-2.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "13de14189fd92e016870f7b88c4b15f1ccd540eba5adac4865d3389ef4bcfb50"
+  },
+  "background/haunted/layer-3.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "1a26b5eaa7a7bd071277ac0ec948fe2959e5a6d6abcecb7494de2187273670dd"
+  },
+  "background/haunted/layer-4.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "2fb7c87774f7036f3a735b158abf8d310d2a120b73678d814999bdb83943d654"
+  },
+  "background/haunted/layer-5.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "83f56b2464587e3efb937d8c4a57f72a7cb2edf71cefa7ca4400f4311a7002df"
+  },
+  "background/haunted/layer-6.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "bc75f30090dd3b6579a2c9e3fcc69803580ae8484c24baa74a9532d7ab0bd601"
+  },
+  "background/haunted/preview.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "1bcce0c30b643d91b39f894a72f053e81c78b44f47ac2a0316b0f5b74eb03da1"
+  },
+  "props/haunted/candle_bar.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "9f67c9d13a4f7a28e878544422724d949806e858c5e5cea9c2e625c30bcb3f52"
+  },
+  "props/haunted/corner.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "cd5449df719dd671c5a1440047548b888f05d8bbc03ec5b45aa68eedb31825c7"
+  },
+  "props/haunted/facade.png": {
+    "size": [
+      576,
+      768,
+      4
+    ],
+    "sha256": "2aa7bed599f763826bb5826a6e6055f77dcc1ea13daedb8f8c90c3e91161256e"
+  },
+  "props/haunted/lantern.png": {
+    "size": [
+      64,
+      32,
+      4
+    ],
+    "sha256": "793b6cb0e9e8388507fba8d1f6f42e4f8939d0268a22144c7665852a47e041af"
+  },
+  "props/haunted/ledge.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "7a94b3ee68f4991778bb4d45fbb10dc7639ff913bd5803cf5cbfafa16cf8c757"
+  },
+  "props/haunted/oculus.png": {
+    "size": [
+      32,
+      128,
+      4
+    ],
+    "sha256": "dae4e72b4d1e159d904b3b8a53fe451f677cb2693aadf7e06d9f17e8a7665d7c"
+  },
+  "surfaces/textures/haunted/ceiling.png": {
+    "size": [
+      16,
+      640,
+      4
+    ],
+    "sha256": "e861fe32ecb03cec1e1ef2e06609b0cb18777e8dbad158462ad918ef2a74e9c9"
+  },
+  "surfaces/textures/haunted/floor.png": {
+    "size": [
+      16,
+      768,
+      4
+    ],
+    "sha256": "a2a93aba9ed21734c4da3ca55072b8c0e8ced6beec2ef257618b1240c1d26d2d"
+  },
+  "surfaces/textures/haunted/hanging.png": {
+    "size": [
+      64,
+      320,
+      4
+    ],
+    "sha256": "0c07adba2b86b1b98b2fbc687d5eb11b50425d766b7a428a16e5ed08efcc2585"
+  },
+  "surfaces/textures/haunted/side_left.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "e0f40365265106f40ff8ca5f6e63871d199dd1c9819ebd02173847b78d398e7e"
+  },
+  "surfaces/textures/haunted/side_right.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "bf4764296676a247b44366c33fcfb62602c70b9fbdb94b4742c91490f07e01d6"
+  },
+  "surfaces/textures/haunted/standing.png": {
+    "size": [
+      32,
+      384,
+      4
+    ],
+    "sha256": "f72e732db82215ac5ead5991a855c69bce9326d5f67034f61c8a54d5564e2ddb"
+  },
+  "surfaces/textures/haunted/wall.png": {
+    "size": [
+      768,
+      1024,
+      4
+    ],
+    "sha256": "0fa7f883f096db61cddb4de07c8a9c238d24abc55686667373a2c688edcd5ba0"
   }
 }

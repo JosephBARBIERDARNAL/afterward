@@ -165,6 +165,14 @@ def export_ruins(*, output=ASSETS):
     backdrop.export(Path(output) / "background/ruins")
 
 
+def export_haunted(*, output=ASSETS):
+    """Chapter 2's platforms, the growth and fittings on them, and its skyline."""
+    from .haunted import backdrop, tiles
+
+    tiles.export(Path(output))
+    backdrop.export(Path(output) / "background/haunted")
+
+
 def export_paper_environment(*, output=ASSETS):
     from .paper import environment
 
@@ -215,6 +223,7 @@ def export_all(*, output=ASSETS):
         export_dunes_backdrop,
         export_paper_environment,
         export_ruins,
+        export_haunted,
         export_bloom,
         export_bloom_enemies,
     ):
