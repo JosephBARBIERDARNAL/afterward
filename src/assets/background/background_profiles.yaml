@@ -11,17 +11,20 @@ profiles:
     mirror_repeat: true
     filtering: linear
     layers:
-      - asset: background/paper/layer-5.png
-        parallax: 0.025
+      # The castle and its moon, then the approved planes, each with its shadow.
       - asset: background/paper/layer-2.png
-        parallax: 0.15
+        parallax: 0.04
       - asset: background/paper/layer-3.png
+        parallax: 0.09
+      - asset: background/paper/layer-4.png
+        parallax: 0.16
+      - asset: background/paper/layer-5.png
         parallax: 0.3
         sway: { amplitude_h: [0.025, 0.012], period_s: 9 }
-      - asset: background/paper/layer-4.png
+      - asset: background/paper/layer-6.png
         parallax: 0.5
         sway: { amplitude_h: [0.06, 0.025], period_s: 7 }
-      - asset: background/paper/layer-6.png
+      - asset: background/paper/layer-7.png
         parallax: 0.7
         sway: { amplitude_h: [0.025, 0.015], period_s: 11 }
   # Chapter 1's skyline: the peach-sunset rows broken, emptied and stood in

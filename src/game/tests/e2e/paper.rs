@@ -61,9 +61,9 @@ bonus: { x_h: 30, y_h: 1 }
     );
     let prop = painted.texture(server, "props/sci_fi/steel_crate.png", Some(&paper));
     let details = [
-        "surfaces/textures/paper/edge.png",
-        "surfaces/textures/paper/fold.png",
-        "surfaces/textures/paper/crease.png",
+        "surfaces/textures/paper/edge_top.png",
+        "surfaces/textures/paper/edge_side.png",
+        "surfaces/textures/paper/edge_bottom.png",
     ]
     .map(|path| server.load::<Image>(path));
     let sprites = world.query::<&Sprite>().iter(world).collect::<Vec<_>>();
@@ -72,7 +72,7 @@ bonus: { x_h: 30, y_h: 1 }
     for detail in details {
         assert!(
             sprites.iter().any(|sprite| sprite.image == detail),
-            "exposed edges and broad solid faces receive paper relief"
+            "the exposed edges show the cut stack of card"
         );
     }
     let sheets = world.resource::<SpriteSheets>();

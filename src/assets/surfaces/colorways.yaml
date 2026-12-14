@@ -351,21 +351,36 @@ colorways:
         rotate_deg: 270
         saturation: 0.7
 
-  # White paper artwork replaces the shared art without changing geometry.
+  # Chapter 6: a pop-up book's card, pasted, stapled and stitched. The surfaces
+  # are drawn at 128 px to the H, the edges as strips of the cut stack
+  # (`art.assets.export_paper_environment()`); cut-paper grass and toys stand on
+  # the floors, and strings, chains and torn strips hang under them. The card is
+  # light, the backdrop mid grey, and black and white are the bodies' own. The
+  # lamps' light is dim so it never burns the card out.
   paper:
-    swatch: "#F6F6F6"
-    prop_light_color: "#FFFFFF"
+    swatch: "#D8D8D8"
+    prop_light_color: "#707070"
     surface_pixels_per_h: 128
-    surface_props: { sci_fi_steel_block: sci_fi_dark, sci_fi_bench: sci_fi_dark }
-    prop_sheet_scale: { sci_fi_fan: 8, sci_fi_framed_fan: 8 }
+    surface_props: { sci_fi_steel_block: sci_fi_dark, sci_fi_bench: sci_fi_dark, sci_fi_green_slab: sci_fi_dark }
+    prop_sheet_scale: { sci_fi_fan: 8, sci_fi_framed_fan: 8, tube_light: 4, cage_lamp: 4 }
     surface_relief:
-      edge_texture: surfaces/textures/paper/edge.png
-      fold_texture: surfaces/textures/paper/fold.png
-      crease_texture: surfaces/textures/paper/crease.png
-      edge_depth_h: 0.42
-      fold_size_h: 1.65
-      fold_min_size_h: [4, 2.5]
-      crease_size_h: [3.4, 1.5]
+      top_texture: surfaces/textures/paper/edge_top.png
+      side_texture: surfaces/textures/paper/edge_side.png
+      bottom_texture: surfaces/textures/paper/edge_bottom.png
+      edge_depth_h: 0.5
+    surface_growth:
+      standing:
+        texture: surfaces/textures/paper/standing.png
+        cell_px: [128, 128]
+        variants: 14
+        width_h: 1
+        spacing_h: [1.2, 3.8]
+      hanging:
+        texture: surfaces/textures/paper/hanging.png
+        cell_px: [128, 256]
+        variants: 12
+        width_h: 1
+        spacing_h: [1.7, 5]
     shifts:
       - hue_deg: [0, 360]
         saturation: 0
@@ -374,22 +389,24 @@ colorways:
       outline_alpha: 0.9
       outline_px: 1.5
       highlight_color: "#FFFFFF"
-      highlight_alpha: 0.85
+      highlight_alpha: 0
       highlight_px: 1
     texture_overrides:
       props/crossings/gate.png: props/paper/crossings/gate.png
       props/crossings/gangway.png: props/paper/crossings/gangway.png
-      props/crossings/facade.png: props/paper/crossings/facade.png
+      props/crossings/facade.png: props/paper/facade.png
       props/crossings/marker.png: props/paper/crossings/marker.png
       props/crossings/pointer.png: props/paper/crossings/pointer.png
-      surfaces/textures/sci_fi/conveyor.png: surfaces/textures/paper/stock.png
-      surfaces/textures/sci_fi/dark.png: surfaces/textures/paper/stock.png
-      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/paper/stock.png
-      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/paper/stock.png
-      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/paper/stock.png
-      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/paper/stock.png
-      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/paper/stock.png
-      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/paper/stock.png
+      surfaces/textures/sci_fi/conveyor.png: surfaces/textures/paper/wall.png
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/paper/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/paper/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/paper/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/paper/wall.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/paper/wall.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/paper/wall.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/paper/wall.png
+      props/lamps/tube_light.png: props/paper/lamp_bar.png
+      props/lamps/cage_lamp.png: props/paper/lantern.png
       props/sci_fi/green_window.png: props/paper/green_window.png
       props/sci_fi/green_panel.png: props/paper/green_panel.png
       props/sci_fi/steel_crate.png: props/paper/steel_crate.png

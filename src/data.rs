@@ -1250,6 +1250,16 @@ impl GameData {
                     }
                 }
             }
+            if chapter.mood.backdrop_shade.as_ref().is_some_and(|shade| {
+                !shade.offset_h.iter().all(|value| value.is_finite())
+                    || !shade.reach_h.is_finite()
+                    || shade.reach_h <= 0.0
+                    || !(0.0..=1.0).contains(&shade.strength)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id} needs a backdrop shade with a positive finite reach, a finite offset and a strength within 0..=1"
+                )));
+            }
             if chapter.mood.floor_mist.as_ref().is_some_and(|mist| {
                 !mist.height_h.is_finite()
                     || mist.height_h <= 0.0
@@ -1400,21 +1410,18 @@ impl GameData {
                 }
             }
             if let Some(relief) = &colorway.surface_relief
-                && ([relief.edge_depth_h, relief.fold_size_h]
-                    .into_iter()
-                    .chain(relief.fold_min_size_h)
-                    .chain(relief.crease_size_h)
-                    .any(|value| !value.is_finite() || value <= 0.0)
+                && (!relief.edge_depth_h.is_finite()
+                    || relief.edge_depth_h <= 0.0
                     || [
-                        &relief.edge_texture,
-                        &relief.fold_texture,
-                        &relief.crease_texture,
+                        &relief.top_texture,
+                        &relief.side_texture,
+                        &relief.bottom_texture,
                     ]
                     .iter()
                     .any(|path| !asset_root.join(path).is_file()))
             {
                 return Err(InvalidGameData::from(format!(
-                    "colorway {id} needs existing relief textures and positive finite sizes"
+                    "colorway {id} needs existing relief textures and a positive finite edge depth"
                 )));
             }
             if let Some(growth) = &colorway.surface_growth

@@ -2982,5 +2982,189 @@
       4
     ],
     "sha256": "1680a1c40c5dde6c9c6c4c48a36ba8210fba86ac0a3140dc9db87d1a3040bd9c"
+  },
+  "background/paper/layer-1.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "c6f8f72229f3df96a85cc6e6eec042d586efbee186ac0c4a6064f719f28a115e"
+  },
+  "background/paper/layer-2.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "f4490cc80db810b6ddce6d6594646686357717de3d2c70712cbb3c0aeb03dd3e"
+  },
+  "background/paper/layer-3.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "2e141fe27739fde3272d6234b6209536e9f4e1b42a0de38ab8fc3b7ce395a872"
+  },
+  "background/paper/layer-4.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "4442d0bf3cb83d1d036fad5b7a4fdce7a9cacc0b5a1853799fab5afb6ada0f7a"
+  },
+  "background/paper/layer-5.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "869669d446fc3aa0443b6caf8245869dc0f0c243fd35aedf4b5ab2ca37bfd3e3"
+  },
+  "background/paper/layer-6.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "21f3f6a11dd2fd210246ef072188d8faab584a869c9a91abb7637dca6c825500"
+  },
+  "background/paper/layer-7.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "e5a4c173e98b93051ac71c968b27f0e2bc6fca0a074d6542f2cba2bb60db84b8"
+  },
+  "background/paper/preview.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "ba24d84bb6ce78936e98a90208bedc57cefb0c460ad6fcf6d6ccc9813d85ccdf"
+  },
+  "props/paper/crossings/gangway.png": {
+    "size": [
+      128,
+      96,
+      4
+    ],
+    "sha256": "f6aa3546420feb9264de00ed04f42429c771a16fe5ba3c9aeb09bd8fdef86475"
+  },
+  "props/paper/crossings/gate.png": {
+    "size": [
+      144,
+      1152,
+      4
+    ],
+    "sha256": "935972027b0b76f843d08ff8febd5d8c50064e7a84664e01ad0998575a737afa"
+  },
+  "props/paper/crossings/marker.png": {
+    "size": [
+      27,
+      27,
+      4
+    ],
+    "sha256": "f02bebba27ed7ed7a240f18bbdd05cdca67a7044eb5882ceabf31fa4dfc06eea"
+  },
+  "props/paper/crossings/pointer.png": {
+    "size": [
+      13,
+      9,
+      4
+    ],
+    "sha256": "fb8b68bf9343c3fa5b78d148008674aa9b227f6d012e4f08df13eed4d7c066b8"
+  },
+  "props/paper/facade.png": {
+    "size": [
+      768,
+      1152,
+      4
+    ],
+    "sha256": "ba554215e4841a3ef0f1109a34c0bd2469d71041434c72f6037eed6f32bcef7d"
+  },
+  "props/paper/fan.png": {
+    "size": [
+      256,
+      1024,
+      4
+    ],
+    "sha256": "4d16af1075ceedc2ea4a41b52bc53ba87b8dd76460569294f2548163c4baff24"
+  },
+  "props/paper/framed_fan.png": {
+    "size": [
+      256,
+      1024,
+      4
+    ],
+    "sha256": "4d16af1075ceedc2ea4a41b52bc53ba87b8dd76460569294f2548163c4baff24"
+  },
+  "props/paper/lamp_bar.png": {
+    "size": [
+      64,
+      192,
+      4
+    ],
+    "sha256": "c6019bde7b0aa0fc5d86a58b9a536f23aa024202739cf3cb6063d025b1bb0923"
+  },
+  "props/paper/lantern.png": {
+    "size": [
+      256,
+      128,
+      4
+    ],
+    "sha256": "e813d4cbe7485e572994d3890e0ad872717c34c18c6353ca9329fdeb16b3d730"
+  },
+  "surfaces/textures/paper/edge_bottom.png": {
+    "size": [
+      64,
+      3072,
+      4
+    ],
+    "sha256": "60514522116e6c3adf4bf5e0bfc13eba63a5a9d192228d2f37ffa149aed77927"
+  },
+  "surfaces/textures/paper/edge_side.png": {
+    "size": [
+      64,
+      3072,
+      4
+    ],
+    "sha256": "0d4059fb777f1f2a310bd174b50517f42397b3d5ae80e91fb91c8acae8c7b347"
+  },
+  "surfaces/textures/paper/edge_top.png": {
+    "size": [
+      64,
+      3072,
+      4
+    ],
+    "sha256": "0cfecca3d4666bf0c6d400034bddb885a509aa355d8298787a7f469d07ff0658"
+  },
+  "surfaces/textures/paper/hanging.png": {
+    "size": [
+      256,
+      1536,
+      4
+    ],
+    "sha256": "ef486f3dc8a5bdb7e1e1dbd061736a0738c5546e1522fa00cbe8095d3d42fbed"
+  },
+  "surfaces/textures/paper/standing.png": {
+    "size": [
+      128,
+      1792,
+      4
+    ],
+    "sha256": "6d5fdf883d2ab22feed2a439c3c5bda20332c4a7f8debe9ceb7d101e56e5dbc1"
+  },
+  "surfaces/textures/paper/wall.png": {
+    "size": [
+      2048,
+      3072,
+      4
+    ],
+    "sha256": "e91f6b531e207724c263aa90893ea83c75395c995ccde282fe2a7c9ac7410009"
   }
 }

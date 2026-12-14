@@ -409,7 +409,10 @@ fn gather_the_light(
         emissive.softness,
         emissive.gain,
     );
-    let shade = &config.backdrop_shade;
+    let shade = mood
+        .backdrop_shade
+        .as_ref()
+        .unwrap_or(&config.backdrop_shade);
     pass.shade = Vec4::new(
         shade.offset_h[0] * h,
         shade.offset_h[1] * h,

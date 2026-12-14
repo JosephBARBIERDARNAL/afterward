@@ -1,4 +1,5 @@
-Original paper scenery generated with the built-in image tool.
+Original paper scenery: planes generated with the built-in image tool, and
+a sky, castle and moon authored in Python (art/paper/stage.py).
 Sources and prompts: art/paper/sources/. Export: art/paper/environment.py.
 Paper props preserve sci-fi pack silhouettes; its source and license
 are retained in src/assets/packs/sci_fi/.

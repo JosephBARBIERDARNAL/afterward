@@ -36,7 +36,7 @@ pub struct EmissiveConfig {
     pub gain: f32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct BackdropShadeConfig {
     pub offset_h: [f32; 2],
     pub reach_h: f32,
@@ -126,6 +126,10 @@ pub struct MoodConfig {
     pub backdrop: HexColor,
     pub backdrop_level: f32,
     pub backdrop_light: f32,
+    /// The shade its platforms cast on the backdrop; every chapter's shared
+    /// one when left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop_shade: Option<BackdropShadeConfig>,
     pub haze: HexColor,
     pub haze_far: f32,
     pub haze_near: f32,

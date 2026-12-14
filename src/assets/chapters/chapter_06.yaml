@@ -2,7 +2,6 @@ chapter_id: 6
 look:
   background_profiles: [paper_theatre]
   colorway: paper
-  layer_opacity: { paper_theatre/1: 0.48, paper_theatre/2: 0.92 }
 # The Foreman stands in until the chapter has a boss of its own. Three paper
 # bodies hold the four slots, the Inkclaw two of them; stronger types are
 # the same bodies with black and white swapped, and only colors differ.
@@ -15,14 +14,15 @@ enemy_slots:
 boss: foreman
 mood:
   ambient: "#FFFFFF"
-  ambient_level: 1
+  ambient_level: 0.96
   backdrop: "#FFFFFF"
   backdrop_level: 1
   backdrop_light: 0
+  backdrop_shade: { offset_h: [0.22, -0.3], reach_h: 0.75, strength: 0.36 }
   haze: "#FFFFFF"
-  haze_far: 0.06
+  haze_far: 0
   haze_near: 0
-  backdrop_grade: { saturation: 0, contrast: 1, pivot: 0.5 }
+  backdrop_grade: { saturation: 1, contrast: 1, pivot: 0.5 }
   saturation: 1
   contrast: 1
   tint: "#FFFFFF"

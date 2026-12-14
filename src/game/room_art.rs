@@ -7,6 +7,7 @@
 use super::*;
 use crate::data::{ChapterConfig, DecorationLayer, Fill, RectH, RoomConfig};
 use bevy::image::{ImageAddressMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
+use std::f32::consts::{FRAC_PI_2, PI};
 
 /// Depth of the first platform; later platforms stack slightly above it.
 const PLATFORM_Z: f32 = 0.0;
@@ -110,16 +111,30 @@ impl Side {
     }
 }
 
+/// A sampler repeating its texture across whatever it covers.
+pub(super) fn repeating(descriptor: ImageSamplerDescriptor) -> ImageSampler {
+    ImageSampler::Descriptor(ImageSamplerDescriptor {
+        address_mode_u: ImageAddressMode::Repeat,
+        address_mode_v: ImageAddressMode::Repeat,
+        ..descriptor
+    })
+}
+
 /// Loads a surface texture to repeat across whatever it covers, crisp when
 /// scaled up.
 pub(super) fn load_texture(asset_server: &AssetServer, path: &str) -> Handle<Image> {
+    load_surface(asset_server, path, false)
+}
+
+/// The same, or `smooth` for art drawn finer than the screen shows it.
+fn load_surface(asset_server: &AssetServer, path: &str, smooth: bool) -> Handle<Image> {
     asset_server
         .load_builder()
-        .with_settings(|settings: &mut ImageLoaderSettings| {
-            settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
-                address_mode_u: ImageAddressMode::Repeat,
-                address_mode_v: ImageAddressMode::Repeat,
-                ..ImageSamplerDescriptor::nearest()
+        .with_settings(move |settings: &mut ImageLoaderSettings| {
+            settings.sampler = repeating(if smooth {
+                ImageSamplerDescriptor::linear()
+            } else {
+                ImageSamplerDescriptor::nearest()
             });
         })
         .load(path.to_string())
@@ -150,6 +165,8 @@ pub(super) fn draw(
         .colorway
         .as_ref();
     let skin = colorway.and_then(|id| data.colorways.colorways.get(id));
+    // Replacement art denser than the screen is sampled smoothly.
+    let fine = skin.and_then(|skin| skin.surface_pixels_per_h);
     let mut platforms = room.platforms.clone();
     let mut surface_props = BTreeSet::new();
     for (index, prop) in room.props.iter().enumerate() {
@@ -192,10 +209,7 @@ pub(super) fn draw(
         Fill::Material(material) => match surfaces.materials.get(material) {
             Some(material) => {
                 let tile_h = material.tile_h.unwrap_or(surfaces.texture_tile_h);
-                let px_per_h = colorway
-                    .and_then(|id| data.colorways.colorways.get(id))
-                    .and_then(|colorway| colorway.surface_pixels_per_h)
-                    .unwrap_or(surfaces.texture_px as f32 / tile_h);
+                let px_per_h = fine.unwrap_or(surfaces.texture_px as f32 / tile_h);
                 Sprite {
                     rect: Some(Rect::new(
                         rect.x * px_per_h,
@@ -402,7 +416,11 @@ pub(super) fn draw(
                                     )),
                                     flip_x: roll() < 0.5,
                                     color: Color::WHITE.with_alpha(opacity),
-                                    ..Sprite::from_image(load_texture(asset_server, &sheet.texture))
+                                    ..Sprite::from_image(load_surface(
+                                        asset_server,
+                                        &sheet.texture,
+                                        fine.is_some(),
+                                    ))
                                 },
                                 RectH {
                                     x: left,
@@ -424,93 +442,44 @@ pub(super) fn draw(
         if let Some(relief) = skin.and_then(|skin| skin.surface_relief.as_ref()) {
             // Each exposed edge gets a torn, overlapping paper lip. All art
             // stays inside its solid, including rotated platforms.
+            let px_per_h = fine.unwrap_or(surfaces.texture_px as f32 / surfaces.texture_tile_h);
             let depth = relief.edge_depth_h.min(rect.height).min(rect.width);
-            for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
+            // A floor's own edge runs over the sides it meets at a corner.
+            for (order, side, texture, rotation) in [
+                (0.0, Side::Left, &relief.side_texture, FRAC_PI_2),
+                (0.0, Side::Right, &relief.side_texture, -FRAC_PI_2),
+                (1.0, Side::Bottom, &relief.bottom_texture, PI),
+                (2.0, Side::Top, &relief.top_texture, 0.0),
+            ] {
                 for (from, to) in uncovered(side) {
                     let strip = side.strip(&rect, (from, to), depth);
                     let center =
                         Vec2::new(strip.x + strip.width / 2.0, strip.y + strip.height / 2.0);
                     let center = pivot + Vec2::from_angle(turn).rotate(center - pivot);
-                    let rotation = match side {
-                        Side::Top => 0.0,
-                        Side::Bottom => std::f32::consts::PI,
-                        Side::Left => std::f32::consts::FRAC_PI_2,
-                        Side::Right => -std::f32::consts::FRAC_PI_2,
-                    };
                     commands.spawn((
                         Sprite {
-                            // One authored 8 H strip repeats along long edges.
-                            rect: Some(Rect::new(from * 128.0, 0.0, to * 128.0, 64.0)),
+                            rect: Some(Rect::new(
+                                from * px_per_h,
+                                0.0,
+                                to * px_per_h,
+                                depth * px_per_h,
+                            )),
                             custom_size: Some(Vec2::new(to - from, depth) * H_WORLD_UNITS),
                             color: Color::WHITE.with_alpha(opacity),
-                            ..Sprite::from_image(load_texture(asset_server, &relief.edge_texture))
+                            ..Sprite::from_image(load_surface(
+                                asset_server,
+                                texture,
+                                fine.is_some(),
+                            ))
                         },
                         Transform::from_translation(
-                            (center * H_WORLD_UNITS).extend(z + OUTLINE_Z_OFFSET + 0.01),
+                            (center * H_WORLD_UNITS)
+                                .extend(z + OUTLINE_Z_OFFSET + 0.01 * (1.0 + order)),
                         )
                         .with_rotation(Quat::from_rotation_z(turn + rotation)),
                         RoomEntity,
                     ));
                 }
-            }
-            // Repeatable visual variation belongs to the surface, and never
-            // consumes the run's gameplay RNG.
-            let mut seed = rect.x.to_bits() ^ rect.y.to_bits().rotate_left(11) ^ index as u32;
-            seed = seed.wrapping_mul(0x9E37_79B9);
-            seed ^= seed >> 16;
-            let variation = (seed & 65535) as f32 / 65535.0;
-            if rect.width >= 3.0 && rect.height >= 0.5 {
-                let width = relief.crease_size_h[0].min(rect.width * 0.72);
-                let height = relief.crease_size_h[1].min(rect.height * 0.75);
-                commands.spawn(placed(
-                    Sprite {
-                        color: Color::WHITE.with_alpha(opacity),
-                        flip_x: seed & 1 != 0,
-                        flip_y: seed & 2 != 0,
-                        ..Sprite::from_image(asset_server.load(relief.crease_texture.clone()))
-                    },
-                    RectH {
-                        x: rect.x + (rect.width - width) * (0.15 + 0.7 * variation),
-                        y: rect.y + (rect.height - height) * (0.2 + 0.6 * (1.0 - variation)),
-                        width,
-                        height,
-                    },
-                    z + OUTLINE_Z_OFFSET + 0.015,
-                    pivot,
-                    turn,
-                ));
-            }
-            // A broad paper face can lift away from the layers underneath,
-            // even where its solid joins the floor. Keep the curl inset.
-            if rect.width >= relief.fold_min_size_h[0] && rect.height >= relief.fold_min_size_h[1] {
-                let size = (relief.fold_size_h * (0.8 + variation * 0.35))
-                    .min(rect.width / 2.0)
-                    .min(rect.height / 2.0);
-                commands.spawn(placed(
-                    Sprite {
-                        color: Color::WHITE.with_alpha(opacity),
-                        flip_x: seed & 4 != 0,
-                        flip_y: seed & 8 != 0,
-                        ..Sprite::from_image(asset_server.load(relief.fold_texture.clone()))
-                    },
-                    RectH {
-                        x: if seed & 4 == 0 {
-                            rect.right() - size - depth
-                        } else {
-                            rect.x + depth
-                        },
-                        y: if seed & 8 == 0 {
-                            rect.y + depth
-                        } else {
-                            rect.top() - size - depth
-                        },
-                        width: size,
-                        height: size,
-                    },
-                    z + OUTLINE_Z_OFFSET + 0.02,
-                    pivot,
-                    turn,
-                ));
             }
         }
     }

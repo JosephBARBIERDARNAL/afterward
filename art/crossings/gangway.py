@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from art.paper import cut as cutouts
+
 PX_PER_H = 48
 GATE_W, GATE_H = 72, 144
 GATE_FRAMES = 16
@@ -319,11 +321,37 @@ def pointer():
 
 
 def paper(px):
-    """The same shapes cut from Chapter 6's white stock, only their lines inked."""
+    """The same shapes cut from Chapter 6's card, each tone a sheet of its own:
+    the lines turn to shaded cuts, and the lamps and the flower to graphite while
+    the gate is locked, then to blue ink."""
+    colors = px[..., :3].astype(float)
+    light = colors @ (0.299, 0.587, 0.114)
+    card = np.interp(
+        light, (0, 9, 20, 45, 90, 160, 255), (74, 92, 158, 196, 222, 240, 250)
+    )
+    lit = colors.max(axis=2) - colors.min(axis=2) > 70
+    steel = (colors[..., 2] > colors[..., 0]) & (colors[..., 2] > colors[..., 1] * 1.15)
+    trim = (colors[..., 1] > colors[..., 2] * 1.15) & (colors[..., 1] > colors[..., 0])
+    glow = lit & ~steel & ~trim
+    locked = glow & (colors[..., 0] > colors[..., 1])
+    card = np.where(glow, np.where(locked, 70 + light * 0.45, 84 + light * 0.42), card)
+    card = np.where(colors.min(axis=2) > 190, 246, card)
+    # What is cut out throws its shade on the sheet under it.
+    solid = px[..., 3] > 0
+    line = solid & (light < 9)
+    for step, shade in ((1, 26), (2, 12)):
+        cast = np.zeros_like(line)
+        cast[step:, step:] = line[:-step, :-step]
+        card = np.where(cast & ~line, card - shade, card)
+    rows, columns = card.shape
+    card = card + cutouts.grain(rows, columns, strength=0.8)
     out = px.copy()
-    light = px[..., :3].astype(float) @ (0.299, 0.587, 0.114)
-    ink = np.where(light < 9, 34, np.clip(206 + light * 0.45, 0, 250))
-    out[..., :3] = ink[..., None].astype(np.uint8)
+    out[..., :3] = np.where(
+        (glow & ~locked)[..., None],
+        cutouts.WARM.dye(card, 1.0),
+        cutouts.WARM.dye(card),
+    ).astype(np.uint8)
+    out[~solid] = px[~solid]
     return out
 
 
@@ -343,4 +371,6 @@ def export(destination):
     for folder, cut in (("crossings", lambda px: px), ("paper/crossings", paper)):
         (destination / folder).mkdir(parents=True, exist_ok=True)
         for name, sheet in sheets().items():
+            if cut is paper and name == "facade":
+                continue  # Its own, cut from the platforms' board (`theatre.py`).
             Image.fromarray(cut(sheet)).save(destination / folder / f"{name}.png")

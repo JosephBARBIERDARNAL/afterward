@@ -45,7 +45,7 @@ pub struct Colorway {
     /// Structural props painted as continuous surfaces over their solid boxes.
     #[serde(default)]
     pub surface_props: BTreeMap<PropId, MaterialId>,
-    /// Relief strips and corner folds applied inside the shared solid geometry.
+    /// Relief strips applied inside the shared solid geometry.
     #[serde(default)]
     pub surface_relief: Option<SurfaceRelief>,
     /// What grows on the exposed edges, outside the solid geometry.
@@ -59,13 +59,11 @@ pub struct Colorway {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SurfaceRelief {
-    pub edge_texture: String,
-    pub fold_texture: String,
-    pub crease_texture: String,
+    /// Strips whose first row is the exposed edge, `edge_depth_h` deep.
+    pub top_texture: String,
+    pub side_texture: String,
+    pub bottom_texture: String,
     pub edge_depth_h: f32,
-    pub fold_size_h: f32,
-    pub fold_min_size_h: [f32; 2],
-    pub crease_size_h: [f32; 2],
 }
 
 /// Plants standing along the floors and things hanging from the undersides.

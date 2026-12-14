@@ -6,9 +6,7 @@ use super::*;
 use crate::data::{CROSSING_ART, ColorwayId, PropId};
 use bevy::{
     asset::RenderAssetUsages,
-    image::{
-        CompressedImageFormats, ImageAddressMode, ImageSampler, ImageSamplerDescriptor, ImageType,
-    },
+    image::{CompressedImageFormats, ImageSampler, ImageSamplerDescriptor, ImageType},
     render::render_resource::TextureFormat,
 };
 use std::collections::HashMap;
@@ -92,11 +90,7 @@ pub(super) fn paint_colorways(
             // Set once converted, which would drop it: repeating, as a
             // material tiles, and crisp.
             .map(|mut image| {
-                image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
-                    address_mode_u: ImageAddressMode::Repeat,
-                    address_mode_v: ImageAddressMode::Repeat,
-                    ..ImageSamplerDescriptor::nearest()
-                });
+                image.sampler = room_art::repeating(ImageSamplerDescriptor::nearest());
                 image
             })
     };
@@ -120,6 +114,10 @@ pub(super) fn paint_colorways(
                                 .is_some_and(|sprite| sprite.sprite == path)
                         }) {
                             image.sampler = ImageSampler::linear();
+                        } else if colorway.surface_pixels_per_h.is_some()
+                            && path.starts_with("surfaces/")
+                        {
+                            image.sampler = room_art::repeating(ImageSamplerDescriptor::linear());
                         }
                         painted.insert((path.clone(), id.clone()), images.add(image));
                     }

@@ -3,7 +3,8 @@
 Generated with the built-in image tool from the approved Chapter 6 room concept.
 The depth and relief asset paths and exact prompts are in [prompts.md](prompts.md).
 These are independent transparent parallax planes, not room geometry. Sources
-are exported unchanged by `art.assets.export_paper_environment()`.
+are kept unchanged. `art.assets.export_paper_environment()` brings them down to
+the chapter's greys and gives each its shadow (`art/paper/stage.py`).
 
 - `distant-woodland.png`: two distinct layered-paper trees framing an open
   center, with branching trunks, torn leaf clusters and soft gray shadows.
@@ -22,23 +23,21 @@ are exported unchanged by `art.assets.export_paper_environment()`.
   Generated from the approved original concept as a separate near parallax plane.
 
 - `curl.png`: a lifted cotton paper corner with a curved crease, visible fibers
-  and a soft shadow fading to transparency. Exported to
-  `src/assets/surfaces/textures/paper/fold.png`.
+  and a soft shadow fading to transparency. No longer exported; kept as source.
 - `crease.png`: a broader diagonal folded ridge and short branching crease,
-  with soft relief shadows fading to transparency. Exported to
-  `src/assets/surfaces/textures/paper/crease.png`.
+  with soft relief shadows fading to transparency. No longer exported; kept as
+  source.
 
-Torn platform lips are authored with tinyworld in `art/paper/environment.py`.
-Their seeded contours and grain are reproducible. Lips and curls are placed
-inside the shared solids without changing collision.
+Everything else is authored in Python, with seeded shapes and placement, and the
+grain of `stock.png` over every sheet (`art/paper/cut.py`):
 
-The grain source remains unchanged. Creases and curls vary deterministically
-in placement, size and mirroring. The border's two wandering cuts frame a raised
-paper lip with a translucent contact shadow, rather than a straight ink rule.
-Decorative fans use native tinyworld accordion rosettes at 256 pixels per frame,
-with fourteen folded sectors, source cotton fibers and four turning poses.
-Their shared size, four-frame count and 12 FPS timing remain unchanged. Solid
-props retain their geometry; the shelf is painted over its shared collision box.
+- `art/paper/theatre.py`: the pasted board of the platforms, the strips of cut
+  card along their edges, the growth, the lamps, the rosettes and the facade.
+- `art/paper/stage.py`: the torn sky, the pop-up castle on its open book and the
+  moon. They stand behind the planes listed above.
+
+Edges and growth never change a platform's collision. The rosettes keep the
+shared fan's size, four frames and 12 FPS.
 
 Shared generation prompt: Match the approved concept's tactile, sculptural
 white paper relief, natural hand-cut edges and gentle offset shadows. Neutral
