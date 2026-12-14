@@ -71,7 +71,7 @@ fn draw_viewport(gizmos: &mut Gizmos, room: &RoomConfig, data: &GameData, cursor
     };
     // The camera centers on the player's middle, half a body above their feet.
     frame(
-        Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5),
+        Vec2::new(room.spawn().x_h, room.spawn().y_h + 0.5),
         SPAWN_FRAME_COLOR,
     );
     if let Some(cursor_h) = cursor_h {
@@ -91,7 +91,7 @@ fn draw_sight(
     let detection = &data.enemies.detection;
     let range = detection.range_h * H_WORLD_UNITS;
     let height = detection.height_h * H_WORLD_UNITS;
-    let spawn = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS;
+    let spawn = Vec2::new(room.spawn().x_h, room.spawn().y_h + 0.5) * H_WORLD_UNITS;
     let player = crate::game::combat::player_hurtbox(spawn.extend(0.0), data).center();
 
     for spawn in &room.enemy_spawns {

@@ -1110,9 +1110,19 @@ impl GameData {
             }
             // A run leads from any room of the pool to any other, or to a boss
             // room: out through the one's door, in through the other's.
-            if room.playable && RoomConfig::in_the_pool(*room_id) && room.exit.is_none() {
+            if room.playable
+                && (room.entrance.is_none()
+                    || (RoomConfig::in_the_pool(*room_id) && room.exit.is_none()))
+            {
                 return Err(InvalidGameData::from(format!(
-                    "room {room_id} is playable, so it needs an exit"
+                    "room {room_id} is playable, so it needs an entrance, and an exit unless a \
+                     boss is fought there"
+                )));
+            }
+            if room.entrance.is_some() == room.player_spawn.is_some() {
+                return Err(InvalidGameData::from(format!(
+                    "room {room_id} needs either an entrance, which the hero starts at, or a \
+                     player_spawn"
                 )));
             }
             for (name, doorway) in [("exit", room.exit_h()), ("entrance", room.entrance_h())] {

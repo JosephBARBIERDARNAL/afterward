@@ -13,7 +13,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
     data.rooms
         .get_mut(&1)
         .expect("room 1 should be authored")
-        .player_spawn = crate::data::SpawnPosition { x_h: 2.5, y_h: 1.0 };
+        .player_spawn = Some(crate::data::SpawnPosition { x_h: 2.5, y_h: 1.0 });
     let death = &data.gameplay.moments.death;
     let (iris_from_s, death_s) = (death.iris_from_s, death.ends_at_s());
     let sheets = data
@@ -68,7 +68,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
                     left: 0.0,
                     right: width,
                     bottom: -H_WORLD_UNITS,
-                    top: room.player_spawn.y_h * H_WORLD_UNITS,
+                    top: room.spawn().y_h * H_WORLD_UNITS,
                     footstep: FootstepSound::Stone,
                     tilt: None,
                 });

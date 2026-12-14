@@ -12,7 +12,7 @@ fn behind_the_bonus_screen_the_player_lands_and_idles_without_taking_input() {
     data.rooms
         .get_mut(&1)
         .expect("room 1 should be authored")
-        .player_spawn = crate::data::SpawnPosition { x_h: 2.5, y_h: 1.0 };
+        .player_spawn = Some(crate::data::SpawnPosition { x_h: 2.5, y_h: 1.0 });
     let sheets = data
         .player_animations
         .keyed()
@@ -61,7 +61,7 @@ fn behind_the_bonus_screen_the_player_lands_and_idles_without_taking_input() {
                     left: 0.0,
                     right: width,
                     bottom: -H_WORLD_UNITS,
-                    top: room.player_spawn.y_h * H_WORLD_UNITS,
+                    top: room.spawn().y_h * H_WORLD_UNITS,
                     footstep: FootstepSound::Stone,
                     tilt: None,
                 });

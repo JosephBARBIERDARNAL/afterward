@@ -193,7 +193,7 @@ impl BloomArt<'_> {
             cells: vec![0; (size.x * size.y) as usize],
             image: Handle::default(),
             enemy_palette: Handle::default(),
-            previous_hero: Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5),
+            previous_hero: Vec2::new(room.spawn().x_h, room.spawn().y_h + 0.5),
             spread: None,
             full: false,
         };

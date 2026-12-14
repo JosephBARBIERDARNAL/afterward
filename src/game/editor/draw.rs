@@ -14,7 +14,7 @@ const PLAYER_COLOR: Color = Color::srgb(0.35, 0.95, 0.5);
 const PLAYER_BODY_COLOR: Color = Color::srgb(0.95, 0.95, 1.0);
 const ENEMY_COLOR: Color = Color::srgb(1.0, 0.35, 0.45);
 const BONUS_COLOR: Color = Color::srgb(1.0, 0.78, 0.3);
-const EXIT_COLOR: Color = Color::srgb(0.25, 0.89, 0.94);
+const DOOR_COLOR: Color = Color::srgb(0.25, 0.89, 0.94);
 const ECHO_COLOR: Color = Color::srgb(0.7, 0.66, 1.0);
 const PROP_COLOR: Color = Color::srgb(0.75, 0.55, 1.0);
 const DEVICE_COLOR: Color = Color::srgb(0.3, 1.0, 0.6);
@@ -200,8 +200,8 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
         );
     };
     match editor.selected.as_slice() {
-        [EditorItem::PlayerSpawn] => {
-            let feet = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h) * H_WORLD_UNITS;
+        [EditorItem::PlayerSpawn | EditorItem::Entrance] => {
+            let feet = Vec2::new(room.spawn().x_h, room.spawn().y_h) * H_WORLD_UNITS;
             // How tall the body is drawn, as wide as the collision box.
             let body = Vec2::new(
                 PLAYER_COLLISION_WIDTH_H,
@@ -297,7 +297,7 @@ impl EditorItem {
             Self::Enemy(_) => ENEMY_COLOR,
             Self::PlayerSpawn => PLAYER_COLOR,
             Self::Bonus => BONUS_COLOR,
-            Self::Exit => EXIT_COLOR,
+            Self::Entrance | Self::Exit => DOOR_COLOR,
             Self::Echo(_) => ECHO_COLOR,
             Self::Prop(_) => PROP_COLOR,
             Self::Device(..) => DEVICE_COLOR,

@@ -3,8 +3,9 @@ playable: true
 size:
   width_h: 28
   height_h: 42
-player_spawn:
-  x_h: 3
+# The door in, in the left wall: the floor it opens on, which the hero
+# starts on.
+entrance:
   y_h: 8
 # The door out, in the right wall: the floor it opens on, and what
 # carries the hero from it to the next room.

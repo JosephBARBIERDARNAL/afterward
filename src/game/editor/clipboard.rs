@@ -20,7 +20,7 @@ pub(super) struct Clipboard {
 }
 
 impl Clipboard {
-    /// Copies `items` of `room`; the player spawn, bonus and exit are left out.
+    /// Copies `items` of `room`; the player spawn, bonus and doors are left out.
     /// `None` when nothing copyable is selected.
     pub(super) fn copy(
         room: &RoomConfig,
@@ -32,7 +32,10 @@ impl Clipboard {
             .filter(|item| {
                 !matches!(
                     item,
-                    EditorItem::PlayerSpawn | EditorItem::Bonus | EditorItem::Exit
+                    EditorItem::PlayerSpawn
+                        | EditorItem::Bonus
+                        | EditorItem::Entrance
+                        | EditorItem::Exit
                 )
             })
             .filter_map(|item| item.bounds(room, catalogs))
@@ -75,7 +78,10 @@ impl Clipboard {
                         .echo_spots
                         .extend(room.echo_spots.get(index).copied());
                 }
-                EditorItem::PlayerSpawn | EditorItem::Bonus | EditorItem::Exit => {}
+                EditorItem::PlayerSpawn
+                | EditorItem::Bonus
+                | EditorItem::Entrance
+                | EditorItem::Exit => {}
             }
         }
         clipboard.shift(-anchor);

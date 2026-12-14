@@ -362,7 +362,7 @@ pub(super) fn start_the_crossing(
     timer.0 = Timer::from_seconds(travel_s, TimerMode::Once);
     next_screen.set(GameScreen::Crossing);
     if let (Some(from), Some(room)) = (crossing.smoke_from.take(), room) {
-        let to = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS;
+        let to = Vec2::new(room.spawn().x_h, room.spawn().y_h + 0.5) * H_WORLD_UNITS;
         drift::Smoke::send(&mut commands, (from + moved, to), (travel_s, arc_h), drift);
     }
 }

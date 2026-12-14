@@ -20,7 +20,14 @@ pub struct RoomConfig {
     /// takes its chapter's (`ChapterConfig::look`).
     #[serde(default)]
     pub look: Option<Look>,
-    pub player_spawn: SpawnPosition,
+    /// Where the hero starts in a room with no entrance (the Hub, the test
+    /// room): in any other, just inside it (`spawn`).
+    #[serde(default)]
+    pub player_spawn: Option<SpawnPosition>,
+    /// The door in the room's left wall it is walked into through, which says
+    /// where the hero starts. Every room of a run has one.
+    #[serde(default)]
+    pub entrance: Option<RoomEntrance>,
     /// The door in the room's right wall, and what carries the hero from it
     /// to the next room. Every playable room of the pool has one; the Hub, a
     /// boss room and the test room are left as smoke.
@@ -84,12 +91,22 @@ impl RoomConfig {
     /// thick, and a doorway goes right through it.
     const DOORWAY_H: Vec2 = Vec2::new(1.0, 2.0);
 
-    /// The doorway the hero walks in through, at the foot of the left wall by
-    /// the spawn: of a room that leads on through a door, and of a boss room,
-    /// which one leads into.
+    /// How far from the room's left side the hero starts: just inside its
+    /// entrance.
+    const SPAWN_INSIDE_H: f32 = 2.0;
+
+    /// Where the hero starts: their feet.
+    pub(crate) fn spawn(&self) -> SpawnPosition {
+        self.player_spawn.unwrap_or_else(|| SpawnPosition {
+            x_h: Self::SPAWN_INSIDE_H,
+            y_h: self.entrance.map_or(0.0, |entrance| entrance.y_h),
+        })
+    }
+
+    /// The doorway of the room's entrance, in its left wall.
     pub(crate) fn entrance_h(&self) -> Option<RectH> {
-        let walked_into = self.exit.is_some() || Self::boss_room_of(self.room_id).is_some();
-        walked_into.then(|| self.doorway(0.0, self.player_spawn.y_h))
+        let entrance = self.entrance?;
+        Some(self.doorway(0.0, entrance.y_h))
     }
 
     /// The doorway of the room's exit, in its right wall.
@@ -185,6 +202,13 @@ impl RoomConfig {
             None => asset_root.join(format!("rooms/room_{room_id:03}.yaml")),
         }
     }
+}
+
+/// The door a room is walked into through.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct RoomEntrance {
+    /// The floor it opens on, in H. It always stands in the room's left wall.
+    pub y_h: f32,
 }
 
 /// The door a room is left through.

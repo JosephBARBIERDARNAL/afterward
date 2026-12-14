@@ -13,7 +13,7 @@ fn a_platform_stops_a_jump_from_below_and_never_lets_the_player_drop_through() {
     data.rooms
         .get_mut(&1)
         .expect("room 1 should be authored")
-        .player_spawn = SpawnPosition { x_h: 2.5, y_h: 1.0 };
+        .player_spawn = Some(SpawnPosition { x_h: 2.5, y_h: 1.0 });
     let sheets = data
         .player_animations
         .keyed()
@@ -134,7 +134,7 @@ fn a_platform_in_the_way_stops_a_body_walking_into_its_side() {
     data.rooms
         .get_mut(&1)
         .expect("room 1 should be authored")
-        .player_spawn = SpawnPosition { x_h: 2.5, y_h: 1.0 };
+        .player_spawn = Some(SpawnPosition { x_h: 2.5, y_h: 1.0 });
     let sheets = data
         .player_animations
         .keyed()

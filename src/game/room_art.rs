@@ -309,7 +309,7 @@ pub(super) fn draw(
                 if turn == 0.0 && rect.top() <= 2.1 && rect.top() > 0.05 {
                     let mut x = start + 5.0 + f32::from(room.room_id % 4) * 0.53;
                     while x < end - 2.0 {
-                        if (x - room.player_spawn.x_h).abs() > 2.2 {
+                        if (x - room.spawn().x_h).abs() > 2.2 {
                             let height = 3.6 + (x * 1.8).sin() * 0.25;
                             let width = height * (128.0 / 116.0);
                             commands.spawn((

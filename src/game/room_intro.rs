@@ -153,8 +153,8 @@ pub(super) fn pose_room_intro(
         // the player's own gravity at the speed the drop has reached.
         let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
         let fallen_s = timer.0.elapsed_secs();
-        transform.translation.x = room.player_spawn.x_h * H_WORLD_UNITS;
-        transform.translation.y = (room.player_spawn.y_h + 0.5 + intro.fall_in_h) * H_WORLD_UNITS
+        transform.translation.x = room.spawn().x_h * H_WORLD_UNITS;
+        transform.translation.y = (room.spawn().y_h + 0.5 + intro.fall_in_h) * H_WORLD_UNITS
             - 0.5 * gravity * fallen_s * fallen_s;
         player.velocity = Vec2::new(0.0, -gravity * fallen_s);
         player.facing = 1.0;
@@ -165,7 +165,7 @@ pub(super) fn pose_room_intro(
         && let Some(room) = data.rooms.get(&session.room_id)
         && !session.walked_in
     {
-        transform.translation.x = room.player_spawn.x_h * H_WORLD_UNITS;
+        transform.translation.x = room.spawn().x_h * H_WORLD_UNITS;
         player.velocity = Vec2::ZERO;
         player.facing = 1.0;
         sprite.flip_x = false;

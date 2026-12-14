@@ -4,8 +4,9 @@ playable: true
 size:
   width_h: 38
   height_h: 16
-player_spawn:
-  x_h: 3
+# The door in, in the left wall: the floor it opens on, which the hero
+# starts on.
+entrance:
   y_h: 1
 # Solid platforms: land on their top, stop against their sides, bump
 # your head on their underside. They stop shots too.

@@ -268,7 +268,7 @@ pub(super) fn back_to_the_hub(
 /// The Hub's starting spot, in world units: where the dark opens from.
 fn hub_start(data: &GameData) -> Option<Vec2> {
     let room = data.rooms.get(&RoomConfig::HUB_ID)?;
-    Some(Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5) * H_WORLD_UNITS)
+    Some(Vec2::new(room.spawn().x_h, room.spawn().y_h + 0.5) * H_WORLD_UNITS)
 }
 
 /// As the Hub opens after a death, the dark stands shut on its starting spot,

@@ -52,6 +52,9 @@ pub(super) enum Field {
     Playable,
     RoomWidth,
     RoomHeight,
+    /// Whether the room is walked into through a door, which the hero then
+    /// starts at.
+    RoomEntrance,
     /// What carries the hero out of the room: none leaves it as smoke.
     Exit,
     Background,
@@ -175,6 +178,7 @@ impl Field {
                 Self::Playable,
                 Self::RoomWidth,
                 Self::RoomHeight,
+                Self::RoomEntrance,
                 Self::Exit,
             ],
             (None, Page::Chapter) => CHAPTER_FIELDS.as_slice(),
@@ -241,6 +245,13 @@ impl Field {
                 .get(&tag)
                 .map_or(&[Self::X, Self::Y], Vec::as_slice),
             Some(EditorItem::Exit) => &[Self::Exit, Self::Y],
+            // The hero starts at it, so it has their rows too.
+            Some(EditorItem::Entrance) => &[
+                Self::Y,
+                Self::BodyHeight,
+                Self::HurtboxWidth,
+                Self::HurtboxHeight,
+            ],
             Some(EditorItem::Bonus | EditorItem::Echo(_)) | None => &[Self::X, Self::Y],
         }
     }
@@ -270,6 +281,7 @@ impl Field {
             Self::Playable => "Playable",
             Self::RoomWidth => "Room width",
             Self::RoomHeight => "Room height",
+            Self::RoomEntrance => "Entrance",
             Self::Exit => "Exit",
             Self::Background => "Background 1",
             Self::BackgroundOver => "Background 2",
@@ -684,6 +696,7 @@ impl Field {
             Self::Playable => String::from(if room.playable { "yes" } else { "no" }),
             Self::RoomWidth => room.size.width_h.to_string(),
             Self::RoomHeight => room.size.height_h.to_string(),
+            Self::RoomEntrance => String::from(if room.entrance.is_some() { "yes" } else { "no" }),
             Self::Exit => room
                 .exit
                 .map_or_else(|| String::from("none"), |exit| exit.transport.to_string()),
@@ -814,9 +827,18 @@ impl Field {
                 room.size.height_h = (room.size.height_h + steps * ROOM_SIZE_STEP_H)
                     .max(data.gameplay.viewport.height_h);
             }
+            Self::RoomEntrance => {
+                if room.entrance.is_some() {
+                    EditorItem::remove_all(room, &[EditorItem::Entrance]);
+                } else {
+                    let y_h = room.spawn().y_h;
+                    room.player_spawn = None;
+                    room.entrance = Some(RoomEntrance { y_h });
+                }
+            }
             Self::Exit => {
-                // A new door opens on the floor the hero spawns on.
-                let y_h = room.exit.map_or(room.player_spawn.y_h, |exit| exit.y_h);
+                // A new door opens on the floor the hero starts on.
+                let y_h = room.exit.map_or(room.spawn().y_h, |exit| exit.y_h);
                 let ways = std::iter::once(None)
                     .chain(Transport::ALL.map(Some))
                     .collect::<Vec<_>>();

@@ -13,7 +13,7 @@ fn a_gentle_slope_is_walked_and_a_steep_one_is_a_wall() {
     data.rooms
         .get_mut(&1)
         .expect("room 1 should be authored")
-        .player_spawn = SpawnPosition { x_h: 2.5, y_h: 1.0 };
+        .player_spawn = Some(SpawnPosition { x_h: 2.5, y_h: 1.0 });
     // A floor whose top is at 1 H, a plank leaning 20 degrees out of it, and
     // further on a slab leaning 60 degrees.
     let blocks: Vec<PlatformConfig> = yaml_serde::from_str(

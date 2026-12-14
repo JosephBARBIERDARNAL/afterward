@@ -31,7 +31,7 @@ fn jump_peak_h(hold_frames: usize) -> f32 {
         .add_systems(Startup, |mut commands: Commands, data: Res<GameData>| {
             let room = data.rooms.get(&1).expect("the room is in the data");
             let width = room.size.width_h * H_WORLD_UNITS;
-            let ground_top = room.player_spawn.y_h * H_WORLD_UNITS;
+            let ground_top = room.spawn().y_h * H_WORLD_UNITS;
             commands.spawn((
                 Transform::from_xyz(width / 2.0, ground_top + H_WORLD_UNITS / 2.0, 0.0),
                 Sprite::default(),

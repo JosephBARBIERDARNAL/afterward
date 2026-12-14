@@ -22,9 +22,20 @@ impl Display for RoomConfig {
             writeln!(formatter, "look:")?;
             write!(formatter, "{}", YamlLook(look))?;
         }
-        writeln!(formatter, "player_spawn:")?;
-        writeln!(formatter, "  x_h: {}", self.player_spawn.x_h)?;
-        writeln!(formatter, "  y_h: {}", self.player_spawn.y_h)?;
+        if let Some(spawn) = self.player_spawn {
+            writeln!(formatter, "player_spawn:")?;
+            writeln!(formatter, "  x_h: {}", spawn.x_h)?;
+            writeln!(formatter, "  y_h: {}", spawn.y_h)?;
+        }
+        if let Some(entrance) = self.entrance {
+            writeln!(
+                formatter,
+                "# The door in, in the left wall: the floor it opens on, which the hero\n\
+                 # starts on."
+            )?;
+            writeln!(formatter, "entrance:")?;
+            writeln!(formatter, "  y_h: {}", entrance.y_h)?;
+        }
         if let Some(exit) = self.exit {
             writeln!(
                 formatter,

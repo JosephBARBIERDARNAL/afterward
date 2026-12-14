@@ -1,7 +1,10 @@
 room_id: 907
 playable: true
 size: { width_h: 20, height_h: 11.25 }
-player_spawn: { x_h: 5, y_h: 1 }
+# The door in, in the left wall: the floor it opens on, which the hero
+# starts on.
+entrance:
+  y_h: 1
 platforms:
   - material: sci_fi_dark_rivets
     rect_h: { x: 0, y: 0, width: 20, height: 1 }

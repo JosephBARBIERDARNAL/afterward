@@ -7,7 +7,7 @@
 use super::*;
 use crate::data::{
     ChapterConfig, DeviceArt, DeviceTag, Fill, Look, Placement, PlatformConfig, PropCatalog,
-    PropId, RectH, RoomConfig, SpawnedEnemy,
+    PropId, RectH, RoomConfig, RoomEntrance, SpawnPosition, SpawnedEnemy,
 };
 
 mod actions;
@@ -105,6 +105,8 @@ enum EditorItem {
     PlayerSpawn,
     /// Where the room's bonus item lies once every enemy is down.
     Bonus,
+    /// The door in, in the room's left wall (`RoomConfig::entrance`).
+    Entrance,
     /// The door out, in the room's right wall (`RoomConfig::exit`).
     Exit,
     Enemy(usize),
@@ -147,8 +149,9 @@ impl EditorItem {
             height: 1.0,
         };
         match self {
-            Self::PlayerSpawn => Some(body(room.player_spawn.x_h, room.player_spawn.y_h)),
+            Self::PlayerSpawn => room.player_spawn.map(|spawn| body(spawn.x_h, spawn.y_h)),
             Self::Bonus => Some(body(room.bonus.x_h, room.bonus.y_h)),
+            Self::Entrance => room.entrance_h(),
             Self::Exit => room.exit_h(),
             Self::Enemy(index) => room
                 .enemy_spawns
@@ -195,7 +198,12 @@ impl EditorItem {
                 .map(|decoration| &decoration.placement),
             Self::Prop(index) => room.props.get(index).map(|placed| &placed.placement),
             Self::Device(index, _) => room.devices.get(index).map(|device| &device.placement),
-            Self::PlayerSpawn | Self::Bonus | Self::Exit | Self::Enemy(_) | Self::Echo(_) => None,
+            Self::PlayerSpawn
+            | Self::Bonus
+            | Self::Entrance
+            | Self::Exit
+            | Self::Enemy(_)
+            | Self::Echo(_) => None,
         }
     }
 
@@ -217,7 +225,12 @@ impl EditorItem {
                 .devices
                 .get_mut(index)
                 .map(|device| &mut device.placement),
-            Self::PlayerSpawn | Self::Bonus | Self::Exit | Self::Enemy(_) | Self::Echo(_) => None,
+            Self::PlayerSpawn
+            | Self::Bonus
+            | Self::Entrance
+            | Self::Exit
+            | Self::Enemy(_)
+            | Self::Echo(_) => None,
         }
     }
 
@@ -254,8 +267,11 @@ impl EditorItem {
     /// prop's feet.
     fn origin(self, room: &RoomConfig) -> Option<Vec2> {
         match self {
-            Self::PlayerSpawn => Some(Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h)),
+            Self::PlayerSpawn => room
+                .player_spawn
+                .map(|spawn| Vec2::new(spawn.x_h, spawn.y_h)),
             Self::Bonus => Some(Vec2::new(room.bonus.x_h, room.bonus.y_h)),
+            Self::Entrance => room.entrance_h().map(|door| Vec2::new(door.x, door.y)),
             Self::Exit => room.exit_h().map(|door| Vec2::new(door.x, door.y)),
             Self::Enemy(index) => room
                 .enemy_spawns
@@ -281,9 +297,15 @@ impl EditorItem {
 
     fn set_origin(self, room: &mut RoomConfig, origin: Vec2) {
         match self {
-            Self::PlayerSpawn => (room.player_spawn.x_h, room.player_spawn.y_h) = origin.into(),
+            Self::PlayerSpawn => {
+                room.player_spawn = Some(SpawnPosition {
+                    x_h: origin.x,
+                    y_h: origin.y,
+                });
+            }
             Self::Bonus => (room.bonus.x_h, room.bonus.y_h) = origin.into(),
-            // It keeps to its wall: only its floor moves.
+            // The doors keep to their walls: only their floors move.
+            Self::Entrance => room.entrance = Some(RoomEntrance { y_h: origin.y }),
             Self::Exit => {
                 if let Some(exit) = room.exit.as_mut() {
                     exit.y_h = origin.y;
@@ -326,6 +348,7 @@ impl EditorItem {
                 .map(|decoration| &mut decoration.rect_h),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Entrance
             | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
@@ -344,6 +367,7 @@ impl EditorItem {
                 .map(|decoration| decoration.rect_h),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Entrance
             | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
@@ -362,6 +386,7 @@ impl EditorItem {
                 .map(|decoration| &decoration.fill),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Entrance
             | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
@@ -379,6 +404,7 @@ impl EditorItem {
                 .map(|decoration| &mut decoration.fill),
             Self::PlayerSpawn
             | Self::Bonus
+            | Self::Entrance
             | Self::Exit
             | Self::Enemy(_)
             | Self::Echo(_)
@@ -402,11 +428,16 @@ impl EditorItem {
                 | Self::Prop(index)
                 | Self::Echo(index)
                 | Self::Device(index, _) => *index,
-                Self::PlayerSpawn | Self::Bonus | Self::Exit => 0,
+                Self::PlayerSpawn | Self::Bonus | Self::Entrance | Self::Exit => 0,
             })
         });
         for item in items {
             match item {
+                // The hero still starts where it let them in.
+                Self::Entrance => {
+                    room.player_spawn = Some(room.spawn());
+                    room.entrance = None;
+                }
                 Self::Exit => room.exit = None,
                 Self::Platform(index) if index < room.platforms.len() => {
                     room.platforms.remove(index);
@@ -440,7 +471,9 @@ impl EditorItem {
             .chain(Self::devices(room))
             .chain((0..room.enemy_spawns.len()).map(Self::Enemy))
             .chain((0..room.echo_spots.len()).map(Self::Echo))
-            .chain([Self::PlayerSpawn, Self::Bonus])
+            .chain(room.player_spawn.map(|_| Self::PlayerSpawn))
+            .chain([Self::Bonus])
+            .chain(room.entrance_h().map(|_| Self::Entrance))
             .chain(room.exit.map(|_| Self::Exit))
     }
 
@@ -459,6 +492,7 @@ impl EditorItem {
             self,
             Self::PlayerSpawn
                 | Self::Bonus
+                | Self::Entrance
                 | Self::Exit
                 | Self::Enemy(_)
                 | Self::Echo(_)
@@ -471,6 +505,7 @@ impl EditorItem {
         match self {
             Self::PlayerSpawn => String::from("player spawn"),
             Self::Bonus => String::from("bonus"),
+            Self::Entrance => String::from("entrance"),
             Self::Exit => room
                 .exit
                 .map_or_else(String::new, |exit| format!("exit ({})", exit.transport)),
@@ -514,7 +549,7 @@ impl EditorItem {
             .chain((0..room.echo_spots.len()).rev().map(Self::Echo))
             .chain((0..room.props.len()).rev().map(Self::Prop))
             .chain(Self::devices(room))
-            .chain([Self::Exit]);
+            .chain([Self::Entrance, Self::Exit]);
         let blocks = (0..room.platforms.len())
             .map(Self::Platform)
             .chain((0..room.decorations.len()).map(Self::Decoration));
@@ -890,9 +925,9 @@ fn enter_editor(
     editor.just_opened = true;
     if let (Ok(mut transform), Some(room)) = (camera.single_mut(), data.rooms.get(&session.room_id))
     {
-        transform.translation.x = room.player_spawn.x_h * H_WORLD_UNITS;
+        transform.translation.x = room.spawn().x_h * H_WORLD_UNITS;
         transform.translation.y =
-            (room.player_spawn.y_h + data.gameplay.viewport.height_h / 2.0 - 1.0) * H_WORLD_UNITS;
+            (room.spawn().y_h + data.gameplay.viewport.height_h / 2.0 - 1.0) * H_WORLD_UNITS;
     }
     ui::spawn_editor_ui(&mut commands, &data, &asset_server);
 }
@@ -971,7 +1006,7 @@ bonus: { x_h: 43, y_h: 1 }
             },
         };
 
-        let feet = Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5);
+        let feet = Vec2::new(room.spawn().x_h, room.spawn().y_h + 0.5);
         assert_eq!(
             EditorItem::at(room, catalogs, feet),
             Some(EditorItem::PlayerSpawn)
@@ -1218,5 +1253,43 @@ bonus: { x_h: 43, y_h: 1 }
             data.rooms.get(&3),
             "only the pasted items were painted"
         );
+    }
+
+    /// Each door is picked up by its doorway and moved up and down its own
+    /// wall; the hero starts just inside the entrance wherever it stands, and
+    /// still does once it is deleted.
+    #[test]
+    fn the_doors_move_along_their_walls_and_the_spawn_follows_the_entrance() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("the game data should be valid");
+        let catalogs = Catalogs::from(&data);
+        let mut room = data.rooms.get(&1).expect("room 1").clone();
+        let spawn = room.spawn();
+        assert!(
+            EditorItem::all(&room).all(|item| item != EditorItem::PlayerSpawn),
+            "there is no spawn to place apart from the door"
+        );
+
+        for (door, x) in [
+            (EditorItem::Entrance, 0.0),
+            (EditorItem::Exit, room.size.width_h - 1.0),
+        ] {
+            assert!(EditorItem::all(&room).any(|item| item == door));
+            let origin = door.origin(&room).expect("a doorway");
+            let middle = origin + Vec2::new(0.5, 1.0);
+            assert_eq!(EditorItem::at(&room, catalogs, middle), Some(door));
+            // Dragged up, and sideways: only the first moves it.
+            door.set_origin(&mut room, origin + Vec2::new(3.0, 2.0));
+            assert_eq!(door.origin(&room), Some(Vec2::new(x, origin.y + 2.0)));
+        }
+        let moved = room.spawn();
+        assert_eq!((moved.x_h, moved.y_h), (spawn.x_h, spawn.y_h + 2.0));
+        let read_back: RoomConfig =
+            yaml_serde::from_str(&room.to_string()).expect("the written room is valid YAML");
+        assert_eq!(read_back, room, "both are kept through the file");
+
+        EditorItem::remove_all(&mut room, &[EditorItem::Entrance, EditorItem::Exit]);
+        assert_eq!((room.entrance, room.exit), (None, None));
+        assert_eq!(room.player_spawn, Some(moved), "a spawn of its own again");
     }
 }

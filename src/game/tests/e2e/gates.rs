@@ -1,15 +1,15 @@
 use super::*;
 use crate::game::passage::{Gate, GateMarker, LeftBehind};
 
-/// A room with its gates: in on the left at the spawn, out on the right, on
-/// the floor `exit_h` high.
-fn gated(room_id: u16, height_h: f32, exit_h: f32, spawn_h: f32) -> RoomConfig {
+/// A room with its gates: in on the left, `entrance_h` high, and out on the
+/// right, `exit_h` high.
+fn gated(room_id: u16, height_h: f32, exit_h: f32, entrance_h: f32) -> RoomConfig {
     yaml_serde::from_str(&format!(
         "
 room_id: {room_id}
 playable: true
 size: {{ width_h: 24, height_h: {height_h} }}
-player_spawn: {{ x_h: 2.5, y_h: {spawn_h} }}
+entrance: {{ y_h: {entrance_h} }}
 exit: {{ y_h: {exit_h}, transport: gangway }}
 platforms:
   - {{ material: sci_fi_green_edge, rect_h: {{ x: 1, y: 0, width: 22, height: 1 }} }}
@@ -20,7 +20,7 @@ enemy_spawns:
   - {{ slot: 1, position_h: {{ x: 16, y: 1 }}, facing: left }}
 bonus: {{ x_h: 12, y_h: 1 }}
 ",
-        spawn_h - 0.5
+        entrance_h - 0.5
     ))
     .expect("an inline room with gates")
 }

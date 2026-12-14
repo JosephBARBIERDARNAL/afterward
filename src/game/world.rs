@@ -77,7 +77,7 @@ pub(super) fn spawn_room(
     if let Ok((mut transform, mut rig)) = camera.single_mut() {
         rig.size_h = Vec2::new(room.size.width_h, room.size.height_h);
         let center_h = rig.clamp_center_h(
-            Vec2::new(room.player_spawn.x_h, room.player_spawn.y_h + 0.5),
+            Vec2::new(room.spawn().x_h, room.spawn().y_h + 0.5),
             &data.gameplay,
         );
         transform.translation.x = center_h.x * H_WORLD_UNITS;
@@ -383,8 +383,8 @@ pub(super) fn spawn_room_player(
             body_center_from_bottom_px / sheet.frame_size.y - 0.5,
         )),
         Transform::from_xyz(
-            room.player_spawn.x_h * H_WORLD_UNITS,
-            (room.player_spawn.y_h + 0.5) * H_WORLD_UNITS,
+            room.spawn().x_h * H_WORLD_UNITS,
+            (room.spawn().y_h + 0.5) * H_WORLD_UNITS,
             4.0,
         ),
         AnimatedSprite {

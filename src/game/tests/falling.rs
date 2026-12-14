@@ -15,7 +15,7 @@ fn a_player_who_falls_below_the_room_dies_at_once() {
     data.rooms
         .get_mut(&1)
         .expect("room 1 should be authored")
-        .player_spawn = SpawnPosition { x_h: 2.5, y_h: 1.0 };
+        .player_spawn = Some(SpawnPosition { x_h: 2.5, y_h: 1.0 });
     let sheets = data
         .player_animations
         .keyed()

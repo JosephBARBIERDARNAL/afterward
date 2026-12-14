@@ -267,7 +267,10 @@ pub(super) fn run_actions(resources: EditorActionResources) {
                         .filter(|item| {
                             !matches!(
                                 item,
-                                EditorItem::PlayerSpawn | EditorItem::Bonus | EditorItem::Exit
+                                EditorItem::PlayerSpawn
+                                    | EditorItem::Bonus
+                                    | EditorItem::Entrance
+                                    | EditorItem::Exit
                             )
                         })
                         .collect();

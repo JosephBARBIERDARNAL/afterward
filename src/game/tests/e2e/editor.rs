@@ -906,18 +906,18 @@ fn the_editor_gives_a_room_its_exit_and_refuses_one_out_of_reach() {
     game.tap(KeyCode::PageDown);
     let exit = |game: &HeadlessGame| game.data().rooms.get(&1).expect("room 1").exit;
     let original = exit(&game).expect("room 1 is left through a door");
-    // Room, Chapter, Playable, Room width, Room height, Exit.
-    for _ in 0..5 {
+    // Room, Chapter, Playable, Room width, Room height, Entrance, Exit.
+    for _ in 0..6 {
         game.tap(KeyCode::ArrowDown);
     }
     game.tap(KeyCode::ArrowRight);
     assert_eq!(exit(&game), None, "past the last transport, none");
     game.tap(KeyCode::ArrowRight);
-    let spawn_h = game.data().rooms.get(&1).expect("room 1").player_spawn.y_h;
+    let spawn_h = game.data().rooms.get(&1).expect("room 1").spawn().y_h;
     assert_eq!(
         exit(&game).map(|exit| (exit.y_h, exit.transport)),
         Some((spawn_h, original.transport)),
-        "a new door opens on the floor the hero spawns on"
+        "a new door opens on the floor the hero starts on"
     );
 
     // Up off its floor, the door is refused, and the file left as it was.
