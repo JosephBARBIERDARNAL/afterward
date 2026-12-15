@@ -1,6 +1,6 @@
 room_id: 0
 size:
-  width_h: 40
+  width_h: 47
   height_h: 16
 look:
   background_profiles: [ruined_city]
@@ -12,176 +12,173 @@ player_spawn:
 # your head on their underside. They stop shots too.
 platforms:
   - material: sci_fi_trim_wall_right
-    rect_h: { x: 0, y: 5.75, width: 0.5, height: 9.75 }
+    rect_h: { x: 0, y: 0.5, width: 0.5, height: 15 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 39.5, y: 5.75, width: 0.5, height: 9.75 }
+    rect_h: { x: 46.5, y: 0.5, width: 0.5, height: 15 }
   - material: sci_fi_green_edge
-    rect_h: { x: 0.5, y: 5.25, width: 39, height: 0.75 }
+    rect_h: { x: 12, y: 3, width: 34.5, height: 0.5 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 0.5, y: 15.5, width: 39, height: 0.5 }
+    rect_h: { x: 0.5, y: 15.5, width: 46, height: 0.5 }
+  - material: sci_fi_dark
+    rect_h: { x: 0.5, y: 0, width: 46, height: 3 }
+  - material: sci_fi_green_edge
+    rect_h: { x: 0.5, y: 3, width: 7.5, height: 0.5 }
+  - material: sci_fi_dark
+    rect_h: { x: 8.5, y: 3, width: 3, height: 2 }
+  - material: sci_fi_green_edge
+    rect_h: { x: 8.5, y: 5, width: 3, height: 0.5 }
+  - material: sci_fi_trim_wall_left
+    rect_h: { x: 8, y: 3.5, width: 0.5, height: 1.5 }
+  - material: sci_fi_trim_wall_right
+    rect_h: { x: 11.5, y: 3.5, width: 0.5, height: 1.5 }
+  - material: sci_fi_green_edge
+    rect_h: { x: 16.25, y: 6, width: 8.25, height: 0.5 }
+  - material: sci_fi_green_edge
+    rect_h: { x: 27.5, y: 8, width: 7, height: 0.5 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props:
   - prop: sci_fi_green_slab
-    position_h: { x: 14.25, y: 10.75 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 19.5, y: 9.25 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 10, y: 9 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 16, y: 8.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 22.25, y: 11.25 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 18.5, y: 11.75 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 11, y: 11.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 34.25, y: 8.25 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 29.75, y: 8.75 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 29.25, y: 11.75 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 25.75, y: 10 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 36.5, y: 10.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 32.75, y: 11 }
+    position_h: { x: 7.5, y: 13.25 }
   - prop: sci_fi_steel_block
-    position_h: { x: 0.25, y: 5.25 }
+    position_h: { x: 0.25, y: 0 }
   - prop: sci_fi_steel_block
-    position_h: { x: 39.75, y: 5.25 }
+    position_h: { x: 46.75, y: 0 }
   - prop: sci_fi_green_slab
-    position_h: { x: 5.75, y: 2.75 }
+    position_h: { x: 5, y: 11.25 }
   - prop: sci_fi_green_slab
-    position_h: { x: 11.75, y: 3 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 14.5, y: 3 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 19, y: 1.75 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 24, y: 3.25 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 33, y: 3 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 38, y: 2 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 29, y: 1.25 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 3, y: 1.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 1.5, y: 3 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 13, y: 1 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 9, y: 2.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 6.75, y: 1 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 24.25, y: 1 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 21.75, y: 2.75 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 35.5, y: 2.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 30.75, y: 2.75 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 26.75, y: 2.25 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 16.25, y: 1.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 5.75, y: 9.5 }
-  - prop: sci_fi_green_slab
-    position_h: { x: 4.75, y: 12 }
+    position_h: { x: 9.25, y: 11 }
   - prop: sci_fi_steel_block
     position_h: { x: 0.25, y: 15.5 }
   - prop: sci_fi_steel_block
-    position_h: { x: 39.75, y: 15.5 }
+    position_h: { x: 46.75, y: 15.5 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 46.75, y: 3 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 0.25, y: 3 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 8.25, y: 3 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 11.75, y: 3 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 8.25, y: 5 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 11.75, y: 5 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 16, y: 6 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 24.75, y: 6 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 11.25, y: 12.75 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 27.25, y: 8 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 34.75, y: 8 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 17.3, y: 10.5 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 22.5, y: 11.25 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 19.25, y: 13 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 27.25, y: 13.5 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 30.75, y: 11.5 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 34.25, y: 13.25 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 40, y: 13 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 45.5, y: 8.75 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 40.75, y: 9.5 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 37.25, y: 11.75 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 44, y: 11.75 }
+  - prop: sci_fi_green_slab
+    position_h: { x: 14, y: 11.25 }
 # Devices: traps, moving and folding platforms, buttons, doors and
 # ladders, each standing on a spot (the middle of its bottom edge).
 devices:
   - kind: merchant
-    position_h: { x: 18.25, y: 6.25 }
+    position_h: { x: 23.5, y: 6.75 }
   - kind: sparring_post
-    position_h: { x: 27, y: 6 }
+    position_h: { x: 29.5, y: 8.5 }
   - kind: hanged_hull
-    position_h: { x: 32.75, y: 6.25 }
-    chain_h: 3.75
+    position_h: { x: 32.5, y: 4 }
+    chain_h: 3
 enemy_spawns: []
 # The bonus item, laid once every enemy is down.
 bonus:
-  x_h: 37
-  y_h: 6
+  x_h: 44.75
+  y_h: 3.5
 # Where an echo of the hero may stand (its feet), one for each run
 # that died, each on a spot drawn at random.
 echo_spots:
-  - { x_h: 20, y_h: 9.75 }
-  - { x_h: 13.75, y_h: 11.25 }
-  - { x_h: 9.5, y_h: 9.5 }
-  - { x_h: 16.5, y_h: 9 }
-  - { x_h: 22.75, y_h: 11.75 }
-  - { x_h: 18.25, y_h: 12.25 }
-  - { x_h: 11.25, y_h: 12 }
-  - { x_h: 19.25, y_h: 9.75 }
-  - { x_h: 10.5, y_h: 9.5 }
-  - { x_h: 15.75, y_h: 9 }
-  - { x_h: 19, y_h: 12.25 }
-  - { x_h: 14.5, y_h: 11.25 }
-  - { x_h: 10.5, y_h: 12 }
-  - { x_h: 22, y_h: 11.75 }
-  - { x_h: 34.75, y_h: 8.75 }
-  - { x_h: 29.5, y_h: 9.25 }
-  - { x_h: 30.25, y_h: 9.25 }
-  - { x_h: 34, y_h: 8.75 }
-  - { x_h: 29.75, y_h: 12.25 }
-  - { x_h: 29, y_h: 12.25 }
-  - { x_h: 26, y_h: 10.5 }
-  - { x_h: 25.25, y_h: 10.5 }
-  - { x_h: 37, y_h: 11 }
-  - { x_h: 32.5, y_h: 11.5 }
-  - { x_h: 33.25, y_h: 11.5 }
-  - { x_h: 36.25, y_h: 11 }
-  - { x_h: 6.25, y_h: 3.25 }
-  - { x_h: 5.5, y_h: 3.25 }
-  - { x_h: 12.25, y_h: 3.5 }
-  - { x_h: 11.5, y_h: 3.5 }
+  - { x_h: 8, y_h: 13.75 }
+  - { x_h: 7.25, y_h: 13.75 }
+  - { x_h: 5.5, y_h: 11.75 }
+  - { x_h: 8.75, y_h: 11.5 }
+  - { x_h: 4.75, y_h: 11.75 }
+  - { x_h: 9.5, y_h: 11.5 }
+  - { x_h: 11.75, y_h: 13.25 }
+  - { x_h: 11, y_h: 13.25 }
+  - { x_h: 16.25, y_h: 6.5 }
+  - { x_h: 17.25, y_h: 6.5 }
+  - { x_h: 19, y_h: 6.5 }
+  - { x_h: 20.75, y_h: 6.5 }
+  - { x_h: 27.75, y_h: 8.5 }
+  - { x_h: 33.75, y_h: 8.5 }
+  - { x_h: 32.5, y_h: 8.5 }
+  - { x_h: 13, y_h: 3.5 }
+  - { x_h: 18, y_h: 3.5 }
   - { x_h: 15, y_h: 3.5 }
-  - { x_h: 14.25, y_h: 3.5 }
-  - { x_h: 19.5, y_h: 2.25 }
-  - { x_h: 18.75, y_h: 2.25 }
-  - { x_h: 24.5, y_h: 3.75 }
-  - { x_h: 23.75, y_h: 3.75 }
-  - { x_h: 33.5, y_h: 3.5 }
-  - { x_h: 32.75, y_h: 3.5 }
-  - { x_h: 38.5, y_h: 2.5 }
-  - { x_h: 37.75, y_h: 2.5 }
-  - { x_h: 29.5, y_h: 1.75 }
-  - { x_h: 28.75, y_h: 1.75 }
-  - { x_h: 3.5, y_h: 2 }
-  - { x_h: 2.75, y_h: 2 }
-  - { x_h: 2, y_h: 3.5 }
-  - { x_h: 1.25, y_h: 3.5 }
-  - { x_h: 13.5, y_h: 1.5 }
-  - { x_h: 12.75, y_h: 1.5 }
-  - { x_h: 9.5, y_h: 3 }
-  - { x_h: 8.75, y_h: 3 }
-  - { x_h: 7.25, y_h: 1.5 }
-  - { x_h: 6.5, y_h: 1.5 }
-  - { x_h: 24.75, y_h: 1.5 }
-  - { x_h: 24, y_h: 1.5 }
-  - { x_h: 22.25, y_h: 3.25 }
-  - { x_h: 21.5, y_h: 3.25 }
-  - { x_h: 36, y_h: 3 }
-  - { x_h: 35.25, y_h: 3 }
-  - { x_h: 31.25, y_h: 3.25 }
-  - { x_h: 30.5, y_h: 3.25 }
-  - { x_h: 27.25, y_h: 2.75 }
-  - { x_h: 26.5, y_h: 2.75 }
-  - { x_h: 16.75, y_h: 2 }
-  - { x_h: 16, y_h: 2 }
-  - { x_h: 6.25, y_h: 10 }
-  - { x_h: 4.5, y_h: 12.5 }
-  - { x_h: 5.5, y_h: 10 }
-  - { x_h: 5.25, y_h: 12.5 }
+  - { x_h: 16.75, y_h: 3.5 }
+  - { x_h: 19.05, y_h: 3.5 }
+  - { x_h: 24.05, y_h: 3.5 }
+  - { x_h: 21.05, y_h: 3.5 }
+  - { x_h: 22.8, y_h: 3.5 }
+  - { x_h: 26.25, y_h: 3.5 }
+  - { x_h: 25, y_h: 3.5 }
+  - { x_h: 27.3, y_h: 3.5 }
+  - { x_h: 29.3, y_h: 3.5 }
+  - { x_h: 35.8, y_h: 3.5 }
+  - { x_h: 34.55, y_h: 3.5 }
+  - { x_h: 38, y_h: 3.5 }
+  - { x_h: 36.75, y_h: 3.5 }
+  - { x_h: 38.75, y_h: 3.5 }
+  - { x_h: 40.25, y_h: 3.5 }
+  - { x_h: 16.8, y_h: 11 }
+  - { x_h: 17.55, y_h: 11 }
+  - { x_h: 22, y_h: 11.75 }
+  - { x_h: 22.75, y_h: 11.75 }
+  - { x_h: 19.75, y_h: 13.5 }
+  - { x_h: 19, y_h: 13.5 }
+  - { x_h: 27.75, y_h: 14 }
+  - { x_h: 27, y_h: 14 }
+  - { x_h: 31.25, y_h: 12 }
+  - { x_h: 30.5, y_h: 12 }
+  - { x_h: 34.75, y_h: 13.75 }
+  - { x_h: 34, y_h: 13.75 }
+  - { x_h: 40.5, y_h: 13.5 }
+  - { x_h: 39.75, y_h: 13.5 }
+  - { x_h: 46, y_h: 9.25 }
+  - { x_h: 45.25, y_h: 9.25 }
+  - { x_h: 41.25, y_h: 10 }
+  - { x_h: 40.25, y_h: 10 }
+  - { x_h: 37.75, y_h: 12.25 }
+  - { x_h: 37, y_h: 12.25 }
+  - { x_h: 44.5, y_h: 12.25 }
+  - { x_h: 43.75, y_h: 12.25 }
+  - { x_h: 13.5, y_h: 11.75 }
+  - { x_h: 14.25, y_h: 11.75 }
+  - { x_h: 3, y_h: 3.5 }
+  - { x_h: 1.75, y_h: 3.5 }
+  - { x_h: 4, y_h: 3.5 }
+  - { x_h: 6.049999, y_h: 3.5 }
+  - { x_h: 8.5, y_h: 5.5 }
+  - { x_h: 9.75, y_h: 5.5 }
+  - { x_h: 10.75, y_h: 5.5 }
+  - { x_h: 11.5, y_h: 5.5 }
