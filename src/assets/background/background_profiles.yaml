@@ -31,7 +31,7 @@ profiles:
   # morning mist, a colossus with its lights out walking slowly among them, by
   # `art.assets.export_ruins()`. The colossus is the Foreman's walk, its 16
   # frames side by side; its planted foot goes back 60 source px a cycle
-  # (24 px to the H), so at 3 frames a second it walks 2.5 H every 16/3 s.
+  # (24 px to the H), so at 1 frame a second it walks 2.5 H every 16 s.
   ruined_city:
     backdrop: background/ruins/layer-1.png
     source_size_px: { width: 576, height: 324 }
@@ -45,7 +45,7 @@ profiles:
         parallax: 0.12
       - asset: background/ruins/layer-4.png
         parallax: 0.17
-        animation: { frames: 16, fps: 3, walk_h_s: 0.47 }
+        animation: { frames: 16, fps: 1, walk_h_s: 0.16 }
       - asset: background/ruins/layer-5.png
         parallax: 0.24
       - asset: background/ruins/layer-6.png
