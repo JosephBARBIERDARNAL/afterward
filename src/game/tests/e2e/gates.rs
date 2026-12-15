@@ -117,11 +117,13 @@ fn a_room_is_left_through_its_gate_and_over_the_gangway_into_the_next() {
 
     game.key(KeyCode::KeyD, ButtonState::Pressed);
     let mut before = (Vec2::ZERO, Vec::new());
+    let mut furthest_h = 0.0_f32;
     for _ in 0..600 {
         if game.screen() != GameScreen::Playing {
             break;
         }
         before = (game.hero_h() - game.view_h(), game.skyline_on_screen());
+        furthest_h = furthest_h.max(game.view_h().x);
         game.app.update();
     }
     assert_eq!(game.screen(), GameScreen::Passage, "out through the gate");
@@ -143,10 +145,14 @@ fn a_room_is_left_through_its_gate_and_over_the_gangway_into_the_next() {
         );
     }
 
-    let out = game.view_h().x - game.hero_h().x;
+    // The room is 24 H wide, the gangway 12 H long and the view 20 H wide.
     assert!(
-        out < 0.0,
-        "stepping out, the hero is on the right of the view"
+        furthest_h > 14.5,
+        "the way out open, the camera follows the hero past the room's wall before they step out: {furthest_h}"
+    );
+    assert!(
+        furthest_h <= 26.01,
+        "and shows no more than the gangway: {furthest_h}"
     );
     let mut seen = game.view_h();
     let mut led_s = None;

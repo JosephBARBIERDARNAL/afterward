@@ -177,12 +177,14 @@ const CHASE_SETTLED_H: f32 = 0.05;
 /// stops once there. Turning requires some distance travelled back and
 /// eases the look-ahead across; upward and downward it keeps them at the band's edge.
 /// The view never leaves the room, but for the tremble a landed blow gives it
-/// (`impact::Shake`). A staged moment draws it nearer and onto what it is
-/// about (`CameraFocus`).
+/// (`impact::Shake`), and once the way out is open it may run on past the
+/// room's right wall, over the gangway up to the next room. A staged moment
+/// draws it nearer and onto what it is about (`CameraFocus`).
 pub(super) fn follow_camera(
     time: Res<Time>,
     player: Query<(&Transform, &PlayerBody), Without<RoomCamera>>,
     mut camera: Query<FollowingCamera>,
+    gates: Query<&passage::Gate>,
     mut focus: ResMut<CameraFocus>,
     data: Res<GameData>,
 ) {
@@ -194,6 +196,17 @@ pub(super) fn follow_camera(
         return;
     };
     let config = &data.gameplay.camera;
+    // The gangway is laid as the hero steps out; its far end is where the
+    // next room will stand, kept out of view until then.
+    let room_camera = &RoomCamera {
+        size_h: room_camera.size_h
+            + Vec2::X
+                * if gates.iter().any(|gate| gate.exit && gate.open) {
+                    data.gameplay.room_flow.gangway.length_h
+                } else {
+                    0.0
+                },
+    };
     if !focus.held {
         let step = config.focus_release_per_s * time.delta_secs();
         focus.zoom = move_towards(focus.zoom, 1.0, step);
