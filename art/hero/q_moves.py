@@ -2321,6 +2321,45 @@ def kick_tip(p: Pose, which):
 
 # How many frames each clip has as drawn (at 24 a second, but the grab's at
 # 50 and the slam's at 48); `clip_frame` samples any of them in between.
+
+# --- sit: on the edge of a rooftop, legs hanging over the drop ---------------
+# The title screen's pose: the seat on the roof's top at row 110, the thighs
+# laid along it and the shins hanging past its edge at x 74, the hands on the
+# roof either side. It breathes twice a loop and the feet swing a little.
+
+SIT_ROOF = 110
+SIT_EDGE = 74
+SIT = Pose(
+    pelvis=(62.0, 104.0),
+    chest=(65.5, 84.5),
+    head=(71.0, 72.5),
+    n_ankle=(77.0, 118.0),
+    f_ankle=(74.0, 117.0),
+    n_fist=(56.0, 108.0),
+    f_fist=(69.0, 106.0),
+    n_knee=(1.0, -1.0),
+    f_knee=(1.0, -1.0),
+    n_elbow=(-1.0, 0.1),
+    f_elbow=(1.0, 0.2),
+    n_foot="toe",
+    f_foot="toe",
+    wind_rot=-0.2,
+)
+SIT_FRAMES = 64
+
+
+def sit_pose(i):
+    """The seated pose on frame `i` of its 64-frame loop."""
+    t = (i % SIT_FRAMES) / SIT_FRAMES
+    sink = round((1 - math.cos(math.tau * t * 2)) / 2)
+    p = SIT.moved(upper_dy=sink)
+    swing = lambda q, ph: (  # noqa: E731
+        q[0] + round(1.2 * math.sin(math.tau * (t + ph))),
+        q[1] - round(0.6 * max(0.0, math.sin(math.tau * (t + ph)))),
+    )
+    return replace(p, n_ankle=swing(p.n_ankle, 0.0), f_ankle=swing(p.f_ankle, 0.45))
+
+
 LENGTH = {
     "idle": 64,
     "walk": WALK_FRAMES,
@@ -2345,6 +2384,7 @@ LENGTH = {
     "fizzle": FIZZLE_FRAMES,
     "release": RELEASE_FRAMES,
     "ledge_climb": LEDGE_FRAMES,
+    "sit": SIT_FRAMES,
 }
 
 
@@ -2487,6 +2527,8 @@ def clip_frame(name, i):
         return p, t, release_fx(i, p), Shown()
     if name == "ledge_climb":
         return ledge_pose(i), t, Fx(), Shown()
+    if name == "sit":
+        return sit_pose(round(i)), (round(i) % SIT_FRAMES) * TICK, Fx(), Shown()
     if name == "dissolve":
         p = idle_pose(0)
         return p, i * TICK, dissolve_fx(i, p), dissolve_shown(i)
@@ -2520,4 +2562,5 @@ CLIPS = [
     "fizzle",
     "release",
     "ledge_climb",
+    "sit",
 ]

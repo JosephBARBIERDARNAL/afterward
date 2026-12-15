@@ -558,6 +558,7 @@ impl Plugin for GamePlugin {
                     skyline::show_the_skyline,
                     skyline::slide_the_skyline,
                     title::show_the_title,
+                    title::lay_the_title_scene,
                     title::blink_the_prompt,
                 ),
             ),

@@ -1,12 +1,15 @@
 //! The scene the main menu stands over, laid over the chapter's skyline: the
-//! morning light, and the hero sitting on a rooftop's edge, looking far off. It is
-//! painted whole by `shaders/title.wgsl` on a node covering the window,
-//! under every other node, and stays up under the settings and controls the
-//! main menu opens.
+//! morning light, and the hero sitting on a rooftop's edge, looking far off.
+//! All of it is pixel art on the skyline's own grid (`GRID_ROWS` to the
+//! frame's height): the light, the fog and the snow are painted by
+//! `shaders/title.wgsl` on a node covering the window, a pixel at a time and
+//! dithered; on it stand the rooftop, built from Chapter 1's concrete, and the
+//! hero's own `sit` sheet. It lies under every other node, and stays up under
+//! the settings and controls the main menu opens.
 //!
 //! The game opens on the scene alone with a slowly blinking prompt to press
 //! a button; then the menu's buttons ease in.
-//! Begin has him leap off the roof: the menu fades, he drops out of sight,
+//! Begin has him slip off the roof: the menu fades, he drops out of sight,
 //! the screen goes dark, and the run opens with him falling into its first
 //! room.
 
@@ -14,7 +17,7 @@ use super::*;
 use crate::game::{
     fonts::FontRole,
     menus::{MenuButton, MenuRoot, RowLabel},
-    ui_style::TEXT_BODY,
+    ui_style::{TEXT_BODY, load_pixel_art},
 };
 use bevy::{
     input::gamepad::Gamepad,
@@ -34,13 +37,54 @@ const ENTRANCE_STAGGER_S: f32 = 0.07;
 const ENTRANCE_SLIDE_PX: f32 = 36.0;
 /// How long one slow blink of the prompt takes, in seconds.
 const PROMPT_BLINK_S: f32 = 2.6;
-/// How long after Begin the run opens: he pushes off, drops out of sight,
-/// and the screen goes dark (the shader times each).
+/// How long after Begin the run opens: he slips off, drops out of sight,
+/// and the screen goes dark.
 const LEAP_S: f32 = 1.6;
 /// How long the menu takes to fade once Begin is pressed.
 const LEAP_FADE_S: f32 = 0.3;
 /// How long after Begin his feet leave the roof.
 const TAKE_OFF_S: f32 = 0.42;
+/// When, after Begin, the screen starts to go dark, and when it is.
+const DARK_FROM_S: f32 = 1.15;
+const DARK_BY_S: f32 = 1.55;
+
+/// The scene's pixel grid: the skyline's (24 px to the H, 11.25 H to the
+/// frame's height), so the hero, the roof and the light are drawn in pixels
+/// of one size with the city behind them. Places on the grid are counted from
+/// the 16:9 frame's top left.
+const GRID_ROWS: f32 = 270.0;
+/// The top of the roof he sits on, and its edge.
+const ROOF_TOP: f32 = 178.0;
+const ROOF_EDGE: f32 = 118.0;
+/// How many grid pixels a pixel of Chapter 1's concrete covers: one, as the
+/// hero's and the skyline's do, so every pixel on the screen is the same size.
+const CONCRETE_SCALE: f32 = 1.0;
+/// The concrete's sheets (`art/ruins/tiles.py`): the face of a wall, the top
+/// of a floor, a platform's right side and the growth on it. The floor's lip
+/// is its top row; its first `FLOOR_LIP_PX` rows are the slab laid on the wall.
+const WALL_IMAGE: &str = "surfaces/textures/ruins/wall.png";
+const FLOOR_IMAGE: &str = "surfaces/textures/ruins/floor.png";
+const SIDE_IMAGE: &str = "surfaces/textures/ruins/side_right.png";
+const TUFTS_IMAGE: &str = "surfaces/textures/ruins/tufts.png";
+const FLOOR_LIP_PX: f32 = 16.0;
+const SIDE_PX: f32 = 16.0;
+const TUFT_PX: f32 = 32.0;
+/// The hero's sheets: sitting (`art/hero/q_moves.py`'s `sit`), and falling.
+/// In a sitting frame the edge he sits on is at column `SEAT_EDGE_PX` and
+/// the roof's top at row `SEAT_ROOF_PX`.
+const SIT_IMAGE: &str = "player/sheets/sit.png";
+const SIT_FRAMES: u32 = 64;
+const SIT_FPS: f32 = 24.0;
+const FALL_IMAGE: &str = "player/sheets/descend.png";
+const FALL_FRAMES: u32 = 16;
+const FALL_FPS: f32 = 24.0;
+const HERO_CELL_PX: u32 = 128;
+const SEAT_EDGE_PX: f32 = 74.0;
+const SEAT_ROOF_PX: f32 = 108.0;
+/// How he goes off the edge: forward, and falling ever faster, in grid
+/// pixels a second.
+const SLIP_SPEED: f32 = 40.0;
+const FALL_GRAVITY: f32 = 900.0;
 
 pub(super) struct TitlePlugin;
 
@@ -99,9 +143,8 @@ pub(super) fn menu_is_up(screen: Res<State<GameScreen>>, title: Res<Title>) -> b
 
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(super) struct TitleMaterial {
-    /// x: when a button woke the screen, on the shaders' clock; y: unused;
-    /// z: when Begin had him leap; w: how
-    /// long after that the screen is dark.
+    /// x: when a button woke the screen, on the shaders' clock; y, z and w:
+    /// unused.
     #[uniform(0)]
     woke: Vec4,
 }
@@ -129,14 +172,66 @@ pub(super) struct TitleBackdrop;
 #[derive(Component)]
 pub(super) struct TitlePrompt;
 
+/// A piece of the scene, laid on its grid by `lay_the_title_scene`.
+#[derive(Component, Clone, Copy)]
+pub(super) enum ScenePiece {
+    /// The building's face, under the floor's slab, up to the edge.
+    Wall,
+    /// The slab on top, its lip along the roof.
+    Floor,
+    /// The building's right side, below the slab.
+    Side,
+    /// Weeds along the roof's top.
+    Tufts,
+    /// The hero, sitting on the edge or falling from it.
+    Hero,
+}
+
+/// Black over the whole scene once he has gone.
+#[derive(Component)]
+pub(super) struct TitleDark;
+
 /// Far ahead of the shaders' clock, which wraps round within the hour.
 const NEVER_WOKEN_S: f32 = 1.0e6;
 
 pub(super) fn spawn_the_title(
     mut commands: Commands,
     mut materials: ResMut<Assets<TitleMaterial>>,
+    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
+    asset_server: Res<AssetServer>,
 ) {
-    commands.spawn((
+    let tiled = |path: &'static str, tile_x: bool, tile_y: bool| {
+        ImageNode::new(load_pixel_art(&asset_server, path)).with_mode(NodeImageMode::Tiled {
+            tile_x,
+            tile_y,
+            stretch_value: 1.0,
+        })
+    };
+    let absolute = || Node {
+        position_type: PositionType::Absolute,
+        ..default()
+    };
+    let hero_layout = layouts.add(TextureAtlasLayout::from_grid(
+        UVec2::splat(HERO_CELL_PX),
+        SIT_FRAMES,
+        1,
+        None,
+        None,
+    ));
+    let pieces = [
+        (tiled(WALL_IMAGE, true, true), ScenePiece::Wall),
+        (tiled(FLOOR_IMAGE, true, false), ScenePiece::Floor),
+        (tiled(SIDE_IMAGE, false, true), ScenePiece::Side),
+        (tiled(TUFTS_IMAGE, true, false), ScenePiece::Tufts),
+        (
+            ImageNode::from_atlas_image(
+                load_pixel_art(&asset_server, SIT_IMAGE),
+                TextureAtlas::from(hero_layout),
+            ),
+            ScenePiece::Hero,
+        ),
+    ];
+    let backdrop = commands.spawn((
         Node {
             position_type: PositionType::Absolute,
             left: px(0),
@@ -146,13 +241,36 @@ pub(super) fn spawn_the_title(
             ..default()
         },
         MaterialNode(materials.add(TitleMaterial {
-            woke: Vec4::new(NEVER_WOKEN_S, 0.0, NEVER_WOKEN_S, LEAP_S),
+            woke: Vec4::new(NEVER_WOKEN_S, 0.0, 0.0, 0.0),
         })),
         // Under the veil, the menus and everything else on the screen.
         GlobalZIndex(-1),
         Visibility::Hidden,
         Pickable::IGNORE,
         TitleBackdrop,
+    ));
+    let backdrop = backdrop.id();
+    for (image, piece) in pieces {
+        commands.spawn((
+            image,
+            absolute(),
+            Pickable::IGNORE,
+            piece,
+            ChildOf(backdrop),
+        ));
+    }
+    commands.spawn((
+        Node {
+            left: px(0),
+            right: px(0),
+            top: px(0),
+            bottom: px(0),
+            ..absolute()
+        },
+        BackgroundColor(Color::NONE),
+        Pickable::IGNORE,
+        TitleDark,
+        ChildOf(backdrop),
     ));
     commands.spawn((
         Text::new("PRESS A BUTTON"),
@@ -274,15 +392,116 @@ pub(super) fn show_the_title(
                 TitleStage::Waiting => NEVER_WOKEN_S,
                 TitleStage::Waking | TitleStage::Awake | TitleStage::Leaping => title.woke_at_s,
             };
-            let leapt = match title.stage {
-                TitleStage::Leaping => title.leapt_at_s,
-                _ => NEVER_WOKEN_S,
-            };
             if let Some(mut material) = materials.get_mut(&material.0) {
                 material.woke.x = woke;
-                material.woke.z = leapt;
             }
         }
+    }
+}
+
+/// Lays the rooftop and the hero on the scene's pixel grid, fitted to the
+/// 16:9 frame inside the window; plays his sitting loop, has him slip off the
+/// edge and fall once Begin is pressed, and darkens the screen after him.
+pub(super) fn lay_the_title_scene(
+    time: Res<Time>,
+    title: Res<Title>,
+    asset_server: Res<AssetServer>,
+    mut sheets: Local<Option<[Handle<Image>; 2]>>,
+    backdrops: Query<&ComputedNode, With<TitleBackdrop>>,
+    mut pieces: Query<(&ScenePiece, &mut Node, &mut ImageNode)>,
+    mut dark: Query<&mut BackgroundColor, With<TitleDark>>,
+) {
+    let Some(computed) = backdrops.iter().next() else {
+        return;
+    };
+    let size = computed.size() * computed.inverse_scale_factor();
+    if size.y <= 0.0 {
+        return;
+    }
+    let frame = Vec2::new(size.x.min(size.y * 16.0 / 9.0), 0.0);
+    let frame = Vec2::new(frame.x, frame.x * 9.0 / 16.0);
+    let origin = (size - frame) / 2.0;
+    // One pixel of the grid, in the window's logical pixels.
+    let unit = frame.y / GRID_ROWS;
+    let concrete = unit * CONCRETE_SCALE;
+    let roof = origin.y + ROOF_TOP * unit;
+    let edge = origin.x + ROOF_EDGE * unit;
+    let below_slab = roof + FLOOR_LIP_PX * concrete;
+
+    let leapt = match title.stage {
+        TitleStage::Leaping => Some(time.elapsed_secs_wrapped() - title.leapt_at_s),
+        _ => None,
+    };
+    let falling = leapt
+        .map(|leapt| leapt - TAKE_OFF_S)
+        .filter(|fall| *fall >= 0.0);
+    let [sit, fall] = sheets.get_or_insert_with(|| {
+        [SIT_IMAGE, FALL_IMAGE].map(|path| load_pixel_art(&asset_server, path))
+    });
+
+    for (piece, mut node, mut image) in &mut pieces {
+        let (left, top, width, height) = match piece {
+            ScenePiece::Wall => (0.0, below_slab, edge, size.y - below_slab),
+            ScenePiece::Floor => (0.0, roof, edge, FLOOR_LIP_PX * concrete),
+            ScenePiece::Side => (
+                edge - SIDE_PX * concrete,
+                below_slab,
+                SIDE_PX * concrete,
+                size.y - below_slab,
+            ),
+            ScenePiece::Tufts => (
+                0.0,
+                roof - TUFT_PX * concrete,
+                edge - TUFT_PX * concrete,
+                TUFT_PX * concrete,
+            ),
+            ScenePiece::Hero => {
+                let (dx, dy) = falling.map_or((0.0, 0.0), |fall| {
+                    (SLIP_SPEED * fall, 0.5 * FALL_GRAVITY * fall * fall)
+                });
+                let cell = HERO_CELL_PX as f32 * unit;
+                (
+                    edge - (SEAT_EDGE_PX - dx) * unit,
+                    roof - (SEAT_ROOF_PX - dy) * unit,
+                    cell,
+                    cell,
+                )
+            }
+        };
+        node.left = px(left);
+        node.top = px(top);
+        node.width = px(width);
+        node.height = px(height);
+        match piece {
+            ScenePiece::Hero => {
+                let (sheet, frames, fps, clock) = match falling {
+                    Some(fall_s) => (&*fall, FALL_FRAMES, FALL_FPS, fall_s),
+                    None => (&*sit, SIT_FRAMES, SIT_FPS, time.elapsed_secs()),
+                };
+                if image.image != *sheet {
+                    image.image = sheet.clone();
+                }
+                let index =
+                    usize::try_from((clock * fps).floor() as i64).unwrap_or(0) % frames as usize;
+                if let Some(atlas) = image.texture_atlas.as_mut()
+                    && atlas.index != index
+                {
+                    atlas.index = index;
+                }
+            }
+            _ => {
+                if let NodeImageMode::Tiled { stretch_value, .. } = &mut image.image_mode {
+                    *stretch_value = concrete;
+                }
+            }
+        }
+    }
+
+    let darkness = leapt.map_or(0.0, |leapt| {
+        ((leapt - DARK_FROM_S) / (DARK_BY_S - DARK_FROM_S)).clamp(0.0, 1.0)
+    });
+    for mut veil in &mut dark {
+        veil.0 = Color::BLACK.with_alpha(darkness);
     }
 }
 
