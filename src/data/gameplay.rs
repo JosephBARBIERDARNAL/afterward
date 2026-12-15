@@ -836,6 +836,7 @@ pub struct RoomFlowConfig {
     pub waves: WavesConfig,
     pub untouched: UntouchedConfig,
     pub hub: HubConfig,
+    pub training: TrainingConfig,
     pub boss_drops: BossDropsConfig,
     pub drift: DriftConfig,
     pub gangway: GangwayConfig,
@@ -937,6 +938,36 @@ mod enemy_rolls_tests {
             [0.5, 1.0, 4.0]
         );
     }
+}
+
+/// The targets a room may place to try blows on (`training.rs`).
+#[derive(Debug, Deserialize)]
+pub struct TrainingConfig {
+    pub hull: HangedHullTuning,
+}
+
+/// How the Hanged Hull swings on its chain. A blow sends it along the way
+/// it went (up for the uppercut, down for the slam) at `push_h_s`, more
+/// for each point of damage it dealt, times `heavy_multiplier` for a heavy
+/// blow and `critical_multiplier` for a critical hit; the Grab's hook pulls
+/// it toward the hero at `grab_pull_h_s` instead. It loses `drag` of its
+/// speed a second, falls as the hero does, and comes off a floor with
+/// `bounce` of its speed. A blow from the side turns it about its chain,
+/// `spin_turns_per_push` turns a second for each H a second of push, losing
+/// `spin_drag` of that a second. A jolt as fast as `rattle_h_s` (the chain
+/// snapping taut, a floor met) jars its plates.
+#[derive(Debug, Deserialize)]
+pub struct HangedHullTuning {
+    pub push_h_s: f32,
+    pub push_per_damage_h_s: f32,
+    pub heavy_multiplier: f32,
+    pub critical_multiplier: f32,
+    pub grab_pull_h_s: f32,
+    pub drag: f32,
+    pub bounce: f32,
+    pub spin_turns_per_push: f32,
+    pub spin_drag: f32,
+    pub rattle_h_s: f32,
 }
 
 /// The Hub (room 0, where runs after the first begin).

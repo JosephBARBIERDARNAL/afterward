@@ -187,6 +187,41 @@ types:
   #
   # The Cutter: a hunched scrapper with a cut-off saw. Its eye swells red and
   # the saw spins to a crackling ring of charge as it winds up.
+  # Targets to try blows on, placed as devices (`sparring_post`,
+  # `hanged_hull`) rather than in waves: they never fight, never fall, and
+  # never keep a room from clearing (`training.rs`). Their health is only
+  # there for every blow to land as it would: it fills again at once.
+  sparring_post:
+    hurtbox_h: { width: 0.9, height: 1.5 }
+    health: 100000
+    material: metal
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 54,
+      }
+    movement_speed_h_s: 0
+    movement: stationary
+    behavior: training
+    patrol_h: 0
+  # Its origin is the middle of the hull, which it turns about as it swings.
+  hanged_hull:
+    hurtbox_h: { width: 0.75, height: 1.0 }
+    health: 100000
+    material: metal
+    sprite:
+      {
+        scale: 0.7058824,
+        top_padding_px: 0,
+        bottom_padding_px: 0,
+        origin_above_feet_px: 34,
+      }
+    movement_speed_h_s: 0
+    movement: stationary
+    behavior: training
+    patrol_h: 0
   blade_unit:
     hurtbox_h: { width: 0.8, height: 0.9 }
     # Fodder: the chain's first two blows (18 and 20) put it down, so a

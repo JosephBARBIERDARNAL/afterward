@@ -139,6 +139,9 @@ impl EnemyTypeId {
             "elder_shrineback" => "elder_shrineback_idle",
             "gravebough" => "gravebough_idle",
             "elder_gravebough" => "elder_gravebough_idle",
+            // The training targets (`training.rs`).
+            "sparring_post" => "sparring_post_idle",
+            "hanged_hull" => "hanged_hull_idle",
             _ => "blade_unit_idle",
         }
     }

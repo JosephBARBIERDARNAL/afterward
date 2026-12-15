@@ -52,6 +52,11 @@ pub enum DeviceKind {
     LightStrip(LightStripConfig),
     /// The Hub's merchant, who sells what a run keeps (`shop.rs`).
     Merchant,
+    /// A target to try blows on, bolted to the floor on a spring
+    /// (`training.rs`).
+    SparringPost,
+    /// A target to try blows on, hung on a chain to swing (`training.rs`).
+    HangedHull(HangedHullConfig),
 }
 
 /// A device's kind alone: what the editor adds, and what decides its rows.
@@ -73,10 +78,12 @@ pub enum DeviceTag {
     Terminal,
     LightStrip,
     Merchant,
+    SparringPost,
+    HangedHull,
 }
 
 impl DeviceTag {
-    pub(crate) const ALL: [Self; 15] = [
+    pub(crate) const ALL: [Self; 17] = [
         Self::Laser,
         Self::FireTrap,
         Self::Spikes,
@@ -92,6 +99,8 @@ impl DeviceTag {
         Self::Terminal,
         Self::LightStrip,
         Self::Merchant,
+        Self::SparringPost,
+        Self::HangedHull,
     ];
 }
 
@@ -114,6 +123,8 @@ impl Display for DeviceTag {
             Self::Terminal => "terminal",
             Self::LightStrip => "light_strip",
             Self::Merchant => "merchant",
+            Self::SparringPost => "sparring_post",
+            Self::HangedHull => "hanged_hull",
         })
     }
 }
@@ -137,6 +148,8 @@ impl From<DeviceTag> for DeviceKind {
             DeviceTag::Terminal => Self::Terminal(TerminalConfig::default()),
             DeviceTag::LightStrip => Self::LightStrip(LightStripConfig::default()),
             DeviceTag::Merchant => Self::Merchant,
+            DeviceTag::SparringPost => Self::SparringPost,
+            DeviceTag::HangedHull => Self::HangedHull(HangedHullConfig::default()),
         }
     }
 }
@@ -569,6 +582,20 @@ impl Default for LightStripConfig {
     }
 }
 
+/// A hull hung `chain_h` below the point its chain is fixed to, from the
+/// shackle on its top: placed by where it hangs at rest.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct HangedHullConfig {
+    pub chain_h: f32,
+}
+
+impl Default for HangedHullConfig {
+    fn default() -> Self {
+        Self { chain_h: 3.0 }
+    }
+}
+
 /// Builds a `Param`; its inspector row's name is the editor's alone, so a
 /// release build leaves it out.
 macro_rules! param {
@@ -633,6 +660,8 @@ impl DeviceKind {
             Self::Terminal(_) => DeviceTag::Terminal,
             Self::LightStrip(_) => DeviceTag::LightStrip,
             Self::Merchant => DeviceTag::Merchant,
+            Self::SparringPost => DeviceTag::SparringPost,
+            Self::HangedHull(_) => DeviceTag::HangedHull,
         }
     }
 
@@ -753,7 +782,12 @@ impl DeviceKind {
             }
             // The merchant is placed and nothing more: what they sell is the
             // saved game's business.
-            Self::Merchant => Vec::new(),
+            Self::Merchant | Self::SparringPost => Vec::new(),
+            Self::HangedHull(hull) => vec![param!(
+                "chain_h",
+                "Chain",
+                number!(&mut hull.chain_h, 0.25, 0.5),
+            )],
             Self::LightStrip(strip) => vec![
                 param!(
                     "orientation",
@@ -784,6 +818,8 @@ impl DeviceKind {
                 HoverSize::Small => frame(DeviceTag::HoverPlatform) * Vec2::new(0.5, 1.0),
             },
             Self::Ladder(ladder) => Vec2::new(frame(DeviceTag::Ladder).x, ladder.height_h),
+            // The hull and its chain up to where it is fixed.
+            Self::HangedHull(hull) => frame(DeviceTag::HangedHull) + Vec2::new(0.0, hull.chain_h),
             Self::LightStrip(strip) => {
                 let across = frame(DeviceTag::LightStrip).x;
                 match strip.orientation {
@@ -798,7 +834,8 @@ impl DeviceKind {
             | Self::Button(_)
             | Self::Door(_)
             | Self::Terminal(_)
-            | Self::Merchant => frame(self.tag()),
+            | Self::Merchant
+            | Self::SparringPost => frame(self.tag()),
         }
     }
 }

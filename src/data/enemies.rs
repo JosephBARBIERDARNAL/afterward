@@ -56,7 +56,12 @@ impl EnemyTypes {
     /// [`EnemyTypeConfig::category`], in that list's order, and by name
     /// within a group.
     pub(crate) fn by_category(&self) -> Vec<&EnemyTypeId> {
-        let mut types = self.types.iter().collect::<Vec<_>>();
+        // The training targets are placed as devices, never in a wave.
+        let mut types = self
+            .types
+            .iter()
+            .filter(|(_, enemy)| enemy.behavior != "training")
+            .collect::<Vec<_>>();
         types.sort_by_key(|(_, enemy)| {
             let category = enemy.category();
             EnemyTypeConfig::CATEGORIES

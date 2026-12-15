@@ -206,7 +206,8 @@ pub(super) fn leave_the_fallen(
     let lip_margin = data.enemies.jumping.ledge_margin_h * H_WORLD_UNITS;
     let faded = ((dying_s - scene.enemies_fade_from_s) / scene.enemies_fade_s).clamp(0.0, 1.0);
     for (mut enemy, mut transform, mut sprite, mut animation) in &mut enemies {
-        if enemy.health <= 0.0 {
+        // A training target is no foe of the fallen, and stays as it is.
+        if enemy.health <= 0.0 || enemy.training() {
             continue;
         }
         enemy.engaged = false;

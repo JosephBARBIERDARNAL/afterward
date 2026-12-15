@@ -264,7 +264,9 @@ pub(in crate::game) fn use_the_techniques(
             &platforms,
             middle,
             techniques.grab.range_h,
-            |enemy| enemy.behavior != "boss" && enemy.armor == 0,
+            // A training target is fixed where it stands: the hook strikes
+            // it there.
+            |enemy| enemy.behavior != "boss" && enemy.armor == 0 && !enemy.training(),
         )
         .into_iter()
         .filter(|(_, body)| facing * (body.center().x - middle.x) > 0.0)

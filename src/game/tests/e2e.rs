@@ -95,6 +95,7 @@ mod silhouettes;
 mod stats;
 mod techniques;
 mod tells;
+mod training;
 mod wall_jumps;
 mod waves;
 mod welder;
@@ -152,6 +153,10 @@ impl HeadlessGame {
                 "devices",
                 "pickups",
                 "fonts",
+                // The training targets' devices are drawn by their own
+                // sheets.
+                "enemies/sparring_post",
+                "enemies/hanged_hull",
             ]
             .map(PathBuf::from),
         );
@@ -603,11 +608,13 @@ impl HeadlessGame {
         assert_eq!(self.session().room_place(), left + 1);
     }
 
+    /// The room's foes: not the training targets it may place.
     fn enemies(&mut self) -> Vec<(f32, f32)> {
         let world = self.app.world_mut();
         world
             .query::<&EnemyBody>()
             .iter(world)
+            .filter(|enemy| !enemy.training())
             .map(|enemy| (enemy.health, enemy.max_health))
             .collect()
     }

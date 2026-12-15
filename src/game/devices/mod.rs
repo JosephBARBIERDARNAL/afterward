@@ -304,6 +304,10 @@ pub(super) fn spawn_devices(
     let art = &data.devices;
     for config in &room.devices {
         let tag = config.kind.tag();
+        // A training target is a body of its own (`training.rs`).
+        if matches!(tag, DeviceTag::SparringPost | DeviceTag::HangedHull) {
+            continue;
+        }
         let Some(kind_art) = art.kinds.get(&tag) else {
             continue;
         };

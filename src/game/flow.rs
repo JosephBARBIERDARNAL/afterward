@@ -15,7 +15,10 @@ pub(super) fn room_clear_check(
     if session.room_cleared || session.health <= 0.0 || session.in_the_test_room() {
         return;
     }
-    if enemies.iter().any(|(_, enemy, _, _)| enemy.health > 0.0) {
+    if enemies
+        .iter()
+        .any(|(_, enemy, _, _)| enemy.health > 0.0 && !enemy.training())
+    {
         return;
     }
     // A wave still to come, or an enemy of one still on its way, keeps the

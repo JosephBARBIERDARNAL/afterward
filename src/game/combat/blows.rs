@@ -180,6 +180,9 @@ pub(crate) fn land_the_blow(
     let powers = Powers::of(session, data);
     let tick = matches!(blow.source, BlowSource::Tick(_));
     let mut connected = false;
+    // Whether it landed on anything but a training target, which the stats
+    // never count.
+    let mut counted = false;
     let mut killed = false;
     // Where the blow landed, for the idle enemies standing near enough to hear it.
     let mut struck = Vec::new();
@@ -235,6 +238,7 @@ pub(crate) fn land_the_blow(
             continue;
         }
         connected = true;
+        counted |= !enemy.training();
         let along = match blow.source {
             BlowSource::Slam => Vec2::NEG_Y,
             BlowSource::Attack { .. } if uppercut => Vec2::Y,
@@ -358,10 +362,18 @@ pub(crate) fn land_the_blow(
         let damage = blow.damage * boost * if crit { crit_multiplier } else { 1.0 };
         let health_before = enemy.health;
         enemy.health = (enemy.health - damage).max(0.0);
-        commands.write_message(Tally::Dealt {
-            damage: health_before - enemy.health,
-            source: blow.source.stat_key(),
+        if !enemy.training() {
+            commands.write_message(Tally::Dealt {
+                damage: health_before - enemy.health,
+                source: blow.source.stat_key(),
+                critical: crit,
+            });
+        }
+        enemy.last_blow = Some(LandedBlow {
+            source: blow.source,
             critical: crit,
+            damage,
+            along,
         });
         spawn_damage_number(
             commands,
@@ -580,7 +592,7 @@ pub(crate) fn land_the_blow(
             }
         }
     }
-    if blow.source.own() {
+    if blow.source.own() && (counted || !connected) {
         commands.write_message(Tally::Blow {
             landed: connected,
             combo: matches!(blow.source, BlowSource::Attack { .. }),

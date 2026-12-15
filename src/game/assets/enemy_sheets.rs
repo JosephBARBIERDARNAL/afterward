@@ -99,6 +99,57 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             .as_slice(),
         ),
     ];
+    // The training targets (`training.rs`), drawn by `art/robots/
+    // sparring_post.py` and `hanged_hull.py` and written out by
+    // `art.assets.export_training()`, which prints the lines below: one
+    // sheet per clip, as the robots', and the hull's chain link.
+    let targets = [
+        (
+            "sparring_post",
+            108,
+            [
+                ("idle", 56, 24, 12.0),
+                ("hurt", 68, 6, 24.0),
+                ("hurt_heavy", 94, 10, 24.0),
+                ("hurt_up", 60, 8, 24.0),
+                ("hurt_crit", 94, 10, 24.0),
+            ]
+            .as_slice(),
+        ),
+        (
+            "hanged_hull",
+            75,
+            [
+                ("idle", 48, 24, 12.0),
+                ("spin", 52, 8, 16.0),
+                ("hurt", 52, 3, 24.0),
+                ("rattle", 48, 8, 24.0),
+            ]
+            .as_slice(),
+        ),
+    ];
+    sheets.extend(targets.into_iter().flat_map(|(target, height, clips)| {
+        clips
+            .iter()
+            .map(move |&(clip, width, frames, fps)| SpriteSheetSpec {
+                key: format!("{target}_{clip}"),
+                path: format!("enemies/{target}/{clip}.png"),
+                frame_width: width,
+                frame_height: height,
+                frames,
+                fps,
+                first_cell: UVec2::ZERO,
+            })
+    }));
+    sheets.push(SpriteSheetSpec {
+        key: "hanged_hull_chain".into(),
+        path: "enemies/hanged_hull/chain.png".into(),
+        frame_width: 10,
+        frame_height: 12,
+        frames: 1,
+        fps: 1.0,
+        first_cell: UVec2::ZERO,
+    });
     // What each robot breaks into as it dies, one piece a square cell, cut
     // out of its body by the same export: (robot, cell, pieces).
     let pieces = [

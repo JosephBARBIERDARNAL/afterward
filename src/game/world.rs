@@ -308,6 +308,7 @@ pub(super) fn draw_room(
             .map(|mask| (mask, &shaders.quad.0, &mut *art.bloom.materials)),
     );
     devices::spawn_devices(commands, room, data, asset_server, colorways, colorway);
+    training::raise_targets(commands, room, chapter, data, sheets);
     if opened.is_some() {
         passage::spawn_gates(commands, room, data, (asset_server, colorways), colorway);
     }
@@ -682,6 +683,7 @@ pub(super) fn spawn_enemy(
                 countering: false,
                 wounds: 0,
                 splits: born_of_a_split.is_none(),
+                last_blow: None,
             },
             combat::EnemyMind::new(spawn.position_h.x_h * H_WORLD_UNITS, facing),
             entrances::EnemyEntrance::new(
@@ -726,7 +728,8 @@ pub(super) fn spawn_enemy(
     );
     // A boss's health is written across the top of the screen instead
     // (`boss_bar.rs`).
-    if profile.behavior != "boss" {
+    // A training target keeps no tally of its health at all.
+    if !matches!(profile.behavior.as_str(), "boss" | "training") {
         // A dark rim, inset track, and pale upper bevel keep the tiny bars
         // readable against both the skyline and the enemy's silhouette.
         for (size, offset, depth, color) in [

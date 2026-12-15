@@ -68,7 +68,9 @@ pub(in crate::game) fn send_in_the_next_wave(
     let Some(next) = next.filter(|_| {
         session.has_enemies(&data)
             && session.health > 0.0
-            && enemies.iter().all(|enemy| enemy.health <= 0.0)
+            && enemies
+                .iter()
+                .all(|enemy| enemy.health <= 0.0 || enemy.training())
     }) else {
         session.wave_wait_s = 0.0;
         return;
