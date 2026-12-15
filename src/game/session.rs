@@ -269,6 +269,10 @@ impl RunSession {
         self.room_cleared = false;
         self.boss_dropped = false;
         self.boss_drops_left = 0;
+        // What the Hub's targets gave stays in the Hub: a run starts empty.
+        if self.room_id == RoomConfig::HUB_ID {
+            self.dust = 0.0;
+        }
         self.enter(next);
     }
 
@@ -709,6 +713,26 @@ mod tests {
         session.dust_units = data.gameplay.dust.units.most;
         let deep_lungs = data.bonuses.bonus("deep_lungs").expect("in the pool");
         assert!(!session.may_be_offered(&data, deep_lungs));
+    }
+
+    #[test]
+    fn the_dust_taken_from_the_hub_targets_stays_in_the_hub() {
+        let mut session = RunSession {
+            dust: 60.0,
+            ..RunSession::default()
+        };
+        assert_eq!(session.room_id, RoomConfig::HUB_ID);
+        session.move_on(PlannedRoom {
+            room_id: 1,
+            chapter_id: 1,
+        });
+        assert_eq!(session.dust, 0.0, "the run starts empty");
+        session.dust = 60.0;
+        session.move_on(PlannedRoom {
+            room_id: 2,
+            chapter_id: 1,
+        });
+        assert_eq!(session.dust, 60.0, "but keeps it from room to room");
     }
 
     #[test]

@@ -757,8 +757,6 @@ const DUST_BRIMMING: Color = Color::srgb(0.769, 0.659, 1.0);
 /// How long the bar flares as dust comes in.
 const DUST_FLASH_S: f32 = 0.18;
 
-/// Fills the dust bar to what the hero holds, glowing while they brim, and
-/// shows it through a run but in the Hub.
 /// What `update_dust_bar` reads.
 #[derive(SystemParam)]
 pub(super) struct DustBarResources<'w> {
@@ -768,6 +766,8 @@ pub(super) struct DustBarResources<'w> {
     time: Res<'w, Time<Real>>,
 }
 
+/// Fills the dust bar to what the hero holds, glowing while they brim, and
+/// shows it through a run, the Hub too, where its targets fill it.
 pub(super) fn update_dust_bar(
     resources: DustBarResources,
     mut frames: Query<&mut Visibility, With<DustBarFrame>>,
@@ -820,7 +820,7 @@ pub(super) fn update_dust_bar(
         };
         color.set_if_neq(BackgroundColor(shade.mix(&Color::WHITE, flare)));
     }
-    let shown = screen.get().shows_the_hud() && session.room_id != RoomConfig::HUB_ID;
+    let shown = screen.get().shows_the_hud();
     for mut visibility in &mut frames {
         visibility.set_if_neq(if shown {
             Visibility::Visible

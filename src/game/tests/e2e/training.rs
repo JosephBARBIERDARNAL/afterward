@@ -138,3 +138,69 @@ fn the_hanged_hull_swings_away_from_a_blow_and_hangs_back() {
         rest
     );
 }
+
+/// The Hub, small: the hero beside a Sparring Post.
+const HUB: &str = "
+room_id: 0
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 4, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+devices:
+  - { kind: sparring_post, position_h: { x: 4.9, y: 1 } }
+enemy_spawns: []
+bonus: { x_h: 20, y_h: 1 }
+";
+
+#[test]
+fn in_the_hub_the_targets_wear_no_health_bar_and_fill_the_dust_shown_there() {
+    let mut game = HeadlessGame::new();
+    let hub: RoomConfig = yaml_serde::from_str(HUB).expect("the hub should parse");
+    game.app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .insert(RoomConfig::HUB_ID, hub);
+    game.begin_run();
+    assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
+    game.run_seconds(3.0);
+    let bars = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&crate::game::combat::EnemyHealthBar>()
+            .iter(world)
+            .count()
+            + world
+                .query::<&crate::game::combat::EnemyHealthBarBackground>()
+                .iter(world)
+                .count()
+    };
+    assert_eq!(game.session().dust, 0.0, "the hero comes in empty");
+
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.3);
+    assert_eq!(bars(&mut game), 0, "the post wears no health bar");
+    assert!(game.session().dust > 0.0, "a blow on it fills the dust");
+    let gauge = {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<&Visibility, With<crate::game::interface::DustBarFrame>>()
+            .iter(world)
+            .all(|visibility| *visibility == Visibility::Visible)
+    };
+    assert!(gauge, "and the dust gauge shows it in the Hub");
+
+    let unit = game.data().gameplay.dust.unit;
+    while game.session().dust < unit {
+        game.tap(KeyCode::KeyJ);
+        game.run_seconds(0.3);
+    }
+    game.tap(KeyCode::KeyK);
+    game.run_seconds(0.5);
+    assert!(
+        game.session().dust < unit,
+        "Release lets it go: {}",
+        game.session().dust
+    );
+    assert_eq!(bars(&mut game), 0, "still no health bar");
+}
