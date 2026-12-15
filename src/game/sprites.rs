@@ -139,6 +139,15 @@ impl EnemyTypeId {
             "elder_shrineback" => "elder_shrineback_idle",
             "gravebough" => "gravebough_idle",
             "elder_gravebough" => "elder_gravebough_idle",
+            // Chapter 9, the Mirror.
+            "glint" => "glint_idle",
+            "silvered_glint" => "silvered_glint_idle",
+            "lensbearer" => "lensbearer_idle",
+            "silvered_lensbearer" => "silvered_lensbearer_idle",
+            "quickmere" => "quickmere_idle",
+            "silvered_quickmere" => "silvered_quickmere_idle",
+            "framewarden" => "framewarden_idle",
+            "silvered_framewarden" => "silvered_framewarden_idle",
             _ => "blade_unit_idle",
         }
     }

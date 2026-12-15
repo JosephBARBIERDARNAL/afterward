@@ -15,14 +15,14 @@ mirror:
   flash_s: 0.18
   rise_s: 0.35
   fade_s: 0.8
-enemy_entrance: glitch
+enemy_entrance: mirage
 # The enemy types on a room's slots 1 to 4: the one it holds, and the
 # stronger one it now and then holds instead.
 enemy_slots:
-  - { base: blade_unit, stronger: dark_blade_unit }
-  - { base: rifle_unit, stronger: dark_rifle_unit }
-  - { base: heavy_unit, stronger: dark_heavy_unit }
-  - { base: welder_unit, stronger: dark_welder_unit }
+  - { base: glint, stronger: silvered_glint }
+  - { base: lensbearer, stronger: silvered_lensbearer }
+  - { base: quickmere, stronger: silvered_quickmere }
+  - { base: framewarden, stronger: silvered_framewarden }
 boss: foreman
 # How dark its rooms stand, the grade over them, and what drifts in them.
 mood:

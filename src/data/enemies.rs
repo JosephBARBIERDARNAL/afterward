@@ -330,6 +330,16 @@ pub struct EnemyTypeConfig {
     /// A ranged type steps back from a player nearer than this, rather than
     /// holding its ground.
     pub backs_away_within_h: Option<f32>,
+    /// Its reflection throws each of its blows again behind it (Chapter 9).
+    pub echo: Option<EnemyEcho>,
+}
+
+/// A blow struck in reach of the player is struck again `delay_s` later by
+/// the enemy's reflection, from where it stood and the other way, for the
+/// same damage: marked by a crack in the glass meanwhile (`mirror.rs`).
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct EnemyEcho {
+    pub delay_s: f32,
 }
 
 impl EnemyTypeConfig {

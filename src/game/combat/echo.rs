@@ -83,32 +83,38 @@ pub(in crate::game) fn land_the_echoes(
         .collect::<Vec<_>>();
     for echo in due {
         commands.entity(echo.crack).despawn();
-        room.flash_s = config.flash_s;
-        let blow = echo.blow;
-        land_the_blow(
-            LandingResources {
-                commands: &mut commands,
-                data: &data,
-                session: &mut session,
-                random: &mut random,
-                sheets: &sheets,
-                sounds: &mut sounds,
-            },
-            &mut player,
-            Blow {
-                area: blow.area,
-                from_x: blow.from_x,
-                source: BlowSource::Echo,
-                damage: blow.damage * config.enemy_damage_share,
-                flinch_s: blow.flinch_s,
-                target: None,
-                inflicts: blow.inflicts,
-                boost: 1.0,
-            },
-            &mut enemies,
-        );
+        if let Some(blow) = echo.blow {
+            room.flash_s = config.flash_s;
+            land_the_blow(
+                LandingResources {
+                    commands: &mut commands,
+                    data: &data,
+                    session: &mut session,
+                    random: &mut random,
+                    sheets: &sheets,
+                    sounds: &mut sounds,
+                },
+                &mut player,
+                Blow {
+                    area: blow.area,
+                    from_x: blow.from_x,
+                    source: BlowSource::Echo,
+                    damage: blow.damage * config.enemy_damage_share,
+                    flinch_s: blow.flinch_s,
+                    target: None,
+                    inflicts: blow.inflicts,
+                    boost: 1.0,
+                },
+                &mut enemies,
+            );
+        }
+        if let Some(ghost) = echo.ghost {
+            ghost.show(&mut commands, &config);
+            sounds.push_at(SoundCue::MeleeSwing, echo.from_x);
+        }
+        let (damage, cause) = echo.hero;
         let hero = player_hurtbox(transform.translation, &data);
-        if config.hero_damage > 0.0 && !hero.intersect(blow.area).is_empty() {
+        if damage > 0.0 && !hero.intersect(echo.area).is_empty() {
             apply_player_damage(
                 PlayerDamageResources {
                     commands: &mut commands,
@@ -119,10 +125,10 @@ pub(in crate::game) fn land_the_echoes(
                 PlayerDamageTarget {
                     player: &mut player,
                     transform,
-                    along: Vec2::X * (hero.center().x - blow.from_x).signum(),
+                    along: Vec2::X * (hero.center().x - echo.from_x).signum(),
                 },
-                config.hero_damage,
-                (None, Cause::device("reflection")),
+                damage,
+                (None, cause),
             );
         }
     }

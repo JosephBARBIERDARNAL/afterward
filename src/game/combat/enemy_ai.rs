@@ -757,6 +757,24 @@ pub(in crate::game) fn update_enemy_ai(
                         }
                     }
                     let strike_feet = Vec2::new(transform.translation.x + lunge, feet.y);
+                    // In the Mirror, a type with an echo has its reflection
+                    // strike the same blow again behind it.
+                    if let Some(echo) = data
+                        .enemies
+                        .types
+                        .get(&enemy.type_id)
+                        .and_then(|profile| profile.echo)
+                        && let Some(area) = attack.hitbox_at(strike_feet, -strike_direction)
+                    {
+                        commands.write_message(mirror::EnemyEchoed {
+                            enemy: entity,
+                            area,
+                            from_x: strike_feet.x,
+                            damage: attack.damage,
+                            cause: Cause::enemy(&enemy.type_id),
+                            delay_s: echo.delay_s,
+                        });
+                    }
                     if attack.hits(strike_feet, strike_direction, mark.hurtbox) {
                         let hurt = mark.strike(
                             PlayerDamageResources {

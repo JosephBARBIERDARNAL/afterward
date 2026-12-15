@@ -232,6 +232,13 @@ def export_bloom_enemies(*, output=ASSETS):
     enemies.export(Path(output))
 
 
+def export_mirror_enemies(*, output=ASSETS):
+    """Chapter 9's glass enemies, their stronger forms and their effects."""
+    from .mirror import enemies
+
+    enemies.export(Path(output))
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -262,6 +269,7 @@ def export_all(*, output=ASSETS):
         export_lantern_marsh,
         export_bloom,
         export_bloom_enemies,
+        export_mirror_enemies,
     ):
         export(output=output)
 
@@ -288,10 +296,16 @@ def animation(family, actor=None, clip="idle", *, bare=False):
     """Return a tinyworld animation for a current game actor, without writing files.
 
     Family names include robot, monster, quarry, dunes, foreman, marsh, hero,
-    merchant, chapter_seven and bloom.
+    merchant, chapter_seven, bloom and mirror.
     Actor names are recipe module stems, e.g. cutter, catto, a_knapper, b_scarab,
     or the approved Marsh IDs such as crimson_duelist.
     """
+    if family == "mirror":
+        from .mirror import enemies
+
+        if actor is None:
+            raise ValueError("A Mirror actor name is required")
+        return enemies.animation(actor, clip)
     if family == "bloom":
         from .bloom import enemies
 

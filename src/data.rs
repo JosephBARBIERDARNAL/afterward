@@ -639,6 +639,14 @@ impl GameData {
             ));
         }
         for (type_id, enemy) in &self.enemies.types {
+            if enemy
+                .echo
+                .is_some_and(|echo| !(0.1..=3.0).contains(&echo.delay_s))
+            {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s echo needs a delay_s within 0.1..=3"
+                )));
+            }
             if !enemy.hover_h.is_finite() || enemy.hover_h < 0.0 {
                 return Err(InvalidGameData::from(format!(
                     "enemy {type_id} needs a finite, nonnegative hover_h"
@@ -1829,6 +1837,9 @@ mod tests {
                         attack.shockwave.as_ref().map(|wave| wave.damage),
                     )
                 })
+                // A move that deals nothing (the silvered Lensbearer's
+                // blink) may be the stronger type's own.
+                .filter(|numbers| *numbers != (None, None, None))
                 .collect::<Vec<_>>();
             (enemy.health, damage)
         };

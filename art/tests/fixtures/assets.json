@@ -4198,5 +4198,501 @@
       4
     ],
     "sha256": "eebf63da5cf2a3480c85af977c276a9b75b34de1a1c2cc475226a76710d943b2"
+  },
+  "effects/mirror/rift.png": {
+    "size": [
+      40,
+      384,
+      4
+    ],
+    "sha256": "57a387e2cc0fe532f3ff42d3bd66aa681cd3eff42fb1de6d662c166304042ce0"
+  },
+  "effects/mirror/ripple.png": {
+    "size": [
+      20,
+      336,
+      4
+    ],
+    "sha256": "7d31650a35bf7a97dbaea1870a54f8298f6b9b92065badde142f76415c855bdc"
+  },
+  "effects/mirror/shard.png": {
+    "size": [
+      16,
+      96,
+      4
+    ],
+    "sha256": "d04bf65dd2b7bd148d2ececd8c605c1923ffbb07db0f1f45405dd859756fba86"
+  },
+  "effects/mirror/shard_burst.png": {
+    "size": [
+      16,
+      128,
+      4
+    ],
+    "sha256": "4505682973f3f0963d28094ff10a3bdbda33240df852cb869aebb6cd2f956b0d"
+  },
+  "enemies/framewarden/attack.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "9e47112cfd009bb8b8b91991aba31b45eb6f8f20548e326a22a4347552bc690c"
+  },
+  "enemies/framewarden/counter.png": {
+    "size": [
+      104,
+      1440,
+      4
+    ],
+    "sha256": "a9bdbab7c865cfb79a83f12626b09fabf13fe1b0940c769e68deb00e5b125816"
+  },
+  "enemies/framewarden/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "4eca961049ece1b63274f111c28e3523d111c08bb16c975803a685543c84e6b9"
+  },
+  "enemies/framewarden/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "8e54caec8b57da5f699dcb3e77bbc41e87f3cfd911997a571d08aa9541812c9d"
+  },
+  "enemies/framewarden/guard.png": {
+    "size": [
+      104,
+      1152,
+      4
+    ],
+    "sha256": "e27e629c9df1ccaef9f01c2f197a9ca8978b0e09ddb1f3846f0f7a79e837c34b"
+  },
+  "enemies/framewarden/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "a2c8c1d86686607ac340119560739b5dac25e59e66c0820d2538da119e0aef9f"
+  },
+  "enemies/framewarden/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "ca484f3726d815c4a19a328437d05fd77a80c1f4e34e2e792cb56b570d47960c"
+  },
+  "enemies/framewarden/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "4be1422f943bcfa9e1e199630d52e3eabd94c6fc62aa35444b2fa00baa56ba14"
+  },
+  "enemies/glint/attack.png": {
+    "size": [
+      104,
+      2016,
+      4
+    ],
+    "sha256": "9de5d4fb236e451d941c95dbb8e1cfe9c2956998eb4e1469f098fb5bcc12db08"
+  },
+  "enemies/glint/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "6d95ba5f847dd2dd3ba1d1134f39e984478d4c25dd071895dcf5427b669145f6"
+  },
+  "enemies/glint/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "8fa8e7964a99499436ecadae3aac29603a091cb30f2df30120fbc5d79c7aeb26"
+  },
+  "enemies/glint/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "6c9703c68ec5168631d79ba54479c29ed4a95ae674a66dac29b3858210103cfa"
+  },
+  "enemies/glint/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "723e7e5f3a7723c0b0b64fd61f585377f2c81724b3fe95d4630da9de8792a6d7"
+  },
+  "enemies/glint/jump.png": {
+    "size": [
+      104,
+      1152,
+      4
+    ],
+    "sha256": "f91dc81a633060513b18069a9de2034879aae48f0236efa52a8ae3da230802ca"
+  },
+  "enemies/glint/pounce.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "5de88d0e0926da3a2533f27656e240a5d0b7f5e7e87baabdd3d4d7c5544e98e5"
+  },
+  "enemies/glint/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "727fd66e5a3ac681fb7212a2b605a629a7ed105fbcdd9b770806efab50852304"
+  },
+  "enemies/lensbearer/attack.png": {
+    "size": [
+      104,
+      3168,
+      4
+    ],
+    "sha256": "d848b58091b3918bcfbe3608bf29d9686ebc049e0caf21dffec0ab29ef2ae308"
+  },
+  "enemies/lensbearer/blink.png": {
+    "size": [
+      104,
+      2592,
+      4
+    ],
+    "sha256": "991735f23a75bd24eca92d60377cc9612bc757c654b575ea00b2891c11926073"
+  },
+  "enemies/lensbearer/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "c54763a49ab57bcc58d91d7050347d12a740282c4057dd6cf94f7aff2130274c"
+  },
+  "enemies/lensbearer/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "188d3370eedada55badb963ca0ffe61dab3b02319b66ab54ea106ca54b45b11f"
+  },
+  "enemies/lensbearer/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "3739e4cb0e6e20531e58487ef740c6da7d6c0c71716c88b7abba0302364fa808"
+  },
+  "enemies/lensbearer/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "b2fae9dc496c231c1006ca03eb07ac43bb922c901eea814d504eebffe3252042"
+  },
+  "enemies/lensbearer/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "75234f9036a1dfa8dd8764238b28620a45002e230ef8241460f612cc30cd98d5"
+  },
+  "enemies/quickmere/attack.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "f140bcabb8bf2e2bfa47d91eedba7677462335cffce056f330ecb27c7daecd40"
+  },
+  "enemies/quickmere/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "543c757a70ef7642ae94dd87a3a2cc7f242b8f3f3883a356d0f831a792cc81ff"
+  },
+  "enemies/quickmere/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "7e9173723da4d74af5d0e580b118951af97f869aa8d4d9876397fe4437acc4a4"
+  },
+  "enemies/quickmere/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "dcc0097b3874f96219f4fc5b97e2d10bebdeeda58c74030ed8087ad55cf70713"
+  },
+  "enemies/quickmere/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "b7e5fd4c57acc9378c00324d7c7b25a1f840a18afc4415a1e29344dc8059c82f"
+  },
+  "enemies/quickmere/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "6fd8316fbed0d602957b41d4c8dcd8324c9ae847cba854300878b74a6341c2f8"
+  },
+  "enemies/silvered_framewarden/attack.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "af366b7335a79177697089fe682888319f0abcb06a64cbfb8b4bdd179ed228f9"
+  },
+  "enemies/silvered_framewarden/counter.png": {
+    "size": [
+      104,
+      1440,
+      4
+    ],
+    "sha256": "66654d51444e0d34f414f05357d3ca8db397f9b00db6b6c5ccabc4cdb0464437"
+  },
+  "enemies/silvered_framewarden/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "55ba1f6cfd0693029a4144148c23575ed208c881ae6dbaaa6b287c410711a531"
+  },
+  "enemies/silvered_framewarden/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "e2d379f39142c975d3b04a806180bb4fdf46ab7e15696a7f100b9e9abc363177"
+  },
+  "enemies/silvered_framewarden/guard.png": {
+    "size": [
+      104,
+      1152,
+      4
+    ],
+    "sha256": "6127e1d72b59ca4e7e600c01b0ef73cd659cae3aab47c46a8a8cf77c9cb595bc"
+  },
+  "enemies/silvered_framewarden/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "62eb2d62d8b2948f9d20b1797c76782975a7b3fd65b97e48ac1c98d715919cdf"
+  },
+  "enemies/silvered_framewarden/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "0bbd8fc5d27ceedde90425cf0414bf3f47689afcbdcdc15c41b84c4f5e9d9e77"
+  },
+  "enemies/silvered_framewarden/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "1faafda18d0e28d11420c7abdb707cfc6cc433f29e468fde34ab7d51aa82283e"
+  },
+  "enemies/silvered_glint/attack.png": {
+    "size": [
+      104,
+      2016,
+      4
+    ],
+    "sha256": "cc3b062f6242b8900d64165e694c0bb237cc57ed6180b350b3f226dd337b99d1"
+  },
+  "enemies/silvered_glint/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "ca3f7033dd96c214dd6a07709a245b7d9f486e680211e9763c0f659916f5875b"
+  },
+  "enemies/silvered_glint/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "f5ccb3edea28d303946959b2128f91b430ed673426a516cba640a455f60f93a3"
+  },
+  "enemies/silvered_glint/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "61f12bde0d6da97a6e020de306b09aa6c608a386d743c06c2402293ba95cfc45"
+  },
+  "enemies/silvered_glint/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "4ba73dbf596f7f58d116b33a0c1c81e97a9edf8cb2f4776f016cd5b7fb15d694"
+  },
+  "enemies/silvered_glint/jump.png": {
+    "size": [
+      104,
+      1152,
+      4
+    ],
+    "sha256": "8598e29ab5a064caba9682762b5e63dd4a1aef1e4ac05e7b056e3f1e3f0a9885"
+  },
+  "enemies/silvered_glint/pounce.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "be5d489b6d22cc211591cb4983c23ad0c619cece3c2a1d177192c59fb936d47d"
+  },
+  "enemies/silvered_glint/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "f75b75d9cdf2d2bcd6dd46144b45a1e42a27efe8c66dbdaab4041d9b30b81d08"
+  },
+  "enemies/silvered_lensbearer/attack.png": {
+    "size": [
+      104,
+      3168,
+      4
+    ],
+    "sha256": "ae78b4154b3e59bbee295597fc3f677854f12d9132d50d4dd39578e0fd34929e"
+  },
+  "enemies/silvered_lensbearer/blink.png": {
+    "size": [
+      104,
+      2592,
+      4
+    ],
+    "sha256": "78041810b0eaba04033aa12b77c13c94ec0736029fc297638dc7db6bdbb72e18"
+  },
+  "enemies/silvered_lensbearer/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "79e6437c087e1f9471e02aeb04e4404bc412a4c9071925d530d3d5e2593c7b27"
+  },
+  "enemies/silvered_lensbearer/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "699f6a45535b54dca796e7469663f7ea06d04c4b5a7ce134f617de6f297daede"
+  },
+  "enemies/silvered_lensbearer/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "6ef5058b6a01fed6dedf2244218f2ad251b00fddb059752df10323620bdff3da"
+  },
+  "enemies/silvered_lensbearer/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "65e2c9ef31c39cbb9d5e291b0419cd3bc157e0fc26fb26cb2873318f9f481c90"
+  },
+  "enemies/silvered_lensbearer/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "3bc0074fc48b3c48b5e0104dc8b1587a6083cd2437de68ba376897301e7be497"
+  },
+  "enemies/silvered_quickmere/attack.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "f19fbe869e411302ac404dcd3259cceafd10c9cefab89dc9a553f79cf5b5f0ce"
+  },
+  "enemies/silvered_quickmere/dead.png": {
+    "size": [
+      104,
+      2304,
+      4
+    ],
+    "sha256": "a28404093bb1ea8cf80420ee27eb4a7cb2ecf9dcdf366b21d321f06479cdef5e"
+  },
+  "enemies/silvered_quickmere/fall.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "96f92b17d5544a8cbf0452f2d2057743e40658331da976b96239f2882ab3bc0b"
+  },
+  "enemies/silvered_quickmere/hurt.png": {
+    "size": [
+      104,
+      864,
+      4
+    ],
+    "sha256": "0f9b813b45fb54b327ad81c58a75839500c58a23263dbf6e3c8630bde9186d5c"
+  },
+  "enemies/silvered_quickmere/idle.png": {
+    "size": [
+      104,
+      3456,
+      4
+    ],
+    "sha256": "df0b7ca8377be04f7d62209c2e38e2db6aa14e6e67b059d2ca9d8764b3d562da"
+  },
+  "enemies/silvered_quickmere/walk.png": {
+    "size": [
+      104,
+      1728,
+      4
+    ],
+    "sha256": "9e513ace52798241377e5d870192a79189653749c8605733cf113e36794afb4b"
   }
 }

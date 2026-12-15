@@ -254,3 +254,159 @@ fn the_mirror_settings_are_checked_on_load_and_kept_by_the_editor() {
     assert!(refused(|glass| glass.opacity = 0.0));
     assert!(refused(|glass| glass.fade_s = 0.0));
 }
+
+/// An arena with one enemy on `slot`, rolled stronger or not, and a hero
+/// strong enough to stand up to it.
+fn arena(slot: u8, stronger: bool) -> HeadlessGame {
+    let mut game = HeadlessGame::new();
+    let room = yaml_serde::from_str(&format!(
+        "
+room_id: 1
+size: {{ width_h: 20, height_h: 11.25 }}
+player_spawn: {{ x_h: 3, y_h: 1 }}
+platforms:
+  - {{ material: city_pavement, rect_h: {{ x: 0, y: 0, width: 20, height: 1 }} }}
+enemy_spawns:
+  - {{ slot: {slot}, position_h: {{ x_h: 14, y_h: 1 }}, facing: left }}
+bonus: {{ x_h: 12, y_h: 1 }}
+",
+    ))
+    .expect("inline Mirror arena");
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        data.rooms.insert(1, room);
+        let rolls = &mut data.gameplay.room_flow.enemy_rolls;
+        rolls.stronger = if stronger { 1.0 } else { 0.0 };
+        rolls.armor.fill(0.0);
+        data.enemies.idle_life.patrol_h = 0.0;
+    }
+    game.app.insert_resource(StartRoom {
+        room_id: RoomConfig::HUB_ID,
+        chapter_id: 9,
+    });
+    game.start_run();
+    game.give_up_every_bonus();
+    game.app.world_mut().resource_mut::<RunSession>().health = 400.0;
+    game
+}
+
+#[test]
+fn mirror_slots_play_their_own_attacks_and_the_silvered_sheets() {
+    for (slot, actor, strike, effect) in [
+        (1, "glint", 6, None),
+        (2, "lensbearer", 13, Some("mirror_shard")),
+        (3, "quickmere", 8, None),
+        (4, "framewarden", 14, Some("mirror_ripple")),
+    ] {
+        for stronger in [false, true] {
+            let mut game = arena(slot, stronger);
+            let id = if stronger {
+                format!("silvered_{actor}")
+            } else {
+                actor.to_owned()
+            };
+            let attack = format!("{id}_attack");
+            let health = game.session().health;
+            {
+                let world = game.app.world_mut();
+                let (enemy, clip) = world
+                    .query::<(&EnemyBody, &AnimatedSprite)>()
+                    .single(world)
+                    .expect("the room resolves its one enemy slot");
+                assert_eq!(&*enemy.type_id, id.as_str());
+                assert_eq!(clip.sheet, format!("{id}_idle"));
+            }
+            game.key(KeyCode::KeyD, ButtonState::Pressed);
+            let mut struck = false;
+            let mut showed_effect = effect.is_none();
+            for tick in 0..600 {
+                if tick == 51 {
+                    game.key(KeyCode::KeyD, ButtonState::Released);
+                }
+                game.app.update();
+                let world = game.app.world_mut();
+                for clip in world.query::<&AnimatedSprite>().iter(world) {
+                    struck |= clip.sheet == attack && clip.frame >= strike;
+                    showed_effect |= effect == Some(clip.sheet.as_str());
+                }
+                if struck && showed_effect && game.session().health < health {
+                    break;
+                }
+            }
+            assert!(struck, "{id} plays its own attack through contact");
+            assert!(showed_effect, "{id} shows the art for its attack");
+            assert!(game.session().health < health, "{id} deals damage");
+        }
+    }
+}
+
+#[test]
+fn a_silvered_enemy_strikes_again_behind_itself_in_crimson() {
+    let mut game = arena(3, true);
+    let delay_s = game
+        .data()
+        .enemies
+        .types
+        .get("silvered_quickmere")
+        .and_then(|profile| profile.echo)
+        .expect("the silvered Quickmere echoes")
+        .delay_s;
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    let mut cracked = None;
+    for tick in 0..600 {
+        if tick == 51 {
+            game.key(KeyCode::KeyD, ButtonState::Released);
+        }
+        game.app.update();
+        let world = game.app.world_mut();
+        let room = world
+            .query::<&MirrorRoom>()
+            .single(world)
+            .expect("the glass");
+        if let Some(echo) = room.echoes.first() {
+            cracked = Some((echo.area, echo.from_x, echo.blow.is_none()));
+            break;
+        }
+    }
+    let (area, from_x, an_enemys) = cracked.expect("its blow cracks the glass");
+    assert!(an_enemys, "the crack is the enemy's, not the hero's");
+    let hero = hero_x(&mut game);
+    assert!(
+        (area.center().x - from_x).signum() != (hero - from_x).signum(),
+        "its reflection strikes away from the hero it struck at"
+    );
+    let crimson = Color::from(mirror(&game).warning);
+    game.run_seconds(delay_s + 0.1);
+    assert_eq!(echoes_waiting(&mut game), 0);
+    let world = game.app.world_mut();
+    assert!(
+        world
+            .query_filtered::<&shaders::FlatSilhouette, Without<Reflection>>()
+            .iter(world)
+            .any(|flat| flat.fill == crimson),
+        "its reflection is seen in crimson as it strikes"
+    );
+}
+
+#[test]
+fn a_silvered_lensbearer_steps_out_of_a_crimson_rift_at_the_heros_back() {
+    let mut game = arena(2, true);
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    let (mut sank, mut rift) = (false, false);
+    for tick in 0..900 {
+        if tick == 40 {
+            game.key(KeyCode::KeyD, ButtonState::Released);
+        }
+        game.app.update();
+        let world = game.app.world_mut();
+        for clip in world.query::<&AnimatedSprite>().iter(world) {
+            sank |= clip.sheet == "silvered_lensbearer_blink";
+            rift |= clip.sheet == "mirror_rift";
+        }
+        if sank && rift {
+            break;
+        }
+    }
+    assert!(sank, "it sinks into its reflection");
+    assert!(rift, "a crimson rift marks where it went and comes back");
+}

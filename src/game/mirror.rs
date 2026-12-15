@@ -24,19 +24,22 @@ pub(super) struct MirrorPlugin;
 
 impl Plugin for MirrorPlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<combat::EchoedBlow>().add_systems(
-            Update,
-            (
-                (follow_the_hero, crack_the_glass, combat::land_the_echoes)
+        app.add_message::<combat::EchoedBlow>()
+            .add_message::<EnemyEchoed>()
+            .add_systems(Update, fade_the_ghosts)
+            .add_systems(
+                Update,
+                (
+                    (follow_the_hero, crack_the_glass, combat::land_the_echoes)
+                        .chain()
+                        .run_if(in_state(GameScreen::Playing)),
+                    show_the_reflection,
+                    show_the_cracks,
+                )
                     .chain()
-                    .run_if(in_state(GameScreen::Playing)),
-                show_the_reflection,
-                show_the_cracks,
-            )
-                .chain()
-                .after(combat::player_melee)
-                .run_if(any_with_component::<MirrorRoom>),
-        );
+                    .after(combat::player_melee)
+                    .run_if(any_with_component::<MirrorRoom>),
+            );
     }
 }
 
@@ -75,11 +78,17 @@ struct Shown {
     translation: Vec3,
 }
 
-/// A blow the reflection will throw.
+/// A blow a reflection will throw: where it lands, from where, what it
+/// deals enemies (the hero's blows only) and what it costs the hero.
 pub(super) struct Echo {
     pub(super) due: f32,
-    pub(super) blow: combat::EchoedBlow,
+    pub(super) area: Rect,
+    pub(super) from_x: f32,
+    pub(super) blow: Option<combat::EchoedBlow>,
+    pub(super) hero: (f32, Cause),
     pub(super) crack: Entity,
+    /// The enemy's reflection, for an enemy's blow.
+    pub(super) ghost: Option<Ghost>,
 }
 
 /// Marks where a blow of the reflection's will land.
@@ -165,21 +174,37 @@ fn follow_the_hero(
     }
 }
 
-/// Every blow the hero throws cracks the glass where the reflection will
-/// throw it again: on the other side of where they stood.
+/// A blow of an enemy's its reflection throws again (`echo` of its type):
+/// `area` is where it lands, turned round already.
+#[derive(Message, Clone)]
+pub(super) struct EnemyEchoed {
+    pub(super) enemy: Entity,
+    pub(super) area: Rect,
+    pub(super) from_x: f32,
+    pub(super) damage: f32,
+    pub(super) cause: Cause,
+    pub(super) delay_s: f32,
+}
+
+/// Every blow the hero throws, and every one an enemy with an echo strikes,
+/// cracks the glass where its reflection will throw it again: on the other
+/// side of where it was thrown from.
 fn crack_the_glass(
     mut commands: Commands,
-    mut thrown: MessageReader<combat::EchoedBlow>,
+    (mut thrown, mut struck): (
+        MessageReader<combat::EchoedBlow>,
+        MessageReader<EnemyEchoed>,
+    ),
     mut rooms: Query<&mut MirrorRoom>,
+    bodies: Query<(&Sprite, &Anchor, &Transform), With<combat::EnemyBody>>,
 ) {
     let Ok(mut room) = rooms.single_mut() else {
         thrown.clear();
+        struck.clear();
         return;
     };
-    for blow in thrown.read() {
-        if !room.awake() {
-            continue;
-        }
+    let awake = room.awake();
+    for blow in thrown.read().filter(|_| awake) {
         let area = blow.area;
         let mirrored = Rect::new(
             2.0 * blow.from_x - area.max.x,
@@ -187,23 +212,67 @@ fn crack_the_glass(
             2.0 * blow.from_x - area.min.x,
             area.max.y,
         );
-        let from = if mirrored.center().x < blow.from_x {
-            1.0
-        } else {
-            -1.0
-        };
-        let warning = Color::from(room.config.warning);
-        let crack = commands
+        let due = room.clock + room.config.delay_s;
+        let crack = room.crack(&mut commands, mirrored, blow.from_x, due);
+        let hero = (room.config.hero_damage, Cause::device("reflection"));
+        room.echoes.push(Echo {
+            due,
+            area: mirrored,
+            from_x: blow.from_x,
+            blow: Some(blow.turned_to(mirrored)),
+            hero,
+            crack,
+            ghost: None,
+        });
+    }
+    for echoed in struck.read().filter(|_| awake) {
+        let due = room.clock + echoed.delay_s;
+        let crack = room.crack(&mut commands, echoed.area, echoed.from_x, due);
+        let ghost = bodies
+            .get(echoed.enemy)
+            .ok()
+            .map(|(sprite, anchor, transform)| Ghost {
+                sprite: sprite.clone(),
+                anchor: *anchor,
+                transform: *transform,
+            });
+        room.echoes.push(Echo {
+            due,
+            area: echoed.area,
+            from_x: echoed.from_x,
+            blow: None,
+            hero: (echoed.damage, echoed.cause.clone()),
+            crack,
+            ghost,
+        });
+    }
+    room.echoes
+        .sort_by(|one, other| one.due.total_cmp(&other.due));
+    // Once the room is won, the blows still to come are let go.
+    if !awake {
+        for echo in room.echoes.drain(..) {
+            commands.entity(echo.crack).despawn();
+        }
+    }
+}
+
+impl MirrorRoom {
+    /// Cracks the glass over `area`, filling from the side of `from_x`
+    /// until `due`.
+    fn crack(&self, commands: &mut Commands, area: Rect, from_x: f32, due: f32) -> Entity {
+        let from = if area.center().x < from_x { 1.0 } else { -1.0 };
+        let warning = Color::from(self.config.warning);
+        commands
             .spawn((
                 Sprite {
                     color: warning.with_alpha(CRACK_FIRST),
-                    custom_size: Some(mirrored.size()),
+                    custom_size: Some(area.size()),
                     ..default()
                 },
-                Transform::from_translation(mirrored.center().extend(CRACK_Z)),
+                Transform::from_translation(area.center().extend(CRACK_Z)),
                 Crack {
-                    born: room.clock,
-                    due: room.clock + room.config.delay_s,
+                    born: self.clock,
+                    due,
                     from,
                 },
                 Unlit,
@@ -219,19 +288,69 @@ fn crack_the_glass(
                     Unlit,
                 )],
             ))
-            .id();
-        let due = room.clock + room.config.delay_s;
-        room.echoes.push(Echo {
-            due,
-            blow: blow.turned_to(mirrored),
-            crack,
-        });
+            .id()
     }
-    // Once the room is won, the blows still to come are let go.
-    if !room.awake() {
-        for echo in room.echoes.drain(..) {
-            commands.entity(echo.crack).despawn();
+}
+
+/// An enemy's reflection, seen for a moment as it strikes: the enemy as it
+/// stood, the other way round, in crimson, fading.
+pub(super) struct Ghost {
+    sprite: Sprite,
+    anchor: Anchor,
+    transform: Transform,
+}
+
+#[derive(Component)]
+struct Fading {
+    left_s: f32,
+    of_s: f32,
+}
+
+/// How long an enemy's reflection is seen as it strikes.
+const GHOST_S: f32 = 0.35;
+
+impl Ghost {
+    pub(super) fn show(self, commands: &mut Commands, config: &ChapterMirror) {
+        commands.spawn((
+            Sprite {
+                flip_x: !self.sprite.flip_x,
+                color: Color::WHITE.with_alpha(config.opacity),
+                ..self.sprite
+            },
+            Anchor(Vec2::new(-self.anchor.0.x, self.anchor.0.y)),
+            Transform {
+                translation: self.transform.translation.with_z(REFLECTION_Z),
+                ..self.transform
+            },
+            shaders::FlatSilhouette {
+                fill: Color::from(config.warning),
+                rim: Some(Color::from(config.rim)),
+            },
+            Fading {
+                left_s: GHOST_S,
+                of_s: GHOST_S,
+            },
+            Unlit,
+            RoomEntity,
+        ));
+    }
+}
+
+fn fade_the_ghosts(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut ghosts: Query<(Entity, &mut Sprite, &mut Fading)>,
+) {
+    for (entity, mut sprite, mut fading) in &mut ghosts {
+        fading.left_s -= time.delta_secs();
+        if fading.left_s <= 0.0 {
+            commands.entity(entity).despawn();
+            continue;
         }
+        let alpha = sprite.color.alpha();
+        sprite
+            .color
+            .set_alpha(alpha.min(fading.left_s / fading.of_s));
     }
 }
 
