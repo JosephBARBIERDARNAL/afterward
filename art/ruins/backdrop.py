@@ -3,7 +3,8 @@
 Reads the pack's `background/city/peach-sunset/` rows and reworks them into
 `background/ruins/` at their own 576 x 324. The towers are the pack's, their
 tops broken off and their windows dark. The colossus among them is the
-chapter's own boss, the Foreman, pixel for pixel, dead on its feet.
+chapter's own boss, the Foreman, pixel for pixel, its lights out, walking
+slowly through the city: its layer is a strip of the walk's frames.
 
 The bodies are near black, so the picture is built backwards from the usual:
 each row is dark slate at its rooflines and dissolves downward into pale
@@ -23,7 +24,9 @@ from art.dunes.backdrop import erode, rooflines
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/assets/background/city/peach-sunset"
-FOREMAN = ROOT / "src/assets/enemies/foreman/idle.png"
+FOREMAN_WALK = ROOT / "src/assets/enemies/foreman/walk.png"
+# How far the walk's planted foot goes back over one cycle, in source pixels.
+WALK_PX = 60
 SIZE = (576, 324)
 BAYER = (
     np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5
@@ -115,12 +118,9 @@ def tower_row(index):
     return rgba
 
 
-def colossus():
-    """The dead machine, standing between two rows with its lights out."""
-    cell = Image.open(FOREMAN).convert("RGBA")
-    cell = cell.crop((0, 0, cell.height, cell.height))
+def colossus_frame(cell, bounds):
+    """One frame of the machine, its lights out, cut to `bounds` of its cell."""
     pixels = np.asarray(cell).copy()
-    # Its stack still smokes on the sheet: keep only what joins the body.
     solid = pixels[..., 3] > 127
     body = np.zeros_like(solid)
     body[solid.shape[0] * 2 // 3] = solid[solid.shape[0] * 2 // 3]
@@ -132,8 +132,7 @@ def colossus():
             break
         body = grown
     pixels[~body, 3] = 0
-    cell = Image.fromarray(pixels)
-    pixels = np.asarray(cell.crop(cell.getbbox())).copy()
+    pixels = np.asarray(Image.fromarray(pixels).crop(bounds)).copy()
     solid = pixels[..., 3] > 127
     value = pixels[..., :3] @ np.array([0.3, 0.59, 0.11]) / 255
     steps = np.floor(np.clip(value * 1.5, 0, 0.99) * 4) / 4
@@ -149,6 +148,27 @@ def colossus():
     return rgba
 
 
+def colossus():
+    """The machine walking between two rows with its lights out, slowly: the
+    Foreman's walk, its frames side by side, every one cut to the same box so
+    the body keeps its place. The chapter's `layer_drift` carries it along at
+    the pace its planted foot goes back (`WALK_PX` a cycle)."""
+    sheet = Image.open(FOREMAN_WALK).convert("RGBA")
+    cells = [
+        sheet.crop((x, 0, x + sheet.height, sheet.height))
+        for x in range(0, sheet.width, sheet.height)
+    ]
+    boxes = [box for cell in cells if (box := cell.getbbox())]
+    bounds = (
+        min(box[0] for box in boxes),
+        min(box[1] for box in boxes),
+        max(box[2] for box in boxes),
+        max(box[3] for box in boxes),
+    )
+    frames = [colossus_frame(cell, bounds) for cell in cells]
+    return np.concatenate(frames, axis=1)
+
+
 def export(output):
     output.mkdir(parents=True, exist_ok=True)
     layers = [np.asarray(sky()), tower_row(0), tower_row(1), colossus()]
@@ -157,5 +177,5 @@ def export(output):
     for number, rgba in enumerate(layers, start=1):
         layer = Image.fromarray(rgba)
         layer.save(output / f"layer-{number}.png", optimize=True)
-        preview.alpha_composite(layer)
+        preview.alpha_composite(layer.crop((0, 0, *SIZE)))
     preview.save(output / "preview.png", optimize=True)

@@ -9,7 +9,7 @@
 //! room while a crossing into a new chapter does.
 
 use super::*;
-use crate::data::{Backdrop, ProfileLayer, TextureFiltering};
+use crate::data::{Backdrop, LayerAnimation, ProfileLayer, TextureFiltering};
 use bevy::image::ImageLoaderSettings;
 
 /// Behind everything else the camera draws.
@@ -138,6 +138,7 @@ fn lay_the_skyline(
         parallax: f32,
         /// The look's own `layer_drift`, in H per second, rightwards.
         drift: f32,
+        animation: Option<LayerAnimation>,
     }
     let mut skies = Vec::new();
     let mut scenery = Vec::new();
@@ -156,6 +157,7 @@ fn lay_the_skyline(
                         mirrored: profile.mirror_repeat,
                         parallax: 0.0,
                         drift: look.layer_drift(name, ProfileLayer::Sky),
+                        animation: None,
                     });
                 }
                 scenery.extend(
@@ -171,7 +173,9 @@ fn lay_the_skyline(
                             tile,
                             mirrored: profile.mirror_repeat,
                             parallax: layer.parallax,
-                            drift: look.layer_drift(name, ProfileLayer::Scenery(index)),
+                            drift: layer
+                                .drift_h_s(look.layer_drift(name, ProfileLayer::Scenery(index))),
+                            animation: layer.animation,
                         }),
                 );
             }
@@ -182,6 +186,7 @@ fn lay_the_skyline(
                 mirrored: false,
                 parallax: 0.0,
                 drift: 0.0,
+                animation: None,
             }),
         }
     }
@@ -224,13 +229,16 @@ fn lay_the_skyline(
                     .load(asset.to_string())
             });
         let alpha = layer.color.alpha();
-        let material = assets.city_lights.add(CityLightsMaterial::new(
-            image,
-            layer.color,
-            depth,
-            &data.gameplay.effects.city_lights,
-            haze_at(layer.parallax),
-        ));
+        let material = assets.city_lights.add(
+            CityLightsMaterial::new(
+                image,
+                layer.color,
+                depth,
+                &data.gameplay.effects.city_lights,
+                haze_at(layer.parallax),
+            )
+            .animated(layer.animation),
+        );
         // Enough tiles side by side to cover the view wherever the slide
         // stands.
         // A mirrored layer wraps round by two tiles, so each keeps its side.

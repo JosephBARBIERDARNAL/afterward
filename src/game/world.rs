@@ -147,6 +147,7 @@ pub(super) fn draw_room(
                         alpha,
                         drift,
                         None,
+                        None,
                     ));
                 }
             }
@@ -197,7 +198,7 @@ pub(super) fn draw_room(
                 .map(|(index, layer)| {
                     let layer_ref = ProfileLayer::Scenery(index);
                     let opacity = look.layer_opacity(name, layer_ref);
-                    let drift = look.layer_drift(name, layer_ref);
+                    let drift = layer.drift_h_s(look.layer_drift(name, layer_ref));
                     (
                         *profile,
                         layer.asset.as_str(),
@@ -205,6 +206,7 @@ pub(super) fn draw_room(
                         opacity,
                         drift,
                         layer.sway,
+                        layer.animation,
                     )
                 })
         })
@@ -223,7 +225,7 @@ pub(super) fn draw_room(
     };
     // Every sky stands at its place in the list, the layers after them all.
     let layers = skies.into_iter().chain(scenery.into_iter().enumerate().map(
-        |(index, (profile, asset, parallax, alpha, drift, sway))| {
+        |(index, (profile, asset, parallax, alpha, drift, sway, animation))| {
             (
                 first_layer + index,
                 profile,
@@ -232,10 +234,11 @@ pub(super) fn draw_room(
                 alpha,
                 drift,
                 sway,
+                animation,
             )
         },
     ));
-    for (depth, profile, asset, parallax, alpha, drift, sway) in layers {
+    for (depth, profile, asset, parallax, alpha, drift, sway, animation) in layers {
         let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
         let (first_tile, last_tile) = if profile.repeat_horizontal {
             (
@@ -262,13 +265,16 @@ pub(super) fn draw_room(
                     settings.sampler = filtering.into();
                 })
                 .load(asset.to_string());
-            shaders.city_lights.add(CityLightsMaterial::new(
-                image,
-                Color::WHITE.with_alpha(alpha),
-                depth,
-                &data.gameplay.effects.city_lights,
-                haze_at(parallax),
-            ))
+            shaders.city_lights.add(
+                CityLightsMaterial::new(
+                    image,
+                    Color::WHITE.with_alpha(alpha),
+                    depth,
+                    &data.gameplay.effects.city_lights,
+                    haze_at(parallax),
+                )
+                .animated(animation),
+            )
         });
         for tile_index in first_tile..=last_tile {
             let base_x = (tile_index as f32 + 0.5) * tile.x;

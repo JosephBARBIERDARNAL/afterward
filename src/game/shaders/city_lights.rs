@@ -2,6 +2,7 @@
 //! own pace, while the rest of the layer is drawn as the sprite drew it.
 
 use super::*;
+use crate::data::LayerAnimation;
 use bevy::{
     mesh::MeshVertexBufferLayoutRef,
     render::render_resource::{
@@ -29,8 +30,9 @@ pub(in crate::game) struct CityLightsSettings {
     /// the margin over which that fades in, how far its brightness swings, and
     /// how long one breath takes.
     light: Vec4,
-    /// How bright a light's surroundings may be, and the layer's phase, so
-    /// the layers never breathe in step.
+    /// How bright a light's surroundings may be, the layer's phase, so the
+    /// layers never breathe in step, and how many frames its image holds side
+    /// by side and how many it plays a second (none: one, still).
     surround: Vec4,
     /// The haze laid over the layer, and how thick it is: the further the
     /// layer, the thicker (`lighting`'s mood).
@@ -61,6 +63,15 @@ impl CityLightsMaterial {
             },
             layer,
         }
+    }
+
+    /// Plays the layer's image as a strip of frames, if it is one.
+    pub(in crate::game) fn animated(mut self, animation: Option<LayerAnimation>) -> Self {
+        if let Some(animation) = animation {
+            self.settings.surround.z = animation.frames as f32;
+            self.settings.surround.w = animation.fps;
+        }
+        self
     }
 
     /// Draws the layer `opacity` opaque, for a backdrop that fades in and out.

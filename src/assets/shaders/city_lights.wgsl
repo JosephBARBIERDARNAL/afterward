@@ -65,16 +65,20 @@ fn hash(cell: vec2<f32>, salt: f32) -> f32 {
 
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
-    let color = textureSample(layer_texture, layer_sampler, input.uv);
+    // A layer of several frames side by side shows the one its time is at.
+    let frames = max(material.surround.z, 1.0);
+    let frame = floor(globals.time * material.surround.w) % frames;
+    let uv = vec2<f32>((frame + input.uv.x) / frames, input.uv.y);
+    let color = textureSample(layer_texture, layer_sampler, uv);
     let size = vec2<f32>(textureDimensions(layer_texture));
     let step = NEIGHBOUR_TEXELS / size;
 
     // What the layer looks like just around this pixel.
     var around = 0.0;
-    around += luminance(textureSample(layer_texture, layer_sampler, input.uv + vec2<f32>(step.x, 0.0)).rgb);
-    around += luminance(textureSample(layer_texture, layer_sampler, input.uv - vec2<f32>(step.x, 0.0)).rgb);
-    around += luminance(textureSample(layer_texture, layer_sampler, input.uv + vec2<f32>(0.0, step.y)).rgb);
-    around += luminance(textureSample(layer_texture, layer_sampler, input.uv - vec2<f32>(0.0, step.y)).rgb);
+    around += luminance(textureSample(layer_texture, layer_sampler, uv + vec2<f32>(step.x, 0.0)).rgb);
+    around += luminance(textureSample(layer_texture, layer_sampler, uv - vec2<f32>(step.x, 0.0)).rgb);
+    around += luminance(textureSample(layer_texture, layer_sampler, uv + vec2<f32>(0.0, step.y)).rgb);
+    around += luminance(textureSample(layer_texture, layer_sampler, uv - vec2<f32>(0.0, step.y)).rgb);
     let surround = around * 0.25;
     let excess = luminance(color.rgb) - surround;
     // Bright against the dark around it, and only where that dark is dark.
@@ -87,7 +91,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     // Whole texels breathe together, so the pixel grid stays intact however
     // far the layer is scaled up. Most windows barely move; a few swing.
-    let cell = floor(input.uv * size);
+    let cell = floor(uv * size);
     let phase = hash(cell, 0.0) + material.surround.y;
     let swing = material.light.z * hash(cell, 17.0);
     let breath = 1.0 + swing * sin(TAU * (globals.time / material.light.w + phase));

@@ -180,6 +180,30 @@ pub struct BackgroundLayer {
     /// A small periodic movement shared by every tile, so seams stay joined.
     #[serde(default)]
     pub sway: Option<BackgroundSway>,
+    /// Frames played in a loop, laid side by side in its image, each one
+    /// `source_size_px` of its profile: a figure in the scenery that moves,
+    /// as a colossus walking.
+    #[serde(default)]
+    pub animation: Option<LayerAnimation>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct LayerAnimation {
+    pub frames: u32,
+    pub fps: f32,
+    /// How fast the figure walks, rightwards, in H per second: as far as its
+    /// planted foot goes back, so it never slides. Added to whatever the
+    /// look's `layer_drift` drifts the layer by.
+    #[serde(default)]
+    pub walk_h_s: f32,
+}
+
+impl BackgroundLayer {
+    /// How far the layer moves on its own each second, rightwards, in H: the
+    /// look's drift and the walk of what it shows.
+    pub(crate) fn drift_h_s(&self, look_drift: f32) -> f32 {
+        look_drift + self.animation.map_or(0.0, |animation| animation.walk_h_s)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

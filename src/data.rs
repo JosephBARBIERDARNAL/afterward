@@ -1342,6 +1342,21 @@ impl GameData {
                     "background sway needs a positive period and nonnegative finite amplitudes",
                 ));
             }
+            if profile
+                .layers
+                .iter()
+                .filter_map(|layer| layer.animation)
+                .any(|animation| {
+                    animation.frames == 0
+                        || !animation.fps.is_finite()
+                        || animation.fps <= 0.0
+                        || !animation.walk_h_s.is_finite()
+                })
+            {
+                return Err(InvalidGameData::from(
+                    "an animated background layer needs frames and a positive frame rate",
+                ));
+            }
             let mut assets = vec![profile.backdrop.as_str()];
             assets.extend(profile.layers.iter().map(|layer| layer.asset.as_str()));
             for asset in assets {
