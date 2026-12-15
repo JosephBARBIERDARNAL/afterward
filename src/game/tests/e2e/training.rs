@@ -176,6 +176,17 @@ fn in_the_hub_the_targets_wear_no_health_bar_and_fill_the_dust_shown_there() {
                 .count()
     };
     assert_eq!(game.session().dust, 0.0, "the hero comes in empty");
+    let entering = {
+        let world = game.app.world_mut();
+        world
+            .query::<&crate::game::entrances::GlitchPiece>()
+            .iter(world)
+            .count()
+    };
+    assert_eq!(
+        entering, 0,
+        "the targets stand there, no entrance hung on them"
+    );
 
     game.tap(KeyCode::KeyJ);
     game.run_seconds(0.3);

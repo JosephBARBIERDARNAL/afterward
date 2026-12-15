@@ -155,6 +155,10 @@ fn raise(
     ) else {
         return;
     };
+    // It stands there from the first, never entering as a foe does: an
+    // entrance is played out by the room's intro, which the Hub's own opening
+    // cuts short, leaving it stuck halfway (a glitch's scan line hung on it).
+    commands.entity(body).remove::<entrances::EnemyEntrance>();
     let Some(chain_h) = chain_h else {
         commands.entity(body).insert(Training {
             target: Target::Post,

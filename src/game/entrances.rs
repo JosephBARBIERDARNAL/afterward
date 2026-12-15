@@ -341,7 +341,7 @@ impl EnemyEntrance {
 /// it split off to one side in one of the two colours, or the scan running up
 /// it.
 #[derive(Component)]
-pub(super) struct GlitchPiece {
+pub(crate) struct GlitchPiece {
     enemy: Entity,
     /// -1 or 1 for a split copy, the side it stands off to; 0 for the scan.
     side: f32,
