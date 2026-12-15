@@ -4,7 +4,8 @@ Reads the pack's `background/city/peach-sunset/` rows and reworks them into
 `background/ruins/` at their own 576 x 324. The towers are the pack's, their
 tops broken off and their windows dark. The colossus among them is the
 chapter's own boss, the Foreman, pixel for pixel, its lights out, walking
-slowly through the city: its layer is a strip of the walk's frames.
+slowly through the city: its layer is a grid of the walk's frames, cut to
+the part of the tile it covers.
 
 The bodies are near black, so the picture is built backwards from the usual:
 each row is dark slate at its rooflines and dissolves downward into pale
@@ -24,9 +25,11 @@ from art.dunes.backdrop import erode, rooflines
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/assets/background/city/peach-sunset"
-FOREMAN_WALK = ROOT / "src/assets/enemies/foreman/walk.png"
 # How far the walk's planted foot goes back over one cycle, in source pixels.
 WALK_PX = 60
+# How many frames the colossus's walk is drawn in, and how many to a row.
+FRAMES = 128
+COLUMNS = 16
 SIZE = (576, 324)
 BAYER = (
     np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5
@@ -149,15 +152,24 @@ def colossus_frame(cell, bounds):
 
 
 def colossus():
-    """The machine walking between two rows with its lights out, slowly: the
-    Foreman's walk, its frames side by side, every one cut to the same box so
-    the body keeps its place. The chapter's `layer_drift` carries it along at
-    the pace its planted foot goes back (`WALK_PX` a cycle)."""
-    sheet = Image.open(FOREMAN_WALK).convert("RGBA")
-    cells = [
-        sheet.crop((x, 0, x + sheet.height, sheet.height))
-        for x in range(0, sheet.width, sheet.height)
-    ]
+    """The machine walking between two rows with its lights out, slowly.
+
+    The Foreman's walk, rendered from its rig at `FRAMES` frames a cycle
+    rather than the sheet's 16, so at its slow pace it moves smoothly instead
+    of holding each pose. Every frame is cut to the same box so the body keeps
+    its place, then only the part of the tile it covers is kept, the frames
+    laid `COLUMNS` to a row: the profile's `animation` gives that box as
+    `region_px`. Its `walk_h_s` carries it along at the pace its planted foot
+    goes back (`WALK_PX` a cycle). Returns the grid and that box.
+    """
+    from art.foreman import d_export, d_moves, d_rig
+    from art.pixels import as_pixels
+
+    cells = []
+    for index in range(FRAMES):
+        pose, t, fx = d_moves.clip_frame("walk", index * d_moves.WALK_FRAMES / FRAMES)
+        img, _ = as_pixels(d_rig.draw(pose, t, fx).render())
+        cells.append(Image.fromarray(d_export.shift_x(img, d_export.CENTRE_SHIFT)))
     boxes = [box for cell in cells if (box := cell.getbbox())]
     bounds = (
         min(box[0] for box in boxes),
@@ -166,16 +178,37 @@ def colossus():
         max(box[3] for box in boxes),
     )
     frames = [colossus_frame(cell, bounds) for cell in cells]
-    return np.concatenate(frames, axis=1)
+    drawn = np.any([frame[..., 3] > 0 for frame in frames], axis=0)
+    rows, columns = np.nonzero(drawn.any(axis=1))[0], np.nonzero(drawn.any(axis=0))[0]
+    # Two pixels of air round it, for the lights' look at their neighbours.
+    left, top = int(columns.min()) - 2, int(rows.min()) - 2
+    right, bottom = int(columns.max()) + 3, int(rows.max()) + 3
+    width, height = right - left, bottom - top
+    grid = np.zeros((height * -(-FRAMES // COLUMNS), width * COLUMNS, 4), np.uint8)
+    for index, frame in enumerate(frames):
+        row, column = divmod(index, COLUMNS)
+        grid[
+            row * height : (row + 1) * height, column * width : (column + 1) * width
+        ] = frame[top:bottom, left:right]
+    return grid, (left, top, width, height)
 
 
 def export(output):
     output.mkdir(parents=True, exist_ok=True)
-    layers = [np.asarray(sky()), tower_row(0), tower_row(1), colossus()]
+    walking, (left, top, width, height) = colossus()
+    layers = [np.asarray(sky()), tower_row(0), tower_row(1), walking]
     layers += [tower_row(2), tower_row(3)]
     preview = Image.new("RGBA", SIZE)
     for number, rgba in enumerate(layers, start=1):
         layer = Image.fromarray(rgba)
         layer.save(output / f"layer-{number}.png", optimize=True)
-        preview.alpha_composite(layer.crop((0, 0, *SIZE)))
+        if rgba is walking:
+            first = Image.new("RGBA", SIZE)
+            first.paste(layer.crop((0, 0, width, height)), (left, top))
+            layer = first
+        preview.alpha_composite(layer)
+    print(
+        f"colossus: frames {FRAMES}, columns {COLUMNS}, region_px "
+        f"{{ x: {left}, y: {top}, width: {width}, height: {height} }}"
+    )
     preview.save(output / "preview.png", optimize=True)

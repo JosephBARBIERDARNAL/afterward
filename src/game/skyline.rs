@@ -139,6 +139,8 @@ fn lay_the_skyline(
         /// The look's own `layer_drift`, in H per second, rightwards.
         drift: f32,
         animation: Option<LayerAnimation>,
+        /// The size of the profile's tile in its source pixels.
+        source_size: Vec2,
     }
     let mut skies = Vec::new();
     let mut scenery = Vec::new();
@@ -149,6 +151,10 @@ fn lay_the_skyline(
                     continue;
                 };
                 let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
+                let source_size = Vec2::new(
+                    profile.source_size_px.width as f32,
+                    profile.source_size_px.height as f32,
+                );
                 if look.shows_layer(name, ProfileLayer::Sky) {
                     skies.push(Layer {
                         image: Some((profile.backdrop.as_str(), profile.filtering)),
@@ -158,6 +164,7 @@ fn lay_the_skyline(
                         parallax: 0.0,
                         drift: look.layer_drift(name, ProfileLayer::Sky),
                         animation: None,
+                        source_size,
                     });
                 }
                 scenery.extend(
@@ -176,6 +183,7 @@ fn lay_the_skyline(
                             drift: layer
                                 .drift_h_s(look.layer_drift(name, ProfileLayer::Scenery(index))),
                             animation: layer.animation,
+                            source_size,
                         }),
                 );
             }
@@ -187,6 +195,7 @@ fn lay_the_skyline(
                 parallax: 0.0,
                 drift: 0.0,
                 animation: None,
+                source_size: view,
             }),
         }
     }
@@ -237,7 +246,7 @@ fn lay_the_skyline(
                 &data.gameplay.effects.city_lights,
                 haze_at(layer.parallax),
             )
-            .animated(layer.animation),
+            .animated(layer.animation, layer.source_size),
         );
         // Enough tiles side by side to cover the view wherever the slide
         // stands.

@@ -40,6 +40,8 @@ struct CityLights {
     surround: vec4<f32>,
     // rgb: the haze laid over the layer, a: how thick it is.
     haze: vec4<f32>,
+    frames: vec4<f32>,
+    region: vec4<f32>,
 }
 
 @group(2) @binding(0)
@@ -65,10 +67,21 @@ fn hash(cell: vec2<f32>, salt: f32) -> f32 {
 
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
-    // A layer of several frames side by side shows the one its time is at.
-    let frames = max(material.surround.z, 1.0);
-    let frame = floor(globals.time * material.surround.w) % frames;
-    let uv = vec2<f32>((frame + input.uv.x) / frames, input.uv.y);
+    // A layer playing frames shows the one its time is at, over its region
+    // of the tile and nowhere else.
+    var uv = input.uv;
+    var shown = 1.0;
+    let frames = material.frames.x;
+    if frames > 0.0 {
+        let local = (input.uv - material.region.xy) / material.region.zw;
+        // Masked rather than returned from, so every sample stays in uniform
+        // control flow.
+        shown = select(0.0, 1.0, all(local >= vec2<f32>(0.0)) && all(local < vec2<f32>(1.0)));
+        let columns = material.frames.z;
+        let frame = floor(globals.time * material.frames.y) % frames;
+        let cell = vec2<f32>(frame % columns, floor(frame / columns));
+        uv = (cell + clamp(local, vec2<f32>(0.0), vec2<f32>(1.0))) / vec2<f32>(columns, ceil(frames / columns));
+    }
     let color = textureSample(layer_texture, layer_sampler, uv);
     let size = vec2<f32>(textureDimensions(layer_texture));
     let step = NEIGHBOUR_TEXELS / size;
@@ -101,5 +114,5 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // furthest off, and spares the windows burning through it.
     let shone = color.rgb * mix(1.0, breath * 1.5, lit);
     let hazed = mix(shone, material.haze.rgb, material.haze.a * (1.0 - lit));
-    return vec4<f32>(hazed, color.a) * material.tint;
+    return vec4<f32>(hazed, color.a * shown) * material.tint;
 }

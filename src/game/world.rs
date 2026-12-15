@@ -273,7 +273,13 @@ pub(super) fn draw_room(
                     &data.gameplay.effects.city_lights,
                     haze_at(parallax),
                 )
-                .animated(animation),
+                .animated(
+                    animation,
+                    Vec2::new(
+                        profile.source_size_px.width as f32,
+                        profile.source_size_px.height as f32,
+                    ),
+                ),
             )
         });
         for tile_index in first_tile..=last_tile {

@@ -30,13 +30,18 @@ pub(in crate::game) struct CityLightsSettings {
     /// the margin over which that fades in, how far its brightness swings, and
     /// how long one breath takes.
     light: Vec4,
-    /// How bright a light's surroundings may be, the layer's phase, so the
-    /// layers never breathe in step, and how many frames its image holds side
-    /// by side and how many it plays a second (none: one, still).
+    /// How bright a light's surroundings may be, and the layer's phase, so
+    /// the layers never breathe in step.
     surround: Vec4,
     /// The haze laid over the layer, and how thick it is: the further the
     /// layer, the thicker (`lighting`'s mood).
     pub(in crate::game) haze: Vec4,
+    /// For a layer that plays frames: how many, how many a second, and how
+    /// many to a row of its image (none: a still layer).
+    frames: Vec4,
+    /// Where on the tile a frame is drawn: its left, top, width and height,
+    /// in parts of the tile.
+    region: Vec4,
 }
 
 impl CityLightsMaterial {
@@ -60,16 +65,34 @@ impl CityLightsMaterial {
                 ),
                 surround: Vec4::new(config.surround_ceiling, depth as f32 * 0.37, 0.0, 0.0),
                 haze: LinearRgba::from(haze).to_vec4(),
+                frames: Vec4::ZERO,
+                region: Vec4::new(0.0, 0.0, 1.0, 1.0),
             },
             layer,
         }
     }
 
-    /// Plays the layer's image as a strip of frames, if it is one.
-    pub(in crate::game) fn animated(mut self, animation: Option<LayerAnimation>) -> Self {
+    /// Plays the layer's image as a grid of frames over a tile of
+    /// `source_size`, if it is one.
+    pub(in crate::game) fn animated(
+        mut self,
+        animation: Option<LayerAnimation>,
+        source_size: Vec2,
+    ) -> Self {
         if let Some(animation) = animation {
-            self.settings.surround.z = animation.frames as f32;
-            self.settings.surround.w = animation.fps;
+            let region = animation.region_px;
+            self.settings.frames = Vec4::new(
+                animation.frames as f32,
+                animation.fps,
+                animation.columns as f32,
+                0.0,
+            );
+            self.settings.region = Vec4::new(
+                region.x as f32 / source_size.x,
+                region.y as f32 / source_size.y,
+                region.width as f32 / source_size.x,
+                region.height as f32 / source_size.y,
+            );
         }
         self
     }
