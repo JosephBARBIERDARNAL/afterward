@@ -104,6 +104,11 @@ pub(super) fn draw_room(
         .bloom
         .filter(|_| room.room_id != RoomConfig::HUB_ID)
         .map(|config| art.bloom.open(commands, room, config));
+    if let Some(mirror) = chapter.mirror
+        && room.room_id != RoomConfig::HUB_ID
+    {
+        mirror::raise(commands, room, mirror);
+    }
     if let Some(blackout) = &chapter.blackout
         && room.room_id != RoomConfig::HUB_ID
     {

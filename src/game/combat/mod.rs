@@ -9,6 +9,7 @@ mod damage;
 mod dissolve;
 mod drain;
 mod dust;
+mod echo;
 mod enemy_ai;
 mod enemy_body;
 mod erode;
@@ -56,6 +57,7 @@ pub(super) use dust::Wisp;
 pub(super) use dust::{
     DustMoment, Shedding, answer_the_dust, release_the_dust, shed_the_dust, take_back_the_wisps,
 };
+pub(in crate::game) use echo::{EchoedBlow, land_the_echoes};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,

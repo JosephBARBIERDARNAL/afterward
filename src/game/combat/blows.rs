@@ -5,6 +5,7 @@
 
 use super::{
     dust,
+    echo::EchoedBlow,
     powers::Power,
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
@@ -49,6 +50,9 @@ pub(crate) enum BlowSource {
     Power(PowerKind),
     /// A burn's tick: never on armor, never interrupting.
     Tick(PowerKind),
+    /// One of the hero's blows thrown again by their reflection
+    /// (`mirror.rs`): felt and heard, but no critical hit, and no dust.
+    Echo,
 }
 
 impl BlowSource {
@@ -57,24 +61,30 @@ impl BlowSource {
         !matches!(self, Self::Power(_) | Self::Tick(_))
     }
 
+    /// Thrown by the hero's own hands: not a power's, nor their
+    /// reflection's.
+    fn own(self) -> bool {
+        self.felt() && self != Self::Echo
+    }
+
     /// Shakes the camera harder, and bursts where it lands.
     fn heavy(self) -> bool {
         match self {
             Self::Attack { last, .. } => last,
-            other => other.felt(),
+            other => other.own(),
         }
     }
 
     /// Fills the dust as it lands: the player's own blows, but the dust
     /// let go.
     fn feeds_dust(self) -> bool {
-        self.felt() && self != Self::Release
+        self.own() && self != Self::Release
     }
 
     /// Breaks a guard rather than being turned aside by it: every blow but
-    /// a plain hit of the combo.
+    /// a plain hit of the combo, as thrown or thrown again.
     fn breaks_guards(self) -> bool {
-        !matches!(self, Self::Attack { .. })
+        !matches!(self, Self::Attack { .. } | Self::Echo)
     }
 
     /// Which of `audio.recorded_effects.punch_hits` it lands with: a hit of
@@ -82,6 +92,7 @@ impl BlowSource {
     fn punch(self) -> usize {
         match self {
             Self::Attack { step, .. } => step,
+            Self::Echo => 0,
             _ => usize::MAX,
         }
     }
@@ -95,6 +106,7 @@ impl BlowSource {
             Self::Pounce => "pounce",
             Self::DashStrike => "dash_strike",
             Self::Release => "release",
+            Self::Echo => "reflection",
             Self::Power(kind) | Self::Tick(kind) => kind.stat_key(),
         }
     }
@@ -158,6 +170,13 @@ pub(crate) fn land_the_blow(
         sounds,
     } = resources;
     let melee = &data.gameplay.player.melee;
+    // In the Mirror, the hero's reflection throws it again.
+    if data.chapter(session.chapter_id).mirror.is_some()
+        && session.room_id != RoomConfig::HUB_ID
+        && let Some(echoed) = EchoedBlow::of(&blow)
+    {
+        commands.write_message(echoed);
+    }
     let powers = Powers::of(session, data);
     let tick = matches!(blow.source, BlowSource::Tick(_));
     let mut connected = false;
@@ -334,7 +353,7 @@ pub(crate) fn land_the_blow(
             BlowSource::Power(_) => 1.0,
             _ => powers.hit_multiplier(&enemy.statuses),
         };
-        let crit = blow.source.felt() && random.roll() < crit_chance;
+        let crit = blow.source.own() && random.roll() < crit_chance;
         crit_landed |= crit;
         let damage = blow.damage * boost * if crit { crit_multiplier } else { 1.0 };
         let health_before = enemy.health;
@@ -561,7 +580,7 @@ pub(crate) fn land_the_blow(
             }
         }
     }
-    if blow.source.felt() {
+    if blow.source.own() {
         commands.write_message(Tally::Blow {
             landed: connected,
             combo: matches!(blow.source, BlowSource::Attack { .. }),

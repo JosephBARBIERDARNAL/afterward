@@ -47,6 +47,7 @@ mod interact;
 mod interface;
 mod lighting;
 mod menus;
+mod mirror;
 mod motes;
 mod passage;
 mod pause_blur;
@@ -205,6 +206,7 @@ impl Plugin for GamePlugin {
             lighting::LightingPlugin,
             shaders::ShaderPlugin,
             bloom::BloomPlugin,
+            mirror::MirrorPlugin,
             title::TitlePlugin,
             devices::DevicesPlugin,
         ))

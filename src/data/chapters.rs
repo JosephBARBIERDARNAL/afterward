@@ -28,6 +28,9 @@ pub struct ChapterConfig {
     pub blackout: Option<Blackout>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bloom: Option<ChapterBloom>,
+    /// The hero's reflection walks after them and throws their blows again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mirror: Option<ChapterMirror>,
     /// How its enemies come into a room.
     pub enemy_entrance: EntranceStyle,
     /// The enemy types standing on a room's slots, the first on slot 1.
@@ -120,6 +123,65 @@ pub struct ChapterBloom {
     pub kill_radius_h: f32,
     pub growth_s: f32,
     pub clear_spread_s: f32,
+}
+
+/// The hero's reflection: it walks where they walked `delay_s` later, faced
+/// the other way, and throws each of their blows again from where it was
+/// thrown, aimed behind them. Its blows reach enemies and the hero alike.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
+pub struct ChapterMirror {
+    /// How far behind the hero it walks.
+    pub delay_s: f32,
+    /// The share of a blow's damage its repeat deals an enemy.
+    pub enemy_damage_share: f32,
+    /// What one of its blows costs the hero: not grown chapter by chapter.
+    pub hero_damage: f32,
+    /// Its body, and the line along its edge.
+    pub body: super::HexColor,
+    pub rim: super::HexColor,
+    /// How opaque its body is drawn.
+    pub opacity: f32,
+    /// The crack marking where one of its blows will land, and the flash of
+    /// its body as it lands it, for this long.
+    pub warning: super::HexColor,
+    pub flash_s: f32,
+    /// How long it takes to rise out of the glass once it walks into the
+    /// room, and to fade once the room is won.
+    pub rise_s: f32,
+    pub fade_s: f32,
+}
+
+impl ChapterMirror {
+    /// What is wrong with it, if anything is.
+    pub(crate) fn misfit(&self) -> Option<&'static str> {
+        let finite = [
+            self.delay_s,
+            self.enemy_damage_share,
+            self.hero_damage,
+            self.opacity,
+            self.flash_s,
+            self.rise_s,
+            self.fade_s,
+        ]
+        .iter()
+        .all(|value| value.is_finite());
+        if !finite {
+            Some("its numbers must be finite")
+        } else if !(0.1..=3.0).contains(&self.delay_s) {
+            Some("delay_s must be within 0.1..=3")
+        } else if !(0.0..=2.0).contains(&self.enemy_damage_share) || self.hero_damage < 0.0 {
+            Some("enemy_damage_share must be within 0..=2 and hero_damage not negative")
+        } else if !(0.1..=1.0).contains(&self.opacity) {
+            Some("opacity must be within 0.1..=1")
+        } else if [self.flash_s, self.rise_s, self.fade_s]
+            .iter()
+            .any(|seconds| *seconds <= 0.0)
+        {
+            Some("flash_s, rise_s and fade_s must be positive")
+        } else {
+            None
+        }
+    }
 }
 
 impl Blackout {

@@ -177,6 +177,13 @@ impl Display for ChapterConfig {
             writeln!(formatter, "  growth_s: {}", bloom.growth_s)?;
             writeln!(formatter, "  clear_spread_s: {}", bloom.clear_spread_s)?;
         }
+        if let Some(mirror) = &self.mirror {
+            writeln!(formatter, "mirror:")?;
+            let mirror = yaml_serde::to_string(mirror).map_err(|_unwritable| fmt::Error)?;
+            mirror
+                .lines()
+                .try_for_each(|line| writeln!(formatter, "  {line}"))?;
+        }
         writeln!(formatter, "enemy_entrance: {}", self.enemy_entrance)?;
         writeln!(
             formatter,
@@ -466,6 +473,7 @@ mod tests {
                 yaml_serde::from_str(&written).expect("written chapters are valid YAML");
             assert_eq!(read_back.look, chapter.look);
             assert_eq!(read_back.enemy_slots, chapter.enemy_slots);
+            assert_eq!(read_back.mirror, chapter.mirror);
             assert_eq!(
                 read_back.to_string(),
                 written,

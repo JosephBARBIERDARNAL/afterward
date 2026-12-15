@@ -76,6 +76,7 @@ mod ledges;
 mod main_menu;
 mod marsh;
 mod menus;
+mod mirror;
 mod new_game;
 mod opening_room;
 mod outline;

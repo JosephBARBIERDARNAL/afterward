@@ -1191,6 +1191,11 @@ impl GameData {
                     }
                 }
             }
+            if let Some(misfit) = chapter.mirror.as_ref().and_then(ChapterMirror::misfit) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id}'s mirror: {misfit}"
+                )));
+            }
             if let Some(misfit) = chapter.blackout.as_ref().and_then(Blackout::misfit) {
                 return Err(InvalidGameData::from(format!(
                     "chapter {chapter_id}'s blackout: {misfit}"
