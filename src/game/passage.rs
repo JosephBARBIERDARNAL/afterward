@@ -74,7 +74,6 @@ pub(super) struct Passage {
     camera_from: Vec2,
     camera_velocity: Vec2,
     length: f32,
-    floor: f32,
     /// How tall the room left is.
     left_height: f32,
 }
@@ -189,14 +188,19 @@ pub(super) fn spawn_gates(
 pub(super) fn open_the_way(
     mut commands: Commands,
     (data, session): (Res<GameData>, Res<RunSession>),
+    (asset_server, colorways): (Res<AssetServer>, Res<ColorwayImages>),
     pickups: Query<(), With<BonusPickup>>,
     mut gates: Query<(Entity, &mut Gate), Without<LeftBehind>>,
     mut players: Query<&mut PlayerBody>,
     mut sounds: ResMut<SoundQueue>,
 ) {
-    if !session.way_open || !pickups.is_empty() || way_out(&data, &session).is_none() {
+    if !session.way_open || !pickups.is_empty() {
         return;
     }
+    let (Some(exit), Some(room)) = (way_out(&data, &session), data.rooms.get(&session.room_id))
+    else {
+        return;
+    };
     for (entity, mut gate) in &mut gates {
         if !gate.exit || gate.open {
             continue;
@@ -212,6 +216,57 @@ pub(super) fn open_the_way(
         for mut player in &mut players {
             player.strays_h[1] = 2.0;
         }
+        let art = |path| colorways.texture(&asset_server, path, colorway);
+        lay_the_gangway(
+            &mut commands,
+            &data,
+            Vec2::new(room.size.width_h, exit.y) * H_WORLD_UNITS,
+            art(GANGWAY_ART),
+            || lamp(&data, colorway, 0.9),
+        );
+    }
+}
+
+/// Lays the gangway out of the room's right wall, from `start` on its floor:
+/// a deck, and its sections sunk out of sight until the hero comes up to
+/// them (`raise_the_gangway`). Laid as the way out opens, so it is there
+/// as the camera looks past the wall; the step out carries it over.
+fn lay_the_gangway(
+    commands: &mut Commands,
+    data: &GameData,
+    start: Vec2,
+    image: Handle<Image>,
+    lamp: impl Fn() -> Glowing,
+) {
+    let length = data.gameplay.room_flow.gangway.length_h * H_WORLD_UNITS;
+    let deck = solid(
+        Vec2::new(start.x - H_WORLD_UNITS, start.y - H_WORLD_UNITS / 3.0),
+        Vec2::new(start.x + length, start.y),
+        data,
+    );
+    commands.spawn((deck, RoomEntity));
+    let width = SECTION_PX.x / PX_PER_H * H_WORLD_UNITS;
+    let sections = usize::try_from((length / width).round() as i64).unwrap_or(0);
+    for index in 0..sections {
+        let home = standing(
+            start.x + (index as f32 + 0.5) * width,
+            start.y,
+            SECTION_PX,
+            SECTION_FLOOR_PX,
+        );
+        commands
+            .spawn((
+                piece(image.clone(), Vec2::ZERO, SECTION_PX),
+                Transform::from_translation(home.extend(SECTION_Z)),
+                Section { home, up: 0.0 },
+                Visibility::Hidden,
+                RoomEntity,
+            ))
+            .with_child((
+                Transform::from_translation(spot(SECTION_LAMP_PX, SECTION_PX)),
+                Visibility::default(),
+                lamp(),
+            ));
     }
 }
 
@@ -299,7 +354,6 @@ pub(super) fn step_out(
             .map_or(Vec2::ZERO, |camera| camera.translation.truncate()),
         camera_velocity: Vec2::ZERO,
         length: length_h * H_WORLD_UNITS,
-        floor: entrance.y * H_WORLD_UNITS,
         left_height: room.size.height_h * H_WORLD_UNITS,
     };
     crossing.leave_chapter(session.chapter_id);
@@ -337,6 +391,7 @@ pub(super) struct RoomLeft<'w, 's> {
     heroes: Query<'w, 's, (), With<PlayerBody>>,
     surfaces: Query<'w, 's, &'static mut PlatformSurface>,
     motes: Query<'w, 's, &'static mut motes::Mote>,
+    sections: Query<'w, 's, &'static mut Section>,
     gates: Query<'w, 's, (Entity, &'static mut Gate)>,
 }
 
@@ -378,6 +433,9 @@ pub(super) fn carry_the_room_over(
     for mut mote in &mut left.motes {
         mote.shift(passage.moved);
     }
+    for mut section in &mut left.sections {
+        section.home += passage.moved;
+    }
     for (entity, mut gate) in &mut left.gates {
         gate.open = false;
         // Its light goes out with it.
@@ -387,7 +445,7 @@ pub(super) fn carry_the_room_over(
 
 /// `world::spawn_room` has stood the next room up: puts the camera back where
 /// it was over the hero, lays the skyline on from where it was, opens the
-/// room's gate and lays the gangway up to it.
+/// room's gate and stands the buildings' outsides round the gangway.
 pub(super) fn lay_the_passage(
     mut commands: Commands,
     (data, passage, mut session): (Res<GameData>, Res<Passage>, ResMut<RunSession>),
@@ -428,37 +486,6 @@ pub(super) fn lay_the_passage(
     let art = |path| colorways.texture(&asset_server, path, colorway);
     let old_floor = passage.moved.y;
     let left = -passage.length;
-    let deck = solid(
-        Vec2::new(left - H_WORLD_UNITS, passage.floor - H_WORLD_UNITS / 3.0),
-        Vec2::new(0.0, passage.floor),
-        &data,
-    );
-    commands.spawn((deck, LeftBehind, RoomEntity));
-    // The sections, from the gate on.
-    let width = SECTION_PX.x / PX_PER_H * H_WORLD_UNITS;
-    let sections = usize::try_from((passage.length / width).round() as i64).unwrap_or(0);
-    for index in 0..sections {
-        let home = standing(
-            left + (index as f32 + 0.5) * width,
-            passage.floor,
-            SECTION_PX,
-            SECTION_FLOOR_PX,
-        );
-        commands
-            .spawn((
-                piece(art(GANGWAY_ART), Vec2::ZERO, SECTION_PX),
-                Transform::from_translation(home.extend(SECTION_Z)),
-                Section { home, up: 0.0 },
-                Visibility::Hidden,
-                LeftBehind,
-                RoomEntity,
-            ))
-            .with_child((
-                Transform::from_translation(spot(SECTION_LAMP_PX, SECTION_PX)),
-                Visibility::default(),
-                lamp(&data, colorway, 0.9),
-            ));
-    }
     // The outside of the two buildings: what stands under each room, and the
     // wall going on above it.
     let reach = FACADE_REACH_H * H_WORLD_UNITS;

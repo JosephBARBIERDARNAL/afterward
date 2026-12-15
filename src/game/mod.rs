@@ -361,6 +361,9 @@ impl Plugin for GamePlugin {
                     .chain()
                     .after(player::update_player)
                     .run_if(in_state(GameScreen::Passage)),
+                passage::raise_the_gangway
+                    .after(player::update_player)
+                    .run_if(in_state(GameScreen::Playing)),
                 passage::point_to_the_gate.after(camera::follow_camera),
                 passage::work_the_gates
                     .before(player::update_player)

@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::passage::{Gate, GateMarker, LeftBehind};
+use crate::game::passage::{Gate, GateMarker, LeftBehind, Section};
 
 /// A room with its gates: in on the left, `entrance_h` high, and out on the
 /// right, `exit_h` high.
@@ -118,12 +118,20 @@ fn a_room_is_left_through_its_gate_and_over_the_gangway_into_the_next() {
     game.key(KeyCode::KeyD, ButtonState::Pressed);
     let mut before = (Vec2::ZERO, Vec::new());
     let mut furthest_h = 0.0_f32;
+    let mut before_risen = false;
     for _ in 0..600 {
         if game.screen() != GameScreen::Playing {
             break;
         }
         before = (game.hero_h() - game.view_h(), game.skyline_on_screen());
         furthest_h = furthest_h.max(game.view_h().x);
+        before_risen = {
+            let world = game.app.world_mut();
+            world
+                .query_filtered::<&Visibility, With<Section>>()
+                .iter(world)
+                .any(|shown| *shown != Visibility::Hidden)
+        };
         game.app.update();
     }
     assert_eq!(game.screen(), GameScreen::Passage, "out through the gate");
@@ -153,6 +161,10 @@ fn a_room_is_left_through_its_gate_and_over_the_gangway_into_the_next() {
     assert!(
         furthest_h <= 26.01,
         "and shows no more than the gangway: {furthest_h}"
+    );
+    assert!(
+        before_risen,
+        "the gangway rises ahead of the hero before they step out"
     );
     let mut seen = game.view_h();
     let mut led_s = None;
