@@ -4854,5 +4854,53 @@
       4
     ],
     "sha256": "2f32f7f3d416717b49d951c1996b8dde2ec5c3506e10a7b7634b3dfea66b6d83"
+  },
+  "enemies/sovereign/dead.png": {
+    "size": [
+      200,
+      6720,
+      4
+    ],
+    "sha256": "671f2fcb994f005080750a73208785f9662973da308c5e0f39e661ffa708a9ae"
+  },
+  "enemies/sovereign/idle.png": {
+    "size": [
+      200,
+      5376,
+      4
+    ],
+    "sha256": "b19342506c7b2ac9de9ba78269938132206742f4943ee40b0df7e8c328aa1205"
+  },
+  "enemies/sovereign/slam.png": {
+    "size": [
+      200,
+      5376,
+      4
+    ],
+    "sha256": "2ddc0fcb022911a872a239f144310e68cf8ce7592d095d762af162932c12d51f"
+  },
+  "enemies/sovereign/swap.png": {
+    "size": [
+      200,
+      4480,
+      4
+    ],
+    "sha256": "d853cc390812482e9f32b8515cebc223c30add80cc0f5ca48cba5450fb306759"
+  },
+  "enemies/sovereign/volley.png": {
+    "size": [
+      200,
+      4480,
+      4
+    ],
+    "sha256": "c6ac4be5c77d0b8623d0234d180dd37a1cd428a1adc3f861a0ecf6dd78639bfe"
+  },
+  "enemies/sovereign/walk.png": {
+    "size": [
+      200,
+      3584,
+      4
+    ],
+    "sha256": "98a46c12fb14831c2c2855ff623387777d3920bcdb3dfb30715f9b1ecc18a080"
   }
 }

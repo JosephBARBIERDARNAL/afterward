@@ -119,6 +119,7 @@ mod tests {
             hazard: None,
             rain: None,
             lands_apart_h: None,
+            lands_mirrored: false,
             heavy: None,
             recovery_s: None,
             impact_effect: None,

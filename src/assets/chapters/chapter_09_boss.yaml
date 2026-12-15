@@ -1,0 +1,46 @@
+room_id: 909
+playable: true
+size:
+  width_h: 24
+  height_h: 14
+# The door in, in the left wall: the floor it opens on, which the hero
+# starts on.
+entrance:
+  y_h: 1
+# Solid platforms: land on their top, stop against their sides, bump
+# your head on their underside. They stop shots too.
+platforms:
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0, width: 24, height: 0.5 }
+  - material: sci_fi_green_edge
+    rect_h: { x: 1, y: 0.5, width: 22, height: 0.5 }
+  - material: sci_fi_trim_wall_right
+    rect_h: { x: 0.5, y: 1, width: 0.5, height: 13 }
+  - material: sci_fi_trim_wall_left
+    rect_h: { x: 23, y: 1, width: 0.5, height: 13 }
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0.5, width: 0.5, height: 13.5 }
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 23.5, y: 0.5, width: 0.5, height: 13.5 }
+  - material: sci_fi_green_edge
+    label: the left ledge, over the ripples
+    rect_h: { x: 4, y: 3.5, width: 3, height: 0.5 }
+  - material: sci_fi_green_edge
+    label: the right ledge, over the ripples
+    rect_h: { x: 17, y: 3.5, width: 3, height: 0.5 }
+# Decorations: non-solid panels behind the platforms or in front of the bodies.
+decorations: []
+# Props: sprites standing on a spot (the middle of their bottom edge).
+props:
+  - prop: sci_fi_steel_block
+    position_h: { x: 0.75, y: 0.5 }
+  - prop: sci_fi_steel_block
+    position_h: { x: 23.25, y: 0.5 }
+enemy_spawns:
+  - slot: boss
+    position_h: { x: 16, y: 1 }
+    facing: left
+# The bonus item, laid once every enemy is down.
+bonus:
+  x_h: 21
+  y_h: 1

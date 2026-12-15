@@ -411,6 +411,24 @@ pub(in crate::game) fn update_enemy_ai(
             let Some(attack) = enemy.attacks.get(enemy.active_attack).cloned() else {
                 continue;
             };
+            // A blink that comes back mirrored opens its rift there as it
+            // winds up, so where it will stand is seen first.
+            if attack.kind == "blink" && attack.lands_mirrored && before >= attack.windup_s {
+                let x = room_width - feet.x;
+                let floor = surfaces
+                    .floor_below(x, feet.y + SLOPE_STRIDE)
+                    .unwrap_or(feet.y);
+                if let Some(effect) = &attack.trail_effect {
+                    play_effect(
+                        &mut commands,
+                        &sheets,
+                        &effect.sheet,
+                        Vec3::new(x, floor, 6.0) + Vec3::Y * effect.size_h * H_WORLD_UNITS / 2.0,
+                        effect.size_h,
+                        false,
+                    );
+                }
+            }
             if !enemy.countering && enemy.combo_hit_pending.is_none() {
                 attack.start_the_swing(
                     &mut commands,
@@ -474,7 +492,15 @@ pub(in crate::game) fn update_enemy_ai(
                     // where the floor ends behind. Platforms are no cover
                     // from it. A mark in mid-air has no floor to come back on.
                     let past = if dx < 0.0 { -1.0 } else { 1.0 };
-                    let landing = match attack.lands_apart_h {
+                    let mirrored = attack.lands_mirrored.then(|| {
+                        let x = (room_width - feet.x)
+                            .clamp(HALF_BODY_WIDTH * 2.0, room_width - HALF_BODY_WIDTH * 2.0);
+                        let floor = surfaces
+                            .floor_below(x, feet.y + SLOPE_STRIDE)
+                            .unwrap_or(feet.y);
+                        Vec2::new(x, floor)
+                    });
+                    let landing = mirrored.or(match attack.lands_apart_h {
                         // One that keeps its distance comes back anywhere on
                         // the floor far enough from its mark and from where
                         // it left, mark in the air or not.
@@ -496,7 +522,7 @@ pub(in crate::game) fn update_enemy_ai(
                             })
                             .filter(|_| mark.grounded)
                             .map(|x| Vec2::new(x, mark.feet.y)),
-                    };
+                    });
                     if let Some(Vec2 { x, y: floor }) = landing {
                         // A rift opens where it left and where it returns:
                         // its `trail_effect`, or a ring.

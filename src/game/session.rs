@@ -930,7 +930,8 @@ mod tests {
             match boss.chapter_id {
                 7 => assert_eq!(boss.room_id, 907),
                 8 => assert_eq!(boss.room_id, 908),
-                _ => assert!(matches!(boss.room_id, 901 | 902 | 904 | 905 | 908)),
+                9 => assert_eq!(boss.room_id, 909),
+                _ => assert!(matches!(boss.room_id, 901 | 902 | 904 | 905 | 908 | 909)),
             }
             assert!(chapter.iter().all(|room| {
                 data.rooms

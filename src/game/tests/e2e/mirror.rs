@@ -410,3 +410,251 @@ fn a_silvered_lensbearer_steps_out_of_a_crimson_rift_at_the_heros_back() {
     assert!(sank, "it sinks into its reflection");
     assert!(rift, "a crimson rift marks where it went and comes back");
 }
+
+/// A flat hall in Chapter 9, the Sovereign across it at x 16 throwing only
+/// the attacks `order` names, the hero at x 6 with health to spare.
+fn throne(order: &[&str]) -> HeadlessGame {
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        let room: RoomConfig = yaml_serde::from_str(
+            "
+room_id: 1
+size: { width_h: 24, height_h: 14 }
+player_spawn: { x_h: 6, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns:
+  - { type_id: sovereign, position_h: { x: 16, y: 1 }, facing: left }
+bonus: { x_h: 20, y_h: 1 }
+",
+        )
+        .expect("the throne room should parse");
+        data.rooms.insert(1, room);
+        let sovereign = data
+            .enemies
+            .types
+            .get_mut("sovereign")
+            .expect("the Sovereign");
+        sovereign.sequences = [crate::data::BossPhase::One, crate::data::BossPhase::Two]
+            .map(|phase| (phase, order.iter().map(|id| (*id).to_owned()).collect()))
+            .into();
+    }
+    game.app.insert_resource(StartRoom {
+        room_id: RoomConfig::HUB_ID,
+        chapter_id: 9,
+    });
+    game.start_run();
+    game.give_up_every_bonus();
+    game.app.world_mut().resource_mut::<RunSession>().health = 2000.0;
+    game
+}
+
+fn sovereign(game: &mut HeadlessGame) -> (f32, f32, f32) {
+    let world = game.app.world_mut();
+    let (enemy, transform) = world
+        .query::<(&EnemyBody, &Transform)>()
+        .iter(world)
+        .find(|(enemy, _)| &*enemy.type_id == "sovereign")
+        .expect("the Sovereign stands in the room");
+    (
+        transform.translation.x / H_WORLD_UNITS,
+        enemy.health,
+        enemy.max_health,
+    )
+}
+
+fn sheets_seen(game: &mut HeadlessGame, seconds: f32, wanted: &[&str]) -> Vec<String> {
+    let mut seen = Vec::new();
+    let mut elapsed = 0.0;
+    while elapsed < seconds {
+        elapsed += FRAME_S;
+        game.app.update();
+        let world = game.app.world_mut();
+        for clip in world.query::<&AnimatedSprite>().iter(world) {
+            if wanted.contains(&clip.sheet.as_str()) && !seen.contains(&clip.sheet) {
+                seen.push(clip.sheet.clone());
+            }
+        }
+        if seen.len() == wanted.len() {
+            break;
+        }
+    }
+    seen
+}
+
+#[test]
+fn the_sovereign_steps_out_of_its_reflection_mirrored_across_the_room() {
+    let mut game = throne(&["swap"]);
+    let (from, ..) = sovereign(&mut game);
+    let mut rift_first = false;
+    let mut landed = None;
+    let mut elapsed = 0.0;
+    while elapsed < 6.0 {
+        elapsed += FRAME_S;
+        game.app.update();
+        let (x, ..) = sovereign(&mut game);
+        let world = game.app.world_mut();
+        let rift = world
+            .query::<&AnimatedSprite>()
+            .iter(world)
+            .any(|clip| clip.sheet == "mirror_rift");
+        if (x - from).abs() > 1.0 {
+            landed = Some(x);
+            break;
+        }
+        rift_first |= rift;
+    }
+    let landed = landed.expect("it swaps sides");
+    assert!(
+        rift_first,
+        "a rift marks where it will stand before it moves"
+    );
+    assert!(
+        (landed - (24.0 - from)).abs() < 0.3,
+        "it stands mirrored across the room's middle: {landed} from {from}"
+    );
+}
+
+#[test]
+fn the_sovereign_throws_shards_and_slams_a_ripple_along_the_floor() {
+    let mut game = throne(&["volley"]);
+    let seen = sheets_seen(&mut game, 6.0, &["sovereign_volley", "mirror_shard"]);
+    assert_eq!(seen.len(), 2, "it throws shards out of its glass: {seen:?}");
+
+    let mut game = throne(&["slam"]);
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    game.run_seconds(0.9);
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    let seen = sheets_seen(&mut game, 8.0, &["sovereign_slam", "mirror_ripple"]);
+    assert_eq!(seen.len(), 2, "it slams and the water runs off: {seen:?}");
+    let world = game.app.world_mut();
+    let room = world
+        .query::<&MirrorRoom>()
+        .single(world)
+        .expect("the glass");
+    assert!(room.echoes.iter().all(|echo| echo.blow.is_none()));
+}
+
+#[test]
+fn past_half_only_the_heros_reflection_can_hurt_the_sovereign() {
+    let mut game = throne(&["volley"]);
+    // Down to just under half: it turns, and nothing hurts it meanwhile.
+    {
+        let world = game.app.world_mut();
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            enemy.health = enemy.max_health * 0.49;
+        }
+    }
+    game.run_seconds(3.5);
+    let (boss_x, before, max) = sovereign(&mut game);
+    assert!(before < max * 0.5);
+    // The hero faces it from up close and strikes: the glass turns it aside.
+    {
+        let world = game.app.world_mut();
+        let (mut transform, mut body) = world
+            .query::<(&mut Transform, &mut PlayerBody)>()
+            .single_mut(world)
+            .expect("hero");
+        transform.translation.x = (boss_x - 1.0) * H_WORLD_UNITS;
+        body.facing = 1.0;
+        body.velocity = Vec2::ZERO;
+    }
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.3);
+    let glanced = sovereign(&mut game).1;
+    assert_eq!(glanced, before, "its glass turns the hero's own blow aside");
+    // Back to it, the hero swings at nothing: the reflection's blow lands.
+    game.run_seconds(1.0);
+    {
+        let world = game.app.world_mut();
+        let (mut transform, mut body) = world
+            .query::<(&mut Transform, &mut PlayerBody)>()
+            .single_mut(world)
+            .expect("hero");
+        transform.translation.x = (boss_x + 1.0) * H_WORLD_UNITS;
+        body.facing = 1.0;
+        body.velocity = Vec2::ZERO;
+    }
+    let before = sovereign(&mut game).1;
+    game.tap(KeyCode::KeyJ);
+    let delay_s = mirror(&game).delay_s;
+    game.run_seconds(delay_s + 0.2);
+    let after = sovereign(&mut game).1;
+    let step = game
+        .data()
+        .gameplay
+        .player
+        .melee
+        .steps
+        .first()
+        .expect("a first hit")
+        .damage;
+    let share = mirror(&game).enemy_damage_share;
+    assert!(
+        (before - after - step * share * 2.0).abs() < 0.01,
+        "the reflection's blow reaches it twice as hard: {}",
+        before - after
+    );
+}
+
+#[test]
+fn a_run_opened_on_the_sovereign_goes_on_after_it() {
+    let mut game = HeadlessGame::new();
+    game.app.insert_resource(StartRoom {
+        room_id: 909,
+        chapter_id: 9,
+    });
+    game.begin_run();
+    if game.session().room_id == RoomConfig::HUB_ID {
+        game.choose_opening_bonus();
+        game.drift_on();
+        game.wait_for_screen(GameScreen::Playing, 10.0);
+    }
+    assert_eq!(game.session().room_id, 909);
+    assert_eq!(game.session().chapter_id, 9);
+    assert_eq!(sovereign(&mut game).1, sovereign(&mut game).2);
+    game.defeat_enemies();
+    game.wait_for_the_clear(4.0);
+    game.take_bonus();
+    game.choose_bonus(0);
+    let next = game.session().next_room().expect("the run goes on");
+    assert_eq!(next.chapter_id, 10);
+    game.drift_on();
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    assert_eq!(game.session().chapter_id, 10);
+    let world = game.app.world_mut();
+    assert_eq!(world.query::<&MirrorRoom>().iter(world).count(), 0);
+}
+
+#[test]
+fn a_run_crosses_from_the_bloom_into_the_mirror() {
+    let mut game = hall(8, &[28.0]);
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .room_order
+        .get_mut(2)
+        .expect("next pool room") = PlannedRoom {
+        room_id: 2,
+        chapter_id: 9,
+    };
+    {
+        let world = game.app.world_mut();
+        assert_eq!(world.query::<&MirrorRoom>().iter(world).count(), 0);
+    }
+    game.defeat_enemies();
+    game.wait_for_the_clear(4.0);
+    game.take_bonus();
+    game.choose_bonus(0);
+    game.drift_on();
+    game.wait_for_screen(GameScreen::Playing, 10.0);
+    assert_eq!(game.session().chapter_id, 9);
+    let delay_s = mirror(&game).delay_s;
+    game.run_seconds(delay_s + 0.3);
+    assert!(
+        reflection(&mut game).is_some(),
+        "the glass is up in the Mirror"
+    );
+}

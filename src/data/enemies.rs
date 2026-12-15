@@ -530,6 +530,11 @@ pub struct EnemyAttackConfig {
     /// from its mark (and half that from where it left), rather than past
     /// them by its reach: it keeps its distance, and is run down.
     pub lands_apart_h: Option<f32>,
+    /// A `blink` that comes back mirrored across the room's middle, on the
+    /// floor there, a rift marking the spot as it winds up (Chapter 9's
+    /// Sovereign stepping out of its reflection).
+    #[serde(default)]
+    pub lands_mirrored: bool,
     /// What this blow does beyond its damage when it lands.
     pub heavy: Option<HeavyBlowConfig>,
     /// The effect sheet played on the floor at the strike's far edge as it
@@ -714,9 +719,22 @@ pub struct EnemyGuardConfig {
 pub struct BossPhaseConfig {
     pub health_fraction_at_or_below: f32,
     pub cooldown_multiplier: f32,
+    /// From this phase on, the player's blows glance off it: only a blow
+    /// a reflection throws again reaches it (Chapter 9's rule, `mirror.rs`),
+    /// `reflection_damage_multiplier` times as hard as usual.
+    #[serde(default)]
+    pub only_reflections_hurt: bool,
+    #[serde(default = "BossPhaseConfig::plain")]
+    pub reflection_damage_multiplier: f32,
     /// How the fight stops while it turns; left out, it turns where it
     /// stands, flaring its `buff` clip if it has one.
     pub transition: Option<PhaseTransitionConfig>,
+}
+
+impl BossPhaseConfig {
+    fn plain() -> f32 {
+        1.0
+    }
 }
 
 /// The fight stopped while a boss turns into its second phase

@@ -23,7 +23,7 @@ enemy_slots:
   - { base: lensbearer, stronger: silvered_lensbearer }
   - { base: quickmere, stronger: silvered_quickmere }
   - { base: framewarden, stronger: silvered_framewarden }
-boss: foreman
+boss: sovereign
 # How dark its rooms stand, the grade over them, and what drifts in them.
 mood:
   ambient: "#E6EDF5"

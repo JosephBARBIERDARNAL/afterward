@@ -3393,3 +3393,111 @@ types:
           counter_clip: counter
           counter_strike_frame: 2
           counter_windup_s: 0.12
+  # Chapter 9's boss, the Silvered Sovereign: the cracked mirror over the
+  # city come down into it, an arched glass three H tall on armoured legs,
+  # the crimson figure of a reflection standing in it. It throws shards of
+  # light out of its glass, brings the frame down on the floor (and its
+  # reflection does so again behind it), and sinks into its reflection to
+  # stand up mirrored across the room, a rift marking the spot first. From
+  # half its health its glass turns the hero's blows aside: only what the
+  # hero's reflection throws again reaches it, twice as hard.
+  sovereign:
+    hurtbox_h: { width: 1.3, height: 2.9 }
+    health: 1500
+    material: stone
+    death: lie
+    head_px: { x: 82, y: 30, size: 60 }
+    movement_speed_h_s: 1.4
+    behavior: boss
+    sprite: { scale: 0.95, top_padding_px: 10, bottom_padding_px: 14, origin_above_feet_px: 80 }
+    death_effect: { sheet: vfx_implosion, size_h: 3.6 }
+    echo: { delay_s: 0.8 }
+    sequences:
+      one: [volley, slam, swap]
+      two: [slam, volley, swap, slam]
+    attacks:
+      # The glass gathers the light, brightest as three shards leave it.
+      - id: volley
+        kind: projectile
+        clip: volley
+        strike_frame: 11
+        second_strike_frame: 14
+        hits: 3
+        animated_telegraph: true
+        damage_per_hit: 10
+        projectile_size_h: { width: 0.35, height: 0.25 }
+        projectile_speed_h_s: 7.5
+        start_range_h: 14
+        min_range_h: 0
+        cooldown_s: 2.2
+        windup_s: 0.55
+        recovery_s: 0.4
+        shot:
+          sheet: mirror_shard
+          size_h: 0.5
+          burst: mirror_shard_burst
+          light: "#7FF0FF"
+          muzzle_h: { x_h: 0, y_h: 2.05 }
+          aim_at_player: true
+      # The frame hauled up and back, then thrown down flat ahead of it:
+      # the water runs off along the floor, to be jumped.
+      - id: slam
+        kind: melee
+        clip: slam
+        strike_frame: 14
+        lock_facing: true
+        animated_telegraph: true
+        damage: 18
+        hitbox_h: { x: 0.2, y: 0, width: 2.6, height: 1.6 }
+        strike_effect: { sheet: mirror_ripple, size_h: 1.6 }
+        start_range_h: 3.2
+        cooldown_s: 2.6
+        windup_s: 0.6
+        recovery_s: 0.5
+        heavy: { distance_h: 2.0, duration_s: 0.2 }
+        shockwave:
+          damage: 12
+          speed_h_s: 8
+          range_h: 10
+          size_h: { width: 0.6, height: 0.5 }
+          art: { sheet: mirror_ripple, size_h: 0.9, every_h: 0.8 }
+      # It sinks into its reflection and stands up mirrored across the
+      # room's middle, where a crimson rift opened as it began to sink.
+      - id: swap
+        kind: blink
+        clip: swap
+        strike_frame: 10
+        lands_mirrored: true
+        start_range_h: 40
+        min_range_h: 0
+        trail_effect: { sheet: mirror_rift, size_h: 2.6 }
+        cooldown_s: 3
+        windup_s: 0.6
+    phases:
+      - health_fraction_at_or_below: 0.5
+        cooldown_multiplier: 0.85
+        only_reflections_hurt: true
+        reflection_damage_multiplier: 2.0
+        transition:
+          duration_s: 2.2
+          burst_at_s: 1.2
+          zoom: 1.4
+          pose: { clip: slam, burst_frame: 14 }
+          tint: "#FF3355"
+          gather: { sheet: vfx_implosion, size_h: 3.4, lands_on_frame: 9 }
+          motes: 36
+          mote_color: "#FFD6DC"
+          burst:
+            - { sheet: vfx_air_burst, size_h: 4.0 }
+          flash: "#F4FAFF"
+          flash_opacity: 0.5
+          flash_s: 0.65
+          shake_h: 0.45
+          freeze_s: 0.14
+          shove_h_s: 11
+          shove_hop_h_s: 7
+          shove_s: 0.45
+          arcs:
+            effect: { sheet: mirror_shard_burst, size_h: 0.9 }
+            apart_s: [0.3, 0.8]
+            tilt_deg: 20

@@ -148,6 +148,7 @@ impl EnemyTypeId {
             "silvered_quickmere" => "silvered_quickmere_idle",
             "framewarden" => "framewarden_idle",
             "silvered_framewarden" => "silvered_framewarden_idle",
+            "sovereign" => "sovereign_idle",
             _ => "blade_unit_idle",
         }
     }

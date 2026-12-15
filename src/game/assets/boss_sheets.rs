@@ -1,7 +1,11 @@
 use super::super::{SpriteSheetSpec, UVec2};
 
 pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
-    foreman().into_iter().chain(drowned_bell()).collect()
+    foreman()
+        .into_iter()
+        .chain(drowned_bell())
+        .chain(sovereign())
+        .collect()
 }
 
 /// The Foreman's clips, drawn the way the hero's are: posed on the rig in
@@ -60,6 +64,31 @@ fn drowned_bell() -> Vec<SpriteSheetSpec> {
         path: format!("enemies/drowned_bell/{clip}.png"),
         frame_width: 296,
         frame_height: 255,
+        frames,
+        fps,
+        first_cell: UVec2::ZERO,
+    })
+    .into()
+}
+
+/// The Silvered Sovereign's clips, posed in `art/mirror/sovereign.py` and
+/// written out by `art.assets.export_sovereign()`: each the sheet
+/// `sovereign_<clip>`, a row of 224 by 200 px cells, its feet 14 px over
+/// the bottom of each. Like every boss it has no `hurt`, `jump` or `fall`.
+fn sovereign() -> Vec<SpriteSheetSpec> {
+    [
+        ("idle", 24, 12.0),
+        ("walk", 16, 12.0),
+        ("volley", 20, 24.0),
+        ("slam", 24, 24.0),
+        ("swap", 20, 24.0),
+        ("dead", 30, 14.0),
+    ]
+    .map(|(clip, frames, fps)| SpriteSheetSpec {
+        key: format!("sovereign_{clip}"),
+        path: format!("enemies/sovereign/{clip}.png"),
+        frame_width: 224,
+        frame_height: 200,
         frames,
         fps,
         first_cell: UVec2::ZERO,

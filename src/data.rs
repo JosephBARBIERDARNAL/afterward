@@ -639,6 +639,14 @@ impl GameData {
             ));
         }
         for (type_id, enemy) in &self.enemies.types {
+            if enemy.phases.iter().any(|phase| {
+                !phase.reflection_damage_multiplier.is_finite()
+                    || phase.reflection_damage_multiplier <= 0.0
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id} needs a positive reflection_damage_multiplier"
+                )));
+            }
             if enemy
                 .echo
                 .is_some_and(|echo| !(0.1..=3.0).contains(&echo.delay_s))

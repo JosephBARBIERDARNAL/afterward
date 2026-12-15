@@ -72,24 +72,27 @@ class Rig:
     """Lays an actor’s own coordinates (x forward, y up from its feet) on
     the cell, shifted by `at`."""
 
-    def __init__(self, canvas, at=(0.0, 0.0), clip=None):
+    def __init__(self, canvas, at=(0.0, 0.0), clip=None, feet=FEET):
         self.canvas = canvas
         self.at = at
         self.clip = clip
+        self.feet = feet
 
     def moved(self, dx=0.0, dy=0.0):
-        return Rig(self.canvas, (self.at[0] + dx, self.at[1] + dy), self.clip)
+        return Rig(
+            self.canvas, (self.at[0] + dx, self.at[1] + dy), self.clip, self.feet
+        )
 
     def above_the_floor(self):
         """The same rig, drawing nothing under the floor line: what sinks
         into it is gone from sight."""
-        rows = np.arange(self.canvas.height)[:, None] <= FEET[1]
+        rows = np.arange(self.canvas.height)[:, None] <= self.feet[1]
         clip = np.broadcast_to(rows, (self.canvas.height, self.canvas.width)).copy()
-        return Rig(self.canvas, self.at, clip)
+        return Rig(self.canvas, self.at, clip, self.feet)
 
     def point(self, point):
         x, y = point
-        return (FEET[0] + self.at[0] + x, FEET[1] - self.at[1] - y)
+        return (self.feet[0] + self.at[0] + x, self.feet[1] - self.at[1] - y)
 
     def points(self, points):
         return [self.point(point) for point in points]

@@ -247,6 +247,13 @@ def export_mirror_look(*, output=ASSETS):
     backdrop.export(Path(output) / "background/mirror")
 
 
+def export_sovereign(*, output=ASSETS):
+    """Chapter 9's boss, the Silvered Sovereign, and its clips."""
+    from .mirror import sovereign
+
+    sovereign.export(Path(output))
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -279,6 +286,7 @@ def export_all(*, output=ASSETS):
         export_bloom_enemies,
         export_mirror_enemies,
         export_mirror_look,
+        export_sovereign,
     ):
         export(output=output)
 

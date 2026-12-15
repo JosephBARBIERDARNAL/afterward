@@ -234,6 +234,41 @@ pub(crate) fn land_the_blow(
         if enemy.phase_shift_s.is_some() {
             continue;
         }
+        // A boss whose phase is glass (the Sovereign's second): the hero's
+        // own blows glance off it, and only what a reflection throws again
+        // reaches it, the harder for it.
+        let glass = data.enemies.types.get(&enemy.type_id).and_then(|profile| {
+            enemy
+                .phase()
+                .index()
+                .checked_sub(1)
+                .and_then(|turned| profile.phases.get(turned))
+        });
+        let reflected = blow.source == BlowSource::Echo;
+        if glass.is_some_and(|phase| phase.only_reflections_hurt) && !reflected {
+            if !tick {
+                sounds.push_at(
+                    SoundCue::Damage(DamageSound::of(enemy.material, true)),
+                    enemy_transform.translation.x,
+                );
+                play_effect(
+                    commands,
+                    sheets,
+                    "effect_hit_spark",
+                    enemy
+                        .hurtbox(&enemy_transform)
+                        .intersect(blow.area)
+                        .center()
+                        .extend(6.5),
+                    0.8,
+                    false,
+                );
+            }
+            continue;
+        }
+        let glass_boost = glass
+            .filter(|_| reflected)
+            .map_or(1.0, |phase| phase.reflection_damage_multiplier);
         connected = true;
         let along = match blow.source {
             BlowSource::Slam => Vec2::NEG_Y,
@@ -355,7 +390,7 @@ pub(crate) fn land_the_blow(
         };
         let crit = blow.source.own() && random.roll() < crit_chance;
         crit_landed |= crit;
-        let damage = blow.damage * boost * if crit { crit_multiplier } else { 1.0 };
+        let damage = blow.damage * boost * glass_boost * if crit { crit_multiplier } else { 1.0 };
         let health_before = enemy.health;
         enemy.health = (enemy.health - damage).max(0.0);
         commands.write_message(Tally::Dealt {

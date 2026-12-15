@@ -260,6 +260,8 @@ pub(crate) struct EnemyAttack {
     pub(crate) rain: Option<RainConfig>,
     /// A blink's least distance from its mark where it comes back, in H.
     pub(crate) lands_apart_h: Option<f32>,
+    /// A blink that comes back mirrored across the room's middle.
+    pub(crate) lands_mirrored: bool,
     pub(crate) heavy: Option<HeavyBlowConfig>,
     pub(crate) impact_effect: Option<EffectConfig>,
     pub(crate) strike_effect: Option<EffectConfig>,
@@ -302,6 +304,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             hazard: config.hazard.clone(),
             rain: config.rain.clone(),
             lands_apart_h: config.lands_apart_h,
+            lands_mirrored: config.lands_mirrored,
             heavy: config.heavy,
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),
