@@ -180,8 +180,7 @@ fn lay_the_skyline(
                             tile,
                             mirrored: profile.mirror_repeat,
                             parallax: layer.parallax,
-                            drift: layer
-                                .drift_h_s(look.layer_drift(name, ProfileLayer::Scenery(index))),
+                            drift: look.layer_drift(name, ProfileLayer::Scenery(index)),
                             animation: layer.animation,
                             source_size,
                         }),

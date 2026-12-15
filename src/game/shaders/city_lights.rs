@@ -36,8 +36,9 @@ pub(in crate::game) struct CityLightsSettings {
     /// The haze laid over the layer, and how thick it is: the further the
     /// layer, the thicker (`lighting`'s mood).
     pub(in crate::game) haze: Vec4,
-    /// For a layer that plays frames: how many, how many a second, and how
-    /// many to a row of its image (none: a still layer).
+    /// For a layer that plays frames: how many, how many a second, how many
+    /// to a row of its image (none: a still layer), and how far on its region
+    /// moves each time they start over, in parts of the tile.
     frames: Vec4,
     /// Where on the tile a frame is drawn: its left, top, width and height,
     /// in parts of the tile.
@@ -85,7 +86,7 @@ impl CityLightsMaterial {
                 animation.frames as f32,
                 animation.fps,
                 animation.columns as f32,
-                0.0,
+                animation.stride_px as f32 / source_size.x,
             );
             self.settings.region = Vec4::new(
                 region.x as f32 / source_size.x,

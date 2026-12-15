@@ -1352,7 +1352,6 @@ impl GameData {
                         || animation.columns == 0
                         || !animation.fps.is_finite()
                         || animation.fps <= 0.0
-                        || !animation.walk_h_s.is_finite()
                         || region.width == 0
                         || region.height == 0
                         || region.x + region.width > profile.source_size_px.width

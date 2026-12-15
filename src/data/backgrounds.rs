@@ -195,11 +195,12 @@ pub struct LayerAnimation {
     pub columns: u32,
     /// Where on the tile a frame is drawn, in source pixels from its top left.
     pub region_px: RegionPx,
-    /// How fast the figure walks, rightwards, in H per second: as far as its
-    /// planted foot goes back, so it never slides. Added to whatever the
-    /// look's `layer_drift` drifts the layer by.
+    /// How far the figure has walked on, rightwards, in source pixels, by the
+    /// time its frames come round again: the frames carry it that far
+    /// themselves, its planted foot held still, so the layer moves on by as
+    /// much each time they start over, and it never slides.
     #[serde(default)]
-    pub walk_h_s: f32,
+    pub stride_px: u32,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -208,14 +209,6 @@ pub struct RegionPx {
     pub y: u32,
     pub width: u32,
     pub height: u32,
-}
-
-impl BackgroundLayer {
-    /// How far the layer moves on its own each second, rightwards, in H: the
-    /// look's drift and the walk of what it shows.
-    pub(crate) fn drift_h_s(&self, look_drift: f32) -> f32 {
-        look_drift + self.animation.map_or(0.0, |animation| animation.walk_h_s)
-    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

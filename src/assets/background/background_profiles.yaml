@@ -29,11 +29,10 @@ profiles:
         sway: { amplitude_h: [0.025, 0.015], period_s: 11 }
   # Chapter 1's skyline: the peach-sunset rows broken, emptied and stood in
   # morning mist, a colossus with its lights out walking slowly among them, by
-  # `art.assets.export_ruins()`. The colossus is the Foreman's walk, drawn
-  # from its rig in 128 frames rather than the sheet's 16 so it moves
-  # smoothly; the export prints its `region_px`. Its planted foot goes back
-  # 60 source px a cycle (24 px to the H), so at 8 frames a second it walks
-  # 2.5 H every 16 s.
+  # `art.assets.export_ruins()`. The colossus walks in short, heavy steps
+  # drawn on the Foreman's rig, its body going on in the frames and the layer
+  # moving on a stride each cycle; the export prints its `stride_px` and
+  # `region_px`. 32 px every 8 s at 24 px to the H: 0.17 H a second.
   ruined_city:
     backdrop: background/ruins/layer-1.png
     source_size_px: { width: 576, height: 324 }
@@ -48,11 +47,11 @@ profiles:
       - asset: background/ruins/layer-4.png
         parallax: 0.17
         animation:
-          frames: 128
+          frames: 64
           fps: 8
-          columns: 16
-          region_px: { x: 234, y: 72, width: 141, height: 166 }
-          walk_h_s: 0.16
+          columns: 8
+          region_px: { x: 241, y: 73, width: 161, height: 165 }
+          stride_px: 32
       - asset: background/ruins/layer-5.png
         parallax: 0.24
       - asset: background/ruins/layer-6.png

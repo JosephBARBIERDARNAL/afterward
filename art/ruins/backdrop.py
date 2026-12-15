@@ -7,6 +7,12 @@ chapter's own boss, the Foreman, pixel for pixel, its lights out, walking
 slowly through the city: its layer is a grid of the walk's frames, cut to
 the part of the tile it covers.
 
+It walks slowly without looking slowed down: short steps, each leg swung at
+a giant's pace, then the weight coming down onto it and the machine standing
+a while before the next. Its body goes forward in the frames themselves, the
+planted foot held still, and the game moves the layer on a stride as each
+cycle starts again (`stride_px`), so nothing ever slides.
+
 The bodies are near black, so the picture is built backwards from the usual:
 each row is dark slate at its rooflines and dissolves downward into pale
 street mist. Skyline stays dark against the dawn, and the part of the view a
@@ -15,6 +21,7 @@ fight stands in stays light. Warmth is kept to a low band of sky.
 
 from __future__ import annotations
 
+import math
 import random
 from pathlib import Path
 
@@ -25,11 +32,14 @@ from art.dunes.backdrop import erode, rooflines
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/assets/background/city/peach-sunset"
-# How far the walk's planted foot goes back over one cycle, in source pixels.
-WALK_PX = 60
-# How many frames the colossus's walk is drawn in, and how many to a row.
-FRAMES = 128
-COLUMNS = 16
+# The colossus's walk: how far a foot reaches either side of the hip, so
+# each cycle of two steps takes it 4 * STRIDE px on; the share of a step a
+# leg swings for, the rest spent coming down onto it and standing; and the
+# frames a cycle is drawn in, how many to a row.
+STRIDE = 8
+SWING = 0.35
+FRAMES = 64
+COLUMNS = 8
 SIZE = (576, 324)
 BAYER = (
     np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5
@@ -121,8 +131,64 @@ def tower_row(index):
     return rgba
 
 
-def colossus_frame(cell, bounds):
-    """One frame of the machine, its lights out, cut to `bounds` of its cell."""
+def heavy_step(time):
+    """The colossus's pose `time` of the way through a cycle of two steps, and
+    how far on its body has gone, in pixels.
+
+    Each step: a leg swings through in the first `SWING` of it, the other
+    sliding back under the body as it goes; then the foot comes down, the
+    body sinks onto it and rises, and the arms swing on a moment longer.
+    """
+    from art.foreman import d_moves
+
+    G = d_moves.G
+    half, u = divmod(time * 2, 1.0)
+    moving = d_moves.ease("inout", u / SWING)
+    arms = d_moves.ease("inout", (u - 0.06) / (SWING + 0.12))
+    phase = (half + moving) / 2
+    arm_phase = (half + arms) / 2
+    # The thud: down quickly as the foot lands, back up slowly.
+    landed = max(0.0, (u - SWING * 0.85) / (1 - SWING * 0.85))
+    sink = 3.0 * min(1.0, landed * 8) * (1 - landed) ** 2
+    bob = -1.5 * math.cos(math.tau * 2 * phase) + sink
+    rock = 1.2 * math.sin(math.tau * phase)
+    swing = math.sin(math.tau * arm_phase)
+
+    def step(leg, hip_x):
+        """A foot's ankle and knee: bearing weight in the first half of the
+        cycle, sliding back, and swung through the second."""
+        if leg < 0.5:
+            ankle = (hip_x + STRIDE - 4 * STRIDE * leg, 210.0)
+            lift = 0.0
+        else:
+            w = (leg - 0.5) / 0.5
+            lift = math.sin(math.pi * w)
+            ankle = (hip_x - STRIDE + 2 * STRIDE * w, 210.0 - 9 * lift)
+        knee = ((hip_x + ankle[0]) / 2 + 5 + 4 * lift, 210.0 - 26 - 3 * lift)
+        return ankle, knee
+
+    n_ankle, n_knee = step(phase, 110.0)
+    f_ankle, f_knee = step((phase + 0.5) % 1.0, 88.0)
+    pose = d_moves.pose(
+        hips=(G.hips[0] + rock * 0.5, G.hips[1] + bob),
+        core=(G.core[0] + rock, G.core[1] + bob),
+        head=(G.head[0] + rock * 1.4, G.head[1] + bob * 1.1),
+        n_ankle=n_ankle,
+        n_knee=n_knee,
+        f_ankle=f_ankle,
+        f_knee=f_knee,
+        n_elbow=(G.n_elbow[0] - 3 * swing, G.n_elbow[1] + bob),
+        n_wrist=(G.n_wrist[0] - 7 * swing, G.n_wrist[1] + bob * 1.2),
+        f_elbow=(G.f_elbow[0] + 3 * swing, G.f_elbow[1] + bob),
+        f_wrist=(G.f_wrist[0] + 7 * swing, G.f_wrist[1] + bob * 1.2),
+        charge=0.5,
+    )
+    return pose, round(4 * STRIDE * phase)
+
+
+def colossus_frame(cell, bounds, onward):
+    """One frame of the machine, its lights out, cut to `bounds` of its cell
+    and moved `onward` px."""
     pixels = np.asarray(cell).copy()
     solid = pixels[..., 3] > 127
     body = np.zeros_like(solid)
@@ -146,7 +212,9 @@ def colossus_frame(cell, bounds):
     layer = Image.new("RGBA", SIZE)
     layer.paste(Image.fromarray(pixels), (236, 236 - pixels.shape[0]))
     rgba = np.asarray(layer).copy()
+    # Grown where it stands, then carried on with it, so the moss goes along.
     overgrow(rgba, 7)
+    rgba = np.roll(rgba, onward, axis=1)
     misted(rgba, 130, 270, 0.85)
     return rgba
 
@@ -154,22 +222,22 @@ def colossus_frame(cell, bounds):
 def colossus():
     """The machine walking between two rows with its lights out, slowly.
 
-    The Foreman's walk, rendered from its rig at `FRAMES` frames a cycle
-    rather than the sheet's 16, so at its slow pace it moves smoothly instead
-    of holding each pose. Every frame is cut to the same box so the body keeps
-    its place, then only the part of the tile it covers is kept, the frames
-    laid `COLUMNS` to a row: the profile's `animation` gives that box as
-    `region_px`. Its `walk_h_s` carries it along at the pace its planted foot
-    goes back (`WALK_PX` a cycle). Returns the grid and that box.
+    Drawn on the Foreman's rig in `heavy_step`'s walk, `FRAMES` frames a
+    cycle. Every frame is cut to the same box so the body keeps its place,
+    then carried on as far as its planted foot holds it to, and only the part
+    of the tile it covers is kept, the frames laid `COLUMNS` to a row: the
+    profile's `animation` gives that box as `region_px`. Returns the grid
+    and that box.
     """
-    from art.foreman import d_export, d_moves, d_rig
+    from art.foreman import d_export, d_rig
     from art.pixels import as_pixels
 
-    cells = []
+    cells, onwards = [], []
     for index in range(FRAMES):
-        pose, t, fx = d_moves.clip_frame("walk", index * d_moves.WALK_FRAMES / FRAMES)
-        img, _ = as_pixels(d_rig.draw(pose, t, fx).render())
+        pose, onward = heavy_step(index / FRAMES)
+        img, _ = as_pixels(d_rig.draw(pose, 0.0, d_rig.Fx()).render())
         cells.append(Image.fromarray(d_export.shift_x(img, d_export.CENTRE_SHIFT)))
+        onwards.append(onward)
     boxes = [box for cell in cells if (box := cell.getbbox())]
     bounds = (
         min(box[0] for box in boxes),
@@ -177,7 +245,9 @@ def colossus():
         max(box[2] for box in boxes),
         max(box[3] for box in boxes),
     )
-    frames = [colossus_frame(cell, bounds) for cell in cells]
+    frames = [
+        colossus_frame(cell, bounds, onward) for cell, onward in zip(cells, onwards)
+    ]
     drawn = np.any([frame[..., 3] > 0 for frame in frames], axis=0)
     rows, columns = np.nonzero(drawn.any(axis=1))[0], np.nonzero(drawn.any(axis=0))[0]
     # Two pixels of air round it, for the lights' look at their neighbours.
@@ -208,7 +278,7 @@ def export(output):
             layer = first
         preview.alpha_composite(layer)
     print(
-        f"colossus: frames {FRAMES}, columns {COLUMNS}, region_px "
-        f"{{ x: {left}, y: {top}, width: {width}, height: {height} }}"
+        f"colossus: frames {FRAMES}, columns {COLUMNS}, stride_px {4 * STRIDE}, "
+        f"region_px {{ x: {left}, y: {top}, width: {width}, height: {height} }}"
     )
     preview.save(output / "preview.png", optimize=True)

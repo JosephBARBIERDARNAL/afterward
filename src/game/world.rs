@@ -198,7 +198,7 @@ pub(super) fn draw_room(
                 .map(|(index, layer)| {
                     let layer_ref = ProfileLayer::Scenery(index);
                     let opacity = look.layer_opacity(name, layer_ref);
-                    let drift = layer.drift_h_s(look.layer_drift(name, layer_ref));
+                    let drift = look.layer_drift(name, layer_ref);
                     (
                         *profile,
                         layer.asset.as_str(),

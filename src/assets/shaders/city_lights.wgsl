@@ -73,12 +73,17 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     var shown = 1.0;
     let frames = material.frames.x;
     if frames > 0.0 {
-        let local = (input.uv - material.region.xy) / material.region.zw;
+        // Each time the frames start over, the region has walked on a
+        // stride, wrapping round the tile.
+        let played = floor(globals.time * material.frames.y);
+        let walked = floor(played / frames) * material.frames.w;
+        let along = fract(input.uv.x - material.region.x - walked);
+        let local = vec2<f32>(along, input.uv.y - material.region.y) / material.region.zw;
         // Masked rather than returned from, so every sample stays in uniform
         // control flow.
         shown = select(0.0, 1.0, all(local >= vec2<f32>(0.0)) && all(local < vec2<f32>(1.0)));
         let columns = material.frames.z;
-        let frame = floor(globals.time * material.frames.y) % frames;
+        let frame = played % frames;
         let cell = vec2<f32>(frame % columns, floor(frame / columns));
         uv = (cell + clamp(local, vec2<f32>(0.0), vec2<f32>(1.0))) / vec2<f32>(columns, ceil(frames / columns));
     }
