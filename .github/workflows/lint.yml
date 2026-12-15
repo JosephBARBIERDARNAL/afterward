@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # .cargo/config.toml builds through sccache locally; the runners have none.
+  RUSTC_WRAPPER: ""
+
 jobs:
   lint:
     runs-on: ubuntu-latest
