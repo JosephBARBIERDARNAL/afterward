@@ -58,7 +58,9 @@ profiles:
         parallax: 0.4
   # Chapter 2's skyline: the pink-dusk and plum-dusk rows side by side, roofed
   # as an old quarter standing in mist, a bell tower over them, by
-  # `art.assets.export_haunted()`. One tile is 48 H wide.
+  # `art.assets.export_haunted()`. One tile is 48 H wide. Its bell rings by
+  # itself every 20 s, the crows off the spire, on a layer over the tower's;
+  # the export prints its `region_px`.
   haunted_quarter:
     backdrop: background/haunted/layer-1.png
     source_size_px: { width: 1152, height: 324 }
@@ -73,8 +75,15 @@ profiles:
       - asset: background/haunted/layer-4.png
         parallax: 0.12
       - asset: background/haunted/layer-5.png
-        parallax: 0.2
+        parallax: 0.12
+        animation:
+          frames: 240
+          fps: 12
+          columns: 16
+          region_px: { x: 49, y: 44, width: 111, height: 186 }
       - asset: background/haunted/layer-6.png
+        parallax: 0.2
+      - asset: background/haunted/layer-7.png
         parallax: 0.34
   # Chapter 3's skyline: the teal-evening and blue-day rows let down into still
   # water, with their reflections, and a leaning stone lantern over them, by

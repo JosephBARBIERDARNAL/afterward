@@ -11,16 +11,28 @@ barely moves, so that is the part every room looks out on. It is built of the
 pack's tallest block, with the stopped clock of the chapter's own boss and the
 bell of the Drowned Bell, pixel for pixel.
 
+Now and then the bell rings by itself. Its layer, just over the tower's and
+moving with it, is a loop of frames cut to the part of the tile it covers (see
+`ringing`), so the rows about it stay still images. Most of the loop nothing
+moves. Then the bell swings two or three heavy arcs that die away, a pendulum's:
+quick through the bottom, hanging at the top of each, its clapper a moment
+behind. As it starts the crows burst off the spire, wheel once round it in a
+ragged group, hidden behind it on the far side, and come back down in ones and
+twos, beating their wings at a crow's pace. The stopped clock's minute hand
+jumps a notch on during the ring and slips back once it is over.
+
 As in Chapter 1, a row is darkest at its roofline and dissolves downward into
 pale mist, since the bodies in front of it are near black.
 
 The game lights any pixel that stands out bright against dark ones (the lit
 windows of `shaders/city_lights.wgsl`). There are none here, so what is see-
-through is kept pale under its alpha, and the sky changes in small steps.
+through is kept pale under its alpha, the sky changes in small steps, and the
+crows are darker than any stone they cross.
 """
 
 from __future__ import annotations
 
+import math
 import random
 from pathlib import Path
 
@@ -51,8 +63,22 @@ ROWS = [
     ("plum-dusk/layer-5", "pink-dusk/layer-6", "#4C5068", "#5E6077", 195, 312, 0.84, 34),
 ]  # fmt: skip
 TOWER_X, TOWER_BASE = 104, 324
+# Where the clock's face and the bell's pivot are on the tile.
+DIAL = (TOWER_X - 19, 190)
+PIVOT = (TOWER_X, 128)
 TOWER = ("#50506A", "#5F5E77", "#716F88", "#7F7C93")
 VERDIGRIS = ("#4E6A68", "#6C8A82", "#93ABA0")
+# The crows' body and wing edge: darker than any stone they cross.
+CROWS = ("#2C2939", "#403C52")
+# The ringing layer: a loop of `FRAMES` at `FPS`. The bell swings `LEAN` rad
+# a full swing every `SWING_S` s and is still by `RING_S`; the minute hand is a
+# notch on between `NOTCH_S`; the crows wheel once in `WHEEL_S`, beat their
+# wings `BEATS_HZ` times a second and are back on the tower at `LANDINGS`.
+FPS, FRAMES, COLUMNS = 12, 240, 16
+LEAN, SWING_S, RING_S = 0.3, 2.6, 7.0
+NOTCH_S = (0.7, 8.0)
+WHEEL_S, BEATS_HZ = 4.2, 3.0
+LANDINGS = (4.4, 6.9, 5.3, 4.4, 8.4, 6.0, 7.6)
 
 
 def dither():
@@ -339,41 +365,248 @@ def tower():
     solid = tone >= 0
     rgba[solid, :3] = colours[tone[solid]].round()
     rgba[solid, 3] = 255
-    # The boss's clock, its hands where they stopped.
+    # The clock and the bell are the ringing layer's, which draws them over
+    # this one: the arches show the sky, and the face is drawn there too.
+    face = dial(0)
+    place = rgba[DIAL[1] : DIAL[1] + 38, DIAL[0] : DIAL[0] + 38]
+    place[face[..., 3] > 0] = face[face[..., 3] > 0]
+    misted(rgba, 180, 300, 0.86)
+    return rgba
+
+
+def dial(notches):
+    """The boss's clock, its hands where they stopped, the minute hand this
+    many minutes on."""
     sheet = Image.open(ASSETS / "enemies/belfry/idle.png").convert("RGBA")
     face = np.asarray(
         sheet.crop((96, 97, 148, 149)).resize((38, 38), Image.Resampling.NEAREST)
     )
     ys, xs = np.mgrid[0:38, 0:38] - 18.5
     far = np.hypot(xs, ys)
-    white = face[..., :3].min(axis=-1) > 120
-    dial = rgba[190:228, middle - 19 : middle + 19]
-    dial[far < 19] = (*(rgb(TOWER[0]) * 0.8).astype(int), 255)
-    dial[far < 17] = (*rgb("#A9A2B0").astype(int), 255)
-    dial[(far < 14) & white] = (*rgb(TOWER[0]).astype(int), 255)
+    white = (face[..., :3].min(axis=-1) > 120) & (far < 14)
+    # The minute hand is the white of the column over the hub.
+    minute = np.zeros_like(white)
+    minute[:17, 18] = white[:17, 18]
+    white &= ~minute
+    angle = notches * np.pi / 30
+    for row, column in zip(*np.nonzero(minute)):
+        x, y = column + 0.5 - 18.5, row + 0.5 - 19
+        x, y = (
+            x * np.cos(angle) - y * np.sin(angle),
+            x * np.sin(angle) + y * np.cos(angle),
+        )
+        white[int(np.floor(19 + y)), int(np.floor(18.5 + x))] = True
+    rgba = np.zeros((38, 38, 4), np.uint8)
+    rgba[far < 19] = (*(rgb(TOWER[0]) * 0.8).astype(int), 255)
+    rgba[far < 17] = (*rgb("#A9A2B0").astype(int), 255)
+    rgba[white] = (*rgb(TOWER[0]).astype(int), 255)
     for hour in range(12):
         x, y = np.cos(hour * np.pi / 6) * 14, np.sin(hour * np.pi / 6) * 14
-        dial[round(18.5 + y), round(18.5 + x)] = (*rgb(TOWER[0]).astype(int), 255)
-    # Its bell, hung a little askew from the beam.
-    colours, shape = bell()
-    place = rgba[129:171, middle - 21 : middle + 21]
-    place[shape, :3] = colours[shape]
-    place[shape, 3] = 255
-    misted(rgba, 180, 300, 0.86)
+        rgba[round(18.5 + y), round(18.5 + x)] = (*rgb(TOWER[0]).astype(int), 255)
     return rgba
+
+
+def swing(time):
+    """The bell's lean, in radians, `time` s into the ring: a pendulum, so it
+    passes the bottom quickly and hangs at the top of each arc, set going
+    hard and each arc about half the one before, then held still."""
+    if time <= 0 or time >= RING_S:
+        return 0.0
+    start = 1 - np.exp(-time / 0.3)
+    end = np.clip((RING_S - time) / 1.5, 0, 1)
+    return float(
+        LEAN * np.sin(math.tau * time / SWING_S) * np.exp(-time / 1.9) * start * end
+    )
+
+
+def turned(colours, shape, angle, pivot):
+    """A sprite turned `angle` about `pivot` (its own pixels), as the pixels
+    of the tile it covers when its pivot is `PIVOT`: rows, columns, colours."""
+    rows, columns = np.mgrid[-12:56, -30:30]
+    x, y = columns + 0.5, rows + 0.5
+    cos, sin = np.cos(angle), np.sin(angle)
+    u = np.floor(x * cos + y * sin + pivot[0]).astype(int)
+    v = np.floor(-x * sin + y * cos + pivot[1]).astype(int)
+    inside = (u >= 0) & (v >= 0) & (u < shape.shape[1]) & (v < shape.shape[0])
+    inside[inside] = shape[v[inside], u[inside]]
+    return (
+        rows[inside] + PIVOT[1],
+        columns[inside] + PIVOT[0],
+        colours[v[inside], u[inside]],
+    )
+
+
+# A crow facing right, `x` its body and `o` its wing's edge, a little lighter.
+# A perched one stands on its last row; a flying one's body is its third.
+CROW = {
+    "perched": ("....xx.", "...xxxx", ".xxxxx.", "xx.ox..", "....x.."),
+    "up": ("o.....o", ".x...x.", "..xxxxx", ".......", "......."),
+    "level": (".......", "ox...xo", "..xxxxx", ".......", "......."),
+    "down": (".......", ".......", "..xxxxx", ".x...x.", "o.....o"),
+    "glide": (".......", "o.....o", ".xxxxxx", ".......", "......."),
+}
+FLAP = ("up", "level", "down", "level")
+# Where the flock sits on the tower: the spire's torn edge and its corners,
+# and which way each faces there.
+PERCHES = [(67, 63, 1), (93, 51, -1), (98, 55, 1), (108, 62, -1), (116, 67, 1),
+           (121, 71, 1), (140, 96, -1)]  # fmt: skip
+
+
+def crow(rgba, kind, x, y, facing, behind=None):
+    """Draw one crow at its feet or its body, `behind` the solid pixels of
+    this mask if given."""
+    shape = np.array([[c != "." for c in row] for row in CROW[kind]])
+    edge = np.array([[c == "o" for c in row] for row in CROW[kind]])
+    if facing < 0:
+        shape, edge = shape[:, ::-1], edge[:, ::-1]
+    top = round(y) - (shape.shape[0] - 1 if kind == "perched" else 2)
+    left = round(x) - shape.shape[1] // 2
+    for row, column in zip(*np.nonzero(shape)):
+        ty, tx = top + row, left + column
+        if behind is not None and behind[ty, tx]:
+            continue
+        rgba[ty, tx] = (*rgb(CROWS[int(edge[row, column])]).astype(int), 255)
+
+
+def flock(time):
+    """Each crow `time` s into the ring: what it shows, where, which way it
+    faces and whether the tower hides it. They burst off as the bell first
+    moves, wheel once round the spire as a ragged group, and come back down
+    in ones and twos."""
+    rng = random.Random(262)
+    birds = []
+    for index, (perch_x, perch_y, facing) in enumerate(PERCHES):
+        rise = 0.08 + rng.random() * 0.4
+        settle = LANDINGS[index]
+        spread = rng.uniform(-0.55, 0.55)
+        reach = 40 + rng.uniform(-6, 10)
+        height = 76 + rng.uniform(-9, 8)
+        beat = rng.random()
+
+        def wheel(at):
+            # Round the spire, seen from a little below: the near side higher.
+            turn = -0.6 + math.tau * (at - 0.6) / WHEEL_S + spread
+            wobble = 2 * np.sin(math.tau * at / 1.4 + beat * 6)
+            return (
+                TOWER_X + reach * np.sin(turn),
+                height - 7 * np.cos(turn) + wobble,
+                np.cos(turn),
+            )
+
+        def place(at):
+            if at <= rise or at >= settle + 1.3:
+                return perch_x, perch_y - 1, 1.0, "perched"
+            x, y, depth = wheel(at)
+            if at < rise + 1.0:
+                # Off the ledge in a hop, then out to the others.
+                part = (at - rise) / 1.0
+                ease = 1 - (1 - part) ** 2.5
+                x = perch_x + (x - perch_x) * ease
+                y = perch_y - 3 + (y - perch_y + 3) * ease - 6 * np.sin(np.pi * part)
+                depth = 1 + (depth - 1) * ease
+            if at > settle:
+                part = (at - settle) / 1.3
+                ease = part * part * (3 - 2 * part)
+                x = x + (perch_x - x) * ease
+                y = y + (perch_y - 3 - y) * ease
+                depth = depth + (1 - depth) * ease
+            return x, y, depth, None
+
+        x, y, depth, kind = place(time)
+        if kind is None:
+            onward = place(time + 0.05)[0] - x
+            gliding = np.sin(math.tau * time / 2.3 + beat * 6) < -0.4
+            landing = time > settle + 1.05
+            if landing:
+                kind = "up"
+            elif gliding and time > rise + 0.8:
+                kind = "glide"
+            else:
+                kind = FLAP[int((time * BEATS_HZ + beat) * 4) % 4]
+            facing = 1 if onward >= 0 else -1
+        birds.append((kind, x, y, facing, depth < -0.15))
+    return birds
+
+
+def ringing(still):
+    """The bell ringing by itself now and then, the crows off the tower, the
+    minute hand a notch on: `FRAMES` frames at `FPS`, most of them still.
+
+    Every frame is the whole picture this layer adds, over the tower's
+    `still` image: the clock, the bell and its clapper turned about their
+    pivot, behind the arch's jambs, and the crows, the tower before them on
+    the far side of the spire. Only the box they cover is kept, the frames
+    laid `COLUMNS` to a row: the profile's `animation` gives that box as
+    `region_px`. Returns the grid and that box.
+    """
+    colours, shape = bell()
+    # The clapper's end, under the lip, swings after the bell.
+    clapper = np.zeros_like(shape)
+    clapper[38:41] = shape[38:41]
+    shape = shape & ~clapper
+    tower = still[..., 3] > 0
+    jambs = tower.copy()
+    jambs[: PIVOT[1] + 3] = False
+    pivot = (21, PIVOT[1] - 129)
+    frames = []
+    for index in range(FRAMES):
+        time = index / FPS
+        rgba = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
+        face = dial(1 if NOTCH_S[0] <= time < NOTCH_S[1] else 0)
+        place = rgba[DIAL[1] : DIAL[1] + 38, DIAL[0] : DIAL[0] + 38]
+        place[face[..., 3] > 0] = face[face[..., 3] > 0]
+        birds = flock(time)
+        for kind, x, y, facing, hidden in birds:
+            if hidden:
+                crow(rgba, kind, x, y, facing, behind=tower)
+        lean = swing(time)
+        for part, angle in ((clapper, swing(time - 0.22)), (shape, lean)):
+            rows, columns, tones = turned(colours, part, angle, pivot)
+            keep = ~jambs[rows, columns]
+            rgba[rows[keep], columns[keep], :3] = tones[keep]
+            rgba[rows[keep], columns[keep], 3] = 255
+        for kind, x, y, facing, hidden in birds:
+            if not hidden:
+                crow(rgba, kind, x, y, facing)
+        misted(rgba, 180, 300, 0.86)
+        frames.append(rgba)
+    drawn = np.any([frame[..., 3] > 0 for frame in frames], axis=0)
+    rows, columns = np.nonzero(drawn.any(axis=1))[0], np.nonzero(drawn.any(axis=0))[0]
+    # Two pixels of air round it, for the lights' look at their neighbours.
+    left, top = int(columns.min()) - 2, int(rows.min()) - 2
+    right, bottom = int(columns.max()) + 3, int(rows.max()) + 3
+    width, height = right - left, bottom - top
+    grid = np.zeros((height * -(-FRAMES // COLUMNS), width * COLUMNS, 4), np.uint8)
+    for index, frame in enumerate(frames):
+        row, column = divmod(index, COLUMNS)
+        grid[
+            row * height : (row + 1) * height, column * width : (column + 1) * width
+        ] = frame[top:bottom, left:right]
+    return grid, (left, top, width, height)
 
 
 def export(output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    layers = [np.asarray(sky()), row_of(0), row_of(1), tower(), row_of(2), row_of(3)]
+    still = tower()
+    rung, (left, top, width, height) = ringing(still)
+    layers = [np.asarray(sky()), row_of(0), row_of(1), still, rung]
+    layers += [row_of(2), row_of(3)]
     preview = Image.new("RGBA", SIZE)
     for number, rgba in enumerate(layers, start=1):
         rgba = rgba.copy()
         rgba[rgba[..., 3] == 0, :3] = rgb(MIST)
         layer = Image.fromarray(rgba)
         layer.save(output / f"layer-{number}.png", optimize=True)
+        if rgba.shape[:2] != (SIZE[1], SIZE[0]):
+            first = Image.new("RGBA", SIZE)
+            first.paste(layer.crop((0, 0, width, height)), (left, top))
+            layer = first
         preview.alpha_composite(layer)
+    print(
+        f"ringing: frames {FRAMES}, fps {FPS}, columns {COLUMNS}, "
+        f"region_px {{ x: {left}, y: {top}, width: {width}, height: {height} }}"
+    )
     preview.save(output / "preview.png", optimize=True)
     (output / "license.txt").write_text(
         "Derived from background/city/pink-dusk and plum-dusk by\n"
