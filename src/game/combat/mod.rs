@@ -75,6 +75,8 @@ pub(super) use feedback::{
     scatter_the_numbers, update_damage_numbers, update_dead_enemies, update_health_bars,
     update_hit_effects, update_impact_effects,
 };
+#[cfg(test)]
+pub(super) use flecks::Fleck;
 pub(super) use flecks::move_the_flecks;
 pub(super) use grab_hook::fly_the_grab_hooks;
 pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};

@@ -2061,7 +2061,7 @@
       2048,
       4
     ],
-    "sha256": "866448619ae9092a5693ccf36492e49755c3a38f76ee8eefda833fa176ca2a98"
+    "sha256": "2eea999c0cca8fe01c9923933fc354194c3484ea7e761334453f2fc6fb4f61a7"
   },
   "player/sheets/dash.png": {
     "size": [
@@ -2069,7 +2069,7 @@
       2048,
       4
     ],
-    "sha256": "3c7a507d53c73c8062584a19e5979bda4d8823c604d648f6edae55116b3491a8"
+    "sha256": "5a910365eccba86acd5ccbe4e7b611eeb773318b26accc3e8dde4763d4b9e05a"
   },
   "player/sheets/descend.png": {
     "size": [
@@ -2077,7 +2077,7 @@
       2048,
       4
     ],
-    "sha256": "fc79b9fbd1f7c02c8f0d67e79ddd19fd90e5247732d0ba19dbba6f1d073c73d8"
+    "sha256": "125a3afa74c905e6acc0418310bb41b0661714a6bd58e024570ff5d8dd9527ba"
   },
   "player/sheets/dissolve.png": {
     "size": [
@@ -2085,7 +2085,7 @@
       2560,
       4
     ],
-    "sha256": "2a19b7ac2213b80e9512a664bf09ed9ec0e1a681e53406869fa9fd5954953029"
+    "sha256": "d9d2dfda1dda55feb3f70f635c9a1a843c5acd931b08feb3990a75030ad3d28f"
   },
   "player/sheets/empowered.png": {
     "size": [
@@ -2093,7 +2093,7 @@
       5120,
       4
     ],
-    "sha256": "70a2bac4e1a54b5e3a57f3f4cdb1bd11061ff4888fa3aaefe85f0e772d56fb29"
+    "sha256": "9dcc435b9497ff641373d66714138a66417a60efc71c60048b303a4251d7f0cc"
   },
   "player/sheets/grab.png": {
     "size": [
@@ -2101,7 +2101,7 @@
       2816,
       4
     ],
-    "sha256": "575be42be1cfc3bc9b91a65fd040867eb741c00a2feea7f9c20c100b1405b844"
+    "sha256": "7a3e129c45c046757a0630ac93816cf67a40410fe8fdba117255321d012d079f"
   },
   "player/sheets/grab_whiff.png": {
     "size": [
@@ -2109,7 +2109,7 @@
       2304,
       4
     ],
-    "sha256": "eb6c5992d73e86198ad177a3249f3ce8ceb40c01d7ee447dc2f2eb2a906ad57b"
+    "sha256": "edd5cd3cf42db661c184f3cc5f12c810f4d6cf89996a3ac573f1c1a342bf9b1c"
   },
   "player/sheets/ground_slam.png": {
     "size": [
@@ -2117,7 +2117,7 @@
       3072,
       4
     ],
-    "sha256": "1adedab4d303dc8743dd600caa01278a7b186cbd040c418b45d3190b228d89a0"
+    "sha256": "6c092f5bfb6923482f20e56f26f354e8d8909f5b5a29a09834a43c458a4fe61f"
   },
   "player/sheets/healing.png": {
     "size": [
@@ -2125,7 +2125,7 @@
       3584,
       4
     ],
-    "sha256": "88b1f128d701d9219008aae0aff50a13c0e08236000de10a2cce715fef363b8d"
+    "sha256": "f6ca64010a40f187a94c8024f1cf4ca3e0afcabd87ae6db5ae41798ce7f9c92e"
   },
   "player/sheets/hit.png": {
     "size": [
@@ -2133,7 +2133,7 @@
       1280,
       4
     ],
-    "sha256": "f2f10d6da03007b54e6693e46c8bd508fc6e783dfe59a5315325f34dda1b5a23"
+    "sha256": "b3aeff8d1a13698b705b80f3c51e1613a66302d72bc84c0261fcda661018dcdf"
   },
   "player/sheets/idle.png": {
     "size": [
@@ -2141,7 +2141,7 @@
       8192,
       4
     ],
-    "sha256": "72345ecdcdb3e9300577fa3b32f7ed598a5f38844c34c486df9f08c37fd35f0a"
+    "sha256": "efb999e7156d43c55fcca7dcb3f6a8a4d82d22e8499160175c23ce016b202169"
   },
   "player/sheets/jog.png": {
     "size": [
@@ -2149,7 +2149,7 @@
       4096,
       4
     ],
-    "sha256": "cc15c072b9033365c8d828e9070cb72208b7ad0653d596e7947e8a32aa37b7a2"
+    "sha256": "e61f28344d09b48284e9ad872c70c79b7730540f2aba01b0fb94463e793c6647"
   },
   "player/sheets/jump.png": {
     "size": [
@@ -2157,7 +2157,7 @@
       1536,
       4
     ],
-    "sha256": "cd23120fb78eab4642c2a95633a167393c6502e357726db3aba73b11e08249a5"
+    "sha256": "0ee69d93e1d5d2ad360a44e9801c3c251439edbe769233f02b0955b05dfec25b"
   },
   "player/sheets/kick.png": {
     "size": [
@@ -2165,7 +2165,7 @@
       1664,
       4
     ],
-    "sha256": "ec9cb01d221645e07ab1185f3cbde2ef400db63e3b6a84464eb8f3c076d18219"
+    "sha256": "f732b459e110d088a2774d446b9b7db150f358034fc0be11380f3c53d01e7964"
   },
   "player/sheets/land.png": {
     "size": [
@@ -2173,7 +2173,7 @@
       2176,
       4
     ],
-    "sha256": "53a21a090a724a9570000992400d3bc283e58d8989396ed0f574b416f3effd81"
+    "sha256": "352dcc88d0ca9043134275c2db80d05a186064892fa98b93cf267cf92d7db4b4"
   },
   "player/sheets/ledge_climb.png": {
     "size": [
@@ -2181,7 +2181,7 @@
       2560,
       4
     ],
-    "sha256": "0bfde1a179d6cda4c09f1fe84127b28d0f21622592418b2416019a96c3e30aa4"
+    "sha256": "9b0a0f9e10ff5317f53a2da1dc523e2421a53d709c77fb88c0b94801894356b8"
   },
   "player/sheets/materialize.png": {
     "size": [
@@ -2189,7 +2189,7 @@
       2560,
       4
     ],
-    "sha256": "dba4bd09823831d5c65b24234cff83deada4f1f06758c69b6a8fb35a4dbdc7cc"
+    "sha256": "13fef64a9bd1870dd6cdd56e0ba1ca53928c84b876dbb2d4793e28bf114a6dcb"
   },
   "player/sheets/pounce.png": {
     "size": [
@@ -2197,7 +2197,7 @@
       3072,
       4
     ],
-    "sha256": "f54f2930ae93cdd85b56a8651373c7828f06c001d6be6f4b7db00efea287108f"
+    "sha256": "85be656442d86b09f9038ea89fa04fe676faeab693556f9368ccb5182ffb9ea9"
   },
   "player/sheets/release.png": {
     "size": [
@@ -2205,7 +2205,7 @@
       2560,
       4
     ],
-    "sha256": "70a9117b71cea24fe9cbd64d389b8a76e83d3d5f929a77ce712362be7edcf153"
+    "sha256": "befc219cff8460e71b452c2d6da75f9450f217b2a38c09d362523f3aae377dc6"
   },
   "player/sheets/strike_1.png": {
     "size": [
@@ -2213,7 +2213,7 @@
       1792,
       4
     ],
-    "sha256": "17c5c0439a9e9ff9f9e7e2438aadc3f452fed71723c93c3fbe7eec22784e257e"
+    "sha256": "458819f90fa32edfa6027f307289e6b143c38222b252852b9083f9171b7906f8"
   },
   "player/sheets/strike_2.png": {
     "size": [
@@ -2221,7 +2221,7 @@
       2048,
       4
     ],
-    "sha256": "148ea869a24e82df80e81438a8af5a87f454fc2d9ebc5752c10272b6dbb0b2ec"
+    "sha256": "4a193021abc27501c24d2860653bf9581548b7a1e4b8e59a7f6249bab8924ecc"
   },
   "player/sheets/summon.png": {
     "size": [
@@ -2229,7 +2229,7 @@
       2048,
       4
     ],
-    "sha256": "d3832a1dba04b3660a5ae48c5487cebff7743aa835d2804a077bb848e46f09b4"
+    "sha256": "1226c5cf7de5dc2c1d241e4666a5e06ed060976353766b7950e00c83a1225e45"
   },
   "player/sheets/uppercut.png": {
     "size": [
@@ -2237,7 +2237,7 @@
       2048,
       4
     ],
-    "sha256": "b9d034d2b65cf96ab416d1e6638bd40dcf36a07f6f72ac0e8721e070c9eed990"
+    "sha256": "b52b6470c6a14d57d54b26f68d1cca54cd12b203d5c1a8da834b3385ad888928"
   },
   "player/sheets/walk.png": {
     "size": [
@@ -2245,7 +2245,7 @@
       6144,
       4
     ],
-    "sha256": "15f1531093ead80e99e203d8a7f28e1c9359fde5a67df7bf606bc66f503dfe49"
+    "sha256": "4c27f2418a235d53098a266bc8a2bd0fd0da633f05f5de4fd482053253361f09"
   },
   "player/sheets/wall_jump.png": {
     "size": [
@@ -2253,7 +2253,7 @@
       768,
       4
     ],
-    "sha256": "3b3902999edb4eb444c4fe712ae21cd4118169e687842c3330143bf143f81e02"
+    "sha256": "8da5d422e78ab2457d0b508059a78a4751d6f738a27da5e535c429b88689fd8f"
   },
   "player/sheets/wall_slide.png": {
     "size": [
@@ -2261,7 +2261,7 @@
       1536,
       4
     ],
-    "sha256": "84050d624c2c4f0774b33f4e622ff3121826563078f39b688ffadae43ee2a9b4"
+    "sha256": "83fcdb950cd9d658d8f15f1dae840570fb293b88f3328da03662c8f8ae9f8d0d"
   },
   "background/ruins/layer-1.png": {
     "size": [

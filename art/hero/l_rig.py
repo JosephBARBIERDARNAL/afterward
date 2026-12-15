@@ -26,7 +26,7 @@ import numpy as np
 from art.motion import wave
 from tinyworld import Style
 
-from . import q_rig
+from . import flow, q_rig
 from .q_rig import (
     FORE,
     SHIN,
@@ -50,11 +50,11 @@ from .q_rig import (
 )
 from .q_shedding import flare
 from .space import space
-from .w2_mantle import grain
 from .w3_lean import (
     BARE_MOTES,
     BODY,
     MASK_MOTES,
+    MOTE,
     OUTLINE,
     RIM,
     SPARK,
@@ -63,11 +63,9 @@ from .w3_lean import (
     body_field,
     dissolve,
     lean_parts,
-    motes,
     paint,
     thread,
 )
-from .w_driftash import smear, wind_noise
 
 ARM_EDGE = BODY[5]
 
@@ -119,6 +117,14 @@ def lean_idle(i):
     p = IDLE.moved(upper_dy=sink)
     sway = lambda q, ph: (q[0] + round(0.6 * wave(t, 1, ph)), q[1])  # noqa: E731
     return replace(p, n_fist=sway(p.n_fist, 0.2), f_fist=sway(p.f_fist, 0.7))
+
+
+def front_edge(sdf, x, y):
+    """The first pixel of the body's front edge right of (x, y), on its row."""
+    yi, xi = int(y), int(x)
+    while xi < 126 and sdf[yi, xi + 1] < -0.6:
+        xi += 1
+    return (xi + 0.5, yi + 0.5)
 
 
 def lerp(a, b, k):
@@ -190,6 +196,37 @@ def mix(a, b, k):
     return a + (b - a) * k
 
 
+def flow_motes(f, t, spots, phi, still, sdf, centre):
+    """Lean's motes, carried on the flow: blown off the back edge, or, still,
+    leaving the body every way (one in two of them)."""
+    bx, by = flow.heading(phi)
+    for n, (x0, y0, rc, trips, ph, wob) in enumerate(spots):
+        if still > 0.5 and n % flow.MOTE_EVERY:
+            continue
+        u = (t * trips + ph) % 1.0
+        sway = 1.5 * math.sin(math.tau * (u * 2 + wob))
+        x, y = x0 + bx * u * rc - by * sway, y0 + by * u * rc + bx * sway
+        dx, dy = bx, by
+        if still > 0:
+            sx, sy, ox, oy = flow.surface(sdf, centre, (ph * 7.31 + n * 0.618) % 1.0)
+            oy -= 0.35  # what leaves rises a little
+            m = math.hypot(ox, oy)
+            ox, oy = ox / m, oy / m
+            d = u * rc * flow.MOTE_REACH
+            ex, ey = sx + ox * d - oy * sway, sy + oy * d + ox * sway
+            x, y = mix(x, ex, still), mix(y, ey, still)
+            dx, dy = mix(dx, ox, still), mix(dy, oy, still)
+        k = min(3, int(u * 4))
+        for j in range(3 if u < 0.6 else 2):
+            xi, yi = int(math.floor(x - j * dx)), int(math.floor(y - j * dy))
+            if 0 <= xi < space.width and 0 <= yi < space.height and not f.alpha[yi, xi]:
+                m_ = np.zeros((space.height, space.width), dtype=bool)
+                m_[yi, xi] = True
+                col = np.zeros((space.height, space.width, 3))
+                col[yi, xi] = MOTE[min(3, k + j)]
+                f.paint(m_, col, group="mote", outline=False, lines=False)
+
+
 def draw(
     pose: Pose,
     t: float,
@@ -221,6 +258,10 @@ def draw(
     # the trails slope up the wind; rising turns them down, a run stretches them
     slope = max(-0.6, min(0.8, mix(0.25, 0.22, k) - 0.6 * wr))
     reach = wl
+    phi = math.atan(slope) + pose.lift
+    still = pose.still
+    centre = p["waist"]
+    dens, light, sdf = body_field(lean_parts(p))
 
     for r in fx.rings:
         ring(f, *r, back=True)
@@ -234,7 +275,8 @@ def draw(
             ((p["fknee"][0] - 2, p["fknee"][1]), 18, 0.8, 3.0),
         ):
             if lit(root):
-                thread(f, root, t, ln * reach, ph, ang + wr)
+                a = flow.thread_angle(ang, wr, pose.lift, still, sdf, *root)
+                thread(f, root, t, ln * reach, ph, a)
         if k > 0.5:
             roots = [
                 p["nsho"],
@@ -253,11 +295,10 @@ def draw(
                     [(x, y)], SPARK[min(2, int(u * 3.2))], group="spark", outline=False
                 )
 
-    na, nb = wind_noise(t, slope=slope)
-    g = grain(t, slope=mix(0.25, 0.15, k))
-    dens, light, sdf = body_field(lean_parts(p))
+    na, nb = flow.noise(t, phi, still, centre)
+    g = flow.grain(t, math.atan(mix(0.25, 0.15, k)) + pose.lift, still, centre)
     core = dens.copy()
-    behind = np.clip((cx - 1.5 - space.geometry.xx) / mix(10.0, 8.0, k), 0, 1)
+    behind = flow.trailing((cx - 1.5, centre[1]), mix(10.0, 8.0, k), phi, still)
     dens = dens * (
         mix(0.6, 0.78, k)
         + mix(0.72, 0.45, k) * g
@@ -271,16 +312,18 @@ def draw(
         edge = (sdf > -2) & (sdf < 0.5)
         light = np.where(edge, light + 0.08, light)
     if not bare:
-        tail = smear(
+        tail = flow.smear(
             core * (mix(0.5, 0.45, k) + mix(0.7, 0.6, k) * g),
             int(mix(48, 34, k) * reach),
-            slope,
             mix(13.0, 9.0, k) * reach,
+            phi,
+            still,
         )
         streaks_ = np.clip((g - mix(0.42, 0.44, k)) * 3.0, 0, 1) * np.clip(
             (na - mix(0.2, 0.26, k)) * 2.0, 0, 1
         )
-        dens = np.maximum(dens, tail * streaks_ * mix(0.95, 0.9, k))
+        halo = mix(1.0, flow.HALO, still)
+        dens = np.maximum(dens, tail * streaks_ * mix(0.95, 0.9, k) * halo)
         crown = np.clip(
             -_segment((sk[0] - 1, sk[1] - 1), (sk[0] - 1, sk[1] - 1), 4.5, 4.5)[0] / 3,
             0,
@@ -288,7 +331,13 @@ def draw(
         )
         dens = np.maximum(
             dens,
-            smear(crown, int(mix(28, 20, k) * reach), slope + 0.15, mix(9.0, 7.0, k))
+            flow.smear(
+                crown,
+                int(mix(28, 20, k) * reach),
+                mix(9.0, 7.0, k),
+                phi + 0.14,
+                still,
+            )
             * np.clip((g - 0.38) * 2.5, 0, 1)
             * 0.75,
         )
@@ -298,23 +347,29 @@ def draw(
             )
             dens = np.maximum(
                 dens,
-                smear(hand, int(18 * reach), slope - 0.1, 5.5)
+                flow.smear(hand, int(18 * reach), 5.5, phi - 0.1, still)
                 * np.clip((g - 0.3) * 2.2, 0, 1)
                 * 0.68,
             )
         # a haze round the feet while they are on the floor
         floor = max(p["nankle"][1], p["fankle"][1])
-        if floor > 118:
+        steep = max(0.0, 1 - abs(phi) / 0.9)
+        level = mix(steep, 1.0, still)
+        if floor > 118 and level > 0:
             hgt = 127.5 - space.geometry.yy
             fx_ = (p["nankle"][0] + p["fankle"][0]) / 2
             haze = np.clip(1 - hgt / mix(7.0, 5.0, k), 0, 1) * np.clip(
                 1
                 - np.abs(space.geometry.xx - fx_)
-                / (mix(22, 16, k) + mix(14, 12, k) * (space.geometry.xx < fx_)),
+                / (
+                    mix(22, 16, k)
+                    + mix(14, 12, k)
+                    * mix((space.geometry.xx < fx_).astype(float), 0.5, still)
+                ),
                 0,
                 1,
             )
-            haze *= (0.3 + 0.75 * nb * g) * min(1.0, (floor - 118) / 5)
+            haze *= (0.3 + 0.75 * nb * g) * min(1.0, (floor - 118) / 5) * level
             dens = np.maximum(dens, haze * mix(0.62, 0.55, k))
     light = light + mix(0.12, 0.08, k) * (na - 0.5) + mix(0.1, 0.06, k) * (g - 0.5)
     paint(f, dens, light, sdf, thr=mix(0.18, 0.2, k))
@@ -347,10 +402,14 @@ def draw(
     if not bare:
         dx = cx - 64.5
         spots = MASK_MOTES if k > 0.5 else BARE_MOTES
-        motes(
+        flow_motes(
             f,
             t,
             [(x + dx, y, rc * reach, tr, ph, wb) for x, y, rc, tr, ph, wb in spots],
+            math.atan(0.22) + pose.lift,
+            still,
+            sdf,
+            centre,
         )
 
         # threads off the back edges, in front; none off the near arm, which
@@ -367,15 +426,16 @@ def draw(
         ):
             if not (0 <= x < 127 and 0 <= y < 127) or not lit((x, y)):
                 continue
-            rx, ry = back_edge(sdf, x, y)
-            rx -= int(ph * 11) % 3
+            front = still > 0.5 and int(ph * 20) % 2
+            rx, ry = front_edge(sdf, x, y) if front else back_edge(sdf, x, y)
+            rx += (1 if front else -1) * (int(ph * 11) % 3)
             thread(
                 f,
                 (rx, ry),
                 t,
                 ln * reach,
                 ph,
-                ang + wr,
+                flow.thread_angle(ang, wr, pose.lift, still, sdf, rx, ry),
                 bend,
                 trips=1 + int(ph * 7) % 2,
             )

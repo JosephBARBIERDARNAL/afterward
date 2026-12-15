@@ -122,6 +122,10 @@ class Pose:
     f_foot: str = "flat"
     wind_rot: float = 0.0
     wind_len: float = 1.0
+    # The dust's flow: `lift` turns the wind (radians, + up) and `still` (0..1)
+    # lets the dust leave the body every way instead (`flow.py`).
+    lift: float = 0.0
+    still: float = 0.0
     n_hot: float = 0.0  # knuckles burning hotter, 0..1
     f_hot: float = 0.0
     n_shoulder: tuple = (0.0, 0.0)  # the near shoulder turned forward (a cross)

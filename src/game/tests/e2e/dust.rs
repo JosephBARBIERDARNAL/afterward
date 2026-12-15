@@ -318,3 +318,65 @@ fn a_boss_drops_a_shard_the_bonus_waits_for() {
     game.run_seconds(1.5);
     assert_eq!(bonus_items(&mut game), 1, "then the bonus is laid out");
 }
+
+/// The hero's shed flecks, each across from the hero's middle (in H, + ahead
+/// of a hero facing right).
+fn flecks_off_the_hero(game: &mut HeadlessGame) -> Vec<f32> {
+    let world = game.app.world_mut();
+    let hero = world
+        .query_filtered::<&Transform, With<PlayerBody>>()
+        .single(world)
+        .expect("the hero is in the room")
+        .translation
+        .x;
+    world
+        .query_filtered::<&Transform, With<crate::game::combat::Fleck>>()
+        .iter(world)
+        .map(|transform| (transform.translation.x - hero) / H_WORLD_UNITS)
+        .collect()
+}
+
+#[test]
+fn held_dust_leaves_a_still_hero_every_way_and_trails_a_running_one() {
+    const FIELD: &str = "
+room_id: 1
+size: { width_h: 40, height_h: 13.5 }
+player_spawn: { x_h: 4, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 40, height: 1 } }
+enemy_spawns:
+  - { type_id: heavy_unit, position_h: { x: 38, y: 1 } }
+bonus: { x_h: 36, y_h: 1 }
+";
+    let mut game = HeadlessGame::new();
+    *game
+        .app
+        .world_mut()
+        .resource_mut::<GameData>()
+        .rooms
+        .get_mut(&1)
+        .expect("room 1 should exist") =
+        yaml_serde::from_str(FIELD).expect("the field should parse");
+    game.start_run();
+    game.give_up_every_bonus();
+    let unit = game.data().gameplay.dust.unit;
+    set_dust(&mut game, unit * 0.9);
+
+    game.run_seconds(1.0);
+    let still = flecks_off_the_hero(&mut game);
+    assert!(
+        still.iter().any(|&x| x < -0.3) && still.iter().any(|&x| x > 0.3),
+        "standing, the dust leaves the hero on both sides: {still:?}"
+    );
+
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    // long enough for every fleck shed standing to have gone
+    game.run_seconds(1.6);
+    let running = flecks_off_the_hero(&mut game);
+    game.key(KeyCode::KeyD, ButtonState::Released);
+    assert!(!running.is_empty(), "running, the hero still sheds");
+    assert!(
+        running.iter().all(|&x| x < 0.25),
+        "running, the dust is blown back off the hero: {running:?}"
+    );
+}

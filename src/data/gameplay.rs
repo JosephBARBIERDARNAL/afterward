@@ -679,6 +679,13 @@ pub struct DustShedConfig {
     /// shortest and the longest.
     pub drift_h_s: f32,
     pub life_s: [f32; 2],
+    /// How far the flecks are blown, a share of `drift_h_s`, holding hardly
+    /// any dust and holding all they can.
+    pub reach: [f32; 2],
+    /// Slower than this (H a second), or striking, the hero is still and
+    /// their dust leaves the body every way; faster, the air their motion
+    /// makes blows it off them.
+    pub still_below_h_s: f32,
     /// The faint light a brimming hero wears.
     pub glow_radius_h: f32,
     pub glow_brightness: f32,

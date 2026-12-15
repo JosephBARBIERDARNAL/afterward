@@ -94,7 +94,7 @@ def snapshot(family):
         for name, spec in exporter.SPECS.items():
             record(
                 name,
-                exporter.render_frames(exporter.frames_of(spec, bare=True)),
+                exporter.render_frames(exporter.frames_of(spec, bare=True, name=name)),
             )
     else:
         palette = importlib.import_module(f"art.{package}.palette")

@@ -17,6 +17,7 @@ dust, hit sparks and hit flash.
 
 from __future__ import annotations
 
+import math
 import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -101,6 +102,38 @@ BORROWED = {
 }
 
 
+# The dust's flow through each clip, first frame to last: how still it is
+# (1 lets the dust leave the body every way), and the angle the wind blows it
+# at (radians above straight behind; None keeps the clip's own). Rising, the
+# air pushes the dust down; falling, up.
+RISE, FALL = -1.15, 1.25
+FLOWS: dict[str, tuple[tuple[float, float], tuple[float, float] | None]] = {
+    "idle": ((1, 1), None),
+    "strike_1": ((1, 1), None),
+    "strike_2": ((1, 1), None),
+    "kick": ((1, 1), None),
+    "uppercut": ((1, 1), None),
+    "jump": ((1, 0), (0.2, RISE)),
+    "ascend": ((0, 0), (RISE, RISE)),
+    "descend": ((0, 0), (FALL, FALL)),
+    "land": ((0, 1), (FALL, 0.2)),
+}
+
+
+def flowed(name, p, j, frames):
+    """`p` with the dust's flow of clip `name` on its frame `j`."""
+    if name not in FLOWS:
+        return p
+    (s0, s1), angles = FLOWS[name]
+    k = j / max(1, frames - 1)
+    p = replace(p, still=s0 + (s1 - s0) * k)
+    if angles is None:
+        return p
+    a0, a1 = angles
+    base = math.atan(max(-0.6, min(0.8, 0.25 - 0.6 * p.wind_rot)))
+    return replace(p, lift=a0 + (a1 - a0) * k - base)
+
+
 def source_frame(spec: Sheet, j: int) -> float:
     """The source frame the game's frame `j` shows."""
     a, b = spec.span
@@ -131,7 +164,7 @@ def body_only(name, fx: Fx, shown: Shown):
     return keep, kept
 
 
-def frames_of(spec: Sheet, bare: bool = False):
+def frames_of(spec: Sheet, bare: bool = False, name: str | None = None):
     out = []
     for j in range(spec.frames):
         if spec.hold is not None:
@@ -139,6 +172,7 @@ def frames_of(spec: Sheet, bare: bool = False):
             held = keyed(JUMP, spec.hold)
             if bare:
                 held = replace(held, power=0.0)
+            held = flowed(name, held, j, spec.frames)
             out.append((held, j / spec.frames, Fx(), Shown(face=not bare)))
             continue
         s = source_frame(spec, j)
@@ -149,7 +183,7 @@ def frames_of(spec: Sheet, bare: bool = False):
         if bare:
             p = replace(p, power=0.0)
             shown.face, shown.mask = False, None
-        out.append((p, t, fx, shown))
+        out.append((flowed(name, p, j, spec.frames), t, fx, shown))
     return out
 
 
@@ -161,7 +195,7 @@ def export(output=SHEETS):
     for name, spec in SPECS.items():
         frames = [
             shift_x(img, CENTRE_SHIFT)
-            for img, _, _ in render_frames(frames_of(spec, bare=True))
+            for img, _, _ in render_frames(frames_of(spec, bare=True, name=name))
         ]
         Image.fromarray(np.concatenate(frames, axis=1)).save(output / f"{name}.png")
         print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")

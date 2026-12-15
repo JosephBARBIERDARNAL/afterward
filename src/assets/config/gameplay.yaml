@@ -343,13 +343,19 @@ dust:
   costs: { slam: 25, grab: 20, pounce: 20 }
   # Every bit of dust is seen as flecks (`flecks.rs`), the tiny dashes the
   # bare-faced hero sheds. A hero sheds `flecks_per_s` holding all they can
-  # (more brimming, fewer the less they hold), blown back off the body at
-  # `drift_h_s`, each lasting `life_s` (the shortest, the longest).
+  # (more brimming, fewer the less they hold), off the body at `drift_h_s`,
+  # each lasting `life_s` (the shortest, the longest), and blown further the
+  # more they hold (`reach`, a share of the drift, nearly empty and full).
+  # Slower than `still_below_h_s`, or striking, the hero is still and the
+  # flecks leave the body every way; faster, the air their motion makes
+  # blows them off: back off a run, down off a rise, up off a fall.
   # Brimming, they also wear a faint light `glow_radius_h` wide.
   shed:
     flecks_per_s: 75
     drift_h_s: 1
     life_s: [0.5, 1.1]
+    reach: [0.6, 1.5]
+    still_below_h_s: 4
     glow_radius_h: 0.9
     glow_brightness: 0.3
   sound: { gained_every_s: 0.15 }
