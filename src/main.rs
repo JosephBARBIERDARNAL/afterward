@@ -49,6 +49,19 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
                 .parse::<game::HeroSpot>()
         })
         .transpose()?;
+    let bloom = arguments
+        .iter()
+        .position(|argument| argument == "--bloom")
+        .map(|index| {
+            arguments
+                .get(index + 1)
+                .ok_or("--bloom expects how much of the clear to have spread, 0 to 1")?
+                .parse::<f32>()
+                .ok()
+                .filter(|share| (0.0..=1.0).contains(share))
+                .ok_or("--bloom expects how much of the clear to have spread, 0 to 1")
+        })
+        .transpose()?;
     let start_room = arguments
         .iter()
         .position(|argument| argument == "--room")
@@ -162,6 +175,7 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
                 grid: arguments.iter().any(|argument| argument == "--grid"),
                 moments,
                 hero,
+                bloom,
             });
         return match app.run() {
             AppExit::Success => Ok(()),

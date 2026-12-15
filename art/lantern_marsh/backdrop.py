@@ -3,8 +3,8 @@
 Reads the city pack's `teal-evening/` and `blue-day/` rows, which no chapter
 plays, and reworks them into `background/lantern_marsh/`. The towers are the
 pack's: each row is let down into the water to its upper floors, thinned out,
-and its towers lean as their footings gave. The landmark is the Bloom's own
-stone lantern (`props/bloom/stone_lantern.png`), made eight H tall, its
+and its towers lean as their footings gave. The landmark is the stone lantern
+of `stone_lantern.py`, made eight H tall, its
 pedestal under water and its light still burning.
 
 Every row stands at a waterline of its own, lower in the picture the nearer it
@@ -29,6 +29,8 @@ from PIL import Image
 
 from art.dunes.backdrop import rooflines
 from art.ruins.backdrop import BAYER, rgb
+
+from .stone_lantern import stone_lantern
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/assets"
@@ -263,9 +265,7 @@ def shrine():
     """The landmark: the stone lantern, four times over, weathered, roped for
     the gods, and leaning into the water that took its pedestal."""
     rng = random.Random(389)
-    small = np.asarray(
-        Image.open(ASSETS / "props/bloom/stone_lantern.png").convert("RGBA")
-    )
+    small = np.asarray(stone_lantern().render().rgba)
     body = doubled(doubled(small))
     height, width = body.shape[:2]
     value = body[..., :3] @ np.array([0.3, 0.59, 0.11])

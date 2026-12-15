@@ -249,9 +249,10 @@ pub(super) fn draw_room(
             .as_ref()
             .filter(|_| asset.starts_with("background/bloom/"))
             .map(|mask| {
+                let px_per_h = profile.source_size_px.height as f32 / profile.tile_h;
                 art.bloom
                     .materials
-                    .add(mask.scenery(asset_server, asset, alpha))
+                    .add(mask.sky(asset_server, asset, alpha, px_per_h))
             });
         let city_material = bloom_material.is_none().then(|| {
             let filtering = profile.filtering;
@@ -288,7 +289,7 @@ pub(super) fn draw_room(
                 RoomEntity,
             ));
             if let Some(material) = &bloom_material {
-                tile_entity.insert(MeshMaterial2d(material.clone()));
+                tile_entity.insert((MeshMaterial2d(material.clone()), bloom::BloomSky));
             }
             if let Some(material) = &city_material {
                 tile_entity.insert(MeshMaterial2d(material.clone()));

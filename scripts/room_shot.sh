@@ -9,6 +9,10 @@
 #                                      picture every 0.1 s (..._01.png, ...);
 #                                      --moments 8:0.5 takes one every 0.5 s
 #   scripts/room_shot.sh --hero 12,4 3 the game's own view, the hero's feet there
+#   scripts/room_shot.sh --bloom 0.5 --chapter 8 3
+#                                      a Bloom room woken first, as far as half
+#                                      the clear spreads from the hero
+#                                      (..._bloom050.png); --bloom 1 all of it
 #   scripts/room_shot.sh               every room, the chapters' boss rooms too
 #
 # Prints the path of each picture, one per line, and nothing else.
@@ -17,14 +21,14 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-usage="usage: $0 [--grid] [--chapter N] [--moments N[:S]] [--hero X,Y] [room ID...]"
+usage="usage: $0 [--grid] [--chapter N] [--moments N[:S]] [--hero X,Y] [--bloom S] [room ID...]"
 extra=()
 chapter=1
 rooms=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --grid) extra+=(--grid) ;;
-        --moments | --hero)
+        --moments | --hero | --bloom)
             [ $# -gt 1 ] || { echo "$usage" >&2; exit 2; }
             extra+=("$1" "$2")
             shift

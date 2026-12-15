@@ -142,7 +142,8 @@ props:
   - prop: tube_light
     position_h: { x: 10, y: 2.5 }
   - prop: tube_light
-    position_h: { x: 21, y: 6.5 }
+    position_h: { x: 21.5, y: 6.5 }
+    layer: foreground
 enemy_spawns:
   - slot: 1
     position_h: { x: 11, y: 1 }

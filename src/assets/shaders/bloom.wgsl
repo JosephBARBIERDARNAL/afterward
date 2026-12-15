@@ -1,5 +1,14 @@
-// Only scenery uses this material. Its palette changes on a fixed world grid,
-// even when the scenery beneath the grid is moving with parallax.
+// The Bloom's scenery, drawn as ash or alive pixel by pixel. The ground and
+// what stands in the room wake by the room's mask: its red channel says how
+// much of a cell is alive, its green how freshly it woke. The backdrop wakes
+// with the clear alone, a front spreading from where it began. Both change on
+// the art's own pixels, on a fixed world grid, even when the scenery beneath
+// moves with parallax.
+//
+// Waking is a moment to watch rather than a switch: each pixel of fresh
+// ground takes its turn, the deep ones first so turf rises from the soil, and
+// a pale green light runs through what has just woken and dies away. Along
+// the border with the ash still asleep, sprouts speckle the grey.
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
     @location(0) world_position: vec4<f32>,
@@ -13,6 +22,11 @@ struct Bloom {
     opacity: f32,
     texture_scale: vec2<f32>,
     wind: vec4<f32>,
+    // x: what is drawn (0 scenery, 1 ground, 2 turf, 3 sky), y: the share of
+    // the texture's height shown from its top, z: world units to an art pixel.
+    effect: vec4<f32>,
+    // The sky's front: where from, how far, how wide its fresh band.
+    spread: vec4<f32>,
 }
 
 struct Globals {
@@ -30,6 +44,9 @@ struct Globals {
 @group(2) @binding(4) var ash_sampler: sampler;
 @group(2) @binding(5) var mask: texture_2d<f32>;
 @group(2) @binding(6) var mask_sampler: sampler;
+
+const SAP: vec3<f32> = vec3<f32>(0.80, 0.95, 0.62);
+const SPROUT: vec3<f32> = vec3<f32>(0.45, 0.66, 0.30);
 
 fn hash(p: vec2<f32>) -> f32 {
     let q = fract(vec3<f32>(p.xyx) * 0.1031);
@@ -50,12 +67,15 @@ fn noise(p: vec2<f32>) -> f32 {
 
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
-    let pixel = floor(input.world_position.xy / 2.0);
-    let mask_uv = (pixel + 0.5) * 2.0 / (material.cell_size * vec2<f32>(textureDimensions(mask)));
-    let life = textureSample(mask, mask_sampler, mask_uv).r;
-    let edge = 0.16 + 0.65 * noise(pixel / 13.0) + 0.08 * hash(pixel);
+    let kind = material.effect.x;
+    let art_px = max(material.effect.z, 0.5);
+    let pixel = floor(input.world_position.xy / art_px);
+    let snapped = (pixel + 0.5) * art_px;
     let tiled = input.world_position.xy * vec2<f32>(1.0, -1.0) * material.texture_scale;
     var uv = select(input.uv, tiled, material.texture_scale > vec2<f32>(0.0));
+    if (material.texture_scale.y <= 0.0) {
+        uv.y = input.uv.y * material.effect.y;
+    }
     // The trunk bends progressively above its roots. A faster ripple stays in
     // the crown, with the same prevailing gust the ground plants catch.
     if (material.wind.x > 0.0) {
@@ -67,6 +87,50 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     }
     let green = textureSample(alive_tex, alive_sampler, uv);
     let grey = textureSample(ash_tex, ash_sampler, uv);
-    let color = select(grey, green, life >= edge);
+
+    var life = 0.0;
+    var fresh = 0.0;
+    var edge = 0.16 + 0.65 * noise(pixel / 13.0) + 0.08 * hash(pixel);
+    if (kind > 2.5) {
+        // The sky: woken behind the front, freshest just behind it.
+        let reach = material.spread.z;
+        let band = material.spread.w;
+        let behind = reach - distance(snapped, material.spread.xy);
+        life = select(0.0, 1.0, reach >= 0.0 && behind > 0.0);
+        fresh = select(0.0, 1.0 - clamp(behind / band, 0.0, 1.0), life > 0.0);
+        edge = 0.5;
+    } else {
+        let mask_uv = snapped / (material.cell_size * vec2<f32>(textureDimensions(mask)));
+        let cell = textureSampleLevel(mask, mask_sampler, mask_uv, 0.0);
+        life = cell.r;
+        fresh = cell.g;
+    }
+
+    // Each woken pixel waits its turn while the ground is fresh: scattered,
+    // or for turf from the soil up, so the blades rise.
+    let order = hash(pixel * 1.37 + 11.0);
+    var wait = order * 0.45;
+    if (kind > 1.5 && kind < 2.5) {
+        wait = 0.15 * order + 0.4 * (1.0 - uv.y / max(material.effect.y, 0.01));
+    } else if (kind > 2.5) {
+        // The sky wakes in drifts, not grains.
+        wait = 0.75 * noise(pixel / 5.0) + 0.15 * order;
+    }
+    let woken = life >= edge && (1.0 - fresh) >= wait;
+    var color = select(grey, green, woken);
+
+    if (woken && fresh > 0.0) {
+        // Sap running through what just woke, brightest as it turns.
+        // Each pixel flashes the pale green of new growth as it turns.
+        let since = (1.0 - fresh) - wait;
+        let flash = 1.0 - smoothstep(0.0, 0.18, since);
+        let strength = select(0.6, 0.25, kind > 2.5);
+        color = vec4<f32>(mix(color.rgb, SAP, flash * strength), color.a);
+    } else if (life < edge && life > 0.0 && life >= edge - 0.12 && kind < 2.5) {
+        // Along the border, the first sprouts in the ash.
+        if (hash(pixel * 2.1 + 3.0) < 0.22) {
+            color = vec4<f32>(mix(color.rgb, SPROUT, 0.55), color.a);
+        }
+    }
     return vec4<f32>(color.rgb, color.a * material.opacity);
 }

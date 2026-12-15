@@ -323,17 +323,20 @@ profiles:
         parallax: 0.28
       - asset: background/sci_fi/layer-5.png
         parallax: 0.4
+  # Chapter 8's shrine valley under the moon (`art.assets.export_bloom()`),
+  # drawn as ash and alive: the game wakes it as the clear spreads.
   bloom:
     backdrop: background/bloom/sky.png
-    source_size_px: { width: 480, height: 270 }
+    source_size_px: { width: 960, height: 270 }
     tile_h: 13.5
     repeat_horizontal: true
-    mirror_repeat: true
     filtering: nearest
     layers:
       - asset: background/bloom/far.png
-        parallax: 0.08
+        parallax: 0.04
+      - asset: background/bloom/landmark.png
+        parallax: 0.06
       - asset: background/bloom/middle.png
-        parallax: 0.18
+        parallax: 0.12
       - asset: background/bloom/near.png
-        parallax: 0.33
+        parallax: 0.22

@@ -52,6 +52,9 @@ pub struct RoomShotPlugin {
     /// Stand the hero here and frame the game's own view round them, rather
     /// than the whole room.
     pub hero: Option<HeroSpot>,
+    /// In a Bloom chapter, wake the room first: as far as a clear spreading
+    /// from the hero gets in this share of its time, 1 for all of it.
+    pub bloom: Option<f32>,
 }
 
 /// How many pictures, and how many seconds of the game apart: `8`, or
@@ -106,6 +109,9 @@ impl Plugin for RoomShotPlugin {
             app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
                 FRAME_S,
             )));
+        }
+        if let Some(share) = self.bloom {
+            app.insert_resource(bloom::BloomPreview { share, done: false });
         }
         app.insert_resource(RoomShot {
             asked: *self,
@@ -393,7 +399,7 @@ fn take_the_shot(
     }
     // A room shown in another chapter than the first says which.
     let path = directory.join(format!(
-        "room_{:03}{}{}{}{}.png",
+        "room_{:03}{}{}{}{}{}.png",
         session.room_id,
         if session.chapter_id == 1 {
             String::new()
@@ -406,6 +412,10 @@ fn take_the_shot(
         } else {
             ""
         },
+        shot.asked.bloom.map_or_else(String::new, |share| format!(
+            "_bloom{:03}",
+            u32::try_from((share * 100.0).round() as i32).unwrap_or(0)
+        )),
         moments.map_or_else(String::new, |_| format!("_{:02}", shot.requested + 1))
     ));
     commands

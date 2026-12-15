@@ -7,7 +7,10 @@
 use super::*;
 use crate::data::{ChapterConfig, DecorationLayer, Fill, RectH, RoomConfig};
 use bevy::image::{ImageAddressMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
-use std::f32::consts::{FRAC_PI_2, PI};
+use std::{
+    collections::HashMap,
+    f32::consts::{FRAC_PI_2, PI},
+};
 
 /// Depth of the first platform; later platforms stack slightly above it.
 const PLATFORM_Z: f32 = 0.0;
@@ -25,6 +28,17 @@ const FOREGROUND_PROP_Z: f32 = 7.0;
 
 /// Growth stands over the platforms and behind the props and the bodies.
 const GROWTH_Z: f32 = 0.5;
+
+/// Chapter 8's ground (`art/bloom/ground.py`): how deep its edges reach into
+/// a platform, in H, how far its surfaces run before they repeat, and its
+/// cornerstones' side.
+const GARDEN_TOP_H: f32 = 0.75;
+const GARDEN_EDGE_H: f32 = 0.5;
+const GARDEN_WALL_H: Vec2 = Vec2::new(32.0, 24.0);
+const GARDEN_RUN_H: f32 = 24.0;
+const GARDEN_CORNER_H: f32 = 0.625;
+/// The width of Chapter 8's trees for their height (`props/bloom/tree.png`).
+const BLOOM_TREE_ASPECT: f32 = 160.0 / 144.0;
 
 /// A side of a platform, for finding the parts of its edges left uncovered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -286,6 +300,7 @@ pub(super) fn draw(
     let trees = bloom
         .as_mut()
         .map(|(mask, _, materials)| materials.add(mask.tree(asset_server)));
+    let mut garden_materials = HashMap::new();
     for (index, block) in platforms.iter().enumerate() {
         let z = PLATFORM_Z + index as f32 * BLOCK_Z_STEP;
         let rect = block.rect_h;
@@ -300,53 +315,21 @@ pub(super) fn draw(
         };
         let opacity = block.placement.opacity;
         if let (Some((mask, quad, materials)), Some(trees)) = (&mut bloom, &trees) {
-            let earth =
-                materials.add(mask.surface(asset_server, "soil", opacity, Vec2::splat(1.0 / 2.5)));
-            let edge = materials.add(mask.surface(
-                asset_server,
-                "turf",
+            draw_garden(
+                commands,
+                (asset_server, mask, quad, materials, &mut garden_materials),
+                room.room_id,
+                (rect, pivot, turn, z),
                 opacity,
-                Vec2::new(1.0 / 2.5, 0.0),
-            ));
-            let mut draw = |rect, z, material| {
-                let (sprite, transform, _) = placed(Sprite::default(), rect, z, pivot, turn);
-                commands.spawn((
-                    Mesh2d((*quad).clone()),
-                    MeshMaterial2d(material),
-                    transform.with_scale(sprite.custom_size.expect("placed size").extend(1.0)),
-                    RoomEntity,
-                ));
-            };
-            draw(rect, z, earth);
-            let spans = uncovered(Side::Top);
-            for &span in &spans {
-                draw(
-                    Side::Top.strip(&rect, span, 0.31),
-                    z + OUTLINE_Z_OFFSET,
-                    edge.clone(),
-                );
-            }
-            for (start, end) in spans {
-                let rotate =
-                    |x| pivot + Vec2::from_angle(turn).rotate(Vec2::new(x, rect.top()) - pivot);
-                if turn.cos() > 0.7 {
-                    bloom::sow(
-                        commands,
-                        asset_server,
-                        room.room_id,
-                        rotate(start),
-                        rotate(end),
-                        z + 0.06,
-                    );
-                }
-                // Root the trees on long, low stretches where they frame the
-                // arena, and keep their trunks out of the opening patch.
+                &uncovered,
+            );
+            for (start, end) in uncovered(Side::Top) {
                 if turn == 0.0 && rect.top() <= 2.1 && rect.top() > 0.05 {
                     let mut x = start + 5.0 + f32::from(room.room_id % 4) * 0.53;
                     while x < end - 2.0 {
                         if (x - room.spawn().x_h).abs() > 2.2 {
-                            let height = 3.6 + (x * 1.8).sin() * 0.25;
-                            let width = height * (128.0 / 116.0);
+                            let height = 4.4 + (x * 1.8).sin() * 0.3;
+                            let width = height * BLOOM_TREE_ASPECT;
                             commands.spawn((
                                 Mesh2d((*quad).clone()),
                                 MeshMaterial2d(trees.clone()),
@@ -552,58 +535,62 @@ pub(super) fn draw(
             placed.position_h.y_h + size_h.y / 2.0,
         );
         let placement = &placed.placement;
-        if let Some((mask, quad, materials)) = &mut bloom
-            && matches!(&*placed.prop, "sci_fi_fan" | "sci_fi_framed_fan")
-        {
-            let material = materials.add(mask.scenery(
-                asset_server,
-                "props/bloom/stone_lantern.png",
-                placement.opacity,
-            ));
-            let width = if placement.mirrored { -0.83 } else { 0.83 };
-            commands.spawn((
-                Mesh2d((*quad).clone()),
-                MeshMaterial2d(material),
+        let garden_art = match &*placed.prop {
+            "sci_fi_fan" | "sci_fi_framed_fan" => Some("props/bloom/niche.png"),
+            "tube_light" => Some("props/bloom/rope_lantern.png"),
+            "cage_lamp" => Some("props/bloom/hung_lantern.png"),
+            _ => None,
+        };
+        let mut spawned =
+            if let (Some((mask, quad, materials)), Some(art)) = (&mut bloom, garden_art) {
+                let material = materials.add(mask.scenery(asset_server, art, placement.opacity));
+                let width = if placement.mirrored { -1.0 } else { 1.0 };
+                commands.spawn((
+                    Mesh2d((*quad).clone()),
+                    MeshMaterial2d(material),
+                    Transform::from_translation(
+                        (middle * H_WORLD_UNITS).extend(base_z + index as f32 * BLOCK_Z_STEP),
+                    )
+                    .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians()))
+                    .with_scale((size_h * Vec2::new(width, 1.0) * H_WORLD_UNITS).extend(1.0)),
+                    RoomEntity,
+                ))
+            } else {
+                commands.spawn(())
+            };
+        if garden_art.is_none() || bloom.is_none() {
+            spawned.insert((
+                Sprite {
+                    custom_size: Some(size_h * H_WORLD_UNITS),
+                    flip_x: placement.mirrored,
+                    color: tint.with_alpha(tint.alpha() * placement.opacity),
+                    ..Sprite::from_atlas_image(
+                        match colorway {
+                            Some(colorway) => {
+                                colorways.texture(asset_server, &sprite.sprite, Some(colorway))
+                            }
+                            None => sheet.image.clone(),
+                        },
+                        TextureAtlas {
+                            layout: colorways.prop_layout(&placed.prop, colorway, &sheet.layout),
+                            index: 0,
+                        },
+                    )
+                },
+                AnimatedSprite {
+                    sheet: key,
+                    frame: 0,
+                    frames: sheet.frames,
+                    timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
+                    looping: true,
+                },
                 Transform::from_translation(
                     (middle * H_WORLD_UNITS).extend(base_z + index as f32 * BLOCK_Z_STEP),
                 )
-                .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians()))
-                .with_scale((size_h * Vec2::new(width, 1.0) * H_WORLD_UNITS).extend(1.0)),
+                .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians())),
                 RoomEntity,
             ));
-            continue;
         }
-        let mut spawned = commands.spawn((
-            Sprite {
-                custom_size: Some(size_h * H_WORLD_UNITS),
-                flip_x: placement.mirrored,
-                color: tint.with_alpha(tint.alpha() * placement.opacity),
-                ..Sprite::from_atlas_image(
-                    match colorway {
-                        Some(colorway) => {
-                            colorways.texture(asset_server, &sprite.sprite, Some(colorway))
-                        }
-                        None => sheet.image.clone(),
-                    },
-                    TextureAtlas {
-                        layout: colorways.prop_layout(&placed.prop, colorway, &sheet.layout),
-                        index: 0,
-                    },
-                )
-            },
-            AnimatedSprite {
-                sheet: key,
-                frame: 0,
-                frames: sheet.frames,
-                timer: Timer::from_seconds(1.0 / sheet.fps, TimerMode::Repeating),
-                looping: true,
-            },
-            Transform::from_translation(
-                (middle * H_WORLD_UNITS).extend(base_z + index as f32 * BLOCK_Z_STEP),
-            )
-            .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians())),
-            RoomEntity,
-        ));
         if let Some(foreground) = silhouette {
             spawned.insert(lighting::Silhouette::placed(
                 middle,
@@ -634,6 +621,159 @@ pub(super) fn draw(
                 light.backdrop_share = None;
             }
             spawned.insert(light);
+        }
+    }
+}
+
+type GardenMaterials = HashMap<(&'static str, u32, u32), Handle<bloom::BloomMaterial>>;
+
+/// Lays one platform of Chapter 8's ground: its earth, its edges where no
+/// other platform covers them, a cornerstone where two edges meet, and the
+/// plants standing on it and hanging under it, all of them ash until the
+/// mask wakes them.
+fn draw_garden(
+    commands: &mut Commands,
+    (asset_server, mask, quad, materials, cache): (
+        &AssetServer,
+        &bloom::BloomMask,
+        &Handle<Mesh>,
+        &mut Assets<bloom::BloomMaterial>,
+        &mut GardenMaterials,
+    ),
+    room_id: u16,
+    (rect, pivot, turn, z): (RectH, Vec2, f32, f32),
+    opacity: f32,
+    uncovered: &dyn Fn(Side) -> Vec<(f32, f32)>,
+) {
+    let mut lay = |piece: RectH, z: f32, name: &'static str, shown: f32, flip: bool| {
+        let material = cache
+            .entry((name, opacity.to_bits(), shown.to_bits()))
+            .or_insert_with(|| {
+                materials.add(match name {
+                    "corner" | "corner_low" => {
+                        mask.scenery(asset_server, &format!("surfaces/bloom/{name}.png"), opacity)
+                    }
+                    "wall" => mask.surface(asset_server, name, opacity, GARDEN_WALL_H, 1.0),
+                    "side_left" | "side_right" => mask.surface(
+                        asset_server,
+                        name,
+                        opacity,
+                        Vec2::new(0.0, GARDEN_RUN_H),
+                        1.0,
+                    ),
+                    _ => mask.surface(
+                        asset_server,
+                        name,
+                        opacity,
+                        Vec2::new(GARDEN_RUN_H, 0.0),
+                        shown,
+                    ),
+                })
+            })
+            .clone();
+        let center = Vec2::new(piece.x + piece.width / 2.0, piece.y + piece.height / 2.0);
+        let center = pivot + Vec2::from_angle(turn).rotate(center - pivot);
+        let flip = if flip { -1.0 } else { 1.0 };
+        commands.spawn((
+            Mesh2d(quad.clone()),
+            MeshMaterial2d(material),
+            Transform::from_translation((center * H_WORLD_UNITS).extend(z))
+                .with_rotation(Quat::from_rotation_z(turn))
+                .with_scale(
+                    (Vec2::new(piece.width * flip, piece.height) * H_WORLD_UNITS).extend(1.0),
+                ),
+            RoomEntity,
+        ));
+    };
+    lay(rect, z, "wall", 1.0, false);
+    let (tops, bottoms) = (uncovered(Side::Top), uncovered(Side::Bottom));
+    let (lefts, rights) = (uncovered(Side::Left), uncovered(Side::Right));
+    for (side, spans, name) in [
+        (Side::Left, &lefts, "side_left"),
+        (Side::Right, &rights, "side_right"),
+    ] {
+        for &span in spans {
+            lay(
+                side.strip(&rect, span, GARDEN_EDGE_H),
+                z + 0.01,
+                name,
+                1.0,
+                false,
+            );
+        }
+    }
+    for &span in &bottoms {
+        lay(
+            Side::Bottom.strip(&rect, span, GARDEN_EDGE_H),
+            z + 0.02,
+            "under",
+            1.0,
+            false,
+        );
+    }
+    for &span in &tops {
+        let strip = Side::Top.strip(&rect, span, GARDEN_TOP_H);
+        let shown = (strip.height / GARDEN_TOP_H * 8.0).round() / 8.0;
+        lay(strip, z + 0.03, "top", shown, false);
+    }
+    // A cornerstone where an edge turns the corner with another.
+    let side_h = GARDEN_CORNER_H.min(rect.width / 2.0).min(rect.height / 2.0);
+    let near = |spans: &[(f32, f32)], at: f32| {
+        spans
+            .iter()
+            .any(|&(from, to)| (from - at).abs() < 0.01 || (to - at).abs() < 0.01)
+    };
+    for (top_or_bottom, y, name) in [
+        (&tops, rect.top() - side_h, "corner"),
+        (&bottoms, rect.y, "corner_low"),
+    ] {
+        let level = if name == "corner" { rect.top() } else { rect.y };
+        for (x, along, flip) in [
+            (rect.x, &lefts, false),
+            (rect.right() - side_h, &rights, true),
+        ] {
+            let edge = if flip { rect.right() } else { rect.x };
+            if near(top_or_bottom, edge) && near(along, level) {
+                lay(
+                    RectH {
+                        x,
+                        y,
+                        width: side_h,
+                        height: side_h,
+                    },
+                    z + 0.035,
+                    name,
+                    1.0,
+                    flip,
+                );
+            }
+        }
+    }
+    let rotate = |x, y| pivot + Vec2::from_angle(turn).rotate(Vec2::new(x, y) - pivot);
+    if turn.cos() > 0.7 {
+        for &(start, end) in &tops {
+            bloom::sow(
+                commands,
+                asset_server,
+                mask,
+                room_id,
+                (rotate(start, rect.top()), rotate(end, rect.top())),
+                false,
+                GROWTH_Z + z,
+            );
+        }
+    }
+    if turn == 0.0 && rect.y > 0.5 {
+        for &(start, end) in &bottoms {
+            bloom::sow(
+                commands,
+                asset_server,
+                mask,
+                room_id,
+                (Vec2::new(start, rect.y), Vec2::new(end, rect.y)),
+                true,
+                GROWTH_Z + z - 0.01,
+            );
         }
     }
 }

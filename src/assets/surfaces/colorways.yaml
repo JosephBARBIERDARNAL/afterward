@@ -588,7 +588,9 @@ colorways:
       props/sci_fi/wall_light_dashes.png: props/paper/wall_light_dashes.png
   bloom:
     swatch: "#59D06B"
-    surface_props: { sci_fi_steel_block: sci_fi_dark, sci_fi_bench: sci_fi_dark }
+    # The paper lanterns under the floors burn as cold as the moon.
+    prop_light_color: "#C9D5F2"
+    surface_props: { sci_fi_steel_block: sci_fi_dark, sci_fi_bench: sci_fi_dark, sci_fi_green_slab: sci_fi_dark }
     shifts:
       - hue_deg: [75, 195]
         min_saturation: 0.4
