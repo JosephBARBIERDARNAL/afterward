@@ -82,6 +82,23 @@
 #
 # For more information, see the blog post at <https://kobzol.github.io/rust/rustc/2025/06/02/reduce-cargo-target-dir-size-with-z-no-embed-metadata.html>.
 
+# One build folder for the repository and every worktree nested in it
+# (.claude/worktrees/), so dependencies are compiled once.
+[build]
+rustc-wrapper = "sccache"
+target-dir = "target"
+
+[profile.dev]
+debug = 1
+incremental = true
+
+[profile.release]
+incremental = false
+
+# Nightly
+# [unstable]
+# no-embed-metadata = true
+
 [target.aarch64-apple-darwin]
 rustflags = [
   # LLD linker
@@ -136,15 +153,6 @@ rustflags = [
 ]
 rustdocflags = ["-Clinker=rust-lld.exe"]
 
-# Optional: Uncommenting the following improves compile times, but reduces the amount of debug info to 'line number tables only'.
-# In most cases the gains are negligible, but if you are on macOS and have slow compile times you should see significant gains.
-# [profile.dev]
-# debug = 1
-
-# Nightly
-# [unstable]
-# no-embed-metadata = true
-
 [target.x86_64-unknown-linux-gnu]
 rustflags = [
   # Mold linker
@@ -167,8 +175,3 @@ rustdocflags = [
   # Mold linker
   # "-Clink-arg=-fuse-ld=mold",
 ]
-
-# One build folder for the repository and every worktree nested in it
-# (.claude/worktrees/), so dependencies are compiled once.
-[build]
-target-dir = "target"
