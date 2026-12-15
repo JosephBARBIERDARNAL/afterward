@@ -126,6 +126,9 @@ class Pose:
     # lets the dust leave the body every way instead (`flow.py`).
     lift: float = 0.0
     still: float = 0.0
+    # How far the blown dust has reached yet (0..1): a trail grows out of the
+    # body as the hero sets off, rather than showing whole at once.
+    grow: float = 1.0
     n_hot: float = 0.0  # knuckles burning hotter, 0..1
     f_hot: float = 0.0
     n_shoulder: tuple = (0.0, 0.0)  # the near shoulder turned forward (a cross)

@@ -68,8 +68,14 @@ SPECS = {
     "idle": Sheet("idle", 64, 24, (0, 64), loop=True),
     "walk": Sheet("walk", 48, 40, (0, 48), loop=True),
     "jog": Sheet("run", 32, 40, (0, 32), loop=True),
+    # Setting off: the jog's first frames, its trail growing out of the body;
+    # the jog plays on from the frame after.
+    "set_off": Sheet("run", 10, 40, (0, 9)),
     "jump": Sheet("jump", 12, 48, (5, 11)),
     "ascend": Sheet("jump", 16, 24, hold=12, loop=True),
+    # Over the top: from the rising pose to the falling one, the trail
+    # swinging from down to up.
+    "apex": Sheet("jump", 12, 48, (12, 27)),
     "descend": Sheet("jump", 16, 24, hold=27, loop=True),
     "land": Sheet("jump", 17, 48, (31, 40)),
     "wall_slide": Sheet("wall_jump", 12, 24, (0, 12), loop=True),
@@ -102,21 +108,36 @@ BORROWED = {
 }
 
 
-# The dust's flow through each clip, first frame to last: how still it is
-# (1 lets the dust leave the body every way), and the angle the wind blows it
-# at (radians above straight behind; None keeps the clip's own). Rising, the
-# air pushes the dust down; falling, up.
+@dataclass
+class Flow:
+    """The dust's flow through a clip, first frame to last: how still it is
+    (1 lets the dust leave the body every way), the angle the wind blows it
+    at (radians above straight behind; None keeps the clip's own), how far
+    the blown trail has reached out of the body, and how much it shrinks
+    midway (`dip`) as it swings round."""
+
+    still: tuple = (0, 0)
+    phi: tuple | None = None
+    grow: tuple = (1, 1)
+    dip: float = 0.0
+
+
+# Rising, the air pushes the dust down; falling, up. Whatever sets the dust
+# moving grows its trail out of the body (setting off, taking off), and over
+# the top of a jump the trail swings from down to up.
 RISE, FALL = -1.15, 1.25
-FLOWS: dict[str, tuple[tuple[float, float], tuple[float, float] | None]] = {
-    "idle": ((1, 1), None),
-    "strike_1": ((1, 1), None),
-    "strike_2": ((1, 1), None),
-    "kick": ((1, 1), None),
-    "uppercut": ((1, 1), None),
-    "jump": ((1, 0), (0.2, RISE)),
-    "ascend": ((0, 0), (RISE, RISE)),
-    "descend": ((0, 0), (FALL, FALL)),
-    "land": ((0, 1), (FALL, 0.2)),
+FLOWS = {
+    "idle": Flow(still=(1, 1)),
+    "strike_1": Flow(still=(1, 1)),
+    "strike_2": Flow(still=(1, 1)),
+    "kick": Flow(still=(1, 1)),
+    "uppercut": Flow(still=(1, 1)),
+    "set_off": Flow(still=(1, 0), grow=(0, 1)),
+    "jump": Flow(still=(1, 0), phi=(0.2, RISE), grow=(0, 1)),
+    "ascend": Flow(phi=(RISE, RISE)),
+    "apex": Flow(phi=(RISE, FALL), dip=0.6),
+    "descend": Flow(phi=(FALL, FALL)),
+    "land": Flow(still=(0, 1), phi=(FALL, 0.2)),
 }
 
 
@@ -124,14 +145,18 @@ def flowed(name, p, j, frames):
     """`p` with the dust's flow of clip `name` on its frame `j`."""
     if name not in FLOWS:
         return p
-    (s0, s1), angles = FLOWS[name]
+    flow = FLOWS[name]
     k = j / max(1, frames - 1)
-    p = replace(p, still=s0 + (s1 - s0) * k)
-    if angles is None:
+    lerp = lambda ab: ab[0] + (ab[1] - ab[0]) * k  # noqa: E731
+    p = replace(
+        p,
+        still=lerp(flow.still),
+        grow=lerp(flow.grow) * (1 - flow.dip * math.sin(math.pi * k)),
+    )
+    if flow.phi is None:
         return p
-    a0, a1 = angles
     base = math.atan(max(-0.6, min(0.8, 0.25 - 0.6 * p.wind_rot)))
-    return replace(p, lift=a0 + (a1 - a0) * k - base)
+    return replace(p, lift=lerp(flow.phi) - base)
 
 
 def source_frame(spec: Sheet, j: int) -> float:

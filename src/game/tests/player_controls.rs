@@ -100,8 +100,8 @@ fn default_controls_move_and_jump_the_player() {
             .get::<AnimatedSprite>(player)
             .expect("player animation should remain available")
             .sheet,
-        "player_walk",
-        "the player walks while accelerating from a standstill"
+        "player_set_off",
+        "the player sets off from a standstill"
     );
     for _ in 0..8 {
         app.update();

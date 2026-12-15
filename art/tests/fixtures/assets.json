@@ -2157,7 +2157,7 @@
       1536,
       4
     ],
-    "sha256": "0ee69d93e1d5d2ad360a44e9801c3c251439edbe769233f02b0955b05dfec25b"
+    "sha256": "f9e6df4a6e09b286a60da545026dac00001ddb45d16cae6e3e84bac05194fee7"
   },
   "player/sheets/kick.png": {
     "size": [
@@ -4902,5 +4902,21 @@
       4
     ],
     "sha256": "98a46c12fb14831c2c2855ff623387777d3920bcdb3dfb30715f9b1ecc18a080"
+  },
+  "player/sheets/apex.png": {
+    "size": [
+      128,
+      1536,
+      4
+    ],
+    "sha256": "74723ceffc501861570e965f52a3580df6cc5820a2e2cb6c5126e2c16d7637cd"
+  },
+  "player/sheets/set_off.png": {
+    "size": [
+      128,
+      1280,
+      4
+    ],
+    "sha256": "2ad4f9c77fef94e326796af63c5f4450c7a34797f7b999f8673c6245e6113496"
   }
 }

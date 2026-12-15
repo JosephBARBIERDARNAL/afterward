@@ -196,16 +196,18 @@ def mix(a, b, k):
     return a + (b - a) * k
 
 
-def flow_motes(f, t, spots, phi, still, sdf, centre):
+def flow_motes(f, t, spots, phi, still, sdf, centre, grow=1.0):
     """Lean's motes, carried on the flow: blown off the back edge, or, still,
-    leaving the body every way (one in two of them)."""
+    leaving the body every way (one in two of them). Blown, they have gone
+    only `grow` of their way yet."""
     bx, by = flow.heading(phi)
     for n, (x0, y0, rc, trips, ph, wob) in enumerate(spots):
         if still > 0.5 and n % flow.MOTE_EVERY:
             continue
         u = (t * trips + ph) % 1.0
         sway = 1.5 * math.sin(math.tau * (u * 2 + wob))
-        x, y = x0 + bx * u * rc - by * sway, y0 + by * u * rc + bx * sway
+        x = x0 + bx * u * rc * grow - by * sway
+        y = y0 + by * u * rc * grow + bx * sway
         dx, dy = bx, by
         if still > 0:
             sx, sy, ox, oy = flow.surface(sdf, centre, (ph * 7.31 + n * 0.618) % 1.0)
@@ -260,6 +262,9 @@ def draw(
     reach = wl
     phi = math.atan(slope) + pose.lift
     still = pose.still
+    grow = pose.grow
+    # threads reach out as far as the blown dust has, and whole when still
+    stretch = mix(grow, 1.0, still)
     centre = p["waist"]
     dens, light, sdf = body_field(lean_parts(p))
 
@@ -276,7 +281,7 @@ def draw(
         ):
             if lit(root):
                 a = flow.thread_angle(ang, wr, pose.lift, still, sdf, *root)
-                thread(f, root, t, ln * reach, ph, a)
+                thread(f, root, t, ln * reach * stretch, ph, a)
         if k > 0.5:
             roots = [
                 p["nsho"],
@@ -318,6 +323,7 @@ def draw(
             mix(13.0, 9.0, k) * reach,
             phi,
             still,
+            grow=grow,
         )
         streaks_ = np.clip((g - mix(0.42, 0.44, k)) * 3.0, 0, 1) * np.clip(
             (na - mix(0.2, 0.26, k)) * 2.0, 0, 1
@@ -337,6 +343,7 @@ def draw(
                 mix(9.0, 7.0, k),
                 phi + 0.14,
                 still,
+                grow=grow,
             )
             * np.clip((g - 0.38) * 2.5, 0, 1)
             * 0.75,
@@ -347,7 +354,7 @@ def draw(
             )
             dens = np.maximum(
                 dens,
-                flow.smear(hand, int(18 * reach), 5.5, phi - 0.1, still)
+                flow.smear(hand, int(18 * reach), 5.5, phi - 0.1, still, grow=grow)
                 * np.clip((g - 0.3) * 2.2, 0, 1)
                 * 0.68,
             )
@@ -410,6 +417,7 @@ def draw(
             still,
             sdf,
             centre,
+            grow,
         )
 
         # threads off the back edges, in front; none off the near arm, which
@@ -433,7 +441,7 @@ def draw(
                 f,
                 (rx, ry),
                 t,
-                ln * reach,
+                ln * reach * stretch,
                 ph,
                 flow.thread_angle(ang, wr, pose.lift, still, sdf, rx, ry),
                 bend,

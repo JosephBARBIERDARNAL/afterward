@@ -97,10 +97,11 @@ def grain(t, phi, still, centre):
     return _mix(blown(), out(), still)
 
 
-def smear(body, length, decay, phi, still, spread=None):
+def smear(body, length, decay, phi, still, spread=None, grow=1.0):
     """The body dragged downwind (each pixel takes the densest body a few
     pixels upwind, fading with the distance) or, still, spreading out from
-    it every way, `spread` as far."""
+    it every way, `spread` as far. Blown, only `grow` of the trail has
+    reached out yet."""
 
     def blown():
         wx, wy = heading(phi)
@@ -108,7 +109,7 @@ def smear(body, length, decay, phi, still, spread=None):
         sx, sy = wx / m, wy / m  # one whole pixel a step on the longer axis
         out = np.zeros_like(body)
         h, w = body.shape
-        for s in range(1, length + 1):
+        for s in range(1, round(length * grow) + 1):
             dx, dy = round(sx * s), round(sy * s)
             sh = np.zeros_like(body)
             # sh[y, x] = body[y - dy, x - dx]

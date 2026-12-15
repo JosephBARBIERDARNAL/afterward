@@ -562,11 +562,15 @@ pub(super) fn update_player(
     // A step is heard as the walk or jog comes to a frame a foot comes down
     // on, not as either clip begins.
     let shown = &sprite_view.animation;
-    let stride = [("player_walk", &clips.walk), ("player_jog", &clips.jog)]
-        .into_iter()
-        .find(|(key, _)| shown.sheet == *key)
-        .filter(|_| player.grounded && moving)
-        .map(|(key, clip)| (key, shown.frame, clip));
+    let stride = [
+        ("player_walk", &clips.walk),
+        ("player_jog", &clips.jog),
+        ("player_set_off", &clips.set_off),
+    ]
+    .into_iter()
+    .find(|(key, _)| shown.sheet == *key)
+    .filter(|_| player.grounded && moving)
+    .map(|(key, clip)| (key, shown.frame, clip));
     if let (Some((key, frame, clip)), Some(footstep)) = (stride, grounded_footstep)
         && player
             .stride_frame
