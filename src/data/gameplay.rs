@@ -799,10 +799,20 @@ pub struct BossDropsConfig {
     /// How tall it is drawn, and how near the hero must come to pick it up.
     pub size_h: f32,
     pub reach_h: f32,
+    /// How fast it is tossed sideways, drawn between the two, and upward.
+    pub toss_h_s: TossConfig,
+    pub toss_up_h_s: f32,
     pub shard: BossDropConfig,
     pub text_px: f32,
     pub text_rise_h: f32,
     pub text_s: f32,
+}
+
+/// The range a speed is drawn from.
+#[derive(Debug, Deserialize)]
+pub struct TossConfig {
+    pub min: f32,
+    pub max: f32,
 }
 
 /// What is said as the shard is picked up, and the colour it is said and
@@ -1058,6 +1068,9 @@ pub struct SkylineConfig {
     /// The chapter whose backdrop it draws, in that chapter's mood: its
     /// profiles mixed as its look mixes them, without the layers it hides.
     pub chapter: u8,
+    /// How many rooms of a later chapter a game saved must have cleared for
+    /// the menus to stand over that chapter's backdrop instead, sometimes.
+    pub rooms_to_show: u32,
     /// How fast it pans by, in H per second: each layer slides that times its
     /// own parallax.
     pub drift_h_s: f32,
@@ -1189,6 +1202,9 @@ pub struct WavesConfig {
     /// How long an arriving enemy takes to rise out of the floor, held where
     /// it stands.
     pub arrive_s: f32,
+    /// How far apart the enemies of a later wave arrive: each comes in at a
+    /// time drawn up to this long after the first.
+    pub arrive_spread_s: f32,
 }
 
 /// The rings at the screen's edge that point at the enemies of the wave out

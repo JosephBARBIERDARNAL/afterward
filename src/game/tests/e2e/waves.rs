@@ -73,6 +73,11 @@ fn a_room_sends_its_waves_in_one_after_the_other_and_is_only_cleared_after_the_l
 
     kill_everyone(&mut game);
     game.wait_for_the_clear(1.0);
+    assert_eq!(
+        game.save().slot().rooms_cleared.get(&1),
+        Some(&1),
+        "the room cleared counts towards how far chapter 1 was played"
+    );
     assert!(
         game.session().flawless,
         "nothing touched the player, and the room says so"
@@ -127,4 +132,87 @@ fn a_patch_that_burns_warns_first_and_a_hit_ends_the_untouched_room() {
         0,
         "the patch goes once it has burned"
     );
+}
+
+#[test]
+fn a_later_wave_comes_in_one_by_one_and_the_room_waits_for_the_last_of_it() {
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str(
+            "
+room_id: 1
+size: { width_h: 24, height_h: 13.5 }
+player_spawn: { x_h: 3, y_h: 1 }
+platforms:
+  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
+enemy_spawns:
+  - { type_id: blade_unit, position_h: { x: 18, y: 1 } }
+  - { type_id: catto, position_h: { x: 16, y: 1 }, wave: 1 }
+  - { type_id: catto, position_h: { x: 19, y: 1 }, wave: 1 }
+  - { type_id: catto, position_h: { x: 22, y: 1 }, wave: 1 }
+bonus: { x_h: 20, y_h: 1 }
+",
+        )
+        .expect("the hall should parse");
+        data.gameplay.room_flow.enemy_rolls.armor = Vec::new();
+        data.gameplay.room_flow.enemy_rolls.stronger = 0.0;
+    }
+    game.start_run();
+    let (delay_s, spread_s) = {
+        let waves = &game.data().gameplay.room_flow.waves;
+        (waves.delay_s, waves.arrive_spread_s)
+    };
+    let bodies = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query_filtered::<Entity, With<EnemyBody>>()
+            .iter(world)
+            .collect::<BTreeSet<_>>()
+    };
+    let kill_everyone = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            enemy.health = 0.0;
+        }
+    };
+    kill_everyone(&mut game);
+
+    // When each of the wave comes in, as the frames go by.
+    let mut seen = bodies(&mut game);
+    let mut arrived_at = Vec::new();
+    let mut elapsed_s = 0.0;
+    while elapsed_s < delay_s + spread_s + 0.5 {
+        game.app.update();
+        elapsed_s += FRAME_S;
+        for body in bodies(&mut game) {
+            if seen.insert(body) {
+                arrived_at.push(elapsed_s);
+            }
+        }
+        // The first to come is put straight down: the room still waits
+        // for the rest of its wave.
+        if arrived_at.len() == 1 && !game.session().arrivals.is_empty() {
+            kill_everyone(&mut game);
+            assert!(!game.session().room_cleared, "the wave is not all in yet");
+        }
+    }
+    assert_eq!(
+        arrived_at.len(),
+        3,
+        "the whole wave came in: {arrived_at:?}"
+    );
+    let first = *arrived_at.first().expect("one came in");
+    let last = *arrived_at.last().expect("one came in");
+    assert!(
+        first <= delay_s + 0.1,
+        "the first comes in a breath after the last went down: {arrived_at:?}"
+    );
+    assert!(
+        last - first > 0.1 && last - first <= spread_s + 0.05,
+        "the others come at times of their own within the spread: {arrived_at:?}"
+    );
+    assert!(!game.session().room_cleared);
+    kill_everyone(&mut game);
+    game.wait_for_the_clear(1.0);
 }

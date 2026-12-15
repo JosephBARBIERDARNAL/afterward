@@ -71,7 +71,9 @@ bonus: { x_h: 20, y_h: 1 }
         .single_mut(world)
         .expect("the player stands in the room")
         .translation = dropped;
-    game.run_seconds(0.05);
+    // A frame to find it in reach, then Interact takes it.
+    game.app.update();
+    game.tap(KeyCode::KeyE);
     let world = game.app.world_mut();
     let (font, transform) = world
         .query_filtered::<(&TextFont, &Transform), With<Lift>>()

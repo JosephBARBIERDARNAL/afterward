@@ -9,10 +9,12 @@ use super::*;
 use crate::game::session::Playtest;
 use bevy::text::FontSize;
 
-/// The shard a boss drops, falling to the floor and lying there.
+/// The shard a boss drops, tossed off to one side, falling to the floor and
+/// lying there until the hero takes it with Interact.
 #[derive(Component)]
 pub(super) struct BossDrop {
-    fall_speed: f32,
+    velocity: Vec2,
+    landed: bool,
 }
 
 /// Its sprite's key in `SpriteSheets`.
@@ -36,12 +38,12 @@ pub(super) struct DropResources<'w> {
     sounds: ResMut<'w, SoundQueue>,
 }
 
-/// A boss down drops its shard where it fell (or on the room's bonus spot,
-/// with no body to be found), once a room.
+/// A boss down tosses its shard off to one side of where it fell (or of the
+/// room's bonus spot, with no body to be found), once a room.
 pub(super) fn drop_what_the_boss_held(
     mut commands: Commands,
     resources: DropResources,
-    sheets: Res<SpriteSheets>,
+    (sheets, mut random): (Res<SpriteSheets>, ResMut<RandomState>),
     screen: Res<State<GameScreen>>,
     bosses: Query<(&EnemyBody, &Transform)>,
 ) {
@@ -85,6 +87,9 @@ pub(super) fn drop_what_the_boss_held(
     };
     let mut sprite = Sprite::from_image(sheet.image.clone());
     sprite.custom_size = Some(Vec2::splat(drops.size_h * H_WORLD_UNITS));
+    let side = if random.roll() < 0.5 { -1.0 } else { 1.0 };
+    let (slowest, fastest) = (drops.toss_h_s.min, drops.toss_h_s.max);
+    let across = side * (slowest + random.roll() * (fastest - slowest));
     commands.spawn((
         sprite,
         Transform::from_translation(fell_at.extend(4.6)),
@@ -93,18 +98,35 @@ pub(super) fn drop_what_the_boss_held(
             radius_h: drops.size_h,
             brightness: 0.7,
         },
-        BossDrop { fall_speed: 0.0 },
+        BossDrop {
+            velocity: Vec2::new(across, drops.toss_up_h_s) * H_WORLD_UNITS,
+            landed: false,
+        },
+        Interactable {
+            reach_h: Vec2::splat(drops.reach_h),
+            verb: "take",
+        },
         RoomEntity,
     ));
     session.boss_drops_left = session.boss_drops_left.saturating_add(1);
 }
 
-/// The shard a boss dropped falls to the floor and bobs there; the hero
-/// takes it by touching it, and it is paid into the saved game.
+/// The shard a boss dropped flies, falls to the floor and lies there, kept
+/// out of the platforms on its way; the hero takes it with Interact (or by
+/// clicking the prompt's key), and it is paid into the saved game.
 pub(super) fn pick_up_what_the_boss_held(
     mut commands: Commands,
     resources: DropResources,
-    time: Res<Time>,
+    (time, keys, controls, in_reach): (
+        Res<Time>,
+        Res<ButtonInput<KeyCode>>,
+        Res<ControlBindings>,
+        Res<InReach>,
+    ),
+    (mut clicks, prompt_buttons): (
+        MessageReader<PointerClick>,
+        Query<(), With<interact::InteractButton>>,
+    ),
     platforms: Query<&PlatformSurface>,
     player: Query<&Transform, (With<PlayerBody>, Without<BossDrop>)>,
     mut drops: Query<(Entity, &mut BossDrop, &mut Transform)>,
@@ -120,41 +142,66 @@ pub(super) fn pick_up_what_the_boss_held(
     let surfaces = Platforms(platforms.iter().collect());
     let half_height = config.size_h * H_WORLD_UNITS / 2.0;
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
-    let hero = player.single().ok();
-    for (entity, mut drop, mut transform) in &mut drops {
-        let bottom = transform.translation.y - half_height;
-        if let Some(floor) = surfaces.floor_below(transform.translation.x, bottom)
-            && bottom > floor
-        {
-            drop.fall_speed += gravity * time.delta_secs();
-            transform.translation.y =
-                (bottom - drop.fall_speed * time.delta_secs()).max(floor) + half_height;
-        }
-        let Some(hero) = hero else {
-            continue;
-        };
-        if transform
-            .translation
-            .truncate()
-            .distance(hero.translation.truncate())
-            > config.reach_h * H_WORLD_UNITS
-        {
+    let delta_s = time.delta_secs();
+    for (_, mut drop, mut transform) in &mut drops {
+        if drop.landed {
             continue;
         }
-        save.slot_mut().shards += 1;
-        save.write(&preferences);
-        session.boss_drops_left = session.boss_drops_left.saturating_sub(1);
-        sounds.push(SoundCue::Pickup);
-        let reward = &config.shard;
-        lift_label(
-            &mut commands,
-            &data,
-            hero,
-            &reward.text,
-            Color::from(reward.color),
+        let (x, bottom) = (
+            transform.translation.x,
+            transform.translation.y - half_height,
         );
-        commands.entity(entity).despawn();
+        let floor = surfaces.floor_below(x, bottom);
+        drop.velocity.y -= gravity * delta_s;
+        let to_x = x + drop.velocity.x * delta_s;
+        let blocked_x = surfaces.blocked_x(x, to_x, bottom);
+        // Stopped against a wall, it drops straight down from there.
+        if (blocked_x - to_x).abs() > f32::EPSILON {
+            drop.velocity.x = 0.0;
+        }
+        let mut to_bottom = bottom + drop.velocity.y * delta_s;
+        if drop.velocity.y > 0.0
+            && let Some(underside) = surfaces.ceiling(
+                blocked_x,
+                bottom + 2.0 * half_height,
+                to_bottom + 2.0 * half_height,
+            )
+        {
+            to_bottom = underside - 2.0 * half_height;
+            drop.velocity.y = 0.0;
+        }
+        if let Some(floor) = floor.filter(|floor| to_bottom <= *floor) {
+            to_bottom = floor;
+            drop.landed = true;
+        }
+        transform.translation.x = blocked_x;
+        transform.translation.y = to_bottom + half_height;
     }
+    let clicked = clicks.read().any(|click| {
+        click.button == PointerButton::Primary && prompt_buttons.contains(click.entity)
+    });
+    if !clicked && !controls.just_pressed(GameAction::Interact, &keys) {
+        return;
+    }
+    let (Some(target), Ok(hero)) = (in_reach.0, player.single()) else {
+        return;
+    };
+    let Ok((entity, _, _)) = drops.get(target) else {
+        return;
+    };
+    save.slot_mut().shards += 1;
+    save.write(&preferences);
+    session.boss_drops_left = session.boss_drops_left.saturating_sub(1);
+    sounds.push(SoundCue::Pickup);
+    let reward = &config.shard;
+    lift_label(
+        &mut commands,
+        &data,
+        hero,
+        &reward.text,
+        Color::from(reward.color),
+    );
+    commands.entity(entity).despawn();
 }
 
 /// Lifts a word off the hero's head and fades it.

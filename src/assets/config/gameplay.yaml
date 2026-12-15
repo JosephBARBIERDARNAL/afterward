@@ -359,14 +359,17 @@ dust:
   bright: "#A894F0"
 
 room_flow:
-  # A boss down drops a shard (the merchant's currency) where it fell, every
-  # time (`boss_drops.rs`), drawn `size_h` tall and glowing in its `color`.
-  # The hero picks it up within `reach_h`, and the room's bonus waits until
-  # they do. As they do, its pickup text (`text_px` tall) lifts `text_rise_h`
+  # A boss down drops a shard (the merchant's currency) every time
+  # (`boss_drops.rs`), tossed off where it fell to one side, at a speed drawn
+  # within `toss_h_s`, and `toss_up_h_s` upward, drawn `size_h` tall and
+  # glowing in its `color`. The hero picks it up with Interact within
+  # `reach_h`, and the room's bonus waits until they do. As they do, its pickup text (`text_px` tall) lifts `text_rise_h`
   # off the hero's head over `text_s`.
   boss_drops:
     size_h: 0.5
-    reach_h: 0.7
+    reach_h: 0.9
+    toss_h_s: { min: 1.5, max: 3.5 }
+    toss_up_h_s: 5.0
     shard: { text: "+1 SHARD", color: "#F2C14E" }
     text_px: 10
     text_rise_h: 0.45
@@ -396,11 +399,14 @@ room_flow:
   # for those standing there as the room opens. Each later wave arrives
   # `delay_s` after the last enemy of the waves before it went down, rising
   # out of the floor over `arrive_s`, and, like the first, only goes after the
-  # player once it sees them (or hears a blow, or takes one).
+  # player once it sees them (or hears a blow, or takes one). Its enemies come
+  # in one by one: the first at once, each other at a time drawn up to
+  # `arrive_spread_s` after it.
   # The room is only cleared once its last wave is down.
   waves:
     delay_s: 0.7
     arrive_s: 0.45
+    arrive_spread_s: 3.0
   # A room is entered whole, so health carries no stake from one room to the
   # next; this is the stake instead. Clearing a room without losing any health
   # weighs every rarity above common `rarer_weight_multiplier` times heavier
@@ -737,7 +743,11 @@ effects:
     # that chapter draws its rooms' backdrop: its profiles and
     # plain skies mixed, without the layers it hides, faded as it fades them,
     # and graded by the lighting pass in its mood, as a room's backdrop is.
+    # Once a game saved on this machine has cleared `rooms_to_show` rooms of
+    # a later chapter, the menus stand over one of those chapters instead,
+    # drawn at random as the game opens.
     chapter: 1
+    rooms_to_show: 2
     drift_h_s: 0.6
     # How far a dark veil over the whole skyline draws it down, so the menus
     # stand out against it.

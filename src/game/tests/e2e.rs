@@ -658,8 +658,8 @@ impl HeadlessGame {
         self.wait_for_screen(GameScreen::Bonus, 3.0);
     }
 
-    /// Shortcut: in a boss room, steps onto what the boss dropped until it
-    /// is all picked up, which the room's bonus waits for.
+    /// Shortcut: in a boss room, steps onto what the boss dropped and takes
+    /// it with Interact until it is all picked up, which the room's bonus waits for.
     fn pick_up_boss_drops(&mut self) {
         let mut waited_s = 0.0;
         while !self.session().room_cleared
@@ -679,9 +679,13 @@ impl HeadlessGame {
                 {
                     transform.translation = at;
                 }
+                // It is only taken with Interact.
+                self.tap(KeyCode::KeyE);
+                waited_s += 2.0 * FRAME_S;
+            } else {
+                self.app.update();
+                waited_s += FRAME_S;
             }
-            self.app.update();
-            waited_s += FRAME_S;
         }
     }
 
@@ -692,6 +696,17 @@ impl HeadlessGame {
             let world = self.app.world_mut();
             for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
                 enemy.health = 0.0;
+            }
+            // The rest of a wave still coming in is waited for, and put
+            // down in turn.
+            if !self.session().arrivals.is_empty() {
+                let mut waited_s = 0.0;
+                while !self.session().arrivals.is_empty() {
+                    assert!(waited_s < 5.0, "the wave should have come in");
+                    self.app.update();
+                    waited_s += FRAME_S;
+                }
+                continue;
             }
             let wave = self.session().wave;
             let more_to_come = self.session().has_enemies(self.data())

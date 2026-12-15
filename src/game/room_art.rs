@@ -254,10 +254,28 @@ pub(super) fn draw(
 
     // Only platforms standing square cover a neighbor's edge: a turned one
     // lies elsewhere than its `rect_h`, and keeps all four of its own edges.
+    // A solid prop standing square covers one too, as a cornerstone capping
+    // a wall does: no pale lip shows between them.
     let occluders = platforms
         .iter()
         .filter(|block| block.placement.rotation_deg == 0.0)
         .map(|block| block.rect_h)
+        .chain(
+            room.props
+                .iter()
+                .filter(|prop| prop.placement.rotation_deg == 0.0)
+                .flat_map(|prop| data.props.solid_corners_h(prop))
+                .map(|corners| {
+                    let low = corners.into_iter().reduce(Vec2::min).unwrap_or_default();
+                    let high = corners.into_iter().reduce(Vec2::max).unwrap_or_default();
+                    RectH {
+                        x: low.x,
+                        y: low.y,
+                        width: high.x - low.x,
+                        height: high.y - low.y,
+                    }
+                }),
+        )
         .collect::<Vec<_>>();
     let edges = colorway
         .and_then(|id| data.colorways.colorways.get(id))

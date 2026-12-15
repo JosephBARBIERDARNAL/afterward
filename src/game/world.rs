@@ -62,6 +62,7 @@ pub(super) fn spawn_room(
     session.untouched = true;
     session.flawless = false;
     session.wave_wait_s = 0.0;
+    session.arrivals.clear();
     if session.has_enemies(&data) {
         spawn_enemies(
             &mut commands,
@@ -400,13 +401,12 @@ pub(super) fn spawn_enemies(
 ) {
     // Only the enemies of `wave`, or all of them without one (the editor
     // shows every wave at once). Those of the wave a room opens with appear
-    // one after another, evenly spread over the intro window; a later wave
-    // rises all at once, held for as long as that takes. Neither knows where
-    // the player is until it sees them.
+    // one after another, evenly spread over the intro window; those of a
+    // later wave rise at once, each held for as long as that takes (in a run,
+    // `combat::send_in_the_next_wave` brings them in one by one instead).
+    // Neither knows where the player is until it sees them.
     let appear_spread_s = data.gameplay.room_flow.room_intro.enemy_appear_spread_s;
     let arriving = wave.is_some_and(|wave| wave > 0);
-    let style = chapter.enemy_entrance;
-    let odds = &data.gameplay.room_flow.enemy_rolls;
     let spawns = room
         .enemy_spawns
         .iter()
@@ -414,51 +414,65 @@ pub(super) fn spawn_enemies(
         .collect::<Vec<_>>();
     let last_index = spawns.len().saturating_sub(1).max(1) as f32;
     for (index, spawn) in spawns.into_iter().enumerate() {
-        let mut rolled = Rolled {
-            type_id: spawn.enemy.type_in(chapter),
-            // One placed by name is stronger if a chapter names it so.
-            stronger: matches!(&spawn.enemy, SpawnedEnemy::TypeId(type_id) if data
-                .chapters
-                .values()
-                .flat_map(|chapter| &chapter.enemy_slots)
-                .any(|slot| slot.stronger == *type_id)),
-            chapter_id: chapter.chapter_id,
-            armor: 0,
-            dark: chapter.blackout.as_ref(),
-        };
-        let boss = spawn.enemy == SpawnedEnemy::Slot(EnemySlot::Boss)
-            || data
-                .enemies
-                .types
-                .get(rolled.type_id)
-                .is_some_and(|enemy| enemy.category() == "boss");
-        if let Some(random) = rolls.as_deref_mut()
-            && !boss
-        {
-            let (stronger, armor) = (random.roll(), random.roll());
-            if let SpawnedEnemy::Slot(slot) = spawn.enemy
-                && stronger < odds.stronger
-                && let Some(type_id) = chapter.stronger_on(slot)
-            {
-                rolled.type_id = type_id;
-                rolled.stronger = true;
-            }
-            rolled.armor = odds.armor_for(armor);
-        }
-        spawn_enemy(
+        spawn_rolled_enemy(
             commands,
             spawn,
-            rolled,
-            data,
-            sheets,
+            chapter,
+            (data, sheets),
             entrances::Arrival {
                 arriving,
                 delay_s: index as f32 / last_index * appear_spread_s,
-                style,
+                style: chapter.enemy_entrance,
             },
-            None,
+            rolls.as_deref_mut(),
         );
     }
+}
+
+/// Spawns the enemy of one room spawn played in `chapter`, rolling, with
+/// `rolls` and unless it is a boss, for its slot's stronger type and for
+/// armor (`room_flow.enemy_rolls`), the two rolls apart.
+pub(super) fn spawn_rolled_enemy(
+    commands: &mut Commands,
+    spawn: &EnemySpawnConfig,
+    chapter: &ChapterConfig,
+    (data, sheets): (&GameData, &SpriteSheets),
+    arrival: entrances::Arrival,
+    rolls: Option<&mut RandomState>,
+) {
+    let odds = &data.gameplay.room_flow.enemy_rolls;
+    let mut rolled = Rolled {
+        type_id: spawn.enemy.type_in(chapter),
+        // One placed by name is stronger if a chapter names it so.
+        stronger: matches!(&spawn.enemy, SpawnedEnemy::TypeId(type_id) if data
+            .chapters
+            .values()
+            .flat_map(|chapter| &chapter.enemy_slots)
+            .any(|slot| slot.stronger == *type_id)),
+        chapter_id: chapter.chapter_id,
+        armor: 0,
+        dark: chapter.blackout.as_ref(),
+    };
+    let boss = spawn.enemy == SpawnedEnemy::Slot(EnemySlot::Boss)
+        || data
+            .enemies
+            .types
+            .get(rolled.type_id)
+            .is_some_and(|enemy| enemy.category() == "boss");
+    if let Some(random) = rolls
+        && !boss
+    {
+        let (stronger, armor) = (random.roll(), random.roll());
+        if let SpawnedEnemy::Slot(slot) = spawn.enemy
+            && stronger < odds.stronger
+            && let Some(type_id) = chapter.stronger_on(slot)
+        {
+            rolled.type_id = type_id;
+            rolled.stronger = true;
+        }
+        rolled.armor = odds.armor_for(armor);
+    }
+    spawn_enemy(commands, spawn, rolled, data, sheets, arrival, None);
 }
 
 /// Who walks in on an enemy spawn: the type its chapter stands there, whether

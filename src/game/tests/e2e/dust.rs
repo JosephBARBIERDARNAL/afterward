@@ -310,8 +310,10 @@ fn a_boss_drops_a_shard_the_bonus_waits_for() {
             .expect("the player stands in the room")
             .translation = at;
         game.run_seconds(0.1);
+        assert_eq!(drops(&mut game).len(), 1, "walking onto it takes nothing");
+        game.tap(KeyCode::KeyE);
     }
-    assert!(drops(&mut game).is_empty(), "it is picked up");
+    assert!(drops(&mut game).is_empty(), "it is picked up with Interact");
     assert_eq!(game.save().slot().shards, shards + 1);
     game.run_seconds(1.5);
     assert_eq!(bonus_items(&mut game), 1, "then the bonus is laid out");

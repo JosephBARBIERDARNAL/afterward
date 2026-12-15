@@ -484,11 +484,40 @@ fn a_boss_room_drops_a_shard_every_time_and_offers_regular_bonuses() {
     assert_eq!(game.save().slot().shards, 0, "nothing earned yet");
 
     // The chapter is cleared the moment its boss goes down; the shard it
-    // drops is paid as it is picked up.
+    // drops is tossed off to one side, and paid as it is picked up.
+    // The room played is room 1's, with no boss in it: its shard is
+    // dropped from the room's bonus spot instead.
+    let bonus = game
+        .data()
+        .rooms
+        .get(&game.session().room_id)
+        .expect("the room is in the data")
+        .bonus;
+    let boss_at = Vec2::new(bonus.x_h, bonus.y_h + 1.0) * H_WORLD_UNITS;
     game.defeat_enemies();
-    game.run_seconds(0.2);
+    game.run_seconds(1.5);
     assert!(game.save().slot().chapters_cleared.contains(&1));
+    let world = game.app.world_mut();
+    let shard_at = world
+        .query_filtered::<&Transform, With<boss_drops::BossDrop>>()
+        .single(world)
+        .expect("the shard lies in the room")
+        .translation;
+    assert!(
+        (shard_at.x - boss_at.x).abs() > 0.5 * H_WORLD_UNITS,
+        "it lands off to the side of where the boss fell: {shard_at} from {boss_at}"
+    );
+    // Standing on it takes nothing: it is taken with Interact.
+    for (mut transform, mut body) in world
+        .query::<(&mut Transform, &mut PlayerBody)>()
+        .iter_mut(world)
+    {
+        transform.translation = shard_at;
+        body.velocity = Vec2::ZERO;
+    }
+    game.run_seconds(0.3);
     assert_eq!(game.save().slot().shards, 0, "not until it is picked up");
+    assert_eq!(game.screen(), GameScreen::Playing);
     game.pick_up_boss_drops();
     assert_eq!(game.save().slot().shards, 1);
 

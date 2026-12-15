@@ -5,6 +5,7 @@ pub(super) fn room_clear_check(
     mut commands: Commands,
     enemies: Query<(Entity, &EnemyBody, &Transform, Option<&DeadEnemy>)>,
     data: Res<GameData>,
+    (mut save, preferences): (ResMut<PlayerSave>, Res<PreferencesDir>),
     mut session: ResMut<RunSession>,
     mut sounds: ResMut<SoundQueue>,
     mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
@@ -17,20 +18,31 @@ pub(super) fn room_clear_check(
     if enemies.iter().any(|(_, enemy, _, _)| enemy.health > 0.0) {
         return;
     }
-    // A wave still to come keeps the room open: `combat::send_in_the_next_wave`
-    // brings it in.
+    // A wave still to come, or an enemy of one still on its way, keeps the
+    // room open: `combat::send_in_the_next_wave` brings them in.
     let Some(room) = data.rooms.get(&session.room_id) else {
         return;
     };
     if session.has_enemies(&data)
-        && room
-            .enemy_spawns
-            .iter()
-            .any(|spawn| spawn.wave > session.wave)
+        && (!session.arrivals.is_empty()
+            || room
+                .enemy_spawns
+                .iter()
+                .any(|spawn| spawn.wave > session.wave))
     {
         return;
     }
     session.room_cleared = true;
+    // A room of a run cleared counts towards how far its chapter has been
+    // played, which the menus' skyline reads.
+    if session.has_enemies(&data) && session.playtest == session::Playtest::default() {
+        *save
+            .slot_mut()
+            .rooms_cleared
+            .entry(u16::from(session.chapter_id))
+            .or_default() += 1;
+        save.write(&preferences);
+    }
     // A fight won without a wound is paid for: see `draw_bonus_offers`.
     session.flawless = session.untouched && session.has_enemies(&data);
     session.offered_bonuses.clear();

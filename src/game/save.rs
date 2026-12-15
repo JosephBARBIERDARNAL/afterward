@@ -61,6 +61,9 @@ pub(crate) struct Slot {
     /// shard the first time, and how many there are is how far the game has
     /// been played, which the merchant's upgrades wait on.
     pub(crate) chapters_cleared: BTreeSet<u16>,
+    /// How many rooms each chapter, counted from 1, has seen cleared over
+    /// every run.
+    pub(crate) rooms_cleared: BTreeMap<u16, u32>,
     /// What was bought from the merchant: the ids of its bonuses.
     pub(crate) bought: BTreeSet<String>,
     /// The merchant's supplies bought, by id, and how many levels of each.
@@ -87,6 +90,7 @@ impl Slot {
     const EMPTY: Self = Self {
         shards: 0,
         chapters_cleared: BTreeSet::new(),
+        rooms_cleared: BTreeMap::new(),
         bought: BTreeSet::new(),
         supplies: BTreeMap::new(),
         deaths: 0,
@@ -181,6 +185,19 @@ impl PlayerSave {
     /// The game in slot `index`, if one was started there.
     pub(crate) fn saved(&self, index: usize) -> Option<&Slot> {
         self.file.slots.get(index).and_then(Option::as_ref)
+    }
+
+    /// The chapters some game on this machine has cleared at least `rooms`
+    /// rooms of.
+    pub(crate) fn chapters_reached(&self, rooms: u32) -> BTreeSet<u8> {
+        self.file
+            .slots
+            .iter()
+            .flatten()
+            .flat_map(|slot| &slot.rooms_cleared)
+            .filter(|(_, cleared)| **cleared >= rooms)
+            .filter_map(|(chapter_id, _)| u8::try_from(*chapter_id).ok())
+            .collect()
     }
 
     /// The slots holding a game, in order.

@@ -27,6 +27,9 @@ bonus: { x_h: 28, y_h: 1 }
         let mut data = game.app.world_mut().resource_mut::<GameData>();
         data.rooms.insert(1, room);
         data.gameplay.room_flow.enemy_rolls.stronger = 0.0;
+        // Its wave comes in all at once, so the three husks are seen dark
+        // together.
+        data.gameplay.room_flow.waves.arrive_spread_s = 0.0;
     }
     game.app.insert_resource(StartRoom {
         room_id: 0,

@@ -1,6 +1,6 @@
 //! The city the screens standing over no room are drawn over — the main menu,
 //! the screen a run ends on — and that a crossing into a new chapter streaks
-//! across: the backdrop of `effects.skyline.chapter`, panning
+//! across: the backdrop of the menus' chapter (`MenusChapter`), panning
 //! slowly by, the far towers crawling and the near ones passing, with the lit
 //! windows breathing as they do behind a room.
 //!
@@ -53,20 +53,44 @@ pub(super) struct SkylineTile {
     speed: f32,
 }
 
-/// Lays the menus' skyline, hidden until a screen stands over it.
+/// The chapter the menus' skyline draws, drawn as the game opens; none
+/// before, which reads as `effects.skyline.chapter`.
+#[derive(Resource, Default)]
+pub(in crate::game) struct MenusChapter(Option<u8>);
+
+impl MenusChapter {
+    pub(in crate::game) fn id(&self, data: &GameData) -> u8 {
+        self.0.unwrap_or(data.gameplay.effects.skyline.chapter)
+    }
+}
+
+/// Lays the menus' skyline, hidden until a screen stands over it: that of
+/// `effects.skyline.chapter`, or, once a game saved on this machine has
+/// cleared `rooms_to_show` rooms of a chapter after it, that of one of those
+/// drawn at random.
 pub(super) fn spawn_the_skyline(
     mut commands: Commands,
-    data: Res<GameData>,
+    (data, save): (Res<GameData>, Res<PlayerSave>),
+    mut random: ResMut<RandomState>,
     asset_server: Res<AssetServer>,
     mut assets: ShaderAssets,
 ) {
-    lay_the_skyline(
-        &mut commands,
-        &data,
-        &asset_server,
-        &mut assets,
-        data.gameplay.effects.skyline.chapter,
-    );
+    let config = &data.gameplay.effects.skyline;
+    let reached = save
+        .chapters_reached(config.rooms_to_show)
+        .into_iter()
+        .filter(|chapter_id| *chapter_id > config.chapter && data.chapters.contains_key(chapter_id))
+        .collect::<Vec<_>>();
+    let chapter_id = if reached.is_empty() {
+        config.chapter
+    } else {
+        reached
+            .get(random.index(reached.len()))
+            .copied()
+            .unwrap_or(config.chapter)
+    };
+    commands.insert_resource(MenusChapter(Some(chapter_id)));
+    lay_the_skyline(&mut commands, &data, &asset_server, &mut assets, chapter_id);
 }
 
 /// Lays the skyline of the chapter a crossing leads into, hidden until the

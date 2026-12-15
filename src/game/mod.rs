@@ -241,6 +241,7 @@ impl Plugin for GamePlugin {
         .add_message::<Tally>()
         .init_resource::<PlayerStats>()
         .init_resource::<PlayerSave>()
+        .init_resource::<skyline::MenusChapter>()
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
         .add_message::<combat::DustMoment>()
@@ -280,7 +281,9 @@ impl Plugin for GamePlugin {
                 shop::spawn_the_shop,
                 dialogue::spawn_the_chat_box,
                 menus::spawn_menu,
-                skyline::spawn_the_skyline.after(shaders::initialize_shaded_quads),
+                skyline::spawn_the_skyline
+                    .after(shaders::initialize_shaded_quads)
+                    .after(save::load_the_save),
                 title::spawn_the_title,
                 assets::load_sprites,
                 colorways::paint_colorways,

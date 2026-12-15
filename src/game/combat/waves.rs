@@ -13,8 +13,10 @@ use super::*;
 pub(crate) struct Arriving(pub(crate) Timer);
 
 /// Sends in the room's next wave a breath after the last enemy standing went
-/// down. `flow::room_clear_check` leaves the room uncleared while a wave is
-/// still to come.
+/// down, its enemies one by one: the first at once, each other at a time
+/// drawn up to `waves.arrive_spread_s` after it. `flow::room_clear_check`
+/// leaves the room uncleared while a wave, or one of its enemies, is still to
+/// come.
 pub(in crate::game) fn send_in_the_next_wave(
     mut commands: Commands,
     time: Res<Time>,
@@ -27,10 +29,40 @@ pub(in crate::game) fn send_in_the_next_wave(
     let Some(room) = data.rooms.get(&session.room_id) else {
         return;
     };
+    let chapter = data.chapter(session.chapter_id);
+    let config = &data.gameplay.room_flow.waves;
+    if session.health > 0.0 && !session.arrivals.is_empty() {
+        let delta_s = time.delta_secs();
+        let mut due = Vec::new();
+        session.arrivals.retain_mut(|(index, left_s)| {
+            *left_s -= delta_s;
+            let arrived = *left_s <= 0.0;
+            if arrived {
+                due.push(*index);
+            }
+            !arrived
+        });
+        for spawn in due.iter().filter_map(|index| room.enemy_spawns.get(*index)) {
+            world::spawn_rolled_enemy(
+                &mut commands,
+                spawn,
+                chapter,
+                (&data, &sheets),
+                entrances::Arrival {
+                    arriving: true,
+                    delay_s: 0.0,
+                    style: chapter.enemy_entrance,
+                },
+                Some(&mut random),
+            );
+        }
+        if !due.is_empty() {
+            sounds.push(SoundCue::enemies_appear(chapter));
+        }
+        return;
+    }
     let waves = room.enemy_spawns.iter().map(|spawn| spawn.wave);
     let later = waves.clone().filter(|wave| *wave > session.wave).min();
-    // The test room is never cleared: its last wave down, the first comes
-    // back, as into a fresh room.
     let starts_over = later.is_none() && session.in_the_test_room();
     let next = later.or_else(|| waves.min().filter(|_| starts_over));
     let Some(next) = next.filter(|_| {
@@ -42,7 +74,7 @@ pub(in crate::game) fn send_in_the_next_wave(
         return;
     };
     session.wave_wait_s += time.delta_secs();
-    if session.wave_wait_s < data.gameplay.room_flow.waves.delay_s {
+    if session.wave_wait_s < config.delay_s {
         return;
     }
     session.wave_wait_s = 0.0;
@@ -51,17 +83,24 @@ pub(in crate::game) fn send_in_the_next_wave(
         session.health = session.max_health;
         session.untouched = true;
     }
-    let chapter = data.chapter(session.chapter_id);
-    world::spawn_enemies(
-        &mut commands,
-        room,
-        chapter,
-        &data,
-        &sheets,
-        Some(next),
-        Some(&mut random),
-    );
-    sounds.push(SoundCue::enemies_appear(chapter));
+    // Each is due at a time of its own; the earliest comes on the next
+    // frame, so the wave never keeps the player waiting longer than its
+    // breath.
+    let mut arrivals = room
+        .enemy_spawns
+        .iter()
+        .enumerate()
+        .filter(|(_, spawn)| spawn.wave == next)
+        .map(|(index, _)| (index, random.roll() * config.arrive_spread_s))
+        .collect::<Vec<_>>();
+    let first_s = arrivals
+        .iter()
+        .map(|(_, at_s)| *at_s)
+        .fold(f32::INFINITY, f32::min);
+    for (_, at_s) in &mut arrivals {
+        *at_s -= first_s;
+    }
+    session.arrivals = arrivals;
 }
 
 /// Raises the enemies of a wave that has just arrived.

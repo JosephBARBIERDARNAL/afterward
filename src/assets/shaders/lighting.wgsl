@@ -223,16 +223,16 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
             continue;
         }
         let backdrop_share = select(lighting.backdrop.w, shape.w, shape.w >= 0.0);
-        // The room is cut by the platforms; a beam is cut in the air as well,
-        // so the backdrop behind a platform stands in its shadow.
-        let beam = shape.z > 0.0;
+        // The platforms cut it from the room and the backdrop alike, so no
+        // light crosses a wall and the backdrop behind a platform stands in
+        // its shadow.
         var seen = 1.0;
         if (look.w > 0.5) {
             seen = reaches(at, source, pixel);
         } else if (look.w < 0.0) {
             seen = soaks(at, source, pixel, -look.w);
         }
-        backdrop_light += color * falloff * backdrop_share * select(1.0, seen, beam);
+        backdrop_light += color * falloff * backdrop_share * seen;
         room_light += color * falloff * seen;
     }
 

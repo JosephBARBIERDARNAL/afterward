@@ -240,6 +240,8 @@ bonus: { x_h: 43, y_h: 1 }
         .insert_resource(PhaseTimer(Timer::from_seconds(0.0, TimerMode::Once)))
         .insert_resource(RandomState(0x6661_6c6c_2121_2121))
         .init_resource::<SoundQueue>()
+        .init_resource::<PlayerSave>()
+        .insert_resource(PreferencesDir(None))
         .add_message::<BonusTell>()
         .add_message::<Tally>()
         .add_message::<combat::DustMoment>()

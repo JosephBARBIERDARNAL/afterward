@@ -196,6 +196,10 @@ pub(crate) struct RunSession {
     pub(crate) wave: u8,
     /// How long the room has stood empty with a wave still to come.
     pub(crate) wave_wait_s: f32,
+    /// The enemies of the wave being sent in that have yet to arrive: each
+    /// one's place in the room's `enemy_spawns`, and the seconds left before
+    /// it does.
+    pub(crate) arrivals: Vec<(usize, f32)>,
     /// Nothing has cost the player health since the room opened.
     pub(crate) untouched: bool,
     /// The room was cleared untouched: its bonus is drawn leaning toward
@@ -653,6 +657,7 @@ impl Default for RunSession {
             chosen_offers: Vec::new(),
             wave: 0,
             wave_wait_s: 0.0,
+            arrivals: Vec::new(),
             untouched: true,
             flawless: false,
             room_cleared: false,
