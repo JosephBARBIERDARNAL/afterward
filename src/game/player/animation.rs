@@ -112,19 +112,13 @@ impl PlayerSprite<'_> {
             return;
         }
         if !player.grounded {
-            let sheet = self.animation.sheet.as_str();
             let key = if player.velocity.y > 0.0 {
                 // Take-off, then the rising loop.
-                if sheet == "player_ascend" || self.finished("player_jump") {
+                if self.animation.sheet == "player_ascend" || self.finished("player_jump") {
                     "player_ascend"
                 } else {
                     "player_jump"
                 }
-            } else if matches!(sheet, "player_jump" | "player_ascend")
-                || (sheet == "player_apex" && !self.finished("player_apex"))
-            {
-                // Over the top of a jump, the dust's trail swings from down to up.
-                "player_apex"
             } else {
                 "player_descend"
             };
@@ -140,36 +134,6 @@ impl PlayerSprite<'_> {
             } else {
                 "player_walk"
             };
-            let sheet = self.animation.sheet.as_str();
-            // Setting off from standing still, the dust's trail grows out of
-            // the body before the stride takes over from where it left off.
-            if matches!(
-                sheet,
-                "player_idle"
-                    | "player_land"
-                    | "player_strike_1"
-                    | "player_strike_2"
-                    | "player_kick"
-                    | "player_uppercut"
-            ) || (sheet == "player_set_off" && !self.finished("player_set_off"))
-            {
-                self.play("player_set_off", false);
-                return;
-            }
-            if sheet == "player_set_off" {
-                let clips = &animations.clips;
-                let stride = if key == "player_jog" {
-                    &clips.jog
-                } else {
-                    &clips.walk
-                };
-                self.play(key, true);
-                self.animation.hold_frame(
-                    self.sprite,
-                    clips.set_off.frames * stride.frames / clips.jog.frames,
-                );
-                return;
-            }
             self.play(key, true);
             return;
         }

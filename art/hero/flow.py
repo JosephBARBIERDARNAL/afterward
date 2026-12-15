@@ -97,11 +97,10 @@ def grain(t, phi, still, centre):
     return _mix(blown(), out(), still)
 
 
-def smear(body, length, decay, phi, still, spread=None, grow=1.0):
+def smear(body, length, decay, phi, still, spread=None):
     """The body dragged downwind (each pixel takes the densest body a few
     pixels upwind, fading with the distance) or, still, spreading out from
-    it every way, `spread` as far. Blown, only `grow` of the trail has
-    reached out yet."""
+    it every way, `spread` as far."""
 
     def blown():
         wx, wy = heading(phi)
@@ -109,7 +108,7 @@ def smear(body, length, decay, phi, still, spread=None, grow=1.0):
         sx, sy = wx / m, wy / m  # one whole pixel a step on the longer axis
         out = np.zeros_like(body)
         h, w = body.shape
-        for s in range(1, round(length * grow) + 1):
+        for s in range(1, length + 1):
             dx, dy = round(sx * s), round(sy * s)
             sh = np.zeros_like(body)
             # sh[y, x] = body[y - dy, x - dx]
@@ -160,10 +159,10 @@ def outward(sdf, x, y):
     return math.atan2(-gy, gx)
 
 
-def thread_angle(ang0, wr, phi_lift, still, sdf, x, y):
+def thread_angle(ang0, wr, still, sdf, x, y):
     """A thread's angle: its own off the wind, or out of the body, gently
     lifted, when still."""
-    blown = ang0 + wr - phi_lift
+    blown = ang0 + wr
     if still <= 0:
         return blown
     out = outward(sdf, x, y) + (ang0 - math.pi) * 0.6

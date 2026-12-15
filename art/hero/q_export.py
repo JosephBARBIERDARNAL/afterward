@@ -17,7 +17,6 @@ dust, hit sparks and hit flash.
 
 from __future__ import annotations
 
-import math
 import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -68,14 +67,8 @@ SPECS = {
     "idle": Sheet("idle", 64, 24, (0, 64), loop=True),
     "walk": Sheet("walk", 48, 40, (0, 48), loop=True),
     "jog": Sheet("run", 32, 40, (0, 32), loop=True),
-    # Setting off: the jog's first frames, its trail growing out of the body;
-    # the jog plays on from the frame after.
-    "set_off": Sheet("run", 10, 40, (0, 9)),
     "jump": Sheet("jump", 12, 48, (5, 11)),
     "ascend": Sheet("jump", 16, 24, hold=12, loop=True),
-    # Over the top: from the rising pose to the falling one, the trail
-    # swinging from down to up.
-    "apex": Sheet("jump", 12, 48, (12, 27)),
     "descend": Sheet("jump", 16, 24, hold=27, loop=True),
     "land": Sheet("jump", 17, 48, (31, 40)),
     "wall_slide": Sheet("wall_jump", 12, 24, (0, 12), loop=True),
@@ -108,55 +101,9 @@ BORROWED = {
 }
 
 
-@dataclass
-class Flow:
-    """The dust's flow through a clip, first frame to last: how still it is
-    (1 lets the dust leave the body every way), the angle the wind blows it
-    at (radians above straight behind; None keeps the clip's own), how far
-    the blown trail has reached out of the body, and how much it shrinks
-    midway (`dip`) as it swings round."""
-
-    still: tuple = (0, 0)
-    phi: tuple | None = None
-    grow: tuple = (1, 1)
-    dip: float = 0.0
-
-
-# Rising, the air pushes the dust down; falling, up. Whatever sets the dust
-# moving grows its trail out of the body (setting off, taking off), and over
-# the top of a jump the trail swings from down to up.
-RISE, FALL = -1.15, 1.25
-FLOWS = {
-    "idle": Flow(still=(1, 1)),
-    "strike_1": Flow(still=(1, 1)),
-    "strike_2": Flow(still=(1, 1)),
-    "kick": Flow(still=(1, 1)),
-    "uppercut": Flow(still=(1, 1)),
-    "set_off": Flow(still=(1, 0), grow=(0, 1)),
-    "jump": Flow(still=(1, 0), phi=(0.2, RISE), grow=(0, 1)),
-    "ascend": Flow(phi=(RISE, RISE)),
-    "apex": Flow(phi=(RISE, FALL), dip=0.6),
-    "descend": Flow(phi=(FALL, FALL)),
-    "land": Flow(still=(0, 1), phi=(FALL, 0.2)),
-}
-
-
-def flowed(name, p, j, frames):
-    """`p` with the dust's flow of clip `name` on its frame `j`."""
-    if name not in FLOWS:
-        return p
-    flow = FLOWS[name]
-    k = j / max(1, frames - 1)
-    lerp = lambda ab: ab[0] + (ab[1] - ab[0]) * k  # noqa: E731
-    p = replace(
-        p,
-        still=lerp(flow.still),
-        grow=lerp(flow.grow) * (1 - flow.dip * math.sin(math.pi * k)),
-    )
-    if flow.phi is None:
-        return p
-    base = math.atan(max(-0.6, min(0.8, 0.25 - 0.6 * p.wind_rot)))
-    return replace(p, lift=lerp(flow.phi) - base)
+def still(p):
+    """`p` with its dust leaving the body every way, whatever the hero does."""
+    return replace(p, still=1.0)
 
 
 def source_frame(spec: Sheet, j: int) -> float:
@@ -189,7 +136,7 @@ def body_only(name, fx: Fx, shown: Shown):
     return keep, kept
 
 
-def frames_of(spec: Sheet, bare: bool = False, name: str | None = None):
+def frames_of(spec: Sheet, bare: bool = False):
     out = []
     for j in range(spec.frames):
         if spec.hold is not None:
@@ -197,8 +144,7 @@ def frames_of(spec: Sheet, bare: bool = False, name: str | None = None):
             held = keyed(JUMP, spec.hold)
             if bare:
                 held = replace(held, power=0.0)
-            held = flowed(name, held, j, spec.frames)
-            out.append((held, j / spec.frames, Fx(), Shown(face=not bare)))
+            out.append((still(held), j / spec.frames, Fx(), Shown(face=not bare)))
             continue
         s = source_frame(spec, j)
         p, t, fx, shown = clip_frame(spec.source, s)
@@ -208,7 +154,7 @@ def frames_of(spec: Sheet, bare: bool = False, name: str | None = None):
         if bare:
             p = replace(p, power=0.0)
             shown.face, shown.mask = False, None
-        out.append((flowed(name, p, j, spec.frames), t, fx, shown))
+        out.append((still(p), t, fx, shown))
     return out
 
 
@@ -220,7 +166,7 @@ def export(output=SHEETS):
     for name, spec in SPECS.items():
         frames = [
             shift_x(img, CENTRE_SHIFT)
-            for img, _, _ in render_frames(frames_of(spec, bare=True, name=name))
+            for img, _, _ in render_frames(frames_of(spec, bare=True))
         ]
         Image.fromarray(np.concatenate(frames, axis=1)).save(output / f"{name}.png")
         print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")

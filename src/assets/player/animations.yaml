@@ -27,16 +27,10 @@ clips:
     { sheet: player/sheets/walk.png, frames: 48, fps: 40, footfalls: [0, 12, 24, 36] }
   jog:
     { sheet: player/sheets/jog.png, frames: 32, fps: 40, footfalls: [0, 8, 16, 24] }
-  # Setting off from standing: the jog's first frames, the dust's trail
-  # growing out of the body; the walk or the jog plays on from there.
-  set_off:
-    { sheet: player/sheets/set_off.png, frames: 10, fps: 40, footfalls: [0, 8] }
   # Take-off, then the rising loop until the player starts falling.
   jump: { sheet: player/sheets/jump.png, frames: 12, fps: 48 }
   ascend: { sheet: player/sheets/ascend.png, frames: 16, fps: 24 }
-  # Over the top, the dust's trail swinging from down to up, then falling,
-  # then touching down.
-  apex: { sheet: player/sheets/apex.png, frames: 12, fps: 48 }
+  # Falling, then touching down.
   descend: { sheet: player/sheets/descend.png, frames: 16, fps: 24 }
   land: { sheet: player/sheets/land.png, frames: 17, fps: 48 }
   # Clinging to a wall, then pushing off it.

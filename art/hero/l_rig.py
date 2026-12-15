@@ -196,18 +196,17 @@ def mix(a, b, k):
     return a + (b - a) * k
 
 
-def flow_motes(f, t, spots, phi, still, sdf, centre, grow=1.0):
+def flow_motes(f, t, spots, phi, still, sdf, centre):
     """Lean's motes, carried on the flow: blown off the back edge, or, still,
-    leaving the body every way (one in two of them). Blown, they have gone
-    only `grow` of their way yet."""
+    leaving the body every way (one in two of them)."""
     bx, by = flow.heading(phi)
     for n, (x0, y0, rc, trips, ph, wob) in enumerate(spots):
         if still > 0.5 and n % flow.MOTE_EVERY:
             continue
         u = (t * trips + ph) % 1.0
         sway = 1.5 * math.sin(math.tau * (u * 2 + wob))
-        x = x0 + bx * u * rc * grow - by * sway
-        y = y0 + by * u * rc * grow + bx * sway
+        x = x0 + bx * u * rc - by * sway
+        y = y0 + by * u * rc + bx * sway
         dx, dy = bx, by
         if still > 0:
             sx, sy, ox, oy = flow.surface(sdf, centre, (ph * 7.31 + n * 0.618) % 1.0)
@@ -260,11 +259,8 @@ def draw(
     # the trails slope up the wind; rising turns them down, a run stretches them
     slope = max(-0.6, min(0.8, mix(0.25, 0.22, k) - 0.6 * wr))
     reach = wl
-    phi = math.atan(slope) + pose.lift
+    phi = math.atan(slope)
     still = pose.still
-    grow = pose.grow
-    # threads reach out as far as the blown dust has, and whole when still
-    stretch = mix(grow, 1.0, still)
     centre = p["waist"]
     dens, light, sdf = body_field(lean_parts(p))
 
@@ -280,8 +276,8 @@ def draw(
             ((p["fknee"][0] - 2, p["fknee"][1]), 18, 0.8, 3.0),
         ):
             if lit(root):
-                a = flow.thread_angle(ang, wr, pose.lift, still, sdf, *root)
-                thread(f, root, t, ln * reach * stretch, ph, a)
+                a = flow.thread_angle(ang, wr, still, sdf, *root)
+                thread(f, root, t, ln * reach, ph, a)
         if k > 0.5:
             roots = [
                 p["nsho"],
@@ -301,7 +297,7 @@ def draw(
                 )
 
     na, nb = flow.noise(t, phi, still, centre)
-    g = flow.grain(t, math.atan(mix(0.25, 0.15, k)) + pose.lift, still, centre)
+    g = flow.grain(t, math.atan(mix(0.25, 0.15, k)), still, centre)
     core = dens.copy()
     behind = flow.trailing((cx - 1.5, centre[1]), mix(10.0, 8.0, k), phi, still)
     dens = dens * (
@@ -323,7 +319,6 @@ def draw(
             mix(13.0, 9.0, k) * reach,
             phi,
             still,
-            grow=grow,
         )
         streaks_ = np.clip((g - mix(0.42, 0.44, k)) * 3.0, 0, 1) * np.clip(
             (na - mix(0.2, 0.26, k)) * 2.0, 0, 1
@@ -343,7 +338,6 @@ def draw(
                 mix(9.0, 7.0, k),
                 phi + 0.14,
                 still,
-                grow=grow,
             )
             * np.clip((g - 0.38) * 2.5, 0, 1)
             * 0.75,
@@ -354,7 +348,7 @@ def draw(
             )
             dens = np.maximum(
                 dens,
-                flow.smear(hand, int(18 * reach), 5.5, phi - 0.1, still, grow=grow)
+                flow.smear(hand, int(18 * reach), 5.5, phi - 0.1, still)
                 * np.clip((g - 0.3) * 2.2, 0, 1)
                 * 0.68,
             )
@@ -413,11 +407,10 @@ def draw(
             f,
             t,
             [(x + dx, y, rc * reach, tr, ph, wb) for x, y, rc, tr, ph, wb in spots],
-            math.atan(0.22) + pose.lift,
+            math.atan(0.22),
             still,
             sdf,
             centre,
-            grow,
         )
 
         # threads off the back edges, in front; none off the near arm, which
@@ -441,9 +434,9 @@ def draw(
                 f,
                 (rx, ry),
                 t,
-                ln * reach * stretch,
+                ln * reach,
                 ph,
-                flow.thread_angle(ang, wr, pose.lift, still, sdf, rx, ry),
+                flow.thread_angle(ang, wr, still, sdf, rx, ry),
                 bend,
                 trips=1 + int(ph * 7) % 2,
             )

@@ -393,7 +393,7 @@ def animation(family, actor=None, clip="idle", *, bare=False):
 
         space.resize(128, 128)
         spec = q_export.SPECS[clip]
-        frames = q_export.render_frames(q_export.frames_of(spec, bare=True, name=clip))
+        frames = q_export.render_frames(q_export.frames_of(spec, bare=True))
         return _animation(
             lambda i: frames[i][:2],
             size=(128, 128),

@@ -337,7 +337,7 @@ fn flecks_off_the_hero(game: &mut HeadlessGame) -> Vec<f32> {
 }
 
 #[test]
-fn held_dust_leaves_a_still_hero_every_way_and_trails_a_running_one() {
+fn held_dust_leaves_the_hero_every_way_standing_or_running() {
     const FIELD: &str = "
 room_id: 1
 size: { width_h: 40, height_h: 13.5 }
@@ -374,9 +374,8 @@ bonus: { x_h: 36, y_h: 1 }
     game.run_seconds(1.6);
     let running = flecks_off_the_hero(&mut game);
     game.key(KeyCode::KeyD, ButtonState::Released);
-    assert!(!running.is_empty(), "running, the hero still sheds");
     assert!(
-        running.iter().all(|&x| x < 0.25),
-        "running, the dust is blown back off the hero: {running:?}"
+        running.iter().any(|&x| x > 0.3),
+        "running, the dust still leaves the hero ahead too: {running:?}"
     );
 }

@@ -107,8 +107,8 @@ devices:
   - kind: sparring_post
     position_h: { x: 27, y: 6 }
   - kind: hanged_hull
-    position_h: { x: 32.75, y: 6.6 }
-    chain_h: 3.4
+    position_h: { x: 32.75, y: 6.25 }
+    chain_h: 3.75
 enemy_spawns: []
 # The bonus item, laid once every enemy is down.
 bonus:

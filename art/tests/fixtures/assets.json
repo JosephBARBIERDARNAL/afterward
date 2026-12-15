@@ -2061,7 +2061,7 @@
       2048,
       4
     ],
-    "sha256": "2eea999c0cca8fe01c9923933fc354194c3484ea7e761334453f2fc6fb4f61a7"
+    "sha256": "a6959595a7fc41730163666be70aca976db873b6e96a877bee54dde8fdc8e9cf"
   },
   "player/sheets/dash.png": {
     "size": [
@@ -2069,7 +2069,7 @@
       2048,
       4
     ],
-    "sha256": "5a910365eccba86acd5ccbe4e7b611eeb773318b26accc3e8dde4763d4b9e05a"
+    "sha256": "8058ee8adb91ac9f8315d64714aebf64dafd2a2c4e2657c4edc3130e6d7853df"
   },
   "player/sheets/descend.png": {
     "size": [
@@ -2077,7 +2077,7 @@
       2048,
       4
     ],
-    "sha256": "125a3afa74c905e6acc0418310bb41b0661714a6bd58e024570ff5d8dd9527ba"
+    "sha256": "e42cc1aeb06fb0ba909a9a8ce6165726fa7e6194001a2f0898f9fa1f39c969fd"
   },
   "player/sheets/dissolve.png": {
     "size": [
@@ -2085,7 +2085,7 @@
       2560,
       4
     ],
-    "sha256": "d9d2dfda1dda55feb3f70f635c9a1a843c5acd931b08feb3990a75030ad3d28f"
+    "sha256": "0b28160ab4d77078777aa55c9721c19ee58b05327c07e253bf5c0041a5846aea"
   },
   "player/sheets/empowered.png": {
     "size": [
@@ -2093,7 +2093,7 @@
       5120,
       4
     ],
-    "sha256": "9dcc435b9497ff641373d66714138a66417a60efc71c60048b303a4251d7f0cc"
+    "sha256": "b3dfa8603738778ce1444ea606e030f86ed107faf626c9e01cca99d32fbb2048"
   },
   "player/sheets/grab.png": {
     "size": [
@@ -2101,7 +2101,7 @@
       2816,
       4
     ],
-    "sha256": "7a3e129c45c046757a0630ac93816cf67a40410fe8fdba117255321d012d079f"
+    "sha256": "4b26ed039c1c3fa979bb07c417bb0a2be08bf95592266f9cf516be3de5d6d63e"
   },
   "player/sheets/grab_whiff.png": {
     "size": [
@@ -2109,7 +2109,7 @@
       2304,
       4
     ],
-    "sha256": "edd5cd3cf42db661c184f3cc5f12c810f4d6cf89996a3ac573f1c1a342bf9b1c"
+    "sha256": "681459fc02c9d2b48ee4ccc6222d893d63ab3a32250cc3d773870675ad7e83af"
   },
   "player/sheets/ground_slam.png": {
     "size": [
@@ -2117,7 +2117,7 @@
       3072,
       4
     ],
-    "sha256": "6c092f5bfb6923482f20e56f26f354e8d8909f5b5a29a09834a43c458a4fe61f"
+    "sha256": "f79fbc5608c968da9f7bb9a11c284a48a218dff3598c1c6717ab6be077ee5737"
   },
   "player/sheets/healing.png": {
     "size": [
@@ -2125,7 +2125,7 @@
       3584,
       4
     ],
-    "sha256": "f6ca64010a40f187a94c8024f1cf4ca3e0afcabd87ae6db5ae41798ce7f9c92e"
+    "sha256": "dca9d3be9a3ce08ec9417c567dc12cfb55b8c1e6be2dadbb812c631d487c6bbd"
   },
   "player/sheets/hit.png": {
     "size": [
@@ -2133,7 +2133,7 @@
       1280,
       4
     ],
-    "sha256": "b3aeff8d1a13698b705b80f3c51e1613a66302d72bc84c0261fcda661018dcdf"
+    "sha256": "524c01b9d79d4655b61211418f00ddb7584acfd0ac3fc069749d1a2041a51da2"
   },
   "player/sheets/idle.png": {
     "size": [
@@ -2149,7 +2149,7 @@
       4096,
       4
     ],
-    "sha256": "e61f28344d09b48284e9ad872c70c79b7730540f2aba01b0fb94463e793c6647"
+    "sha256": "7bdaf17d188e78eb355dd21dea8c0eec6616088b53d3502d68a3cb78507e1231"
   },
   "player/sheets/jump.png": {
     "size": [
@@ -2157,7 +2157,7 @@
       1536,
       4
     ],
-    "sha256": "f9e6df4a6e09b286a60da545026dac00001ddb45d16cae6e3e84bac05194fee7"
+    "sha256": "dcfbbc745f07b1b377058aa5746b5b4ba5f59f1738b1332e56e98967a5ab0dbf"
   },
   "player/sheets/kick.png": {
     "size": [
@@ -2173,7 +2173,7 @@
       2176,
       4
     ],
-    "sha256": "352dcc88d0ca9043134275c2db80d05a186064892fa98b93cf267cf92d7db4b4"
+    "sha256": "e1faa7d1eae8742a3cf0f34212cae98b9e1a6012ee7f75ef7f9eaecd7337aea6"
   },
   "player/sheets/ledge_climb.png": {
     "size": [
@@ -2181,7 +2181,7 @@
       2560,
       4
     ],
-    "sha256": "9b0a0f9e10ff5317f53a2da1dc523e2421a53d709c77fb88c0b94801894356b8"
+    "sha256": "65a9acc00660e20b390b902c5d136af8546857f83aa3e3650ede14102f15df2c"
   },
   "player/sheets/materialize.png": {
     "size": [
@@ -2189,7 +2189,7 @@
       2560,
       4
     ],
-    "sha256": "13fef64a9bd1870dd6cdd56e0ba1ca53928c84b876dbb2d4793e28bf114a6dcb"
+    "sha256": "8c03f79e2ccb2a912f08435b125fafdf85e919db581b42c6bf57feb9e03ae849"
   },
   "player/sheets/pounce.png": {
     "size": [
@@ -2197,7 +2197,7 @@
       3072,
       4
     ],
-    "sha256": "85be656442d86b09f9038ea89fa04fe676faeab693556f9368ccb5182ffb9ea9"
+    "sha256": "4f83e8244852b8fe4da7713c663efa25e6756f444386cc89aa8c320951e57f9e"
   },
   "player/sheets/release.png": {
     "size": [
@@ -2205,7 +2205,7 @@
       2560,
       4
     ],
-    "sha256": "befc219cff8460e71b452c2d6da75f9450f217b2a38c09d362523f3aae377dc6"
+    "sha256": "3c552390c5900f6cf12c244877318d40302fdf8495fa895a04bf1ac90c02bccd"
   },
   "player/sheets/strike_1.png": {
     "size": [
@@ -2229,7 +2229,7 @@
       2048,
       4
     ],
-    "sha256": "1226c5cf7de5dc2c1d241e4666a5e06ed060976353766b7950e00c83a1225e45"
+    "sha256": "763d6503450daf4abdf7987781eb7c0d4520e798c341cc45fd55c45137d328b6"
   },
   "player/sheets/uppercut.png": {
     "size": [
@@ -2245,7 +2245,7 @@
       6144,
       4
     ],
-    "sha256": "4c27f2418a235d53098a266bc8a2bd0fd0da633f05f5de4fd482053253361f09"
+    "sha256": "0cdaa05dcac24e04c52af38d94c1f85c7fd9de25b5874e8225eebf2c9f782d4d"
   },
   "player/sheets/wall_jump.png": {
     "size": [
@@ -2253,7 +2253,7 @@
       768,
       4
     ],
-    "sha256": "8da5d422e78ab2457d0b508059a78a4751d6f738a27da5e535c429b88689fd8f"
+    "sha256": "db09840b86c266fcaf3c69e9c7f7564278f48704b5dac743ac448f67267f9437"
   },
   "player/sheets/wall_slide.png": {
     "size": [
@@ -2261,7 +2261,7 @@
       1536,
       4
     ],
-    "sha256": "83fcdb950cd9d658d8f15f1dae840570fb293b88f3328da03662c8f8ae9f8d0d"
+    "sha256": "b132279bcc784ab351fb622004f7b5251e611d5fbda212367cb72443f96d9d25"
   },
   "background/ruins/layer-1.png": {
     "size": [
@@ -4902,21 +4902,5 @@
       4
     ],
     "sha256": "98a46c12fb14831c2c2855ff623387777d3920bcdb3dfb30715f9b1ecc18a080"
-  },
-  "player/sheets/apex.png": {
-    "size": [
-      128,
-      1536,
-      4
-    ],
-    "sha256": "74723ceffc501861570e965f52a3580df6cc5820a2e2cb6c5126e2c16d7637cd"
-  },
-  "player/sheets/set_off.png": {
-    "size": [
-      128,
-      1280,
-      4
-    ],
-    "sha256": "2ad4f9c77fef94e326796af63c5f4450c7a34797f7b999f8673c6245e6113496"
   }
 }

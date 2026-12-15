@@ -463,22 +463,6 @@ pub(in crate::game) struct Shedding {
     units: u8,
 }
 
-/// The way a fleck shed `offset` off the hero's middle leaves: blown off
-/// them by the air their `velocity` makes (back off a run, down off a rise,
-/// up off a fall; back from where they face while they hardly move), or,
-/// `still` (0..1), out of the body every way, a little up and never down
-/// into the floor.
-fn shed_way(offset: Vec2, velocity: Vec2, facing: f32, still: f32) -> Vec2 {
-    let blown = (-velocity.normalize_or(Vec2::X * facing) + Vec2::Y * 0.25).normalize();
-    // The body is tall and narrow: its edge is as far out sideways at a
-    // fifth of H as up or down at half of it.
-    let mut out = Vec2::new(offset.x / 0.2, offset.y / 0.5).normalize_or(Vec2::Y);
-    // What leaves the legs spreads along the floor rather than into it.
-    out.y = out.y.max(-0.15);
-    let out = (out + Vec2::Y * 0.35).normalize();
-    blown.lerp(out, still).normalize_or(out)
-}
-
 /// What `shed_the_dust` reads.
 #[derive(SystemParam)]
 pub(in crate::game) struct ShedResources<'w> {
@@ -564,19 +548,20 @@ pub(in crate::game) fn shed_the_dust(
     let rate = shed.flecks_per_s * held * if brimming { 1.6 } else { 1.0 };
     let mut owed = shedding.owed + time.delta_secs() * rate;
     let [shortest, longest] = shed.life_s;
-    let still = if player.strike.is_some() {
-        1.0
-    } else {
-        (1.0 - player.velocity.length() / (shed.still_below_h_s * H_WORLD_UNITS)).clamp(0.0, 1.0)
-    };
     let [near, far] = shed.reach;
     let reach = near + (far - near) * held;
     while owed >= 1.0 {
         owed -= 1.0;
-        // Off anywhere on the body, as the bare-faced hero's are.
+        // Off anywhere on the body, as the bare-faced hero's are, and out of
+        // it every way whatever the hero does: a little up, and along the
+        // floor rather than into it off the legs. The body is tall and
+        // narrow, its edge as far out sideways at a fifth of H as up or down
+        // at half of it.
         let offset =
             Vec2::new((scatter(seed) - 0.5) * 0.4, (scatter(seed) - 0.55) * 0.95) * H_WORLD_UNITS;
-        let way = shed_way(offset, player.velocity, player.facing, still);
+        let mut out = Vec2::new(offset.x / 0.2, offset.y / 0.5).normalize_or(Vec2::Y);
+        out.y = out.y.max(-0.15);
+        let way = (out + Vec2::Y * 0.35).normalize();
         let life_s = shortest + (longest - shortest) * scatter(seed);
         let mut fleck_look = look(&data, seed, if brimming { 0.3 } else { 0.0 }, life_s);
         fleck_look.alpha *= 0.9;
@@ -585,13 +570,12 @@ pub(in crate::game) fn shed_the_dust(
             (middle + offset).extend(transform.translation.z - 0.05),
             fleck_look,
             FleckMotion::Drift {
-                velocity: way
-                    * (0.4 + 0.8 * scatter(seed))
-                    * reach
-                    * shed.drift_h_s
-                    * H_WORLD_UNITS,
+                // carried along with the hero at first, so a moving hero
+                // sheds round them rather than leaving a trail
+                velocity: player.velocity
+                    + way * (0.4 + 0.8 * scatter(seed)) * reach * shed.drift_h_s * H_WORLD_UNITS,
                 drag: 0.6,
-                wind: (way * 0.6 * (1.0 - 0.5 * still) + Vec2::Y * 0.15) * reach * H_WORLD_UNITS,
+                wind: (way * 0.3 + Vec2::Y * 0.15) * reach * H_WORLD_UNITS,
             },
         );
     }
