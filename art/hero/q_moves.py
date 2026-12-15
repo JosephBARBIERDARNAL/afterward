@@ -973,33 +973,37 @@ def empower_lift(i):
 
 # --- the wall jump: a slide down a wall, a kick off it ----------------------
 # The wall stands in front of the body (x 86 of the cell), as the game's own
-# slide has it: both hands up on it, a foot pressed to it, the body sliding
-# down it with sparks scraping off. It coils into it and kicks off; from the
-# kick the body faces the way it flies, away from the wall, so those frames
-# are drawn facing their flight and the preview turns them round (the game
-# turns the hero when it pushes off).
+# slide has it: the far arm stretched straight up, its hand dragging down
+# the wall, the body hanging off it with its head back to watch the fall,
+# the near leg loose and the far knee to the wall. It coils into the wall and
+# kicks off; from the kick the body faces the way it flies, away from the
+# wall, so those frames are drawn facing their flight and the preview turns
+# them round (the game turns the hero when it pushes off).
 
 WALL_X = 86
 WALL_SLIDE = pose(
-    pelvis=(70, 100),
-    chest=(73, 82),
-    head=(77, 71),
-    n_fist=(83, 80),
-    n_elbow=(0, 1),
-    f_fist=(84, 67),
-    f_elbow=(0.3, 1),
-    f_ankle=(81, 112),
-    f_knee=(1, -0.6),
-    f_foot="toe",
-    n_ankle=(69, 121),
+    pelvis=(70, 105),
+    chest=(74.5, 86),
+    head=(70, 76),
+    f_fist=(84, 58),
+    f_elbow=(0.8, 1),
+    n_fist=(62, 97),
+    n_elbow=(-1, 0.6),
+    n_ankle=(67, 127),
+    n_knee=(1, 0.1),
     n_foot="toe",
+    f_ankle=(84, 118),
+    f_knee=(1, -1),
+    f_foot="toe",
     wind_rot=-1.0,
+    wind_len=1.35,
 )
 
 WALL = [
     (0, WALL_SLIDE, "linear"),
-    (6, WALL_SLIDE.moved(upper_dy=1), "inout"),
-    (11, WALL_SLIDE, "inout"),
+    # swaying out off the hand as it drags
+    (6, replace(WALL_SLIDE.moved(dx=-0.7, upper_dy=0.5), f_fist=(84, 59)), "inout"),
+    (12, WALL_SLIDE, "inout"),
     # coiled into the wall, both feet on it
     (
         14,
