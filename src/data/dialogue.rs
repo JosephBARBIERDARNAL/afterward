@@ -2,7 +2,7 @@
 //! conversations, the hero's few words, and how fast a line comes out
 //! (`game/dialogue.rs` plays them).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
@@ -23,33 +23,74 @@ pub struct DialogueConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct MerchantTalk {
-    /// Said as the hero comes near, one a Hub visit at most: the first, in
-    /// order, whose `when` holds and that has not been heard (unless it
-    /// repeats).
+    /// Said as the hero selects Trade: the first, in order, whose `when`
+    /// holds and that has not been heard.
     pub conversations: Vec<Conversation>,
     /// Said on Interact while the hero has brought nothing back, so has
-    /// nothing to trade.
-    pub empty_handed: Vec<Line>,
+    /// nothing to trade: one conversation a time, in order, each once.
+    pub empty_handed: Vec<Vec<Line>>,
+    /// Said of where the last run died, before anything else.
+    pub losses: Losses,
+}
+
+/// What the merchant says of a run that died: in a boss room or another
+/// room, of the chapter it died in. A chapter without its own lines takes
+/// the shared ones.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Losses {
+    pub room: LossTalk,
+    pub boss: LossTalk,
+    #[serde(default)]
+    pub chapters: BTreeMap<u8, ChapterLosses>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ChapterLosses {
+    pub room: Option<LossTalk>,
+    pub boss: Option<LossTalk>,
+}
+
+/// The lines for one place to die: `first` the first time, then each of
+/// `again` once, in order, then nothing.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LossTalk {
+    pub first: Vec<Line>,
+    #[serde(default)]
+    pub again: Vec<Vec<Line>>,
+}
+
+impl Losses {
+    /// What is said of the `count`th death, counted from 1, in chapter
+    /// `chapter`'s boss room or in another of its rooms.
+    pub(crate) fn said_of(&self, chapter: u8, boss: bool, count: u32) -> Option<&[Line]> {
+        let own = self.chapters.get(&chapter);
+        let talk = if boss {
+            own.and_then(|own| own.boss.as_ref()).unwrap_or(&self.boss)
+        } else {
+            own.and_then(|own| own.room.as_ref()).unwrap_or(&self.room)
+        };
+        match count {
+            0 => None,
+            1 => Some(&talk.first),
+            _ => talk
+                .again
+                .get(usize::try_from(count - 2).ok()?)
+                .map(Vec::as_slice),
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Conversation {
     /// Saved once it is heard, so it is never said again.
     pub id: String,
     #[serde(default)]
     pub when: When,
-    /// Said whenever it is due, rather than once.
-    #[serde(default)]
-    pub repeat: bool,
-    /// How likely a repeating conversation is to be said on a visit it is
-    /// due.
-    #[serde(default = "always")]
-    pub chance: f32,
     pub lines: Vec<Line>,
-}
-
-fn always() -> f32 {
-    1.0
 }
 
 /// What must hold for a conversation to be due: every condition given.
@@ -150,14 +191,35 @@ impl DialogueConfig {
                     "dialogue: conversation {id} waits on a chapter that is not in a run"
                 )));
             }
-            if !(conversation.chance > 0.0 && conversation.chance <= 1.0) {
-                return Err(InvalidGameData::from(format!(
-                    "dialogue: conversation {id} needs a chance above 0, at most 1"
-                )));
-            }
             self.validate_lines(id, &conversation.lines)?;
         }
-        self.validate_lines("empty_handed", &talk.empty_handed)
+        for lines in &talk.empty_handed {
+            self.validate_lines("empty_handed", lines)?;
+        }
+        let losses = &talk.losses;
+        self.validate_loss("losses.room", &losses.room)?;
+        self.validate_loss("losses.boss", &losses.boss)?;
+        for (chapter, own) in &losses.chapters {
+            if !(1..=RoomConfig::CHAPTERS).contains(chapter) {
+                return Err(InvalidGameData::from(format!(
+                    "dialogue: losses of chapter {chapter}, which is not in a run"
+                )));
+            }
+            for (place, loss) in [("room", &own.room), ("boss", &own.boss)] {
+                if let Some(loss) = loss {
+                    self.validate_loss(&format!("losses of chapter {chapter} {place}"), loss)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_loss(&self, owner: &str, loss: &LossTalk) -> Result<(), InvalidGameData> {
+        self.validate_lines(owner, &loss.first)?;
+        for lines in &loss.again {
+            self.validate_lines(owner, lines)?;
+        }
+        Ok(())
     }
 
     /// Checks `lines`: some, no more than `max_lines`, and the hero saying
@@ -196,7 +258,8 @@ mod tests {
             yaml_serde::from_str(&format!(
                 "{{ letters_per_s: 40, max_lines: 3, hero_words: ['?'], recent_lines: 4, \
                  merchant: {{ conversations: [{{ id: a, lines: {merchant} }}], \
-                 empty_handed: [merchant: x] }} }}"
+                 empty_handed: [[merchant: x]], \
+                 losses: {{ room: {{ first: [merchant: r] }}, boss: {{ first: [merchant: b] }} }} }} }}"
             ))
             .expect("inline dialogue")
         };
@@ -209,5 +272,35 @@ mod tests {
                 .validate()
                 .is_err()
         );
+    }
+
+    #[test]
+    fn a_loss_is_spoken_of_first_then_each_again_once_then_never() {
+        let losses: Losses = yaml_serde::from_str(
+            "{ room: { first: [merchant: r1], again: [[merchant: r2]] }, \
+             boss: { first: [merchant: b1] }, \
+             chapters: { 3: { boss: { first: [merchant: c1], again: [[merchant: c2], [merchant: c3]] } } } }",
+        )
+        .expect("inline losses");
+        let said = |chapter, boss, count| {
+            losses
+                .said_of(chapter, boss, count)
+                .map(|lines| match lines {
+                    [Line::Merchant(variants)] => variants.0.concat(),
+                    _ => String::from("?"),
+                })
+        };
+        assert_eq!(
+            said(3, false, 1).as_deref(),
+            Some("r1"),
+            "shared room lines"
+        );
+        assert_eq!(said(3, false, 2).as_deref(), Some("r2"));
+        assert_eq!(said(3, false, 3), None, "nothing to say, nothing said");
+        assert_eq!(said(3, true, 1).as_deref(), Some("c1"), "the chapter's own");
+        assert_eq!(said(3, true, 3).as_deref(), Some("c3"));
+        assert_eq!(said(3, true, 4), None);
+        assert_eq!(said(2, true, 1).as_deref(), Some("b1"));
+        assert_eq!(said(2, true, 0), None);
     }
 }

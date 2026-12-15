@@ -168,7 +168,7 @@ pub(super) fn begin_a_run(session: Res<RunSession>, mut stats: ResMut<PlayerStat
 }
 
 pub(super) fn end_in_death(
-    preferences: Res<PreferencesDir>,
+    (preferences, session): (Res<PreferencesDir>, Res<RunSession>),
     players: Query<&PlayerBody>,
     mut stats: ResMut<PlayerStats>,
     mut save: ResMut<PlayerSave>,
@@ -184,12 +184,27 @@ pub(super) fn end_in_death(
     let Some(run) = stats.ended.as_ref() else {
         return;
     };
+    let room = run.died_in.unwrap_or_default();
+    let chapter = session.chapter_id;
+    let losses = if RoomConfig::boss_room_of(room).is_some() {
+        Some(&mut save.slot_mut().boss_losses)
+    } else if RoomConfig::in_the_pool(room) {
+        Some(&mut save.slot_mut().room_losses)
+    } else {
+        None
+    };
+    let untold = losses.is_some();
+    if let Some(losses) = losses {
+        *losses.entry(chapter).or_default() += 1;
+    }
     let death = Death {
-        room: run.died_in.unwrap_or_default(),
+        room,
         killer: run
             .killed_by
             .clone()
             .unwrap_or_else(|| String::from("fall")),
+        chapter,
+        untold,
     };
     let slot = save.slot_mut();
     slot.deaths += 1;

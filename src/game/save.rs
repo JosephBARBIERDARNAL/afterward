@@ -79,6 +79,12 @@ pub(crate) struct Slot {
     /// The conversations heard, by id (`config/dialogue.yaml`): each is said
     /// once.
     pub(crate) heard: BTreeSet<String>,
+    /// How many of the merchant's empty-handed conversations were said.
+    pub(crate) empty_handed_said: u32,
+    /// How many runs died in each chapter's boss room, and in its other
+    /// rooms, by chapter: which of the merchant's lines on a loss is due.
+    pub(crate) boss_losses: BTreeMap<u8, u32>,
+    pub(crate) room_losses: BTreeMap<u8, u32>,
     /// When the game was last played, in seconds since the Unix epoch.
     pub(crate) last_played_s: Option<i64>,
     /// How long the game has been played in all, in seconds: everywhere but
@@ -97,6 +103,9 @@ impl Slot {
         last_death: None,
         hub_unmet: false,
         heard: BTreeSet::new(),
+        empty_handed_said: 0,
+        boss_losses: BTreeMap::new(),
+        room_losses: BTreeMap::new(),
         last_played_s: None,
         play_time_s: 0.0,
     };
@@ -147,6 +156,12 @@ pub(crate) struct Death {
     /// What took the last of the health: an enemy's type (`blade_unit`), a
     /// device (`device:laser`), or `fall`.
     pub(crate) killer: String,
+    /// The chapter the room was played in.
+    #[serde(default)]
+    pub(crate) chapter: u8,
+    /// The merchant has yet to speak of it.
+    #[serde(default)]
+    pub(crate) untold: bool,
 }
 
 /// The save file as it stands, and which of its slots is being played.
@@ -365,6 +380,8 @@ mod tests {
         slot.last_death = Some(Death {
             room: 7,
             killer: String::from("blade_unit"),
+            chapter: 1,
+            untold: true,
         });
         save.write(&preferences);
 

@@ -7,10 +7,11 @@ hero_words: ["?", "..."]
 # A line's variants steer clear of the last lines said.
 recent_lines: 8
 merchant:
-  # Said when the hero selects Trade, one a visit at most: the first whose
-  # `when` holds and that was not heard yet. `when` takes `deaths` (at least),
-  # `chapter_cleared`, `brought_back` and `bought`. Of the conversations
-  # keyed to deaths, only the highest count reached is due.
+  # Said when the hero selects Trade, after anything said of the last loss:
+  # the first whose `when` holds and that was not heard yet, each once.
+  # `when` takes `deaths` (at least), `chapter_cleared`, `brought_back` and
+  # `bought`. Of the conversations keyed to deaths, only the highest count
+  # reached is due.
   conversations:
     - id: first_return
       lines:
@@ -89,18 +90,203 @@ merchant:
       lines:
         - merchant: ["I stopped counting theirs.", "I lost count of theirs."]
         - merchant: ["I'm still counting yours.", "Not yours. Not yet."]
-    # Once the death lines run out, a word now and then so the merchant
-    # never wears out.
-    - id: deaths_30
-      when: { deaths: 30 }
-      repeat: true
-      chance: 0.5
-      lines:
-        - merchant: ["Mm.", "Back.", "There you are.", "Again.", "Hm.", "Welcome back. Or not."]
-  # Said on Interact while the hero has brought nothing back.
+  # Said on Interact while the hero has brought nothing back: the next one,
+  # in order, each once. Once they run out the merchant says nothing.
   empty_handed:
-    - merchant:
-        - "You came back empty."
-        - "Nothing on you. Nothing to trade."
-        - "Bring me something that stayed."
-        - "Empty hands. Like they all come back."
+    - - merchant: ["You came back empty.", "Nothing on you. Nothing to trade."]
+    - - merchant: "Bring me something that stayed."
+    - - merchant: "Empty hands. Like they all come back."
+      - hero: "..."
+  # Said on the first Trade after a run dies, before anything else: of a
+  # death in a chapter's boss room (`boss`) or in another of its rooms
+  # (`room`). `first` the first time a run dies there, then each of `again`
+  # once, in order, then nothing. A chapter without its own lines takes the
+  # shared ones.
+  losses:
+    room:
+      first:
+        - merchant: "Not even to the end of it. That's how it starts."
+      again:
+        - - merchant: "Another room you didn't walk out of."
+        - - merchant: "The rooms keep you. For a while."
+        - - merchant: "You go down the same way they did. One room short."
+        - - merchant: "Somewhere in the middle again."
+          - hero: "..."
+        - - merchant: "Short. Again."
+    boss:
+      first:
+        - merchant: "So you met what waits at the end."
+        - hero: "?"
+        - merchant: "It waits for everyone."
+      again:
+        - - merchant: "That one again. It remembers you."
+        - - merchant: "You keep handing yourself to it."
+        - - merchant: "Close. Close doesn't come back with you."
+        - - merchant: "It's still standing. You aren't."
+        - - merchant: "They gave up on that one, mostly."
+          - hero: "..."
+    chapters:
+      1:
+        room:
+          first:
+            - merchant: "The machines got you. They got them too, at first."
+          again:
+            - - merchant: "Still the city. Still the machines."
+            - - merchant: "Rust and oil. You smell of both."
+            - - merchant: "They don't tire, those things. You do."
+            - - merchant: "The city keeps what it takes."
+            - - merchant: "You won't get far if the streets keep you."
+              - hero: "..."
+        boss:
+          first:
+            - merchant: "The Foreman. Big, isn't he."
+            - hero: "?"
+            - merchant: "He builds the rest of them. Of course he's big."
+          again:
+            - - merchant: "The Foreman again. He doesn't stop working."
+            - - merchant: "Watch his hands, not his eyes."
+            - - merchant: "He's had longer to learn you than you've had to learn him."
+            - - merchant: "Still the Foreman? Patience."
+            - - merchant: "He'll fall. They always fall. Just not for you, yet."
+      2:
+        room:
+          first:
+            - merchant: "The quiet streets. Something walks them now."
+          again:
+            - - merchant: "Haunted, they said. They weren't wrong."
+            - - merchant: "You came back colder this time."
+            - - merchant: "Those streets used to be loud."
+            - - merchant: "The dead don't hurry. You should."
+            - - merchant: "Another one for the quarter."
+              - hero: "..."
+        boss:
+          first:
+            - merchant: "You climbed the bell tower."
+            - merchant: "And it rang for you."
+          again:
+            - - merchant: "The Belfry rang again. I heard it."
+            - - merchant: "Mind the bells. Not the tower."
+            - - merchant: "It counts the ones it keeps."
+            - - merchant: "Still ringing in your ears?"
+              - hero: "?"
+            - - merchant: "One day it rings for itself."
+      3:
+        room:
+          first:
+            - merchant: "The marsh. It pulls everything down eventually."
+          again:
+            - - merchant: "Wet boots. The marsh again."
+            - - merchant: "Follow the lanterns, they said. Most didn't come back either."
+            - - merchant: "Reeds and water. Not much else to see down there."
+            - - merchant: "The marsh is patient."
+            - - merchant: "You smell of the marsh."
+              - hero: "..."
+        boss:
+          first:
+            - merchant: "That bell. I heard it from here."
+            - merchant: "It drowned. It didn't stop ringing."
+          again:
+            - - merchant: "The Drowned Bell, again."
+            - - merchant: "Under the water, it's louder."
+            - - merchant: "It keeps its own, under there."
+            - - merchant: "Breathe before it rings."
+            - - merchant: "It sank once. It can sink again."
+      4:
+        room:
+          first:
+            - merchant: "The quarry. Deep, isn't it."
+          again:
+            - - merchant: "Stone dust in your hair."
+            - - merchant: "Further down than you think."
+            - - merchant: "The rock gives nothing back."
+            - - merchant: "Cut and carried. Like them."
+            - - merchant: "The pit again."
+              - hero: "..."
+        boss:
+          first:
+            - merchant: "You reached the Lode."
+            - hero: "?"
+            - merchant: "The vein that walks. Everything down there grew from it."
+          again:
+            - - merchant: "The Lode again. Heavy, isn't it."
+            - - merchant: "Strike where it glows."
+            - - merchant: "It's older than the quarry."
+            - - merchant: "It wears you down like it wore down the rock."
+            - - merchant: "Still in the pit, then."
+      5:
+        room:
+          first:
+            - merchant: "Sand. You've got sand everywhere."
+          again:
+            - - merchant: "The dunes swallow footprints. And the ones making them."
+            - - merchant: "Glass and heat. Not much to drink out there."
+            - - merchant: "Buried palaces. Buried you, almost."
+            - - merchant: "The dunes move. You have to move faster."
+            - - merchant: "Sand again."
+              - hero: "..."
+        boss:
+          first:
+            - merchant: "The serpent under the glass."
+            - merchant: "You saw it move. Few do, twice."
+          again:
+            - - merchant: "The Glass Serpent again."
+            - - merchant: "It's under you before you see it."
+            - - merchant: "Glass cuts both ways."
+            - - merchant: "It sheds. You don't."
+            - - merchant: "Still the dunes. Still the serpent."
+      6:
+        room:
+          first:
+            - merchant: "The theatre. Paper people with paper teeth."
+          again:
+            - - merchant: "Ink on your hands."
+            - - merchant: "The stage likes a fall."
+            - - merchant: "Applause, for that one?"
+            - - merchant: "Cut out and folded. Back you come."
+            - - merchant: "The play isn't over."
+              - hero: "..."
+      7:
+        room:
+          first:
+            - merchant: "The dark. Nothing lit, down there."
+          again:
+            - - merchant: "You can't fight what you can't see. You tried."
+            - - merchant: "The station hums, even dead."
+            - - merchant: "Feel for the floor."
+            - - merchant: "Something in the dark saw you first."
+            - - merchant: "The dark again."
+              - hero: "..."
+      8:
+        room:
+          first:
+            - merchant: "Ash and flowers. Strange place to fall."
+          again:
+            - - merchant: "Petals in your mask."
+            - - merchant: "Everything grows over there. Even what's dead."
+            - - merchant: "The Bloom keeps you. It keeps everything."
+            - - merchant: "You'll feed the garden, at this rate."
+            - - merchant: "The Bloom again."
+              - hero: "..."
+      9:
+        room:
+          first:
+            - merchant: "The mirrors. Did you see yourself in there?"
+            - hero: "?"
+          again:
+            - - merchant: "Glass everywhere. Your face in all of it."
+            - - merchant: "Don't fight the reflections. Fight what casts them."
+            - - merchant: "Cold in there, isn't it."
+            - - merchant: "Shards in your hands."
+            - - merchant: "So close to the end. Back in the glass."
+              - hero: "..."
+        boss:
+          first:
+            - merchant: "The Sovereign."
+            - merchant: "It wears your face by the end. Did you notice?"
+          again:
+            - - merchant: "The Sovereign again. Its glass cracks."
+            - - merchant: "The reflection is the one to watch."
+            - - merchant: "It knows every move you'll make. It learned them from you."
+            - - merchant: "So close. So close."
+              - hero: "..."
+            - - merchant: "One mirror. Then the end."

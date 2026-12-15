@@ -367,18 +367,14 @@ pub(super) fn open_the_shop_at_the_merchant(
     if talk.said.is_some() {
         return;
     }
-    if let Some(conversation) =
-        dialogue::due(&data.dialogue.merchant, save.slot(), &mut talk.random)
-    {
-        let heard_as = (!conversation.repeat).then(|| conversation.id.clone());
-        talk.begin(&data, &conversation.lines, heard_as);
+    if let Some((lines, heard)) = dialogue::due(&data.dialogue.merchant, save.slot()) {
+        talk.begin(&data, lines, Some(heard));
         talk.resume_trade = save.slot().brought_back();
         next_screen.set(GameScreen::Dialogue);
         return;
     }
+    // Nothing new to say, and nothing to trade: the merchant keeps quiet.
     if !save.slot().brought_back() {
-        talk.begin(&data, &data.dialogue.merchant.empty_handed, None);
-        next_screen.set(GameScreen::Dialogue);
         return;
     }
     focus.index = 0;

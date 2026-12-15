@@ -5,16 +5,17 @@
 //! picked. A line is drawn from its variants, steering clear of the lines said
 //! lately.
 //!
-//! The merchant speaks as the hero first comes near on a Hub visit, if a
-//! conversation of `config/dialogue.yaml` is due (`talk_on_approach`), and
-//! on Interact while the hero has nothing to trade (`shop.rs`). A
-//! conversation heard is saved, and never said again unless it repeats.
+//! The merchant speaks as the hero selects Trade (`shop.rs`): first of where
+//! the last run died, then of a conversation of `config/dialogue.yaml` that
+//! is due, or, while the hero has nothing to trade, of that. Each is saved
+//! once heard and never said again: with nothing new to say, the merchant
+//! says nothing.
 
 use std::collections::VecDeque;
 
 use super::*;
 use crate::{
-    data::{Conversation, Line, MerchantTalk, Variants},
+    data::{Line, MerchantTalk, Variants},
     game::{
         save::Slot,
         ui_style::{ACCENT, BODY_PX, PanelFrames, TEXT, TEXT_MUTED, panel_node},
@@ -40,9 +41,8 @@ const BOX_BACKGROUND: Color = Color::srgba(0.051, 0.059, 0.09, 0.97);
 /// The conversation being had, and what the Hub visit has said so far.
 #[derive(Resource)]
 pub(crate) struct Talk {
-    /// The conversation to save as heard once it ends: none for one that
-    /// repeats.
-    heard_as: Option<String>,
+    /// What to save as heard once the talk ends.
+    heard_as: Option<Heard>,
     /// The lines still to come.
     ahead: VecDeque<Line>,
     /// The line on show, said by the hero or not.
@@ -87,7 +87,7 @@ pub(crate) struct Said {
 
 impl Talk {
     /// Starts saying `lines`, saved as heard under `heard_as` once they end.
-    pub(super) fn begin(&mut self, data: &GameData, lines: &[Line], heard_as: Option<String>) {
+    pub(super) fn begin(&mut self, data: &GameData, lines: &[Line], heard_as: Option<Heard>) {
         self.heard_as = heard_as;
         self.ahead = lines.iter().cloned().collect();
         self.said = None;
@@ -160,24 +160,64 @@ impl Talk {
     }
 }
 
-/// The merchant's conversation due for `slot`: the first, in order, whose
-/// conditions hold, not heard unless it repeats, and of those keyed to
-/// deaths only the one with the highest count reached. A repeating one is
-/// said by its chance, drawn from `random`.
-pub(super) fn due<'a>(
-    talk: &'a MerchantTalk,
-    slot: &Slot,
-    random: &mut RandomState,
-) -> Option<&'a Conversation> {
+/// What a talk said, saved once it ends so it is never said again.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Heard {
+    /// A conversation, by id.
+    Conversation(String),
+    /// Where the last run died.
+    Loss,
+    /// One of the empty-handed conversations, the next in order.
+    EmptyHanded,
+}
+
+impl Heard {
+    fn save_in(self, slot: &mut Slot) {
+        match self {
+            Self::Conversation(id) => {
+                slot.heard.insert(id);
+            }
+            Self::Loss => {
+                if let Some(death) = slot.last_death.as_mut() {
+                    death.untold = false;
+                }
+            }
+            Self::EmptyHanded => slot.empty_handed_said += 1,
+        }
+    }
+}
+
+/// What the merchant has to say to `slot` on Trade, if anything: of where
+/// the last run died, then the first conversation whose conditions hold and
+/// not heard (of those keyed to deaths only the one with the highest count
+/// reached), then, with nothing brought back, the next empty-handed one.
+pub(super) fn due<'a>(talk: &'a MerchantTalk, slot: &Slot) -> Option<(&'a [Line], Heard)> {
+    let loss = slot
+        .last_death
+        .as_ref()
+        .filter(|death| death.untold)
+        .and_then(|death| {
+            let boss = RoomConfig::boss_room_of(death.room).is_some();
+            let losses = if boss {
+                &slot.boss_losses
+            } else {
+                &slot.room_losses
+            };
+            let count = losses.get(&death.chapter).copied().unwrap_or(0);
+            talk.losses.said_of(death.chapter, boss, count)
+        });
+    if let Some(lines) = loss {
+        return Some((lines, Heard::Loss));
+    }
     let deaths_reached = talk
         .conversations
         .iter()
         .filter_map(|conversation| conversation.when.deaths)
         .filter(|deaths| *deaths <= slot.deaths)
         .max();
-    talk.conversations.iter().find(|conversation| {
+    let conversation = talk.conversations.iter().find(|conversation| {
         let when = &conversation.when;
-        (conversation.repeat || !slot.heard.contains(&conversation.id))
+        !slot.heard.contains(&conversation.id)
             && when
                 .deaths
                 .is_none_or(|deaths| Some(deaths) == deaths_reached)
@@ -186,8 +226,19 @@ pub(super) fn due<'a>(
                 .is_none_or(|chapter| slot.chapters_cleared.contains(&chapter))
             && (!when.brought_back || slot.brought_back())
             && (!when.bought || slot.bought_any())
-            && (!conversation.repeat || random.roll() < conversation.chance)
-    })
+    });
+    if let Some(conversation) = conversation {
+        return Some((
+            &conversation.lines,
+            Heard::Conversation(conversation.id.clone()),
+        ));
+    }
+    if slot.brought_back() {
+        return None;
+    }
+    talk.empty_handed
+        .get(usize::try_from(slot.empty_handed_said).ok()?)
+        .map(|lines| (lines.as_slice(), Heard::EmptyHanded))
 }
 
 /// Lets the letters out, and goes on, or ends the talk.
@@ -229,8 +280,8 @@ pub(super) fn go_on_talking(
         return;
     }
     talk.said = None;
-    if let Some(id) = talk.heard_as.take() {
-        save.slot_mut().heard.insert(id);
+    if let Some(heard) = talk.heard_as.take() {
+        heard.save_in(save.slot_mut());
         save.write(&preferences);
     }
     next_screen.set(if talk.resume_trade {
@@ -408,39 +459,74 @@ pub(super) fn show_the_chat_box(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::save::Death;
 
     #[test]
-    fn of_the_conversations_keyed_to_deaths_only_the_latest_reached_is_due() {
+    fn the_merchant_speaks_of_the_last_loss_first_and_never_twice() {
         let talk: MerchantTalk = yaml_serde::from_str(
             r#"
 conversations:
   - { id: cleared, when: { chapter_cleared: 1 }, lines: [merchant: "Oil."] }
   - { id: two, when: { deaths: 2 }, lines: [merchant: "Again."] }
   - { id: five, when: { deaths: 5 }, lines: [merchant: "Still?"] }
-  - { id: often, when: { deaths: 30 }, repeat: true, lines: [merchant: ["Mm.", "Hm."]] }
-empty_handed: [merchant: "Empty."]
+empty_handed: [[merchant: "Empty."]]
+losses:
+  room: { first: [merchant: "Room."], again: [[merchant: "Room again."]] }
+  boss: { first: [merchant: "Boss."] }
 "#,
         )
         .expect("inline talk");
-        let mut random = RandomState(7);
         let mut slot = Slot::default();
-        let mut due_id =
-            |slot: &Slot| due(&talk, slot, &mut random).map(|conversation| conversation.id.clone());
-        assert_eq!(due_id(&slot), None);
-        slot.deaths = 3;
-        assert_eq!(due_id(&slot).as_deref(), Some("two"));
-        // Two runs more: the old line is let go of, never said late.
-        slot.deaths = 6;
-        assert_eq!(due_id(&slot).as_deref(), Some("five"));
-        slot.heard.insert(String::from("five"));
-        assert_eq!(due_id(&slot), None);
+        let hear = |slot: &mut Slot| {
+            due(&talk, slot).map(|(lines, heard)| {
+                heard.clone().save_in(slot);
+                match (lines, heard) {
+                    (_, Heard::Conversation(id)) => id,
+                    ([Line::Merchant(variants)], _) => variants.0.concat(),
+                    _ => String::from("?"),
+                }
+            })
+        };
+        // Empty-handed, said once, then nothing.
+        assert_eq!(hear(&mut slot).as_deref(), Some("Empty."));
+        assert_eq!(hear(&mut slot), None);
+        slot.shards = 1;
+        assert_eq!(hear(&mut slot), None);
+
+        let die = |slot: &mut Slot, room: u16| {
+            let losses = if RoomConfig::boss_room_of(room).is_some() {
+                &mut slot.boss_losses
+            } else {
+                &mut slot.room_losses
+            };
+            *losses.entry(1).or_default() += 1;
+            slot.deaths += 1;
+            slot.last_death = Some(Death {
+                room,
+                killer: String::from("fall"),
+                chapter: 1,
+                untold: true,
+            });
+        };
+        die(&mut slot, 4);
+        assert_eq!(hear(&mut slot).as_deref(), Some("Room."));
+        assert_eq!(hear(&mut slot), None, "told already");
+        die(&mut slot, 6);
+        assert_eq!(hear(&mut slot).as_deref(), Some("Room again."));
+        // The loss comes first, then the conversation it made due.
+        assert_eq!(hear(&mut slot).as_deref(), Some("two"));
+        die(&mut slot, 2);
+        assert_eq!(hear(&mut slot), None, "the room lines ran out");
+        die(&mut slot, RoomConfig::boss_room_id(1));
+        assert_eq!(hear(&mut slot).as_deref(), Some("Boss."));
+        // Two deaths more: the old line is let go of, never said late.
+        die(&mut slot, RoomConfig::boss_room_id(1));
+        assert_eq!(hear(&mut slot).as_deref(), Some("five"));
         // A milestone comes first.
         slot.chapters_cleared.insert(1);
-        assert_eq!(due_id(&slot).as_deref(), Some("cleared"));
-        slot.heard.insert(String::from("cleared"));
-        // A repeating one is said again and again, heard or not.
-        slot.deaths = 31;
-        slot.heard.insert(String::from("often"));
-        assert_eq!(due_id(&slot).as_deref(), Some("often"));
+        slot.heard.remove("five");
+        assert_eq!(hear(&mut slot).as_deref(), Some("cleared"));
+        assert_eq!(hear(&mut slot).as_deref(), Some("five"));
+        assert_eq!(hear(&mut slot), None);
     }
 }
