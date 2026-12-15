@@ -29,6 +29,26 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         })
         .transpose()?;
     let room_shot = arguments.iter().any(|argument| argument == "--shot");
+    let moments = arguments
+        .iter()
+        .position(|argument| argument == "--moments")
+        .map(|index| {
+            arguments
+                .get(index + 1)
+                .ok_or("--moments expects how many pictures to take")?
+                .parse::<game::Moments>()
+        })
+        .transpose()?;
+    let hero = arguments
+        .iter()
+        .position(|argument| argument == "--hero")
+        .map(|index| {
+            arguments
+                .get(index + 1)
+                .ok_or("--hero expects where the feet stand, in H")?
+                .parse::<game::HeroSpot>()
+        })
+        .transpose()?;
     let start_room = arguments
         .iter()
         .position(|argument| argument == "--room")
@@ -140,6 +160,8 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
             .add_plugins(game::GamePlugin)
             .add_plugins(game::RoomShotPlugin {
                 grid: arguments.iter().any(|argument| argument == "--grid"),
+                moments,
+                hero,
             });
         return match app.run() {
             AppExit::Success => Ok(()),

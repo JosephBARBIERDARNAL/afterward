@@ -165,26 +165,10 @@ impl Display for ChapterConfig {
         write!(formatter, "{}", YamlLook(&self.look))?;
         if let Some(blackout) = &self.blackout {
             writeln!(formatter, "blackout:")?;
-            writeln!(formatter, "  silhouette: \"{}\"", blackout.silhouette)?;
-            writeln!(formatter, "  hero_glow: \"{}\"", blackout.hero_glow)?;
-            writeln!(
-                formatter,
-                "  hero_glow_radius_h: {}",
-                blackout.hero_glow_radius_h
-            )?;
-            let [shortest, longest] = blackout.pulse_interval_s;
-            writeln!(formatter, "  pulse_interval_s: [{shortest}, {longest}]")?;
-            writeln!(
-                formatter,
-                "  pulse_duration_s: {}",
-                blackout.pulse_duration_s
-            )?;
-            writeln!(formatter, "  pulse_length_h: {}", blackout.pulse_length_h)?;
-            if let Some(minimum) = blackout.pulse_min_length_h {
-                writeln!(formatter, "  pulse_min_length_h: {minimum}")?;
-            } else {
-                writeln!(formatter, "  pulse_min_length_h: null")?;
-            }
+            let blackout = yaml_serde::to_string(blackout).map_err(|_unwritable| fmt::Error)?;
+            blackout
+                .lines()
+                .try_for_each(|line| writeln!(formatter, "  {line}"))?;
         }
         if let Some(bloom) = self.bloom {
             writeln!(formatter, "bloom:")?;

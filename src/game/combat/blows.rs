@@ -520,10 +520,7 @@ pub(crate) fn land_the_blow(
                             stronger: enemy.stronger,
                             chapter_id: session.chapter_id,
                             armor: 0,
-                            silhouette: chapter
-                                .blackout
-                                .as_ref()
-                                .map(|dark| Color::from(dark.silhouette)),
+                            dark: chapter.blackout.as_ref(),
                         },
                         data,
                         sheets,

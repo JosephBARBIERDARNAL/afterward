@@ -131,6 +131,52 @@ colorways:
       props/lamps/cage_lamp.png: props/haunted/lantern.png
       props/crossings/facade.png: props/haunted/facade.png
 
+  # Chapter 7: riveted plate, cable and ceramic, seen only where a light falls
+  # (`art.assets.export_power_station()`). Everything else turns to bare steel,
+  # with nothing saturated enough to burn in the dark by itself. Its lamps are
+  # dead, so they give none.
+  power_station:
+    swatch: "#FFDD22"
+    prop_light_color: "#000000"
+    shifts:
+      - hue_deg: [0, 360]
+        saturation: 0.18
+        lightness: 1.25
+    edges:
+      outline_color: "#14151A"
+      outline_alpha: 0.9
+      outline_px: 1
+      highlight_color: "#CAC7BD"
+      highlight_alpha: 0.3
+      highlight_px: 1
+    surface_growth:
+      standing:
+        texture: surfaces/textures/power_station/standing.png
+        cell_px: [32, 32]
+        variants: 12
+        width_h: 1
+        spacing_h: [1.4, 4.2]
+      hanging:
+        texture: surfaces/textures/power_station/hanging.png
+        cell_px: [32, 64]
+        variants: 10
+        width_h: 1
+        spacing_h: [1.4, 4]
+    texture_overrides:
+      surfaces/textures/sci_fi/conveyor.png: surfaces/textures/power_station/wall.png
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/power_station/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/power_station/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/power_station/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/power_station/floor.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/power_station/ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/power_station/side_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/power_station/side_right.png
+      props/sci_fi/steel_block.png: props/power_station/corner.png
+      props/sci_fi/green_slab.png: props/power_station/ledge.png
+      props/sci_fi/framed_fan.png: props/power_station/rotor.png
+      props/lamps/tube_light.png: props/power_station/dead_tube.png
+      props/lamps/cage_lamp.png: props/power_station/dead_lamp.png
+
   # Chapter 3: plank walkways on wet fieldstone, rope and paper lanterns. The
   # surfaces are strips up to 24 H long (`art.assets.export_lantern_marsh()`);
   # reeds, lilies and small offerings stand on the floors, and roots, rope,

@@ -1191,6 +1191,11 @@ impl GameData {
                     }
                 }
             }
+            if let Some(misfit) = chapter.blackout.as_ref().and_then(Blackout::misfit) {
+                return Err(InvalidGameData::from(format!(
+                    "chapter {chapter_id}'s blackout: {misfit}"
+                )));
+            }
             if chapter.blackout.as_ref().is_some_and(|blackout| {
                 !blackout.hero_glow_radius_h.is_finite() || blackout.hero_glow_radius_h <= 0.0
             }) {

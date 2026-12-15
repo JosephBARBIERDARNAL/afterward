@@ -1,14 +1,45 @@
 chapter_id: 7
 look:
-  background_profiles: ["#000000"]
+  background_profiles: [power_station]
+  colorway: power_station
 blackout:
-  silhouette: "#ffe44d"
+  silhouette: "#FFE44D"
+  stronger_silhouette: "#FFFBEA"
+  stronger_rim: "#FF9A1E"
+  warning: "#FF5A1E"
+  second_color: "#3D6BFF"
+  hero_outline: "#FFF0B0"
   hero_glow: "#FFDD22"
   hero_glow_radius_h: 1.4
-  pulse_interval_s: [0.05, 0.15]
-  pulse_duration_s: 0.3
-  pulse_length_h: 6
+  hero_glow_strength: 0.4
+  hero_light_radius_h: 4.6
+  hero_light: 1
+  enemy_light_radius_h: 2.6
+  enemy_light: 0.6
+  warning_light: 1.1
+  soak_h: 1.4
+  edge_hint:
+    level: 0.14
+    near_level: 0.4
+    near_radius_h: 7
+  pulse_interval_s: [0.5, 1.1]
+  pulse_duration_s: 0.9
+  pulse_length_h: 7
   pulse_min_length_h: 3
+  arc:
+    at_once: 3
+    stray_h: 0.2
+    branches: 5
+    light_radius_h: 2.4
+    light: 0.9
+    afterglow_s: 1.2
+    afterglow_light: 0.3
+  glimpse:
+    interval_s: [9, 16]
+    duration_s: 3.6
+    radius_h: 11
+    light: 0.7
+    crossing_light: 0.6
 enemy_entrance: summoning
 enemy_slots:
   - { base: coilback, stronger: greater_coilback }
@@ -18,7 +49,7 @@ enemy_slots:
 boss: belfry
 mood:
   ambient: "#FFFFFF"
-  ambient_level: 1
+  ambient_level: 0
   backdrop: "#000000"
   backdrop_level: 0
   backdrop_light: 0

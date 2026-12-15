@@ -22,7 +22,10 @@ walkthrough what *args:
 
 # Take a picture of whole rooms into target/room-shots, with no window:
 # `just shot 3`, `just shot --grid 3 4` (ruled in H), `just shot --chapter 2 3`
-# (room 3 as Chapter 2 plays it), `just shot` for every room.
+# (room 3 as Chapter 2 plays it), `just shot` for every room;
+# `just shot --moments 8 3` plays it on, a picture every 0.1 s (`8:0.5`: every
+# 0.5 s), and `just shot --hero 12,4 3` takes the game's own view of it with the
+# hero's feet there.
 shot *args:
     @scripts/room_shot.sh {{args}}
 

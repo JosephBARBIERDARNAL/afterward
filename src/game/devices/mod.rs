@@ -300,7 +300,6 @@ pub(super) fn spawn_devices(
     asset_server: &AssetServer,
     colorways: &ColorwayImages,
     colorway: Option<&ColorwayId>,
-    hide_art: bool,
 ) {
     let art = &data.devices;
     for config in &room.devices {
@@ -447,9 +446,6 @@ pub(super) fn spawn_devices(
                 ));
             }
             _ => {}
-        }
-        if hide_art {
-            continue;
         }
         let image = colorways.texture(asset_server, &sheet.sheet, colorway);
         device.with_children(|parent| {

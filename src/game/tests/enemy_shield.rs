@@ -109,7 +109,7 @@ bonus: { x_h: 43, y_h: 1 }
                         stronger: false,
                         chapter_id: 1,
                         armor: 2,
-                        silhouette: None,
+                        dark: None,
                     },
                     &data,
                     &sheets,

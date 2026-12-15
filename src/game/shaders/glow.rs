@@ -23,6 +23,10 @@ pub(in crate::game) struct Glowing {
 #[derive(Component)]
 pub(in crate::game) struct GlowAttached;
 
+/// The quad an aura is drawn on.
+#[derive(Component)]
+pub(in crate::game) struct Halo;
+
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(super) struct GlowMaterial {
     #[uniform(0)]
@@ -72,6 +76,7 @@ pub(in crate::game) fn attach_glows(
         commands.entity(entity).insert(GlowAttached).with_child((
             Mesh2d(assets.quad.0.clone()),
             MeshMaterial2d(material),
+            Halo,
             Transform::from_xyz(0.0, 0.0, GLOW_Z_OFFSET).with_scale(Vec3::new(span, span, 1.0)),
         ));
     }

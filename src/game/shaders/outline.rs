@@ -21,7 +21,16 @@ pub(in crate::game) struct Outlined;
 /// Draws just the silhouette of the sprite's current frame in this color.
 #[derive(Component)]
 #[require(Outlined, RenderLayers = RenderLayers::none())]
-pub(in crate::game) struct FlatSilhouette(pub(in crate::game) Color);
+pub(in crate::game) struct FlatSilhouette {
+    pub(in crate::game) fill: Color,
+    /// The color of the pixels along its edge, when not the same.
+    pub(in crate::game) rim: Option<Color>,
+}
+
+/// The color of the light ring of an `Outlined` sprite, in place of the one
+/// `player.outline` gives.
+#[derive(Component)]
+pub(in crate::game) struct RingColor(pub(in crate::game) Color);
 
 /// The material of an `Outlined` sprite's quad, once hung.
 #[derive(Component)]
@@ -59,6 +68,13 @@ impl Material2d for OutlineMaterial {
     }
 }
 
+type NewlyOutlined = (
+    Entity,
+    &'static Sprite,
+    Option<&'static FlatSilhouette>,
+    Option<&'static RingColor>,
+);
+
 /// Hangs the outline quad of every sprite newly `Outlined`, as a
 /// child, so it follows the sprite and dies with it.
 pub(super) fn attach_outlines(
@@ -66,18 +82,25 @@ pub(super) fn attach_outlines(
     data: Res<GameData>,
     quad: Res<ShadedQuad>,
     mut materials: ResMut<Assets<OutlineMaterial>>,
-    outlined: Query<(Entity, &Sprite, Option<&FlatSilhouette>), Added<Outlined>>,
+    outlined: Query<NewlyOutlined, Added<Outlined>>,
 ) {
     let config = &data.gameplay.player.outline;
-    for (entity, sprite, silhouette) in &outlined {
-        let light = LinearRgba::from(Color::from(config.light)).with_alpha(config.light_alpha);
+    for (entity, sprite, silhouette, ring) in &outlined {
+        let light = ring.map_or_else(
+            || LinearRgba::from(Color::from(config.light)).with_alpha(config.light_alpha),
+            |ring| LinearRgba::from(ring.0),
+        );
         let dark = LinearRgba::from(Color::from(config.dark)).with_alpha(config.dark_alpha);
         let material = materials.add(OutlineMaterial {
             settings: OutlineSettings {
                 light: silhouette
-                    .map_or(light, |fill| LinearRgba::from(fill.0))
+                    .map_or(light, |flat| LinearRgba::from(flat.fill))
                     .to_vec4(),
-                dark: dark.to_vec4(),
+                dark: silhouette
+                    .map_or(dark, |flat| {
+                        flat.rim.map_or(LinearRgba::NONE, LinearRgba::from)
+                    })
+                    .to_vec4(),
                 frame: Vec4::ZERO,
                 state: if silhouette.is_some() {
                     Vec4::new(1.0, 1.0, -1.0, 0.0)
@@ -103,15 +126,23 @@ pub(super) fn attach_outlines(
     }
 }
 
+type TracedSprite = (
+    &'static Sprite,
+    &'static Anchor,
+    &'static OutlineQuad,
+    &'static Children,
+    Option<&'static FlatSilhouette>,
+);
+
 /// Keeps every outline on the frame its sprite shows, facing its way, as
 /// faint as it is, and standing exactly where it stands.
 pub(super) fn trace_outlines(
     layouts: Res<Assets<TextureAtlasLayout>>,
     mut materials: ResMut<Assets<OutlineMaterial>>,
-    outlined: Query<(&Sprite, &Anchor, &OutlineQuad, &Children)>,
+    outlined: Query<TracedSprite>,
     mut quads: Query<&mut Transform, With<MeshMaterial2d<OutlineMaterial>>>,
 ) {
-    for (sprite, anchor, outline, children) in &outlined {
+    for (sprite, anchor, outline, children, silhouette) in &outlined {
         let Some(cell) = sprite.texture_atlas.as_ref().and_then(|atlas| {
             layouts
                 .get(&atlas.layout)
@@ -130,6 +161,9 @@ pub(super) fn trace_outlines(
             Vec4::new(cell.min.x as f32, cell.min.y as f32, frame_px.x, frame_px.y);
         material.settings.state.x = if sprite.flip_x { -1.0 } else { 1.0 };
         material.settings.state.y = sprite.color.alpha();
+        if let Some(flat) = silhouette {
+            material.settings.light = LinearRgba::from(flat.fill).to_vec4();
+        }
         let margin = material.settings.state.w;
         // A sprite is drawn about its origin, half an `Anchor` off the
         // middle of its frame; the quad reaches the margin past it.

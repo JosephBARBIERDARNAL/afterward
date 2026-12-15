@@ -30,7 +30,7 @@ mod pass;
 #[cfg(all(test, debug_assertions))]
 pub(super) use ambience::Speck;
 pub(super) use ambience::{OfTheAir, SILHOUETTE_Z, Silhouette};
-pub(super) use lights::{Light, flare, tinted};
+pub(super) use lights::{Light, flare, light_the_world, tinted};
 
 pub(super) const SHADER_PATH: &str = "shaders/lighting.wgsl";
 /// An effect played this far forward or further stands over the bodies, and
@@ -172,7 +172,8 @@ fn ride_the_room_camera(
 /// What the lighting pass is handed each frame: the view, the mood, and the
 /// lights, platforms and bodies in it. Each light is three rows of
 /// `lights`: where it is, how far it reaches and how bright (`x, y, radius,
-/// intensity`); its colour and whether platforms cut it; and the far end of
+/// intensity`); its colour and whether platforms cut it (below 0: how deep it
+/// sinks into them first); and the far end of
 /// a light drawn along a line, the width of a beam and the share of it the
 /// backdrop takes (below 0: the mood's).
 #[derive(Component, Clone, Copy, ExtractComponent, ShaderType)]
@@ -200,6 +201,11 @@ pub(super) struct LightingPass {
     /// Saturation, contrast, how strong the tint is, and the vignette.
     grade: Vec4,
     tint: Vec4,
+    /// What keeps the pale edges of a blacked-out room from going out: its
+    /// colour and how bright it is everywhere, then where the hero stands, how
+    /// far it is brighter round them, and by how much.
+    hint: Vec4,
+    hinted: Vec4,
     /// How many lights, platforms and bodies are in use.
     counts: UVec4,
     lights: [Vec4; MAX_LIGHTS * 3],
@@ -223,6 +229,8 @@ impl Default for LightingPass {
             backdrop_grade: Vec4::new(1.0, 1.0, 0.0, 0.0),
             grade: Vec4::new(1.0, 1.0, 0.0, 0.0),
             tint: Vec4::ZERO,
+            hint: Vec4::ZERO,
+            hinted: Vec4::ZERO,
             counts: UVec4::ZERO,
             lights: [Vec4::ZERO; MAX_LIGHTS * 3],
             occluders: [Vec4::ZERO; MAX_OCCLUDERS],
@@ -380,12 +388,12 @@ fn gather_the_light(
     };
     let room_share = if over_the_skyline { 0.0 } else { 1.0 - veil };
     let skyline = data.chapters.get(&data.gameplay.effects.skyline.chapter);
-    let mood = &match (over_the_skyline, shown.0) {
+    let chapter = match (over_the_skyline, shown.0) {
         (false, Some(shown)) => Some(data.chapter(shown.chapter_id)),
         _ => skyline,
     }
-    .unwrap_or_else(|| data.chapter(1))
-    .mood;
+    .unwrap_or_else(|| data.chapter(1));
+    let mood = &chapter.mood;
     let dim = if over_the_skyline { 1.0 } else { level.dim };
     let h = H_WORLD_UNITS;
 
@@ -402,6 +410,20 @@ fn gather_the_light(
     pass.backdrop =
         (LinearRgba::from(Color::from(mood.backdrop)).to_vec3() * mood.backdrop_level * dim)
             .extend(mood.backdrop_light);
+    (pass.hint, pass.hinted) = default();
+    if let Some(blackout) = &chapter.blackout {
+        let quiet = LinearRgba::from(Color::from(blackout.quiet_color())).to_vec3() * dim;
+        let hint = &blackout.edge_hint;
+        pass.hint = (quiet * room_share).extend(hint.level);
+        if let Ok(hero) = player.single() {
+            pass.hinted = hero
+                .translation
+                .truncate()
+                .extend(hint.near_radius_h * h)
+                .extend(hint.near_level);
+        }
+        pass.backdrop += (quiet * blackout.glimpse.crossing_light * veil).extend(0.0);
+    }
     let emissive = &config.emissive;
     pass.emissive = Vec4::new(
         emissive.brightness,
@@ -459,10 +481,13 @@ fn gather_the_light(
         pass.lights.as_chunks_mut::<3>().0.iter_mut().zip(&in_view)
     {
         *place = Vec4::new(at.x, at.y, light.radius_h * h, light.intensity * room_share);
-        *color = light
-            .color
-            .to_vec3()
-            .extend(if light.shadows { 1.0 } else { 0.0 });
+        *color = light.color.to_vec3().extend(if !light.shadows {
+            0.0
+        } else if light.soak_h > 0.0 {
+            -light.soak_h * h
+        } else {
+            1.0
+        });
         *reach = Vec4::new(
             light.reach_h.x * h,
             light.reach_h.y * h,
@@ -477,18 +502,20 @@ fn gather_the_light(
     // The platforms standing square near the view cut the light and shade
     // the backdrop.
     let near = view.inflate(6.0 * h);
-    let mut occluders = 0;
-    for surface in &surfaces {
-        if occluders == MAX_OCCLUDERS {
-            break;
-        }
-        let bounds = Rect::new(surface.left, surface.bottom, surface.right, surface.top);
-        if surface.tilt.is_some() || near.intersect(bounds).is_empty() {
-            continue;
-        }
-        let Some(slot) = pass.occluders.get_mut(occluders) else {
-            break;
-        };
+    let mut solids = surfaces
+        .iter()
+        .filter(|surface| surface.tilt.is_none())
+        .map(|surface| Rect::new(surface.left, surface.bottom, surface.right, surface.top))
+        .filter(|bounds| !near.intersect(*bounds).is_empty())
+        .collect::<Vec<_>>();
+    if chapter.blackout.is_some() {
+        // Where light is all there is to see by, the ones left out must not
+        // be ones it would leak through.
+        let off = |bounds: &Rect| bounds.center().clamp(view.min, view.max) - bounds.center();
+        solids.sort_by(|a, b| off(a).length_squared().total_cmp(&off(b).length_squared()));
+    }
+    let mut occluders = 0_usize;
+    for (slot, bounds) in pass.occluders.iter_mut().zip(solids) {
         *slot = Vec4::new(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y);
         occluders += 1;
     }

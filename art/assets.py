@@ -210,6 +210,14 @@ def export_chapter_seven(*, output=ASSETS):
     chapter_seven.export(Path(output))
 
 
+def export_power_station(*, output=ASSETS):
+    """Chapter 7's platforms, what stands on them, and the hall behind."""
+    from .chapter_seven import hall, station
+
+    station.export(Path(output))
+    hall.export(Path(output) / "background/power_station")
+
+
 def export_bloom(*, output=ASSETS):
     """Chapter 8's ash and living scenery."""
     from . import bloom
@@ -238,6 +246,7 @@ def export_all(*, output=ASSETS):
         export_dunes_boss,
         export_paper,
         export_chapter_seven,
+        export_power_station,
         export_hero,
         export_merchant,
         export_smoke_bloom,

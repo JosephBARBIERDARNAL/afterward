@@ -410,6 +410,7 @@ fn lay_the_shafts(commands: &mut Commands, mood: &MoodConfig, size_h: Vec2, scat
             radius_h: 0.0,
             intensity: shafts.intensity * scatter.between([0.7, 1.2]),
             shadows: true,
+            soak_h: 0.0,
             offset_h: Vec2::ZERO,
             reach_h: down * shafts.length_h,
             beam_width_h: scatter.between(shafts.width_h),

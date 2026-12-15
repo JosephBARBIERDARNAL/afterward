@@ -21,10 +21,10 @@ pub(in crate::game) use dissolve::{DissolveMaterial, DissolveSettings};
 pub(super) use fire::Flame;
 #[cfg(test)]
 pub(super) use glow::GlowAttached;
-pub(super) use glow::{Glowing, attach_glows};
+pub(super) use glow::{Glowing, Halo, attach_glows};
 #[cfg(test)]
 pub(in crate::game) use outline::OutlineMaterial;
-pub(in crate::game) use outline::{FlatSilhouette, Outlined};
+pub(in crate::game) use outline::{FlatSilhouette, Outlined, RingColor};
 
 pub(super) struct ShaderPlugin;
 

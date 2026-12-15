@@ -21,8 +21,9 @@ use bevy::{
     },
     sprite::Anchor,
     text::FontSize,
+    time::TimeUpdateStrategy,
 };
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, str::FromStr, time::Duration};
 
 /// The picture's longer side, at most. A room small enough is drawn at the
 /// art's own size, `H_WORLD_UNITS` pixels per H, and no larger.
@@ -38,19 +39,82 @@ const GRID_LABEL_PX: f32 = 13.0;
 const GRID_COLOR: Color = Color::srgb(0.75, 0.95, 1.0);
 const GRID_Z: f32 = 50.0;
 
+/// How long one frame lasts while the room plays out between two pictures.
+const FRAME_S: f32 = 1.0 / 60.0;
+
+/// What is taken of the room.
+#[derive(Resource, Clone, Copy, Default)]
 pub struct RoomShotPlugin {
     /// Rule the picture in H.
     pub grid: bool,
+    /// Take several pictures as the room plays on, rather than its first frame.
+    pub moments: Option<Moments>,
+    /// Stand the hero here and frame the game's own view round them, rather
+    /// than the whole room.
+    pub hero: Option<HeroSpot>,
+}
+
+/// How many pictures, and how many seconds of the game apart: `8`, or
+/// `8:0.25`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Moments {
+    count: u32,
+    every_s: f32,
+}
+
+impl FromStr for Moments {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let (count, every_s) = value.split_once(':').unwrap_or((value, "0.1"));
+        match (count.parse(), every_s.parse::<f32>()) {
+            (Ok(count), Ok(every_s)) if count > 0 && every_s.is_finite() && every_s > 0.0 => {
+                Ok(Self { count, every_s })
+            }
+            _ => Err(format!(
+                "--moments expects how many pictures, and the seconds between them if not 0.1, \
+                 such as 8 or 8:0.25, got {value:?}"
+            )),
+        }
+    }
+}
+
+/// The middle of the hero's feet, in H: `12,4.5`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeroSpot(Vec2);
+
+impl FromStr for HeroSpot {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        value
+            .split_once(',')
+            .and_then(|(x, y)| Some(Vec2::new(x.parse().ok()?, y.parse().ok()?)))
+            .filter(|spot| spot.is_finite())
+            .map(Self)
+            .ok_or_else(|| {
+                format!("--hero expects where the feet stand, in H, such as 12,4.5, got {value:?}")
+            })
+    }
 }
 
 impl Plugin for RoomShotPlugin {
     fn build(&self, app: &mut App) {
+        if self.moments.is_some() {
+            // Even frames however slowly they are drawn, so the pictures fall
+            // where they were asked for.
+            app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
+                FRAME_S,
+            )));
+        }
         app.insert_resource(RoomShot {
-            grid: self.grid,
+            asked: *self,
             target: Handle::default(),
             settled_frames: 0,
             waited_frames: 0,
-            requested: false,
+            played_s: 0.0,
+            requested: 0,
+            saved: 0,
         })
         // After `Startup`, where the camera is spawned.
         .add_systems(PostStartup, (open_the_room, aim_the_camera))
@@ -58,7 +122,7 @@ impl Plugin for RoomShotPlugin {
         // the frame's transforms are worked out from what this leaves.
         .add_systems(
             PostUpdate,
-            (frame_the_room, take_the_shot)
+            (stand_the_hero, frame_the_room, take_the_shot)
                 .chain()
                 .before(TransformSystems::Propagate),
         );
@@ -67,12 +131,30 @@ impl Plugin for RoomShotPlugin {
 
 #[derive(Resource)]
 pub(super) struct RoomShot {
-    grid: bool,
+    asked: RoomShotPlugin,
     /// The image the camera draws the room into.
     target: Handle<Image>,
     settled_frames: u32,
     waited_frames: u32,
-    requested: bool,
+    /// How long the room has played on since its first picture.
+    played_s: f32,
+    /// How many pictures were asked for so far, and how many are written.
+    requested: u32,
+    saved: u32,
+}
+
+impl RoomShot {
+    /// The size of what is framed: the game's view round the hero, or the room.
+    fn framed_h(&self, room: &RoomConfig, data: &GameData) -> Vec2 {
+        if self.asked.hero.is_some() {
+            Vec2::new(
+                data.gameplay.viewport_width_h(),
+                data.gameplay.viewport.height_h,
+            )
+        } else {
+            Vec2::new(room.size.width_h, room.size.height_h)
+        }
+    }
 }
 
 /// Opens the start room with the clock stopped, so it holds its first frame.
@@ -88,6 +170,17 @@ fn open_the_room(
         RoomConfig::boss_room_of(start_room.room_id).unwrap_or(start_room.chapter_id);
     next_screen.set(GameScreen::Playing);
     clock.pause();
+}
+
+/// Puts the hero down where they were asked for, once the room stands.
+fn stand_the_hero(shot: Res<RoomShot>, mut heroes: Query<&mut Transform, Added<PlayerBody>>) {
+    let Some(HeroSpot(feet)) = shot.asked.hero else {
+        return;
+    };
+    for mut hero in &mut heroes {
+        hero.translation.x = feet.x * H_WORLD_UNITS;
+        hero.translation.y = (feet.y + 0.5) * H_WORLD_UNITS;
+    }
 }
 
 /// Points the camera at an image of the room's own shape instead of a window,
@@ -110,8 +203,12 @@ fn aim_the_camera(
     let Some(room) = data.rooms.get(&start_room.room_id) else {
         return;
     };
-    let size_h = Vec2::new(room.size.width_h, room.size.height_h);
-    let px_per_h = (LONG_SIDE_PX / size_h.max_element()).min(H_WORLD_UNITS);
+    let size_h = shot.framed_h(room, &data);
+    let px_per_h = if shot.asked.hero.is_some() {
+        LONG_SIDE_PX / size_h.x
+    } else {
+        (LONG_SIDE_PX / size_h.max_element()).min(H_WORLD_UNITS)
+    };
     let size_px = (size_h * px_per_h).round().as_uvec2();
 
     shot.target = images.add(Image::new_target_texture(
@@ -133,9 +230,10 @@ fn aim_the_camera(
             .insert(RenderTarget::from(shot.target.clone()));
     }
 
-    if !shot.grid {
+    if !shot.asked.grid {
         return;
     }
+    let size_h = Vec2::new(room.size.width_h, room.size.height_h);
     // One picture pixel, in world units: lines that thin stay crisp.
     let px = H_WORLD_UNITS / px_per_h;
     let font = TextFont {
@@ -180,19 +278,33 @@ struct RoomImages<'w, 's> {
     bloom: Res<'w, Assets<bloom::BloomMaterial>>,
 }
 
-/// Frames the whole room every frame, over what the game's own camera systems
-/// just did.
+/// Frames the whole room every frame, or the view round the hero, over what
+/// the game's own camera systems just did.
 fn frame_the_room(
     data: Res<GameData>,
     session: Res<RunSession>,
-    mut camera: Query<&mut Transform, With<RoomCamera>>,
+    shot: Res<RoomShot>,
+    mut camera: Query<(&mut Transform, &RoomCamera)>,
     mut backgrounds: Query<(&mut Transform, &BackgroundParallax), Without<RoomCamera>>,
 ) {
     let Some(room) = data.rooms.get(&session.room_id) else {
         return;
     };
+    if let Some(HeroSpot(feet)) = shot.asked.hero {
+        // The backdrop stands as the game's own parallax has it there.
+        if let Ok((mut transform, rig)) = camera.single_mut() {
+            let center = rig.clamp_center_h(feet + Vec2::Y * 0.5, &data.gameplay) * H_WORLD_UNITS;
+            transform.translation.x = center.x;
+            transform.translation.y = center.y;
+            for (mut layer, background) in &mut backgrounds {
+                layer.translation.x = background.base_x + center.x * (1.0 - background.factor);
+                layer.translation.y = center.y;
+            }
+        }
+        return;
+    }
     let size = Vec2::new(room.size.width_h, room.size.height_h) * H_WORLD_UNITS;
-    if let Ok(mut transform) = camera.single_mut() {
+    if let Ok((mut transform, _)) = camera.single_mut() {
         transform.translation.x = size.x / 2.0;
         transform.translation.y = size.y / 2.0;
     }
@@ -213,15 +325,22 @@ fn frame_the_room(
     }
 }
 
-/// Takes the picture once everything the room shows has loaded, and quits.
+/// Takes the picture once everything the room shows has loaded, lets the room
+/// play on from there when several were asked for, and quits with the last.
 fn take_the_shot(
     mut commands: Commands,
     session: Res<RunSession>,
     mut shot: ResMut<RoomShot>,
     room_images: RoomImages,
+    mut clock: ResMut<Time<Virtual>>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    if shot.requested {
+    let moments = shot.asked.moments;
+    let count = moments.map_or(1, |moments| moments.count);
+    if shot.saved == count {
+        exit.write(AppExit::Success);
+    }
+    if shot.requested == count {
         return;
     }
     shot.waited_frames += 1;
@@ -231,16 +350,18 @@ fn take_the_shot(
         backdrops,
         bloom,
     } = room_images;
-    let loaded = session.world_loaded
-        && sprites
-            .iter()
-            .all(|sprite| images.contains(sprite.image.id()))
-        && backdrops
-            .iter()
-            .all(|(_, backdrop)| images.contains(backdrop.layer.id()))
-        && bloom
-            .iter()
-            .all(|(_, material)| material.images_loaded(&images));
+    // What joins the room as it plays on is drawn as soon as the game has it.
+    let loaded = shot.requested > 0
+        || session.world_loaded
+            && sprites
+                .iter()
+                .all(|sprite| images.contains(sprite.image.id()))
+            && backdrops
+                .iter()
+                .all(|(_, backdrop)| images.contains(backdrop.layer.id()))
+            && bloom
+                .iter()
+                .all(|(_, material)| material.images_loaded(&images));
     if !loaded {
         shot.settled_frames = 0;
         if shot.waited_frames > GIVE_UP_FRAMES {
@@ -253,6 +374,16 @@ fn take_the_shot(
     if shot.settled_frames < SETTLE_FRAMES {
         return;
     }
+    if let Some(moments) = moments {
+        if shot.requested == 0 {
+            clock.unpause();
+        } else {
+            shot.played_s += clock.delta_secs();
+            if shot.played_s + FRAME_S / 2.0 < shot.requested as f32 * moments.every_s {
+                return;
+            }
+        }
+    }
 
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/room-shots");
     if let Err(error) = fs::create_dir_all(&directory) {
@@ -262,24 +393,29 @@ fn take_the_shot(
     }
     // A room shown in another chapter than the first says which.
     let path = directory.join(format!(
-        "room_{:03}{}{}.png",
+        "room_{:03}{}{}{}{}.png",
         session.room_id,
         if session.chapter_id == 1 {
             String::new()
         } else {
             format!("_ch{}", session.chapter_id)
         },
-        if shot.grid { "_grid" } else { "" }
+        if shot.asked.grid { "_grid" } else { "" },
+        if shot.asked.hero.is_some() {
+            "_view"
+        } else {
+            ""
+        },
+        moments.map_or_else(String::new, |_| format!("_{:02}", shot.requested + 1))
     ));
     commands
         .spawn(Screenshot::image(shot.target.clone()))
         .observe(
-            move |captured: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| {
+            move |captured: On<ScreenshotCaptured>, mut shot: ResMut<RoomShot>| {
                 save_to_disk(&path)(captured);
-                // The one line of output: where the picture is.
                 println!("{}", path.display());
-                exit.write(AppExit::Success);
+                shot.saved += 1;
             },
         );
-    shot.requested = true;
+    shot.requested += 1;
 }

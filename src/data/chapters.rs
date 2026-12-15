@@ -38,9 +38,34 @@ pub struct ChapterConfig {
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Blackout {
+    /// A regular enemy's body, and the light it throws.
     pub silhouette: super::HexColor,
+    /// A stronger one's, and the rim inside its edge.
+    pub stronger_silhouette: super::HexColor,
+    pub stronger_rim: super::HexColor,
+    /// What a body heats to as it winds an attack up.
+    pub warning: super::HexColor,
+    /// The quiet color of what is far, fading or only hinted at; the glow's
+    /// own when left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_color: Option<super::HexColor>,
+    /// The line of light round the hero's body.
+    pub hero_outline: super::HexColor,
     pub hero_glow: super::HexColor,
     pub hero_glow_radius_h: f32,
+    /// How strong that aura is drawn, over the share every glow has.
+    pub hero_glow_strength: f32,
+    /// How far the hero lights the room round them, and how brightly.
+    pub hero_light_radius_h: f32,
+    pub hero_light: f32,
+    /// The same for an enemy, and how bright it is as it strikes.
+    pub enemy_light_radius_h: f32,
+    pub enemy_light: f32,
+    pub warning_light: f32,
+    /// How deep light sinks into a platform before it dies.
+    pub soak_h: f32,
+    pub edge_hint: EdgeHint,
+    /// From one spark to the next; how long one burns.
     pub pulse_interval_s: [f32; 2],
     pub pulse_duration_s: f32,
     /// Maximum distance a pulse sweeps along an edge, in H.
@@ -48,6 +73,45 @@ pub struct Blackout {
     pub pulse_length_h: f32,
     /// Optional minimum sweep length, in H.
     pub pulse_min_length_h: Option<f32>,
+    pub arc: ArcConfig,
+    pub glimpse: GlimpseConfig,
+}
+
+/// What of the platforms' edges never goes out, for jumps to be judged by.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+pub struct EdgeHint {
+    /// How brightly they show everywhere, and how much more beside the hero,
+    /// fading out `near_radius_h` from them.
+    pub level: f32,
+    pub near_level: f32,
+    pub near_radius_h: f32,
+}
+
+/// A spark: an arc running along a surface.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+pub struct ArcConfig {
+    /// How many may show at once, afterglow and all.
+    pub at_once: usize,
+    /// How far it strays from its surface.
+    pub stray_h: f32,
+    pub branches: usize,
+    /// The light it throws on the surface as it runs.
+    pub light_radius_h: f32,
+    pub light: f32,
+    /// What lingers once it has burnt out.
+    pub afterglow_s: f32,
+    pub afterglow_light: f32,
+}
+
+/// A swell of light passing far behind the room.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+pub struct GlimpseConfig {
+    pub interval_s: [f32; 2],
+    pub duration_s: f32,
+    pub radius_h: f32,
+    pub light: f32,
+    /// How bright the hall stands while the hero crosses into the chapter.
+    pub crossing_light: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
@@ -59,6 +123,65 @@ pub struct ChapterBloom {
 }
 
 impl Blackout {
+    /// The body of an enemy, and the rim inside its edge if it wears one.
+    pub(crate) fn body(&self, stronger: bool) -> (super::HexColor, Option<super::HexColor>) {
+        if stronger {
+            (self.stronger_silhouette, Some(self.stronger_rim))
+        } else {
+            (self.silhouette, None)
+        }
+    }
+
+    pub(crate) fn quiet_color(&self) -> super::HexColor {
+        self.second_color.unwrap_or(self.hero_glow)
+    }
+
+    /// What is wrong with its lights, if anything is.
+    pub(crate) fn misfit(&self) -> Option<&'static str> {
+        let positive =
+            |values: &[f32]| values.iter().all(|value| value.is_finite() && *value > 0.0);
+        let share = |values: &[f32]| values.iter().all(|value| (0.0..=2.0).contains(value));
+        let [soonest, latest] = self.glimpse.interval_s;
+        if !positive(&[
+            self.hero_light_radius_h,
+            self.enemy_light_radius_h,
+            self.soak_h,
+            self.edge_hint.near_radius_h,
+            self.arc.light_radius_h,
+            self.arc.afterglow_s,
+            self.glimpse.duration_s,
+            self.glimpse.radius_h,
+        ]) {
+            Some("light radii, its soak depth and how long it lasts must be positive and finite")
+        } else if !share(&[
+            self.hero_glow_strength,
+            self.hero_light,
+            self.enemy_light,
+            self.warning_light,
+            self.edge_hint.level,
+            self.edge_hint.near_level,
+            self.arc.light,
+            self.arc.afterglow_light,
+            self.glimpse.light,
+            self.glimpse.crossing_light,
+        ]) {
+            Some("light levels must be within 0..=2")
+        } else if !(0.0..=0.5).contains(&self.arc.stray_h)
+            || self.arc.at_once == 0
+            || self.arc.at_once > 8
+            || self.arc.branches > 12
+        {
+            Some("arcs need 1 to 8 at once, at most 12 branches and to stray at most half an H")
+        } else if !positive(&[soonest, latest])
+            || soonest > latest
+            || soonest < self.glimpse.duration_s
+        {
+            Some("glimpses need an ordered interval no shorter than one of them lasts")
+        } else {
+            None
+        }
+    }
+
     fn default_pulse_length_h() -> f32 {
         2.7
     }

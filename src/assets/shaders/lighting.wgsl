@@ -21,6 +21,8 @@ const MAX_OCCLUDERS: u32 = 64u;
 const MAX_CASTERS: u32 = 24u;
 const TAU: f32 = 6.2831853;
 // How long a beam of light takes to breathe in and out, in seconds.
+// What is at least this bright, and wholly so, shows by the hint of the edges.
+const HINTED: vec2<f32> = vec2<f32>(0.6, 0.8);
 const BEAM_BREATH_S: f32 = 8.0;
 
 struct Lighting {
@@ -44,6 +46,8 @@ struct Lighting {
     grade: vec4<f32>,
     tint: vec4<f32>,
     // x: lights, y: platforms, z: bodies.
+    hint: vec4<f32>,
+    hinted: vec4<f32>,
     counts: vec4<u32>,
     lights: array<vec4<f32>, 120>,
     occluders: array<vec4<f32>, 64>,
@@ -107,6 +111,33 @@ fn reaches(at: vec2<f32>, source: vec2<f32>, pixel: f32) -> f32 {
         }
     }
     return 1.0;
+}
+
+// How much light is left at a point it had to sink into the platforms to
+// reach. Platforms built of several boxes are one body to it, so the boxes'
+// shares of the way add up. Nothing of it comes out on the other side.
+fn soaks(at: vec2<f32>, source: vec2<f32>, pixel: f32, depth: f32) -> f32 {
+    let count = min(lighting.counts.y, MAX_OCCLUDERS);
+    let way = source - at;
+    let inverse = 1.0 / select(way, vec2<f32>(1e-6), abs(way) < vec2<f32>(1e-6));
+    var within = false;
+    var through = 0.0;
+    for (var index = 0u; index < count; index += 1u) {
+        let box = lighting.occluders[index];
+        within = within || (all(at > box.xy) && all(at < box.zw));
+        let low = (box.xy - at) * inverse;
+        let high = (box.zw - at) * inverse;
+        let near = min(low, high);
+        let far = max(low, high);
+        let enter = max(max(near.x, near.y), 0.0);
+        let leave = min(min(far.x, far.y), 1.0);
+        through += max(leave - enter, 0.0);
+    }
+    through *= length(way);
+    if (through <= 0.5 * pixel) {
+        return 1.0;
+    }
+    return select(0.0, banded(max(1.0 - through / depth, 0.0)), within);
 }
 
 fn distance_to_box(at: vec2<f32>, box: vec4<f32>) -> f32 {
@@ -176,7 +207,9 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
                 continue;
             }
             let fall = 1.0 - distance / place.z;
-            falloff = banded(fall * fall);
+            // One the backdrop takes more than whole is a swell of light far
+            // behind the room, too wide for its bands to pass for art.
+            falloff = select(banded(fall * fall), fall * fall, shape.w > 1.0);
             if (shape.z < 0.0) {
                 // Aimed: only to the right of the way its line runs, softly
                 // out to the cosine `-shape.z`.
@@ -196,6 +229,8 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
         var seen = 1.0;
         if (look.w > 0.5) {
             seen = reaches(at, source, pixel);
+        } else if (look.w < 0.0) {
+            seen = soaks(at, source, pixel, -look.w);
         }
         backdrop_light += color * falloff * backdrop_share * select(1.0, seen, beam);
         room_light += color * falloff * seen;
@@ -263,7 +298,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         * smoothstep(lighting.emissive.y, lighting.emissive.y + soft, saturation);
     let own = max(glowing, smoothstep(1.0, 1.3, brightest));
 
-    let light = mix(backdrop_light, room_light, room);
+    // The middle of the art's pixel, so the hint falls in whole ones too.
+    let near = 1.0 - min(length(floor(world / pixel) * pixel - lighting.hinted.xy) / max(lighting.hinted.z, 1e-3), 1.0);
+    let hint = lighting.hint.rgb * (lighting.hint.a + lighting.hinted.w * near * near)
+        * smoothstep(HINTED.x, HINTED.y, drawn_grey);
+    let light = mix(backdrop_light, room_light + hint, room);
     let lit_light = mix(light, max(light, vec3<f32>(lighting.emissive.w)), own);
     // A body's shadow darkens the floor under it, its glowing trim too.
     var color = scene.rgb * lit_light * (1.0 - shadow * room);

@@ -106,24 +106,7 @@ pub(super) fn draw_room(
     if let Some(blackout) = &chapter.blackout
         && room.room_id != RoomConfig::HUB_ID
     {
-        commands.spawn((
-            blackout::PulseClock(Timer::from_seconds(
-                blackout.pulse_interval_s[0],
-                TimerMode::Once,
-            )),
-            RoomEntity,
-        ));
-        spawn_room_platforms(commands, room, data);
-        devices::spawn_devices(
-            commands,
-            room,
-            data,
-            asset_server,
-            colorways,
-            colorway,
-            true,
-        );
-        return;
+        blackout::lay_the_dark(commands, room, data, blackout, asset_server);
     }
     // The profiles are mixed rather than laid one over the other. Their skies
     // are blended in equal parts, each drawn over the ones before it at the
@@ -318,15 +301,7 @@ pub(super) fn draw_room(
             .as_ref()
             .map(|mask| (mask, &shaders.quad.0, &mut *art.bloom.materials)),
     );
-    devices::spawn_devices(
-        commands,
-        room,
-        data,
-        asset_server,
-        colorways,
-        colorway,
-        false,
-    );
+    devices::spawn_devices(commands, room, data, asset_server, colorways, colorway);
     if opened.is_some() {
         passage::spawn_gates(commands, room, data, (asset_server, colorways), colorway);
     }
@@ -405,11 +380,7 @@ pub(super) fn spawn_room_player(
     if room.room_id == RoomConfig::HUB_ID {
         hero.insert(hub::HubHero);
     } else if let Some(blackout) = blackout {
-        hero.insert(Glowing {
-            color: Color::from(blackout.hero_glow),
-            radius_h: blackout.hero_glow_radius_h,
-            brightness: 1.0,
-        });
+        blackout::light_the_hero(&mut hero, blackout);
     }
 }
 
@@ -453,10 +424,7 @@ pub(super) fn spawn_enemies(
                 .any(|slot| slot.stronger == *type_id)),
             chapter_id: chapter.chapter_id,
             armor: 0,
-            silhouette: chapter
-                .blackout
-                .as_ref()
-                .map(|dark| Color::from(dark.silhouette)),
+            dark: chapter.blackout.as_ref(),
         };
         let boss = spawn.enemy == SpawnedEnemy::Slot(EnemySlot::Boss)
             || data
@@ -501,7 +469,8 @@ pub(super) struct Rolled<'a> {
     pub(super) stronger: bool,
     pub(super) chapter_id: u8,
     pub(super) armor: u8,
-    pub(super) silhouette: Option<Color>,
+    /// The blackout it burns in, if its chapter is one.
+    pub(super) dark: Option<&'a crate::data::Blackout>,
 }
 
 /// One enemy of a room, with its health bar and its armor's icons. An
@@ -522,7 +491,7 @@ pub(super) fn spawn_enemy(
         stronger,
         chapter_id,
         armor,
-        silhouette,
+        dark,
     } = rolled;
     let flow = &data.gameplay.room_flow;
     let (stronger_health, stronger_damage) = if stronger {
@@ -713,10 +682,15 @@ pub(super) fn spawn_enemy(
             RoomEntity,
         ))
         .id();
-    if let Some(color) = silhouette {
-        commands
-            .entity(enemy)
-            .insert(shaders::FlatSilhouette(color));
+    if let Some(dark) = dark {
+        let (fill, rim) = dark.body(stronger);
+        commands.entity(enemy).insert((
+            shaders::FlatSilhouette {
+                fill: Color::from(fill),
+                rim: rim.map(Color::from),
+            },
+            blackout::Heat(0.0),
+        ));
     }
     if arrival.arriving {
         commands

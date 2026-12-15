@@ -255,6 +255,24 @@ profiles:
         parallax: 0.2
       - asset: background/dunes/layer-6.png
         parallax: 0.34
+  # Chapter 7's hall, black but for a glimpse: the industrial rows below, stood
+  # underground with pylons and a dead turbine, by
+  # `art.assets.export_power_station()`. One tile is 48 H wide.
+  power_station:
+    backdrop: background/power_station/layer-1.png
+    source_size_px: { width: 960, height: 270 }
+    tile_h: 13.5
+    repeat_horizontal: true
+    filtering: nearest
+    layers:
+      - asset: background/power_station/layer-2.png
+        parallax: 0.04
+      - asset: background/power_station/layer-3.png
+        parallax: 0.08
+      - asset: background/power_station/layer-4.png
+        parallax: 0.12
+      - asset: background/power_station/layer-5.png
+        parallax: 0.22
   # The sci-fi platformer pack's industrial skyline (packs/sci_fi, cut by
   # `just sci-fi`): a starry sky, five bands of clouds (cut apart from the
   # pack's one layer, so a room's `layer_drift` can move each at its own

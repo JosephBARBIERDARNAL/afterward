@@ -17,6 +17,9 @@ pub(in crate::game) struct Light {
     pub(in crate::game) radius_h: f32,
     pub(in crate::game) intensity: f32,
     pub(in crate::game) shadows: bool,
+    /// How deep a light that casts shadows sinks into the platform it falls
+    /// on, dying out on the way; only their rim takes it at 0.
+    pub(in crate::game) soak_h: f32,
     pub(in crate::game) offset_h: Vec2,
     pub(in crate::game) reach_h: Vec2,
     pub(in crate::game) beam_width_h: f32,
@@ -34,6 +37,7 @@ impl From<&LightPreset> for Light {
             radius_h: preset.radius_h,
             intensity: preset.intensity,
             shadows: preset.shadows,
+            soak_h: 0.0,
             offset_h: Vec2::from_array(preset.offset_h) - Vec2::X * preset.tube_h / 2.0,
             reach_h: Vec2::X * preset.tube_h,
             beam_width_h: 0.0,
@@ -128,7 +132,7 @@ type LitThing = (
 
 /// What carries a light of its own.
 #[derive(SystemParam)]
-pub(super) struct Shining<'w, 's> {
+pub(in crate::game) struct Shining<'w, 's> {
     enemies: Query<'w, 's, Entity, (With<EnemyBody>, Without<Light>)>,
     glowing: Query<'w, 's, GlowingThing, Without<Light>>,
     flames: Query<'w, 's, (Entity, &'static Flame), Without<Light>>,
@@ -137,7 +141,7 @@ pub(super) struct Shining<'w, 's> {
 
 /// Hangs a light on everything that shines and has none yet, then keeps the
 /// ones that change with what they hang from in step with it.
-pub(super) fn light_the_world(
+pub(in crate::game) fn light_the_world(
     mut commands: Commands,
     data: Res<GameData>,
     shining: Shining,
@@ -205,7 +209,7 @@ pub(super) fn light_the_world(
 
 /// How bright a glowing thing's light is before what it is doing changes it.
 #[derive(Component)]
-pub(super) struct Shine(f32);
+pub(in crate::game) struct Shine(f32);
 
 /// Every device that gives light keeps one, as bright as its cycle has it.
 pub(super) fn light_the_devices(

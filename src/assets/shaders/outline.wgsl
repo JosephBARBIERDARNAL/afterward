@@ -66,6 +66,16 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     if outline.state.z < 0.0 {
         let alpha = textureLoad(sheet, vec2<i32>(outline.frame.xy) + at, 0).a;
+        if outline.dark.a > 0.0 && alpha > 0.5 {
+            for (var side = 0; side < 4; side += 1) {
+                let way = select(vec2<i32>(0, side * 2 - 5), vec2<i32>(side * 2 - 1, 0), side < 2);
+                let next = at + way;
+                let outside = any(next < vec2<i32>(0)) || any(next >= vec2<i32>(outline.frame.zw));
+                if outside || textureLoad(sheet, vec2<i32>(outline.frame.xy) + next, 0).a < 0.5 {
+                    return vec4<f32>(outline.dark.rgb, outline.dark.a * outline.state.y);
+                }
+            }
+        }
         return vec4<f32>(outline.light.rgb, outline.light.a * alpha * outline.state.y);
     }
 

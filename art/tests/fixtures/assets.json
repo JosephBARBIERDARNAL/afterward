@@ -4046,5 +4046,157 @@
       4
     ],
     "sha256": "d04defb329fa25f2b0a67b88067d373a423f123eb742664e796c5cc087ea030c"
+  },
+  "background/power_station/layer-1.png": {
+    "size": [
+      270,
+      960,
+      4
+    ],
+    "sha256": "d0bbeffeef1ab09977eeb10f9b03dd6a55725f81cf681a79dfb57047dcbb832c"
+  },
+  "background/power_station/layer-2.png": {
+    "size": [
+      270,
+      960,
+      4
+    ],
+    "sha256": "d94df6571f1d1e2c97f1d0b6f43d4140e0d01001f1d7c11424259f92733aae20"
+  },
+  "background/power_station/layer-3.png": {
+    "size": [
+      270,
+      960,
+      4
+    ],
+    "sha256": "3c5724218f258250a5f80205306e5b7083daa69fdb40be8ddda89d1bb5abce79"
+  },
+  "background/power_station/layer-4.png": {
+    "size": [
+      270,
+      960,
+      4
+    ],
+    "sha256": "1cc9a2eb096a86b69dc305d79a5741e42cd651875a739f2d4c2a388103470967"
+  },
+  "background/power_station/layer-5.png": {
+    "size": [
+      270,
+      960,
+      4
+    ],
+    "sha256": "ec32d26cca03e19bdecf2fb933e2d7556cc65da1ab4e5d5988ee2441fd34ec42"
+  },
+  "background/power_station/preview.png": {
+    "size": [
+      270,
+      960,
+      4
+    ],
+    "sha256": "7bb9883843c55fdf8ff54bc7ee10f584a5f036aa0db7ea06c944b03d41d40ce6"
+  },
+  "props/power_station/corner.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "b776d981681bf59f4108c9dcb26cd2ec831272625ab44af305a87883ab40e0fa"
+  },
+  "props/power_station/dead_lamp.png": {
+    "size": [
+      64,
+      32,
+      4
+    ],
+    "sha256": "63511e65233e12746c2807d6c988560f128045096b64355da1f14b3abfc68bd7"
+  },
+  "props/power_station/dead_tube.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "75aa72f65d4654d253ad5c8915f2bc1fce45118c9c43f934c9ef7a72a2dc6391"
+  },
+  "props/power_station/ledge.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "a0b4428c4172a5193ad7d0d165ca3765d43d7137e636aa3740f19d9919336322"
+  },
+  "props/power_station/rotor.png": {
+    "size": [
+      32,
+      128,
+      4
+    ],
+    "sha256": "328e0b15cdab3cd52d15731f7116ea2253b6cb272a8b6a0f15c494343997c16c"
+  },
+  "surfaces/textures/power_station/ceiling.png": {
+    "size": [
+      16,
+      640,
+      4
+    ],
+    "sha256": "d80ad21125ddc12441cd6677b2b24d1719bf0b79016d5edef034dbc5771257ee"
+  },
+  "surfaces/textures/power_station/floor.png": {
+    "size": [
+      16,
+      768,
+      4
+    ],
+    "sha256": "391f2e2252d145f4cc8e5c8c8261c3f74e84bcc3192050417683f14359a0e3ed"
+  },
+  "surfaces/textures/power_station/hanging.png": {
+    "size": [
+      64,
+      320,
+      4
+    ],
+    "sha256": "c7d260232446b612883cecddc1a5775ec7d85e0b8dbbba8b50ed842a0f2b7c16"
+  },
+  "surfaces/textures/power_station/lip.png": {
+    "size": [
+      2,
+      768,
+      4
+    ],
+    "sha256": "2237f0d24b10433b9f801e43ec096663dcf04a8fc1745d752d0c688863ea50c4"
+  },
+  "surfaces/textures/power_station/side_left.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "cf9d174382975df6e58c87849c561ac6241b5c4383e95977bdc47802c12e78a4"
+  },
+  "surfaces/textures/power_station/side_right.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "5c9e54fe7011ab32e79b6546e4140ea73578a326c4962f5237809df26bfc3a1c"
+  },
+  "surfaces/textures/power_station/standing.png": {
+    "size": [
+      32,
+      384,
+      4
+    ],
+    "sha256": "3b10256545cb94d1e54e2b701fac32d838b7d48dcf795c9fa42c3722e0752920"
+  },
+  "surfaces/textures/power_station/wall.png": {
+    "size": [
+      768,
+      1024,
+      4
+    ],
+    "sha256": "eebf63da5cf2a3480c85af977c276a9b75b34de1a1c2cc475226a76710d943b2"
   }
 }

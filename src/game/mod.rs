@@ -76,7 +76,7 @@ mod visual_walkthrough;
 mod wash;
 mod world;
 
-pub use room_shot::RoomShotPlugin;
+pub use room_shot::{HeroSpot, Moments, RoomShotPlugin};
 pub use visual_walkthrough::{VisualWalkthroughPlugin, WalkthroughScope};
 
 #[cfg(test)]
@@ -298,8 +298,17 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             Update,
-            (blackout::send_a_pulse, blackout::trace_platform_edges)
-                .run_if(in_state(GameScreen::Playing)),
+            (
+                (
+                    blackout::strike_an_arc,
+                    blackout::run_the_arcs,
+                    blackout::light_the_bonus,
+                    blackout::pass_behind_the_room,
+                )
+                    .run_if(in_state(GameScreen::Playing)),
+                blackout::keep_the_waiting_hero_dark,
+                blackout::heat_the_bodies.after(lighting::light_the_world),
+            ),
         )
         .add_systems(
             OnEnter(GameScreen::Playing),

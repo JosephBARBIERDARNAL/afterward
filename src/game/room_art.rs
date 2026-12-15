@@ -28,7 +28,7 @@ const GROWTH_Z: f32 = 0.5;
 
 /// A side of a platform, for finding the parts of its edges left uncovered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Side {
+pub(super) enum Side {
     Top,
     Bottom,
     Left,
@@ -40,7 +40,7 @@ impl Side {
     /// `others` touches from outside, as (start, end) along the edge. A
     /// rectangle sharing the edge or overlapping it covers it; `rect` itself
     /// may be among `others`.
-    fn uncovered(self, rect: &RectH, others: &[RectH]) -> Vec<(f32, f32)> {
+    pub(super) fn uncovered(self, rect: &RectH, others: &[RectH]) -> Vec<(f32, f32)> {
         const PROBE_H: f32 = 0.01;
         let (start, end) = match self {
             Self::Top | Self::Bottom => (rect.x, rect.right()),
