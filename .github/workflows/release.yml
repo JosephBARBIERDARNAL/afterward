@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # .cargo/config.toml builds through sccache locally; the runners have none.
-  RUSTC_WRAPPER: ""
-
 jobs:
   build:
     name: Build (${{ matrix.target }})

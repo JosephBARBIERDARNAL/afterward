@@ -85,7 +85,6 @@
 # One build folder for the repository and every worktree nested in it
 # (.claude/worktrees/), so dependencies are compiled once.
 [build]
-rustc-wrapper = "sccache"
 target-dir = "target"
 
 [profile.dev]
