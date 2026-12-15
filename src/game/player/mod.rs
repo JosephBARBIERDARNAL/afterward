@@ -498,7 +498,10 @@ pub(super) fn update_player(
                 tuning.ledge.reach_h * H_WORLD_UNITS,
             )
         })
-        .flatten();
+        .flatten()
+        // A top the body would stand on above the room's own is no ledge: up
+        // there the room's top would push it back down into the platform.
+        .filter(|top| top.y + H_WORLD_UNITS <= room_top + 0.01);
     if let Some(top) = ledge {
         player.ledge_climb = Some(LedgeClimb {
             from: Vec2::new(transform.translation.x, feet),
