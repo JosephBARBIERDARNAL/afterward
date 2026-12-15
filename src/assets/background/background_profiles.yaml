@@ -86,6 +86,27 @@ profiles:
         parallax: 0.2
       - asset: background/lantern_marsh/layer-6.png
         parallax: 0.34
+  # Chapter 9's skyline: the night-stars and neon-pink rows turned to pale
+  # glass and stood in still water with their reflections, a giant cracked
+  # mirror among them, by `art.assets.export_mirror_look()`. One tile is 48 H
+  # wide.
+  mirror_city:
+    backdrop: background/mirror/layer-1.png
+    source_size_px: { width: 1152, height: 324 }
+    tile_h: 13.5
+    repeat_horizontal: true
+    filtering: nearest
+    layers:
+      - asset: background/mirror/layer-2.png
+        parallax: 0.04
+      - asset: background/mirror/layer-3.png
+        parallax: 0.08
+      - asset: background/mirror/layer-4.png
+        parallax: 0.1
+      - asset: background/mirror/layer-5.png
+        parallax: 0.2
+      - asset: background/mirror/layer-6.png
+        parallax: 0.34
   # City skylines (craftpix.net). `layer-1` is the opaque sky; higher layers
   # are nearer rows of buildings. The front row stops at 0.5 because rooms
   # draw their own ground.

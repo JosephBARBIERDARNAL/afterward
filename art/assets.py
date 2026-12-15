@@ -239,6 +239,14 @@ def export_mirror_enemies(*, output=ASSETS):
     enemies.export(Path(output))
 
 
+def export_mirror_look(*, output=ASSETS):
+    """Chapter 9's platforms, the growth and fittings on them, and its skyline."""
+    from .mirror import backdrop, tiles
+
+    tiles.export(Path(output))
+    backdrop.export(Path(output) / "background/mirror")
+
+
 def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
@@ -270,6 +278,7 @@ def export_all(*, output=ASSETS):
         export_bloom,
         export_bloom_enemies,
         export_mirror_enemies,
+        export_mirror_look,
     ):
         export(output=output)
 

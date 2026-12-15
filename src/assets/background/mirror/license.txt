@@ -1,0 +1,4 @@
+Derived from background/city/night-stars and neon-pink by
+art/mirror/backdrop.py. The pack's own licence governs it.
+
+https://craftpix.net/file-licenses/

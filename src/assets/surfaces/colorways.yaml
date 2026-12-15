@@ -357,6 +357,70 @@ colorways:
       props/lamps/cage_lamp.png: props/glass_dunes/hung_lamp.png
       props/crossings/facade.png: props/glass_dunes/facade.png
 
+  # Chapter 9, the Mirror: polished blue-black stone, silver frames, mirror
+  # glass and a film of still water over every floor. The surfaces are
+  # strips up to 24 H long (`art.assets.export_mirror_look()`); splinters of
+  # glass, broken mirrors and glass grass stand on the floors, and drops of
+  # glass, shards on threads and prisms hang under them. Steel turns to
+  # silver, trim to glass, and what glowed to a cold white; nothing is warm,
+  # as crimson is the reflections' alone.
+  mirror:
+    swatch: "#9CB8CF"
+    prop_light_color: "#DCEFFF"
+    shifts:
+      - hue_deg: [165, 200]
+        min_saturation: 0.6
+        rotate_deg: 15
+        saturation: 0.55
+        lightness: 1.1
+      - hue_deg: [195, 260]
+        rotate_deg: 8
+        saturation: 0.35
+        lightness: 1.1
+      - hue_deg: [85, 195]
+        min_saturation: 0.25
+        rotate_deg: 40
+        saturation: 0.35
+        lightness: 1.05
+      - hue_deg: [330, 45]
+        min_saturation: 0.25
+        rotate_deg: -150
+        saturation: 0.35
+    edges:
+      outline_color: "#10151E"
+      outline_alpha: 0.9
+      outline_px: 1
+      highlight_color: "#E9F4FB"
+      highlight_alpha: 0.35
+      highlight_px: 1
+    surface_growth:
+      standing:
+        texture: surfaces/textures/mirror/standing.png
+        cell_px: [32, 32]
+        variants: 14
+        width_h: 1
+        spacing_h: [1.1, 3.6]
+      hanging:
+        texture: surfaces/textures/mirror/hanging.png
+        cell_px: [32, 64]
+        variants: 12
+        width_h: 1
+        spacing_h: [1.6, 4.8]
+    texture_overrides:
+      surfaces/textures/sci_fi/dark.png: surfaces/textures/mirror/wall.png
+      surfaces/textures/sci_fi/dark_rivets.png: surfaces/textures/mirror/wall.png
+      surfaces/textures/sci_fi/riveted_wall.png: surfaces/textures/mirror/wall.png
+      surfaces/textures/sci_fi/green_edge.png: surfaces/textures/mirror/floor.png
+      surfaces/textures/sci_fi/trim_ceiling.png: surfaces/textures/mirror/ceiling.png
+      surfaces/textures/sci_fi/trim_wall_left.png: surfaces/textures/mirror/side_left.png
+      surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/mirror/side_right.png
+      props/sci_fi/steel_block.png: props/mirror/corner.png
+      props/sci_fi/green_slab.png: props/mirror/ledge.png
+      props/sci_fi/framed_fan.png: props/mirror/porthole.png
+      props/lamps/tube_light.png: props/mirror/light_bar.png
+      props/lamps/cage_lamp.png: props/mirror/prism_lamp.png
+      props/crossings/facade.png: props/mirror/facade.png
+
   # Brown steel, amber trim: a scorched, rusted quarter.
   rust:
     swatch: "#D0802E"

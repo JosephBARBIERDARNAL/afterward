@@ -4694,5 +4694,165 @@
       4
     ],
     "sha256": "9e513ace52798241377e5d870192a79189653749c8605733cf113e36794afb4b"
+  },
+  "background/mirror/layer-1.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "11d8980ef85fe5fe81ed8060e83f75b40c084b5c28739c888692e238c5b41834"
+  },
+  "background/mirror/layer-2.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "a266ac6169f88944240e0e2cfc960207b467aa7656d5de49513e90348626cf70"
+  },
+  "background/mirror/layer-3.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "1ae4f56f0f714f634905a741f7c4cd2e8b1f8f88591db784c89a23e3f2540d1d"
+  },
+  "background/mirror/layer-4.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "8e89935d286da66087e454de9edafb302437b7646ed53f5722e39bd775cabfa7"
+  },
+  "background/mirror/layer-5.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "d6ee04876b21589afa461b3decca4fc96d76fc53969897994982551ac1f223db"
+  },
+  "background/mirror/layer-6.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "fa05ed79ffdcfdda90a63ea6007fe9ab23748821ef553909cbe94eca1a4aac5c"
+  },
+  "background/mirror/preview.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "fc1add30176f63c11b26e0ca52a8b3cffea34456179ee1563712eb88c6d9b43d"
+  },
+  "props/mirror/corner.png": {
+    "size": [
+      16,
+      16,
+      4
+    ],
+    "sha256": "b6a0acf0fc90b079c49161395990384158e41884809d30c0faf9dd0e8d31ca12"
+  },
+  "props/mirror/facade.png": {
+    "size": [
+      576,
+      768,
+      4
+    ],
+    "sha256": "d489d7a621d6ae79012317890abf68f61d1fdc69b237301a847ae470617823a3"
+  },
+  "props/mirror/ledge.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "1af6e01c84541b0b79a6f18dab8c037c6056be7ff085de9e565d183765de8c33"
+  },
+  "props/mirror/light_bar.png": {
+    "size": [
+      16,
+      48,
+      4
+    ],
+    "sha256": "cc157bb5ab517cb913fe361ad0cc8048b76645a79d54ed2b855c82a975a89c25"
+  },
+  "props/mirror/porthole.png": {
+    "size": [
+      32,
+      128,
+      4
+    ],
+    "sha256": "176a73a2d2737ba524dc3da1e91f126a47588fd4f422e2cb9dffa74347c1f278"
+  },
+  "props/mirror/prism_lamp.png": {
+    "size": [
+      64,
+      32,
+      4
+    ],
+    "sha256": "7b3272b3c17afbc4d18c764336ea0b4482b4a9f7c04add07a122d874fc4d898c"
+  },
+  "surfaces/textures/mirror/ceiling.png": {
+    "size": [
+      16,
+      640,
+      4
+    ],
+    "sha256": "6ccccfd2d9175a6f5a35647dbe7442f99e48a65e5829635a64779f7204bf335c"
+  },
+  "surfaces/textures/mirror/floor.png": {
+    "size": [
+      16,
+      768,
+      4
+    ],
+    "sha256": "6e4a907a56498e35755222911d05d167e9419ed50a2fc605234bed9ab07e7b12"
+  },
+  "surfaces/textures/mirror/hanging.png": {
+    "size": [
+      64,
+      384,
+      4
+    ],
+    "sha256": "a3867a4f18602a3d1a383e92c03b22cf14c16671f15be5df597e7119ddf59ae3"
+  },
+  "surfaces/textures/mirror/side_left.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "5a3b0993717e6074ddf8dbfaa6fe516f588ac4a88a6b938ea6f32425e932042b"
+  },
+  "surfaces/textures/mirror/side_right.png": {
+    "size": [
+      384,
+      16,
+      4
+    ],
+    "sha256": "7373b0009d74283604b7f0b523550b6d0c98d432d484b9e4ffb2caacb3c90ee2"
+  },
+  "surfaces/textures/mirror/standing.png": {
+    "size": [
+      32,
+      448,
+      4
+    ],
+    "sha256": "596510716b1d549c959f089b31b6175c1cde9ae55a36a1612a35f8668fd21231"
+  },
+  "surfaces/textures/mirror/wall.png": {
+    "size": [
+      768,
+      1024,
+      4
+    ],
+    "sha256": "2f32f7f3d416717b49d951c1996b8dde2ec5c3506e10a7b7634b3dfea66b6d83"
   }
 }
