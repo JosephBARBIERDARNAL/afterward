@@ -56,6 +56,16 @@ SHRINE_X = 296
 SHRINE_LINE = 226
 # The lantern's stone, dark to light.
 SHRINE = ["#2E4450", "#3F5962", "#557076", "#6F8987", "#93A89B"]
+# The ferryman: the near row's waterline, where he starts, how far a push takes
+# him, and how a push is timed: the pole planted, the push over, and the pole
+# hauled up and ready to swing forward again.
+FERRY_LINE = ROWS[2][4]
+FERRY_X = 215
+FERRY_STRIDE = 24
+FERRY_FRAMES = 48
+FERRY_COLUMNS = 8
+POLE = 30
+PLANT, PUSH, HAULED = 0.08, 0.38, 0.75
 
 
 def dither():
@@ -382,6 +392,190 @@ def reeds(rgba, rng, line):
                 rgba[line - step, (x + round(lean * step)) % SIZE[0]] = tone
 
 
+def poling(time):
+    """How far on the punt has gone, from 0 to 1, `time` of the way through a
+    push: almost still, then driven on by the push, then gliding on less and
+    less while the pole comes back."""
+
+    def speed(at):
+        if at < PLANT:
+            return 0.01
+        if at < PUSH:
+            return 0.01 + math.sin(math.pi / 2 * (at - PLANT) / (PUSH - PLANT)) ** 2
+        return 0.01 + math.exp(-6 * (at - PUSH))
+
+    steps = 400
+    total = sum(speed((step + 0.5) / steps) for step in range(steps))
+    done = sum(speed((step + 0.5) / steps) for step in range(round(time * steps)))
+    return done / total, speed(time)
+
+
+def plot(rgba, points, tone, line):
+    """A stroke through `points` of the punt's own frame: x on along the water,
+    y up from the waterline."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        count = max(1, math.ceil(max(abs(x1 - x0), abs(y1 - y0))))
+        for step in range(count + 1):
+            x = round(x0 + (x1 - x0) * step / count)
+            y = round(y0 + (y1 - y0) * step / count)
+            if y >= 0:
+                rgba[line - 1 - y, x % SIZE[0]] = (*map(int, rgb(tone)), 255)
+
+
+def ferry_frame(time, water):
+    """The ferryman `time` of the way through a push, as a whole layer: the
+    punt, its lantern, the pole, the reflection and the wake."""
+    line = FERRY_LINE
+    rgba = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
+    origin = FERRY_X + round(FERRY_STRIDE * poling(time)[0])
+    planted = FERRY_X + round(FERRY_STRIDE * poling(PLANT)[0]) + 1
+    pushed = planted - (FERRY_X + round(FERRY_STRIDE * poling(PUSH)[0]))
+
+    def ease(u):
+        u = min(1.0, max(0.0, u))
+        return u * u * (3 - 2 * u)
+
+    def between(a, b, u):
+        return tuple(p + (q - p) * ease(u) for p, q in zip(a, b, strict=True))
+
+    # The pole: where its foot is, and the hand that leads it.
+    hauls = 0.0
+    if time < PLANT:
+        u = time / PLANT
+        tip, top_hand, lean = between((1, 0), (1, -3), u), (0, 14 - 2 * u), 0.5
+    elif time < PUSH:
+        u = ease((time - PLANT) / (PUSH - PLANT))
+        tip = (planted - origin, -3)
+        top_hand, lean = (-3 * u, 12 - 3 * u), 0.5 + 2 * u
+    elif time < HAULED:
+        # Hand over hand, three hauls: the pole goes up in steps.
+        u = (time - PUSH) / (HAULED - PUSH)
+        hauls = min(2.999, u * 3)
+        risen = (int(hauls) + ease(hauls % 1 * 1.4)) / 3
+        tip = (pushed + (-4 - pushed) * ease(u * 1.5), -3 + 10 * risen)
+        top_hand, lean = (
+            (-3 + 2 * ease(u * 2), 9 + 3 * ease(hauls % 1) + 2 * u),
+            2.5 - 2.5 * ease(u * 3),
+        )
+    else:
+        u = (time - HAULED) / (1 - HAULED)
+        tip = between((-4, 7), (1, 0), u)
+        top_hand, lean = between((-1, 14), (0, 14), u), 0.5 * ease(u)
+    tip = (tip[0], tip[1])
+    run = (top_hand[0] - tip[0], top_hand[1] - tip[1])
+    length = math.hypot(*run)
+    way = (run[0] / length, run[1] / length)
+    top = (tip[0] + way[0] * POLE, tip[1] + way[1] * POLE)
+    # The other hand a little down the pole, or, hauling, reaching past.
+    low = 4 if time < PUSH or time >= HAULED else 4 - 8 * ease(hauls % 1 * 2 - 0.4)
+    other = (top_hand[0] - way[0] * low, top_hand[1] - way[1] * low)
+
+    def at(x, y):
+        return (origin + x, y)
+
+    body, hat, hull, edge = "#22353E", "#53675E", "#2A3E45", "#4F6A6E"
+    # The punt: flat, its ends raked, the gunwale catching the last light.
+    for y, (start, end) in enumerate(((-12, 13), (-13, 14), (-14, 15))):
+        plot(rgba, [at(start, y), at(end, y)], edge if y == 2 else hull, line)
+    plot(rgba, [at(-14, 2), at(-14, 3)], hull, line)
+    # The lantern off the stern, swinging back as the push takes the punt on.
+    swing = round(min(1.0, poling(time)[1]) * -1.4) if PLANT < time < 0.6 else 0
+    plot(rgba, [at(-13, 3), at(-13, 9), at(-15, 10), at(-16, 10)], body, line)
+    hang = -16 + swing
+    plot(rgba, [at(hang, 9), at(hang, 9)], body, line)
+    plot(rgba, [at(hang, 8), at(hang, 7)], GOLD[2], line)
+    plot(rgba, [at(hang - 1, 8), at(hang - 1, 7)], GOLD[1], line)
+    plot(rgba, [at(hang - 1, 6), at(hang, 6)], body, line)
+    # The ferryman, leaning into the pole as it bites.
+    hips = (-6 + lean * 0.4, 7)
+    neck = (-6 + lean, 11.5 - lean * 0.3)
+    plot(rgba, [at(-8, 3), at(*hips), at(-4, 3)], body, line)
+    for shift in (0, -1):
+        plot(rgba, [at(hips[0] + shift, 7), at(neck[0] + shift, neck[1])], body, line)
+    # A straw cape over the shoulders, wider than the body.
+    plot(rgba, [at(neck[0] - 2, neck[1] - 2), at(neck[0] + 1, neck[1])], body, line)
+    plot(rgba, [at(*top_hand), at(*neck), at(*other)], body, line)
+    plot(rgba, [at(*tip), at(*top)], "#3E4B4C", line)
+    head = (neck[0] + 0.3, neck[1] + 1)
+    plot(rgba, [at(head[0] - 1, head[1]), at(head[0], head[1])], body, line)
+    plot(rgba, [at(head[0] - 3, head[1] + 1), at(head[0] + 2, head[1] + 1)], hat, line)
+    plot(rgba, [at(head[0] - 1, head[1] + 2), at(head[0], head[1] + 2)], hat, line)
+    # As damp as the row it is in, its lantern spared.
+    solid = rgba[..., 3] > 0
+    colours = rgba[..., :3].astype(float)
+    damp = np.clip((rows() - (line - 70)) / 70, 0, 1)
+    damp = np.floor(damp * 6 + dither() * 0.9) / 6 * 0.3
+    damp = np.where(colours[..., 0] - colours[..., 2] > 60, 0, damp)
+    colours += (rgb(WATER[1]) - colours) * damp[..., None]
+    rgba[solid, :3] = colours[solid].round()
+    reflected(rgba, line, 409 + 2, strength=0.7)
+    # Where the hull meets the water, a pale line, longer at the bow when fast.
+    bow = round(3 * poling(time)[1])
+    for x in range(-12, 14 + bow):
+        spot = water[line, (origin + x) % SIZE[0]]
+        tone = spot + (rgb(WATER[0]) - spot) * (0.8 if x > 13 else 0.5)
+        rgba[line, (origin + x) % SIZE[0]] = (*tone.round().astype(int), 255)
+    # The wake: each moment of the push leaves a stroke behind the stern that
+    # drifts nearer and longer as it spreads, and fades.
+    for back in range(1, 40):
+        then = time - back / 48
+        if then < PLANT:
+            break
+        strength = min(1.0, poling(then)[1]) * (1 - back / 40)
+        if strength < 0.25:
+            continue
+        stern = FERRY_X + round(FERRY_STRIDE * poling(then)[0]) - 13
+        y = line + 1 + round(back / 6)
+        for side in (-1, 1):
+            spread = round(back / 3) * side
+            for x in range(stern - 1 + spread - 1, stern + spread + 1):
+                if y < SIZE[1]:
+                    spot = water[y, x % SIZE[0]]
+                    tone = spot + (rgb(WATER[0]) - spot) * strength * 0.9
+                    rgba[y, x % SIZE[0]] = (*tone.round().astype(int), 255)
+    # The ring the pole leaves where it comes out.
+    if PUSH < time < PUSH + 0.3:
+        age = (time - PUSH) / 0.3
+        reach = 1 + round(4 * age)
+        for x in (
+            planted - reach - 1,
+            planted - reach,
+            planted + reach,
+            planted + reach + 1,
+        ):
+            spot = water[line + 1, x % SIZE[0]]
+            tone = spot + (rgb(WATER[0]) - spot) * (1 - age)
+            rgba[line + 1, x % SIZE[0]] = (*tone.round().astype(int), 255)
+    return rgba
+
+
+def ferryman():
+    """A lone ferryman poling a punt between the near row's towers, slowly.
+
+    One push a cycle, `FERRY_FRAMES` frames: the punt goes on in the frames
+    themselves, its pole's foot held still while it bites, and the game moves
+    the layer on `FERRY_STRIDE` as each push starts again (`stride_px`). Only
+    the part of the tile it covers is kept, the frames laid `FERRY_COLUMNS`
+    to a row; returns that grid and the box, the profile's `region_px`.
+    """
+    water = surface()
+    frames = [ferry_frame(index / FERRY_FRAMES, water) for index in range(FERRY_FRAMES)]
+    drawn = np.any([frame[..., 3] > 0 for frame in frames], axis=0)
+    rows_, columns = np.nonzero(drawn.any(axis=1))[0], np.nonzero(drawn.any(axis=0))[0]
+    # Two pixels of air round it, for the lights' look at their neighbours.
+    left, top = int(columns.min()) - 2, int(rows_.min()) - 2
+    right, bottom = int(columns.max()) + 3, int(rows_.max()) + 3
+    width, height = right - left, bottom - top
+    count = -(-FERRY_FRAMES // FERRY_COLUMNS)
+    grid = np.zeros((height * count, width * FERRY_COLUMNS, 4), np.uint8)
+    for index, frame in enumerate(frames):
+        row, column = divmod(index, FERRY_COLUMNS)
+        grid[
+            row * height : (row + 1) * height, column * width : (column + 1) * width
+        ] = frame[top:bottom, left:right]
+    return grid, (left, top, width, height)
+
+
 def export(output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -400,14 +594,24 @@ def export(output):
         reflected(clean, line, 409 + line)
         foam(clean, line, rng)
         rgba[:] = clean
-    layers = [sky(), far, middle, shrine(), near, nearest]
+    poled, (left, top, width, height) = ferryman()
+    layers = [sky(), far, middle, shrine(), poled, near, nearest]
     preview = Image.new("RGBA", SIZE)
     for number, rgba in enumerate(layers, start=1):
         rgba = rgba.copy()
         rgba[rgba[..., 3] == 0, :3] = rgb(WATER[1])
         layer = Image.fromarray(rgba)
         layer.save(output / f"layer-{number}.png", optimize=True)
+        if rgba.shape[:2] != (SIZE[1], SIZE[0]):
+            first = Image.new("RGBA", SIZE)
+            first.paste(layer.crop((0, 0, width, height)), (left, top))
+            layer = first
         preview.alpha_composite(layer)
+    print(
+        f"ferryman: frames {FERRY_FRAMES}, columns {FERRY_COLUMNS}, "
+        f"stride_px {FERRY_STRIDE}, "
+        f"region_px {{ x: {left}, y: {top}, width: {width}, height: {height} }}"
+    )
     preview.save(output / "preview.png", optimize=True)
     (output / "license.txt").write_text(
         "Derived from background/city/teal-evening and blue-day by\n"

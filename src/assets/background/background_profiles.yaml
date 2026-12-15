@@ -87,7 +87,11 @@ profiles:
         parallax: 0.34
   # Chapter 3's skyline: the teal-evening and blue-day rows let down into still
   # water, with their reflections, and a leaning stone lantern over them, by
-  # `art.assets.export_lantern_marsh()`. One tile is 48 H wide.
+  # `art.assets.export_lantern_marsh()`. One tile is 48 H wide. A ferryman
+  # poles a punt along the near row's waterline, one push a cycle, the punt
+  # going on in the frames and the layer moving on a stride each cycle; the
+  # export prints its `stride_px` and `region_px`. 24 px every 6 s at 24 px
+  # to the H: 0.17 H a second.
   drowned_quarter:
     backdrop: background/lantern_marsh/layer-1.png
     source_size_px: { width: 1152, height: 324 }
@@ -103,7 +107,15 @@ profiles:
         parallax: 0.12
       - asset: background/lantern_marsh/layer-5.png
         parallax: 0.2
+        animation:
+          frames: 48
+          fps: 8
+          columns: 8
+          region_px: { x: 193, y: 200, width: 65, height: 76 }
+          stride_px: 24
       - asset: background/lantern_marsh/layer-6.png
+        parallax: 0.2
+      - asset: background/lantern_marsh/layer-7.png
         parallax: 0.34
   # Chapter 9's skyline: the night-stars and neon-pink rows turned to pale
   # glass and stood in still water with their reflections, a giant cracked
