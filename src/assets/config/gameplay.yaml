@@ -414,6 +414,21 @@ room_flow:
   # and so does not count.
   untouched:
     rarer_weight_multiplier: 2
+  # The targets a room may place to try blows on (the `sparring_post` and
+  # `hanged_hull` devices). The post rocks on its spring by its clips alone;
+  # the hull is swung on its chain by every blow: see `HangedHullTuning`.
+  training:
+    hull:
+      push_h_s: 3
+      push_per_damage_h_s: 0.12
+      heavy_multiplier: 1.6
+      critical_multiplier: 1.8
+      grab_pull_h_s: 7
+      drag: 0.4
+      bounce: 0.45
+      spin_turns_per_push: 0.12
+      spin_drag: 0.9
+      rattle_h_s: 3
   # The Hub, room 0: the merchant, the records, and the next run's opening
   # bonus choice.
   hub:

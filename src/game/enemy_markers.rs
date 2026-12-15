@@ -202,7 +202,7 @@ pub(super) fn update_enemy_markers(
         for (entity, enemy, transform, sprite, animated) in &enemies {
             // One faded out of the room (walking off a fallen player) is
             // pointed at no more.
-            if enemy.health <= 0.0 || sprite.color.alpha() <= 0.05 {
+            if enemy.health <= 0.0 || enemy.training() || sprite.color.alpha() <= 0.05 {
                 continue;
             }
             let offset = transform.translation.truncate() - camera_at;

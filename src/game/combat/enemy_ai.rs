@@ -113,7 +113,13 @@ pub(in crate::game) fn update_enemy_ai(
         // The player fallen, the fight is over: `death::leave_the_fallen`
         // walks the living off instead. A body held after a blow stands
         // still for its beat, shove and all.
-        if enemy.health <= 0.0 || player.dying_s.is_some() || enemy.hauled.is_some() || held {
+        // A training target is moved by `training.rs` alone.
+        if enemy.health <= 0.0
+            || player.dying_s.is_some()
+            || enemy.hauled.is_some()
+            || held
+            || enemy.training()
+        {
             continue;
         }
         // Halfway up a ledge's side, it carries on up whatever else happens.
@@ -1350,6 +1356,10 @@ pub(in crate::game) fn update_enemy_platform_physics(
     let surfaces = Platforms(platforms.iter().collect());
 
     for (mut enemy, mut transform) in &mut enemies {
+        // A training target stands, or hangs, where `training.rs` holds it.
+        if enemy.training() {
+            continue;
+        }
         if enemy.health <= 0.0 || enemy.hauled.is_some() {
             // Nothing holds a corpse up, nor a body being hauled: it lets go
             // of any wall and stops any climb.

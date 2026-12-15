@@ -149,6 +149,9 @@ impl EnemyTypeId {
             "framewarden" => "framewarden_idle",
             "silvered_framewarden" => "silvered_framewarden_idle",
             "sovereign" => "sovereign_idle",
+            // The training targets (`training.rs`).
+            "sparring_post" => "sparring_post_idle",
+            "hanged_hull" => "hanged_hull_idle",
             _ => "blade_unit_idle",
         }
     }

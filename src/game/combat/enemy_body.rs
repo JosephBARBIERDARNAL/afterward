@@ -92,6 +92,19 @@ pub(crate) struct EnemyBody {
     /// Whether it comes apart into more of its type as it falls (its type's
     /// `split`): not once it is itself one of the pieces.
     pub(crate) splits: bool,
+    /// The last blow that wounded it, for a training target to answer
+    /// (`training.rs`): whoever reads it takes it.
+    pub(crate) last_blow: Option<LandedBlow>,
+}
+
+/// A blow as it landed on a body: what threw it, whether it was a critical
+/// hit, what it dealt and the way it went.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct LandedBlow {
+    pub(crate) source: super::blows::BlowSource,
+    pub(crate) critical: bool,
+    pub(crate) damage: f32,
+    pub(crate) along: Vec2,
 }
 
 /// What holds an enemy where a boss's extra clips need it held.
@@ -108,6 +121,12 @@ pub(crate) enum Stance {
 }
 
 impl EnemyBody {
+    /// A target to try blows on (`training.rs`), not a foe: it never
+    /// fights, never moves by itself, and keeps no room from clearing.
+    pub(crate) fn training(&self) -> bool {
+        self.behavior == "training"
+    }
+
     /// Holds the enemy where it stands while `clip` of its own sheets plays
     /// once. A type drawn without that clip carries on as it was.
     pub(super) fn play_out(

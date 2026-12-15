@@ -43,6 +43,7 @@ mod wreckage;
 
 use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
+pub(in crate::game) use blows::BlowSource;
 pub(super) use cleanup::clear_room_combat_effects;
 use climbing::Climb;
 pub(super) use components::{CombatProjectile, DamageNumber, HitEffect, ImpactEffect};
@@ -61,7 +62,7 @@ pub(in crate::game) use echo::{EchoedBlow, land_the_echoes};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,
-    EnemyShieldIcon, Haul, ProceduralMovementState, Stance,
+    EnemyShieldIcon, Haul, LandedBlow, ProceduralMovementState, Stance,
 };
 pub(in crate::game) use erode::Eroding;
 #[cfg(test)]

@@ -35,6 +35,13 @@ def export_robots(names=None, *, output=ASSETS):
         surge.export(Path(output) / "effects/robots")
 
 
+def export_training(*, output=ASSETS):
+    """The training targets: the Sparring Post and the Hanged Hull."""
+    from .robots import training
+
+    training.export(Path(output) / "enemies")
+
+
 def export_monsters(names=None, *, output=ASSETS):
     from .monsters import export as recipe
 
@@ -258,6 +265,7 @@ def export_all(*, output=ASSETS):
     """Regenerate authored PNGs, preserving existing gameplay and catalog data."""
     for export in (
         export_robots,
+        export_training,
         export_monsters,
         export_belfry,
         export_foreman,

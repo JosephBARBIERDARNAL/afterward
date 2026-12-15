@@ -143,6 +143,24 @@ kinds:
     px_per_h: 68
     # The motes its shoulders dissolve into fall onto the dais.
     sink_px: 26
+  # Targets to try blows on, never foes: each is a body the hero strikes
+  # as they would an enemy (`training.rs`), drawn by its own clips in
+  # `enemies/` (`art.assets.export_training()`). The sheet here is only the
+  # frame the editor sizes and draws it by.
+  sparring_post:
+    sheets:
+      default: { sheet: enemies/sparring_post/idle.png, frames: 24 }
+    frame_px: [56, 108]
+    fps: 12
+    px_per_h: 68
+  # Placed by where it hangs at rest; its chain runs up `chain_h` from the
+  # shackle to where it is fixed.
+  hanged_hull:
+    sheets:
+      default: { sheet: enemies/hanged_hull/idle.png, frames: 24 }
+    frame_px: [48, 75]
+    fps: 12
+    px_per_h: 68
   # Scenery: its two ends, with `middle` repeated between them to its length.
   # Boxes are given on the vertical sheet (from its top); the horizontal one
   # is the same strip laid on its side (from its left).

@@ -1112,6 +1112,7 @@ impl GameData {
                         DeviceKind::Laser(laser) => laser.length_h < 1.5,
                         DeviceKind::LightStrip(strip) => strip.length_h < 1.0,
                         DeviceKind::Ladder(ladder) => ladder.height_h <= 0.0,
+                        DeviceKind::HangedHull(hull) => hull.chain_h <= 0.0,
                         DeviceKind::FireTrap(fire) => {
                             fire.cells == 0 || fire.arm_s + fire.burn_s + fire.rest_s <= 0.0
                         }
@@ -1125,7 +1126,8 @@ impl GameData {
                         | DeviceKind::Button(_)
                         | DeviceKind::Door(_)
                         | DeviceKind::Terminal(_)
-                        | DeviceKind::Merchant => false,
+                        | DeviceKind::Merchant
+                        | DeviceKind::SparringPost => false,
                     }
             }) {
                 return Err(InvalidGameData::from(format!(
@@ -1881,7 +1883,14 @@ mod tests {
                 (rank, id)
             })
             .collect::<Vec<_>>();
-        assert_eq!(listed.len(), data.enemies.types.len());
+        // Every type but the training targets, which are placed as devices.
+        let training = data
+            .enemies
+            .types
+            .values()
+            .filter(|enemy| enemy.behavior == "training")
+            .count();
+        assert_eq!(listed.len(), data.enemies.types.len() - training);
         assert!(listed.is_sorted(), "{listed:?}");
         assert!(listed.first().is_some_and(|(rank, _)| *rank == Some(0)));
     }

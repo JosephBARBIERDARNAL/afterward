@@ -71,6 +71,7 @@ mod stats;
 mod tells;
 mod title;
 mod touch;
+mod training;
 mod ui_motion;
 mod ui_style;
 mod visual_walkthrough;
@@ -209,6 +210,7 @@ impl Plugin for GamePlugin {
             mirror::MirrorPlugin,
             title::TitlePlugin,
             devices::DevicesPlugin,
+            training::TrainingPlugin,
         ))
         .register_asset_loader(audio::MusicStreamLoader)
         .init_state::<GameScreen>()
