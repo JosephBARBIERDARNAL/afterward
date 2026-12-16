@@ -1,6 +1,6 @@
 use super::*;
 use crate::game::{
-    combat::{DeadEnemy, Draining, Hazard},
+    combat::{DeadEnemy, Draining, ExposureGlow},
     entrances::EnemyEntrance,
 };
 
@@ -218,7 +218,7 @@ bonus: { x_h: 30, y_h: 1 }
 }
 
 #[test]
-fn the_warden_walks_the_floor_summons_spirits_and_casts_orbs() {
+fn the_warden_walks_the_floor_and_casts_orbs() {
     for prefix in ["", "dark_"] {
         let mut game = HeadlessGame::new();
         let hall = "
@@ -242,27 +242,11 @@ bonus: { x_h: 20, y_h: 1 }
             .rooms
             .insert(1, room);
         game.start_run();
-        let mut spirit = false;
         let mut orb = false;
         let mut stood = false;
         for _ in 0..600 {
             let world = game.app.world_mut();
             let effect_prefix = if prefix.is_empty() { "" } else { "crimson_" };
-            let spirit_key = format!("{effect_prefix}marsh_spirit");
-            let spirit_image = world
-                .resource::<SpriteSheets>()
-                .0
-                .get(&spirit_key)
-                .expect("the caster's spirit sheet")
-                .image
-                .clone();
-            for sprite in world.query_filtered::<&Sprite, With<Hazard>>().iter(world) {
-                assert_eq!(
-                    sprite.image, spirit_image,
-                    "the floor spirit uses its caster's palette"
-                );
-                spirit = true;
-            }
             if let Some((at, down, sheet)) = world
                 .query::<(&CombatProjectile, &Transform, &AnimatedSprite)>()
                 .iter(world)
@@ -300,14 +284,13 @@ bonus: { x_h: 20, y_h: 1 }
                     "the robe hangs down to the floor it stands on"
                 );
             }
-            if spirit && orb {
+            if orb {
                 break;
             }
             game.app.update();
         }
         assert!(stood, "the warden comes down onto the floor");
-        assert!(spirit, "the warden summons a spirit hazard");
-        assert!(orb, "then casts its orb");
+        assert!(orb, "the warden casts its orb");
     }
 }
 
@@ -512,14 +495,19 @@ bonus: {{ x_h: 28, y_h: 4 }}
     // Plays `type_id` in that hall and reports how high its feet ever came.
     let climbed = |type_id: &str| {
         let mut game = HeadlessGame::new();
-        game.app
-            .world_mut()
-            .resource_mut::<GameData>()
-            .rooms
-            .insert(
+        {
+            let mut data = game.app.world_mut().resource_mut::<GameData>();
+            data.rooms.insert(
                 1,
                 yaml_serde::from_str(&hall(type_id)).expect("inline ledge hall"),
             );
+            // Found out, as a lurker hunts once it has struck.
+            data.enemies
+                .types
+                .get_mut(type_id)
+                .expect("the type is in the data")
+                .lurk = None;
+        }
         game.start_run();
         let mut highest = f32::MIN;
         for _ in 0..900 {
@@ -544,88 +532,51 @@ bonus: {{ x_h: 28, y_h: 4 }}
 }
 
 #[test]
-fn a_duelists_charged_lunge_can_be_jumped_and_its_guard_answers_a_plain_hit() {
-    let mut game = HeadlessGame::new();
-    let room = yaml_serde::from_str(
-        "
-room_id: 1
-size: { width_h: 24, height_h: 13.5 }
-player_spawn: { x_h: 8, y_h: 1 }
-platforms:
-  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
-enemy_spawns:
-  - { type_id: crimson_duelist, position_h: { x: 10.2, y: 1 }, facing: left }
-bonus: { x_h: 20, y_h: 1 }
-",
-    )
-    .expect("inline duelist hall");
-    game.app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .insert(1, room);
-    game.start_run();
-    let health = game.session().health;
-    let mut charged = false;
-    for _ in 0..180 {
-        let world = game.app.world_mut();
-        charged = world
-            .query::<&EnemyBody>()
-            .iter(world)
-            .any(|enemy| enemy.windup_remaining > 0.0 && enemy.windup_remaining < 0.4);
-        if charged {
-            break;
+fn a_duelists_lunge_that_is_jumped_leaves_it_open() {
+    for prefix in ["", "dark_"] {
+        let mut game = marsh_hall(&format!(
+            "  - {{ type_id: {prefix}crimson_duelist, position_h: {{ x: 10.2, y: 1 }}, facing: left }}"
+        ));
+        let health = game.session().health;
+        let mut charged = false;
+        for _ in 0..180 {
+            charged = the_marsh_body(&mut game)
+                .windup_remaining
+                .is_some_and(|left| left < 0.4);
+            if charged {
+                break;
+            }
+            game.app.update();
         }
-        game.app.update();
-    }
-    assert!(
-        charged,
-        "the duelist gives a readable charge before lunging"
-    );
-    assert!(
-        (game.session().health - health).abs() < f32::EPSILON,
-        "gathering the sword does not deal early damage"
-    );
-    game.key(KeyCode::Space, ButtonState::Pressed);
-    game.run_seconds(0.18);
-    game.key(KeyCode::Space, ButtonState::Released);
-    game.run_seconds(0.5);
-    assert!(
-        (game.session().health - health).abs() < f32::EPSILON,
-        "a jump clears the lunge's horizontal blade"
-    );
-    let mut guarding = false;
-    for _ in 0..300 {
-        let world = game.app.world_mut();
-        guarding = world
-            .query::<&EnemyBody>()
-            .iter(world)
-            .any(|enemy| matches!(enemy.stance, Some((crate::game::combat::Stance::Guard, _))));
-        if guarding {
-            break;
+        assert!(
+            charged,
+            "the duelist gives a readable charge before lunging"
+        );
+        game.key(KeyCode::Space, ButtonState::Pressed);
+        game.run_seconds(0.18);
+        game.key(KeyCode::Space, ButtonState::Released);
+        let mut opened = None;
+        for _ in 0..60 {
+            game.app.update();
+            let body = the_marsh_body(&mut game);
+            if body.open {
+                opened = Some(body.x_h);
+                break;
+            }
         }
-        game.app.update();
+        assert!(
+            (game.session().health - health).abs() < f32::EPSILON,
+            "a jump clears the lunge's horizontal blade"
+        );
+        let opened = opened.expect("the missed lunge leaves the duelist open");
+        game.run_seconds(0.5);
+        let body = the_marsh_body(&mut game);
+        assert!(body.open, "it is still open half a second on");
+        assert!(
+            (body.x_h - opened).abs() < 0.05,
+            "and stands where its lunge left it"
+        );
     }
-    assert!(guarding, "the duelist raises its guard after the lunge");
-    game.key(KeyCode::KeyD, ButtonState::Pressed);
-    game.run_seconds(0.2);
-    game.key(KeyCode::KeyD, ButtonState::Released);
-    game.tap(KeyCode::KeyJ);
-    let mut answered = false;
-    for _ in 0..40 {
-        let world = game.app.world_mut();
-        answered |= world
-            .query::<(&EnemyBody, &AnimatedSprite)>()
-            .iter(world)
-            .any(|(enemy, animation)| {
-                enemy.countering && animation.sheet == "crimson_duelist_counter"
-            });
-        game.app.update();
-    }
-    assert!(
-        answered,
-        "a plain melee hit on the held guard triggers the counter clip"
-    );
 }
 
 #[test]
@@ -731,50 +682,187 @@ bonus: { x_h: 20, y_h: 1 }
 }
 
 #[test]
-fn a_stilt_leaps_after_its_downward_stab_and_plays_a_landing_recovery() {
+fn a_stilt_hides_stabs_whoever_comes_in_reach_then_hides_again() {
+    let mut game =
+        marsh_hall("  - { type_id: reed_stilt, position_h: { x: 12, y: 1 }, facing: left }");
+    game.run_seconds(1.5);
+    let hidden = the_marsh_body(&mut game);
+    assert!(hidden.lurking, "it hides where it stands");
+    assert!(hidden.alpha < 0.5, "drawn faint, at {}", hidden.alpha);
+    assert!(
+        (hidden.x_h - 12.0).abs() < 0.05,
+        "and does not come out for the player"
+    );
+
+    let health = game.session().health;
+    game.key(KeyCode::KeyD, ButtonState::Pressed);
+    let mut revealed_at = None;
+    for _ in 0..600 {
+        game.run_seconds(1.0 / 60.0);
+        let body = the_marsh_body(&mut game);
+        if !body.lurking {
+            revealed_at = Some((body.x_h - player_x_h(&mut game)).abs());
+            game.key(KeyCode::KeyD, ButtonState::Released);
+            assert!(body.alpha > 0.99, "it comes out of hiding whole");
+            break;
+        }
+    }
+    let across = revealed_at.expect("it strikes out at the player passing by");
+    assert!(across < 1.8, "once they are in its reach, {across} H off");
+    let mut stabbed = false;
+    for _ in 0..90 {
+        game.run_seconds(1.0 / 60.0);
+        stabbed |= game.session().health < health;
+    }
+    assert!(stabbed, "and its stab out of hiding lands");
+    // Walked away from, it fights in the open a while, then hides again.
+    game.key(KeyCode::KeyA, ButtonState::Pressed);
+    game.run_seconds(1.2);
+    game.key(KeyCode::KeyA, ButtonState::Released);
+    let mut hid_again = false;
+    for _ in 0..600 {
+        game.run_seconds(1.0 / 60.0);
+        hid_again |= the_marsh_body(&mut game).lurking;
+        if hid_again {
+            break;
+        }
+    }
+    assert!(hid_again, "it hides again");
+}
+
+#[test]
+fn a_wardens_orb_lights_the_player_up_and_their_next_wound_goes_deeper() {
+    let mut game =
+        marsh_hall("  - { type_id: hooded_warden, position_h: { x: 9, y: 1 }, facing: left }");
+    let exposed = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&PlayerBody>()
+            .single(world)
+            .expect("one player")
+            .exposed
+            .is_some()
+    };
+    let mut wounds = Vec::new();
+    let mut lit = false;
+    let mut health = game.session().health;
+    for _ in 0..900 {
+        game.run_seconds(1.0 / 60.0);
+        let now = game.session().health;
+        if now < health {
+            wounds.push(health - now);
+            if wounds.len() == 1 {
+                lit = exposed(&mut game);
+            }
+        }
+        health = now;
+        if wounds.len() == 2 {
+            break;
+        }
+    }
+    assert!(lit, "the orb that lands lights the player up");
+    let (first, second) = wounds
+        .first()
+        .zip(wounds.get(1))
+        .map(|(first, second)| (*first, *second))
+        .expect("the warden lands two orbs");
+    assert!(
+        (second / first - 1.5).abs() < 0.01,
+        "the wound taken lit goes half again as deep: {first} then {second}"
+    );
+    let world = game.app.world_mut();
+    assert_eq!(
+        world.query::<&ExposureGlow>().iter(world).count(),
+        1,
+        "and the light rides with them while they are lit again"
+    );
+}
+
+#[test]
+fn a_reapers_hook_drags_whoever_it_catches_to_its_front() {
+    let mut game =
+        marsh_hall("  - { type_id: chain_reaper, position_h: { x: 10, y: 1 }, facing: left }");
+    let health = game.session().health;
+    let from = player_x_h(&mut game);
+    let mut caught = false;
+    for _ in 0..300 {
+        game.run_seconds(1.0 / 60.0);
+        if game.session().health < health {
+            caught = true;
+            break;
+        }
+    }
+    assert!(caught, "the hook catches the player standing in reach");
+    game.run_seconds(0.4);
+    let reaper = the_marsh_body(&mut game).x_h;
+    let to = player_x_h(&mut game);
+    assert!(to - from > 0.6, "it drags them in, from {from} to {to}");
+    assert!(
+        (reaper - 0.8 - to).abs() < 0.35,
+        "to its front: {to}, the reaper at {reaper}"
+    );
+}
+
+/// Plays a flat hall with the player at 8 H and the one enemy `spawn`.
+fn marsh_hall(spawn: &str) -> HeadlessGame {
     let mut game = HeadlessGame::new();
-    let room = yaml_serde::from_str(
+    let room = yaml_serde::from_str(&format!(
         "
 room_id: 1
-size: { width_h: 28, height_h: 13.5 }
-player_spawn: { x_h: 8, y_h: 1 }
+size: {{ width_h: 28, height_h: 13.5 }}
+player_spawn: {{ x_h: 8, y_h: 1 }}
 platforms:
-  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 28, height: 1 } }
+  - {{ material: sci_fi_green_edge, rect_h: {{ x: 0, y: 0, width: 28, height: 1 }} }}
 enemy_spawns:
-  - { type_id: reed_stilt, position_h: { x: 9.1, y: 1 }, facing: left }
-bonus: { x_h: 24, y_h: 1 }
-",
-    )
-    .expect("inline stilt hall");
+{spawn}
+bonus: {{ x_h: 24, y_h: 1 }}
+"
+    ))
+    .expect("inline marsh hall");
     game.app
         .world_mut()
         .resource_mut::<GameData>()
         .rooms
         .insert(1, room);
     game.start_run();
-    let mut stabbed = false;
-    let mut airborne = false;
-    let mut landing = false;
-    game.tap(KeyCode::Space);
-    for _ in 0..600 {
-        let world = game.app.world_mut();
-        if let Ok((enemy, animation)) = world.query::<(&EnemyBody, &AnimatedSprite)>().single(world)
-        {
-            stabbed |= animation.sheet == "reed_stilt_attack" && animation.frame >= 23;
-            airborne |= stabbed && !enemy.grounded && enemy.jump.is_some_and(|jump| jump.slam);
-            landing |= airborne && animation.sheet == "reed_stilt_land";
-        }
-        if landing {
-            break;
-        }
-        game.app.update();
+    game
+}
+
+/// What the hall's one enemy is about: its middle across, in H, its
+/// wind-up while it winds up, whether it is open or lurking, and how
+/// solid it is drawn.
+struct MarshBody {
+    x_h: f32,
+    windup_remaining: Option<f32>,
+    open: bool,
+    lurking: bool,
+    alpha: f32,
+}
+
+fn the_marsh_body(game: &mut HeadlessGame) -> MarshBody {
+    let world = game.app.world_mut();
+    let (enemy, transform, sprite) = world
+        .query::<(&EnemyBody, &Transform, &Sprite)>()
+        .single(world)
+        .expect("one enemy in the hall");
+    MarshBody {
+        x_h: transform.translation.x / H_WORLD_UNITS,
+        windup_remaining: Some(enemy.windup_remaining).filter(|left| *left > 0.0),
+        open: matches!(enemy.stance, Some((crate::game::combat::Stance::Open, _))),
+        lurking: enemy.lurking,
+        alpha: sprite.color.alpha(),
     }
-    assert!(stabbed, "the first attack is the downward head strike");
-    assert!(airborne, "the skirmisher then leaps at the player");
-    assert!(
-        landing,
-        "touchdown plays its landing recovery instead of immediately attacking"
-    );
+}
+
+fn player_x_h(game: &mut HeadlessGame) -> f32 {
+    let world = game.app.world_mut();
+    world
+        .query_filtered::<&Transform, With<PlayerBody>>()
+        .single(world)
+        .expect("one player")
+        .translation
+        .x
+        / H_WORLD_UNITS
 }
 
 #[test]

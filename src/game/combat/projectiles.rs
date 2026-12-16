@@ -7,6 +7,18 @@ type ProjectilePlayerQuery<'w, 's> = Query<
     (With<PlayerBody>, Without<CombatProjectile>),
 >;
 
+type Shots<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static mut Transform,
+        &'static mut CombatProjectile,
+        Option<&'static ShotBurst>,
+        Option<&'static exposure::Exposes>,
+    ),
+>;
+
 #[derive(SystemParam)]
 pub(in crate::game) struct ProjectileResources<'w> {
     time: Res<'w, Time>,
@@ -20,12 +32,7 @@ pub(in crate::game) fn update_projectiles(
     mut commands: Commands,
     resources: ProjectileResources,
     mut player_query: ProjectilePlayerQuery,
-    mut projectiles: Query<(
-        Entity,
-        &mut Transform,
-        &mut CombatProjectile,
-        Option<&ShotBurst>,
-    )>,
+    mut projectiles: Shots,
     platforms: Query<&PlatformSurface>,
 ) {
     let ProjectileResources {
@@ -46,7 +53,9 @@ pub(in crate::game) fn update_projectiles(
     else {
         return;
     };
-    for (projectile_entity, mut projectile_transform, mut projectile, burst) in &mut projectiles {
+    for (projectile_entity, mut projectile_transform, mut projectile, burst, exposes) in
+        &mut projectiles
+    {
         let start = projectile_transform.translation.truncate();
         projectile.life_s -= dt;
         let velocity = Vec2::new(projectile.velocity_x, projectile.velocity_y);
@@ -62,7 +71,7 @@ pub(in crate::game) fn update_projectiles(
             .intersect(player_hurtbox(player_transform.translation, &data))
             .is_empty()
         {
-            apply_player_damage(
+            let hurt = apply_player_damage(
                 PlayerDamageResources {
                     commands: &mut commands,
                     data: &data,
@@ -77,6 +86,9 @@ pub(in crate::game) fn update_projectiles(
                 projectile.damage,
                 (None, projectile.cause.clone()),
             );
+            if let Some(exposes) = exposes.filter(|_| hurt == Hurt::Taken) {
+                exposure::expose(&mut player, exposes.0);
+            }
             hit = true;
         }
         let half_size = projectile.half_size;

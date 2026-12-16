@@ -2,8 +2,9 @@
 
 use super::*;
 use crate::data::{
-    AmbushConfig, BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, HazardConfig,
-    HeavyBlowConfig, PerchConfig, RainConfig, ShockwaveConfig, ShotArt, ShotSound,
+    AmbushConfig, BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, ExposeConfig,
+    HazardConfig, HeavyBlowConfig, LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig,
+    ShockwaveConfig, ShotArt, ShotSound,
 };
 
 #[derive(Component)]
@@ -45,6 +46,10 @@ pub(crate) struct EnemyBody {
     pub(crate) hang: Option<Hang>,
     /// Blows pass through it but while it attacks or flinches.
     pub(crate) intangible: bool,
+    /// How it hides and strikes out of hiding (its type's `lurk`).
+    pub(crate) lurk: Option<LurkConfig>,
+    /// Hidden, waiting for someone to come in reach.
+    pub(crate) lurking: bool,
     /// A flier spent by its attack, sinking to the floor and hanging there
     /// within reach: how long it hangs once down.
     pub(crate) lull_s: Option<f32>,
@@ -124,6 +129,8 @@ pub(crate) enum Stance {
     Guard,
     /// Rolling the way `direction` points.
     Roll { direction: f32 },
+    /// Left open by a blow that missed (its attack's `open_on_miss`).
+    Open,
 }
 
 impl EnemyBody {
@@ -304,6 +311,9 @@ pub(crate) struct EnemyAttack {
     /// A blink that comes back on a floor that sees its mark.
     pub(crate) perch: Option<PerchConfig>,
     pub(crate) heavy: Option<HeavyBlowConfig>,
+    pub(crate) open_on_miss: Option<OpeningConfig>,
+    pub(crate) exposes: Option<ExposeConfig>,
+    pub(crate) pull: Option<PullConfig>,
     pub(crate) impact_effect: Option<EffectConfig>,
     pub(crate) strike_effect: Option<EffectConfig>,
     pub(crate) second_strike_frame: Option<usize>,
@@ -348,6 +358,9 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             lands_mirrored: config.lands_mirrored,
             perch: config.perch,
             heavy: config.heavy,
+            open_on_miss: config.open_on_miss,
+            exposes: config.exposes,
+            pull: config.pull,
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),
             second_strike_frame: config.second_strike_frame,
@@ -408,11 +421,19 @@ pub(crate) struct EnemyHealthBarBackground {
 const UNTOUCHABLE_ALPHA: f32 = 0.4;
 
 /// Draws a body blows pass through faint, and solid again while it attacks
-/// or flinches, so the opening is seen as it comes.
+/// or flinches, so the opening is seen as it comes; and a lurker faint while
+/// it hides.
 pub(in crate::game) fn fade_the_untouchable(
     mut enemies: Query<(&EnemyBody, &mut Sprite), Without<DeadEnemy>>,
 ) {
     for (enemy, mut sprite) in &mut enemies {
+        // A lurker is drawn faint while it hides, and whole from the moment
+        // it starts its strike: coming out of hiding is its warning.
+        if let Some(lurk) = enemy.lurk {
+            sprite
+                .color
+                .set_alpha(if enemy.lurking { lurk.alpha } else { 1.0 });
+        }
         if enemy.intangible {
             let alpha = if enemy.untouchable() {
                 UNTOUCHABLE_ALPHA

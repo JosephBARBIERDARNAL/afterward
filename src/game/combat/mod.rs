@@ -14,6 +14,7 @@ mod echo;
 mod enemy_ai;
 mod enemy_body;
 mod erode;
+mod exposure;
 mod falls;
 mod feedback;
 mod flecks;
@@ -71,6 +72,10 @@ pub(in crate::game) use erode::Eroding;
 #[cfg(test)]
 pub(in crate::game) use erode::{GlassShard, SandMote};
 pub(super) use erode::{blow_the_sand, erode_the_dead};
+pub(crate) use exposure::Exposure;
+#[cfg(test)]
+pub(in crate::game) use exposure::ExposureGlow;
+pub(super) use exposure::show_the_exposure;
 pub(super) use falls::update_falls;
 pub(super) use feedback::{ENEMY_BAR_SIZE, HEALTH_BAR, SHIELDED_HEALTH_BAR};
 pub(in crate::game) use feedback::{play_effect, play_effect_over};
@@ -182,6 +187,13 @@ fn apply_player_damage(
                 .enemy_damage
                 .multiplier(session.chapter_id)
     };
+    // Lit up by a lantern's shot, the hero takes this wound deeper, and the
+    // light goes out with it.
+    let damage = damage
+        * player
+            .exposed
+            .take()
+            .map_or(1.0, |mark| mark.damage_multiplier);
     // Hardened: a hero holding enough dust takes less of a blow.
     let damage = if session.dust
         >= session.bonus_effect(data, "hardened", "threshold") * session.dust_capacity(data)

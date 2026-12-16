@@ -1501,6 +1501,11 @@ types:
   # Approved Marsh bodies; timings match the exported contact frames. Each
   # is a husk held up by the light of its glowing core: downed, the core
   # drinks that light, bursts, and the dark husk crumbles (`death: drain`).
+  # Each attack has a consequence beyond its damage: the duelist's lunge,
+  # jumped or dashed through, leaves it open (`open_on_miss`); the warden's
+  # orb lights the hero up, and their next wound goes deeper (`exposes`);
+  # the stilt hides in the reeds and stabs out at whoever comes in reach
+  # (`lurk`); the reaper's hook drags whoever it caught to it (`pull`).
   crimson_duelist:
     health: 190
     death: drain
@@ -1522,20 +1527,7 @@ types:
         start_range_h: 2.9
         cooldown_s: 2.5
         windup_s: 0.7666667
-      - kind: parry
-        clip: guard
-        strike_frame: 4
-        lock_facing: true
-        animated_telegraph: true
-        damage: 14
-        hitbox_h: { x: 0.1, y: 0.2, width: 1.8, height: 1 }
-        cooldown_s: 1.7
-        windup_s: 0.1333333
-        guard:
-          hold_s: 0.6
-          counter_clip: counter
-          counter_strike_frame: 2
-          counter_windup_s: 0.12
+        open_on_miss: { open_s: 1.4, tint: '#9CE8D2' }
   hooded_warden:
     health: 90
     death: drain
@@ -1548,18 +1540,6 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 36, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 40, "y": 35, "size": 20}
     attacks:
-      - kind: hazard
-        clip: attack
-        strike_frame: 23
-        animated_telegraph: true
-        damage: 12
-        cooldown_s: 3
-        windup_s: 0.7666667
-        hazard:
-          size_h: { width: 1.2, height: 1 }
-          arm_s: 0.65
-          burn_s: 0.4
-          art: { sheet: marsh_spirit, rise_frame: 8 }
       - kind: projectile
         clip: attack
         strike_frame: 23
@@ -1569,6 +1549,7 @@ types:
         projectile_speed_h_s: 5
         cooldown_s: 2.5
         windup_s: 0.7666667
+        exposes: { damage_multiplier: 1.5, last_s: 6, color: '#4ECCA3' }
         shot:
           sheet: marsh_orb
           size_h: 0.45
@@ -1585,11 +1566,12 @@ types:
     movement: jump
     jump_height_h: 3.5
     behavior: melee_pursuit
+    patrol_h: 0
+    lurk: { alpha: 0.22, hunt_s: 3 }
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 31, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 66, "y": 29, "size": 26}
     attacks:
-      - id: stab
-        kind: melee
+      - kind: melee
         clip: attack
         strike_frame: 23
         lock_facing: true
@@ -1598,17 +1580,6 @@ types:
         hitbox_h: { x: 0.5, y: 0.65, width: 0.65, height: 0.4 }
         cooldown_s: 2.4
         windup_s: 0.7666667
-      - id: leap
-        kind: jump_slam
-        clip: jump
-        strike_frame: 2
-        lock_facing: true
-        animated_telegraph: true
-        damage: 12
-        hitbox_h: { x: -0.45, y: 0, width: 1.3, height: 0.9 }
-        start_range_h: 5
-        cooldown_s: 3.5
-        windup_s: 0.25
   chain_reaper:
     health: 110
     death: drain
@@ -1621,8 +1592,7 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 78, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 85, "y": 81, "size": 18}
     attacks:
-      - id: chain_throw
-        kind: melee
+      - kind: melee
         clip: attack
         strike_frame: 44
         lock_facing: true
@@ -1632,6 +1602,7 @@ types:
         start_range_h: 2.15
         cooldown_s: 3.1
         windup_s: 1.4666667
+        pull: { duration_s: 0.3, stops_h: 0.8 }
   # --- Chapter 4, the Cobalt Quarry -------------------------------------
   # Four golems of black quarry stone with cobalt crystal grown through
   # them, drawn by the rigs in `art/quarry/` and written out
@@ -2026,7 +1997,9 @@ types:
           shove_h_s: 11
           shove_hop_h_s: 7
           shove_s: 0.45
-  # Ivory/crimson Marsh alternatives; only their colors differ.
+  # Ivory/crimson Marsh alternatives, each with one twist: the duelist's
+  # opening is shorter, the warden's orb doubles the next wound, the stilt
+  # hides again sooner and the reaper throws its hook faster.
   dark_crimson_duelist:
     health: 190
     death: drain
@@ -2048,20 +2021,7 @@ types:
         start_range_h: 2.9
         cooldown_s: 2.5
         windup_s: 0.7666667
-      - kind: parry
-        clip: guard
-        strike_frame: 4
-        lock_facing: true
-        animated_telegraph: true
-        damage: 14
-        hitbox_h: { x: 0.1, y: 0.2, width: 1.8, height: 1 }
-        cooldown_s: 1.7
-        windup_s: 0.1333333
-        guard:
-          hold_s: 0.6
-          counter_clip: counter
-          counter_strike_frame: 2
-          counter_windup_s: 0.12
+        open_on_miss: { open_s: 0.9, tint: '#FF8FA8' }
   dark_hooded_warden:
     health: 90
     death: drain
@@ -2074,18 +2034,6 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 36, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 40, "y": 35, "size": 20}
     attacks:
-      - kind: hazard
-        clip: attack
-        strike_frame: 23
-        animated_telegraph: true
-        damage: 12
-        cooldown_s: 3
-        windup_s: 0.7666667
-        hazard:
-          size_h: { width: 1.2, height: 1 }
-          arm_s: 0.65
-          burn_s: 0.4
-          art: { sheet: crimson_marsh_spirit, rise_frame: 8 }
       - kind: projectile
         clip: attack
         strike_frame: 23
@@ -2095,6 +2043,7 @@ types:
         projectile_speed_h_s: 5
         cooldown_s: 2.5
         windup_s: 0.7666667
+        exposes: { damage_multiplier: 2, last_s: 6, color: '#F03460' }
         shot:
           sheet: crimson_marsh_orb
           size_h: 0.45
@@ -2111,11 +2060,12 @@ types:
     movement: jump
     jump_height_h: 3.5
     behavior: melee_pursuit
+    patrol_h: 0
+    lurk: { alpha: 0.22, hunt_s: 1.5 }
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 31, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 66, "y": 29, "size": 26}
     attacks:
-      - id: stab
-        kind: melee
+      - kind: melee
         clip: attack
         strike_frame: 23
         lock_facing: true
@@ -2124,17 +2074,6 @@ types:
         hitbox_h: { x: 0.5, y: 0.65, width: 0.65, height: 0.4 }
         cooldown_s: 2.4
         windup_s: 0.7666667
-      - id: leap
-        kind: jump_slam
-        clip: jump
-        strike_frame: 2
-        lock_facing: true
-        animated_telegraph: true
-        damage: 12
-        hitbox_h: { x: -0.45, y: 0, width: 1.3, height: 0.9 }
-        start_range_h: 5
-        cooldown_s: 3.5
-        windup_s: 0.25
   dark_chain_reaper:
     health: 110
     death: drain
@@ -2147,8 +2086,7 @@ types:
     sprite: {"scale": 0.7058823529411765, "top_padding_px": 78, "bottom_padding_px": 0, "origin_above_feet_px": 34}
     head_px: {"x": 85, "y": 81, "size": 18}
     attacks:
-      - id: chain_throw
-        kind: melee
+      - kind: melee
         clip: attack
         strike_frame: 44
         lock_facing: true
@@ -2157,7 +2095,8 @@ types:
         hitbox_h: { x: 0.1, y: 0.35, width: 2.25, height: 0.5 }
         start_range_h: 2.15
         cooldown_s: 3.1
-        windup_s: 1.4666667
+        windup_s: 1.1
+        pull: { duration_s: 0.3, stops_h: 0.8 }
   # --- Chapter 5, the Glass Dunes ---------------------------------------
   # Four bodies of scorched bronze with light blue desert glass grown
   # through them, drawn by the rigs in `art/dunes/` and written out by

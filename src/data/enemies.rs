@@ -354,6 +354,18 @@ pub struct EnemyTypeConfig {
     /// end of its follow-through, or flinches from a blow that caught it so.
     #[serde(default)]
     pub intangible: bool,
+    /// It hides where it stands and strikes out at whoever comes in reach.
+    pub lurk: Option<LurkConfig>,
+}
+
+/// How a lurker hides: until it strikes it stands still, drawn at `alpha`,
+/// and throws its attack at whoever comes within its reach. Once it has
+/// struck, or been struck, it fights in the open `hunt_s` before it hides
+/// again where it stands.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct LurkConfig {
+    pub alpha: f32,
+    pub hunt_s: f32,
 }
 
 /// How an ambusher gets up to an underside and waits there. From a floor it
@@ -579,6 +591,14 @@ pub struct EnemyAttackConfig {
     pub perch: Option<PerchConfig>,
     /// What this blow does beyond its damage when it lands.
     pub heavy: Option<HeavyBlowConfig>,
+    /// A blow that lands on no one (jumped, dashed through, stepped away
+    /// from) leaves the enemy open.
+    pub open_on_miss: Option<OpeningConfig>,
+    /// A blow or a shot that lands lights whoever took it up: their next
+    /// wound is deeper.
+    pub exposes: Option<ExposeConfig>,
+    /// A blow that lands drags whoever took it to the enemy.
+    pub pull: Option<PullConfig>,
     /// The effect sheet played on the floor at the strike's far edge as it
     /// lands, `size_h` across.
     pub impact_effect: Option<EffectConfig>,
@@ -596,6 +616,33 @@ pub struct EnemyAttackConfig {
     /// landed, in place of whatever its clip has left to play: the opening
     /// it leaves on purpose, rather than the one its art happens to leave.
     pub recovery_s: Option<f32>,
+}
+
+/// The opening a missed blow leaves: the enemy stands in its
+/// follow-through `open_s`, neither moving nor attacking, its body pulsing
+/// `tint`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct OpeningConfig {
+    pub open_s: f32,
+    pub tint: HexColor,
+}
+
+/// The mark a landed blow leaves: for `last_s`, or until it is spent, the
+/// next wound taken deals `damage_multiplier` its damage. Worn as a glow of
+/// `color` on the hero.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct ExposeConfig {
+    pub damage_multiplier: f32,
+    pub last_s: f32,
+    pub color: HexColor,
+}
+
+/// A hook's drag: whoever it caught is hauled over `duration_s`, out of
+/// their own control, to `stops_h` in front of the enemy.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct PullConfig {
+    pub duration_s: f32,
+    pub stops_h: f32,
 }
 
 /// Where a blink to a perch may come back: between `apart_h` and

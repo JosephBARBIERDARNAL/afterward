@@ -64,6 +64,9 @@ pub(crate) struct PlayerBody {
     /// What is left of the last wound's flare and blink
     /// (`player::show_the_wound`).
     pub(crate) wound_s: f32,
+    /// Lit up by a blow that exposes: the next wound goes deeper
+    /// (`combat::exposure`).
+    pub(crate) exposed: Option<crate::game::combat::Exposure>,
     /// The leap of a Pounce under way.
     pub(crate) pounce: Option<PounceLeap>,
     /// A Pounce reached the enemy it leapt at this frame:
@@ -116,6 +119,7 @@ impl Default for PlayerBody {
             held_still: false,
             invulnerability_timer: 0.0,
             wound_s: 0.0,
+            exposed: None,
             pounce: None,
             pounce_landed: None,
             grab_cooldown_s: 0.0,

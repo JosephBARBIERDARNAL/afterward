@@ -156,6 +156,11 @@ pub(in crate::game) fn update_enemy_ai(
         enemy.attack_cooldown = (enemy.attack_cooldown - dt).max(0.0);
         enemy.hurt_timer = (enemy.hurt_timer - dt).max(0.0);
         enemy.jump_cooldown = (enemy.jump_cooldown - dt).max(0.0);
+        // A lurker found out fights in the open for its hunt, whatever it is
+        // doing meanwhile.
+        if enemy.lurk.is_some() {
+            mind.hunting_s = (mind.hunting_s - dt).max(0.0);
+        }
         // Nothing shoves one that stands its ground, nor one held to a side
         // or an underside.
         if enemy.movement == EnemyMovement::Stationary || enemy.up.y < 0.7 {
@@ -382,6 +387,27 @@ pub(in crate::game) fn update_enemy_ai(
                 let frame = (1.0 - left_s / roll.duration_s) * animation.frames as f32;
                 animation.hold_frame(&mut sprite, usize::try_from(frame as i64).unwrap_or(0));
             }
+            // Left open by a blow that missed, it stands caught in its
+            // follow-through, pulsing its opening's tint until it recovers.
+            if stance == Stance::Open {
+                let frame = animation.frame;
+                animation.hold_frame(&mut sprite, frame);
+                let tint = enemy
+                    .attacks
+                    .get(enemy.active_attack)
+                    .and_then(|attack| attack.open_on_miss)
+                    .map(|opening| Color::from(opening.tint).to_srgba());
+                if left_s <= 0.0 {
+                    sprite.color = Color::WHITE;
+                } else if let Some(tint) = tint.filter(|_| enemy.flash_s == 0.0) {
+                    let pulse = 0.4 + 0.3 * (left_s * 12.0).sin();
+                    sprite.color = Color::srgb(
+                        1.0 + (tint.red - 1.0) * pulse,
+                        1.0 + (tint.green - 1.0) * pulse,
+                        1.0 + (tint.blue - 1.0) * pulse,
+                    );
+                }
+            }
             enemy.stance = (left_s > 0.0).then_some((stance, left_s));
             if enemy.stance.is_none() && stance == Stance::Guard {
                 enemy.play_out("guard_miss", &mut sprite, &mut animation, &sheets);
@@ -395,6 +421,11 @@ pub(in crate::game) fn update_enemy_ai(
             if let Some(ambush) = enemy.ambush.filter(|_| enemy.hanging()) {
                 ambush::let_go(&mut enemy, &transform, 0.0, false);
                 mind.hunting_s = ambush.wait_s;
+            }
+            // Struck, a lurker is found out, and fights in the open a while.
+            if let Some(lurk) = enemy.lurk {
+                enemy.lurking = false;
+                mind.hunting_s = lurk.hunt_s;
             }
             if enemy.procedural_movement.is_some() {
                 transform.translation.y = enemy.home_y;
@@ -774,6 +805,9 @@ pub(in crate::game) fn update_enemy_ai(
                 sounds.push(SoundCue::EnemyAttack(audio::EnemySoundStyle::from(
                     &enemy.type_id,
                 )));
+                // Whether the strike hurt anyone: one that did not leaves
+                // an opening, when its attack says so.
+                let mut landed = false;
                 if kind.contains("projectile") {
                     if let Some(sound) = attack.shot_sound {
                         sounds.push(sound.into());
@@ -835,6 +869,9 @@ pub(in crate::game) fn update_enemy_ai(
                         RoomEntity,
                     ));
                     let projectile = projectile.id();
+                    if let Some(mark) = attack.exposes {
+                        commands.entity(projectile).insert(exposure::Exposes(mark));
+                    }
                     if let Some(color) = tint {
                         // Inserted here so `lighting::lights` leaves it be:
                         // it only lights the shots that carry none.
@@ -939,6 +976,19 @@ pub(in crate::game) fn update_enemy_ai(
                             // throw carries exactly as far as it says.
                             player.wall_control_lock_s = heavy.duration_s;
                         }
+                        landed = hurt == Hurt::Taken;
+                        if landed && let Some(mark) = attack.exposes {
+                            exposure::expose(&mut player, mark);
+                        }
+                        // A hook that bit drags whoever it caught to the
+                        // enemy's front, out of their own control.
+                        if let Some(pull) = attack.pull.filter(|_| landed) {
+                            let stop =
+                                strike_feet.x + strike_direction * pull.stops_h * H_WORLD_UNITS;
+                            player.velocity.x =
+                                (stop - player_transform.translation.x) / pull.duration_s;
+                            player.wall_control_lock_s = pull.duration_s;
+                        }
                     }
                     attack.show_the_strike(&mut commands, &sheets, strike_feet, enemy.facing);
                     // The strike carries on along the floor as a low wave,
@@ -1010,7 +1060,12 @@ pub(in crate::game) fn update_enemy_ai(
                 // A clip with frames left after its last blow or its shot
                 // plays them out before the enemy moves again: its
                 // follow-through is the opening it leaves.
-                if attack.strike_frame.is_some() && enemy.combo_hit_pending.is_none() {
+                let opening = attack
+                    .open_on_miss
+                    .filter(|_| !landed && !kind.contains("projectile"));
+                if let Some(opening) = opening.filter(|_| enemy.combo_hit_pending.is_none()) {
+                    enemy.stance = Some((Stance::Open, opening.open_s));
+                } else if attack.strike_frame.is_some() && enemy.combo_hit_pending.is_none() {
                     enemy.stance = Some((Stance::Clip, opening_s(&attack, &animation)));
                 }
             }
@@ -1094,6 +1149,40 @@ pub(in crate::game) fn update_enemy_ai(
                 if enemy.hang.is_some() {
                     continue;
                 }
+            }
+        }
+        // A lurker stands hidden and still, and strikes out at whoever comes
+        // in its reach; once it has, it fights in the open a while, then
+        // hides again where it stands.
+        if let Some(lurk) = enemy.lurk {
+            if enemy.lurking {
+                let reach_h = attack.start_range_h.unwrap_or(attack.reach_h) + player_half_width_h;
+                if !on_another_floor && distance_h <= reach_h && enemy.attack_cooldown <= 0.0 {
+                    enemy.lurking = false;
+                    mind.hunting_s = lurk.hunt_s;
+                    begin_the_attack(
+                        &mut enemy,
+                        (place, chosen, cycle_len),
+                        &attack,
+                        mark.feet,
+                        cooldown_multiplier,
+                        &mut sounds,
+                        (&mut sprite, &mut animation, &sheets),
+                    );
+                } else {
+                    set_enemy_animation(
+                        &mut sprite,
+                        &mut animation,
+                        &sheets,
+                        &enemy.type_id,
+                        "idle",
+                    );
+                }
+                continue;
+            }
+            if mind.hunting_s == 0.0 && standing.is_some() {
+                enemy.lurking = true;
+                continue;
             }
         }
         // A blink is thrown at a mark on another floor from where it stands:

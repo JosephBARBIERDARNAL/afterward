@@ -660,6 +660,7 @@ impl Plugin for GamePlugin {
                     impact::give_under_blows,
                     impact::let_go_of_the_held,
                     player::show_the_wound,
+                    combat::show_the_exposure,
                 )
                     .chain(),
                 bonus_pickup::spawn_bonus_pickup,

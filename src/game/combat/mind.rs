@@ -27,7 +27,8 @@ pub(crate) struct EnemyMind {
     pub(crate) route: Option<f32>,
     /// An ambusher's wait (its type's `ambush`): how long it has hung with
     /// the player out from under it, and once it gave up, how long it still
-    /// hunts on the floor before it goes up again.
+    /// hunts on the floor before it goes up again; a lurker's, how long it
+    /// still fights in the open before it hides again (its type's `lurk`).
     pub(crate) ambush_waited_s: f32,
     pub(crate) hunting_s: f32,
 }

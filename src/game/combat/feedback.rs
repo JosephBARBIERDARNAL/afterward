@@ -17,6 +17,7 @@ type HealthBarBackgroundsQuery<'w, 's> = Query<
     (
         Entity,
         &'static mut Transform,
+        &'static mut Visibility,
         &'static EnemyHealthBarBackground,
     ),
     (Without<EnemyHealthBar>, Without<EnemyBody>),
@@ -28,6 +29,7 @@ type HealthBarFillsQuery<'w, 's> = Query<
         Entity,
         &'static mut Sprite,
         &'static mut Transform,
+        &'static mut Visibility,
         &'static EnemyHealthBar,
     ),
     Without<EnemyBody>,
@@ -219,7 +221,15 @@ pub(in crate::game) fn update_health_bars(
     mut backgrounds: HealthBarBackgroundsQuery,
     mut bars: HealthBarFillsQuery,
 ) {
-    for (bar_entity, mut sprite, mut transform, bar) in &mut bars {
+    // A lurker's bar would give it away: it is hidden while it hides.
+    let shown = |enemy: &EnemyBody| {
+        if enemy.lurking {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        }
+    };
+    for (bar_entity, mut sprite, mut transform, mut visibility, bar) in &mut bars {
         let Ok((enemy, enemy_transform)) = enemies.get(bar.enemy) else {
             commands.entity(bar_entity).despawn();
             continue;
@@ -228,6 +238,7 @@ pub(in crate::game) fn update_health_bars(
             commands.entity(bar_entity).despawn();
             continue;
         }
+        visibility.set_if_neq(shown(enemy));
         let fraction = (enemy.health / bar.max_health).clamp(0.0, 1.0);
         sprite.color = if enemy.armor > 0 {
             SHIELDED_HEALTH_BAR
@@ -242,11 +253,12 @@ pub(in crate::game) fn update_health_bars(
             enemy_transform.translation.x - ENEMY_BAR_SIZE.x * 0.5 * (1.0 - fraction);
         transform.translation.y = enemy_transform.translation.y + enemy.visible_top_offset + 6.0;
     }
-    for (background_entity, mut transform, bar) in &mut backgrounds {
+    for (background_entity, mut transform, mut visibility, bar) in &mut backgrounds {
         let Ok((enemy, enemy_transform)) = enemies.get(bar.enemy) else {
             commands.entity(background_entity).despawn();
             continue;
         };
+        visibility.set_if_neq(shown(enemy));
         transform.translation.x = enemy_transform.translation.x + bar.offset.x;
         transform.translation.y =
             enemy_transform.translation.y + enemy.visible_top_offset + 6.0 + bar.offset.y;

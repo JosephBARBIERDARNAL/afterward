@@ -682,7 +682,33 @@ impl GameData {
                      positive search_h, leap_s, drop_within_h and wait_s"
                 )));
             }
+            let finite_positive = |value: f32| value.is_finite() && value > 0.0;
+            if enemy.lurk.is_some_and(|lurk| {
+                !(0.0..1.0).contains(&lurk.alpha) || !finite_positive(lurk.hunt_s)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s lurk needs an alpha within 0..1 and a positive hunt_s"
+                )));
+            }
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                if attack
+                    .open_on_miss
+                    .is_some_and(|opening| !finite_positive(opening.open_s))
+                    || attack.exposes.is_some_and(|mark| {
+                        !finite_positive(mark.last_s)
+                            || !finite_positive(mark.damage_multiplier - 1.0)
+                    })
+                    || attack.pull.is_some_and(|pull| {
+                        !finite_positive(pull.duration_s)
+                            || !pull.stops_h.is_finite()
+                            || pull.stops_h < 0.0
+                    })
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} needs a positive open_s, a last_s and a \
+                         damage_multiplier over 1 to expose, and a positive pull duration_s"
+                    )));
+                }
                 if attack
                     .shot
                     .as_ref()
