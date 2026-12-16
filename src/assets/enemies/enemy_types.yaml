@@ -1514,8 +1514,8 @@ types:
     movement_speed_h_s: 2.6
     movement: jump
     behavior: melee_pursuit
-    sprite: {"scale": 0.7058823529411765, "top_padding_px": 81, "bottom_padding_px": 0, "origin_above_feet_px": 34}
-    head_px: {"x": 136, "y": 80, "size": 18}
+    sprite: {"scale": 0.7058823529411765, "top_padding_px": 27, "bottom_padding_px": 0, "origin_above_feet_px": 34}
+    head_px: {"x": 136, "y": 26, "size": 18}
     attacks:
       - kind: telegraphed_lunge
         clip: attack
@@ -2008,8 +2008,8 @@ types:
     movement_speed_h_s: 2.6
     movement: jump
     behavior: melee_pursuit
-    sprite: {"scale": 0.7058823529411765, "top_padding_px": 81, "bottom_padding_px": 0, "origin_above_feet_px": 34}
-    head_px: {"x": 136, "y": 80, "size": 18}
+    sprite: {"scale": 0.7058823529411765, "top_padding_px": 27, "bottom_padding_px": 0, "origin_above_feet_px": 34}
+    head_px: {"x": 136, "y": 26, "size": 18}
     attacks:
       - kind: telegraphed_lunge
         clip: attack

@@ -519,93 +519,69 @@
     ],
     "sha256": "8d584cc1e612bee8e4d9b1481b944c26a83c6b0fb5c35743b55206d065dca8be"
   },
-  "enemies/crimson_duelist/guard_miss.png": {
-    "size": [
-      158,
-      2600,
-      4
-    ],
-    "sha256": "af0fbe5d299252a8207009644f71f28e739b6decf88bd1cf1084eea1bb41f4f4"
-  },
   "enemies/crimson_duelist/land.png": {
     "size": [
-      158,
+      104,
       3168,
       4
     ],
-    "sha256": "01b439f3d3999a1cd5641220d8e2d04b5ae3d6a5070bbb097cd5400094a2c27e"
+    "sha256": "11840c69533ba372c47a834c7d13f4893e9a982f8f945d23bc6b420da3364d87"
   },
   "enemies/crimson_duelist/jump.png": {
     "size": [
-      158,
+      104,
       3192,
       4
     ],
-    "sha256": "1bc23076c40b3b4acad36a8e47d1fe5261c1d6fa7c58d79d63d29fb92b5408c5"
+    "sha256": "231d822dfc87ac462c1794a0c3af6412e2814b9199279e53d3b71e75b8a7a0e3"
   },
   "enemies/crimson_duelist/idle.png": {
     "size": [
-      158,
+      104,
       10480,
       4
     ],
-    "sha256": "1e5a3f5e411dfdbc8ffccf33bae15395a328d6f8283f7df0f7e8c94f201bf237"
+    "sha256": "8cec69a02d43a111e38fe2ad1e2a7cf8eb37bc524351eb557e7a31a5f7a68b2b"
   },
   "enemies/crimson_duelist/fall.png": {
     "size": [
-      158,
+      104,
       2128,
       4
     ],
-    "sha256": "61807e50313a774845d89a18a44221f5de226532e14d5ffd08c8717ad01d0f13"
+    "sha256": "03a16df3cdd386ef9cfd9bb35108a6b0607bc96b6d3fd12ad93686bfd114f41e"
   },
   "enemies/crimson_duelist/hurt.png": {
     "size": [
-      158,
+      104,
       1560,
       4
     ],
-    "sha256": "a25678d6871223992545e572c4bfc7910a5f31ffcdb0585dd4dbd96a7024f2ee"
-  },
-  "enemies/crimson_duelist/counter.png": {
-    "size": [
-      158,
-      6776,
-      4
-    ],
-    "sha256": "e7fa3ba5bdee5333259c30c783c4f5e5770f490bec6fca823cc048d026c9421b"
-  },
-  "enemies/crimson_duelist/guard.png": {
-    "size": [
-      158,
-      1300,
-      4
-    ],
-    "sha256": "8a14c38ea9b47eae9d202930ee063512f4fae219dbccfd90265a5ae863857f5c"
+    "sha256": "b09a86eda3bc53b2e1ed32c6ba8e5ff2e15f35a0b67d3f5b0dece3c5eca351f2"
   },
   "enemies/crimson_duelist/walk.png": {
     "size": [
-      158,
+      104,
       4384,
       4
     ],
-    "sha256": "2a0a3751d8f8b760ec2f2565049c74b165156d929d063e43bc2376c1a5072129"
+    "sha256": "e9ed14b100867d57d8641e20023738af1064bdf0ac30c4688fc5a3fd8276dc06"
   },
   "enemies/crimson_duelist/dead.png": {
     "size": [
-      158,
+      104,
       6576,
       4
     ],
-    "sha256": "bedd2cd305e247e9f841028ff9b44e9769bd26a89a33dd8f577c8d01b8f8df86"
+    "sha256": "ba863f57822e06c90d6afde53fdcaf3ca6e88851e98651d7becc213fa30167ad"
   },
   "enemies/crimson_duelist/attack.png": {
     "size": [
-      316,
+      208,
       16328,
       4
     ],
-    "sha256": "09f0f84d0277cc0d5cebf25d9cb7b3980af245ee054ca94851705ccda72a2bc2"
+    "sha256": "1725ad21911d48383405ed624ac75c777839d364749cc6108724d452e1c17ed4"
   },
   "enemies/foreman/buff.png": {
     "size": [
@@ -999,93 +975,69 @@
     ],
     "sha256": "7d808161e2d11a90c20ae1a78d18528654607337e65a53f4c9ce53ed6b641e8f"
   },
-  "enemies/dark_crimson_duelist/guard_miss.png": {
-    "size": [
-      158,
-      2600,
-      4
-    ],
-    "sha256": "c559cd6a39f3af389a5c47bc82e92a041b881a96be548db7c16a047ad8d6935e"
-  },
   "enemies/dark_crimson_duelist/land.png": {
     "size": [
-      158,
+      104,
       3168,
       4
     ],
-    "sha256": "60a3febb8610a5adca9538422ad1063cb00c77c5c9c7bcf2e824b5f5369e34cc"
+    "sha256": "31806bc9e513128416b1f0bdb45fb58e4032b873a2a44e3b4814da40a7feaf67"
   },
   "enemies/dark_crimson_duelist/jump.png": {
     "size": [
-      158,
+      104,
       3192,
       4
     ],
-    "sha256": "b6d2d4b10bf427d6ba5803b27598e509498d084ef7cedcaa84d135143ec42ad1"
+    "sha256": "6b75f1031d44e880a9ec8e8c08abe959b787c070f6eea878d7737422bf872596"
   },
   "enemies/dark_crimson_duelist/idle.png": {
     "size": [
-      158,
+      104,
       10480,
       4
     ],
-    "sha256": "ddbb81b087c57c1294fd4b64e17fea8a659f810e1ebd5e8f4f1edc307bf6da20"
+    "sha256": "cf9ef2860e4017d7db743f43a6ad506f105b4e7897ef2a118c0d14a2014e82fa"
   },
   "enemies/dark_crimson_duelist/fall.png": {
     "size": [
-      158,
+      104,
       2128,
       4
     ],
-    "sha256": "04e858333cd5e6b87a1f209dc134a140807001729d6a74a1e072d1e228efad13"
+    "sha256": "a8b4acc708acdee9959b7c7d2058734e8c0d908353201f35fb51e5b6c40eff66"
   },
   "enemies/dark_crimson_duelist/hurt.png": {
     "size": [
-      158,
+      104,
       1560,
       4
     ],
-    "sha256": "a674574f32b32386283297b6d498af1aa7e5b41eb3a01f07177af49017525acd"
-  },
-  "enemies/dark_crimson_duelist/counter.png": {
-    "size": [
-      158,
-      6776,
-      4
-    ],
-    "sha256": "6d62fbfacdef7b16bdb343fa416240238e7a4aa60c7e8bf1740581fd53cd0a42"
-  },
-  "enemies/dark_crimson_duelist/guard.png": {
-    "size": [
-      158,
-      1300,
-      4
-    ],
-    "sha256": "759f0a7686749b6331e64f949480304975df9dd46dd8778d0a208a449b374eda"
+    "sha256": "e368bb707874c9aec0d730e3a79fda67f57ed7625d97d44fb6cf5cc108991a0f"
   },
   "enemies/dark_crimson_duelist/walk.png": {
     "size": [
-      158,
+      104,
       4384,
       4
     ],
-    "sha256": "955616ab92521788cf4bcc6b5c4aca48ea585af56c8ff4f80a0d25f73094970e"
+    "sha256": "a3f5301c2ee1ada0b57cccf4ddba36c791756362391139c60414dcd8b620a971"
   },
   "enemies/dark_crimson_duelist/dead.png": {
     "size": [
-      158,
+      104,
       6576,
       4
     ],
-    "sha256": "cd8c114a0da14c5033626d40680ac935179db3ba3c6295dbe42c0a4816fdb8aa"
+    "sha256": "f34b02553033886efc79de34a3fa975ce5bd2e532f1508007dc2ec8f1a83fb25"
   },
   "enemies/dark_crimson_duelist/attack.png": {
     "size": [
-      316,
+      208,
       16328,
       4
     ],
-    "sha256": "b1ec5b579e589f1c812e52b2497d2bd4431768ce3418a60c7b69c2dbb7387d65"
+    "sha256": "2da8b122ce3aa92ab4396fa1e27d69cb6cc3bf2b6c7b2bd6ed5f1d032a9acd99"
   },
   "enemies/dark_welder_unit/pieces.png": {
     "size": [
@@ -1910,14 +1862,6 @@
       4
     ],
     "sha256": "304b461dd96b414444a89dbf832a8381cfd1e820380d1069ca22d5ca0ace5fa3"
-  },
-  "effects/marsh/crimson_marsh_spirit.png": {
-    "size": [
-      64,
-      1536,
-      4
-    ],
-    "sha256": "d1236742e60418c458dfc88938f03d946afcea98fe7e8541d6fb6302149bbe74"
   },
   "effects/marsh/marsh_orb.png": {
     "size": [

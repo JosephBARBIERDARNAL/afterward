@@ -6,7 +6,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     let actors: &[(&str, u32, Clips)] = &[
         (
             "crimson_duelist",
-            158,
+            104,
             &[
                 ("idle", 262, 40, 20.0),
                 ("walk", 274, 16, 24.0),
@@ -16,9 +16,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("land", 264, 12, 30.0),
                 ("hurt", 260, 6, 24.0),
                 ("dead", 274, 24, 30.0),
-                ("guard", 260, 5, 30.0),
-                ("counter", 308, 22, 30.0),
-                ("guard_miss", 260, 10, 30.0),
             ],
         ),
         (
@@ -82,12 +79,14 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             })
         })
         .collect::<Vec<_>>();
-    for (name, side, frames) in [
-        ("marsh_orb", 20, 12),
-        ("marsh_orb_burst", 28, 10),
-        ("marsh_spirit", 64, 24),
+    for (name, side, frames, crimson) in [
+        ("marsh_orb", 20, 12, true),
+        ("marsh_orb_burst", 28, 10, true),
+        ("marsh_spirit", 64, 24, false),
     ] {
-        for prefix in ["", "crimson_"] {
+        // Only the spells the stronger casters throw are recolored.
+        let prefixes: &[&str] = if crimson { &["", "crimson_"] } else { &[""] };
+        for prefix in prefixes {
             sheets.push(SpriteSheetSpec {
                 key: format!("{prefix}{name}"),
                 path: format!("effects/marsh/{prefix}{name}.png"),

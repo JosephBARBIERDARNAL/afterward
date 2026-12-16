@@ -84,8 +84,6 @@ def snapshot(family):
                 "hurt": 6,
                 "dead": 24,
             }
-            if actor == "crimson_duelist":
-                clips.update(guard=5, counter=22, guard_miss=10)
             for clip, n in clips.items():
                 record(f"{actor}/{clip}", exporter.frames_for(actor, clip, n))
     elif family == "hero":

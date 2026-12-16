@@ -13,7 +13,8 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/assets"
 ACTORS = ("crimson_duelist", "hooded_warden", "reed_stilt", "chain_reaper")
-SPELLS = ("marsh_orb", "marsh_orb_burst", "marsh_spirit")
+# The spells the stronger casters throw, recolored; the spirit is the boss's.
+SPELLS = ("marsh_orb", "marsh_orb_burst")
 
 
 def ivory_crimson(image):
@@ -65,31 +66,26 @@ def export_variants(output=ASSETS, update_catalogs=False):
 
     if not update_catalogs:
         return
+    # Each stronger type has combat data of its own (its twist): only the
+    # fields that place its sheets are brought over from its base.
     path = output / "enemies/enemy_types.yaml"
     data = path.read_text()
-    variants = []
     for actor in ACTORS:
-        pattern = rf"(?ms)^  {actor}:\n.*?(?=^  \w+:|\Z)"
-        match = re.search(pattern, data)
-        if match is None:
-            raise ValueError(f"missing normal profile for {actor}")
-        # Only the ID and visual references differ: retain the base's combat data.
-        block = match.group().rstrip()
-        # A following section's comments belong to that section, not this type.
-        block = re.sub(r"\n  #[^\n]*(?:\n  #[^\n]*)*\Z", "", block)
-        block = block.replace(f"  {actor}:\n", f"  dark_{actor}:\n", 1)
-        block = re.sub(
-            r"\bmarsh_(?:orb_burst|orb|spirit)\b",
-            lambda m: f"crimson_{m.group()}",
-            block,
-        )
-        block = block.replace("#4ECCA3", "#F03460")
-        variants.append(block)
-        data = re.sub(rf"(?ms)^  dark_{actor}:\n.*?(?=^  \w+:|\Z)", "", data)
-    # Keep all generated counterparts together at the end of the catalog.
-    marker = "  # Ivory/crimson Marsh alternatives; only their colors differ.\n"
-    data = data.replace(marker, "").rstrip() + "\n" + marker
-    path.write_text(data + "\n".join(variants) + "\n")
+        blocks = {}
+        for name in (actor, f"dark_{actor}"):
+            match = re.search(rf"(?ms)^  {name}:\n.*?(?=^  \w+:|\Z)", data)
+            if match is None:
+                raise ValueError(f"missing profile for {name}")
+            blocks[name] = match
+        base = blocks[actor].group()
+        dark = blocks[f"dark_{actor}"]
+        block = dark.group()
+        for field in ("sprite", "head_px"):
+            line = re.search(rf"(?m)^    {field}:.*$", base)
+            if line is not None:
+                block = re.sub(rf"(?m)^    {field}:.*$", line.group(), block)
+        data = data[: dark.start()] + block + data[dark.end() :]
+    path.write_text(data)
 
 
 def preview():

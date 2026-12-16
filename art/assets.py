@@ -430,8 +430,6 @@ def animation(family, actor=None, clip="idle", *, bare=False):
         "hurt": (6, 24),
         "dead": (24, 30),
     }
-    if actor == "crimson_duelist":
-        clips.update(guard=(5, 30), counter=(22, 30), guard_miss=(10, 30))
     count, fps = clips[clip]
     marsh.palette.use_cell(marsh.CELL)
     frames = [
