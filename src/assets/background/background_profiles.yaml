@@ -142,7 +142,10 @@ profiles:
   # Chapter 9's skyline: the night-stars and neon-pink rows turned to pale
   # glass and stood in still water with their reflections, a giant cracked
   # mirror among them, by `art.assets.export_mirror_look()`. One tile is 48 H
-  # wide.
+  # wide. Now and then a crimson reflection walks across the glass, stops by
+  # the crack to look out, walks on, and the crack runs on behind it: a layer
+  # of frames over the still mirror, on a 30 s loop mostly empty; the export
+  # prints its `region_px`.
   mirror_city:
     backdrop: background/mirror/layer-1.png
     source_size_px: { width: 1152, height: 324 }
@@ -157,8 +160,15 @@ profiles:
       - asset: background/mirror/layer-4.png
         parallax: 0.1
       - asset: background/mirror/layer-5.png
-        parallax: 0.2
+        parallax: 0.1
+        animation:
+          frames: 360
+          fps: 12
+          columns: 16
+          region_px: { x: 281, y: 60, width: 99, height: 264 }
       - asset: background/mirror/layer-6.png
+        parallax: 0.2
+      - asset: background/mirror/layer-7.png
         parallax: 0.34
   # City skylines (craftpix.net). `layer-1` is the opaque sky; higher layers
   # are nearer rows of buildings. The front row stops at 0.5 because rooms

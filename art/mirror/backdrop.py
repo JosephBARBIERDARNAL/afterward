@@ -13,6 +13,15 @@ The landmark is a mirror eight H tall in a silver frame, standing in the
 water, cracked from corner to corner, a piece of it gone; in the crack, the
 faintest thread of crimson, for the reflections are waking.
 
+Now and then one walks across it: inside the glass, though nothing stands in
+front of it, a crimson reflection comes in at the right at a person's pace,
+stops by the crack, turns its head to look out at the room, holds, and walks
+on out at the left. A beat after it passes, a branch of the crack runs on by
+a hair and a thread of crimson pulses down the crack once; then the glass is
+empty and silver again for a long while. The still water under the mirror
+shows all of it. It is a layer of frames over the still mirror, holding only
+what changes (`walking`): the long empty stretch is what makes it rare.
+
 All of it is pale: a silver sky, silver water, glass between. The near-black
 bodies of the cast, and the crimson of the reflections, are what stand out.
 """
@@ -24,7 +33,7 @@ import random
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from art.dunes.backdrop import rooflines
 from art.ruins.backdrop import BAYER, rgb
@@ -84,6 +93,17 @@ MIRROR_X = 330
 MIRROR_LINE = 228
 FRAME = ["#4A5463", "#6E7988", "#9AA5B3", "#C7CFD9", "#EEF2F6"]
 CRIMSON = ("#8E1A2E", "#D0203E", "#FF5A6E")
+# The reflection that walks across the glass: the loop it is played on,
+# `FRAMES` frames at `FPS`; where its feet stand; how far a step takes it and
+# how many it takes a second; where it comes in, stops by the crack and is
+# gone; and when, after it, the crack runs on and its thread pulses.
+FPS = 12
+FRAMES = 360
+FEET = 221
+STEP, PACE = 16, 1.7
+ENTER_X, STOP_X, GONE_X = 394, 298, 266
+LOOK_AT = (4.65, 5.0, 6.8, 7.15, 7.55)
+CRACK_AT, PULSE_S, HAIR = 10.1, 1.0, 4
 
 
 def dither():
@@ -229,9 +249,119 @@ def row_of(index):
     return rgba
 
 
-def mirror():
+def ease_walk(t, start, steps, way):
+    """How far a walk of `steps` steps begun at `start` has gone `t` s in: the
+    first step eased in from a stand (`way` "in"), or the last eased down to
+    one ("out"), the rest at `PACE`."""
+    speed = STEP * PACE
+    easing = 2 * STEP / speed
+    t = max(0.0, t - start)
+    if way == "in":
+        if t < easing:
+            return STEP * (t / easing) ** 2
+        return min(steps * STEP, STEP + (t - easing) * speed)
+    plain = (steps - 1) * STEP / speed
+    if t < plain:
+        return t * speed
+    u = min(1.0, (t - plain) / easing)
+    return (steps - 1) * STEP + STEP * (1 - (1 - u) ** 2)
+
+
+def moment(time):
+    """What the glass shows `time` s into the loop: where the reflection
+    stands, how far its legs swing (-1 to 1), how far its head has turned to
+    look out (0 to 1); how far the crack has run on, and how far down it the
+    thread's pulse has gone (0 to 1; none: no pulse)."""
+    stop, turned, hold, back, leave = LOOK_AT
+    coming = (ENTER_X - STOP_X) // STEP
+    going = (STOP_X - GONE_X) // STEP
+    walked = ease_walk(time, 0.0, coming, "out")
+    if time >= leave:
+        walked += ease_walk(time, leave, going, "in")
+    x = ENTER_X - walked
+    swing = math.sin(math.pi * walked / STEP)
+    look = 0.0
+    if stop <= time < back:
+        look = min(1.0, (time - stop) / (turned - stop))
+        if time >= hold:
+            look = 1 - (time - hold) / (back - hold)
+    hair = HAIR if time >= CRACK_AT else 0
+    pulse = None
+    if CRACK_AT <= time < CRACK_AT + PULSE_S:
+        pulse = (time - CRACK_AT) / PULSE_S
+    return (x if x > GONE_X else None), swing, look, hair, pulse
+
+
+def walker(x, swing, look):
+    """The reflection, its feet at `x` on `FEET`, facing left: a figure the
+    size of a person, all crimson, its far limbs darker, its back lit, its
+    eyes the brightest crimson there is."""
+    image = Image.new("RGBA", SIZE)
+    draw = ImageDraw.Draw(image)
+
+    def tone(colour, dim=1.0):
+        return (*(rgb(colour) * dim).round().astype(int), 255)
+
+    near, far = tone(CRIMSON[0]), tone(CRIMSON[0], 0.68)
+    reach = 0.38 * swing
+    hip = (x, FEET - 22 * math.cos(reach))
+    shoulder = (x - 1, hip[1] - 16)
+    head = (x - 1 + round(look), shoulder[1] - 7)
+
+    def leg(angle, colour):
+        foot = (hip[0] - 22 * math.sin(angle), hip[1] + 22 * math.cos(angle))
+        draw.line([hip, foot], fill=colour, width=3)
+        draw.line(
+            [(foot[0] - 3, foot[1]), (foot[0] + 1, foot[1])], fill=colour, width=2
+        )
+
+    def arm(angle, colour):
+        hand = (
+            shoulder[0] - 15 * math.sin(angle),
+            shoulder[1] + 1 + 15 * math.cos(angle),
+        )
+        draw.line([(shoulder[0], shoulder[1] + 1), hand], fill=colour, width=2)
+
+    arm(0.8 * reach, far)
+    leg(-reach, far)
+    draw.polygon(
+        [
+            (shoulder[0] - 3, shoulder[1]),
+            (shoulder[0] + 3, shoulder[1]),
+            (hip[0] + 2, hip[1]),
+            (hip[0] - 3, hip[1]),
+        ],
+        fill=near,
+    )
+    draw.line([(head[0], head[1] + 3), (shoulder[0], shoulder[1])], fill=near, width=2)
+    draw.ellipse([head[0] - 3, head[1] - 4, head[0] + 3, head[1] + 4], fill=near)
+    leg(reach, near)
+    arm(-0.8 * reach, near)
+    rgba = np.asarray(image).copy()
+    solid = rgba[..., 3] > 0
+    # The light behind it catches its back.
+    back = solid & ~np.roll(solid, -1, axis=1)
+    rgba[back, :3] = rgb(CRIMSON[1]).astype(int)
+    hx, hy = round(head[0]), round(head[1])
+    if look < 0.3:
+        rgba[hy, hx - 4] = near
+        eyes = [hx - 2]
+    elif look < 0.75:
+        eyes = [hx - 2, hx + 1]
+    else:
+        eyes = [hx - 1, hx + 1]
+    for ex in eyes:
+        rgba[hy - 1, ex, :3] = rgb(CRIMSON[2]).astype(int)
+    return rgba
+
+
+def mirror(walking=None, hair=0, pulse=None):
     """The landmark: a mirror eight H tall in a silver frame, stood in the
-    water, cracked across, a piece of it gone, crimson in the crack."""
+    water, cracked across, a piece of it gone, crimson in the crack.
+
+    `walking`, a picture of the reflection walking in the glass, is shown
+    through it; `hair`, px the crack's nearest branch has run on by; `pulse`,
+    how far down the crack a thread of crimson has gone, 0 to 1."""
     rgba = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
     rng = random.Random(971)
     width, height = 112, 188
@@ -269,9 +399,17 @@ def mirror():
     sky_in = ramp(list(reversed(SKY)), along)
     rgba[glass, :3] = sky_in[glass].round()
     rgba[glass, 3] = 255
+    seen = np.zeros_like(glass)
+    if walking is not None:
+        seen = glass & (walking[..., 3] > 0)
+        rgba[seen, :3] = walking[seen, :3]
+    sheen = rgb("#F2F6FA")
     for offset in (-26, -10):
         streak = glass & (np.abs((xs - cx) + (ys - arch) * 0.35 - offset) < 3)
-        rgba[streak, :3] = rgb("#F2F6FA").astype(int)
+        rgba[streak & ~seen, :3] = sheen.astype(int)
+        # Over the reflection, the sheen only lightens it.
+        over = streak & seen
+        rgba[over, :3] = (rgba[over, :3] * 0.65 + sheen * 0.35).round()
     # The crack, from the head down across to the foot, forking; a piece
     # gone from beside it, and crimson in it.
     path = []
@@ -286,6 +424,19 @@ def mirror():
                 rgba[py, px + dx, :3] = rgb(FRAME[0]).astype(int)
         if glass[py, px + 1] and (py * 7) % 9 < 2:
             rgba[py, px + 1, :3] = rgb(CRIMSON[1]).astype(int)
+    if pulse is not None:
+        # The thread: a short run of crimson going down the crack, its head
+        # the brightest, fading behind it.
+        ahead = pulse * (len(path) + 16)
+        for index, (px, py) in enumerate(path):
+            behind = ahead - index
+            if not 0 <= behind < 16:
+                continue
+            colour = CRIMSON[2] if behind < 3 else CRIMSON[1 if behind < 8 else 0]
+            for dx in (0, 1):
+                if glass[py, px + dx]:
+                    rgba[py, px + dx, :3] = rgb(colour).astype(int)
+    ends = []
     for fork in range(6):
         fx, fy = path[rng.randrange(10, len(path) - 10)]
         way = rng.choice((-1, 1))
@@ -296,7 +447,17 @@ def mirror():
             if not glass[py, px]:
                 break
             rgba[py, px, :3] = rgb(FRAME[0] if step % 6 else FRAME[4]).astype(int)
+        else:
+            ends.append((fx, fy, way))
         del fork
+    # A beat after the reflection has passed, the branch nearest where it
+    # stood runs on by a hair.
+    if hair and ends:
+        fx, fy, way = min(ends, key=lambda end: math.dist(end[:2], (STOP_X, FEET - 30)))
+        for step in range(1, hair + 1):
+            px, py = round(fx + way * step), round(fy + step * 0.3)
+            if glass[py, px]:
+                rgba[py, px, :3] = rgb(FRAME[0]).astype(int)
     # The missing piece: a wedge by the crack, the sky showing through.
     gx, gy = path[len(path) // 3]
     gone = glass & (np.abs(xs - gx - 6) + np.abs(ys - gy) * 0.6 < 12) & (xs > gx)
@@ -316,17 +477,59 @@ def mirror():
     return rgba
 
 
+def walking():
+    """The reflection's walk across the glass (`moment`): `FRAMES` frames at
+    `FPS`, each only what differs from the still mirror, its reflection in the
+    water with it, cut to the part of the tile they cover with two pixels of
+    air round it, for the lights' look at their neighbours, and laid 16 to a
+    row. Returns the grid and that box, the profile's `region_px`."""
+    still = mirror()
+    shown = {}
+    frames = []
+    for index in range(FRAMES):
+        x, swing, look, hair, pulse = moment(index / FPS)
+        key = (x, round(swing, 4), look, hair, pulse)
+        if key not in shown:
+            figure = None if x is None else walker(x, swing, look)
+            rgba = mirror(figure, hair, pulse)
+            rgba[~np.any(rgba != still, axis=2)] = 0
+            shown[key] = rgba
+        frames.append(shown[key])
+    drawn = np.any([frame[..., 3] > 0 for frame in frames], axis=0)
+    rows, across = np.nonzero(drawn.any(axis=1))[0], np.nonzero(drawn.any(axis=0))[0]
+    left, top = int(across.min()) - 2, int(rows.min()) - 2
+    right, bottom = int(across.max()) + 3, min(SIZE[1], int(rows.max()) + 3)
+    width, height = right - left, bottom - top
+    columns = 16
+    grid = np.zeros((height * -(-FRAMES // columns), width * columns, 4), np.uint8)
+    for index, frame in enumerate(frames):
+        row, column = divmod(index, columns)
+        grid[
+            row * height : (row + 1) * height, column * width : (column + 1) * width
+        ] = frame[top:bottom, left:right]
+    return grid, (left, top, width, height)
+
+
 def export(output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    layers = [sky(), row_of(0), row_of(1), mirror(), row_of(2), row_of(3)]
+    reflection, (left, top, width, height) = walking()
+    layers = [sky(), row_of(0), row_of(1), mirror(), reflection, row_of(2), row_of(3)]
     preview = Image.new("RGBA", SIZE)
     for number, rgba in enumerate(layers, start=1):
         rgba = rgba.copy()
         rgba[rgba[..., 3] == 0, :3] = rgb(WATER[1]).astype(int)
         layer = Image.fromarray(rgba)
         layer.save(output / f"layer-{number}.png", optimize=True)
+        if rgba.shape[:2] != (SIZE[1], SIZE[0]):
+            first = Image.new("RGBA", SIZE)
+            first.paste(layer.crop((0, 0, width, height)), (left, top))
+            layer = first
         preview.alpha_composite(layer)
+    print(
+        f"reflection: frames {FRAMES}, fps {FPS}, columns 16, region_px "
+        f"{{ x: {left}, y: {top}, width: {width}, height: {height} }}"
+    )
     preview.save(output / "preview.png", optimize=True)
     (output / "license.txt").write_text(
         "Derived from background/city/night-stars and neon-pink by\n"
