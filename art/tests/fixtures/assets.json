@@ -1997,7 +1997,7 @@
       1152,
       4
     ],
-    "sha256": "9f68e14835212b63ab0330e3731e79a908fd63506d5c1cf0f11978fed07b509e"
+    "sha256": "7360d6acb858ff1c7070f7a7ce5a9ce3f517eeef8e55bb9820dc20b1b8b19761"
   },
   "background/quarry/layer-1.png": {
     "size": [
@@ -2025,11 +2025,11 @@
   },
   "background/quarry/layer-5.png": {
     "size": [
-      324,
-      1152,
+      1200,
+      4256,
       4
     ],
-    "sha256": "2c6e36e209604c3ad75be009e35bc1be6071bb58eaacb0e0f53563e331837ee5"
+    "sha256": "8a3a25de1fd954e1811ed215523627ae4162529e79362f1503da15359debd39b"
   },
   "background/quarry/layer-4.png": {
     "size": [
@@ -2037,7 +2037,7 @@
       1152,
       4
     ],
-    "sha256": "0967e81f198982927ec38375a997c4c91878808a12a79e32e452a2753ff2d736"
+    "sha256": "9cae45f499d1f66f29565d776d6a04a52380f1bb02e60fba845d58d6eed80e57"
   },
   "pickups/smoke_bloom.png": {
     "size": [
@@ -2713,11 +2713,11 @@
   },
   "background/quarry/layer-6.png": {
     "size": [
-      324,
-      1152,
+      2752,
+      2672,
       4
     ],
-    "sha256": "4be5453e239559609e937989de77fe863dca7a1dd882be34d9f3a649d7f0fc90"
+    "sha256": "7944c5e5d3483a6afce8b1cbe8d4fd611ff511c1d6387eec4457105ed0f11722"
   },
   "surfaces/textures/quarry/ceiling.png": {
     "size": [
@@ -4902,5 +4902,21 @@
       4
     ],
     "sha256": "98a46c12fb14831c2c2855ff623387777d3920bcdb3dfb30715f9b1ecc18a080"
+  },
+  "background/quarry/layer-7.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "2c6e36e209604c3ad75be009e35bc1be6071bb58eaacb0e0f53563e331837ee5"
+  },
+  "background/quarry/layer-8.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "4be5453e239559609e937989de77fe863dca7a1dd882be34d9f3a649d7f0fc90"
   }
 }

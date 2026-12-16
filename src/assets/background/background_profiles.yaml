@@ -269,7 +269,11 @@ profiles:
         parallax: 0.5
   # Chapter 4's skyline: the night-stars and neon-pink towers stood along the
   # rim of a pit cut down in benches, a hammerhead crane over it, by
-  # `art.assets.export_backdrop()`. One tile is 48 H wide.
+  # `art.assets.export_backdrop()`. One tile is 48 H wide. The crane works in
+  # place over its still layer, a 31 s cycle: a load let down into the pit
+  # and hauled back, then the jib slewed toward the view and back. Its frames
+  # are cut in two bands, the top and the hoist, played together; the export
+  # prints each one's `region_px`.
   quarry_cobalt:
     backdrop: background/quarry/layer-1.png
     source_size_px: { width: 1152, height: 324 }
@@ -284,8 +288,22 @@ profiles:
       - asset: background/quarry/layer-4.png
         parallax: 0.12
       - asset: background/quarry/layer-5.png
-        parallax: 0.2
+        parallax: 0.12
+        animation:
+          frames: 246
+          fps: 8
+          columns: 16
+          region_px: { x: 236, y: 20, width: 266, height: 75 }
       - asset: background/quarry/layer-6.png
+        parallax: 0.12
+        animation:
+          frames: 246
+          fps: 8
+          columns: 16
+          region_px: { x: 339, y: 91, width: 167, height: 172 }
+      - asset: background/quarry/layer-7.png
+        parallax: 0.2
+      - asset: background/quarry/layer-8.png
         parallax: 0.34
   # Chapter 5's skyline: the blue-morning blocks turned to palace fronts and
   # let down into dunes, under a colossus of the chapter's old king, by

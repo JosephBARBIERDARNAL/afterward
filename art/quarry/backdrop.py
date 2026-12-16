@@ -4,8 +4,14 @@ Reads rows of the city pack no other chapter plays (`night-stars/` and
 `neon-pink/`) and reworks them into `background/quarry/`. The towers are the
 pack's, lifted out one by one and stood back on what is left of the ground: the
 quarry has been cut down in benches between them, so they stand along its rim.
-The landmark is the hoist that did the work, a hammerhead crane nine H tall on
-a stump of rock nobody dug out, a block still on its cables.
+The landmark is the hoist that does the work, a hammerhead crane nine H tall on
+a stump of rock nobody dug out. It is still working, on a layer of frames of
+its own over the still one: the trolley runs out along the jib, the hook lets
+a block down onto a shelf in the pit, holds, hauls it back up and runs in,
+and between loads the jib slews toward the view and back, foreshortening as
+it turns. The machinery starts and stops dead; the block, hung as a pendulum,
+swings on after every stop and settles a beat later, and raises a thin puff
+of dust where it touches down.
 
 Every row is darkest at its rim and goes down into pale stone dust, so the part
 of the view a fight stands in is the light one: the golems are near black. The
@@ -282,16 +288,18 @@ def stack(draw, rng, x, foot, columns, tones):
             top -= tall
 
 
-def truss(draw, x0, x1, top, depth0, depth1, tone, lit, bay=13):
+def truss(draw, x0, x1, top, depth0, depth1, tone, lit, bay=13.0):
     """A length of lattice girder, its underside rising from one end to the
-    other."""
+    other. Its bays are `bay` px apart, fewer than 13 where it is seen
+    turned away."""
 
     def under(x):
         return top + depth0 + (depth1 - depth0) * (x - x0) / (x1 - x0)
 
     way = 1 if x1 > x0 else -1
     number = 0
-    for x in range(x0, x1 - way * bay // 2, way * bay):
+    while number * bay < abs(x1 - x0) - bay / 2:
+        x = x0 + way * bay * number
         after = x + way * bay if way * (x1 - x - way * bay) > 0 else x1
         draw.line((x, top, x, under(x)), fill=tone, width=2)
         if number % 2:
@@ -307,20 +315,59 @@ def truss(draw, x0, x1, top, depth0, depth1, tone, lit, bay=13):
 
 CRANE_X = 330
 CRANE_FOOT = 226
+DECK = 66
+STEEL = ("#46525F", "#7F8D99", "#A9B2B8")
+# The crane at work, one cycle: each move and how long it takes, in seconds,
+# a pause where there is none. The trolley runs between two places along the
+# jib, the hook lowers the block onto the shelf under the outer one, and
+# between loads the jib slews toward the view as far as `SLEW` and back.
+WORK = (
+    (0.4, None),
+    (3.4, "out"),
+    (2.4, None),
+    (3.4, "lower"),
+    (1.6, None),
+    (3.4, "raise"),
+    (0.8, None),
+    (3.4, "in"),
+    (2.2, None),
+    (3.0, "slew"),
+    (1.4, None),
+    (3.0, "back"),
+    (2.4, None),
+)
+TROLLEY = (72, 138)
+SLEW = math.radians(50)
+# The shelf the block is set down on, its top and the run of it under the
+# trolley's outer place; and how far the hook goes on down once it is there.
+SHELF = 261
+SLACK = 3
+FPS = 8
+COLUMNS = 16
+# Where the frames are cut into the top and the hoist under it: below the
+# trolley wherever it runs and the counterweight.
+BAND = 93
 
 
 def crane():
-    """The landmark: the hoist, left standing on the rock under its own feet."""
+    """The landmark: the hoist, left standing on the rock under its own feet,
+    with a shelf of it left in the pit under its jib. Only what does not move:
+    the rock, the legs and the ring the top turns on. Returns the picture, the
+    block it hoists and the rock's top along each column."""
     rng = random.Random(479)
     rgba = blank()
     levels = benches(rng, CRANE_FOOT, 6, (14, 19))
     ground = massif(rng, levels, CRANE_X - 52, CRANE_X + 56, (9, 26))
+    shelf = massif(
+        random.Random(4793), levels[2:], CRANE_X + 102, CRANE_X + 176, (8, 18)
+    )
+    ground = np.minimum(ground, shelf)
     cut(rgba, 479, ground, levels, "#5C6978", "#8E9AA5", "#C9CBC6")
     seam(rgba, rng, CRANE_X - 70, CRANE_FOOT + 10, 150, 0.28)
     image = Image.fromarray(rgba)
     draw = ImageDraw.Draw(image)
-    tone, lit, pale = "#46525F", "#7F8D99", "#A9B2B8"
-    deck, x = 66, CRANE_X
+    tone, lit, pale = STEEL
+    deck, x = DECK, CRANE_X
 
     # Four legs, seen as two pairs, braced in bays that narrow as they rise.
     def leg(y):
@@ -344,44 +391,9 @@ def crane():
             (x + way * b - 8, CRANE_FOOT - 6, x + way * b + 8, CRANE_FOOT - 6),
             fill=pale,
         )
-    # The ring it turned on, its long arm, its short one and the weight on it.
+    # The ring the top turns on.
     draw.rectangle((x - 25, deck + 17, x + 25, deck + 24), fill=tone)
     draw.line((x - 25, deck + 17, x + 25, deck + 17), fill=pale)
-    truss(draw, x - 8, x + 168, deck - 8, 25, 9, tone, lit)
-    truss(draw, x + 8, x - 88, deck - 8, 25, 13, tone, lit)
-    draw.rectangle((x - 92, deck - 2, x - 58, deck + 24), fill=tone)
-    draw.rectangle((x - 92, deck - 2, x - 80, deck + 24), fill=lit)
-    draw.line((x - 92, deck - 3, x - 58, deck - 3), fill=pale)
-    for row in (deck + 7, deck + 16):
-        draw.line((x - 92, row, x - 58, row), fill=tone)
-    # The winch house over the ring, its roof half gone, and the stays.
-    draw.rectangle((x - 26, deck - 28, x + 12, deck - 10), fill=tone)
-    draw.rectangle((x - 26, deck - 28, x - 14, deck - 10), fill=lit)
-    draw.polygon(
-        (
-            (x - 29, deck - 28),
-            (x - 20, deck - 36),
-            (x + 4, deck - 36),
-            (x + 8, deck - 28),
-        ),
-        fill=tone,
-    )
-    for left in (-9, -1, 6):
-        draw.rectangle((x + left, deck - 23, x + left + 3, deck - 18), fill=pale)
-    draw.line((x + 18, deck - 10, x + 26, deck - 44), fill=tone, width=3)
-    draw.line((x + 34, deck - 10, x + 26, deck - 44), fill=tone, width=2)
-    draw.line((x + 26, deck - 44, x + 138, deck - 9), fill=tone)
-    draw.line((x + 26, deck - 44, x - 72, deck - 4), fill=tone)
-    # The trolley, the falls, and the block that never came down.
-    hang = x + 118
-    draw.rectangle((hang - 13, deck + 5, hang + 13, deck + 11), fill=tone)
-    draw.line((hang - 13, deck + 5, hang + 13, deck + 5), fill=pale)
-    for fall in (-6, -2, 3, 7):
-        draw.line((hang + fall, deck + 11, hang + fall, 138), fill=tone)
-    draw.rectangle((hang - 9, 138, hang + 10, 144), fill=tone)
-    draw.line((hang - 9, 138, hang + 10, 138), fill=pale)
-    for way in (-1, 1):
-        draw.line((hang, 144, hang + way * 25, 160), fill=tone, width=2)
     block = Image.new("RGBA", (64, 46))
     face = ImageDraw.Draw(block)
     face.rectangle((0, 0, 63, 45), fill="#5F6D7D")
@@ -395,10 +407,248 @@ def crane():
     for strap in (9, 53):
         face.rectangle((strap, 0, strap + 2, 45), fill=tone)
     face.rectangle((44, 38, 63, 45), fill=(0, 0, 0, 0))
-    image.alpha_composite(block, (hang - block.width // 2, 157))
     rgba = np.asarray(image).copy()
     haze(rgba, 178, 300, 0.86, 0.12)
-    return rgba
+    return rgba, block, ground
+
+
+def travel(u):
+    """How far through a move the machinery is, `u` of the way through its
+    time: up to speed at once, on at it, and stopped dead."""
+    ramp = 0.08
+    u = min(1.0, max(0.0, u))
+    speed = 1 / (1 - ramp)
+    if u < ramp:
+        return speed * u * u / (2 * ramp)
+    if u < 1 - ramp:
+        return speed * (u - ramp / 2)
+    return 1 - speed * (1 - u) ** 2 / (2 * ramp)
+
+
+def machinery(time, landed):
+    """Where the trolley stands along the jib, how far round the jib has
+    slewed, and how far the hook is let down, `time` s into the cycle."""
+    reach, turn, drop = TROLLEY[0], 0.0, 0.0
+    start = 0.0
+    for seconds, move in WORK:
+        if time < start:
+            break
+        done = travel((time - start) / seconds)
+        if move == "out":
+            reach = TROLLEY[0] + (TROLLEY[1] - TROLLEY[0]) * done
+        elif move == "in":
+            reach = TROLLEY[1] + (TROLLEY[0] - TROLLEY[1]) * done
+        elif move == "lower":
+            drop = (landed + SLACK) * done
+        elif move == "raise":
+            drop = (landed + SLACK) * (1 - done)
+        elif move == "slew":
+            turn = SLEW * done
+        elif move == "back":
+            turn = SLEW * (1 - done)
+        start += seconds
+    return reach, turn, drop
+
+
+def under_jib(reach):
+    """The underside of the jib, `reach` px out along it."""
+    return DECK - 8 + 25 + (9 - 25) * (reach + 8) / 176
+
+
+def hoisting(ground, block):
+    """The crane's state in each frame of a cycle: the trolley's place along
+    the jib, the slew, how far the hook and the block are let down, and how
+    far the block has swung on its cables and bounced on them.
+
+    The machinery starts and stops dead; the block does not. It hangs as a
+    pendulum from the trolley, as seen from the side, so wherever the trolley
+    is carried, by running along the jib or by the jib slewing, the block
+    lags as it starts, swings on past as it stops and settles a beat later,
+    slower the longer its cables. The cables stretch a little as the hoist
+    stops, and the block bobs on them.
+    """
+    hang = CRANE_X + TROLLEY[1]
+    footing = int(ground[hang - block.width // 2 : hang + block.width // 2 - 20].min())
+    landed = footing - 1 - (157 + block.height - 1)
+    seconds = sum(seconds for seconds, _ in WORK)
+    frames = round(seconds * FPS)
+    substeps = 40
+    step = 1 / (FPS * substeps)
+    swing, swing_speed, bob, bob_speed = 0.0, 0.0, 0.0, 0.0
+    before = None
+    states = []
+    for tick in range(frames * substeps):
+        time = tick * step
+        reach, turn, drop = machinery(time, landed)
+        x = CRANE_X + reach * math.cos(turn)
+        if before is None:
+            before = (x, drop, x, drop)
+        x_was, drop_was, x_before, drop_before = before
+        carried = (x - 2 * x_was + x_before) / step**2
+        hauled = (drop - 2 * drop_was + drop_before) / step**2
+        before = (x, drop, x_was, drop_was)
+        resting = drop >= landed
+        cables = 138 + drop - (under_jib(reach) + 6) + 36
+        if resting:
+            swing, swing_speed, bob, bob_speed = 0.0, 0.0, 0.0, 0.0
+        else:
+            # Swung by 0.7 of what the trolley does, so the swing stays a
+            # few px however short the stop.
+            pull = 680 / cables
+            swing_speed += (
+                -pull * swing - 2 * 0.2 * math.sqrt(pull) * swing_speed - 0.7 * carried
+            ) * step
+            swing += swing_speed * step
+            stretch = (math.tau / 0.7) ** 2
+            bob_speed += (
+                -stretch * bob
+                - 2 * 0.3 * math.sqrt(stretch) * bob_speed
+                - 0.35 * hauled
+            ) * step
+            bob += bob_speed * step
+        if tick % substeps == 0:
+            states.append((reach, turn, drop, min(drop, landed), swing, bob))
+    return states, landed
+
+
+def puffs(states, landed, block):
+    """The dust the block raises where it touches down: a thin puff off both
+    its feet, drifting out and up as it thins."""
+    rng = random.Random(4799)
+    touch = next(index for index, state in enumerate(states) if state[3] >= landed)
+    hang = CRANE_X + TROLLEY[1]
+    bottom = 157 + block.height - 1 + landed
+    feet = (hang - block.width // 2, hang + block.width // 2 - 21)
+    grains = []
+    for number in range(36):
+        side = -1 if number % 2 else 1
+        foot = feet[0] if side < 0 else feet[1]
+        grains.append(
+            (
+                foot + side * rng.uniform(-3, 2),
+                bottom - rng.uniform(0, 2),
+                side * rng.uniform(2, 11),
+                -rng.uniform(3, 10),
+                rng.uniform(1.2, 2.8),
+            )
+        )
+    clouds = []
+    for index in range(len(states)):
+        age = (index - touch) / FPS
+        here = []
+        for x, y, onward, up, life in grains:
+            if 0 <= age < life:
+                slowed = age * (1 - age / (2 * life))
+                big = age < life * 0.5
+                here.append((x + onward * slowed, y + up * slowed, big))
+        clouds.append(here)
+    return clouds
+
+
+def crane_top(draw, turn):
+    """The top of the crane, slewed `turn` toward the view, so everything along
+    its arms comes in toward the ring by its cosine: the jib, the counter-jib
+    and its weight the other way, the winch house, the A-frame and its stays."""
+    tone, lit, pale = STEEL
+    deck, closer = DECK, math.cos(turn)
+
+    def at(along):
+        return CRANE_X + along * closer
+
+    truss(draw, at(-8), at(168), deck - 8, 25, 9, tone, lit, 13 * closer)
+    truss(draw, at(8), at(-88), deck - 8, 25, 13, tone, lit, 13 * closer)
+    draw.rectangle((at(-92), deck - 2, at(-58), deck + 24), fill=tone)
+    draw.rectangle((at(-92), deck - 2, at(-80), deck + 24), fill=lit)
+    draw.line((at(-92), deck - 3, at(-58), deck - 3), fill=pale)
+    for row in (deck + 7, deck + 16):
+        draw.line((at(-92), row, at(-58), row), fill=tone)
+    # The winch house, its roof half gone, and the stays.
+    draw.rectangle((at(-26), deck - 28, at(12), deck - 10), fill=tone)
+    draw.rectangle((at(-26), deck - 28, at(-14), deck - 10), fill=lit)
+    draw.polygon(
+        (
+            (at(-29), deck - 28),
+            (at(-20), deck - 36),
+            (at(4), deck - 36),
+            (at(8), deck - 28),
+        ),
+        fill=tone,
+    )
+    for left in (-9, -1, 6):
+        draw.rectangle((at(left), deck - 23, at(left + 3), deck - 18), fill=pale)
+    draw.line((at(18), deck - 10, at(26), deck - 44), fill=tone, width=3)
+    draw.line((at(34), deck - 10, at(26), deck - 44), fill=tone, width=2)
+    draw.line((at(26), deck - 44, at(138), deck - 9), fill=tone)
+    draw.line((at(26), deck - 44, at(-72), deck - 4), fill=tone)
+
+
+def working(block, ground):
+    """The crane at work, `FPS` frames a second over one cycle of `WORK`.
+
+    Every frame is the whole of what moves, over the still crane: the top,
+    slewed; the trolley along the jib; the falls down to the hook, slanting as
+    the block swings; the block, and its dust. Only the box they cover is
+    kept, the frames laid `COLUMNS` to a row: the profile's `animation` gives
+    that box as `region_px`. The box would be mostly empty air under the
+    counter-jib, so the frames are cut in two bands, the top and the hoist
+    below it, each with its own box, played together. Returns each band's
+    grid and box.
+    """
+    tone, _, pale = STEEL
+    states, landed = hoisting(ground, block)
+    clouds = puffs(states, landed, block)
+    frames = []
+    for (reach, turn, drop, lowered, swing, bob), cloud in zip(states, clouds):
+        image = Image.new("RGBA", SIZE)
+        draw = ImageDraw.Draw(image)
+        crane_top(draw, turn)
+        hang = round(CRANE_X + reach * math.cos(turn))
+        top = int(under_jib(reach))
+        below = hang + round(swing)
+        bounce = 0 if lowered >= landed else round(bob)
+        hook = round(138 + drop) + bounce
+        draw.rectangle((hang - 13, top, hang + 13, top + 6), fill=tone)
+        draw.line((hang - 13, top, hang + 13, top), fill=pale)
+        for fall in (-6, -2, 3, 7):
+            draw.line((hang + fall, top + 6, below + fall, hook), fill=tone)
+        draw.rectangle((below - 9, hook, below + 10, hook + 6), fill=tone)
+        draw.line((below - 9, hook, below + 10, hook), fill=pale)
+        seat = round(157 + lowered) + bounce
+        for way in (-1, 1):
+            draw.line((below, hook + 6, below + way * 25, seat + 3), fill=tone, width=2)
+        image.alpha_composite(block, (below - block.width // 2, seat))
+        rgba = np.asarray(image).copy()
+        haze(rgba, 178, 300, 0.86, 0.12)
+        # The dust after the haze, as pale as the air or paler.
+        for x, y, big in cloud:
+            rgba[round(y) - big : round(y) + 1, round(x) : round(x) + 1 + big] = (
+                *rgb("#E2E1DA").astype(int),
+                255,
+            )
+        frames.append(rgba)
+    _, _, _, _, swing, bob = states[-1]
+    print(f"crane: cycle ends {swing:+.2f} px swung, {bob:+.2f} px bobbed")
+    drawn = np.any([frame[..., 3] > 0 for frame in frames], axis=0)
+    bands = []
+    # Each band overlaps the other by the two pixels of air the lights look
+    # at round a box, so neither has an edge where the falls cross.
+    for first, last in ((0, BAND + 2), (BAND - 2, SIZE[1])):
+        rows = np.nonzero(drawn[first:last].any(axis=1))[0] + first
+        columns = np.nonzero(drawn[first:last].any(axis=0))[0]
+        left, right = int(columns.min()) - 2, int(columns.max()) + 3
+        top = max(first, int(rows.min()) - 2)
+        bottom = min(last, int(rows.max()) + 3)
+        width, height = right - left, bottom - top
+        grid = np.zeros(
+            (height * -(-len(frames) // COLUMNS), width * COLUMNS, 4), np.uint8
+        )
+        for index, frame in enumerate(frames):
+            row, column = divmod(index, COLUMNS)
+            grid[
+                row * height : (row + 1) * height, column * width : (column + 1) * width
+            ] = frame[top:bottom, left:right]
+        bands.append((grid, (left, top, width, height)))
+    return bands, len(frames)
 
 
 def far():
@@ -530,13 +780,27 @@ def nearest():
 def export(output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    layers = [sky(), far(), middle(), crane(), near(), nearest()]
+    still, block, ground = crane()
+    bands, frames = working(block, ground)
+    boxes = {id(grid): box for grid, box in bands}
+    layers = [sky(), far(), middle(), still, *(grid for grid, _ in bands)]
+    layers += [near(), nearest()]
     preview = Image.new("RGBA", SIZE)
     for number, rgba in enumerate(layers, start=1):
         # What is clear still has a colour, so no edge blends toward black.
         rgba[rgba[..., 3] == 0, :3] = rgb(DUST)
         layer = Image.fromarray(rgba)
         layer.save(output / f"layer-{number}.png", optimize=True)
+        if box := boxes.get(id(rgba)):
+            left, top, width, height = box
+            first = Image.new("RGBA", SIZE)
+            first.paste(layer.crop((0, 0, width, height)), (left, top))
+            layer = first
+            print(
+                f"crane, layer {number}: frames {frames}, fps {FPS}, columns "
+                f"{COLUMNS}, region_px {{ x: {left}, y: {top}, width: {width}, "
+                f"height: {height} }}"
+            )
         preview.alpha_composite(layer)
     preview.save(output / "preview.png", optimize=True)
     (output / "license.txt").write_text(
