@@ -623,10 +623,12 @@ impl Plugin for GamePlugin {
                 (
                     combat::put_out_a_won_room,
                     combat::update_projectiles,
+                    combat::wear_down_the_stuck_shots,
                     combat::dress_the_bolts,
                     combat::raise_the_wave_trails,
                     combat::update_hazards,
                     combat::bring_down_the_rain,
+                    (combat::light_the_fuses, combat::burn_the_fuses).chain(),
                     combat::hurt_by_devices,
                 )
                     .chain(),

@@ -129,26 +129,67 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
         // that borrowed one.
         .chain(
             [
-                ("quarry_shard", "effects/quarry/quarry_shard.png", 24, 12),
+                (
+                    "quarry_shard",
+                    "effects/quarry/quarry_shard.png",
+                    24,
+                    24,
+                    12,
+                ),
                 (
                     "quarry_shard_burst",
                     "effects/quarry/quarry_shard_burst.png",
                     28,
+                    28,
                     8,
                 ),
-                ("ember_shard", "effects/quarry/ember_shard.png", 24, 12),
+                ("ember_shard", "effects/quarry/ember_shard.png", 24, 24, 12),
                 (
                     "ember_shard_burst",
                     "effects/quarry/ember_shard_burst.png",
                     28,
+                    28,
                     8,
                 ),
+                // The Knapper's shrapnel, and what the Anvil's slam shakes
+                // loose: grit trickling onto the spot, the block, its break.
+                (
+                    "quarry_shrapnel",
+                    "effects/quarry/quarry_shrapnel.png",
+                    20,
+                    20,
+                    8,
+                ),
+                (
+                    "ember_shrapnel",
+                    "effects/quarry/ember_shrapnel.png",
+                    20,
+                    20,
+                    8,
+                ),
+                ("quarry_rock", "effects/quarry/quarry_rock.png", 28, 28, 8),
+                (
+                    "quarry_rock_burst",
+                    "effects/quarry/quarry_rock_burst.png",
+                    40,
+                    28,
+                    8,
+                ),
+                (
+                    "quarry_rock_mark",
+                    "effects/quarry/quarry_rock_mark.png",
+                    24,
+                    64,
+                    12,
+                ),
+                // An ember golem's fuse, sized by the game to its blast.
+                ("ember_fuse", "effects/quarry/ember_fuse.png", 64, 64, 16),
             ]
-            .map(|(key, path, size, frames)| SpriteSheetSpec {
+            .map(|(key, path, width, height, frames)| SpriteSheetSpec {
                 key: key.to_owned(),
                 path: path.to_owned(),
-                frame_width: size,
-                frame_height: size,
+                frame_width: width,
+                frame_height: height,
                 frames,
                 fps: 24.0,
                 first_cell: UVec2::ZERO,

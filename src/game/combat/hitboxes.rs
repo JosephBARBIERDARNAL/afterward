@@ -125,6 +125,8 @@ mod tests {
             open_on_miss: None,
             exposes: None,
             pull: None,
+            sticks: None,
+            lob_gravity: None,
             recovery_s: None,
             impact_effect: None,
             strike_effect: None,

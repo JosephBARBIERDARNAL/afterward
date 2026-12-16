@@ -1,7 +1,9 @@
 use super::*;
 use crate::{
     data::RoomConfig,
-    game::combat::{DeadEnemy, FaultLine, Rubble, Shattering},
+    game::combat::{
+        CombatProjectile, DeadEnemy, DeathBlast, FaultLine, RainDrop, Rubble, Shattering, StuckShot,
+    },
 };
 use bevy::audio::AudioPlayer;
 
@@ -131,11 +133,15 @@ fn a_downed_golem_cracks_then_breaks_into_shards_that_crumble_on_the_floor() {
     let mut game = HeadlessGame::new();
     {
         let mut data = game.app.world_mut().resource_mut::<GameData>();
-        data.enemies
+        let knapper = data
+            .enemies
             .types
             .get_mut("knapper")
-            .expect("the knapper should exist")
-            .health = 1.0;
+            .expect("the knapper should exist");
+        knapper.health = 1.0;
+        // It holds its ground by the player rather than stepping back to
+        // throw.
+        knapper.backs_away_within_h = None;
         // A second golem far off, facing away, so the first is not the
         // room's last and is not held for the win.
         *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str::<RoomConfig>(
@@ -270,11 +276,15 @@ fn each_blow_on_a_golem_opens_cracks_where_it_lands() {
     let mut game = HeadlessGame::new();
     {
         let mut data = game.app.world_mut().resource_mut::<GameData>();
-        data.enemies
+        let knapper = data
+            .enemies
             .types
             .get_mut("knapper")
-            .expect("the knapper should exist")
-            .health = 400.0;
+            .expect("the knapper should exist");
+        knapper.health = 400.0;
+        // It holds its ground by the player rather than stepping back to
+        // throw.
+        knapper.backs_away_within_h = None;
         *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str::<RoomConfig>(
             "
 room_id: 1
@@ -334,5 +344,320 @@ bonus: { x_h: 30, y_h: 1 }
         open(&mut game) > first,
         "and opens more: {first} then {}",
         open(&mut game)
+    );
+}
+
+/// Plays a flat hall 28 H wide, with `platforms` past its floor and the
+/// player at 4 H, its enemies placed by type; `tune` changes the data first.
+fn golem_hall(platforms: &str, spawns: &str, tune: impl FnOnce(&mut GameData)) -> HeadlessGame {
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        let room = yaml_serde::from_str(&format!(
+            "
+room_id: 1
+size: {{ width_h: 28, height_h: 13.5 }}
+player_spawn: {{ x_h: 4, y_h: 1 }}
+platforms:
+  - {{ material: sci_fi_riveted_wall, rect_h: {{ x: 0, y: 0, width: 28, height: 1 }} }}
+{platforms}
+enemy_spawns:
+{spawns}
+bonus: {{ x_h: 24, y_h: 1 }}
+"
+        ))
+        .expect("inline golem hall");
+        data.rooms.insert(1, room);
+        tune(&mut data);
+    }
+    game.start_run();
+    game
+}
+
+fn hero_x_h(game: &mut HeadlessGame) -> f32 {
+    let world = game.app.world_mut();
+    world
+        .query_filtered::<&Transform, With<PlayerBody>>()
+        .single(world)
+        .expect("one player")
+        .translation
+        .x
+        / H_WORLD_UNITS
+}
+
+fn golem(game: &mut HeadlessGame, type_id: &str) -> (f32, bool, Color) {
+    let world = game.app.world_mut();
+    world
+        .query::<(&EnemyBody, &Sprite)>()
+        .iter(world)
+        .find(|(enemy, _)| enemy.type_id == type_id && enemy.health > 0.0)
+        .map(|(enemy, sprite)| (enemy.health, enemy.shut(), sprite.color))
+        .expect("the golem stands in the hall")
+}
+
+/// Blind and deaf: the golems stand where they are put until struck.
+fn unseeing(data: &mut GameData) {
+    let detection = &mut data.enemies.detection;
+    detection.range_h = 0.0;
+    detection.behind_range_h = 0.0;
+    detection.hearing_range_h = 0.0;
+}
+
+#[test]
+fn a_geode_is_shut_and_only_hit_while_it_opens_to_throw() {
+    let mut game = golem_hall(
+        "",
+        "  - { type_id: geode, position_h: { x: 5.2, y: 1 }, facing: left }",
+        |data| {
+            unseeing(data);
+            data.enemies.damage_triggers_combat = false;
+            let geode = data.enemies.types.get_mut("geode").expect("the geode");
+            geode.patrol_h = Some(0.0);
+        },
+    );
+    let (full, shut, color) = golem(&mut game, "geode");
+    assert!(shut, "it stands shut");
+    assert_ne!(color, Color::WHITE, "and is drawn dimmed so");
+    for _ in 0..4 {
+        game.tap(KeyCode::KeyJ);
+        game.run_seconds(0.3);
+    }
+    assert_eq!(golem(&mut game, "geode").0, full, "blows glance off it");
+
+    // Woken and kept close, it opens to throw: struck then, it is hit.
+    {
+        let world = game.app.world_mut();
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            enemy.engaged = true;
+            enemy.preferred_distance_h = Some(1.0);
+        }
+        let mut data = world.resource_mut::<GameData>();
+        let geode = data.enemies.types.get_mut("geode").expect("the geode");
+        geode.backs_away_within_h = None;
+    }
+    let mut opened = false;
+    for _ in 0..600 {
+        let (health, shut, color) = golem(&mut game, "geode");
+        if health < full {
+            break;
+        }
+        if !shut {
+            opened = true;
+            assert_eq!(color, Color::WHITE, "drawn in its own colours while open");
+        }
+        game.key(
+            KeyCode::KeyJ,
+            if shut {
+                ButtonState::Released
+            } else {
+                ButtonState::Pressed
+            },
+        );
+        game.run_seconds(1.0 / 60.0);
+    }
+    game.key(KeyCode::KeyJ, ButtonState::Released);
+    assert!(opened, "it opens to throw");
+    assert!(
+        golem(&mut game, "geode").0 < full,
+        "and is hit while it stands open"
+    );
+}
+
+#[test]
+fn an_anvils_slam_brings_rocks_down_around_the_player_each_marked_first() {
+    let mut game = golem_hall(
+        "",
+        "  - { type_id: anvil, position_h: { x: 6.5, y: 1 }, facing: left }",
+        |_| {},
+    );
+    let mut drops = Vec::new();
+    for _ in 0..600 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        drops = world
+            .query_filtered::<&Transform, With<RainDrop>>()
+            .iter(world)
+            .map(|transform| transform.translation.x / H_WORLD_UNITS)
+            .collect();
+        if !drops.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(
+        drops.len(),
+        3,
+        "the slam shakes three rocks loose: {drops:?}"
+    );
+    let hero = hero_x_h(&mut game);
+    assert!(
+        drops.iter().any(|x| (x - hero).abs() < 0.6),
+        "one right over the player at {hero}: {drops:?}"
+    );
+    // Each is marked before it lands, and the room goes on without them.
+    game.run_seconds(0.2);
+    let world = game.app.world_mut();
+    assert_eq!(world.query::<&RainDrop>().iter(world).count(), 3);
+    game.run_seconds(1.5);
+    let world = game.app.world_mut();
+    assert_eq!(world.query::<&RainDrop>().iter(world).count(), 0);
+}
+
+#[test]
+fn a_knappers_shrapnel_that_misses_sticks_in_the_floor_and_cuts_until_it_goes() {
+    let mut game = golem_hall(
+        "",
+        "  - { type_id: knapper, position_h: { x: 9, y: 1 }, facing: left }",
+        |_| {},
+    );
+    let health = game.session().health;
+    // The flake thrown, the player runs out from under it.
+    let mut thrown = false;
+    for _ in 0..600 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        if world
+            .query::<&CombatProjectile>()
+            .iter(world)
+            .next()
+            .is_some()
+        {
+            thrown = true;
+            break;
+        }
+    }
+    assert!(thrown, "the knapper throws its shrapnel");
+    let thrown_at = hero_x_h(&mut game);
+    game.key(KeyCode::KeyA, ButtonState::Pressed);
+    let mut stuck = None;
+    for _ in 0..120 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        stuck = world
+            .query_filtered::<&Transform, With<StuckShot>>()
+            .iter(world)
+            .next()
+            .map(|transform| transform.translation.truncate() / H_WORLD_UNITS);
+        if stuck.is_some() {
+            break;
+        }
+    }
+    game.key(KeyCode::KeyA, ButtonState::Released);
+    let stuck = stuck.expect("the flake that missed sticks where it struck");
+    assert_eq!(game.session().health, health, "it missed");
+    assert!(
+        (stuck.y - 1.0).abs() < 0.4 && (stuck.x - thrown_at).abs() < 1.5,
+        "in the floor where the player stood: {stuck} (they were at {thrown_at})"
+    );
+    // Walked back into, it cuts.
+    {
+        let world = game.app.world_mut();
+        for mut transform in world
+            .query_filtered::<&mut Transform, With<PlayerBody>>()
+            .iter_mut(world)
+        {
+            transform.translation.x = stuck.x * H_WORLD_UNITS;
+        }
+    }
+    game.run_seconds(0.1);
+    assert!(
+        game.session().health < health,
+        "and cuts whoever touches it"
+    );
+    game.run_seconds(4.0);
+    let world = game.app.world_mut();
+    assert!(
+        world.query::<&StuckShot>().iter(world).count() <= 1,
+        "then blinks out, leaving only what was thrown since"
+    );
+}
+
+#[test]
+fn a_splinter_drops_on_the_player_from_a_wall() {
+    // A pillar the splinter stands on top of, the player beside its foot.
+    let mut game = golem_hall(
+        "  - { material: sci_fi_riveted_wall, rect_h: { x: 10, y: 1, width: 2, height: 5 } }",
+        "  - { type_id: splinter, position_h: { x: 11, y: 6 }, facing: left }",
+        |_| {},
+    );
+    {
+        let world = game.app.world_mut();
+        for mut transform in world
+            .query_filtered::<&mut Transform, With<PlayerBody>>()
+            .iter_mut(world)
+        {
+            transform.translation.x = 8.0 * H_WORLD_UNITS;
+        }
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            enemy.engaged = true;
+        }
+    }
+    let health = game.session().health;
+    let mut from_the_wall = false;
+    for _ in 0..900 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        from_the_wall |= world
+            .query::<&EnemyBody>()
+            .iter(world)
+            .any(|enemy| enemy.windup_remaining > 0.0 && enemy.clinging && enemy.up.y < 0.7);
+        if game.session().health < health {
+            break;
+        }
+    }
+    assert!(
+        from_the_wall,
+        "it winds up its drop held to the pillar's side"
+    );
+    assert!(
+        game.session().health < health,
+        "and comes down on the player"
+    );
+}
+
+#[test]
+fn an_ember_golem_goes_off_where_it_falls_and_catches_whoever_stays() {
+    let mut game = golem_hall(
+        "",
+        "  - { type_id: ember_anvil, position_h: { x: 5.6, y: 1 }, facing: left }
+  - { type_id: knapper, position_h: { x: 26, y: 1 }, facing: left }",
+        |data| {
+            unseeing(data);
+            data.enemies.damage_triggers_combat = false;
+            for type_id in ["ember_anvil", "knapper"] {
+                data.enemies.types.get_mut(type_id).expect("golem").patrol_h = Some(0.0);
+            }
+        },
+    );
+    {
+        let world = game.app.world_mut();
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            if enemy.type_id == "ember_anvil" {
+                enemy.health = 1.0;
+            }
+        }
+    }
+    let health = game.session().health;
+    let mut lit = false;
+    for _ in 0..10 {
+        game.tap(KeyCode::KeyJ);
+        game.run_seconds(0.1);
+        let world = game.app.world_mut();
+        if world.query::<&DeathBlast>().iter(world).next().is_some() {
+            lit = true;
+            break;
+        }
+    }
+    assert!(lit, "its fuse is lit where it falls");
+    assert_eq!(game.session().health, health, "and burns a while first");
+    game.run_seconds(1.3);
+    let world = game.app.world_mut();
+    assert_eq!(
+        world.query::<&DeathBlast>().iter(world).count(),
+        0,
+        "then it goes off"
+    );
+    assert!(
+        game.session().health < health,
+        "catching the player still by it"
     );
 }

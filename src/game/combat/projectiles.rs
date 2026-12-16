@@ -1,4 +1,24 @@
 use super::*;
+use crate::data::StickConfig;
+
+/// A shot thrown in an arc, falling under this, in world units.
+#[derive(Component)]
+pub(crate) struct Lobbed(pub(crate) f32);
+
+/// A shot that sticks where it strikes a floor or a wall.
+#[derive(Component)]
+pub(crate) struct Sticks(pub(crate) StickConfig);
+
+/// A shot stuck in a floor or a wall: it hurts whoever touches `area` for
+/// `left_s` more, blinking out over the last quarter of its `last_s`.
+#[derive(Component)]
+pub(crate) struct StuckShot {
+    area: Rect,
+    damage: f32,
+    left_s: f32,
+    last_s: f32,
+    cause: Cause,
+}
 
 type ProjectilePlayerQuery<'w, 's> = Query<
     'w,
@@ -16,6 +36,8 @@ type Shots<'w, 's> = Query<
         &'static mut CombatProjectile,
         Option<&'static ShotBurst>,
         Option<&'static exposure::Exposes>,
+        Option<&'static Sticks>,
+        Option<&'static Lobbed>,
     ),
 >;
 
@@ -53,11 +75,21 @@ pub(in crate::game) fn update_projectiles(
     else {
         return;
     };
-    for (projectile_entity, mut projectile_transform, mut projectile, burst, exposes) in
-        &mut projectiles
+    for (
+        projectile_entity,
+        mut projectile_transform,
+        mut projectile,
+        burst,
+        exposes,
+        sticks,
+        lobbed,
+    ) in &mut projectiles
     {
         let start = projectile_transform.translation.truncate();
         projectile.life_s -= dt;
+        if let Some(Lobbed(gravity)) = lobbed {
+            projectile.velocity_y -= gravity * dt;
+        }
         let velocity = Vec2::new(projectile.velocity_x, projectile.velocity_y);
         let travel = velocity * dt;
         let travel = travel.clamp_length_max(projectile.remaining_range);
@@ -100,6 +132,30 @@ pub(in crate::game) fn update_projectiles(
                     .any(|platform| platform.intersects_projectile(start, end, half_size)))
         {
             sounds.push(SoundCue::ProjectileEnvironmentHit);
+            // One that sticks stays where it struck, a hazard while it lasts:
+            // still turned the way it flew, its point in the face it struck.
+            if let Some(Sticks(stick)) = sticks {
+                let reach = velocity.normalize_or_zero() * half_size.max_element();
+                commands
+                    .entity(projectile_entity)
+                    .remove::<(CombatProjectile, AnimatedSprite)>()
+                    .insert(StuckShot {
+                        area: Rect::from_center_half_size(end - reach, half_size),
+                        damage: projectile.damage,
+                        left_s: stick.last_s,
+                        last_s: stick.last_s,
+                        cause: projectile.cause.clone(),
+                    });
+                play_effect(
+                    &mut commands,
+                    &sheets,
+                    "effect_hit_spark",
+                    end.extend(6.0),
+                    data.gameplay.effects.bolt.flash_size_h * 0.6,
+                    projectile.velocity_x < 0.0,
+                );
+                continue;
+            }
             hit = true;
         }
         if projectile.remaining_range <= 0.0 {
@@ -121,6 +177,72 @@ pub(in crate::game) fn update_projectiles(
                 projectile.velocity_x < 0.0,
             );
             commands.entity(projectile_entity).despawn();
+        }
+    }
+}
+
+/// Wears down every shot stuck in a floor or a wall: it hurts the player
+/// touching it, blinks out over its last quarter, and goes in its burst.
+pub(in crate::game) fn wear_down_the_stuck_shots(
+    mut commands: Commands,
+    resources: ProjectileResources,
+    mut players: Query<(&Transform, &mut PlayerBody), Without<StuckShot>>,
+    mut stuck: Query<(
+        Entity,
+        &Transform,
+        &mut StuckShot,
+        &mut Sprite,
+        Option<&ShotBurst>,
+    )>,
+) {
+    let ProjectileResources {
+        time,
+        data,
+        mut session,
+        sheets,
+        mut sounds,
+    } = resources;
+    let Ok((player_transform, mut player)) = players.single_mut() else {
+        return;
+    };
+    let dt = time.delta_secs().min(0.05);
+    let player_box = player_hurtbox(player_transform.translation, &data);
+    for (entity, transform, mut shot, mut sprite, burst) in &mut stuck {
+        shot.left_s -= dt;
+        if shot.left_s <= 0.0 {
+            if let Some(burst) = burst {
+                play_effect(
+                    &mut commands,
+                    &sheets,
+                    &burst.sheet,
+                    transform.translation.with_z(6.0),
+                    burst.size_h,
+                    false,
+                );
+            }
+            commands.entity(entity).despawn();
+            continue;
+        }
+        // Its last quarter it blinks, quicker as it goes.
+        let fading = shot.left_s < shot.last_s / 4.0;
+        let shown = !fading || (shot.left_s * 14.0 / shot.last_s.max(0.1)).fract() < 0.5;
+        sprite.color.set_alpha(if shown { 1.0 } else { 0.25 });
+        if !shot.area.intersect(player_box).is_empty() {
+            apply_player_damage(
+                PlayerDamageResources {
+                    commands: &mut commands,
+                    data: &data,
+                    session: &mut session,
+                    sounds: &mut sounds,
+                },
+                PlayerDamageTarget {
+                    player: &mut player,
+                    transform: player_transform,
+                    along: player_transform.translation.truncate() - shot.area.center(),
+                },
+                shot.damage,
+                (None, shot.cause.clone()),
+            );
         }
     }
 }

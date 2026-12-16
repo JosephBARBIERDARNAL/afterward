@@ -4,7 +4,7 @@ use super::*;
 use crate::data::{
     AmbushConfig, BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, ExposeConfig,
     HazardConfig, HeavyBlowConfig, LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig,
-    ShockwaveConfig, ShotArt, ShotSound,
+    ShellConfig, ShockwaveConfig, ShotArt, ShotSound, StickConfig,
 };
 
 #[derive(Component)]
@@ -50,6 +50,8 @@ pub(crate) struct EnemyBody {
     pub(crate) lurk: Option<LurkConfig>,
     /// Hidden, waiting for someone to come in reach.
     pub(crate) lurking: bool,
+    /// The shell it keeps shut but while it attacks (its type's `shell`).
+    pub(crate) shell: Option<ShellConfig>,
     /// A flier spent by its attack, sinking to the floor and hanging there
     /// within reach: how long it hangs once down.
     pub(crate) lull_s: Option<f32>,
@@ -145,6 +147,17 @@ impl EnemyBody {
     /// from a blow that caught it so.
     pub(crate) fn untouchable(&self) -> bool {
         self.intangible
+            && self.windup_remaining == 0.0
+            && self.combo_hit_pending.is_none()
+            && self.hurt_timer == 0.0
+            && !matches!(self.stance, Some((Stance::Clip, _)))
+    }
+
+    /// Blows glance off it: its type keeps a shell shut but while it
+    /// attacks, and it is neither winding up, striking, following through
+    /// nor flinching from a blow that caught it open.
+    pub(crate) fn shut(&self) -> bool {
+        self.shell.is_some()
             && self.windup_remaining == 0.0
             && self.combo_hit_pending.is_none()
             && self.hurt_timer == 0.0
@@ -314,6 +327,9 @@ pub(crate) struct EnemyAttack {
     pub(crate) open_on_miss: Option<OpeningConfig>,
     pub(crate) exposes: Option<ExposeConfig>,
     pub(crate) pull: Option<PullConfig>,
+    pub(crate) sticks: Option<StickConfig>,
+    /// What a shot thrown in an arc falls under, in world units.
+    pub(crate) lob_gravity: Option<f32>,
     pub(crate) impact_effect: Option<EffectConfig>,
     pub(crate) strike_effect: Option<EffectConfig>,
     pub(crate) second_strike_frame: Option<usize>,
@@ -361,6 +377,10 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             open_on_miss: config.open_on_miss,
             exposes: config.exposes,
             pull: config.pull,
+            sticks: config.sticks,
+            lob_gravity: config
+                .lob_gravity_h_s2
+                .map(|gravity| gravity * H_WORLD_UNITS),
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),
             second_strike_frame: config.second_strike_frame,
@@ -372,11 +392,15 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
 }
 
 impl EnemyAttack {
-    /// The same attack dealing `times` its damage, its shockwave's too.
+    /// The same attack dealing `times` its damage, its shockwave's and
+    /// what it brings down too.
     pub(crate) fn scaled(mut self, times: f32) -> Self {
         self.damage *= times;
         if let Some(wave) = &mut self.shockwave {
             wave.damage *= times;
+        }
+        if let Some(damage) = self.rain.as_mut().and_then(|rain| rain.damage.as_mut()) {
+            *damage *= times;
         }
         self
     }
@@ -421,12 +445,20 @@ pub(crate) struct EnemyHealthBarBackground {
 const UNTOUCHABLE_ALPHA: f32 = 0.4;
 
 /// Draws a body blows pass through faint, and solid again while it attacks
-/// or flinches, so the opening is seen as it comes; and a lurker faint while
-/// it hides.
+/// or flinches, so the opening is seen as it comes; a lurker faint while
+/// it hides; and a shut shell in its tint, in its own colours once it opens.
 pub(in crate::game) fn fade_the_untouchable(
     mut enemies: Query<(&EnemyBody, &mut Sprite), Without<DeadEnemy>>,
 ) {
     for (enemy, mut sprite) in &mut enemies {
+        if let Some(shell) = enemy.shell {
+            let tint = Color::from(shell.tint);
+            if enemy.shut() && enemy.flash_s == 0.0 {
+                sprite.color = tint;
+            } else if sprite.color == tint {
+                sprite.color = Color::WHITE;
+            }
+        }
         // A lurker is drawn faint while it hides, and whole from the moment
         // it starts its strike: coming out of hiding is its warning.
         if let Some(lurk) = enemy.lurk {

@@ -58,6 +58,9 @@ def export_quarry(names=None, *, output=ASSETS):
             Path(output) / "enemies",
         )
         recipe.shot_sheets(vein, Path(output) / "effects/quarry")
+        recipe.shrapnel_sheets(vein, Path(output) / "effects/quarry")
+    recipe.rockfall_sheets(Path(output) / "effects/quarry")
+    recipe.fuse_sheet(Path(output) / "effects/quarry")
 
 
 def export_dunes(names=None, *, output=ASSETS):

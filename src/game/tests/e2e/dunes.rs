@@ -200,6 +200,9 @@ fn an_eroded_body_is_blown_away_as_sand_and_leaves_its_glass() {
             .expect("the knapper should exist");
         knapper.health = 1.0;
         knapper.death = EnemyDeath::Erode;
+        // It holds its ground by the player rather than stepping back to
+        // throw.
+        knapper.backs_away_within_h = None;
         // A second body far off, facing away, so the first is not the
         // room's last and is not held for the win.
         *data.rooms.get_mut(&1).expect("room 1 should exist") = yaml_serde::from_str::<RoomConfig>(

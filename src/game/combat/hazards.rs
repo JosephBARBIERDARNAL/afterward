@@ -89,8 +89,14 @@ pub(crate) struct HazardRise {
 type DrawnHazard<'a> = (&'a HazardRise, &'a mut Sprite, &'a mut AnimatedSprite);
 
 /// What may still hurt the player once the fight is won: the patches burning,
-/// the shots in the air and what is still coming down.
-type Leftovers = Or<(With<Hazard>, With<CombatProjectile>, With<super::RainDrop>)>;
+/// the shots in the air or stuck where they struck, and what is still coming
+/// down.
+type Leftovers = Or<(
+    With<Hazard>,
+    With<CombatProjectile>,
+    With<super::StuckShot>,
+    With<super::RainDrop>,
+)>;
 
 /// Once the fight is won, nothing still flying or burning can hurt the
 /// player: the shots in the air and the patches on the floor go out.

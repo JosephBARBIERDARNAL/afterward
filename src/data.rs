@@ -690,7 +690,32 @@ impl GameData {
                     "enemy {type_id}'s lurk needs an alpha within 0..1 and a positive hunt_s"
                 )));
             }
+            if enemy.death_blast.as_ref().is_some_and(|blast| {
+                !finite_positive(blast.fuse_s)
+                    || !finite_positive(blast.radius_h)
+                    || !finite_positive(blast.damage)
+                    || !finite_positive(blast.blast.size_h)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s death_blast needs a positive fuse_s, radius_h, damage \
+                     and blast size_h"
+                )));
+            }
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                if attack
+                    .sticks
+                    .is_some_and(|stick| !finite_positive(stick.last_s))
+                    || attack
+                        .lob_gravity_h_s2
+                        .is_some_and(|gravity| !finite_positive(gravity))
+                    || ((attack.sticks.is_some() || attack.lob_gravity_h_s2.is_some())
+                        && !attack.kind.contains("projectile"))
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} gives sticks and lob_gravity_h_s2 only to a shot, \
+                         with a positive last_s and gravity"
+                    )));
+                }
                 if attack
                     .open_on_miss
                     .is_some_and(|opening| !finite_positive(opening.open_s))
@@ -723,29 +748,35 @@ impl GameData {
                     positive(hazard.size_h.width, hazard.size_h.height)
                         && positive(hazard.arm_s, hazard.burn_s)
                 };
-                let sized = if attack.kind == "blink" {
-                    attack.hazard.as_ref().is_none_or(patch_sized)
-                } else if attack.kind == "hazard" {
-                    attack.hazard.as_ref().is_some_and(patch_sized)
-                } else if attack.kind == "rain" {
-                    attack.rain.as_ref().is_some_and(|rain| {
-                        rain.drops > 0
-                            && positive(rain.size_h.width, rain.size_h.height)
-                            && positive(rain.spacing_h, rain.warn_s)
-                            && positive(rain.fall_speed_h_s, 1.0)
-                            && rain.stagger_s >= 0.0
-                    })
-                } else if attack.kind.contains("projectile") {
-                    attack
-                        .projectile_size_h
-                        .is_some_and(|size| positive(size.width, size.height))
-                } else {
-                    attack.hitbox_h.is_some_and(|hitbox| {
-                        positive(hitbox.width, hitbox.height)
-                            && hitbox.x.is_finite()
-                            && hitbox.y.is_finite()
-                    })
+                let rain_sized = |rain: &RainConfig| {
+                    rain.drops > 0
+                        && positive(rain.size_h.width, rain.size_h.height)
+                        && positive(rain.spacing_h, rain.warn_s)
+                        && positive(rain.fall_speed_h_s, 1.0)
+                        && rain.stagger_s >= 0.0
+                        && rain
+                            .damage
+                            .is_none_or(|damage| damage.is_finite() && damage >= 0.0)
                 };
+                // What a blow shakes loose is sized as a rain is.
+                let sized = attack.rain.as_ref().is_none_or(rain_sized)
+                    && if attack.kind == "blink" {
+                        attack.hazard.as_ref().is_none_or(patch_sized)
+                    } else if attack.kind == "hazard" {
+                        attack.hazard.as_ref().is_some_and(patch_sized)
+                    } else if attack.kind == "rain" {
+                        attack.rain.as_ref().is_some_and(rain_sized)
+                    } else if attack.kind.contains("projectile") {
+                        attack
+                            .projectile_size_h
+                            .is_some_and(|size| positive(size.width, size.height))
+                    } else {
+                        attack.hitbox_h.is_some_and(|hitbox| {
+                            positive(hitbox.width, hitbox.height)
+                                && hitbox.x.is_finite()
+                                && hitbox.y.is_finite()
+                        })
+                    };
                 if attack.perch.is_some_and(|perch| {
                     attack.kind != "blink"
                         || !(perch.apart_h >= 0.0 && perch.within_h > perch.apart_h)

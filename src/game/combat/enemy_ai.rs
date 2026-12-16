@@ -700,7 +700,7 @@ pub(in crate::game) fn update_enemy_ai(
                         rain,
                         (&surfaces, room),
                         (feet.x, mark.feet),
-                        attack.damage,
+                        rain.damage.unwrap_or(attack.damage),
                         Cause::enemy(&enemy.type_id),
                     );
                     if attack.strike_frame.is_some() {
@@ -739,15 +739,22 @@ pub(in crate::game) fn update_enemy_ai(
                     }
                     continue;
                 }
-                if kind == "jump_slam" && enemy.hanging() {
-                    // Hung over the player, it lets go and comes down on
-                    // them: the slam resolves on touchdown as a leap's does.
+                let off_a_floor = enemy.clinging && enemy.up.y < 0.7;
+                if kind == "jump_slam" && (enemy.hanging() || off_a_floor) {
+                    // Hung over the player, or held to a wall beside them,
+                    // it lets go and comes down on them: the slam resolves
+                    // on touchdown as a leap's does.
                     let velocity_x = ambush::drop_velocity(
                         feet,
                         mark.feet,
                         gravity,
                         jumping.air_speed_h_s * H_WORLD_UNITS,
                     );
+                    // Off a wall it pushes out from the face first, clear
+                    // of it.
+                    if off_a_floor {
+                        transform.translation.x += enemy.up.x * HALF_BODY_WIDTH;
+                    }
                     ambush::let_go(&mut enemy, &transform, velocity_x, true);
                     if let Some(effect) = &attack.trail_effect {
                         attack_art::leave_a_trail(
@@ -828,7 +835,17 @@ pub(in crate::game) fn update_enemy_ai(
                     // A flier shooting down at the player aims every shot.
                     let aimed = enemy.movement.flies()
                         || attack.shot.as_ref().is_some_and(|art| art.aim_at_player);
-                    let velocity = if aimed {
+                    let velocity = if let Some(gravity) = attack.lob_gravity {
+                        // Thrown in an arc that comes down on the mark: as
+                        // fast across as it is thrown, up as fast as that
+                        // takes.
+                        let aim = mark.hurtbox.center() - muzzle.truncate();
+                        let flight_s = (aim.x.abs() / speed).max(0.2);
+                        Vec2::new(
+                            aim.x / flight_s,
+                            aim.y / flight_s + gravity * flight_s / 2.0,
+                        )
+                    } else if aimed {
                         (mark.hurtbox.center() - muzzle.truncate()).normalize_or_zero() * speed
                     } else {
                         Vec2::new(direction * speed, 0.0)
@@ -871,6 +888,12 @@ pub(in crate::game) fn update_enemy_ai(
                     let projectile = projectile.id();
                     if let Some(mark) = attack.exposes {
                         commands.entity(projectile).insert(exposure::Exposes(mark));
+                    }
+                    if let Some(stick) = attack.sticks {
+                        commands.entity(projectile).insert(Sticks(stick));
+                    }
+                    if let Some(gravity) = attack.lob_gravity {
+                        commands.entity(projectile).insert(Lobbed(gravity));
                     }
                     if let Some(color) = tint {
                         // Inserted here so `lighting::lights` leaves it be:
@@ -991,6 +1014,28 @@ pub(in crate::game) fn update_enemy_ai(
                         }
                     }
                     attack.show_the_strike(&mut commands, &sheets, strike_feet, enemy.facing);
+                    // A blow heavy enough shakes the ceiling, and what it
+                    // held comes down around the mark, each marked first.
+                    if let Some(rain) = attack
+                        .rain
+                        .as_ref()
+                        .filter(|_| enemy.combo_hit_pending.is_none())
+                    {
+                        rain::bring_down(
+                            &mut commands,
+                            rain,
+                            (&surfaces, room),
+                            (strike_feet.x, mark.feet),
+                            rain.damage.unwrap_or(attack.damage),
+                            Cause::enemy(&enemy.type_id),
+                        );
+                        commands.spawn(impact::Impact {
+                            freeze_s: 0.0,
+                            shake_h: rain.shake_h,
+                            along: Vec2::NEG_Y,
+                            hold_s: 0.0,
+                        });
+                    }
                     // The strike carries on along the floor as a low wave,
                     // which is jumped or rolled through: drawn as what it
                     // leaves rising out of the floor, or as fire.
@@ -1328,7 +1373,28 @@ pub(in crate::game) fn update_enemy_ai(
             continue;
         }
         // A wall walker runs the outlines to the floor the player stands on,
-        // and fights as the others do once on it and near enough.
+        // and fights as the others do once on it and near enough. Held to a
+        // wall or an underside over them, it drops on them from there.
+        if enemy.movement == EnemyMovement::WallWalk
+            && enemy.grounded
+            && enemy.up.y < 0.7
+            && attack.kind == "jump_slam"
+            && enemy.attack_cooldown <= 0.0
+            && feet.y - mark.feet.y >= H_WORLD_UNITS
+            && distance_h <= opens_at_h
+            && sees_mark
+        {
+            begin_the_attack(
+                &mut enemy,
+                (place, chosen, cycle_len),
+                &attack,
+                mark.feet,
+                cooldown_multiplier,
+                &mut sounds,
+                (&mut sprite, &mut animation, &sheets),
+            );
+            continue;
+        }
         if enemy.movement == EnemyMovement::WallWalk && enemy.grounded {
             enemy.clinging = true;
             let turn_s = getting_about.wall_walk.turn_s;

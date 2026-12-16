@@ -667,6 +667,7 @@ pub(super) fn spawn_enemy(
                 intangible: profile.intangible,
                 lurk: profile.lurk,
                 lurking: profile.lurk.is_some(),
+                shell: profile.shell,
                 lull_s: None,
                 behavior: profile.behavior.clone(),
                 procedural_movement: profile.procedural_movement.as_ref().map(|movement| {

@@ -249,7 +249,9 @@ pub(crate) fn land_the_blow(
                 .and_then(|turned| profile.phases.get(turned))
         });
         let reflected = blow.source == BlowSource::Echo;
-        if glass.is_some_and(|phase| phase.only_reflections_hurt) && !reflected {
+        // And a shell shut: it opens only to attack.
+        if (glass.is_some_and(|phase| phase.only_reflections_hurt) && !reflected) || enemy.shut() {
+            enemy.engaged |= data.enemies.damage_triggers_combat;
             if !tick {
                 sounds.push_at(
                     SoundCue::Damage(DamageSound::of(enemy.material, true)),

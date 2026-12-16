@@ -7,6 +7,7 @@ mod cleanup;
 mod climbing;
 mod components;
 mod damage;
+mod death_blast;
 mod dissolve;
 mod drain;
 mod dust;
@@ -52,6 +53,9 @@ use climbing::Climb;
 pub(super) use components::{CombatProjectile, DamageNumber, HitEffect, ImpactEffect};
 pub(super) use damage::set_enemy_animation;
 pub(in crate::game) use damage::{Number, spawn_damage_number};
+#[cfg(test)]
+pub(in crate::game) use death_blast::DeathBlast;
+pub(super) use death_blast::{burn_the_fuses, light_the_fuses};
 pub(in crate::game) use dissolve::Dissolving;
 pub(super) use dissolve::eat_the_dead;
 pub(super) use drain::drain_the_dead;
@@ -97,7 +101,9 @@ pub(super) use mind::{EnemyMind, deal_the_turns};
 pub(super) use phase_shift::{arc_over_a_turned_boss, shake_the_floor, shift_the_boss_phase};
 pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
-pub(super) use projectiles::{Bolt, dress_the_bolts, update_projectiles};
+pub(super) use projectiles::{
+    Bolt, Lobbed, Sticks, StuckShot, dress_the_bolts, update_projectiles, wear_down_the_stuck_shots,
+};
 pub(super) use rain::{RainDrop, bring_down_the_rain};
 use routes::{JumpArc, Reach, Routes, Step};
 pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};

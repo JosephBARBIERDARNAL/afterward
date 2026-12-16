@@ -356,6 +356,32 @@ pub struct EnemyTypeConfig {
     pub intangible: bool,
     /// It hides where it stands and strikes out at whoever comes in reach.
     pub lurk: Option<LurkConfig>,
+    /// It is shut in a shell blows glance off, but while it attacks.
+    pub shell: Option<ShellConfig>,
+    /// It goes off as it dies, and hurts whoever stays near.
+    pub death_blast: Option<DeathBlastConfig>,
+}
+
+/// A shell it keeps shut but while it attacks: from its wind-up to the end
+/// of its follow-through, and while it flinches from a blow that caught it
+/// so. Shut, blows glance off it and it is drawn tinted `tint`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct ShellConfig {
+    pub tint: HexColor,
+}
+
+/// What a body that goes off as it dies does: where it fell a `ring` as
+/// wide as the blast closes in on its edge over `fuse_s`, lit `light` and
+/// pulsing faster, then it goes off in `blast` and wounds whoever is still
+/// within `radius_h` of it for `damage`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct DeathBlastConfig {
+    pub fuse_s: f32,
+    pub radius_h: f32,
+    pub damage: f32,
+    pub ring: String,
+    pub blast: EffectConfig,
+    pub light: HexColor,
 }
 
 /// How a lurker hides: until it strikes it stands still, drawn at `alpha`,
@@ -575,7 +601,8 @@ pub struct EnemyAttackConfig {
     /// The patch of floor a `hazard` sets alight under its mark, or that a
     /// `blink` bursts out of where it comes back.
     pub hazard: Option<HazardConfig>,
-    /// What a `rain` brings down from the ceiling.
+    /// What a `rain` brings down from the ceiling; on any other attack,
+    /// what its blow shakes loose from it once it has landed.
     pub rain: Option<RainConfig>,
     /// A `blink` that comes back anywhere on the floor at least this far
     /// from its mark (and half that from where it left), rather than past
@@ -599,6 +626,12 @@ pub struct EnemyAttackConfig {
     pub exposes: Option<ExposeConfig>,
     /// A blow that lands drags whoever took it to the enemy.
     pub pull: Option<PullConfig>,
+    /// A shot that strikes a floor or a wall sticks in it, and hurts
+    /// whoever touches it a while.
+    pub sticks: Option<StickConfig>,
+    /// A shot thrown in an arc, falling under this, and aimed to come down
+    /// on its mark at its `projectile_speed_h_s` across.
+    pub lob_gravity_h_s2: Option<f32>,
     /// The effect sheet played on the floor at the strike's far edge as it
     /// lands, `size_h` across.
     pub impact_effect: Option<EffectConfig>,
@@ -635,6 +668,13 @@ pub struct ExposeConfig {
     pub damage_multiplier: f32,
     pub last_s: f32,
     pub color: HexColor,
+}
+
+/// A shot stuck where it struck a floor or a wall: it stays `last_s`,
+/// hurting whoever touches it, and blinks out over the last quarter of it.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct StickConfig {
+    pub last_s: f32,
 }
 
 /// A hook's drag: whoever it caught is hauled over `duration_s`, out of
@@ -778,6 +818,11 @@ pub struct RainConfig {
     /// pattern gives them.
     pub stagger_s: f32,
     pub fall_speed_h_s: f32,
+    /// What each drop deals; left out, the attack's own damage.
+    pub damage: Option<f32>,
+    /// How hard the room shakes as a blow shakes it loose.
+    #[serde(default)]
+    pub shake_h: f32,
     pub size_h: SizeH,
     /// What falls, looping, `size_h` tall.
     pub drop: EffectConfig,
