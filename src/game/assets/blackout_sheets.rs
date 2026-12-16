@@ -31,13 +31,22 @@ pub(super) fn sprites() -> impl Iterator<Item = SpriteSheetSpec> {
                 })
         })
     })
-    .chain([SpriteSheetSpec {
-        key: "pressure_pellet".into(),
-        path: "effects/chapter_seven/pressure_pellet.png".into(),
-        frame_width: 16,
-        frame_height: 16,
-        frames: 6,
-        fps: 12.0,
-        first_cell: UVec2::ZERO,
-    }])
+    .chain(
+        [
+            ("heard", UVec2::splat(40), 8, 16.0),
+            ("lost", UVec2::splat(28), 10, 10.0),
+            ("gust", UVec2::new(96, 32), 8, 20.0),
+            ("flare", UVec2::splat(16), 6, 12.0),
+            ("flare_burst", UVec2::splat(64), 8, 16.0),
+        ]
+        .map(|(name, size, frames, fps)| SpriteSheetSpec {
+            key: format!("chapter_seven_{name}"),
+            path: format!("effects/chapter_seven/{name}.png"),
+            frame_width: size.x,
+            frame_height: size.y,
+            frames,
+            fps,
+            first_cell: UVec2::ZERO,
+        }),
+    )
 }

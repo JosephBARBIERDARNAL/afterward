@@ -42,6 +42,11 @@ pub(crate) struct EnemyMind {
     /// How long before it may redraw another of the fallen (its type's
     /// `redraw`).
     pub(crate) redraw_wait_s: f32,
+    /// Where one that hunts by sound last heard the player (its type's
+    /// `hearing`).
+    pub(crate) heard: Option<hearing::Heard>,
+    /// It was winding an attack up last frame.
+    pub(crate) was_winding: bool,
 }
 
 impl EnemyMind {
@@ -62,6 +67,8 @@ impl EnemyMind {
             sand_h: 0.0,
             fold_wait_s: None,
             redraw_wait_s: 0.0,
+            heard: None,
+            was_winding: false,
         }
     }
 

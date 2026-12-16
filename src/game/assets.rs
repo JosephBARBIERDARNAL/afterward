@@ -238,7 +238,12 @@ mod tests {
             .into_iter()
             .map(|sheet| sheet.key)
             .collect::<BTreeSet<_>>();
-        let mut named = vec![data.enemies.idle_life.alert_effect.sheet.clone()];
+        let idle = &data.enemies.idle_life;
+        let mut named = vec![
+            idle.alert_effect.sheet.clone(),
+            idle.lost_effect.sheet.clone(),
+            idle.heard_effect.sheet.clone(),
+        ];
         for enemy in data.enemies.types.values() {
             named.extend(enemy.death_effect.iter().map(|effect| effect.sheet.clone()));
             named.extend(
@@ -291,6 +296,7 @@ mod tests {
                         .filter_map(|wave| wave.art.as_ref())
                         .map(|art| art.sheet.clone()),
                 );
+                named.extend(attack.flare.iter().map(|flare| flare.burst.sheet.clone()));
                 if let Some(shot) = &attack.shot {
                     named.push(shot.sheet.clone());
                     named.extend(shot.start.iter().chain(&shot.burst).cloned());

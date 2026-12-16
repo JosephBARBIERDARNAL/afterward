@@ -210,7 +210,9 @@ pub struct EnemyTacticsConfig {
 /// floor within `patrol_h` of where it stood, at `pace` of its speed,
 /// stopping between `pause_s` apart and looking the other way now and then
 /// (`look_back_chance`, after a stop). Noticing the player, it starts with a
-/// hop of `startle_hop_h` and `alert_effect` over its head.
+/// hop of `startle_hop_h` and `alert_effect` over its head. One that hunts
+/// by sound (a type's `hearing`) shows `lost_effect` over its head as it
+/// loses the player, and `heard_effect` rings out where it heard them.
 #[derive(Debug, Deserialize)]
 pub struct IdleLifeConfig {
     pub patrol_h: f32,
@@ -220,6 +222,8 @@ pub struct IdleLifeConfig {
     pub look_back_chance: f32,
     pub startle_hop_h: f32,
     pub alert_effect: EffectConfig,
+    pub lost_effect: EffectConfig,
+    pub heard_effect: EffectConfig,
 }
 
 #[derive(Debug, Clone, Eq, Ord, PartialEq, PartialOrd)]
@@ -371,6 +375,35 @@ pub struct EnemyTypeConfig {
     pub remains: Option<RemainsConfig>,
     /// It brings back the fallen that left `remains`.
     pub redraw: Option<RedrawConfig>,
+    /// It hunts by sound rather than by sight.
+    pub hearing: Option<HearingConfig>,
+}
+
+/// How a type that hunts by sound finds the player: it sees nothing, and
+/// hears their dashes, their blows and their landings, never their steps.
+/// Waiting, it hears them within `range_h`; once it hunts, within
+/// `hunting_range_h`. It makes for where it last heard them and throws its
+/// attack there once, then not again before it hears them anew. With
+/// `forget_s`, that long with nothing heard it loses them and goes back to
+/// waiting where it stands; without, it keeps on to the last noise.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct HearingConfig {
+    pub range_h: f32,
+    pub hunting_range_h: f32,
+    pub forget_s: Option<f32>,
+}
+
+/// A shot that bursts in a flare: where it bursts, in `burst`, a light
+/// `radius_h` wide, `color`, burns down over `burn_s`, and while it burns
+/// every type that hunts by sound knows where the player is, wherever both
+/// are.
+#[derive(Debug, Clone, Deserialize)]
+pub struct FlareConfig {
+    pub burn_s: f32,
+    pub radius_h: f32,
+    pub light: f32,
+    pub color: HexColor,
+    pub burst: EffectConfig,
 }
 
 /// A flat body turning edge-on: once in the fight, every `every_s` (the
@@ -734,6 +767,11 @@ pub struct EnemyAttackConfig {
     /// landed, in place of whatever its clip has left to play: the opening
     /// it leaves on purpose, rather than the one its art happens to leave.
     pub recovery_s: Option<f32>,
+    /// The attack is heard this far off by every type that hunts by sound,
+    /// which comes to where it was thrown from.
+    pub noise_h: Option<f32>,
+    /// The shot bursts in a flare.
+    pub flare: Option<FlareConfig>,
 }
 
 /// A ray of light thrown from `muzzle_h` (from the feet, facing right) as

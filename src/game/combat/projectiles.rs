@@ -38,6 +38,7 @@ type Shots<'w, 's> = Query<
         Option<&'static exposure::Exposes>,
         Option<&'static Sticks>,
         Option<&'static Lobbed>,
+        Option<&'static hearing::Flares>,
     ),
 >;
 
@@ -83,6 +84,7 @@ pub(in crate::game) fn update_projectiles(
         exposes,
         sticks,
         lobbed,
+        flares,
     ) in &mut projectiles
     {
         let start = projectile_transform.translation.truncate();
@@ -176,6 +178,9 @@ pub(in crate::game) fn update_projectiles(
                 size_h,
                 projectile.velocity_x < 0.0,
             );
+            if let Some(hearing::Flares(flare)) = flares {
+                hearing::Burning::light(&mut commands, &sheets, flare.clone(), end);
+            }
             commands.entity(projectile_entity).despawn();
         }
     }

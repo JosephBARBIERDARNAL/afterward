@@ -67,6 +67,8 @@ bonus: { x_h: 3, y_h: 1 }
     let at = game.app.world().get::<Transform>(hero).expect("hero");
     assert!(at.translation.x > 3.0 * H_WORLD_UNITS);
     assert!(at.translation.x < 3.8 * H_WORLD_UNITS);
+    // Nothing in the dark sees: a blow is heard.
+    game.tap(KeyCode::KeyJ);
 
     let mut last_pulse = None;
     let mut pulse_count = 0;
@@ -177,14 +179,21 @@ bonus: {{ x_h: 12, y_h: 1 }}
         } else {
             format!("{actor}_attack")
         };
+        // A spring leaves its clip for the air as it strikes, at frame 12.
+        let sprung = if actor == "coilback" { 11 } else { 12 };
         let mut attacked = false;
-        for _ in 0..600 {
+        for frame in 0..600 {
+            // Nothing in the dark sees: the hero strikes now and then, and
+            // is heard.
+            if frame % 60 == 0 {
+                game.tap(KeyCode::KeyJ);
+            }
             game.app.update();
             let world = game.app.world_mut();
             attacked |= world
                 .query::<(&EnemyBody, &AnimatedSprite)>()
                 .iter(world)
-                .any(|(_, animation)| animation.sheet == attack_clip && animation.frame >= 12);
+                .any(|(_, animation)| animation.sheet == attack_clip && animation.frame >= sprung);
             if attacked && game.session().health < health {
                 break;
             }
@@ -322,7 +331,11 @@ bonus: { x_h: 12, y_h: 1 }
         let (body, rim) = blackout.body(stronger);
         assert_eq!(rim.is_some(), stronger);
         let (mut calm, mut struck) = (None, None);
-        for _ in 0..240 {
+        for frame in 0..240 {
+            // A blow is heard once it has been seen at rest.
+            if frame == 30 {
+                game.tap(KeyCode::KeyJ);
+            }
             game.app.update();
             let world = game.app.world_mut();
             let Some((flat, heat, light)) = world

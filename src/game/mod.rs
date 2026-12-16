@@ -249,6 +249,7 @@ impl Plugin for GamePlugin {
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
         .add_message::<combat::DustMoment>()
+        .add_message::<combat::Noise>()
         .init_resource::<combat::Shedding>()
         .init_resource::<ControlBindings>()
         .init_resource::<SoundQueue>()
@@ -614,6 +615,7 @@ impl Plugin for GamePlugin {
                     combat::deal_the_turns,
                     combat::leave_the_remains,
                     combat::redraw_the_fallen,
+                    combat::listen,
                     combat::update_enemy_ai,
                     death::leave_the_fallen,
                     combat::fade_the_untouchable,
@@ -625,6 +627,7 @@ impl Plugin for GamePlugin {
                 (
                     combat::put_out_a_won_room,
                     combat::update_projectiles,
+                    combat::burn_the_flares,
                     combat::wear_down_the_stuck_shots,
                     combat::dress_the_bolts,
                     combat::raise_the_wave_trails,

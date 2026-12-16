@@ -156,6 +156,11 @@ pub(in crate::game) fn update_enemy_ai(
         let middle = enemy.hurtbox(&transform).center();
         reactions::turn_berserk(&mut commands, &data, &sheets, &mut enemy, &mut mind, middle);
         enemy.attack_cooldown = (enemy.attack_cooldown - dt).max(0.0);
+        // Its attack thrown at where it heard the player, it throws no other
+        // before it hears them anew.
+        if mind.heard.is_some_and(|heard| heard.struck) {
+            enemy.attack_cooldown = enemy.attack_cooldown.max(f32::EPSILON);
+        }
         enemy.hurt_timer = (enemy.hurt_timer - dt).max(0.0);
         enemy.jump_cooldown = (enemy.jump_cooldown - dt).max(0.0);
         // A lurker found out fights in the open for its hunt, whatever it is
@@ -206,15 +211,39 @@ pub(in crate::game) fn update_enemy_ai(
             .is_some_and(|ambush| {
                 ambush::under(&surfaces, (middle, &ambush), player_mark.feet, player_box)
             });
-        let sees_player =
-            under || enemy.sees_player(&transform, player_box, &data.enemies.detection, &surfaces);
+        // One that hunts by sound sees nothing: it hears (`hearing.rs`).
+        let sees_player = enemy.hearing.is_none()
+            && (under
+                || enemy.sees_player(&transform, player_box, &data.enemies.detection, &surfaces));
         if !enemy.engaged && sees_player {
             enemy.engaged = true;
             sounds.push(SoundCue::enemy_idle(&enemy.type_id));
             idle_life::startle(&mut commands, &data, &sheets, &mut enemy, &transform);
         }
-        if enemy.engaged && !data.enemies.detection.retain_target && !sees_player {
+        if enemy.engaged
+            && enemy.hearing.is_none()
+            && !data.enemies.detection.retain_target
+            && !sees_player
+        {
             enemy.engaged = false;
+        }
+        // Hunting by sound, it goes back to waiting once it has heard nothing
+        // for long enough; woken by a blow, it knows where that came from.
+        if enemy.loses_track(&mind) {
+            idle_life::lose(
+                &mut commands,
+                &data,
+                &sheets,
+                (&mut enemy, &mut mind),
+                &transform,
+            );
+            set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "idle");
+        } else if enemy.engaged && enemy.hearing.is_some() && mind.heard.is_none() {
+            mind.heard = Some(hearing::Heard {
+                mark: player_mark,
+                since_s: 0.0,
+                struck: false,
+            });
         }
         if !enemy.engaged {
             // Still rising with its wave, it stands where it comes in.
@@ -262,7 +291,8 @@ pub(in crate::game) fn update_enemy_ai(
             );
             continue;
         }
-        let mark = player_mark;
+        // One that hunts by sound goes for where it last heard the player.
+        let mark = mind.heard.map_or(player_mark, |heard| heard.mark);
         let dx = mark.feet.x - transform.translation.x;
         let distance_h = dx.abs() / H_WORLD_UNITS;
         let committed = enemy.windup_remaining > 0.0
@@ -337,7 +367,7 @@ pub(in crate::game) fn update_enemy_ai(
             sounds.push(SoundCue::EnemyAttack(audio::EnemySoundStyle::from(
                 &enemy.type_id,
             )));
-            if attack.hits(feet, dx, mark.hurtbox) {
+            if attack.hits(feet, dx, player_box) {
                 mark.strike(
                     PlayerDamageResources {
                         commands: &mut commands,
@@ -420,7 +450,7 @@ pub(in crate::game) fn update_enemy_ai(
                 }
                 set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "roll");
                 let mut struck = struck;
-                if !struck && !enemy.hurtbox(&transform).intersect(mark.hurtbox).is_empty() {
+                if !struck && !enemy.hurtbox(&transform).intersect(player_box).is_empty() {
                     let hurt = mark.strike(
                         PlayerDamageResources {
                             commands: &mut commands,
@@ -474,7 +504,7 @@ pub(in crate::game) fn update_enemy_ai(
                     }
                     let here = next.unwrap_or(feet);
                     let struck = struck
-                        || attack.hits(here, enemy.facing, mark.hurtbox)
+                        || attack.hits(here, enemy.facing, player_box)
                             && mark.strike(
                                 PlayerDamageResources {
                                     commands: &mut commands,
@@ -759,6 +789,19 @@ pub(in crate::game) fn update_enemy_ai(
                     sprite.color = Color::WHITE;
                 }
                 let kind = attack.kind.as_str();
+                // A loud one is heard by those that hunt by sound.
+                if let Some(noise_h) = attack.noise_h {
+                    commands.write_message(hearing::Noise {
+                        at: Mark {
+                            hurtbox: enemy.hurtbox(&transform),
+                            feet,
+                            grounded: true,
+                        },
+                        carries_h: Some(noise_h),
+                        from: Some(entity),
+                        shown: true,
+                    });
+                }
                 // A guard that has been raised is held, until a blow lands
                 // on it or it is lowered; `blows.rs` starts the answer.
                 if let Some(guard) = attack.guard.as_ref().filter(|_| !enemy.countering) {
@@ -1155,6 +1198,9 @@ pub(in crate::game) fn update_enemy_ai(
                     if let Some(gravity) = attack.lob_gravity {
                         commands.entity(projectile).insert(Lobbed(gravity));
                     }
+                    if let Some(flare) = attack.flare.clone() {
+                        commands.entity(projectile).insert(hearing::Flares(flare));
+                    }
                     if let Some(color) = tint {
                         // Inserted here so `lighting::lights` leaves it be:
                         // it only lights the shots that carry none.
@@ -1224,7 +1270,7 @@ pub(in crate::game) fn update_enemy_ai(
                             delay_s: echo.delay_s,
                         });
                     }
-                    if attack.hits(strike_feet, strike_direction, mark.hurtbox) {
+                    if attack.hits(strike_feet, strike_direction, player_box) {
                         let hurt = mark.strike(
                             PlayerDamageResources {
                                 commands: &mut commands,
@@ -1247,10 +1293,10 @@ pub(in crate::game) fn update_enemy_ai(
                         // reached them.
                         if let Some(heavy) = attack.heavy.filter(|_| hurt == Hurt::Taken) {
                             sounds.push(SoundCue::BossBlow);
-                            let away = if (mark.feet.x - feet.x).abs() < f32::EPSILON {
+                            let away = if (player_mark.feet.x - feet.x).abs() < f32::EPSILON {
                                 enemy.facing
                             } else {
-                                (mark.feet.x - feet.x).signum()
+                                (player_mark.feet.x - feet.x).signum()
                             };
                             player.velocity.x =
                                 away * heavy.distance_h / heavy.duration_s * H_WORLD_UNITS;

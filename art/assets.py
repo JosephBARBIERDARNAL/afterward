@@ -213,7 +213,7 @@ def export_paper_environment(*, output=ASSETS):
 
 
 def export_chapter_seven(*, output=ASSETS):
-    """Export the Chapter 7 bodies and pressure pellet."""
+    """Export the Chapter 7 bodies, the cues of hearing, the gust and the flare."""
     from . import chapter_seven
 
     chapter_seven.export(Path(output))

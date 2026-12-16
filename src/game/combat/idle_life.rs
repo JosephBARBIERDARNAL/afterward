@@ -5,7 +5,7 @@
 
 use super::mind::Idle;
 use super::*;
-use crate::data::EnemyMovement;
+use crate::data::{EffectConfig, EnemyMovement};
 
 /// The world an idle enemy wanders in this frame.
 pub(super) struct Surroundings<'a> {
@@ -144,11 +144,14 @@ pub(super) fn startle(
     transform: &Transform,
 ) {
     let idle = &data.enemies.idle_life;
-    if enemy.behavior == "boss" || !enemy.grounded {
+    if enemy.behavior == "boss" {
         return;
     }
-    // A flier and a wall walker, held up by themselves, do not hop.
+    // A flier and a wall walker, held up by themselves, do not hop, nor
+    // does one in the air, or one lying hidden.
     if idle.startle_hop_h > 0.0
+        && enemy.grounded
+        && !enemy.lurking
         && !matches!(
             enemy.movement,
             EnemyMovement::Fly | EnemyMovement::Drift | EnemyMovement::WallWalk
@@ -165,13 +168,46 @@ pub(super) fn startle(
             landed: false,
         });
     }
+    over_its_head(commands, sheets, enemy, transform, &idle.alert_effect);
+}
+
+/// Losing the player it hunted by sound, it shows it: `lost_effect` over its
+/// head, and it goes back to waiting where it stands.
+pub(super) fn lose(
+    commands: &mut Commands,
+    data: &GameData,
+    sheets: &SpriteSheets,
+    (enemy, mind): (&mut EnemyBody, &mut EnemyMind),
+    transform: &Transform,
+) {
+    enemy.engaged = false;
+    enemy.lurking = enemy.lurk.is_some();
+    mind.heard = None;
+    mind.post_x = transform.translation.x;
+    mind.idle = Idle::Standing { left_s: 0.0 };
+    over_its_head(
+        commands,
+        sheets,
+        enemy,
+        transform,
+        &data.enemies.idle_life.lost_effect,
+    );
+}
+
+fn over_its_head(
+    commands: &mut Commands,
+    sheets: &SpriteSheets,
+    enemy: &EnemyBody,
+    transform: &Transform,
+    effect: &EffectConfig,
+) {
     let head = transform.translation.truncate() + Vec2::Y * enemy.visible_top_offset;
     play_effect(
         commands,
         sheets,
-        &idle.alert_effect.sheet,
-        (head + Vec2::Y * idle.alert_effect.size_h * H_WORLD_UNITS / 2.0).extend(6.0),
-        idle.alert_effect.size_h,
+        &effect.sheet,
+        (head + Vec2::Y * effect.size_h * H_WORLD_UNITS / 2.0).extend(6.0),
+        effect.size_h,
         false,
     );
 }

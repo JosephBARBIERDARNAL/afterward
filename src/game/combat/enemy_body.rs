@@ -3,9 +3,9 @@
 use super::*;
 use crate::data::{
     AmbushConfig, BeamConfig, BossPhase, BurrowConfig, DiveConfig, EffectConfig, EnemyGuardConfig,
-    EnemyMovement, ExposeConfig, FoldConfig, FrontGuardConfig, HazardConfig, HeavyBlowConfig,
-    LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig, RollingConfig, ShellConfig,
-    ShockwaveConfig, ShotArt, ShotSound, StickConfig,
+    EnemyMovement, ExposeConfig, FlareConfig, FoldConfig, FrontGuardConfig, HazardConfig,
+    HearingConfig, HeavyBlowConfig, LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig,
+    RollingConfig, ShellConfig, ShockwaveConfig, ShotArt, ShotSound, StickConfig,
 };
 
 #[derive(Component)]
@@ -49,6 +49,8 @@ pub(crate) struct EnemyBody {
     pub(crate) intangible: bool,
     /// How it hides and strikes out of hiding (its type's `lurk`).
     pub(crate) lurk: Option<LurkConfig>,
+    /// How it hunts by sound (its type's `hearing`).
+    pub(crate) hearing: Option<HearingConfig>,
     /// Hidden, waiting for someone to come in reach.
     pub(crate) lurking: bool,
     /// The shell it keeps shut but while it attacks (its type's `shell`).
@@ -384,6 +386,8 @@ pub(crate) struct EnemyAttack {
     /// The opening it leaves once the blow has landed, in place of its
     /// clip's own leftover frames.
     pub(crate) recovery_s: Option<f32>,
+    pub(crate) noise_h: Option<f32>,
+    pub(crate) flare: Option<FlareConfig>,
 }
 
 impl From<&EnemyAttackConfig> for EnemyAttack {
@@ -436,6 +440,8 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             rolls: config.rolls,
             dive: config.dive,
             recovery_s: config.recovery_s,
+            noise_h: config.noise_h,
+            flare: config.flare.clone(),
         }
     }
 }

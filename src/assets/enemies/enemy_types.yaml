@@ -76,7 +76,9 @@ tactics:
 # look_back_chance odds: it sees far only the way it faces, so a player
 # sneaking up at its back may be turned round on. A boss and a stationary
 # type stay where they are. Noticing the player
-# it starts: a hop of startle_hop_h, and alert_effect over its head.
+# it starts: a hop of startle_hop_h, and alert_effect over its head. One that
+# hunts by sound (`hearing`) shows lost_effect over its head as it loses the
+# player, and heard_effect rings out from wherever it heard them.
 idle_life:
   patrol_h: 2.5
   pace: 0.45
@@ -85,6 +87,8 @@ idle_life:
   look_back_chance: 0.35
   startle_hop_h: 0.3
   alert_effect: { sheet: vfx_alert, size_h: 0.42 }
+  lost_effect: { sheet: chapter_seven_lost, size_h: 0.42 }
+  heard_effect: { sheet: chapter_seven_heard, size_h: 1.3 }
 # How a type gets about (its `movement`; left out, it walks):
 # - walk: along its floor and off ledges after the player, never leaving it
 #   otherwise.
@@ -198,6 +202,17 @@ movement:
 #   at where the player stands as its wind-up ends and past_h beyond, a line
 #   of `line` showing the way over the wind-up; then it glides back up at
 #   glide_h_s, for glide_s at most, in reach.
+# - hearing: it sees nothing and hunts by sound alone. It hears the player's
+#   dashes, blows and landings, never their steps: within range_h while it
+#   waits, within hunting_range_h once it hunts. It makes for where it last
+#   heard them and throws its attack there once, not again before it hears
+#   them anew. With forget_s, that long with nothing heard it loses them and
+#   goes back to waiting where it stands.
+# - an attack's noise_h: it is heard that far off by every type that hunts by
+#   sound, which comes to where it was thrown from.
+# - a shot's flare: where it bursts (in `burst`) a light radius_h wide burns
+#   down over burn_s, and while it burns every type that hunts by sound knows
+#   where the player is.
 # A stronger type (the `stronger` of a chapter's `enemy_slots`) is written with
 # its base type's health and damage: `room_flow.stronger_enemies` in
 # config/gameplay.yaml is what makes it tougher, for all of them at once.
@@ -2755,7 +2770,15 @@ types:
         cooldown_s: 3.6
         windup_s: 0.6
         dive: { speed_h_s: 16, past_h: 1.5, glide_h_s: 1.6, glide_s: 3, line: "#26262A" }
-  # Chapter 7. Greater enemies have the same silhouette and tells.
+  # Chapter 7, the blackout. Nothing here sees: all four hunt by sound
+  # (`hearing`), so a hero who keeps from dashing, striking and landing near
+  # them goes unheard. One that hears starts, the alert over its head, and
+  # rings of sound go out from where the hero was heard; it makes for that
+  # spot and throws its attack there once. The greater forms keep their
+  # ordinary forms' bodies and tells, each with one twist.
+  #
+  # The ambusher: it lies coiled and all but unseen in the dark, and springs
+  # at whatever it hears close by, out in the open a while after.
   coilback:
     health: 85
     death: dissolve
@@ -2764,19 +2787,24 @@ types:
     movement_speed_h_s: 3.2
     patrol_h: 0
     behavior: melee_pursuit
+    hearing: { range_h: 7, hunting_range_h: 12 }
+    lurk: { alpha: 0.015, hunt_s: 3.5 }
     sprite: { scale: 1.0, top_padding_px: 20, bottom_padding_px: 6, origin_above_feet_px: 20 }
     attack:
-      id: tuck_and_roll
-      kind: telegraphed_lunge
+      # It tucks into its coil, heating to the warning's glow, then springs
+      # in an arc at where it heard the hero and lands on the spot.
+      id: spring
+      kind: jump_slam
       clip: attack
       strike_frame: 12
       animated_telegraph: true
       lock_facing: true
-      damage: 11
-      hitbox_h: { x: 0.10, y: 0, width: 0.92, height: 0.62 }
-      start_range_h: 2.4
-      windup_s: 0.55
-      cooldown_s: 2.0
+      damage: 12
+      hitbox_h: { x: -0.4, y: 0, width: 1.6, height: 0.8 }
+      start_range_h: 4.5
+      windup_s: 0.6
+      cooldown_s: 2.4
+  # It springs from farther off.
   greater_coilback:
     health: 85
     death: dissolve
@@ -2785,19 +2813,25 @@ types:
     movement_speed_h_s: 3.2
     patrol_h: 0
     behavior: melee_pursuit
+    hearing: { range_h: 7, hunting_range_h: 12 }
+    lurk: { alpha: 0.015, hunt_s: 3.5 }
     sprite: { scale: 1.0, top_padding_px: 20, bottom_padding_px: 6, origin_above_feet_px: 20 }
     attack:
-      id: tuck_and_roll
-      kind: telegraphed_lunge
+      id: spring
+      kind: jump_slam
       clip: attack
       strike_frame: 12
       animated_telegraph: true
       lock_facing: true
-      damage: 11
-      hitbox_h: { x: 0.10, y: 0, width: 0.92, height: 0.62 }
-      start_range_h: 2.4
-      windup_s: 0.55
-      cooldown_s: 2.0
+      damage: 12
+      hitbox_h: { x: -0.4, y: 0, width: 1.6, height: 0.8 }
+      start_range_h: 6.5
+      windup_s: 0.6
+      cooldown_s: 2.4
+  # The lamplighter: a floating skull that keeps its distance and lobs a
+  # flare shell at where it heard the hero. The shell bursts where it comes
+  # down and lights the room a moment, and while the flare burns every body
+  # in the room knows where the hero is.
   puffskull:
     health: 65
     death: dissolve
@@ -2806,27 +2840,37 @@ types:
     movement_speed_h_s: 2.4
     patrol_h: 0
     behavior: ranged_keep_distance
+    hearing: { range_h: 8, hunting_range_h: 14 }
     sprite: { scale: 1.0, top_padding_px: 18, bottom_padding_px: 6, origin_above_feet_px: 23 }
     movement: fly
     preferred_distance_h: 4.5
     backs_away_within_h: 2.1
     attack:
-      id: pressure_pellet
+      # It swells, brightening, then spits the shell.
+      id: flare
       kind: projectile
       clip: attack
       strike_frame: 12
       animated_telegraph: true
       damage: 8
       projectile_size_h: { width: 0.34, height: 0.34 }
-      projectile_speed_h_s: 7.5
-      windup_s: 0.62
-      cooldown_s: 2.6
+      projectile_speed_h_s: 6
+      lob_gravity_h_s2: 14
+      windup_s: 0.7
+      cooldown_s: 3.2
+      flare:
+        burn_s: 1.4
+        radius_h: 18
+        light: 0.9
+        color: "#FFF1CF"
+        burst: { sheet: chapter_seven_flare_burst, size_h: 2.2 }
       shot:
-        sheet: pressure_pellet
+        sheet: chapter_seven_flare
         size_h: 0.45
-        light: "#FFDD22"
+        light: "#FFE9A8"
         muzzle_h: { x_h: 0.31, y_h: 0.60 }
         aim_at_player: true
+  # Its flare burns twice as long.
   greater_puffskull:
     health: 65
     death: dissolve
@@ -2835,27 +2879,38 @@ types:
     movement_speed_h_s: 2.4
     patrol_h: 0
     behavior: ranged_keep_distance
+    hearing: { range_h: 8, hunting_range_h: 14 }
     sprite: { scale: 1.0, top_padding_px: 18, bottom_padding_px: 6, origin_above_feet_px: 23 }
     movement: fly
     preferred_distance_h: 4.5
     backs_away_within_h: 2.1
     attack:
-      id: pressure_pellet
+      id: flare
       kind: projectile
       clip: attack
       strike_frame: 12
       animated_telegraph: true
       damage: 8
       projectile_size_h: { width: 0.34, height: 0.34 }
-      projectile_speed_h_s: 7.5
-      windup_s: 0.62
-      cooldown_s: 2.6
+      projectile_speed_h_s: 6
+      lob_gravity_h_s2: 14
+      windup_s: 0.7
+      cooldown_s: 3.2
+      flare:
+        burn_s: 2.8
+        radius_h: 18
+        light: 0.9
+        color: "#FFF1CF"
+        burst: { sheet: chapter_seven_flare_burst, size_h: 2.2 }
       shot:
-        sheet: pressure_pellet
+        sheet: chapter_seven_flare
         size_h: 0.45
-        light: "#FFDD22"
+        light: "#FFE9A8"
         muzzle_h: { x_h: 0.31, y_h: 0.60 }
         aim_at_player: true
+  # The biter: it runs at what it hears and bites there. Hearing nothing a
+  # while, it loses the hero, a pale question mark over its head, and goes
+  # back to waiting where it stands, to be woken anew.
   splitjaw:
     health: 105
     death: dissolve
@@ -2864,20 +2919,21 @@ types:
     movement_speed_h_s: 2.8
     patrol_h: 0
     behavior: melee_pursuit
+    hearing: { range_h: 7, hunting_range_h: 12, forget_s: 2.5 }
     sprite: { scale: 1.0, top_padding_px: 22, bottom_padding_px: 6, origin_above_feet_px: 19 }
     attack:
-      id: double_cheek
+      # It rears back with its jaws parted, then lunges and snaps them shut.
+      id: bite
       kind: melee
       clip: attack
       strike_frame: 12
-      second_strike_frame: 19
       animated_telegraph: true
       lock_facing: true
-      damage_per_hit: 7
-      hits: 2
+      damage: 14
       hitbox_h: { x: 0.15, y: 0.10, width: 1.0, height: 0.64 }
-      windup_s: 0.63
-      cooldown_s: 2.15
+      windup_s: 0.55
+      cooldown_s: 1.8
+  # It keeps track of the hero twice as long.
   greater_splitjaw:
     health: 105
     death: dissolve
@@ -2886,20 +2942,22 @@ types:
     movement_speed_h_s: 2.8
     patrol_h: 0
     behavior: melee_pursuit
+    hearing: { range_h: 7, hunting_range_h: 12, forget_s: 5 }
     sprite: { scale: 1.0, top_padding_px: 22, bottom_padding_px: 6, origin_above_feet_px: 19 }
     attack:
-      id: double_cheek
+      id: bite
       kind: melee
       clip: attack
       strike_frame: 12
-      second_strike_frame: 19
       animated_telegraph: true
       lock_facing: true
-      damage_per_hit: 7
-      hits: 2
+      damage: 14
       hitbox_h: { x: 0.15, y: 0.10, width: 1.0, height: 0.64 }
-      windup_s: 0.63
-      cooldown_s: 2.15
+      windup_s: 0.55
+      cooldown_s: 1.8
+  # The bellows: a slow snail that crawls to what it hears, draws its
+  # bellows full and squeezes them shut in a gust that throws the hero back.
+  # The roar of it carries, and draws the others to it.
   bellows_snail:
     health: 120
     death: dissolve
@@ -2908,25 +2966,24 @@ types:
     movement_speed_h_s: 1.65
     patrol_h: 0
     behavior: ranged_keep_distance
+    hearing: { range_h: 7, hunting_range_h: 12 }
     sprite: { scale: 1.0, top_padding_px: 26, bottom_padding_px: 6, origin_above_feet_px: 17 }
     preferred_distance_h: 3.0
     attack:
-      id: bellows_stamp
+      id: gust
       kind: melee
       clip: attack
       strike_frame: 12
       animated_telegraph: true
       lock_facing: true
-      damage: 10
-      hitbox_h: { x: 0.15, y: 0, width: 0.62, height: 0.48 }
-      start_range_h: 4.2
-      windup_s: 0.84
+      damage: 5
+      hitbox_h: { x: 0.3, y: 0, width: 3.4, height: 1.2 }
+      windup_s: 0.8
       cooldown_s: 2.8
-      shockwave:
-        damage: 10
-        speed_h_s: 5.2
-        range_h: 5.4
-        size_h: { width: 0.59, height: 0.23 }
+      heavy: { distance_h: 3.5, duration_s: 0.35 }
+      noise_h: 14
+      strike_effect: { sheet: chapter_seven_gust, size_h: 1.15 }
+  # Its roar carries across the whole room.
   greater_bellows_snail:
     health: 120
     death: dissolve
@@ -2935,25 +2992,23 @@ types:
     movement_speed_h_s: 1.65
     patrol_h: 0
     behavior: ranged_keep_distance
+    hearing: { range_h: 7, hunting_range_h: 12 }
     sprite: { scale: 1.0, top_padding_px: 26, bottom_padding_px: 6, origin_above_feet_px: 17 }
     preferred_distance_h: 3.0
     attack:
-      id: bellows_stamp
+      id: gust
       kind: melee
       clip: attack
       strike_frame: 12
       animated_telegraph: true
       lock_facing: true
-      damage: 10
-      hitbox_h: { x: 0.15, y: 0, width: 0.62, height: 0.48 }
-      start_range_h: 4.2
-      windup_s: 0.84
+      damage: 5
+      hitbox_h: { x: 0.3, y: 0, width: 3.4, height: 1.2 }
+      windup_s: 0.8
       cooldown_s: 2.8
-      shockwave:
-        damage: 10
-        speed_h_s: 5.2
-        range_h: 5.4
-        size_h: { width: 0.59, height: 0.23 }
+      heavy: { distance_h: 3.5, duration_s: 0.35 }
+      noise_h: 60
+      strike_effect: { sheet: chapter_seven_gust, size_h: 1.15 }
   # Chapter 8. The elders keep their ordinary forms' movement and tells.
   ash_hare:
     health: 60

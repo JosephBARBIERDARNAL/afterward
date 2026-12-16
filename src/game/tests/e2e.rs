@@ -60,6 +60,7 @@ mod dunes;
 // The editor and the hitbox overlay are compiled out of release builds.
 mod belfry;
 mod blackout;
+mod blackout_bodies;
 mod bloom;
 mod crossing;
 mod dust;

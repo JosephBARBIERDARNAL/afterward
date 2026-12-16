@@ -667,6 +667,7 @@ pub(super) fn spawn_enemy(
                 intangible: profile.intangible,
                 lurk: profile.lurk,
                 lurking: profile.lurk.is_some(),
+                hearing: profile.hearing,
                 shell: profile.shell,
                 front_guard: profile.front_guard,
                 burrow: profile.burrow,

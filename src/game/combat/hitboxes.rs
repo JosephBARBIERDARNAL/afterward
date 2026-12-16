@@ -128,6 +128,8 @@ mod tests {
             sticks: None,
             lob_gravity: None,
             recovery_s: None,
+            noise_h: None,
+            flare: None,
             impact_effect: None,
             strike_effect: None,
             trail_effect: None,

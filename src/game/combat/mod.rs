@@ -24,6 +24,7 @@ mod flecks;
 mod flight;
 pub(super) mod grab_hook;
 mod hazards;
+mod hearing;
 mod hitboxes;
 mod idle_life;
 mod mark;
@@ -99,6 +100,9 @@ pub(super) use flecks::Fleck;
 pub(super) use flecks::move_the_flecks;
 pub(super) use grab_hook::fly_the_grab_hooks;
 pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};
+#[cfg(test)]
+pub(in crate::game) use hearing::Burning;
+pub(super) use hearing::{Noise, burn_the_flares, listen};
 use hitboxes::blow_area;
 #[cfg(debug_assertions)]
 pub(super) use hitboxes::blow_area as melee_blow_area;

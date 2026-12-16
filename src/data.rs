@@ -744,6 +744,19 @@ impl GameData {
                     "enemy {type_id}'s remains need a positive lasts_s and pool size_h"
                 )));
             }
+            if enemy.hearing.is_some_and(|hearing| {
+                !finite_positive(hearing.range_h)
+                    || !(hearing.hunting_range_h >= hearing.range_h
+                        && hearing.hunting_range_h.is_finite())
+                    || hearing
+                        .forget_s
+                        .is_some_and(|forget_s| !finite_positive(forget_s))
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s hearing needs a positive range_h, a hunting_range_h no \
+                     shorter and a positive forget_s"
+                )));
+            }
             if enemy.redraw.as_ref().is_some_and(|redraw| {
                 !finite_positive(redraw.range_h)
                     || !finite_positive(redraw.channel_s)
@@ -928,6 +941,22 @@ impl GameData {
                 {
                     return Err(InvalidGameData::from(format!(
                         "enemy {type_id} attack {} needs a recovery of no less than nothing",
+                        attack.kind
+                    )));
+                }
+                let finite_positive = |value: f32| value.is_finite() && value > 0.0;
+                if attack
+                    .noise_h
+                    .is_some_and(|noise_h| !finite_positive(noise_h))
+                    || attack.flare.as_ref().is_some_and(|flare| {
+                        !finite_positive(flare.burn_s)
+                            || !finite_positive(flare.radius_h)
+                            || !finite_positive(flare.light)
+                    })
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} attack {} needs a positive noise_h, and a flare a \
+                         positive burn_s, radius_h and light",
                         attack.kind
                     )));
                 }
