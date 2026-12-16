@@ -205,16 +205,20 @@ class Board:
     def lay(
         self, mask, tone, x=0, y=0, *,
         drop=(4, 7), soft=6, strength=0.45, lit=14, low=26, rough=1.0, inked=0.0,
+        at=None,
     ):  # fmt: skip
         """Lays a sheet cut to `mask`: its shadow, its face, and its cut edge,
-        lit from the upper left. `tone` is a grey or one per pixel."""
+        lit from the upper left. `tone` is a grey or one per pixel. `at` is
+        where in the stock its grain is taken from, a random place unless said:
+        a sheet drawn again moved keeps its grain by moving `at` back as far."""
         if strength:
             self.shadow(mask, x, y, drop=drop, soft=soft, strength=strength)
         # A sheet running off its board has no cut there.
         wide = np.pad(mask, 2, mode="edge")
         upper = np.clip(wide - shifted(wide, 2, 2), 0, 1)[2:-2, 2:-2]
         under = np.clip(wide - shifted(wide, -2, -2), 0, 1)[2:-2, 2:-2]
-        at = tuple(int(value) for value in self.rng.integers(0, 1200, 2))
+        drawn = tuple(int(value) for value in self.rng.integers(0, 1200, 2))
+        at = drawn if at is None else at
         face = (
             tone
             + grain(mask.shape[0], mask.shape[1], at, rough)

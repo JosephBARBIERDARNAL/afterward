@@ -1349,6 +1349,9 @@ impl GameData {
                 .any(|animation| {
                     let region = animation.region_px;
                     animation.frames == 0
+                        || animation
+                            .cycles
+                            .is_some_and(|cycles| animation.frames % cycles != 0)
                         || animation.columns == 0
                         || !animation.fps.is_finite()
                         || animation.fps <= 0.0
@@ -1360,7 +1363,7 @@ impl GameData {
                 })
             {
                 return Err(InvalidGameData::from(
-                    "an animated background layer needs frames, columns, a positive frame rate and a region starting inside its tile and no wider",
+                    "an animated background layer needs frames (shared evenly between its cycles), columns, a positive frame rate and a region starting inside its tile and no wider",
                 ));
             }
             let mut assets = vec![profile.backdrop.as_str()];

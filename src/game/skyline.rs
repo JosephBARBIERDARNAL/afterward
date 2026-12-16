@@ -178,7 +178,7 @@ fn lay_the_skyline(
                             color: Color::WHITE
                                 .with_alpha(look.layer_opacity(name, ProfileLayer::Scenery(index))),
                             tile,
-                            mirrored: profile.mirror_repeat,
+                            mirrored: layer.mirrored(profile),
                             parallax: layer.parallax,
                             drift: look.layer_drift(name, ProfileLayer::Scenery(index)),
                             animation: layer.animation,

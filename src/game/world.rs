@@ -148,6 +148,7 @@ pub(super) fn draw_room(
                         drift,
                         None,
                         None,
+                        profile.mirror_repeat,
                     ));
                 }
             }
@@ -207,6 +208,7 @@ pub(super) fn draw_room(
                         drift,
                         layer.sway,
                         layer.animation,
+                        layer.mirrored(profile),
                     )
                 })
         })
@@ -225,7 +227,7 @@ pub(super) fn draw_room(
     };
     // Every sky stands at its place in the list, the layers after them all.
     let layers = skies.into_iter().chain(scenery.into_iter().enumerate().map(
-        |(index, (profile, asset, parallax, alpha, drift, sway, animation))| {
+        |(index, (profile, asset, parallax, alpha, drift, sway, animation, mirrored))| {
             (
                 first_layer + index,
                 profile,
@@ -235,10 +237,11 @@ pub(super) fn draw_room(
                 drift,
                 sway,
                 animation,
+                mirrored,
             )
         },
     ));
-    for (depth, profile, asset, parallax, alpha, drift, sway, animation) in layers {
+    for (depth, profile, asset, parallax, alpha, drift, sway, animation, mirrored) in layers {
         let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
         let (first_tile, last_tile) = if profile.repeat_horizontal {
             (
@@ -284,7 +287,7 @@ pub(super) fn draw_room(
         });
         for tile_index in first_tile..=last_tile {
             let base_x = (tile_index as f32 + 0.5) * tile.x;
-            let reflected = profile.mirror_repeat && tile_index % 2 != 0;
+            let reflected = mirrored && tile_index % 2 != 0;
             let scale = Vec3::new(if reflected { -tile.x } else { tile.x }, tile.y, 1.0);
             let mut tile_entity = commands.spawn((
                 Mesh2d(shaders.quad.0.clone()),

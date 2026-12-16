@@ -30,15 +30,16 @@ pub(in crate::game) struct CityLightsSettings {
     /// the margin over which that fades in, how far its brightness swings, and
     /// how long one breath takes.
     light: Vec4,
-    /// How bright a light's surroundings may be, and the layer's phase, so
-    /// the layers never breathe in step.
+    /// How bright a light's surroundings may be, the layer's phase, so the
+    /// layers never breathe in step, and for a layer that plays frames, how
+    /// many of them one stride takes.
     surround: Vec4,
     /// The haze laid over the layer, and how thick it is: the further the
     /// layer, the thicker (`lighting`'s mood).
     pub(in crate::game) haze: Vec4,
     /// For a layer that plays frames: how many, how many a second, how many
     /// to a row of its image (none: a still layer), and how far on its region
-    /// moves each time they start over, in parts of the tile.
+    /// moves on each stride, in parts of the tile.
     frames: Vec4,
     /// Where on the tile a frame is drawn: its left, top, width and height,
     /// in parts of the tile.
@@ -82,6 +83,7 @@ impl CityLightsMaterial {
     ) -> Self {
         if let Some(animation) = animation {
             let region = animation.region_px;
+            self.settings.surround.z = animation.cycle_frames() as f32;
             self.settings.frames = Vec4::new(
                 animation.frames as f32,
                 animation.fps,

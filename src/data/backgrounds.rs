@@ -3,6 +3,7 @@
 use std::{
     collections::BTreeMap,
     fmt::{self, Display, Formatter},
+    num::NonZeroU32,
     str::FromStr,
 };
 
@@ -186,6 +187,17 @@ pub struct BackgroundLayer {
     /// nothing outside that box.
     #[serde(default)]
     pub animation: Option<LayerAnimation>,
+    /// Overrides the profile's `mirror_repeat` for this layer: a figure
+    /// crossing the tiles keeps going the same way round on every one.
+    #[serde(default)]
+    pub mirror_repeat: Option<bool>,
+}
+
+impl BackgroundLayer {
+    /// Whether every other tile of this layer is reflected.
+    pub(crate) fn mirrored(&self, profile: &BackgroundProfile) -> bool {
+        self.mirror_repeat.unwrap_or(profile.mirror_repeat)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -202,6 +214,18 @@ pub struct LayerAnimation {
     /// much each time they start over, and it never slides.
     #[serde(default)]
     pub stride_px: u32,
+    /// How many times the figure moves on in the course of its frames,
+    /// `stride_px` each, the frames shared evenly between them: once unless
+    /// said, as a moon reeled in pulls that now and then snag.
+    #[serde(default)]
+    pub cycles: Option<NonZeroU32>,
+}
+
+impl LayerAnimation {
+    /// How many frames one stride takes.
+    pub(crate) fn cycle_frames(&self) -> u32 {
+        self.frames / self.cycles.map_or(1, NonZeroU32::get)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

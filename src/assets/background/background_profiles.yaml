@@ -11,20 +11,42 @@ profiles:
     mirror_repeat: true
     filtering: linear
     layers:
-      # The castle and its moon, then the approved planes, each with its shadow.
+      # The castle, its pennants, its moon, then the approved planes, each
+      # with its shadow, by `art.assets.export_paper_environment()`, which
+      # prints the animated layers' `region_px`. The pennants flick at each
+      # pull; the moon is reeled 30 px a pull, a pull every 2.5 s, four to a
+      # loop and the last snagging. It crosses the tiles one way round, so its
+      # layer is never reflected.
       - asset: background/paper/layer-2.png
         parallax: 0.04
       - asset: background/paper/layer-3.png
-        parallax: 0.09
+        parallax: 0.04
+        animation:
+          frames: 20
+          fps: 8
+          columns: 10
+          region_px: { x: 726, y: 23, width: 314, height: 279 }
       - asset: background/paper/layer-4.png
-        parallax: 0.16
+        parallax: 0.04
+        mirror_repeat: false
+        animation:
+          frames: 80
+          fps: 8
+          columns: 10
+          region_px: { x: 547, y: 0, width: 271, height: 366 }
+          stride_px: 30
+          cycles: 4
       - asset: background/paper/layer-5.png
+        parallax: 0.09
+      - asset: background/paper/layer-6.png
+        parallax: 0.16
+      - asset: background/paper/layer-7.png
         parallax: 0.3
         sway: { amplitude_h: [0.025, 0.012], period_s: 9 }
-      - asset: background/paper/layer-6.png
+      - asset: background/paper/layer-8.png
         parallax: 0.5
         sway: { amplitude_h: [0.06, 0.025], period_s: 7 }
-      - asset: background/paper/layer-7.png
+      - asset: background/paper/layer-9.png
         parallax: 0.7
         sway: { amplitude_h: [0.025, 0.015], period_s: 11 }
   # Chapter 1's skyline: the peach-sunset rows broken, emptied and stood in

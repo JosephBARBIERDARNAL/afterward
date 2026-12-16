@@ -55,11 +55,13 @@ def test_paper_exports_are_reproducible_and_keep_shared_cells(tmp_path):
         assert np.array_equal(rgba[..., 0], rgba[..., 1]), replacement
         assert np.array_equal(rgba[..., 1], rgba[..., 2]), replacement
         assert np.array_equal(rgba[..., 3], np.asarray(original)[..., 3]), replacement
-    for index in range(1, 8):
+    for index in range(1, 10):
         path = Path(f"background/paper/layer-{index}.png")
         generated = np.asarray(Image.open(tmp_path / path))
         assert np.array_equal(generated, np.asarray(Image.open(ASSETS / path)))
-        assert generated.shape[:2] == (941, 1672)
+        # The pennants' and the moon's are grids of frames.
+        if index not in (3, 4):
+            assert generated.shape[:2] == (941, 1672)
     relief, growth = colorway["surface_relief"], colorway["surface_growth"]
     for path in (
         *(relief[f"{side}_texture"] for side in ("top", "side", "bottom")),

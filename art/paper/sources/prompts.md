@@ -6,14 +6,14 @@ original Chapter 6 concept was the style reference for `overhead.png`.
 ## Distant plane
 
 Source: `art/paper/sources/depth.png`.
-Game asset: `src/assets/background/paper/layer-3.png`.
+Game asset: `src/assets/background/paper/layer-5.png`.
 
 Create one transparent PNG game scenery plane, landscape aspect ratio 1672:941. Handmade WHITE cotton cut-paper relief for a monochrome paper theatre side scrolling platformer. This is the DISTANT layer only: along the bottom 35 percent, three overlapping low softly torn rolling hills in pale cool gray paper, with two very small delicate white paper trees one toward left quarter and one at right quarter, their crowns no higher than half image height. Uppermost 50 percent fully transparent, middle mostly empty. Hills have clearly distinct overlapping cut edges, gentle directional contact shadows and matte fine paper fiber. Several depth bands, foreground band white, distant band light gray. Keep a quiet open center and sparse silhouettes. No buildings, no platforms, no ground black lines, no characters, no lettering. Real photographed layered paper diorama, not a flat vector, not ink drawing. Transparent actual alpha, including all empty sky. All objects confined inside canvas, no cropped tall trees.
 
 ## Near overhead sheets
 
 Source: `art/paper/sources/overhead.png`.
-Game asset: `src/assets/background/paper/layer-7.png`.
+Game asset: `src/assets/background/paper/layer-9.png`.
 
 Use the reference ONLY for the tactile white torn paper style. Generate an independent transparent parallax overlay asset, wide landscape exactly 1672 by 941 pixels. Along the TOP EDGE ONLY put three overlapping irregular white cotton paper torn sheets, like the overhead paper relief in reference. Sheets hang from top edge between 20 and 120 pixels deep maximum; different shallow broad arcs, fibrous torn edges, soft gray drop shadows immediately beneath their edges. Natural asymmetric cuts, macro photographic texture, no thin striping. Keep the lower 80 percent entirely transparent and empty, no other objects whatsoever. This is just an overhead frame of white paper layers, not a game screenshot. No trees, characters, strings, leaves, platforms, text, buildings. White and neutral gray only, soft upper-left studio illumination, actual transparent background.
 

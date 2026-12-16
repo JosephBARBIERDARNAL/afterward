@@ -37,6 +37,7 @@ struct CityLights {
     light: vec4<f32>,
     // x: how bright a pixel's surroundings may be for it to still be a light
     // y: this layer's phase, so the layers never breathe in step
+    // z: for a layer playing frames, how many of them one stride takes
     surround: vec4<f32>,
     // rgb: the haze laid over the layer, a: how thick it is.
     haze: vec4<f32>,
@@ -73,10 +74,10 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     var shown = 1.0;
     let frames = material.frames.x;
     if frames > 0.0 {
-        // Each time the frames start over, the region has walked on a
-        // stride, wrapping round the tile.
+        // Each time a stride's frames start over, the region has walked on
+        // a stride, wrapping round the tile.
         let played = floor(globals.time * material.frames.y);
-        let walked = floor(played / frames) * material.frames.w;
+        let walked = floor(played / material.surround.z) * material.frames.w;
         let along = fract(input.uv.x - material.region.x - walked);
         let local = vec2<f32>(along, input.uv.y - material.region.y) / material.region.zw;
         // Masked rather than returned from, so every sample stays in uniform

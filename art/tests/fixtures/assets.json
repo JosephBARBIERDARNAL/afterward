@@ -3029,23 +3029,23 @@
       1672,
       4
     ],
-    "sha256": "f4490cc80db810b6ddce6d6594646686357717de3d2c70712cbb3c0aeb03dd3e"
+    "sha256": "542a582d0feccf6bf99102550c67498150d45fa6e78fc6cffd18f615ef6a4139"
   },
   "background/paper/layer-3.png": {
     "size": [
-      941,
-      1672,
+      558,
+      3140,
       4
     ],
-    "sha256": "2e141fe27739fde3272d6234b6209536e9f4e1b42a0de38ab8fc3b7ce395a872"
+    "sha256": "510a81dbb7afa86cb1ce0872f9e893455f21b922efc0473d04ac24dfd71dd390"
   },
   "background/paper/layer-4.png": {
     "size": [
-      941,
-      1672,
+      2928,
+      2710,
       4
     ],
-    "sha256": "4442d0bf3cb83d1d036fad5b7a4fdce7a9cacc0b5a1853799fab5afb6ada0f7a"
+    "sha256": "f69ec4d026e000e2f7f8c7fd70bc7f4ff61d112219d87df1df3d6d3e0509dec9"
   },
   "background/paper/layer-5.png": {
     "size": [
@@ -3053,7 +3053,7 @@
       1672,
       4
     ],
-    "sha256": "869669d446fc3aa0443b6caf8245869dc0f0c243fd35aedf4b5ab2ca37bfd3e3"
+    "sha256": "2e141fe27739fde3272d6234b6209536e9f4e1b42a0de38ab8fc3b7ce395a872"
   },
   "background/paper/layer-6.png": {
     "size": [
@@ -3061,9 +3061,25 @@
       1672,
       4
     ],
-    "sha256": "21f3f6a11dd2fd210246ef072188d8faab584a869c9a91abb7637dca6c825500"
+    "sha256": "4442d0bf3cb83d1d036fad5b7a4fdce7a9cacc0b5a1853799fab5afb6ada0f7a"
   },
   "background/paper/layer-7.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "869669d446fc3aa0443b6caf8245869dc0f0c243fd35aedf4b5ab2ca37bfd3e3"
+  },
+  "background/paper/layer-8.png": {
+    "size": [
+      941,
+      1672,
+      4
+    ],
+    "sha256": "21f3f6a11dd2fd210246ef072188d8faab584a869c9a91abb7637dca6c825500"
+  },
+  "background/paper/layer-9.png": {
     "size": [
       941,
       1672,
@@ -3077,7 +3093,7 @@
       1672,
       4
     ],
-    "sha256": "ba24d84bb6ce78936e98a90208bedc57cefb0c460ad6fcf6d6ccc9813d85ccdf"
+    "sha256": "d90f3e4886a108b806e1826b7a5d5b6c108bc46e045131fcf901624a862f8b75"
   },
   "props/paper/crossings/gangway.png": {
     "size": [
