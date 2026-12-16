@@ -26,7 +26,7 @@ once, at the speed of the sand, and the calm after it is what is slow.
 `rooflines` and `erode` are shared with the skylines of other chapters.
 
 The game lights any pixel that stands out bright against dark ones
-(`shaders/city_lights.wgsl`). There are none here, so what is see-through is
+(`shaders/city_lights.wesl`). There are none here, so what is see-through is
 kept pale under its alpha, and neighbouring tones stay close.
 """
 

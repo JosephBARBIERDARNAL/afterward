@@ -12,7 +12,7 @@ use bevy::{
     sprite_render::{Material2dKey, Material2dPipeline},
 };
 
-pub(super) const SHADER_PATH: &str = "shaders/city_lights.wgsl";
+pub(super) const SHADER_PATH: &str = "shaders/city_lights.wesl";
 
 #[derive(Asset, TypePath, AsBindGroup, Clone)]
 pub(in crate::game) struct CityLightsMaterial {
@@ -82,20 +82,10 @@ impl CityLightsMaterial {
         source_size: Vec2,
     ) -> Self {
         if let Some(animation) = animation {
-            let region = animation.region_px;
-            self.settings.surround.z = animation.cycle_frames() as f32;
-            self.settings.frames = Vec4::new(
-                animation.frames as f32,
-                animation.fps,
-                animation.columns as f32,
-                animation.stride_px as f32 / source_size.x,
-            );
-            self.settings.region = Vec4::new(
-                region.x as f32 / source_size.x,
-                region.y as f32 / source_size.y,
-                region.width as f32 / source_size.x,
-                region.height as f32 / source_size.y,
-            );
+            let played = LayerFrames::new(&animation, source_size);
+            self.settings.surround.z = played.stride_frames;
+            self.settings.frames = played.frames;
+            self.settings.region = played.region;
         }
         self
     }
@@ -103,6 +93,40 @@ impl CityLightsMaterial {
     /// Draws the layer `opacity` opaque, for a backdrop that fades in and out.
     pub(in crate::game) fn set_opacity(&mut self, opacity: f32) {
         self.settings.tint.w = opacity;
+    }
+}
+
+/// How a background layer playing frames lays them over its tile, as
+/// `layer_frames.wesl` takes it, whichever material draws the layer.
+pub(in crate::game) struct LayerFrames {
+    /// How many, how many a second, how many to a row of the image, and how
+    /// far on the region moves on each stride, in parts of the tile.
+    pub(in crate::game) frames: Vec4,
+    /// Where on the tile a frame is drawn: its left, top, width and height,
+    /// in parts of the tile.
+    pub(in crate::game) region: Vec4,
+    /// How many frames one stride takes.
+    pub(in crate::game) stride_frames: f32,
+}
+
+impl LayerFrames {
+    pub(in crate::game) fn new(animation: &LayerAnimation, source_size: Vec2) -> Self {
+        let region = animation.region_px;
+        Self {
+            frames: Vec4::new(
+                animation.frames as f32,
+                animation.fps,
+                animation.columns as f32,
+                animation.stride_px as f32 / source_size.x,
+            ),
+            region: Vec4::new(
+                region.x as f32 / source_size.x,
+                region.y as f32 / source_size.y,
+                region.width as f32 / source_size.x,
+                region.height as f32 / source_size.y,
+            ),
+            stride_frames: animation.cycle_frames() as f32,
+        }
     }
 }
 

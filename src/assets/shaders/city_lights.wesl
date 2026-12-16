@@ -8,6 +8,8 @@
 // The pixel's position seeds its rhythm, so the same window always breathes
 // the same way and the pattern never crawls.
 
+import package::shaders::layer_frames::frame_uv;
+
 // The mesh2d vertex stage's output. Locations 3 and 4 (tangents and vertex
 // colors) are conditional and unused here.
 struct VertexOutput {
@@ -72,21 +74,10 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // of the tile and nowhere else.
     var uv = input.uv;
     var shown = 1.0;
-    let frames = material.frames.x;
-    if frames > 0.0 {
-        // Each time a stride's frames start over, the region has walked on
-        // a stride, wrapping round the tile.
-        let played = floor(globals.time * material.frames.y);
-        let walked = floor(played / material.surround.z) * material.frames.w;
-        let along = fract(input.uv.x - material.region.x - walked);
-        let local = vec2<f32>(along, input.uv.y - material.region.y) / material.region.zw;
-        // Masked rather than returned from, so every sample stays in uniform
-        // control flow.
-        shown = select(0.0, 1.0, all(local >= vec2<f32>(0.0)) && all(local < vec2<f32>(1.0)));
-        let columns = material.frames.z;
-        let frame = played % frames;
-        let cell = vec2<f32>(frame % columns, floor(frame / columns));
-        uv = (cell + clamp(local, vec2<f32>(0.0), vec2<f32>(1.0))) / vec2<f32>(columns, ceil(frames / columns));
+    if material.frames.x > 0.0 {
+        let framed = frame_uv(input.uv, globals.time, material.frames, material.region, material.surround.z);
+        uv = framed.xy;
+        shown = framed.z;
     }
     let color = textureSample(layer_texture, layer_sampler, uv);
     let size = vec2<f32>(textureDimensions(layer_texture));

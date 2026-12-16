@@ -16,7 +16,7 @@ mod fire;
 mod glow;
 mod outline;
 
-pub(super) use city_lights::CityLightsMaterial;
+pub(super) use city_lights::{CityLightsMaterial, LayerFrames};
 pub(in crate::game) use dissolve::{DissolveMaterial, DissolveSettings};
 pub(super) use fire::Flame;
 #[cfg(test)]
@@ -78,6 +78,8 @@ mod tests {
         let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         for path in [
             city_lights::SHADER_PATH,
+            // Imported by every material drawing a skyline layer.
+            "shaders/layer_frames.wesl",
             glow::SHADER_PATH,
             dissolve::SHADER_PATH,
             fire::SHADER_PATH,

@@ -9,6 +9,13 @@
 // ground takes its turn, the deep ones first so turf rises from the soil, and
 // a pale green light runs through what has just woken and dies away. Along
 // the border with the ash still asleep, sprouts speckle the grey.
+//
+// A layer of the backdrop may play frames (`layer_frames.wesl`). Its ash and
+// alive images are laid out alike, so the frame and the region picked hold for
+// both, and whether a pixel wakes is decided where it is drawn, not on the
+// art: a shape moving across the front wakes as it crosses, as a still one.
+import package::shaders::layer_frames::frame_uv;
+
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
     @location(0) world_position: vec4<f32>,
@@ -23,10 +30,14 @@ struct Bloom {
     texture_scale: vec2<f32>,
     wind: vec4<f32>,
     // x: what is drawn (0 scenery, 1 ground, 2 turf, 3 sky), y: the share of
-    // the texture's height shown from its top, z: world units to an art pixel.
+    // the texture's height shown from its top, z: world units to an art pixel,
+    // w: for a layer playing frames, how many one stride takes.
     effect: vec4<f32>,
     // The sky's front: where from, how far, how wide its fresh band.
     spread: vec4<f32>,
+    // For a layer playing frames, as `frame_uv` takes them (none: still).
+    frames: vec4<f32>,
+    region: vec4<f32>,
 }
 
 struct Globals {
@@ -85,6 +96,12 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
         let flutter = sin(phase * 2.2 + input.uv.x * 7.0) * material.wind.y;
         uv.x -= height * height * gust + smoothstep(0.45, 0.95, height) * flutter;
     }
+    var shown = 1.0;
+    if (material.frames.x > 0.0) {
+        let framed = frame_uv(uv, globals.time, material.frames, material.region, material.effect.w);
+        uv = framed.xy;
+        shown = framed.z;
+    }
     let green = textureSample(alive_tex, alive_sampler, uv);
     let grey = textureSample(ash_tex, ash_sampler, uv);
 
@@ -132,5 +149,5 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
             color = vec4<f32>(mix(color.rgb, SPROUT, 0.55), color.a);
         }
     }
-    return vec4<f32>(color.rgb, color.a * material.opacity);
+    return vec4<f32>(color.rgb, color.a * shown * material.opacity);
 }

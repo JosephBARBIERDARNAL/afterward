@@ -83,7 +83,7 @@ def sky():
     long shelves of cloud lying across them."""
     tones = np.array([rgb(colour) for colour in SKY])
     # A tone between each two: where bands a whole step apart meet in a dither,
-    # the game takes the paler dots for lit windows (`city_lights.wgsl`).
+    # the game takes the paler dots for lit windows (`city_lights.wesl`).
     between = (tones[:-1] + tones[1:]) / 2
     tones = np.insert(tones, range(1, len(tones)), between, axis=0)
     last = len(tones) - 1

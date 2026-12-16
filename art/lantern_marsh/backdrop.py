@@ -14,7 +14,7 @@ fights are, is the light one, and the near-black bodies, the ivory ones, the
 jade blades and the crimson ones all stand out from it. Night is at the top.
 
 The game lights pixels that are bright against dark ones
-(`shaders/city_lights.wgsl`): here those are the lanterns and the few windows
+(`shaders/city_lights.wesl`): here those are the lanterns and the few windows
 still lit, and nothing else.
 """
 

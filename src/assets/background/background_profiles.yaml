@@ -442,7 +442,10 @@ profiles:
       - asset: background/sci_fi/layer-5.png
         parallax: 0.4
   # Chapter 8's shrine valley under the moon (`art.assets.export_bloom()`),
-  # drawn as ash and alive: the game wakes it as the clear spreads.
+  # drawn as ash and alive: the game wakes it as the clear spreads. A gust
+  # rolls through every 12 s: the layer of frames over the sacred tree swings
+  # its strands, streamers and rope, the one over the garden bows its grass
+  # and its cherries, lifting ash or petals. The export prints each `region_px`.
   bloom:
     backdrop: background/bloom/sky.png
     source_size_px: { width: 960, height: 270 }
@@ -454,7 +457,21 @@ profiles:
         parallax: 0.04
       - asset: background/bloom/landmark.png
         parallax: 0.06
+      - asset: background/bloom/landmark_gust.png
+        parallax: 0.06
+        animation:
+          frames: 144
+          fps: 12
+          columns: 7
+          region_px: { x: 27, y: 56, width: 361, height: 127 }
       - asset: background/bloom/middle.png
         parallax: 0.12
       - asset: background/bloom/near.png
         parallax: 0.22
+      - asset: background/bloom/near_gust.png
+        parallax: 0.22
+        animation:
+          frames: 144
+          fps: 12
+          columns: 3
+          region_px: { x: 684, y: 203, width: 928, height: 54 }

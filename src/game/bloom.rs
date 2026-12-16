@@ -52,7 +52,7 @@ const LILAC: [u8; 3] = [214, 198, 240];
 const CREAM: [u8; 3] = [244, 236, 204];
 /// Petals let go at once, at most: past this a flower keeps its own.
 const PETALS_AT_MOST: usize = 140;
-/// How the ground's pieces are drawn by `shaders/bloom.wgsl`.
+/// How the ground's pieces are drawn by `shaders/bloom.wesl`.
 const KIND_SCENERY: f32 = 0.0;
 const KIND_GROUND: f32 = 1.0;
 const KIND_TURF: f32 = 2.0;
@@ -124,6 +124,12 @@ pub(super) struct BloomMaterial {
     /// while it has not started.
     #[uniform(0)]
     spread: Vec4,
+    /// For a layer of the backdrop playing frames, as `LayerFrames` lays
+    /// them; how many one stride takes is `effect.w`.
+    #[uniform(0)]
+    frames: Vec4,
+    #[uniform(0)]
+    region: Vec4,
     #[texture(1)]
     #[sampler(2)]
     alive: Handle<Image>,
@@ -174,7 +180,7 @@ impl BloomMaterial {
 
 impl Material2d for BloomMaterial {
     fn fragment_shader() -> ShaderRef {
-        "shaders/bloom.wgsl".into()
+        "shaders/bloom.wesl".into()
     }
 
     fn alpha_mode(&self) -> AlphaMode2d {
@@ -204,6 +210,8 @@ impl BloomMask {
             wind: Vec4::ZERO,
             effect: Vec4::new(KIND_SCENERY, 1.0, H_WORLD_UNITS / ART_PX_PER_H, 0.0),
             spread: Vec4::new(0.0, 0.0, -1.0, 1.0),
+            frames: Vec4::ZERO,
+            region: Vec4::new(0.0, 0.0, 1.0, 1.0),
             alive,
             ash,
             mask: self.image.clone(),
@@ -219,16 +227,23 @@ impl BloomMask {
         )
     }
 
-    /// A layer of the backdrop, `px_per_h` of its pixels to the H.
+    /// A layer of the backdrop, `px_per_h` of its pixels to the H, playing
+    /// its frames if it has any; its ash image is laid out as its alive one.
     pub(super) fn sky(
         &self,
         server: &AssetServer,
         path: &str,
         opacity: f32,
         px_per_h: f32,
+        frames: Option<LayerFrames>,
     ) -> BloomMaterial {
         let mut material = self.scenery(server, path, opacity);
         material.effect = Vec4::new(KIND_SKY, 1.0, H_WORLD_UNITS / px_per_h, 0.0);
+        if let Some(played) = frames {
+            material.effect.w = played.stride_frames;
+            material.frames = played.frames;
+            material.region = played.region;
+        }
         material
     }
 

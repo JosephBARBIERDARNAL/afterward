@@ -25,7 +25,7 @@ As in Chapter 1, a row is darkest at its roofline and dissolves downward into
 pale mist, since the bodies in front of it are near black.
 
 The game lights any pixel that stands out bright against dark ones (the lit
-windows of `shaders/city_lights.wgsl`). There are none here, so what is see-
+windows of `shaders/city_lights.wesl`). There are none here, so what is see-
 through is kept pale under its alpha, the sky changes in small steps, and the
 crows are darker than any stone they cross.
 """

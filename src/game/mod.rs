@@ -106,7 +106,7 @@ use random::RandomState;
 use save::PlayerSave;
 use session::{BonusPick, PlannedRoom, RunSession};
 use settings::{PlayerSettings, PreferencesDir, SettingsReturn, Switch};
-use shaders::{CityLightsMaterial, Flame, Glowing, ShaderAssets};
+use shaders::{CityLightsMaterial, Flame, Glowing, LayerFrames, ShaderAssets};
 use skyline::SkylineVeil;
 use sprites::{AnimatedSprite, SpriteSheet, SpriteSheetSpec, SpriteSheets, set_animation};
 use stats::{Cause, PlayerStats, Tally};

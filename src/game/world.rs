@@ -251,14 +251,19 @@ pub(super) fn draw_room(
         } else {
             (0, 0)
         };
+        let source_size = Vec2::new(
+            profile.source_size_px.width as f32,
+            profile.source_size_px.height as f32,
+        );
         let bloom_material = bloom
             .as_ref()
             .filter(|_| asset.starts_with("background/bloom/"))
             .map(|mask| {
                 let px_per_h = profile.source_size_px.height as f32 / profile.tile_h;
+                let frames = animation.map(|animation| LayerFrames::new(&animation, source_size));
                 art.bloom
                     .materials
-                    .add(mask.sky(asset_server, asset, alpha, px_per_h))
+                    .add(mask.sky(asset_server, asset, alpha, px_per_h, frames))
             });
         let city_material = bloom_material.is_none().then(|| {
             let filtering = profile.filtering;
@@ -276,13 +281,7 @@ pub(super) fn draw_room(
                     &data.gameplay.effects.city_lights,
                     haze_at(parallax),
                 )
-                .animated(
-                    animation,
-                    Vec2::new(
-                        profile.source_size_px.width as f32,
-                        profile.source_size_px.height as f32,
-                    ),
-                ),
+                .animated(animation, source_size),
             )
         });
         for tile_index in first_tile..=last_tile {
