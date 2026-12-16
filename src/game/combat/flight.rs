@@ -337,6 +337,19 @@ impl Air<'_, '_, '_> {
             )
     }
 
+    /// Where a straight step of `step` takes a flier's feet from `feet`;
+    /// `None` when a platform or the room's edge stops it.
+    pub(super) fn straight(&self, feet: Vec2, step: Vec2) -> Option<Vec2> {
+        let next = feet + step;
+        fits(
+            self.platforms,
+            self.room,
+            next,
+            self.body - Vec2::splat(4.0),
+        )
+        .then_some(next)
+    }
+
     /// Flies a flier's feet from `feet` toward `spot` at `speed` for `dt`,
     /// round the platforms. Returns where its feet are now, or `None` when it
     /// is there already (or has no way there).

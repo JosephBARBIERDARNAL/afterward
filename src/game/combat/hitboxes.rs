@@ -134,6 +134,7 @@ mod tests {
             shot: None,
             beam: None,
             rolls: None,
+            dive: None,
         };
         let feet = Vec2::new(10.0, 5.0);
         assert_eq!(

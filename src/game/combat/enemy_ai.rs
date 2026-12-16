@@ -164,6 +164,10 @@ pub(in crate::game) fn update_enemy_ai(
         if enemy.lurk.is_some() || enemy.burrow.is_some() {
             mind.hunting_s = (mind.hunting_s - dt).max(0.0);
         }
+        // The wait before it next folds runs on through its attacks.
+        if let Some(wait_s) = &mut mind.fold_wait_s {
+            *wait_s -= dt;
+        }
         // Nothing shoves one that stands its ground, nor one held to a side
         // or an underside.
         if enemy.movement == EnemyMovement::Stationary || enemy.up.y < 0.7 {
@@ -262,6 +266,7 @@ pub(in crate::game) fn update_enemy_ai(
         let dx = mark.feet.x - transform.translation.x;
         let distance_h = dx.abs() / H_WORLD_UNITS;
         let committed = enemy.windup_remaining > 0.0
+            || matches!(enemy.stance, Some((Stance::Redrawing { .. }, _)))
             || (enemy.stance.is_some()
                 && enemy
                     .attacks
@@ -443,6 +448,96 @@ pub(in crate::game) fn update_enemy_ai(
                 }
                 continue;
             }
+            // Thrown down its line, it dives to the end of it, wounding
+            // whoever it crosses, then glides back up to its spot.
+            if matches!(stance, Stance::Diving { .. } | Stance::Gliding)
+                && let Some(attack) = enemy.attacks.get(enemy.active_attack).cloned()
+                && let Some(dive) = attack.dive
+                && let body = flight::body_size(&enemy)
+                && let Some(sky) = skies.for_body(
+                    &surfaces,
+                    room,
+                    getting_about.flight.cell_h * H_WORLD_UNITS,
+                    body,
+                )
+            {
+                let air = flight::Air {
+                    sky,
+                    platforms: &surfaces,
+                    room,
+                    body,
+                };
+                if let Stance::Diving { along, struck } = stance {
+                    let next = air.straight(feet, along * dive.speed_h_s * H_WORLD_UNITS * dt);
+                    if let Some(next) = next {
+                        dive::carry(&mut enemy, &mut transform, next);
+                    }
+                    let here = next.unwrap_or(feet);
+                    let struck = struck
+                        || attack.hits(here, enemy.facing, mark.hurtbox)
+                            && mark.strike(
+                                PlayerDamageResources {
+                                    commands: &mut commands,
+                                    data: &data,
+                                    session: &mut session,
+                                    sounds: &mut sounds,
+                                },
+                                PlayerDamageTarget {
+                                    player: &mut player,
+                                    transform: player_transform,
+                                    along,
+                                },
+                                attack.damage,
+                                (entity, &mut *enemy),
+                            ) == Hurt::Taken;
+                    if next.is_some() && left_s > 0.0 {
+                        enemy.stance = Some((Stance::Diving { along, struck }, left_s));
+                    } else {
+                        enemy.stance = Some((Stance::Gliding, dive.glide_s));
+                        transform.rotation = Quat::IDENTITY;
+                        set_enemy_animation(
+                            &mut sprite,
+                            &mut animation,
+                            &sheets,
+                            &enemy.type_id,
+                            "glide",
+                        );
+                        animation.looping = true;
+                    }
+                } else {
+                    let spot = air.spot(
+                        feet,
+                        mark.feet,
+                        (
+                            0.95 * enemy.preferred_distance_h.unwrap_or(attack.reach_h),
+                            getting_about.flight.cruise_height_h,
+                            true,
+                        ),
+                    );
+                    let glided = air.fly(feet, spot, dive.glide_h_s * H_WORLD_UNITS, dt);
+                    if let Some(next) = glided {
+                        if (next.x - feet.x).abs() > 0.01 {
+                            enemy.facing = (next.x - feet.x).signum();
+                            sprite.flip_x = enemy.facing < 0.0;
+                        }
+                        dive::carry(&mut enemy, &mut transform, next);
+                    }
+                    enemy.stance =
+                        (glided.is_some() && left_s > 0.0).then_some((Stance::Gliding, left_s));
+                }
+                continue;
+            }
+            // Turning edge-on and back, each over the whole of its clip.
+            if stance == Stance::Folded
+                && let Some(fold) = enemy.fold
+            {
+                let turned = ((fold.length_s() - left_s).min(left_s) / fold.turn_s).clamp(0.0, 1.0);
+                let last = animation.frames.saturating_sub(1) as f32;
+                animation.hold_frame(
+                    &mut sprite,
+                    usize::try_from((turned * last).round() as i64).unwrap_or(0),
+                );
+            }
             if let Stance::Roll { direction } = stance
                 && let Some(roll) = data
                     .enemies
@@ -491,6 +586,11 @@ pub(in crate::game) fn update_enemy_ai(
                 enemy.play_out("guard_miss", &mut sprite, &mut animation, &sheets);
             }
             continue;
+        }
+
+        // Knocked out of a dive, it is no longer turned along its line.
+        if enemy.movement.flies() {
+            transform.rotation = Quat::IDENTITY;
         }
 
         if enemy.hurt_timer > 0.0 {
@@ -596,6 +696,10 @@ pub(in crate::game) fn update_enemy_ai(
                     );
                 }
             }
+            // A dive shows the line it will take (`dive.rs`).
+            if let Some(dive) = attack.dive.filter(|_| before >= attack.windup_s) {
+                dive::draw_the_line(&mut commands, entity, dive.line);
+            }
             // A beam shows where it will start as the light gathers.
             if let Some(beam) = attack.beam.filter(|_| before >= attack.windup_s) {
                 beams::aim_the_beam(
@@ -672,6 +776,37 @@ pub(in crate::game) fn update_enemy_ai(
                 // The beam lights and sweeps (`beams.rs`) while it stands.
                 if let Some(beam) = attack.beam.as_ref().filter(|_| kind == "beam") {
                     enemy.stance = Some((Stance::Clip, beams::Beam::burn_s(beam)));
+                    continue;
+                }
+                // It throws itself down the line at where its mark stands.
+                if let Some(dive) = attack.dive.filter(|_| kind == "dive") {
+                    sounds.push(SoundCue::EnemyAttack(audio::EnemySoundStyle::from(
+                        &enemy.type_id,
+                    )));
+                    let way = dive::aim(mark.feet) - feet;
+                    let along = way.try_normalize().unwrap_or(Vec2::NEG_Y);
+                    if along.x.abs() > 0.01 {
+                        enemy.facing = along.x.signum();
+                        sprite.flip_x = enemy.facing < 0.0;
+                    }
+                    // Its sheet is drawn level and facing right.
+                    transform.rotation =
+                        Quat::from_rotation_z(enemy.facing * along.y.atan2(along.x * enemy.facing));
+                    enemy.stance = Some((
+                        Stance::Diving {
+                            along,
+                            struck: false,
+                        },
+                        (way.length() / H_WORLD_UNITS + dive.past_h) / dive.speed_h_s,
+                    ));
+                    set_enemy_animation(
+                        &mut sprite,
+                        &mut animation,
+                        &sheets,
+                        &enemy.type_id,
+                        "dive",
+                    );
+                    animation.looping = true;
                     continue;
                 }
                 // Shut into a ball, it sets off rolling past its mark.
@@ -1242,6 +1377,20 @@ pub(in crate::game) fn update_enemy_ai(
             continue;
         }
 
+        // Between two attacks, a flat body turns edge-on now and then.
+        if let Some(fold) = enemy.fold {
+            let wait_s = mind.fold_wait_s.get_or_insert_with(|| {
+                let [least, most] = fold.every_s;
+                least + (most - least) * random.roll()
+            });
+            if *wait_s <= 0.0 {
+                mind.fold_wait_s = None;
+                enemy.stance = Some((Stance::Folded, fold.length_s()));
+                set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "edge");
+                continue;
+            }
+        }
+
         // Only a grounded player defines a level; a mid-jump player does not
         // send enemies scrambling for platforms. A flier gets to any of them,
         // and a wall walker off the floor is on none.
@@ -1567,7 +1716,8 @@ pub(in crate::game) fn update_enemy_ai(
             let up_close = !(attack.kind.contains("projectile")
                 || attack.kind == "hazard"
                 || attack.kind == "blink"
-                || attack.kind == "beam");
+                || attack.kind == "beam"
+                || attack.kind == "dive");
             let in_reach = if up_close {
                 feet.distance(spot) <= 0.5 * H_WORLD_UNITS && distance_h <= opens_at_h
             } else {
@@ -1579,7 +1729,8 @@ pub(in crate::game) fn update_enemy_ai(
                         .blocks_sight(enemy.hurtbox(&transform).center(), mark.hurtbox.center())
             };
             if enemy.attack_cooldown <= 0.0 && in_reach && !waits_its_turn {
-                if !drifts {
+                // A dive brings it down by itself, and it glides back up.
+                if !drifts && attack.dive.is_none() {
                     enemy.lull_s = Some(flight.lull_s);
                 }
                 begin_the_attack(

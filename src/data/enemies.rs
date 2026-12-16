@@ -364,6 +364,58 @@ pub struct EnemyTypeConfig {
     pub front_guard: Option<FrontGuardConfig>,
     /// It travels under the floor and comes up to throw its attack.
     pub burrow: Option<BurrowConfig>,
+    /// It turns edge-on now and then, where nothing hits it.
+    pub fold: Option<FoldConfig>,
+    /// What it leaves on the floor as it dies, which a `redraw` brings it
+    /// back from.
+    pub remains: Option<RemainsConfig>,
+    /// It brings back the fallen that left `remains`.
+    pub redraw: Option<RedrawConfig>,
+}
+
+/// A flat body turning edge-on: once in the fight, every `every_s` (the
+/// shortest, then the longest) it stops, turns over `turn_s` (its `edge`
+/// clip), stands edge-on for `hold_s`, where blows pass it by, and turns back
+/// over `turn_s` more. It is hit as ever while it turns, and a blow that
+/// catches it so stops it.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct FoldConfig {
+    pub every_s: [f32; 2],
+    pub turn_s: f32,
+    pub hold_s: f32,
+}
+
+impl FoldConfig {
+    /// How long the whole of it lasts, there and back.
+    pub(crate) fn length_s(&self) -> f32 {
+        2.0 * self.turn_s + self.hold_s
+    }
+}
+
+/// What a body leaves where it falls: `pool`, spread over the floor for
+/// `lasts_s`, or until no one is left in the room who could redraw it. It
+/// hurts no one. `ink` is the colour the body is redrawn in.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RemainsConfig {
+    pub pool: EffectConfig,
+    pub lasts_s: f32,
+    pub ink: HexColor,
+}
+
+/// How the fallen are brought back: standing still over `channel_s` (its
+/// `clip`), it draws the body up again out of any `remains` within `range_h`,
+/// through platforms too, ink running from `brush_h` (from its feet, facing
+/// right) to them. The body comes back with `health_fraction` of its health.
+/// A blow that makes it flinch, or its death, undoes the drawing. It draws
+/// again `cooldown_s` after it finished, or would have.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RedrawConfig {
+    pub range_h: f32,
+    pub channel_s: f32,
+    pub cooldown_s: f32,
+    pub health_fraction: f32,
+    pub clip: String,
+    pub brush_h: SpawnPosition,
 }
 
 /// A front blows glance off: a blow struck from the side it faces glances
@@ -676,6 +728,8 @@ pub struct EnemyAttackConfig {
     pub beam: Option<BeamConfig>,
     /// What a `roll` does: shut into a ball, it rolls along the outlines.
     pub rolls: Option<RollingConfig>,
+    /// What a `dive` does: a flier throws itself at its mark.
+    pub dive: Option<DiveConfig>,
     /// How long the enemy stands in its follow-through once the blow has
     /// landed, in place of whatever its clip has left to play: the opening
     /// it leaves on purpose, rather than the one its art happens to leave.
@@ -709,6 +763,21 @@ pub struct RollingConfig {
     pub speed_h_s: f32,
     pub past_h: f32,
     pub last_s: f32,
+}
+
+/// A flier throws itself in a straight line (its `dive` clip, turned along
+/// it) at where its mark stands as the wind-up ends, at `speed_h_s`, and on
+/// `past_h` beyond or to the first platform, wounding whoever its
+/// `hitbox_h` crosses, once a dive. Over the wind-up a line of `line` shows
+/// the way it will go. Then it glides back up to its spot (its `glide` clip)
+/// at `glide_h_s`, for at most `glide_s`, in reach and harmless.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct DiveConfig {
+    pub speed_h_s: f32,
+    pub past_h: f32,
+    pub glide_h_s: f32,
+    pub glide_s: f32,
+    pub line: HexColor,
 }
 
 /// The opening a missed blow leaves: the enemy stands in its

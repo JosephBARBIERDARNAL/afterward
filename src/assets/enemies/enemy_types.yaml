@@ -185,6 +185,19 @@ movement:
 #   from its wind-up to the end of its follow-through, or flinches.
 # - a blink's perch: it comes back on any floor that sees the player, from
 #   between apart_h and within_h of them, across.
+# - fold: every every_s (a range drawn from), once its attack in hand is
+#   through, it stops and turns edge-on over turn_s (its `edge` clip), stands so for hold_s, where
+#   blows pass it by, and turns back as fast. Caught as it turns, it stops.
+# - remains: the pool it leaves where it falls, for lasts_s or until no one
+#   is left who could redraw it; harmless.
+# - redraw: standing still over channel_s (its `clip`), it draws a body back
+#   up out of any remains within range_h, with health_fraction of its health.
+#   A blow that makes it flinch undoes the drawing, and it may draw again only
+#   cooldown_s after it would have been done.
+# - a dive's `dive`: a flier throws itself in a straight line, at speed_h_s,
+#   at where the player stands as its wind-up ends and past_h beyond, a line
+#   of `line` showing the way over the wind-up; then it glides back up at
+#   glide_h_s, for glide_s at most, in reach.
 # A stronger type (the `stronger` of a chapter's `enemy_slots`) is written with
 # its base type's health and damage: `room_flow.stronger_enemies` in
 # config/gameplay.yaml is what makes it tougher, for all of them at once.
@@ -2546,8 +2559,14 @@ types:
   # Chapter 6's paper bodies, folded by the rigs in art/paper/ and written
   # out by `art.assets.export_paper()`, which prints their sprite and head_px
   # lines. Their bodies scatter into scraps when defeated.
+  #
+  # The chapter teaches who to kill first: a Scribe left standing redraws
+  # every Inkclaw put down from the ink it left, so it is the one to go for,
+  # or at least to keep hitting.
+  #
   # The swarm: a low origami mantis-cricket, quick and frail, that leaps
-  # between floors after the player.
+  # between floors after the player. It turns edge-on now and then, a sliver
+  # of paper no blow finds, and falls into a pool of ink.
   inkclaw:
     death: paper
     health: 50
@@ -2556,6 +2575,11 @@ types:
     movement_speed_h_s: 2.8
     movement: jump
     behavior: melee_pursuit
+    fold: { every_s: [2.6, 4.2], turn_s: 0.25, hold_s: 0.9 }
+    remains:
+      pool: { sheet: paper_ink_pool, size_h: 0.3 }
+      lasts_s: 14
+      ink: "#141417"
     sprite: { scale: 0.7058824, top_padding_px: 10, bottom_padding_px: 0, origin_above_feet_px: 28 }
     head_px: { x: 77, y: 16, size: 30 }
     attacks:
@@ -2573,62 +2597,79 @@ types:
         cooldown_s: 1.6
         windup_s: 0.5
   # The heavy: a hooded origami warrior a head taller than the hero, with an
-  # ink calligraphy brush.
+  # ink calligraphy brush. It keeps behind the others, and as soon as there
+  # is ink on the floor it stops to redraw what fell there.
   scribe:
     death: paper
     health: 180
     material: polymer
     hurtbox_h: { width: 0.7, height: 1.35 }
     movement_speed_h_s: 0.9
-    behavior: melee_pursuit
+    behavior: ranged_keep_distance
+    preferred_distance_h: 6
+    redraw:
+      range_h: 14
+      channel_s: 2.2
+      cooldown_s: 3
+      health_fraction: 0.6
+      clip: redraw
+      brush_h: { x_h: 0.85, y_h: 1.15 }
     sprite: { scale: 0.7058824, top_padding_px: 32, bottom_padding_px: 0, origin_above_feet_px: 48 }
     head_px: { x: 54, y: 33, size: 28 }
     attacks:
       # The brush drawn back over the shoulder while an ink bead swells on
-      # it, held trembling, then swept over and down in a thick crescent at
-      # head-to-chest height.
-      - id: stroke
-        kind: melee
+      # it, held trembling, then swept over: the bead is flung off the tip in
+      # an arc that comes down on the player.
+      - id: blot
+        kind: projectile
         clip: attack
         strike_frame: 15
-        lock_facing: true
         animated_telegraph: true
-        damage: 14
-        hitbox_h: { x: 0.1, y: 0.3, width: 1.1, height: 1.4 }
-        cooldown_s: 2.4
+        damage: 12
+        projectile_size_h: { width: 0.35, height: 0.35 }
+        projectile_speed_h_s: 6
+        lob_gravity_h_s2: 16
+        cooldown_s: 2.8
         windup_s: 0.625
-  # The range: an origami crane that hovers out of reach and flicks ink.
+        shot:
+          sheet: paper_ink_shot
+          size_h: 0.65
+          start: paper_ink_splat
+          burst: paper_ink_splat
+          light: "#3A3A40"
+          muzzle_h: { x_h: 0.9, y_h: 0.75 }
+  # The flyer: an origami crane that hovers out of reach, dives, and glides
+  # back up. `bottom_padding_px` crops the air it is drawn hanging over, so a
+  # dive can bring its body down to the player's.
   inkwing:
     death: paper
     health: 60
     material: polymer
-    hurtbox_h: { width: 1.0, height: 1.9 }
+    hurtbox_h: { width: 1.0, height: 1.3 }
     movement_speed_h_s: 1.8
     movement: fly
     behavior: ranged_keep_distance
-    preferred_distance_h: 6
-    backs_away_within_h: 3
-    sprite: { scale: 0.7058824, top_padding_px: 6, bottom_padding_px: 2, origin_above_feet_px: 68 }
+    preferred_distance_h: 5
+    sprite: { scale: 0.7058824, top_padding_px: 7, bottom_padding_px: 41, origin_above_feet_px: 33 }
     head_px: { x: 73, y: 38, size: 26 }
     attacks:
-      # It rears its neck back and flicks a glob of ink off its nib beak.
-      - id: flick
-        kind: projectile
+      # It rears up with its wings thrown high, a line running from it to the
+      # player, then closes into a dart and dives down it; spread flat again,
+      # it glides up slowly past them, which is when to hit it.
+      - id: dive
+        kind: dive
         clip: attack
         strike_frame: 12
+        lock_facing: true
         animated_telegraph: true
-        damage: 8
-        projectile_size_h: { width: 0.3, height: 0.3 }
-        projectile_speed_h_s: 6
-        cooldown_s: 2.6
-        windup_s: 0.5
-        shot:
-          sheet: paper_ink_shot
-          size_h: 0.45
-          light: "#3A3A40"
-          muzzle_h: { x_h: 0.5, y_h: 1.34 }
-          aim_at_player: true
-  # The same bodies with black and white swapped; geometry, timing and combat are unchanged.
+        damage: 10
+        hitbox_h: { x: -0.4, y: 0.25, width: 1.1, height: 0.5 }
+        cooldown_s: 3.6
+        windup_s: 0.6
+        dive: { speed_h_s: 11, past_h: 1.5, glide_h_s: 1.6, glide_s: 3, line: "#26262A" }
+  # The same bodies with black and white swapped, each with one twist: the
+  # Inkclaw turns edge-on twice as often, the Scribe redraws in little more
+  # than half the time, and the Inkwing dives faster.
   vermilion_inkclaw:
     death: paper
     health: 50
@@ -2637,12 +2678,14 @@ types:
     movement_speed_h_s: 2.8
     movement: jump
     behavior: melee_pursuit
+    fold: { every_s: [1.3, 2.1], turn_s: 0.25, hold_s: 0.9 }
+    remains:
+      pool: { sheet: paper_ink_pool, size_h: 0.3 }
+      lasts_s: 14
+      ink: "#141417"
     sprite: { scale: 0.7058824, top_padding_px: 10, bottom_padding_px: 0, origin_above_feet_px: 28 }
     head_px: { x: 77, y: 16, size: 30 }
     attacks:
-      # It rears back with the mandibles spread while the ink climbs their
-      # serrations, then lunges and snaps them shut in an ink slash low in
-      # front of it.
       - id: snap
         kind: melee
         clip: attack
@@ -2659,53 +2702,59 @@ types:
     material: polymer
     hurtbox_h: { width: 0.7, height: 1.35 }
     movement_speed_h_s: 0.9
-    behavior: melee_pursuit
+    behavior: ranged_keep_distance
+    preferred_distance_h: 6
+    redraw:
+      range_h: 14
+      channel_s: 1.3
+      cooldown_s: 3
+      health_fraction: 0.6
+      clip: redraw
+      brush_h: { x_h: 0.85, y_h: 1.15 }
     sprite: { scale: 0.7058824, top_padding_px: 32, bottom_padding_px: 0, origin_above_feet_px: 48 }
     head_px: { x: 54, y: 33, size: 28 }
     attacks:
-      # The brush drawn back over the shoulder while an ink bead swells on
-      # it, held trembling, then swept over and down in a thick crescent at
-      # head-to-chest height.
-      - id: stroke
-        kind: melee
+      - id: blot
+        kind: projectile
         clip: attack
         strike_frame: 15
-        lock_facing: true
         animated_telegraph: true
-        damage: 14
-        hitbox_h: { x: 0.1, y: 0.3, width: 1.1, height: 1.4 }
-        cooldown_s: 2.4
+        damage: 12
+        projectile_size_h: { width: 0.35, height: 0.35 }
+        projectile_speed_h_s: 6
+        lob_gravity_h_s2: 16
+        cooldown_s: 2.8
         windup_s: 0.625
+        shot:
+          sheet: paper_ink_shot
+          size_h: 0.65
+          start: paper_ink_splat
+          burst: paper_ink_splat
+          light: "#3A3A40"
+          muzzle_h: { x_h: 0.9, y_h: 0.75 }
   vermilion_inkwing:
     death: paper
     health: 60
     material: polymer
-    hurtbox_h: { width: 1.0, height: 1.9 }
+    hurtbox_h: { width: 1.0, height: 1.3 }
     movement_speed_h_s: 1.8
     movement: fly
     behavior: ranged_keep_distance
-    preferred_distance_h: 6
-    backs_away_within_h: 3
-    sprite: { scale: 0.7058824, top_padding_px: 6, bottom_padding_px: 2, origin_above_feet_px: 68 }
+    preferred_distance_h: 5
+    sprite: { scale: 0.7058824, top_padding_px: 7, bottom_padding_px: 41, origin_above_feet_px: 33 }
     head_px: { x: 73, y: 38, size: 26 }
     attacks:
-      # It rears its neck back and flicks a glob of ink off its nib beak.
-      - id: flick
-        kind: projectile
+      - id: dive
+        kind: dive
         clip: attack
         strike_frame: 12
+        lock_facing: true
         animated_telegraph: true
-        damage: 8
-        projectile_size_h: { width: 0.3, height: 0.3 }
-        projectile_speed_h_s: 6
-        cooldown_s: 2.6
-        windup_s: 0.5
-        shot:
-          sheet: paper_ink_shot
-          size_h: 0.45
-          light: "#3A3A40"
-          muzzle_h: { x_h: 0.5, y_h: 1.34 }
-          aim_at_player: true
+        damage: 10
+        hitbox_h: { x: -0.4, y: 0.25, width: 1.1, height: 0.5 }
+        cooldown_s: 3.6
+        windup_s: 0.6
+        dive: { speed_h_s: 16, past_h: 1.5, glide_h_s: 1.6, glide_s: 3, line: "#26262A" }
   # Chapter 7. Greater enemies have the same silhouette and tells.
   coilback:
     health: 85

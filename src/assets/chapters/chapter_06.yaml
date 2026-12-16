@@ -3,8 +3,9 @@ look:
   background_profiles: [paper_theatre]
   colorway: paper
 # The Foreman stands in until the chapter has a boss of its own. Three paper
-# bodies hold the four slots, the Inkclaw two of them; stronger types are
-# the same bodies with black and white swapped, and only colors differ.
+# bodies hold the four slots, the Inkclaw two of them, and lean on each other:
+# the Scribe redraws fallen Inkclaws. Stronger types are the same bodies with
+# black and white swapped, each with one twist.
 enemy_entrance: paper
 enemy_slots:
   - { base: inkclaw, stronger: vermilion_inkclaw }

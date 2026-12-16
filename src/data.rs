@@ -725,7 +725,52 @@ impl GameData {
                      only melee attacks to come up with"
                 )));
             }
+            if enemy.fold.is_some_and(|fold| {
+                let [least, most] = fold.every_s;
+                !finite_positive(least)
+                    || !(most >= least && most.is_finite())
+                    || !finite_positive(fold.turn_s)
+                    || !finite_positive(fold.hold_s)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s fold needs a positive every_s, the shortest first, \
+                     turn_s and hold_s"
+                )));
+            }
+            if enemy.remains.as_ref().is_some_and(|remains| {
+                !finite_positive(remains.lasts_s) || !finite_positive(remains.pool.size_h)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s remains need a positive lasts_s and pool size_h"
+                )));
+            }
+            if enemy.redraw.as_ref().is_some_and(|redraw| {
+                !finite_positive(redraw.range_h)
+                    || !finite_positive(redraw.channel_s)
+                    || !(redraw.cooldown_s >= 0.0 && redraw.cooldown_s.is_finite())
+                    || !(redraw.health_fraction > 0.0 && redraw.health_fraction <= 1.0)
+                    || !(redraw.brush_h.x_h.is_finite() && redraw.brush_h.y_h.is_finite())
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s redraw needs a positive range_h and channel_s, a \
+                     cooldown_s of no less than nothing and a health_fraction within 0..=1"
+                )));
+            }
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                if (attack.kind == "dive") != attack.dive.is_some()
+                    || attack.dive.is_some_and(|dive| {
+                        !finite_positive(dive.speed_h_s)
+                            || !finite_positive(dive.glide_h_s)
+                            || !finite_positive(dive.glide_s)
+                            || !(dive.past_h >= 0.0 && dive.past_h.is_finite())
+                    })
+                    || (attack.kind == "dive" && !enemy.movement.flies())
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} needs a flier's dive, with a positive speed_h_s, \
+                         glide_h_s and glide_s, on its dive attack, and on nothing else"
+                    )));
+                }
                 if (attack.kind == "beam") != attack.beam.is_some()
                     || attack.beam.is_some_and(|beam| {
                         !finite_positive(beam.sweep_s)

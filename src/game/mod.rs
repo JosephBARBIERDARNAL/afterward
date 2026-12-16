@@ -612,6 +612,8 @@ impl Plugin for GamePlugin {
                     .chain(),
                 (
                     combat::deal_the_turns,
+                    combat::leave_the_remains,
+                    combat::redraw_the_fallen,
                     combat::update_enemy_ai,
                     death::leave_the_fallen,
                     combat::fade_the_untouchable,
@@ -628,6 +630,7 @@ impl Plugin for GamePlugin {
                     combat::raise_the_wave_trails,
                     combat::update_hazards,
                     combat::sweep_the_beams,
+                    combat::show_the_dive_lines,
                     combat::bring_down_the_rain,
                     (combat::light_the_fuses, combat::burn_the_fuses).chain(),
                     combat::hurt_by_devices,

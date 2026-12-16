@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::data::{
-    AmbushConfig, BeamConfig, BossPhase, BurrowConfig, EffectConfig, EnemyGuardConfig,
-    EnemyMovement, ExposeConfig, FrontGuardConfig, HazardConfig, HeavyBlowConfig, LurkConfig,
-    OpeningConfig, PerchConfig, PullConfig, RainConfig, RollingConfig, ShellConfig,
+    AmbushConfig, BeamConfig, BossPhase, BurrowConfig, DiveConfig, EffectConfig, EnemyGuardConfig,
+    EnemyMovement, ExposeConfig, FoldConfig, FrontGuardConfig, HazardConfig, HeavyBlowConfig,
+    LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig, RollingConfig, ShellConfig,
     ShockwaveConfig, ShotArt, ShotSound, StickConfig,
 };
 
@@ -59,6 +59,8 @@ pub(crate) struct EnemyBody {
     pub(crate) burrow: Option<BurrowConfig>,
     /// Where it is with the floor, for a burrower.
     pub(crate) burrowed: Burrowed,
+    /// How it turns edge-on now and then (its type's `fold`).
+    pub(crate) fold: Option<FoldConfig>,
     /// A flier spent by its attack, sinking to the floor and hanging there
     /// within reach: how long it hangs once down.
     pub(crate) lull_s: Option<f32>,
@@ -143,6 +145,15 @@ pub(crate) enum Stance {
     /// Shut into a ball and rolling along the outlines toward `toward`
     /// (its attack's `rolls`); `struck` once it has rolled into someone.
     Rolling { toward: Vec2, struck: bool },
+    /// Turning edge-on, edge-on, and turning back (its type's `fold`).
+    Folded,
+    /// Diving the way `along` points (its attack's `dive`); `struck` once
+    /// it has wounded someone.
+    Diving { along: Vec2, struck: bool },
+    /// Gliding back up from a dive.
+    Gliding,
+    /// Redrawing a fallen body from its `remains` (`redraw.rs`).
+    Redrawing { remains: Entity },
 }
 
 /// Where a burrower is with the floor (its type's `burrow`).
@@ -169,11 +180,20 @@ impl EnemyBody {
     /// from a blow that caught it so.
     pub(crate) fn untouchable(&self) -> bool {
         self.burrowed == Burrowed::Under
+            || self.edge_on()
             || self.intangible
                 && self.windup_remaining == 0.0
                 && self.combo_hit_pending.is_none()
                 && self.hurt_timer == 0.0
                 && !matches!(self.stance, Some((Stance::Clip, _)))
+    }
+
+    /// Turned fully edge-on, where blows pass it by.
+    pub(crate) fn edge_on(&self) -> bool {
+        self.fold.is_some_and(|fold| {
+            matches!(self.stance, Some((Stance::Folded, left_s))
+                if (fold.turn_s..=fold.turn_s + fold.hold_s).contains(&left_s))
+        })
     }
 
     /// Blows glance off it: its type keeps a shell shut but while it
@@ -360,6 +380,7 @@ pub(crate) struct EnemyAttack {
     pub(crate) shot: Option<ShotArt>,
     pub(crate) beam: Option<BeamConfig>,
     pub(crate) rolls: Option<RollingConfig>,
+    pub(crate) dive: Option<DiveConfig>,
     /// The opening it leaves once the blow has landed, in place of its
     /// clip's own leftover frames.
     pub(crate) recovery_s: Option<f32>,
@@ -413,6 +434,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             shot: config.shot.clone(),
             beam: config.beam,
             rolls: config.rolls,
+            dive: config.dive,
             recovery_s: config.recovery_s,
         }
     }

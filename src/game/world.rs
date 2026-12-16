@@ -1,8 +1,8 @@
 use super::*;
 use crate::data::BossPhase;
 use crate::data::{
-    Backdrop, ChapterConfig, EnemySlot, EnemySpawnConfig, EnemySplitConfig, EnemyTypeId,
-    ProfileLayer, RoomConfig, SpawnedEnemy,
+    Backdrop, ChapterConfig, EnemySlot, EnemySpawnConfig, EnemyTypeId, ProfileLayer, RoomConfig,
+    SpawnedEnemy,
 };
 use bevy::{image::ImageLoaderSettings, sprite::Anchor};
 
@@ -510,8 +510,8 @@ pub(super) struct Rolled<'a> {
 
 /// One enemy of a room, with its health bar and its armor's icons. An
 /// arriving one comes in (`entrances.rs`) as a later wave does; one
-/// `born_of_a_split` is a piece of another that fell, and goes on with its
-/// fight. Nothing is spawned for a type with no entry or no idle sheet.
+/// `born_of_the_fallen`, a piece of another that fell or one redrawn, has
+/// that share of its type's health and goes on with the fight. Nothing is spawned for a type with no entry or no idle sheet.
 pub(super) fn spawn_enemy(
     commands: &mut Commands,
     spawn: &EnemySpawnConfig,
@@ -519,7 +519,7 @@ pub(super) fn spawn_enemy(
     data: &GameData,
     sheets: &SpriteSheets,
     arrival: entrances::Arrival,
-    born_of_a_split: Option<&EnemySplitConfig>,
+    born_of_the_fallen: Option<f32>,
 ) -> Option<Entity> {
     let Rolled {
         type_id,
@@ -568,7 +568,7 @@ pub(super) fn spawn_enemy(
     let health = profile.health
         * flow.enemy_health.multiplier(chapter_id)
         * stronger_health
-        * born_of_a_split.map_or(1.0, |split| split.health_fraction);
+        * born_of_the_fallen.unwrap_or(1.0);
     let phases = profile
         .phases
         .iter()
@@ -671,6 +671,7 @@ pub(super) fn spawn_enemy(
                 front_guard: profile.front_guard,
                 burrow: profile.burrow,
                 burrowed: combat::Burrowed::Up,
+                fold: profile.fold,
                 lull_s: None,
                 behavior: profile.behavior.clone(),
                 procedural_movement: profile.procedural_movement.as_ref().map(|movement| {
@@ -684,7 +685,7 @@ pub(super) fn spawn_enemy(
                 preferred_distance_h: profile.preferred_distance_h,
                 attacks,
                 facing,
-                engaged: born_of_a_split.is_some(),
+                engaged: born_of_the_fallen.is_some(),
                 attack_cooldown: 0.0,
                 windup_remaining: 0.0,
                 attack_target: None,
@@ -706,7 +707,7 @@ pub(super) fn spawn_enemy(
                     .then_some((combat::Stance::Clip, data.gameplay.room_flow.waves.arrive_s)),
                 countering: false,
                 wounds: 0,
-                splits: born_of_a_split.is_none(),
+                splits: born_of_the_fallen.is_none(),
                 last_blow: None,
             },
             combat::EnemyMind::new(spawn.position_h.x_h * H_WORLD_UNITS, facing),

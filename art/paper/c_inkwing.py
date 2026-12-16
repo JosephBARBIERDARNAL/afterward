@@ -1,8 +1,8 @@
 """C — The Inkwing.
 
 The paper chapter's flyer: a crane folded from one white sheet, hanging in
-the air on drafts, its beak a steel nib dipped in ink. It keeps its distance
-and flicks globs of ink at the hero.
+the air on drafts, its beak a steel nib dipped in ink. It keeps its distance,
+dives at the hero in a straight line and glides back up.
 
 - the silhouette is the classic folded crane, wings up in a wide V: a faceted
   diamond of a body, a long thin neck raked forward and a matching tail raked
@@ -15,8 +15,7 @@ and flicks globs of ink at the hero.
   from its neighbours by a grey crease; a thick black outline holds the whole
   sheet against the white rooms;
 - black ink is the only accent: the nib, the wingtips dipped in it and a
-  line of ink soaked up the neck's crease from the nib. Nothing drips: the
-  ink leaves the nib only when it is thrown.
+  line of ink soaked up the neck's crease from the nib. Nothing drips.
 
 Its idle: one slow flap. The wings hinge at the back and never bend; on the
 downstroke they pass edge-on and thin to slivers, the trailing facet and the
@@ -26,8 +25,9 @@ head holds steadier than the body on its folded neck.
 
 Its moves are all hinges. Flying forward it pitches nose-down and beats
 harder and faster, neck out ahead and tail streaming. It attacks by rearing
-its neck back with both wings thrown up and trembling, then snapping the
-neck down and the wings with it, flicking a glob of ink off the nib. A blow
+its neck back with both wings thrown up and trembling, then closing into a
+dart, neck out and wings swept back, that dives nib first; it glides back up
+on wings held flat. The glob of ink (`shot`) is the Scribe's blot. A blow
 knocks it back and creases the near wing across a fold, which springs flat
 again. Dying, its folds come undone: neck and tail fall open, the wings go
 flat, and the loose sheet sways and turns down through the air like a
@@ -58,7 +58,9 @@ PX_PER_H = 68.0
 CLIPS = {
     "idle": (40, 24.0, True),
     "walk": (16, 24.0, True),
-    "attack": (22, 24.0, False),
+    "attack": (13, 24.0, False),
+    "dive": (6, 24.0, True),
+    "glide": (24, 24.0, True),
     "hurt": (6, 24.0, False),
     "dead": (34, 24.0, False),
     "shot": (8, 24.0, True),
@@ -120,6 +122,7 @@ class Pose:
     trail: float = 0.15  # the trailing facet folded up off the leading one
     curl: float = 0.2  # the inked tip folded up off the wing
     crease: float = 0.0  # the near wing bent down across its middle fold
+    sweep: float = 0.0  # the wings swept back along the body, 0 to 1 (diving)
     bob: float = 0.0  # the body lifted, in pixels (up)
     dx: float = 0.0  # the whole sheet moved, in pixels
     tilt: float = 0.0  # nose up, radians
@@ -131,7 +134,6 @@ class Pose:
     rustle: float = 0.0  # a paper tremor, -1 to 1
     unfold: float = 0.0  # the folds let go, 0 to 1 (dying)
     ground: float = 0.0  # brought down onto the floor, 0 to 1
-    flick: float = -1.0  # the ink thrown off the nib, 0 (let go) to 1 (gone)
     shot: float = -1.0  # the glob alone, where in its wobble (the shot clip)
 
 
@@ -217,49 +219,58 @@ def pose_at(clip: str, i: int) -> Pose:
             rustle=_rustle(t, 0.5),
         )
     if clip == "attack":
-        # It rears: neck back, nib up, both wings thrown high and held,
-        # trembling. On the strike frame the neck snaps down and forward, the
-        # wings slap down with it and the ink leaves the nib.
+        # Reared up over its mark, the neck back and both wings thrown up,
+        # trembling: the telegraph. Its last frame is where the dive begins.
         strike = STRIKE_FRAMES["attack"]
 
         def flap(s):
-            if s < strike:
-                return rest.flap + (1.2 - rest.flap) * smooth(s / (strike - 2))
-            k = (s - strike) / (n - 1 - strike)
-            down = 1.2 - 1.55 * smooth(min(1.0, (s - strike + 1) / 2.5))
-            return down + (rest.flap - down) * smooth((k - 0.15) / 0.85)
+            return rest.flap + (1.2 - rest.flap) * smooth(s / (strike - 2))
 
         trail, curl = _loose(flap, i, 0.7)
-        if i < strike:
-            k = smooth(i / (strike - 2))
-            shake = (0.04 if i % 2 else -0.04) if i >= strike - 4 else 0.0
-            return Pose(
-                flap=flap(i) + shake,
-                trail=trail,
-                curl=curl,
-                bob=rest.bob + 2.0 * k,
-                dx=-3.0 * k,
-                tilt=rest.tilt + 0.1 * k,
-                neck=rest.neck + 0.6 * k + shake,
-                head=0.35 * k,
-                tail=rest.tail - 0.15 * k,
-                rustle=_rustle(t, 0.5) * (1 + 2 * k),
-            )
-        k = smooth((i - strike) / (n - 1 - strike))
-        snap = 1.0 - smooth(min(1.0, (i - strike) / 3.0))
-        out = 1.0 - k
+        k = smooth(i / (strike - 2))
+        shake = (0.04 if i % 2 else -0.04) if i >= strike - 4 else 0.0
         return Pose(
-            flap=flap(i),
+            flap=flap(i) + shake,
             trail=trail,
             curl=curl,
-            bob=rest.bob + 2.0 * out - 2.0 * math.sin(math.pi * min(1.0, 2 * k)),
-            dx=-3.0 * out + 2.0 * snap,
-            tilt=rest.tilt - 0.14 * out,
-            neck=rest.neck - 0.32 * out + 0.1 * math.sin(TAU * k) * out,
-            head=0.3 * out,
-            tail=rest.tail + 0.2 * out * math.cos(5.0 * k),
+            bob=rest.bob + 2.0 * k,
+            dx=-3.0 * k,
+            tilt=rest.tilt + 0.1 * k,
+            neck=rest.neck + 0.6 * k + shake,
+            head=0.35 * k,
+            tail=rest.tail - 0.15 * k,
+            rustle=_rustle(t, 0.5) * (1 + 2 * k),
+        )
+    if clip == "dive":
+        # A dart: the neck thrown straight out behind the nib and the wings
+        # swept back along the body, shivering. Drawn level; the game turns it
+        # along its line.
+        shiver = 0.05 if i % 2 else -0.05
+        return Pose(
+            flap=0.62 + shiver,
+            trail=0.05 + shiver,
+            curl=0.1,
+            sweep=1.0,
+            tilt=0.16,
+            neck=-0.95,
+            head=1.1,
+            tail=-0.35,
+            rustle=1.0 if i % 2 else -1.0,
+        )
+    if clip == "glide":
+        # Riding back up on spread wings that no longer beat: only the tips
+        # and the tail give on the air.
+        sway = math.sin(TAU * t)
+        return Pose(
+            flap=0.12 + 0.07 * sway,
+            trail=0.1 + 0.06 * math.sin(TAU * (t - 0.15)),
+            curl=0.35 + 0.12 * math.sin(TAU * (t - 0.25)),
+            bob=1.2 * sway,
+            tilt=0.2 + 0.03 * math.sin(TAU * (t + 0.2)),
+            neck=-0.3,
+            head=-0.1,
+            tail=0.1 + 0.06 * math.sin(TAU * (t - 0.3)),
             rustle=_rustle(t, 0.5),
-            flick=(i - strike) / 4.0 if i - strike < 4 else -1.0,
         )
     if clip == "hurt":
         # Knocked back and up; the near wing creases across its middle fold
@@ -354,6 +365,7 @@ W_FRONT = (6.0, 0.0)
 W_BACK = (-11.0, 0.0)
 W_MID = (-1.0, 0.0)
 W_TIP = (-13.0, 54.0)
+W_SWEPT = (-46.0, 24.0)  # the tip with the wings swept back
 FOLD = 0.42  # the fold across the wing a blow creases it on, along the span
 DIP = 0.72  # where the ink starts, along the span
 
@@ -369,7 +381,8 @@ def _wing(q: Pose, side: int):
     def flat(uv):
         return (uv[0], uv[1], 0.0)
 
-    a, b, m, tip = flat(W_FRONT), flat(W_BACK), flat(W_MID), flat(W_TIP)
+    a, b, m = flat(W_FRONT), flat(W_BACK), flat(W_MID)
+    tip = _lerp(flat(W_TIP), flat(W_SWEPT), q.sweep)
     # The trailing facet folds on the crease from the root to the tip.
     trail = q.trail + 0.03 * side * q.rustle
     b2 = _axis_rot(b, m, tip, trail)
@@ -567,29 +580,6 @@ def draw(q: Pose) -> Canvas:
         lines=False,
         outline=False,
     )
-    if q.flick >= 0.0:
-        # The ink thrown off the nib: the glob leaving along the snap, and a
-        # few specks that tear off it and are gone.
-        tx, ty = scr(world(nib[3]))
-        (bx, by) = scr(world(_lerp(nib[0], nib[1], 0.5)))
-        d = math.hypot(tx - bx, ty - by)
-        ux, uy = (tx - bx) / d, (ty - by) / d
-        s = q.flick
-        if s < 0.5:
-            _glob(f, (tx + ux * (4 + 14 * s), ty + uy * (4 + 14 * s)), 0.25, 1.0)
-        for j, (a, r) in enumerate(((0.5, 6), (-0.45, 9), (0.2, 12), (-0.15, 4))):
-            ca, sa = math.cos(a), math.sin(a)
-            vx, vy = ux * ca - uy * sa, ux * sa + uy * ca
-            dist = r + 16 * s
-            size = 1.2 * (1 - s) + 0.2
-            if size > 0.4:
-                f.ellipse(
-                    (tx + vx * dist, ty + vy * dist),
-                    size,
-                    INK_FLAT,
-                    group=f"speck{j}",
-                    outline=False,
-                )
     return f
 
 

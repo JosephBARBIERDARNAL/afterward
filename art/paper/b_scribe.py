@@ -61,6 +61,7 @@ CLIPS = {
     "idle": (40, 24.0, True),
     "walk": (32, 24.0, True),
     "attack": (36, 24.0, False),
+    "redraw": (24, 24.0, True),
     "hurt": (6, 24.0, False),
     "dead": (40, 24.0, False),
 }
@@ -312,7 +313,8 @@ def pose_at(clip: str, i: int) -> Pose:
         q.t = (0.3 + 0.8 * t) % 1.0
         q.rustle = i // 2
         # The stroke: the tip's path from where the sweep begins painting to
-        # where the brush is now, thick in its middle, tapered at both ends.
+        # where the brush is now, tapered at both ends. Thin: the blot thrown
+        # off the tip is what hurts, not the sweep.
         if i >= 13:
             end = min(float(i), 16.0)
             steps = int((end - 12.4) / 0.1) + 1
@@ -322,9 +324,29 @@ def pose_at(clip: str, i: int) -> Pose:
                 fi = 12.4 + 0.1 * k
                 x, y = _tip(_attack_body(fi))
                 u = k / total
-                arc.append((x, y, 1.0 + 9.0 * math.sin(math.pi * u) ** 0.7))
+                arc.append((x, y, 1.0 + 3.0 * math.sin(math.pi * u) ** 0.7))
             q.stroke = tuple(arc)
             q.dry = max(0.0, (i - 19) / (n - 1 - 19))
+        return q
+    if clip == "redraw":
+        # The brush held out high, writing on the air: two quick strokes a
+        # loop, the body leaning into each and the bristles trailing.
+        stroke = math.sin(TAU * 2 * t)
+        q = _swung(
+            replace(
+                rest,
+                t=t,
+                lean=0.06 + 0.03 * stroke,
+                bx=2.0,
+                by=1.0 + 0.8 * math.cos(TAU * 2 * t),
+                gust=0.9,
+                bend=-math.cos(TAU * 2 * t),
+                bead=1.0,
+                curl=smooth(pulse(t, 0.5, 0.2)),
+                rustle=i // 2,
+            ),
+            -0.5 + 0.42 * stroke,
+        )
         return q
     if clip == "hurt":
         # Creased back on the fold of the waist, then springing past upright

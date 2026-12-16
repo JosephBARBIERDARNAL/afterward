@@ -611,7 +611,7 @@ pub(crate) fn land_the_blow(
                             delay_s: 0.0,
                             style: chapter.enemy_entrance,
                         },
-                        Some(split),
+                        Some(split.health_fraction),
                     );
                 }
             }

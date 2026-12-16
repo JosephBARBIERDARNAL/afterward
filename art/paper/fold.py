@@ -12,7 +12,7 @@ from art.motion import smooth
 from art.pixels import as_pixels
 from tinyworld import Canvas, Material, Style
 
-from .export import BODIES, negative
+from .export import BODIES, OUTLINE, negative
 
 FRAMES = 25
 FPS = 30
@@ -22,6 +22,39 @@ STOCK = [
     Material([tone], line="#595960", ambient=1.0, dither=0, rim=False)
     for tone in ("#FCFCF7", "#C9C9C7", "#929298")
 ]
+# The turn edge-on of the bodies that slip out of a blow's way: the sheet
+# swung about the vertical until only its edge faces the room.
+EDGE_FRAMES = 7
+EDGE_BODIES = ("inkclaw",)
+EDGE_HEIGHT = 0.86  # the standing edge, over the body's own height
+
+
+def edge(body, mid, step):
+    """`body` (RGBA, standing on its last row) turned `step` of the way to
+    edge-on about the column `mid`, redrawn inside its own outline."""
+    out = np.zeros_like(body)
+    k = step / (EDGE_FRAMES - 1)
+    height = int(np.nonzero(body[..., 3].any(axis=1))[0].min())
+    if step == EDGE_FRAMES - 1:
+        # The edge of the sheet: a pale sliver between two black lines, with
+        # a nick where the folds were creased.
+        top = len(body) - round((len(body) - height) * EDGE_HEIGHT)
+        out[top:, mid - 2 : mid + 2] = (*OUTLINE, 255)
+        out[top + 1 : -1, mid - 1 : mid + 1] = (0xFC, 0xFC, 0xF7, 255)
+        for nick in (0.35, 0.7):
+            out[top + int((len(body) - top) * nick), mid - 1 : mid + 1, :3] = 0x92
+        return out
+    width = math.cos(k * math.pi / 2)
+    columns = np.arange(body.shape[1])
+    source = np.round((columns - mid) / width + mid).astype(int)
+    seen = (source >= 0) & (source < body.shape[1])
+    out[:, columns[seen]] = body[:, source[seen]]
+    solid = np.pad(out[..., 3] > 0, 1)
+    inside = solid[:-2, 1:-1] & solid[2:, 1:-1] & solid[1:-1, :-2] & solid[1:-1, 2:]
+    # It darkens as it turns from the light.
+    out[..., :3] = np.where(inside[..., None], out[..., :3] * (1 - 0.3 * k), OUTLINE)
+    out[out[..., 3] == 0] = 0
+    return out
 
 
 def draw(rig, actor, mid, step):
@@ -100,11 +133,21 @@ def export(names, output):
             cells.append(
                 np.pad(rows, ((0, 0), (half - mid, half + mid - rig.CELL), (0, 0)))
             )
-        for prefix, frames in (
-            ("", cells),
-            ("vermilion_", [negative(c) for c in cells]),
-        ):
-            folder = Path(output) / "enemies" / (prefix + actor)
-            folder.mkdir(parents=True, exist_ok=True)
-            Image.fromarray(np.concatenate(frames, axis=1)).save(folder / "fold.png")
-        print(actor, 2 * half)
+        clips = {"fold": cells}
+        if actor in EDGE_BODIES:
+            # Held to the columns the standing body takes up.
+            solid = np.nonzero(cells[0][..., 3].any(axis=0))[0]
+            reach = max(half - int(solid.min()), int(solid.max()) + 1 - half) + 2
+            standing = cells[0][:, half - reach : half + reach]
+            clips["edge"] = [edge(standing, reach, step) for step in range(EDGE_FRAMES)]
+        for clip, frames in clips.items():
+            for prefix, strip in (
+                ("", frames),
+                ("vermilion_", [negative(c) for c in frames]),
+            ):
+                folder = Path(output) / "enemies" / (prefix + actor)
+                folder.mkdir(parents=True, exist_ok=True)
+                Image.fromarray(np.concatenate(strip, axis=1)).save(
+                    folder / f"{clip}.png"
+                )
+            print(actor, clip, frames[0].shape[1], len(frames))

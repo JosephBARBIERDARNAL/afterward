@@ -22,6 +22,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("hurt", 142, 6, 24.0),
                 ("dead", 160, 30, 24.0),
                 ("fold", 220, 25, 30.0),
+                // Paced by the game, over its type's `fold`.
+                ("edge", 134, 7, 24.0),
             ],
         ),
         (
@@ -31,6 +33,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("idle", 136, 40, 24.0),
                 ("walk", 116, 32, 24.0),
                 ("attack", 152, 36, 24.0),
+                ("redraw", 140, 24, 24.0),
                 ("hurt", 116, 6, 24.0),
                 ("dead", 200, 40, 24.0),
                 ("fold", 216, 25, 30.0),
@@ -42,7 +45,9 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             &[
                 ("idle", 108, 40, 24.0),
                 ("walk", 112, 16, 24.0),
-                ("attack", 140, 22, 24.0),
+                ("attack", 104, 13, 24.0),
+                ("dive", 140, 6, 24.0),
+                ("glide", 106, 24, 24.0),
                 ("hurt", 106, 6, 24.0),
                 ("dead", 130, 34, 24.0),
                 ("fold", 152, 25, 30.0),
@@ -66,14 +71,23 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                     })
             })
         })
-        .chain([SpriteSheetSpec {
-            key: String::from("paper_ink_shot"),
-            path: String::from("effects/paper/ink_shot.png"),
-            frame_width: 32,
-            frame_height: 32,
-            frames: 8,
-            fps: 24.0,
-            first_cell: UVec2::ZERO,
-        }])
+        .chain(
+            [
+                ("ink_shot", 32, 32, 8),
+                ("ink_splat", 64, 64, 9),
+                ("ink_pool", 112, 20, 10),
+            ]
+            .map(
+                |(effect, frame_width, frame_height, frames)| SpriteSheetSpec {
+                    key: format!("paper_{effect}"),
+                    path: format!("effects/paper/{effect}.png"),
+                    frame_width,
+                    frame_height,
+                    frames,
+                    fps: 24.0,
+                    first_cell: UVec2::ZERO,
+                },
+            ),
+        )
         .collect()
 }

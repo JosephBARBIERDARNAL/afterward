@@ -10,8 +10,8 @@ clip's cell is only as wide as that clip needs.
 
 The rigs draw on cells of different sizes but all at the hero's 68 px to the
 H. `MID` (the column the body stands on) and the head square the off-screen
-marker shows are read off each idle, in `BODIES`. The Inkwing's ink glob is
-written to `effects/paper/ink_shot.png`.
+marker shows are read off each idle, in `BODIES`. The glob of ink the Scribe
+throws is written to `effects/paper/ink_shot.png`.
 """
 
 from __future__ import annotations
@@ -39,6 +39,9 @@ CELL_WIDTHS = {
     "b_scribe": {"hurt": 116},
     "c_inkwing": {"idle": 108, "walk": 112, "hurt": 106, "dead": 130},
 }
+# A body drawn hanging in the air: the rows of air under it, which the game
+# crops so a dive can reach the floor, and its origin's height over the rest.
+HANGING = {"c_inkwing": (38, 33)}
 SCALE = 48.0 / PX_PER_H
 # The stronger types are the same bodies in negative: black paper, pale creases
 # and white ink. Only the outline stays black, so they still read against the
@@ -111,10 +114,10 @@ def export(names, output=ASSETS):
         print(f"            {floor_row + 1 - top},")
         print("\n".join(lines))
         print("enemy_types.yaml:")
+        air, origin = HANGING.get(name, (0, round((floor_row - idle_top) / 2)))
         print(
             f"    sprite: {{ scale: {SCALE:.7f}, top_padding_px: {idle_top - top}, "
-            f"bottom_padding_px: {bottom}, origin_above_feet_px: "
-            f"{round((floor_row - idle_top) / 2)} }}"
+            f"bottom_padding_px: {bottom + air}, origin_above_feet_px: {origin} }}"
         )
         print(
             f"    head_px: {{ x: {hx - (mid - idle_half)}, y: {hy - top}, size: {hs} }}"

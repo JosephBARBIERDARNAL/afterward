@@ -80,7 +80,7 @@ export_hero()             # Masked/bare clips and the lying mask
 | `art/monsters/boss_belfry.py` | The chapter 2 boss and its clips | `export_belfry()` |
 | `art/marsh/` | Approved actors in `chapter_three_rework.py`; energy and ivory/crimson variants | `export_marsh()` |
 | `art/quarry/` | `a_knapper`, `b_anvil`, `c_geode`, `d_splinter`, `e_lode`; both veins and shots | `export_quarry(names=None)` |
-| `art/paper/` | `a_inkclaw`, `b_scribe`, `c_inkwing`; black-paper variants (`vermilion_*`) and the ink shot | `export_paper(names=None)` |
+| `art/paper/` | `a_inkclaw`, `b_scribe`, `c_inkwing`; black-paper variants (`vermilion_*`), `fold.py` (folding up, and turning edge-on) and `ink.py` (the ink pool and splat; the ink shot comes from the Inkwing's rig) | `export_paper(names=None)` |
 | `art/hero/` | `q_moves.py`, `l_rig.py`, `q_rig.py`; game sampling in `q_export.py` | `export_hero()` |
 | `art/merchant/` | `k_ceiling_oracle.py` | `export_merchant()` |
 | `art/pickups/smoke_bloom.py` | The bonus item: its idle loop and its opening | `export_smoke_bloom()` |

@@ -36,6 +36,12 @@ pub(crate) struct EnemyMind {
     pub(crate) behind_s: f32,
     /// How far a burrower's mound has gone since it last threw up sand.
     pub(crate) sand_h: f32,
+    /// How long before it next turns edge-on (its type's `fold`), drawn once
+    /// it is in the fight and again after each.
+    pub(crate) fold_wait_s: Option<f32>,
+    /// How long before it may redraw another of the fallen (its type's
+    /// `redraw`).
+    pub(crate) redraw_wait_s: f32,
 }
 
 impl EnemyMind {
@@ -54,6 +60,8 @@ impl EnemyMind {
             hunting_s: 0.0,
             behind_s: 0.0,
             sand_h: 0.0,
+            fold_wait_s: None,
+            redraw_wait_s: 0.0,
         }
     }
 
@@ -87,7 +95,7 @@ impl EnemyBody {
 
     /// In the middle of something it must finish: a wind-up, a combo, a
     /// leap, a stance.
-    fn busy(&self) -> bool {
+    pub(super) fn busy(&self) -> bool {
         self.windup_remaining > 0.0
             || self.combo_hit_pending.is_some()
             || self.jump.is_some()

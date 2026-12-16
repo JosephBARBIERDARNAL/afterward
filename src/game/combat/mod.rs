@@ -10,6 +10,7 @@ mod components;
 mod damage;
 mod death_blast;
 mod dissolve;
+mod dive;
 mod drain;
 mod dust;
 mod echo;
@@ -33,6 +34,7 @@ mod powers;
 mod projectiles;
 mod rain;
 mod reactions;
+mod redraw;
 mod routes;
 mod shatter;
 mod shield;
@@ -60,6 +62,9 @@ pub(in crate::game) use death_blast::DeathBlast;
 pub(super) use death_blast::{burn_the_fuses, light_the_fuses};
 pub(in crate::game) use dissolve::Dissolving;
 pub(super) use dissolve::eat_the_dead;
+#[cfg(test)]
+pub(in crate::game) use dive::DiveLine;
+pub(super) use dive::show_the_dive_lines;
 pub(super) use drain::drain_the_dead;
 pub(in crate::game) use drain::{Draining, read_body};
 #[cfg(test)]
@@ -107,6 +112,9 @@ pub(super) use projectiles::{
     Bolt, Lobbed, Sticks, StuckShot, dress_the_bolts, update_projectiles, wear_down_the_stuck_shots,
 };
 pub(super) use rain::{RainDrop, bring_down_the_rain};
+#[cfg(test)]
+pub(in crate::game) use redraw::{Redrawn, Remains};
+pub(super) use redraw::{leave_the_remains, redraw_the_fallen};
 use routes::{JumpArc, Reach, Routes, Step};
 pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};
 #[cfg(test)]
