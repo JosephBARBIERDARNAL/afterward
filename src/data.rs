@@ -1354,12 +1354,13 @@ impl GameData {
                         || animation.fps <= 0.0
                         || region.width == 0
                         || region.height == 0
-                        || region.x + region.width > profile.source_size_px.width
+                        || region.x >= profile.source_size_px.width
+                        || region.width > profile.source_size_px.width
                         || region.y + region.height > profile.source_size_px.height
                 })
             {
                 return Err(InvalidGameData::from(
-                    "an animated background layer needs frames, columns, a positive frame rate and a region inside its tile",
+                    "an animated background layer needs frames, columns, a positive frame rate and a region starting inside its tile and no wider",
                 ));
             }
             let mut assets = vec![profile.backdrop.as_str()];

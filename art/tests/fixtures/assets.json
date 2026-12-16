@@ -2831,6 +2831,14 @@
     ],
     "sha256": "ee3f509c071590ba5fdf1c65559cc7848d9009153900833d683c47f0c8d53169"
   },
+  "background/dunes/layer-10.png": {
+    "size": [
+      2604,
+      1794,
+      4
+    ],
+    "sha256": "99f09b4bef4c064684a406869b408385420cfd2d2c9f7b2ec9ceda974f8e25fa"
+  },
   "background/dunes/layer-2.png": {
     "size": [
       324,
@@ -2849,11 +2857,11 @@
   },
   "background/dunes/layer-4.png": {
     "size": [
-      324,
-      1152,
+      864,
+      847,
       4
     ],
-    "sha256": "71d2c59f7f633d8bf5dade166d7e79e09b5e462d9ef6e52dde9e8751c09bd472"
+    "sha256": "8509610ecc9f31d13450f55aaae0a9106364d69812ba23a36a8996849b8ec9f7"
   },
   "background/dunes/layer-5.png": {
     "size": [
@@ -2861,9 +2869,33 @@
       1152,
       4
     ],
-    "sha256": "68440350666fb91fc32023bba2eb5a80762e59b2887a5ba3d879be2d07974799"
+    "sha256": "71d2c59f7f633d8bf5dade166d7e79e09b5e462d9ef6e52dde9e8751c09bd472"
   },
   "background/dunes/layer-6.png": {
+    "size": [
+      1092,
+      1200,
+      4
+    ],
+    "sha256": "540e38dae21467cbe76cab8a7e7483df51da5011d37ea5d9af67795b6268d994"
+  },
+  "background/dunes/layer-7.png": {
+    "size": [
+      324,
+      1152,
+      4
+    ],
+    "sha256": "68440350666fb91fc32023bba2eb5a80762e59b2887a5ba3d879be2d07974799"
+  },
+  "background/dunes/layer-8.png": {
+    "size": [
+      1960,
+      2745,
+      4
+    ],
+    "sha256": "f1edf2ddd291f6c2c573d43afd583f251ad79705ce7af11d17d842f4fd68b68a"
+  },
+  "background/dunes/layer-9.png": {
     "size": [
       324,
       1152,
@@ -2877,7 +2909,7 @@
       1152,
       4
     ],
-    "sha256": "6720df0710ffba9a5b194746636a8518c11fe77741c766ea0ec4ad613e27bb17"
+    "sha256": "7a1fa52883c1439a13ebc7f1cbb424348d4579f3d6729109cb360c78a5707b1b"
   },
   "props/glass_dunes/corner.png": {
     "size": [

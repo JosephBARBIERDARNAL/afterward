@@ -194,6 +194,7 @@ pub struct LayerAnimation {
     pub fps: f32,
     pub columns: u32,
     /// Where on the tile a frame is drawn, in source pixels from its top left.
+    /// One that runs past the tile's right edge wraps round to its left.
     pub region_px: RegionPx,
     /// How far the figure has walked on, rightwards, in source pixels, by the
     /// time its frames come round again: the frames carry it that far

@@ -16,6 +16,13 @@ is the Sand King of `boss_sandking.py`, a boss that was drawn and never used, as
 a colossus buried to the waist before his broken sun disc. The columns at his
 feet are the platforms' own (`tiles.py`).
 
+The wind comes in gusts, and between them nothing moves. As one goes by,
+sand streams off the crests of the two near rows, pours thicker off the
+colossus's shoulders and out of his fist, and two of the domes catch the sun
+a moment. Each is a layer of its own, frames laid in a grid and cut to the
+box they cover (the profile's `animation`); the gust runs along them all at
+once, at the speed of the sand, and the calm after it is what is slow.
+
 `rooflines` and `erode` are shared with the skylines of other chapters.
 
 The game lights any pixel that stands out bright against dark ones
@@ -231,7 +238,7 @@ def pool(rgba, x, y, half, tall):
         paint(rgba, ground & streak, GLASS[2], 0.75)
 
 
-def dome(rgba, rng, middle, half, base):
+def dome(rgba, rng, middle, half, base, found=None):
     """A dome of glass on a roof, slumped to one side. It is really clear:
     what is behind the row shows through it."""
     lean, squat = rng.choice((-1, 1)) * rng.uniform(0.1, 0.3), rng.uniform(0.72, 0.95)
@@ -251,9 +258,11 @@ def dome(rgba, rng, middle, half, base):
             tone = GLASS[2] if rim or gleam else GLASS[1] if t < 0.3 else GLASS[0]
             alpha = 235 if rim or gleam or row < 0 else 140
             rgba[y, column] = (*rgb(tone).astype(int), alpha)
+            if found is not None and row >= 0:
+                found.append((middle, y, column, t, row / max(1, up)))
 
 
-def palaces(name, seed, dark, light, lowered, keep, domes, flip=False):
+def palaces(name, seed, dark, light, lowered, keep, domes, flip=False, found=None):
     """A row of the pack's blocks turned to palace fronts: battered walls, a
     cornice, a few tall slots, gaps where whole blocks are gone."""
     from art.haunted.backdrop import blocks, masses
@@ -304,7 +313,14 @@ def palaces(name, seed, dark, light, lowered, keep, domes, flip=False):
                 if rng.random() < 0.6:
                     rgba[roof + 32 : roof + 50, x : x + 4, :3] = (low * 0.88).round()
             if domes and not broken and b - a > 22 and rng.random() < domes:
-                dome(rgba, rng, (a + b) // 2, min(24, (b - a) // 2 - 4), roof - 1)
+                dome(
+                    rgba,
+                    rng,
+                    (a + b) // 2,
+                    min(24, (b - a) // 2 - 4),
+                    roof - 1,
+                    found,
+                )
     return rgba
 
 
@@ -359,6 +375,15 @@ KING_X = 292
 KING_BASE = 262
 
 
+def buried(rgba):
+    """The two dunes the colossus is buried in."""
+    tones = ("#CABFA1", "#A3A5A6", "#DAD0B3")
+    ridge(
+        rgba, KING_X + 44, KING_BASE - 24, KING_X - 280, KING_X + 250, 296, tones, 603
+    )
+    ridge(rgba, KING_X - 96, KING_BASE - 12, KING_X - 300, KING_X + 60, 298, tones, 605)
+
+
 def colossus():
     """The landmark. The rig's own drawing, grown to eight H from the waist up
     and cut to five tones of stone, its staff snapped off above the fist."""
@@ -409,13 +434,18 @@ def colossus():
     tones = np.array([rgb(tone) for tone in KING])
     body[stone, :3] = tones[level[stone]].round()
     body[stone, 3] = 255
-    tones = ("#CABFA1", "#A3A5A6", "#DAD0B3")
-    ridge(
-        rgba, KING_X + 44, KING_BASE - 24, KING_X - 280, KING_X + 250, 296, tones, 603
-    )
-    ridge(rgba, KING_X - 96, KING_BASE - 12, KING_X - 300, KING_X + 60, 298, tones, 605)
+    buried(rgba)
     haze(rgba, 190, 300, 0.78, 0.1)
     return rgba
+
+
+NEAR_SAND = ("#CFC4A7", "#AAAAA9", "#DDD4BA")
+NEAR_DUNES = (
+    (150, 262, -120, 420), (560, 266, 330, 800), (900, 258, 640, 1120),
+    (1110, 268, 940, 1290),
+)  # fmt: skip
+NEAREST_SAND = ("#D2C8AE", "#B7B5AF", "#DED6BF")
+NEAREST_DUNES = ((260, 286, -90, 520), (690, 292, 420, 930), (1080, 284, 800, 1300))
 
 
 def toned(pixels, dark, light):
@@ -448,13 +478,9 @@ def near():
         place = rgba[base - 140 : base + 20, x : x + 340]
         place[stone, :3] = toned(piece, "#7F7F84", "#C4B99F")[stone]
         place[stone, 3] = 255
-    tones = ("#CFC4A7", "#AAAAA9", "#DDD4BA")
-    for number, (crest, top, left, right) in enumerate((
-        (150, 262, -120, 420), (560, 266, 330, 800), (900, 258, 640, 1120),
-        (1110, 268, 940, 1290),
-    )):  # fmt: skip
-        ridge(rgba, crest, top, left, right, 302, tones, 620 + number)
-    ground(rgba, 295, tones[0])
+    for number, (crest, top, left, right) in enumerate(NEAR_DUNES):
+        ridge(rgba, crest, top, left, right, 302, NEAR_SAND, 620 + number)
+    ground(rgba, 295, NEAR_SAND[0])
     for x, y, half, tall in ((420, 296, 74, 8), (1004, 292, 52, 6)):
         pool(rgba, x, y, half, tall)
     haze(rgba, 240, 316, 0.7, 0.06)
@@ -464,24 +490,287 @@ def near():
 def nearest():
     """The last dune before the fight, all but lost in blowing sand."""
     rgba = blank()
-    tones = ("#D2C8AE", "#B7B5AF", "#DED6BF")
-    for number, (crest, top, left, right) in enumerate((
-        (260, 286, -90, 520), (690, 292, 420, 930), (1080, 284, 800, 1300),
-    )):  # fmt: skip
-        ridge(rgba, crest, top, left, right, 318, tones, 640 + number)
+    for number, (crest, top, left, right) in enumerate(NEAREST_DUNES):
+        ridge(rgba, crest, top, left, right, 318, NEAREST_SAND, 640 + number)
     haze(rgba, 270, 318, 0.7, 0.25)
     return rgba
+
+
+# The wind. A gust rises at `RISE` along the tile and runs the length of it at
+# `FRONT` px a second, as fast as the sand it carries, dying out where it rose,
+# so the tiles side by side stay joined. Each place it reaches blows a few
+# seconds; then nothing moves there until it comes round again, `CYCLE`
+# seconds on.
+FPS = 12
+CYCLE = 14
+FRAMES = FPS * CYCLE
+FRONT = 150.0
+RISE = 470
+WIND = 120.0
+DRIFT = "#E0DAC7"
+STREAM = "#DDD4BB"
+
+
+def gust(x, t, tail=0.7):
+    """How hard the wind blows over column `x` at `t` seconds, 0 to 1: up in
+    half a second, a second at its height, then dying away over `tail`."""
+    along = (x - RISE) % SIZE[0]
+    u = (t - along / FRONT) % CYCLE
+    if u < 0.5:
+        blow = (u / 0.5) ** 2 * (3 - 2 * u / 0.5)
+    elif u < 1.5:
+        blow = 1.0
+    else:
+        blow = math.exp(-(u - 1.5) / tail)
+    edge = min(along, SIZE[0] - along) / 90
+    return blow * min(1.0, edge) ** 2 * (0.82 + 0.18 * math.sin(along / 97))
+
+
+def settle(density, tone, levels=(70, 135, 200)):
+    """Where grains are, in a few steps of a tone's alpha, dithered."""
+    step = np.floor(density * len(levels) + (dither() - 0.5) * 0.9)
+    step = np.clip(step, 0, len(levels)).astype(int)
+    rgba = blank()
+    rgba[..., :3] = rgb(tone).round()
+    rgba[..., 3] = np.array((0, *levels))[step]
+    return rgba
+
+
+def blown(sources, seed, wind, life, rate):
+    """Every grain the wind lifts off `sources` in a cycle: when, from where,
+    at what speed, rising how fast, settling how fast, for how long."""
+    rng = random.Random(seed)
+    grains = []
+    steps = CYCLE * 120
+    for x, y in sources:
+        flutter = rng.uniform(0, math.tau)
+        for step in range(steps):
+            t = step / 120
+            strength = gust(x, t)
+            # The wind comes in puffs within a gust, and the veils with them.
+            puff = 0.3 + 0.7 * (0.5 + 0.5 * math.sin(t * 9.1 + flutter)) ** 2
+            if rng.random() < rate * strength**1.5 * puff / 120:
+                grains.append((
+                    t, x + rng.uniform(-1, 1), y + rng.uniform(-0.5, 0.5),
+                    wind * (0.6 + 0.4 * strength) * rng.uniform(0.85, 1.15),
+                    -rng.uniform(3, 12), rng.uniform(10, 26),
+                    life * rng.uniform(0.6, 1.2) * (0.6 + 0.5 * strength),
+                ))  # fmt: skip
+    return grains
+
+
+def drifting(grains, t):
+    """Where the grains in the air are at `t`, each a streak as long as a
+    frame carries it, as a density over the tile."""
+    density = np.zeros((SIZE[1], SIZE[0]))
+    for born, x, y, speed, rise, sink, life in grains:
+        age = (t - born) % CYCLE
+        if age >= life:
+            continue
+        weight = min(1.0, age / 0.08) * (1 - age / life) ** 0.8
+        for back in np.linspace(0, 0.9 / FPS, 9):
+            when = max(0.0, age - back)
+            gx = round(x + speed * when) % SIZE[0]
+            gy = round(y + rise * when + sink * when * when / 2)
+            if 0 <= gy < SIZE[1]:
+                density[gy, gx] += weight * 0.3
+    return density
+
+
+def crests(dunes, foot, first):
+    """Where the wind lifts sand off a row's dunes: along the sharp edge at
+    the top of each crest line, and the last of the slope up to it."""
+    points = []
+    for number, (crest, top, left, right) in enumerate(dunes):
+        rng = random.Random(first + number)
+        sway, turn = rng.uniform(6, 15), rng.uniform(0, math.tau)
+        for down in range(0, 9, 2):
+            line = (
+                crest
+                + down * 0.3
+                + sway * (math.sin(down / 21 + turn) - math.sin(turn))
+            )
+            points.append((line % SIZE[0], top + down - 1))
+        for back in (4, 9, 15):
+            t = (crest - back - left) / (crest - left)
+            points.append(((crest - back) % SIZE[0], foot - (foot - top) * t**1.55 - 1))
+    return points
+
+
+def spindrift(dunes, foot, first, seed, wind, air):
+    """Veils of sand streaming off a row's crests as each gust goes by."""
+    grains = blown(crests(dunes, foot, first), seed, wind, 1.3, 110)
+    frames = []
+    for index in range(FRAMES):
+        rgba = settle(drifting(grains, index / FPS), DRIFT, (90, 160, 220))
+        air(rgba)
+        frames.append(rgba)
+    return frames
+
+
+# Where the sand pours off the colossus: his far shoulder, his near one, and
+# between the fingers of his raised fist.
+SPILLS = ((191, 226), (196, 219), (326, 231), (359, 235), (366, 236), (373, 235),
+          (380, 234))  # fmt: skip
+
+
+def pouring():
+    """The sand pouring off the colossus, a trickle between gusts, thickening
+    as each goes by and bending with it, thinning slowly after."""
+    rng = random.Random(661)
+    sand = blank()
+    buried(sand)
+    floor = rooflines(sand[..., 3] > 0)
+
+    def at(grain, when):
+        """Where a grain is `when` seconds after it left, blown aside as it
+        falls, the push easing in."""
+        _, x, y, fall, push, pull = grain
+        gx = x + push * (when - 0.35 * (1 - math.exp(-when / 0.35)))
+        return gx, y + fall * when + pull * when * when / 2
+
+    grains = []
+    for x, y in SPILLS:
+        for step in range(CYCLE * 120):
+            t = step / 120
+            flow = 0.1 + 0.9 * gust(x, t, tail=1.8)
+            if rng.random() < 70 * flow / 120:
+                spread = 0.5 + 0.8 * flow
+                grain = (
+                    t, x + rng.uniform(-spread, spread), y,
+                    rng.uniform(0, 6), 18 * gust(x, t), rng.uniform(80, 100),
+                )  # fmt: skip
+                land = next(
+                    when / 120
+                    for when in range(1, 400)
+                    if (spot := at(grain, when / 120))[1]
+                    >= floor[round(spot[0]) % SIZE[0]]
+                )
+                grains.append((grain, land))
+    frames = []
+    for index in range(FRAMES):
+        t = index / FPS
+        density = np.zeros((SIZE[1], SIZE[0]))
+        for grain, land in grains:
+            age = (t - grain[0]) % CYCLE
+            if age >= land:
+                # A puff where it lands, a moment.
+                if age < land + 0.1:
+                    gx, _ = at(grain, land)
+                    column = round(gx) % SIZE[0]
+                    density[floor[column] - 1, column] += 0.2
+                continue
+            for back in np.linspace(0, 0.9 / FPS, 4):
+                gx, gy = at(grain, max(0.0, age - back))
+                density[round(gy), round(gx) % SIZE[0]] += 0.25
+        rgba = settle(density * 1.3, STREAM, (110, 180, 240))
+        haze(rgba, 190, 300, 0.78, 0.1)
+        frames.append(rgba)
+    return frames
+
+
+def glinting():
+    """The two big domes of the middle row catching the sun a moment as the
+    gust goes over them: a gleam running across the glass, and a spark."""
+    found = []
+    palaces("layer-3", 587, "#8C949C", "#AEABA1", 66, 0.74, 0.75, True, found)
+    domes = {}
+    for middle, y, column, t, up in found:
+        if middle in (969, 1038):
+            domes.setdefault(middle, []).append((y, column, t, up))
+    frames = []
+    for index in range(FRAMES):
+        rgba = blank()
+        for middle, pixels in domes.items():
+            u = (index / FPS - ((middle - RISE) % SIZE[0]) / FRONT - 0.6) % CYCLE
+            if u > 0.6:
+                continue
+            centre = -1.3 + u / 0.6 * 2.6
+            for y, column, t, up in pixels:
+                if abs(t + 0.6 * (up - 0.5) - centre) < 0.14:
+                    rgba[y, column] = (*rgb("#DDE8DF").astype(int), 200)
+            if 0.2 < u < 0.4:
+                top = min(y for y, _, _, _ in pixels)
+                x, y = middle - 8, top + 4
+                for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+                    rgba[y + dy, x + dx] = (*rgb("#E3EBE3").astype(int), 235)
+        haze(rgba, 206, 296, 0.82, 0.1)
+        frames.append(rgba)
+    return frames
+
+
+def gridded(frames):
+    """The frames cut to the box all of them cover, laid `columns` to a row,
+    and that box. A box over the tile's right edge wraps round to its left."""
+    drawn = np.any([frame[..., 3] > 0 for frame in frames], axis=0)
+    rows = np.nonzero(drawn.any(axis=1))[0]
+    used = drawn.any(axis=0)
+    # Start the box after the widest run of empty columns, round the tile.
+    empty, best, start = 0, (0, 0), 0
+    for x in range(2 * SIZE[0]):
+        if used[x % SIZE[0]]:
+            empty = 0
+        else:
+            empty += 1
+            if empty > best[0]:
+                best = (empty, x + 1)
+    start = best[1] % SIZE[0]
+    width = int(used.sum()) and SIZE[0] - best[0]
+    # Two pixels of air round it, for the lights' look at their neighbours.
+    left, width = (start - 2) % SIZE[0], width + 4
+    top, bottom = int(rows.min()) - 2, int(rows.max()) + 3
+    height = bottom - top
+    columns = max(1, round(math.sqrt(len(frames) * height / width)))
+    across = (np.arange(width) + left) % SIZE[0]
+    grid = np.zeros((height * -(-len(frames) // columns), width * columns, 4), np.uint8)
+    for index, frame in enumerate(frames):
+        row, column = divmod(index, columns)
+        grid[
+            row * height : (row + 1) * height, column * width : (column + 1) * width
+        ] = frame[top:bottom][:, across]
+    return grid, (left, top, width, height, columns)
 
 
 def export(output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    layers = [sky(), far(), middle(), colossus(), near(), nearest()]
+
+    def near_air(rgba):
+        haze(rgba, 240, 316, 0.7, 0.06)
+
+    def nearest_air(rgba):
+        haze(rgba, 270, 318, 0.7, 0.25)
+
+    animated = {
+        "glint": gridded(glinting()),
+        "pouring sand": gridded(pouring()),
+        "near spindrift": gridded(spindrift(NEAR_DUNES, 302, 620, 671, WIND, near_air)),
+        "nearest spindrift": gridded(
+            spindrift(NEAREST_DUNES, 318, 640, 673, WIND * 1.25, nearest_air)
+        ),
+    }
+    boxes = {id(grid): (name, box) for name, (grid, box) in animated.items()}
+    grids = [grid for grid, _ in animated.values()]
+    layers = [sky(), far(), middle(), grids[0], colossus(), grids[1], near()]
+    layers += [grids[2], nearest(), grids[3]]
     preview = Image.new("RGBA", SIZE)
     for number, rgba in enumerate(layers, start=1):
+        # What is clear still has a colour, so no edge blends toward black.
         rgba[rgba[..., 3] == 0, :3] = rgb(DUST)
         layer = Image.fromarray(rgba)
         layer.save(output / f"layer-{number}.png", optimize=True)
+        if found := boxes.get(id(rgba)):
+            name, (left, top, width, height, columns) = found
+            # The first frame, laid where it plays, wrapping round the tile.
+            first = np.zeros((SIZE[1], SIZE[0], 4), np.uint8)
+            across = (np.arange(width) + left) % SIZE[0]
+            first[top : top + height, across] = rgba[:height, :width]
+            layer = Image.fromarray(first)
+            print(
+                f"{name}, layer {number}: frames {FRAMES}, fps {FPS}, columns "
+                f"{columns}, region_px {{ x: {left}, y: {top}, width: {width}, "
+                f"height: {height} }}"
+            )
         preview.alpha_composite(layer)
     preview.save(output / "preview.png", optimize=True)
     (output / "license.txt").write_text(
