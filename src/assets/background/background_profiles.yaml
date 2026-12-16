@@ -379,7 +379,10 @@ profiles:
           region_px: { x: 672, y: 277, width: 897, height: 31 }
   # Chapter 7's hall, black but for a glimpse: the industrial rows below, stood
   # underground with pylons and a dead turbine, by
-  # `art.assets.export_power_station()`. One tile is 48 H wide.
+  # `art.assets.export_power_station()`. One tile is 48 H wide. Every so
+  # often the turbine's rotor catches and lurches round, and the cables of the
+  # pylon behind it shiver after it, each on a layer over its still one, on
+  # one 25 s loop; the export prints their `region_px`.
   power_station:
     backdrop: background/power_station/layer-1.png
     source_size_px: { width: 960, height: 270 }
@@ -392,8 +395,22 @@ profiles:
       - asset: background/power_station/layer-3.png
         parallax: 0.08
       - asset: background/power_station/layer-4.png
-        parallax: 0.12
+        parallax: 0.08
+        animation:
+          frames: 200
+          fps: 8
+          columns: 6
+          region_px: { x: 800, y: 75, width: 553, height: 84 }
       - asset: background/power_station/layer-5.png
+        parallax: 0.12
+      - asset: background/power_station/layer-6.png
+        parallax: 0.12
+        animation:
+          frames: 200
+          fps: 8
+          columns: 16
+          region_px: { x: 943, y: 25, width: 214, height: 201 }
+      - asset: background/power_station/layer-7.png
         parallax: 0.22
   # The sci-fi platformer pack's industrial skyline (packs/sci_fi, cut by
   # `just sci-fi`): a starry sky, five bands of clouds (cut apart from the
