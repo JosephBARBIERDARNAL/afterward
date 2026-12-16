@@ -614,6 +614,7 @@ impl Plugin for GamePlugin {
                     combat::deal_the_turns,
                     combat::update_enemy_ai,
                     death::leave_the_fallen,
+                    combat::fade_the_untouchable,
                 )
                     .chain(),
                 (combat::dress_the_statuses, combat::shift_the_boss_phase).chain(),

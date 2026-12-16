@@ -149,7 +149,12 @@ pub(super) fn startle(
     }
     // A flier and a wall walker, held up by themselves, do not hop.
     if idle.startle_hop_h > 0.0
-        && !matches!(enemy.movement, EnemyMovement::Fly | EnemyMovement::WallWalk)
+        && !matches!(
+            enemy.movement,
+            EnemyMovement::Fly | EnemyMovement::Drift | EnemyMovement::WallWalk
+        )
+        // Nor does one clinging to an underside.
+        && enemy.up.y > 0.7
     {
         let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
         enemy.vertical_velocity = (2.0 * gravity * idle.startle_hop_h * H_WORLD_UNITS).sqrt();

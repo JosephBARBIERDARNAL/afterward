@@ -108,6 +108,8 @@ idle_life:
 #   (`turn_in`).
 #   From an underside it may let go and drop to the floor below,
 #   which is how it falls on a player under it. It strikes only from a floor.
+# - drift: it flies as a flier does, but straight through the platforms,
+#   and never sinks spent after an attack.
 movement:
   flight:
     cruise_height_h: 1.75
@@ -171,6 +173,18 @@ movement:
 # spread over windup_s, so the telegraph ends exactly as it hits, and the
 # frames after it are played out before the enemy moves again — its
 # follow-through is the opening it leaves.
+# - ambush: it waits clinging to a platform's underside. From a floor it
+#   springs over leap_s onto the lowest underside height_h above it (the
+#   lowest, then the highest), within search_h to either side, the one
+#   nearest the player first, and creeps along it upside down toward them;
+#   once they come within drop_within_h under it, across, it lets go and its
+#   attack (a jump_slam) lands where it comes down. A blow knocks it off.
+#   With the player out from under it for wait_s it comes down to hunt them
+#   on the floor, and goes up again wait_s later.
+# - intangible: blows pass through it, drawn faint, but while it attacks,
+#   from its wind-up to the end of its follow-through, or flinches.
+# - a blink's perch: it comes back on any floor that sees the player, from
+#   between apart_h and within_h of them, across.
 # A stronger type (the `stronger` of a chapter's `enemy_slots`) is written with
 # its base type's health and damage: `room_flow.stronger_enemies` in
 # config/gameplay.yaml is what makes it tougher, for all of them at once.
@@ -653,9 +667,11 @@ types:
   # art/monsters/ (listed clip by clip in assets/monster_sheets.rs).
   # They are not machines, and `polymer` only stands in for a flesh material
   # that has no sound yet. Every number here is a first guess, read off the
-  # sheets rather than played. Each asks for one of the player's moves: the
-  # brute's wave is jumped, the mage's patch is walked out of, the cat's
-  # pounce is rolled through, and the ghost is met as it comes back.
+  # sheets rather than played. Each attacks one way, and each gets about in
+  # a way of its own, which is what the chapter teaches: where an enemy can
+  # come from. The cat drops from the undersides, the mage blinks from perch
+  # to perch, the ghost drifts through the platforms and the brute climbs
+  # onto the ledges.
   # An attack may open from further than its hitbox reaches
   # (`start_range_h`), and is passed over for the type's next one while the
   # player stands nearer than `min_range_h`.
@@ -669,10 +685,11 @@ types:
   # figure in a frame, and how far above the feet the body's middle is (shots
   # leave from there).
   #
-  # A brute that lashes far ahead of itself: slow, and its reach is the
-  # danger. A hand reaches out of a rift as the lash lands, on the frame its
+  # A brute that slams far ahead of itself: slow, and its reach is the
+  # danger. A hand reaches out of a rift as the slam lands, on the frame its
   # tendrils are fully out, and it carries on along the floor as a low wave
-  # of thorns: jump it, or roll through. Badly hurt, it goes berserk.
+  # of thorns: jump it, or roll through. It climbs onto the ledges it cannot
+  # step onto rather than wait under them. Badly hurt, it goes berserk.
   abomination:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
@@ -710,11 +727,9 @@ types:
         range_h: 6
         size_h: { width: 0.5, height: 0.4 }
         art: { sheet: vfx_dark_thorns, size_h: 0.9, every_h: 0.7 }
-  # It keeps its distance, steps back from a player closing in, and calls a
-  # pillar up out of the floor under them: a ring warns, then the pillar
-  # erupts through whoever is still standing in it. From further off it lets
-  # a skull wisp go. Standing still is what it punishes, so it is the one to
-  # go for first.
+  # It stands its ground on a perch and throws a skull wisp at the player,
+  # then blinks to another perch: where it will be next is wherever it can
+  # see them from. Standing in the open is what it punishes.
   mage:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
@@ -722,7 +737,7 @@ types:
     death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
-    movement: fly
+    movement: stationary
     behavior: ranged_keep_distance
     sprite:
       {
@@ -732,42 +747,41 @@ types:
         origin_above_feet_px: 36,
       }
     preferred_distance_h: 7.5
-    backs_away_within_h: 3.5
-    # It hangs off the floor in its sheet. Each attack has a cast of its own,
-    # so the wind-up says which is coming: `summon` raises the hands over
-    # the hood and drags them down at the floor, `throw` gathers an orb at
-    # its hip and shoves it out.
+    # It hangs off the floor in its sheet, gathers an orb at its hip and
+    # shoves it out at the player wherever it sees them from, then fades
+    # out of its perch through a rift and comes back out of another, on
+    # whatever floor sees them from between `apart_h` and `within_h` away.
+    # A player closer than the throw's min_range_h is blinked away from.
     attacks:
-      - kind: hazard
-        clip: summon
-        strike_frame: 16
-        damage: 14
-        cooldown_s: 3.2
-        windup_s: 0.8
-        hazard:
-          size_h: { width: 1.6, height: 2 }
-          arm_s: 0.8
-          burn_s: 0.35
-          art: { sheet: vfx_dark_pillar, rise_frame: 7 }
-      # From further off it lets a skull wisp go.
       - kind: projectile
         clip: throw
         strike_frame: 14
         damage: 8
         projectile_size_h: { width: 0.4, height: 0.4 }
         projectile_speed_h_s: 5
-        min_range_h: 4
-        cooldown_s: 2.4
+        start_range_h: 10
+        min_range_h: 3
+        cooldown_s: 1.1
         windup_s: 0.6
         shot:
           sheet: vfx_dark_wisp
           size_h: 0.8
           start: vfx_dark_wisp_start
           burst: vfx_dark_wisp_hit
-  # Small, quick and frail. From a few H away it coils and pounces at where
-  # the player stands, in a dark streak, landing on them unless they have
-  # moved or rolled; up close it bites, and it hops back from a blow it sees
-  # coming.
+          aim_at_player: true
+      - kind: blink
+        start_range_h: 30
+        perch: { apart_h: 4, within_h: 9 }
+        trail_effect: { sheet: vfx_dark_rift, size_h: 1.4 }
+        cooldown_s: 1.8
+        windup_s: 0.5
+  # Small, quick and frail, and it comes from above. It springs up onto the
+  # underside of a platform near it and clings there upside down, creeping
+  # along it over the player; once they pass under it, it coils and drops
+  # on them in a dark streak, landing on them unless they have moved or
+  # rolled. A blow knocks it down, and with no underside near, or tired of
+  # waiting up there, it pounces from the floor. It hops back from a blow
+  # it sees coming.
   catto:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
@@ -777,6 +791,14 @@ types:
     movement_speed_h_s: 4
     movement: jump
     behavior: melee_pursuit
+    ambush:
+      {
+        height_h: [2.2, 4.5],
+        search_h: 5,
+        leap_s: 0.35,
+        drop_within_h: 1.2,
+        wait_s: 3,
+      }
     dodge:
       {
         within_h: 2,
@@ -792,30 +814,23 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 16,
       }
-    attacks:
-      # The coil is the whole of `pounce`: the leap itself is played by the
-      # `jump` sheet, which `update_enemy_ai` swaps in as the wind-up ends.
-      - kind: jump_slam
-        clip: pounce
-        strike_frame: 9
-        damage: 9
-        hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
-        start_range_h: 4
-        min_range_h: 2
-        trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
-        cooldown_s: 1.6
-        windup_s: 0.45
-      - kind: melee
-        clip: attack
-        strike_frame: 6
-        damage: 6
-        hitbox_h: { x: 0, y: 0, width: 0.59, height: 0.84 }
-        cooldown_s: 0.9
-        windup_s: 0.3
-  # No platform is cover from it: with the player far off, or on another
-  # floor, it fades out of where it stands through a rift and comes back
-  # out of another at their back. Then the claws come out in a crescent; the
-  # slash is tall, and putting them away again is the opening.
+    # The coil is the whole of `pounce`: the leap itself is played by the
+    # `jump` sheet (`fall`, dropping off an underside), which
+    # `update_enemy_ai` swaps in as the wind-up ends.
+    attack:
+      kind: jump_slam
+      clip: pounce
+      strike_frame: 9
+      damage: 9
+      hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
+      start_range_h: 4
+      trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
+      cooldown_s: 1.6
+      windup_s: 0.45
+  # No platform is cover from it: it drifts straight through them to the
+  # player, faint, and blows pass through it. Only as it swipes is it
+  # solid: the claws come out in a tall crescent, and putting them away
+  # again is the opening.
   mad_ghost:
     hurtbox_h: { width: 0.56, height: 1.01 }
     health: 120
@@ -823,16 +838,9 @@ types:
     death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
     movement_speed_h_s: 2.8
-    movement: fly
+    movement: drift
+    intangible: true
     behavior: melee_pursuit
-    dodge:
-      {
-        within_h: 1.8,
-        chance: 0.3,
-        distance_h: 1.4,
-        height_h: 0.4,
-        cooldown_s: 3,
-      }
     # It never stands: it hangs above the floor in its sheet, and only its
     # dead cloth comes down onto it, so `bottom_padding_px` is none.
     sprite:
@@ -842,32 +850,25 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 46,
       }
-    attacks:
-      - kind: blink
-        clip: blink
-        strike_frame: 12
-        start_range_h: 9
-        min_range_h: 3.5
-        trail_effect: { sheet: vfx_dark_rift, size_h: 1.6 }
-        cooldown_s: 1.3
-        windup_s: 0.6
-      - kind: melee
-        clip: attack
-        strike_frame: 10
-        damage: 12
-        hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
-        strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
-        cooldown_s: 1.4
-        windup_s: 0.5
+    attack:
+      kind: melee
+      clip: attack
+      strike_frame: 10
+      damage: 12
+      hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
+      strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
+      cooldown_s: 1.4
+      windup_s: 0.5
   # The forged monsters: chapter 2's own four, come out of the dark the
   # colour of something that has been through a fire. Each is its base type
-  # copied out — what it has, what it does and what it is worth — because
-  # only the sheets it plays differ. They are written out rather than
+  # copied out — what it has, what it does and what it is worth — with at
+  # most one twist, told above it. They are written out rather than
   # pointed at the type they came from because the hitbox editor rewrites
   # these lines where they stand, as it does for the dark robots above, so
   # change a monster and change its forged twin with it. A room holds one in
   # place of the plain monster on the `stronger` roll of
   # `room_flow.enemy_rolls`.
+  # The brute as it is.
   dark_abomination:
     hurtbox_h: { width: 0.98, height: 1.26 }
     health: 220
@@ -905,6 +906,7 @@ types:
         range_h: 6
         size_h: { width: 0.5, height: 0.4 }
         art: { sheet: vfx_dark_thorns, size_h: 0.9, every_h: 0.7 }
+  # Two wisps to a cast, the second a beat after the first.
   dark_mage:
     hurtbox_h: { width: 0.42, height: 0.88 }
     health: 90
@@ -912,7 +914,7 @@ types:
     death: dissolve
     head_px: { x: 10, y: 5, size: 30 }
     movement_speed_h_s: 1.6
-    movement: fly
+    movement: stationary
     behavior: ranged_keep_distance
     sprite:
       {
@@ -922,38 +924,37 @@ types:
         origin_above_feet_px: 36,
       }
     preferred_distance_h: 7.5
-    backs_away_within_h: 3.5
-    # It hangs off the floor in its sheet. Each attack has a cast of its own,
-    # so the wind-up says which is coming: `summon` raises the hands over
-    # the hood and drags them down at the floor, `throw` gathers an orb at
-    # its hip and shoves it out.
+    # It hangs off the floor in its sheet, gathers an orb at its hip and
+    # shoves it out at the player wherever it sees them from, then fades
+    # out of its perch through a rift and comes back out of another, on
+    # whatever floor sees them from between `apart_h` and `within_h` away.
+    # A player closer than the throw's min_range_h is blinked away from.
     attacks:
-      - kind: hazard
-        clip: summon
-        strike_frame: 16
-        damage: 14
-        cooldown_s: 3.2
-        windup_s: 0.8
-        hazard:
-          size_h: { width: 1.6, height: 2 }
-          arm_s: 0.8
-          burn_s: 0.35
-          art: { sheet: vfx_dark_pillar, rise_frame: 7 }
-      # From further off it lets a skull wisp go.
       - kind: projectile
         clip: throw
         strike_frame: 14
         damage: 8
+        hits: 2
         projectile_size_h: { width: 0.4, height: 0.4 }
         projectile_speed_h_s: 5
-        min_range_h: 4
-        cooldown_s: 2.4
+        start_range_h: 10
+        min_range_h: 3
+        cooldown_s: 1.1
         windup_s: 0.6
         shot:
           sheet: vfx_dark_wisp
           size_h: 0.8
           start: vfx_dark_wisp_start
           burst: vfx_dark_wisp_hit
+          aim_at_player: true
+      - kind: blink
+        start_range_h: 30
+        perch: { apart_h: 4, within_h: 9 }
+        trail_effect: { sheet: vfx_dark_rift, size_h: 1.4 }
+        cooldown_s: 1.8
+        windup_s: 0.5
+  # It lets go sooner, from further off, and leads the player: what is
+  # under it as it lands is where they were going.
   dark_catto:
     hurtbox_h: { width: 0.49, height: 0.42 }
     health: 60
@@ -963,6 +964,14 @@ types:
     movement_speed_h_s: 4
     movement: jump
     behavior: melee_pursuit
+    ambush:
+      {
+        height_h: [2.2, 4.5],
+        search_h: 5,
+        leap_s: 0.35,
+        drop_within_h: 2.2,
+        wait_s: 3,
+      }
     dodge:
       {
         within_h: 2,
@@ -978,26 +987,20 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 16,
       }
-    attacks:
-      # The coil is the whole of `pounce`: the leap itself is played by the
-      # `jump` sheet, which `update_enemy_ai` swaps in as the wind-up ends.
-      - kind: jump_slam
-        clip: pounce
-        strike_frame: 9
-        damage: 9
-        hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
-        start_range_h: 4
-        min_range_h: 2
-        trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
-        cooldown_s: 1.6
-        windup_s: 0.45
-      - kind: melee
-        clip: attack
-        strike_frame: 6
-        damage: 6
-        hitbox_h: { x: 0, y: 0, width: 0.59, height: 0.84 }
-        cooldown_s: 0.9
-        windup_s: 0.3
+    # The coil is the whole of `pounce`: the leap itself is played by the
+    # `jump` sheet (`fall`, dropping off an underside), which
+    # `update_enemy_ai` swaps in as the wind-up ends.
+    attack:
+      kind: jump_slam
+      clip: pounce
+      strike_frame: 9
+      damage: 9
+      hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
+      start_range_h: 4
+      trail_effect: { sheet: vfx_dark_streak, size_h: 0.6 }
+      cooldown_s: 1.6
+      windup_s: 0.45
+  # Two swipes to an attack, solid through both.
   dark_mad_ghost:
     hurtbox_h: { width: 0.56, height: 1.01 }
     health: 120
@@ -1005,16 +1008,9 @@ types:
     death: dissolve
     head_px: { x: 15, y: 41, size: 30 }
     movement_speed_h_s: 2.8
-    movement: fly
+    movement: drift
+    intangible: true
     behavior: melee_pursuit
-    dodge:
-      {
-        within_h: 1.8,
-        chance: 0.3,
-        distance_h: 1.4,
-        height_h: 0.4,
-        cooldown_s: 3,
-      }
     # It never stands: it hangs above the floor in its sheet, and only its
     # dead cloth comes down onto it, so `bottom_padding_px` is none.
     sprite:
@@ -1024,23 +1020,16 @@ types:
         bottom_padding_px: 0,
         origin_above_feet_px: 46,
       }
-    attacks:
-      - kind: blink
-        clip: blink
-        strike_frame: 12
-        start_range_h: 9
-        min_range_h: 3.5
-        trail_effect: { sheet: vfx_dark_rift, size_h: 1.6 }
-        cooldown_s: 1.3
-        windup_s: 0.6
-      - kind: melee
-        clip: attack
-        strike_frame: 10
-        damage: 12
-        hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
-        strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
-        cooldown_s: 1.4
-        windup_s: 0.5
+    attack:
+      kind: melee
+      clip: attack
+      strike_frame: 10
+      damage: 12
+      hits: 2
+      hitbox_h: { x: 0, y: 0, width: 0.84, height: 1.54 }
+      strike_effect: { sheet: vfx_dark_crescent, size_h: 1.5 }
+      cooldown_s: 1.4
+      windup_s: 0.5
   # The Belfry, Chapter 2's boss: a bell tower of the dead city that the
   # dark filled and took over. Four long arms reach out of its sides, each
   # holding a red street lantern; its clock's hours are red eyes; where the

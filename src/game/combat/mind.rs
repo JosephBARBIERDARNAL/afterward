@@ -25,6 +25,11 @@ pub(crate) struct EnemyMind {
     /// The take-off of the way to the player it set out on (`routes.rs`),
     /// which it keeps to while it is about as quick as any other.
     pub(crate) route: Option<f32>,
+    /// An ambusher's wait (its type's `ambush`): how long it has hung with
+    /// the player out from under it, and once it gave up, how long it still
+    /// hunts on the floor before it goes up again.
+    pub(crate) ambush_waited_s: f32,
+    pub(crate) hunting_s: f32,
 }
 
 impl EnemyMind {
@@ -39,6 +44,8 @@ impl EnemyMind {
             saw_a_blow: false,
             berserk: false,
             route: None,
+            ambush_waited_s: 0.0,
+            hunting_s: 0.0,
         }
     }
 

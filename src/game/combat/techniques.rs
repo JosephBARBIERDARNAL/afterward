@@ -36,7 +36,9 @@ fn in_sight(
 ) -> Vec<(Entity, Rect)> {
     let mut found = enemies
         .iter()
-        .filter(|(_, enemy, ..)| enemy.health > 0.0 && enemy.hauled.is_none() && may(enemy))
+        .filter(|(_, enemy, ..)| {
+            enemy.health > 0.0 && enemy.hauled.is_none() && !enemy.untouchable() && may(enemy)
+        })
         .map(|(entity, enemy, transform, ..)| (entity, enemy.hurtbox(transform)))
         .filter(|(_, body)| {
             body.center().distance(from) <= range_h * H_WORLD_UNITS

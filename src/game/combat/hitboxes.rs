@@ -120,6 +120,7 @@ mod tests {
             rain: None,
             lands_apart_h: None,
             lands_mirrored: false,
+            perch: None,
             heavy: None,
             recovery_s: None,
             impact_effect: None,

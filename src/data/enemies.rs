@@ -138,6 +138,16 @@ pub enum EnemyMovement {
     Climb,
     /// It walks platforms' whole outlines: floors, sides and undersides.
     WallWalk,
+    /// It flies straight through the platforms, as nothing else does.
+    Drift,
+}
+
+impl EnemyMovement {
+    /// Whether it holds itself up in the air, through the platforms or round
+    /// them.
+    pub(crate) fn flies(self) -> bool {
+        matches!(self, Self::Fly | Self::Drift)
+    }
 }
 
 /// How the types that do not keep to the floor get about.
@@ -337,6 +347,30 @@ pub struct EnemyTypeConfig {
     pub backs_away_within_h: Option<f32>,
     /// Its reflection throws each of its blows again behind it (Chapter 9).
     pub echo: Option<EnemyEcho>,
+    /// It waits clinging to a platform's underside and drops on whoever
+    /// comes under it.
+    pub ambush: Option<AmbushConfig>,
+    /// Blows pass through it but while it attacks, from its wind-up to the
+    /// end of its follow-through, or flinches from a blow that caught it so.
+    #[serde(default)]
+    pub intangible: bool,
+}
+
+/// How an ambusher gets up to an underside and waits there. From a floor it
+/// springs over `leap_s` onto the lowest underside `height_h` (the lowest,
+/// then the highest) above it, within `search_h` to either side, the one
+/// nearest the player first; once there it creeps along it toward them, and
+/// lets go to drop on them with its attack once they come within
+/// `drop_within_h` under it, across. With the player out from under it for
+/// `wait_s` it comes down to hunt them on the floor, and only goes up again
+/// `wait_s` later.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct AmbushConfig {
+    pub height_h: [f32; 2],
+    pub search_h: f32,
+    pub leap_s: f32,
+    pub drop_within_h: f32,
+    pub wait_s: f32,
 }
 
 /// A blow struck in reach of the player is struck again `delay_s` later by
@@ -540,6 +574,9 @@ pub struct EnemyAttackConfig {
     /// Sovereign stepping out of its reflection).
     #[serde(default)]
     pub lands_mirrored: bool,
+    /// A `blink` that comes back on a perch: on any floor that sees its
+    /// mark, between `apart_h` and `within_h` of them across.
+    pub perch: Option<PerchConfig>,
     /// What this blow does beyond its damage when it lands.
     pub heavy: Option<HeavyBlowConfig>,
     /// The effect sheet played on the floor at the strike's far edge as it
@@ -559,6 +596,14 @@ pub struct EnemyAttackConfig {
     /// landed, in place of whatever its clip has left to play: the opening
     /// it leaves on purpose, rather than the one its art happens to leave.
     pub recovery_s: Option<f32>,
+}
+
+/// Where a blink to a perch may come back: between `apart_h` and
+/// `within_h` of its mark, across.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct PerchConfig {
+    pub apart_h: f32,
+    pub within_h: f32,
 }
 
 /// What a shot sounds like as it leaves: a gun going off, or a discharge.

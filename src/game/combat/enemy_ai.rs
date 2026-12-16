@@ -134,6 +134,20 @@ pub(in crate::game) fn update_enemy_ai(
             );
             continue;
         }
+        // Springing up onto an underside, it carries on up as a climber does.
+        if let Some(ambush) = enemy.ambush
+            && enemy.hang.is_some()
+            && !enemy.hanging()
+        {
+            ambush::spring_on(
+                &mut enemy,
+                &mut transform,
+                (&mut sprite, &mut animation, &sheets),
+                ambush.leap_s,
+                dt,
+            );
+            continue;
+        }
         let blow_started = player.strike.is_some() && !mind.saw_a_blow;
         mind.saw_a_blow = player.strike.is_some();
         mind.dodge_cooldown_s = (mind.dodge_cooldown_s - dt).max(0.0);
@@ -172,8 +186,16 @@ pub(in crate::game) fn update_enemy_ai(
                 );
             }
         }
+        // Hung over a floor, an ambusher also sees whoever passes under it,
+        // however far below.
+        let under = enemy
+            .ambush
+            .filter(|_| enemy.hanging())
+            .is_some_and(|ambush| {
+                ambush::under(&surfaces, (middle, &ambush), player_mark.feet, player_box)
+            });
         let sees_player =
-            enemy.sees_player(&transform, player_box, &data.enemies.detection, &surfaces);
+            under || enemy.sees_player(&transform, player_box, &data.enemies.detection, &surfaces);
         if !enemy.engaged && sees_player {
             enemy.engaged = true;
             sounds.push(SoundCue::enemy_idle(&enemy.type_id));
@@ -191,6 +213,23 @@ pub(in crate::game) fn update_enemy_ai(
             if enemy.procedural_movement.is_some() {
                 transform.translation.y = enemy.home_y;
                 transform.rotation = Quat::IDENTITY;
+            }
+            // An ambusher waits for anyone clinging to the underside nearest
+            // it, when there is one.
+            if let Some(ambush) = enemy.ambush
+                && enemy.hang.is_none()
+                && enemy.grounded
+                && enemy.jump.is_none()
+            {
+                let feet = Vec2::new(
+                    transform.translation.x,
+                    enemy.home_y - enemy.feet_offset - enemy.hover,
+                );
+                enemy.hang =
+                    ambush::underside(&surfaces, feet, &ambush, feet.x, enemy.hurtbox_size.y);
+                if enemy.hang.is_some() {
+                    continue;
+                }
             }
             idle_life::wander(
                 idle_life::Surroundings {
@@ -223,25 +262,28 @@ pub(in crate::game) fn update_enemy_ai(
         if !committed {
             enemy.facing = if dx < 0.0 { -1.0 } else { 1.0 };
         }
-        sprite.flip_x = enemy.facing < 0.0;
-        let feet = Vec2::new(
+        // Upside down, a body drawn facing right faces left.
+        sprite.flip_x = (enemy.facing < 0.0) != enemy.hanging();
+        let feet = enemy.hanging_feet(&transform).unwrap_or(Vec2::new(
             transform.translation.x,
             enemy.home_y - enemy.feet_offset - enemy.hover,
-        );
+        ));
 
         // Airborne after a jump or a step off a ledge: physics owns the motion.
         if !enemy.grounded {
             enemy.clinging = false;
             enemy.up = Vec2::Y;
             transform.translation.y = enemy.home_y;
-            // A wall walker that let go turns upright as it falls.
-            transform.rotation = if enemy.movement == EnemyMovement::WallWalk {
-                transform
-                    .rotation
-                    .slerp(Quat::IDENTITY, (12.0 * dt).min(1.0))
-            } else {
-                Quat::IDENTITY
-            };
+            // A wall walker or an ambusher that let go turns upright as it
+            // falls.
+            transform.rotation =
+                if enemy.movement == EnemyMovement::WallWalk || enemy.ambush.is_some() {
+                    transform
+                        .rotation
+                        .slerp(Quat::IDENTITY, (12.0 * dt).min(1.0))
+                } else {
+                    Quat::IDENTITY
+                };
             let action = if enemy.vertical_velocity > 0.0 {
                 "jump"
             } else {
@@ -348,6 +390,12 @@ pub(in crate::game) fn update_enemy_ai(
         }
 
         if enemy.hurt_timer > 0.0 {
+            // A blow knocks an ambusher off its underside, and it hunts on
+            // the floor a while before it goes up again.
+            if let Some(ambush) = enemy.ambush.filter(|_| enemy.hanging()) {
+                ambush::let_go(&mut enemy, &transform, 0.0, false);
+                mind.hunting_s = ambush.wait_s;
+            }
             if enemy.procedural_movement.is_some() {
                 transform.translation.y = enemy.home_y;
                 transform.rotation = Quat::IDENTITY;
@@ -506,7 +554,28 @@ pub(in crate::game) fn update_enemy_ai(
                             .unwrap_or(feet.y);
                         Vec2::new(x, floor)
                     });
-                    let landing = mirrored.or(match attack.lands_apart_h {
+                    // One making for a perch comes back on whatever floor
+                    // sees its mark from far enough, and stays where it is
+                    // when none does.
+                    let perched = attack.perch.map(|perch| {
+                        rain::perch(
+                            &surfaces,
+                            &mut random,
+                            (
+                                HALF_BODY_WIDTH * 2.0,
+                                room_width - HALF_BODY_WIDTH * 2.0,
+                                room.y,
+                            ),
+                            (feet, mark.hurtbox.center()),
+                            (
+                                perch.apart_h * H_WORLD_UNITS,
+                                perch.within_h * H_WORLD_UNITS,
+                            ),
+                            (enemy.feet_offset, enemy.hurtbox_size.y),
+                        )
+                        .unwrap_or(feet)
+                    });
+                    let landing = mirrored.or(perched).or(match attack.lands_apart_h {
                         // One that keeps its distance comes back anywhere on
                         // the floor far enough from its mark and from where
                         // it left, mark in the air or not.
@@ -639,6 +708,34 @@ pub(in crate::game) fn update_enemy_ai(
                     }
                     continue;
                 }
+                if kind == "jump_slam" && enemy.hanging() {
+                    // Hung over the player, it lets go and comes down on
+                    // them: the slam resolves on touchdown as a leap's does.
+                    let velocity_x = ambush::drop_velocity(
+                        feet,
+                        mark.feet,
+                        gravity,
+                        jumping.air_speed_h_s * H_WORLD_UNITS,
+                    );
+                    ambush::let_go(&mut enemy, &transform, velocity_x, true);
+                    if let Some(effect) = &attack.trail_effect {
+                        attack_art::leave_a_trail(
+                            &mut commands,
+                            &sheets,
+                            effect,
+                            feet,
+                            enemy.facing,
+                        );
+                    }
+                    set_enemy_animation(
+                        &mut sprite,
+                        &mut animation,
+                        &sheets,
+                        &enemy.type_id,
+                        "fall",
+                    );
+                    continue;
+                }
                 if kind == "jump_slam" {
                     // Leap at the player; the slam resolves on touchdown.
                     let jump_height = enemy.jump_height_h * H_WORLD_UNITS;
@@ -695,7 +792,7 @@ pub(in crate::game) fn update_enemy_ai(
                     );
                     let speed = attack.projectile_speed_h_s * H_WORLD_UNITS;
                     // A flier shooting down at the player aims every shot.
-                    let aimed = enemy.movement == EnemyMovement::Fly
+                    let aimed = enemy.movement.flies()
                         || attack.shot.as_ref().is_some_and(|art| art.aim_at_player);
                     let velocity = if aimed {
                         (mark.hurtbox.center() - muzzle.truncate()).normalize_or_zero() * speed
@@ -925,28 +1022,92 @@ pub(in crate::game) fn update_enemy_ai(
         // and a wall walker off the floor is on none.
         let rise = mark.feet.y - feet.y;
         let on_another_floor = match enemy.movement {
-            EnemyMovement::Fly => false,
+            EnemyMovement::Fly | EnemyMovement::Drift => false,
             EnemyMovement::WallWalk if enemy.up.y < 0.7 => true,
             _ => mark.grounded && rise.abs() > level_change_threshold,
         };
-        let (place, chosen) =
-            enemy.choose_attack(distance_h, on_another_floor, player_half_width_h);
+        let sees_mark = !surfaces.blocks_sight(middle, mark.hurtbox.center());
+        let (place, chosen) = enemy.choose_attack(
+            distance_h,
+            (on_another_floor, sees_mark),
+            player_half_width_h,
+        );
         let cycle_len = enemy.cycle().len().max(1);
         let Some(attack) = enemy.attacks.get(chosen).cloned() else {
             continue;
-        };
-        // A blink is thrown at a mark on another floor from where it stands:
-        // it is its way there.
-        let other_level = on_another_floor && attack.kind != "blink";
-        let opens_at_h = attack.start_range_h.unwrap_or(attack.reach_h) + player_half_width_h;
-        let maximum_distance = match enemy.preferred_distance_h {
-            Some(preferred) if enemy.behavior == "ranged_keep_distance" => preferred,
-            _ => opens_at_h,
         };
         let standing = surfaces
             .standing_on(feet.x, feet.y, SLOPE_STRIDE)
             .filter(|_| enemy.grounded)
             .map(|(platform, _)| platform);
+        let cooldown_multiplier =
+            enemy.cooldown_multiplier() * reactions::cooldown_multiplier(&data, &enemy, &mind);
+        // An ambusher creeps along its underside over the player and drops
+        // on them once they are under it; left waiting too long, it comes
+        // down to hunt them on the floor.
+        if let Some(ambush) = enemy.ambush {
+            if enemy.hanging() {
+                if under {
+                    mind.ambush_waited_s = 0.0;
+                } else {
+                    mind.ambush_waited_s += dt;
+                }
+                if under && enemy.attack_cooldown <= 0.0 {
+                    begin_the_attack(
+                        &mut enemy,
+                        (place, chosen, cycle_len),
+                        &attack,
+                        mark.feet,
+                        cooldown_multiplier,
+                        &mut sounds,
+                        (&mut sprite, &mut animation, &sheets),
+                    );
+                } else if mind.ambush_waited_s >= ambush.wait_s {
+                    mind.ambush_waited_s = 0.0;
+                    mind.hunting_s = ambush.wait_s;
+                    ambush::let_go(&mut enemy, &transform, 0.0, false);
+                } else {
+                    let speed = enemy.movement_speed_h_s * H_WORLD_UNITS;
+                    let crept = ambush::creep(
+                        &mut enemy,
+                        &mut transform,
+                        &surfaces,
+                        mark.feet.x,
+                        (speed, dt),
+                    );
+                    sprite.flip_x = enemy.facing > 0.0;
+                    let action = if crept { "walk" } else { "idle" };
+                    set_enemy_animation(
+                        &mut sprite,
+                        &mut animation,
+                        &sheets,
+                        &enemy.type_id,
+                        action,
+                    );
+                }
+                continue;
+            }
+            mind.hunting_s = (mind.hunting_s - dt).max(0.0);
+            if mind.hunting_s == 0.0 && enemy.jump.is_none() && standing.is_some() {
+                enemy.hang =
+                    ambush::underside(&surfaces, feet, &ambush, mark.feet.x, enemy.hurtbox_size.y);
+                if enemy.hang.is_some() {
+                    continue;
+                }
+            }
+        }
+        // A blink is thrown at a mark on another floor from where it stands:
+        // it is its way there.
+        // So is a shot one that stands its ground aims, at a mark it sees.
+        let aimed_from_its_post = enemy.movement == EnemyMovement::Stationary
+            && attack.kind.contains("projectile")
+            && attack.shot.as_ref().is_some_and(|art| art.aim_at_player);
+        let other_level = on_another_floor && attack.kind != "blink" && !aimed_from_its_post;
+        let opens_at_h = attack.start_range_h.unwrap_or(attack.reach_h) + player_half_width_h;
+        let maximum_distance = match enemy.preferred_distance_h {
+            Some(preferred) if enemy.behavior == "ranged_keep_distance" => preferred,
+            _ => opens_at_h,
+        };
         // One waiting its turn to strike keeps to its post beside the
         // player rather than closing in; a shot is never held back for it.
         let waits_its_turn = !mind.turn && !other_level && !attack.kind.contains("projectile");
@@ -979,11 +1140,11 @@ pub(in crate::game) fn update_enemy_ai(
         } else {
             mark.feet
         };
-        let cooldown_multiplier =
-            enemy.cooldown_multiplier() * reactions::cooldown_multiplier(&data, &enemy, &mind);
         // A flier makes for its spot by the player, and strikes or shoots
-        // once it is near enough, on the way or there.
-        if enemy.movement == EnemyMovement::Fly {
+        // once it is near enough, on the way or there. A drifter goes there
+        // straight, through the platforms, and is never spent by an attack.
+        if enemy.movement.flies() {
+            let drifts = enemy.movement == EnemyMovement::Drift;
             let flight = &getting_about.flight;
             let body = flight::body_size(&enemy);
             let Some(sky) = skies.for_body(&surfaces, room, flight.cell_h * H_WORLD_UNITS, body)
@@ -1027,7 +1188,12 @@ pub(in crate::game) fn update_enemy_ai(
                 target,
                 (spot_distance_h, flight.cruise_height_h, shoots),
             );
-            let flown = air.fly(feet, spot, enemy.movement_speed_h_s * H_WORLD_UNITS, dt);
+            let speed = enemy.movement_speed_h_s * H_WORLD_UNITS;
+            let flown = if drifts {
+                flight::drift(feet, spot, (speed, dt), room)
+            } else {
+                air.fly(feet, spot, speed, dt)
+            };
             if let Some(next) = flown {
                 transform.translation.x = next.x;
                 enemy.home_y = next.y + enemy.feet_offset + enemy.hover;
@@ -1047,7 +1213,9 @@ pub(in crate::game) fn update_enemy_ai(
                         .blocks_sight(enemy.hurtbox(&transform).center(), mark.hurtbox.center())
             };
             if enemy.attack_cooldown <= 0.0 && in_reach && !waits_its_turn {
-                enemy.lull_s = Some(flight.lull_s);
+                if !drifts {
+                    enemy.lull_s = Some(flight.lull_s);
+                }
                 begin_the_attack(
                     &mut enemy,
                     (place, chosen, cycle_len),
@@ -1279,11 +1447,14 @@ pub(in crate::game) fn update_enemy_ai(
             // shot is worth throwing.
             // One that stands its ground throws what reaches from afar at a
             // player anywhere it would see.
-            let in_reach = distance_h <= maximum_distance
+            // A blink is the only way about of one that stands its ground.
+            let in_reach = (distance_h <= maximum_distance
                 || attack.kind.contains("projectile")
                 || (enemy.movement == EnemyMovement::Stationary
                     && attack.kind == "hazard"
-                    && distance_h <= data.enemies.detection.range_h);
+                    && distance_h <= data.enemies.detection.range_h)
+                || (enemy.movement == EnemyMovement::Stationary && attack.kind == "blink"))
+                && (sees_mark || !aimed_from_its_post);
             if enemy.attack_cooldown <= 0.0 && !other_level && in_reach && !waits_its_turn {
                 begin_the_attack(
                     &mut enemy,
@@ -1364,6 +1535,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
             // Nothing holds a corpse up, nor a body being hauled: it lets go
             // of any wall and stops any climb.
             enemy.climb = None;
+            enemy.hang = None;
             if enemy.clinging || enemy.up != Vec2::Y {
                 enemy.clinging = false;
                 enemy.up = Vec2::Y;
@@ -1383,7 +1555,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
         // flier in the fight hold themselves up.
         let held_up = enemy.climb.is_some()
             || (enemy.clinging && enemy.grounded)
-            || (enemy.movement == EnemyMovement::Fly && enemy.engaged);
+            || (enemy.movement.flies() && enemy.engaged);
         if enemy.health > 0.0 && held_up {
             enemy.grounded = true;
             enemy.vertical_velocity = 0.0;

@@ -1,5 +1,6 @@
 use super::*;
 
+mod ambush;
 mod attack_art;
 mod blows;
 mod cleanup;
@@ -41,6 +42,7 @@ mod wall_walk;
 mod waves;
 mod wreckage;
 
+use ambush::Hang;
 use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
 pub(in crate::game) use blows::BlowSource;
@@ -60,6 +62,7 @@ pub(super) use dust::{
 };
 pub(in crate::game) use echo::{EchoedBlow, land_the_echoes};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
+pub(super) use enemy_body::fade_the_untouchable;
 pub(super) use enemy_body::{
     DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,
     EnemyShieldIcon, Haul, LandedBlow, ProceduralMovementState, Stance,

@@ -147,7 +147,9 @@ pub(in crate::game) fn player_melee(
             // gentle pace, braking a run, until it can reach a body — a
             // lunge nudges in, it does not run through.
             let in_reach = enemies.iter().any(|(_, enemy, enemy_transform, ..)| {
-                enemy.health > 0.0 && !enemy.hurtbox(enemy_transform).intersect(area).is_empty()
+                enemy.health > 0.0
+                    && !enemy.untouchable()
+                    && !enemy.hurtbox(enemy_transform).intersect(area).is_empty()
             });
             player.velocity.x = if in_reach {
                 0.0

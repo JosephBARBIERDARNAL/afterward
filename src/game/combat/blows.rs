@@ -234,7 +234,8 @@ pub(crate) fn land_the_blow(
             continue;
         }
         // Nor while it turns into its second phase: the fight stands still.
-        if enemy.phase_shift_s.is_some() {
+        // Nor through one that is only solid while it attacks.
+        if enemy.phase_shift_s.is_some() || enemy.untouchable() {
             continue;
         }
         // A boss whose phase is glass (the Sovereign's second): the hero's

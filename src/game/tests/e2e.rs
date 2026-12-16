@@ -68,6 +68,7 @@ mod editor;
 mod enemy_markers;
 mod gamepad;
 mod gates;
+mod haunted;
 #[cfg(debug_assertions)]
 mod hitboxes;
 mod impact;

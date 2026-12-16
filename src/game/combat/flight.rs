@@ -355,3 +355,17 @@ impl Air<'_, '_, '_> {
         (next.distance(feet) > 0.01).then_some(next)
     }
 }
+
+/// A drifter's next spot on its way to `spot`: straight toward it, through
+/// whatever stands between, at `speed` for `dt`, kept inside the room.
+/// `None` once it is there.
+pub(super) fn drift(feet: Vec2, spot: Vec2, (speed, dt): (f32, f32), room: Vec2) -> Option<Vec2> {
+    if feet.distance(spot) <= ARRIVED {
+        return None;
+    }
+    let next = (feet + (spot - feet).clamp_length_max(speed * dt)).clamp(
+        Vec2::new(HALF_BODY_WIDTH, 0.0),
+        Vec2::new(room.x - HALF_BODY_WIDTH, room.y - H_WORLD_UNITS),
+    );
+    (next.distance(feet) > 0.01).then_some(next)
+}

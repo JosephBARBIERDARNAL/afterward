@@ -49,7 +49,7 @@ pub(super) fn dodge(threat: Threat, enemy: &mut EnemyBody, mind: &mut EnemyMind,
         // it, and a wall walker hops only off a floor.
         || matches!(
             enemy.movement,
-            EnemyMovement::Fly | EnemyMovement::Stationary
+            EnemyMovement::Fly | EnemyMovement::Drift | EnemyMovement::Stationary
         )
         || enemy.up.y < 0.7
         || enemy.windup_remaining > 0.0

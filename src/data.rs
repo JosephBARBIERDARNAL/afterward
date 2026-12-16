@@ -665,6 +665,23 @@ impl GameData {
                     "enemy {type_id} needs a hurtbox with a positive size"
                 )));
             }
+            if enemy.ambush.is_some_and(|ambush| {
+                let [low, high] = ambush.height_h;
+                !(low > 1.0 && high >= low && high.is_finite())
+                    || ![
+                        ambush.search_h,
+                        ambush.leap_s,
+                        ambush.drop_within_h,
+                        ambush.wait_s,
+                    ]
+                    .into_iter()
+                    .all(|value| value.is_finite() && value > 0.0)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s ambush needs a height_h over 1 H, the lowest first, and \
+                     positive search_h, leap_s, drop_within_h and wait_s"
+                )));
+            }
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
                 if attack
                     .shot
@@ -703,6 +720,15 @@ impl GameData {
                             && hitbox.y.is_finite()
                     })
                 };
+                if attack.perch.is_some_and(|perch| {
+                    attack.kind != "blink"
+                        || !(perch.apart_h >= 0.0 && perch.within_h > perch.apart_h)
+                        || !perch.within_h.is_finite()
+                }) {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} gives a perch only to a blink, within_h past apart_h"
+                    )));
+                }
                 if (attack.kind == "parry") != attack.guard.is_some()
                     || attack.guard.as_ref().is_some_and(|guard| {
                         !guard.hold_s.is_finite()

@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::data::{
-    BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, HazardConfig, HeavyBlowConfig,
-    RainConfig, ShockwaveConfig, ShotArt, ShotSound,
+    AmbushConfig, BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, HazardConfig,
+    HeavyBlowConfig, PerchConfig, RainConfig, ShockwaveConfig, ShotArt, ShotSound,
 };
 
 #[derive(Component)]
@@ -39,6 +39,12 @@ pub(crate) struct EnemyBody {
     pub(crate) clinging: bool,
     /// A climber's haul up a ledge's side, while it lasts.
     pub(crate) climb: Option<Climb>,
+    /// How it waits clinging to undersides (its type's `ambush`).
+    pub(crate) ambush: Option<AmbushConfig>,
+    /// The underside it clings to, or springs up onto, while it does.
+    pub(crate) hang: Option<Hang>,
+    /// Blows pass through it but while it attacks or flinches.
+    pub(crate) intangible: bool,
     /// A flier spent by its attack, sinking to the floor and hanging there
     /// within reach: how long it hangs once down.
     pub(crate) lull_s: Option<f32>,
@@ -127,6 +133,17 @@ impl EnemyBody {
         self.behavior == "training"
     }
 
+    /// Blows pass through it: its type is solid only while it attacks, and
+    /// it is neither winding up, striking, following through nor flinching
+    /// from a blow that caught it so.
+    pub(crate) fn untouchable(&self) -> bool {
+        self.intangible
+            && self.windup_remaining == 0.0
+            && self.combo_hit_pending.is_none()
+            && self.hurt_timer == 0.0
+            && !matches!(self.stance, Some((Stance::Clip, _)))
+    }
+
     /// Holds the enemy where it stands while `clip` of its own sheets plays
     /// once. A type drawn without that clip carries on as it was.
     pub(super) fn play_out(
@@ -154,11 +171,12 @@ impl EnemyBody {
     /// passed over for the next in the cycle, and the cycle picks up from
     /// wherever it was left. One that never moves (`stationary`) also passes
     /// over what would not reach its mark from where it stands, the mark's
-    /// half width `reach_slack_h` counted in, rather than wait on it.
+    /// half width `reach_slack_h` counted in, rather than wait on it, and a
+    /// shot at a mark it does not see (`sees`).
     pub(super) fn choose_attack(
         &self,
         distance_h: f32,
-        other_level: bool,
+        (other_level, sees): (bool, bool),
         reach_slack_h: f32,
     ) -> (usize, usize) {
         let cycle = self.cycle();
@@ -174,16 +192,18 @@ impl EnemyBody {
             })
             .collect::<Vec<_>>();
         // A blink is how it reaches another floor, so it comes before the
-        // order when the player is standing on one.
+        // order when the player is standing on one: unless it blinks to a
+        // perch, which is a floor of its own choosing.
         turns
             .iter()
-            .find(|(_, _, attack)| other_level && attack.kind == "blink")
+            .find(|(_, _, attack)| other_level && attack.kind == "blink" && attack.perch.is_none())
             .or_else(|| {
                 turns.iter().find(|(_, _, attack)| {
                     distance_h >= attack.min_range_h
                         && (self.movement != EnemyMovement::Stationary
-                            || distance_h
-                                <= attack.start_range_h.unwrap_or(attack.reach_h) + reach_slack_h)
+                            || (distance_h
+                                <= attack.start_range_h.unwrap_or(attack.reach_h) + reach_slack_h
+                                && (sees || !attack.kind.contains("projectile"))))
                 })
             })
             .or(turns.first())
@@ -281,6 +301,8 @@ pub(crate) struct EnemyAttack {
     pub(crate) lands_apart_h: Option<f32>,
     /// A blink that comes back mirrored across the room's middle.
     pub(crate) lands_mirrored: bool,
+    /// A blink that comes back on a floor that sees its mark.
+    pub(crate) perch: Option<PerchConfig>,
     pub(crate) heavy: Option<HeavyBlowConfig>,
     pub(crate) impact_effect: Option<EffectConfig>,
     pub(crate) strike_effect: Option<EffectConfig>,
@@ -324,6 +346,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             rain: config.rain.clone(),
             lands_apart_h: config.lands_apart_h,
             lands_mirrored: config.lands_mirrored,
+            perch: config.perch,
             heavy: config.heavy,
             impact_effect: config.impact_effect.clone(),
             strike_effect: config.strike_effect.clone(),
@@ -379,4 +402,24 @@ pub(crate) struct EnemyShieldIcon {
 pub(crate) struct EnemyHealthBarBackground {
     pub(crate) enemy: Entity,
     pub(crate) offset: Vec2,
+}
+
+/// How faint a body that blows pass through is drawn.
+const UNTOUCHABLE_ALPHA: f32 = 0.4;
+
+/// Draws a body blows pass through faint, and solid again while it attacks
+/// or flinches, so the opening is seen as it comes.
+pub(in crate::game) fn fade_the_untouchable(
+    mut enemies: Query<(&EnemyBody, &mut Sprite), Without<DeadEnemy>>,
+) {
+    for (enemy, mut sprite) in &mut enemies {
+        if enemy.intangible {
+            let alpha = if enemy.untouchable() {
+                UNTOUCHABLE_ALPHA
+            } else {
+                1.0
+            };
+            sprite.color.set_alpha(alpha);
+        }
+    }
 }

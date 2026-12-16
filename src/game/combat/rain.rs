@@ -1,7 +1,8 @@
 //! What a `rain` brings down from the ceiling: each drop is marked on the
 //! floor where it will land, then falls on that mark from the top of the
 //! room, hurting whoever it falls on, and breaks on the floor. Also where a
-//! blink that keeps its distance (`lands_apart_h`) comes back.
+//! blink that keeps its distance (`lands_apart_h`) or makes for a perch
+//! (`perch`) comes back.
 
 use super::*;
 use crate::data::{RainConfig, RainPattern};
@@ -116,6 +117,51 @@ pub(super) fn spot_apart(
                 .max_by(|a, b| (a.x - mark_x).abs().total_cmp(&(b.x - mark_x).abs()))
         })
         .copied()
+}
+
+/// Where a blink to a perch comes back: on top of any platform of the room,
+/// with room above for a body `height` tall under the room's `top`, between
+/// `apart` and `within` of its mark's middle `mark` across, at least half
+/// `apart` from its `feet`, and seeing the mark from `eye` above its own
+/// feet. Drawn at random; `None` when no spot tried will do.
+pub(super) fn perch(
+    surfaces: &Platforms,
+    random: &mut RandomState,
+    (min_x, max_x, top): (f32, f32, f32),
+    (feet, mark): (Vec2, Vec2),
+    (apart, within): (f32, f32),
+    (eye, height): (f32, f32),
+) -> Option<Vec2> {
+    (0..SPOTS_TRIED * 2)
+        .filter_map(|_| {
+            let x = min_x + random.roll() * (max_x - min_x);
+            let floors = surfaces
+                .0
+                .iter()
+                .filter_map(|platform| platform.floor_at(x))
+                .filter(|floor| {
+                    floor + height <= top
+                        && !surfaces.overlap(Rect::new(
+                            x - HALF_BODY_WIDTH + 1.0,
+                            floor + 2.0,
+                            x + HALF_BODY_WIDTH - 1.0,
+                            floor + height,
+                        ))
+                })
+                .collect::<Vec<_>>();
+            if floors.is_empty() {
+                return None;
+            }
+            floors
+                .get(random.index(floors.len()))
+                .map(|floor| Vec2::new(x, *floor))
+        })
+        .find(|spot| {
+            let across = (spot.x - mark.x).abs();
+            (apart..=within).contains(&across)
+                && spot.distance(feet) >= apart / 2.0
+                && !surfaces.blocks_sight(*spot + Vec2::Y * eye, mark)
+        })
 }
 
 /// A sprite of `effect`'s sheet `size_h` tall, standing on its anchor.

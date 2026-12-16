@@ -258,6 +258,13 @@ fn a_cat_hops_back_from_a_blow_it_sees_coming_and_a_brute_goes_berserk() {
         .and_then(|catto| catto.dodge.as_mut())
         .expect("the cat should dodge")
         .chance = 1.0;
+    // Not pouncing yet: a cat winding up stands its ground.
+    data.enemies
+        .types
+        .get_mut("catto")
+        .and_then(|catto| catto.attack.as_mut())
+        .expect("the cat pounces")
+        .start_range_h = Some(0.1);
     // A flat street: a cat just ahead of the player, and an abomination far
     // off.
     *data.rooms.get_mut(&3).expect("room 3 should exist") = yaml_serde::from_str(
