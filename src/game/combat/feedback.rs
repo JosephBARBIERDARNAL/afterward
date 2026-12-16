@@ -221,9 +221,10 @@ pub(in crate::game) fn update_health_bars(
     mut backgrounds: HealthBarBackgroundsQuery,
     mut bars: HealthBarFillsQuery,
 ) {
-    // A lurker's bar would give it away: it is hidden while it hides.
+    // A lurker's bar would give it away: it is hidden while it hides. A
+    // burrower's goes under the floor with it.
     let shown = |enemy: &EnemyBody| {
-        if enemy.lurking {
+        if enemy.lurking || enemy.burrowed == Burrowed::Under {
             Visibility::Hidden
         } else {
             Visibility::Inherited

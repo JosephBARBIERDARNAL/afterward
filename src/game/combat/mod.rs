@@ -2,6 +2,7 @@ use super::*;
 
 mod ambush;
 mod attack_art;
+mod beams;
 mod blows;
 mod cleanup;
 mod climbing;
@@ -47,6 +48,7 @@ mod wreckage;
 use ambush::Hang;
 use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
+pub(super) use beams::{Beam, sweep_the_beams};
 pub(in crate::game) use blows::BlowSource;
 pub(super) use cleanup::clear_room_combat_effects;
 use climbing::Climb;
@@ -69,8 +71,8 @@ pub(in crate::game) use echo::{EchoedBlow, land_the_echoes};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::fade_the_untouchable;
 pub(super) use enemy_body::{
-    DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyJump,
-    EnemyShieldIcon, Haul, LandedBlow, ProceduralMovementState, Stance,
+    Burrowed, DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground,
+    EnemyJump, EnemyShieldIcon, Haul, LandedBlow, ProceduralMovementState, Stance,
 };
 pub(in crate::game) use erode::Eroding;
 #[cfg(test)]

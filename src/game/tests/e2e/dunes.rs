@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     data::{EnemyDeath, EntranceStyle, RoomConfig},
     game::{
-        combat::{DeadEnemy, Eroding, GlassShard, SandMote},
+        combat::{Beam, Burrowed, DeadEnemy, Eroding, GlassShard, SandMote, Stance},
         entrances::{EnemyEntrance, MirageRow},
     },
 };
@@ -448,4 +448,224 @@ bonus: { x_h: 28, y_h: 1 }
         "bursting up out of the sand beside a hero who stands still wounds them"
     );
     assert!(wounded, "it wounds a hero who stands still");
+}
+
+/// A hall of the Dunes with `spawns` in it, the player at x 4.
+fn dune_hall(spawns: &str, tune: impl FnOnce(&mut GameData)) -> HeadlessGame {
+    let mut game = HeadlessGame::new();
+    {
+        let mut data = game.app.world_mut().resource_mut::<GameData>();
+        let room = yaml_serde::from_str(&format!(
+            "
+room_id: 1
+size: {{ width_h: 28, height_h: 13.5 }}
+player_spawn: {{ x_h: 4, y_h: 1 }}
+platforms:
+  - {{ material: sci_fi_riveted_wall, rect_h: {{ x: 0, y: 0, width: 28, height: 1 }} }}
+enemy_spawns:
+{spawns}
+bonus: {{ x_h: 24, y_h: 1 }}
+"
+        ))
+        .expect("inline dune hall");
+        data.rooms.insert(1, room);
+        tune(&mut data);
+    }
+    game.start_run();
+    game
+}
+
+fn wake_them_all(game: &mut HeadlessGame) {
+    let world = game.app.world_mut();
+    for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+        enemy.engaged = true;
+    }
+}
+
+fn health_of(game: &mut HeadlessGame, type_id: &str) -> f32 {
+    let world = game.app.world_mut();
+    world
+        .query::<&EnemyBody>()
+        .iter(world)
+        .find(|enemy| enemy.type_id == type_id)
+        .map(|enemy| enemy.health)
+        .expect("the body stands in the hall")
+}
+
+/// Sets the player down at `x_h` on the floor, turned toward `facing`.
+fn stand_player(game: &mut HeadlessGame, x_h: f32, facing: f32) {
+    let world = game.app.world_mut();
+    for (mut transform, mut player) in world
+        .query::<(&mut Transform, &mut PlayerBody)>()
+        .iter_mut(world)
+    {
+        transform.translation.x = x_h * H_WORLD_UNITS;
+        player.facing = facing;
+    }
+}
+
+#[test]
+fn a_lancers_front_turns_blows_aside_and_its_back_does_not() {
+    let mut game = dune_hall(
+        "  - { type_id: lancer, position_h: { x: 5.4, y: 1 }, facing: left }",
+        |data| {
+            let detection = &mut data.enemies.detection;
+            detection.range_h = 0.0;
+            detection.behind_range_h = 0.0;
+            detection.hearing_range_h = 0.0;
+            data.enemies.damage_triggers_combat = false;
+            data.enemies
+                .types
+                .get_mut("lancer")
+                .expect("the lancer")
+                .patrol_h = Some(0.0);
+        },
+    );
+    let full = health_of(&mut game, "lancer");
+    for _ in 0..4 {
+        game.tap(KeyCode::KeyJ);
+        game.run_seconds(0.3);
+    }
+    assert_eq!(
+        health_of(&mut game, "lancer"),
+        full,
+        "blows from in front glance off it"
+    );
+    // Round at its back, the same blows land.
+    stand_player(&mut game, 6.4, -1.0);
+    for _ in 0..4 {
+        stand_player(&mut game, 6.4, -1.0);
+        game.tap(KeyCode::KeyJ);
+        game.run_seconds(0.3);
+    }
+    assert!(
+        health_of(&mut game, "lancer") < full,
+        "struck from behind, it is hit"
+    );
+}
+
+#[test]
+fn a_lancer_is_slow_to_turn_on_a_player_at_its_back() {
+    let mut game = dune_hall(
+        "  - { type_id: lancer, position_h: { x: 10, y: 1 }, facing: left }",
+        |_| {},
+    );
+    wake_them_all(&mut game);
+    game.run_seconds(0.2);
+    stand_player(&mut game, 11.5, 1.0);
+    game.run_seconds(0.4);
+    let facing = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&EnemyBody>()
+            .single(world)
+            .expect("one lancer")
+            .facing
+    };
+    assert_eq!(facing(&mut game), -1.0, "it has not turned yet");
+    game.run_seconds(1.0);
+    assert_eq!(facing(&mut game), 1.0, "then it turns round");
+}
+
+#[test]
+fn a_burrower_travels_under_the_floor_and_bites_up_under_the_player() {
+    let mut game = dune_hall(
+        "  - { type_id: burrower, position_h: { x: 14, y: 1 }, facing: left }",
+        |_| {},
+    );
+    wake_them_all(&mut game);
+    let health = game.session().health;
+    let mut under_and_untouchable = false;
+    let mut nearest_under = f32::MAX;
+    for _ in 0..900 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        let (enemy, transform) = world
+            .query::<(&EnemyBody, &Transform)>()
+            .single(world)
+            .expect("one burrower");
+        if enemy.burrowed == Burrowed::Under {
+            under_and_untouchable |= enemy.untouchable();
+            nearest_under =
+                nearest_under.min((transform.translation.x / H_WORLD_UNITS - 4.0).abs());
+        }
+        if game.session().health < health {
+            break;
+        }
+    }
+    assert!(
+        under_and_untouchable,
+        "it goes under, where nothing reaches it"
+    );
+    assert!(
+        nearest_under < 0.6,
+        "and travels to under the player: {nearest_under} H off"
+    );
+    assert!(
+        game.session().health < health,
+        "then bites up out of the floor"
+    );
+    let world = game.app.world_mut();
+    let enemy = world
+        .query::<&EnemyBody>()
+        .single(world)
+        .expect("one burrower");
+    assert_eq!(enemy.burrowed, Burrowed::Up, "and stands in the open");
+    assert!(!enemy.untouchable());
+}
+
+#[test]
+fn a_heliographs_beam_shows_where_it_starts_then_sweeps_across_the_player() {
+    let mut game = dune_hall(
+        "  - { type_id: heliograph, position_h: { x: 12, y: 1 }, facing: left }",
+        |_| {},
+    );
+    wake_them_all(&mut game);
+    let health = game.session().health;
+    let mut warned = false;
+    let mut lit = false;
+    for _ in 0..1200 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        for (beam, sprite) in world.query::<(&Beam, &Sprite)>().iter(world) {
+            if beam.elapsed_s < beam.warn_s {
+                warned |= sprite.color.alpha() > 0.0;
+            } else {
+                lit = true;
+            }
+        }
+        if game.session().health < health {
+            break;
+        }
+    }
+    assert!(warned, "a faint line shows first where the beam will start");
+    assert!(lit, "then it lights");
+    assert!(
+        game.session().health < health,
+        "and sweeps across the player standing in front of it"
+    );
+}
+
+#[test]
+fn a_scarab_shuts_into_a_ball_and_rolls_into_the_player() {
+    let mut game = dune_hall(
+        "  - { type_id: scarab, position_h: { x: 10, y: 1 }, facing: left }",
+        |_| {},
+    );
+    wake_them_all(&mut game);
+    let health = game.session().health;
+    let mut rolled = false;
+    for _ in 0..900 {
+        game.run_seconds(1.0 / 60.0);
+        let world = game.app.world_mut();
+        rolled |= world
+            .query::<&EnemyBody>()
+            .iter(world)
+            .any(|enemy| matches!(enemy.stance, Some((Stance::Rolling { .. }, _))));
+        if game.session().health < health {
+            break;
+        }
+    }
+    assert!(rolled, "it rolls as a ball");
+    assert!(game.session().health < health, "into the player");
 }

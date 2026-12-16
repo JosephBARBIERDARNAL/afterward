@@ -5,6 +5,8 @@ use crate::data::EnemyMovement;
 /// world units: its walk and its feet are moved by different systems, so the
 /// slope is given this much room to have carried it up or down.
 const SLOPE_STRIDE: f32 = HALF_BODY_WIDTH;
+/// How far a burrower's mound travels between the puffs of sand it throws.
+const MOUND_SAND_EVERY_H: f32 = 0.6;
 
 type EnemyAiPlayerQuery<'w, 's> = Query<
     'w,
@@ -158,7 +160,8 @@ pub(in crate::game) fn update_enemy_ai(
         enemy.jump_cooldown = (enemy.jump_cooldown - dt).max(0.0);
         // A lurker found out fights in the open for its hunt, whatever it is
         // doing meanwhile.
-        if enemy.lurk.is_some() {
+        // So does a burrower come up, before it digs in again.
+        if enemy.lurk.is_some() || enemy.burrow.is_some() {
             mind.hunting_s = (mind.hunting_s - dt).max(0.0);
         }
         // Nothing shoves one that stands its ground, nor one held to a side
@@ -264,8 +267,25 @@ pub(in crate::game) fn update_enemy_ai(
                     .attacks
                     .get(enemy.active_attack)
                     .is_some_and(|attack| attack.lock_facing));
+        // One with a guarded front is slow to turn: with the player at its
+        // back it stands until they have stayed there its `turn_s`.
+        let mut turning_round = false;
         if !committed {
-            enemy.facing = if dx < 0.0 { -1.0 } else { 1.0 };
+            let toward = if dx < 0.0 { -1.0 } else { 1.0 };
+            match enemy.front_guard {
+                Some(guard) if toward * enemy.facing < 0.0 && dx.abs() > 1.0 => {
+                    mind.behind_s += dt;
+                    turning_round = mind.behind_s < guard.turn_s;
+                    if !turning_round {
+                        enemy.facing = toward;
+                        mind.behind_s = 0.0;
+                    }
+                }
+                _ => {
+                    mind.behind_s = 0.0;
+                    enemy.facing = toward;
+                }
+            }
         }
         // Upside down, a body drawn facing right faces left.
         sprite.flip_x = (enemy.facing < 0.0) != enemy.hanging();
@@ -289,7 +309,10 @@ pub(in crate::game) fn update_enemy_ai(
                 } else {
                     Quat::IDENTITY
                 };
-            let action = if enemy.vertical_velocity > 0.0 {
+            // A ball that rolled off a ledge falls as a ball.
+            let action = if matches!(enemy.stance, Some((Stance::Rolling { .. }, _))) {
+                "roll"
+            } else if enemy.vertical_velocity > 0.0 {
                 "jump"
             } else {
                 "fall"
@@ -365,6 +388,61 @@ pub(in crate::game) fn update_enemy_ai(
 
         if let Some((stance, left_s)) = enemy.stance {
             let left_s = left_s - dt;
+            // Shut into a ball, it rolls along the outlines toward where it
+            // set off for, wounding whoever it rolls into, and opens again
+            // once there or once its roll is spent.
+            if let Stance::Rolling { toward, struck } = stance
+                && let Some(attack) = enemy.attacks.get(enemy.active_attack).cloned()
+                && let Some(rolls) = attack.rolls
+            {
+                enemy.clinging = true;
+                let crawled = wall_walk::crawl(
+                    rails.rails(&surfaces, room),
+                    &mut enemy,
+                    &mut transform,
+                    toward,
+                    (
+                        rolls.speed_h_s * H_WORLD_UNITS,
+                        0.5 * getting_about.wall_walk.turn_s,
+                        dt,
+                    ),
+                );
+                if let wall_walk::Crawl::Moved {
+                    flip: Some(flip), ..
+                } = crawled
+                {
+                    sprite.flip_x = flip;
+                }
+                set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "roll");
+                let mut struck = struck;
+                if !struck && !enemy.hurtbox(&transform).intersect(mark.hurtbox).is_empty() {
+                    let hurt = mark.strike(
+                        PlayerDamageResources {
+                            commands: &mut commands,
+                            data: &data,
+                            session: &mut session,
+                            sounds: &mut sounds,
+                        },
+                        PlayerDamageTarget {
+                            player: &mut player,
+                            transform: player_transform,
+                            along: (player_transform.translation - transform.translation)
+                                .truncate(),
+                        },
+                        attack.damage,
+                        (entity, &mut *enemy),
+                    );
+                    struck = hurt == Hurt::Taken;
+                }
+                let arrived = matches!(crawled, wall_walk::Crawl::Stayed { .. });
+                if left_s > 0.0 && !arrived {
+                    enemy.stance = Some((Stance::Rolling { toward, struck }, left_s));
+                } else {
+                    enemy.stance = None;
+                    enemy.play_out("uncurl", &mut sprite, &mut animation, &sheets);
+                }
+                continue;
+            }
             if let Stance::Roll { direction } = stance
                 && let Some(roll) = data
                     .enemies
@@ -416,6 +494,10 @@ pub(in crate::game) fn update_enemy_ai(
         }
 
         if enemy.hurt_timer > 0.0 {
+            // A blow stops a burrower digging in.
+            if enemy.burrowed == Burrowed::Digging {
+                enemy.burrowed = Burrowed::Up;
+            }
             // A blow knocks an ambusher off its underside, and it hunts on
             // the floor a while before it goes up again.
             if let Some(ambush) = enemy.ambush.filter(|_| enemy.hanging()) {
@@ -514,6 +596,15 @@ pub(in crate::game) fn update_enemy_ai(
                     );
                 }
             }
+            // A beam shows where it will start as the light gathers.
+            if let Some(beam) = attack.beam.filter(|_| before >= attack.windup_s) {
+                beams::aim_the_beam(
+                    &mut commands,
+                    (entity, enemy.facing),
+                    (beam, attack.damage, attack.windup_s),
+                    Cause::enemy(&enemy.type_id),
+                );
+            }
             if !enemy.countering && enemy.combo_hit_pending.is_none() {
                 attack.start_the_swing(
                     &mut commands,
@@ -571,6 +662,40 @@ pub(in crate::game) fn update_enemy_ai(
                     continue;
                 }
                 enemy.countering = false;
+                // Up out of the floor: from here it is hit as anything else.
+                if enemy.burrowed == Burrowed::Under {
+                    enemy.burrowed = Burrowed::Up;
+                }
+                if let Some(burrow) = enemy.burrow {
+                    mind.hunting_s = burrow.surface_s;
+                }
+                // The beam lights and sweeps (`beams.rs`) while it stands.
+                if let Some(beam) = attack.beam.as_ref().filter(|_| kind == "beam") {
+                    enemy.stance = Some((Stance::Clip, beams::Beam::burn_s(beam)));
+                    continue;
+                }
+                // Shut into a ball, it sets off rolling past its mark.
+                if let Some(rolls) = attack.rolls.filter(|_| kind == "roll") {
+                    sounds.push(SoundCue::EnemyAttack(audio::EnemySoundStyle::from(
+                        &enemy.type_id,
+                    )));
+                    let past = if dx < 0.0 { -1.0 } else { 1.0 };
+                    enemy.stance = Some((
+                        Stance::Rolling {
+                            toward: mark.feet + Vec2::X * past * rolls.past_h * H_WORLD_UNITS,
+                            struck: false,
+                        },
+                        rolls.last_s,
+                    ));
+                    set_enemy_animation(
+                        &mut sprite,
+                        &mut animation,
+                        &sheets,
+                        &enemy.type_id,
+                        "roll",
+                    );
+                    continue;
+                }
                 if kind == "blink" {
                     // It comes back on the floor its mark stands on, past
                     // them by its reach: at their back, or in front of them
@@ -1230,6 +1355,112 @@ pub(in crate::game) fn update_enemy_ai(
                 continue;
             }
         }
+        // A burrower digs in on its mark's floor and travels under it, and
+        // comes up under them with its attack; up again, it stands in the
+        // open a while before it digs in once more. With its mark on another
+        // floor it comes up and goes after them on foot, never biting.
+        if let Some(burrow) = enemy.burrow {
+            match enemy.burrowed {
+                // Its `burrow` clip is through: it is under.
+                Burrowed::Digging => {
+                    enemy.burrowed = Burrowed::Under;
+                    continue;
+                }
+                Burrowed::Under if on_another_floor => {
+                    enemy.burrowed = Burrowed::Up;
+                    enemy.play_out("emerge", &mut sprite, &mut animation, &sheets);
+                    continue;
+                }
+                Burrowed::Under => {
+                    let reach_h =
+                        attack.start_range_h.unwrap_or(attack.reach_h) + player_half_width_h;
+                    if distance_h <= reach_h
+                        && enemy.attack_cooldown <= 0.0
+                        && mark.feet.y - feet.y < H_WORLD_UNITS
+                    {
+                        begin_the_attack(
+                            &mut enemy,
+                            (place, chosen, cycle_len),
+                            &attack,
+                            mark.feet,
+                            cooldown_multiplier,
+                            &mut sounds,
+                            (&mut sprite, &mut animation, &sheets),
+                        );
+                        continue;
+                    }
+                    // The mound runs along its floor to under its mark, and no
+                    // further than the floor goes.
+                    let (left, right) = standing.map_or((feet.x, feet.x), |platform| {
+                        (
+                            platform.left + 0.5 * enemy.hurtbox_size.x,
+                            platform.right - 0.5 * enemy.hurtbox_size.x,
+                        )
+                    });
+                    let goal = mark.feet.x.clamp(left.min(right), right.max(left));
+                    let stride = burrow.speed_h_s * H_WORLD_UNITS * dt;
+                    let next_x = surfaces.blocked_x(
+                        feet.x,
+                        feet.x + (goal - feet.x).clamp(-stride, stride),
+                        feet.y,
+                    );
+                    let moved = next_x - feet.x;
+                    transform.translation.x = next_x;
+                    if moved.abs() > 0.01 {
+                        sprite.flip_x = moved < 0.0;
+                    }
+                    // Only the glass crest shows, shivering as it goes: the
+                    // first frames of its coming up.
+                    set_enemy_animation(
+                        &mut sprite,
+                        &mut animation,
+                        &sheets,
+                        &enemy.type_id,
+                        "emerge",
+                    );
+                    let shiver = (next_x / (0.12 * H_WORLD_UNITS)).floor() as i64;
+                    animation.hold_frame(
+                        &mut sprite,
+                        usize::try_from(shiver.rem_euclid(6)).unwrap_or(0),
+                    );
+                    mind.sand_h += moved.abs() / H_WORLD_UNITS;
+                    if mind.sand_h >= MOUND_SAND_EVERY_H {
+                        mind.sand_h = 0.0;
+                        play_effect(
+                            &mut commands,
+                            &sheets,
+                            "vfx_dust_land",
+                            Vec3::new(feet.x, feet.y + 0.25 * H_WORLD_UNITS, 6.0),
+                            0.7,
+                            moved < 0.0,
+                        );
+                    }
+                    continue;
+                }
+                Burrowed::Up if !on_another_floor => {
+                    if mind.hunting_s > 0.0 {
+                        set_enemy_animation(
+                            &mut sprite,
+                            &mut animation,
+                            &sheets,
+                            &enemy.type_id,
+                            "idle",
+                        );
+                    } else if standing.is_some() {
+                        enemy.burrowed = Burrowed::Digging;
+                        enemy.play_out("burrow", &mut sprite, &mut animation, &sheets);
+                    }
+                    continue;
+                }
+                Burrowed::Up => {}
+            }
+        }
+        // With its guarded front turned away from the player, it stands
+        // until it has turned round.
+        if turning_round {
+            set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "idle");
+            continue;
+        }
         // A blink is thrown at a mark on another floor from where it stands:
         // it is its way there.
         // So is a shot one that stands its ground aims, at a mark it sees.
@@ -1335,7 +1566,8 @@ pub(in crate::game) fn update_enemy_ai(
             }
             let up_close = !(attack.kind.contains("projectile")
                 || attack.kind == "hazard"
-                || attack.kind == "blink");
+                || attack.kind == "blink"
+                || attack.kind == "beam");
             let in_reach = if up_close {
                 feet.distance(spot) <= 0.5 * H_WORLD_UNITS && distance_h <= opens_at_h
             } else {
@@ -1610,7 +1842,13 @@ pub(in crate::game) fn update_enemy_ai(
                     && distance_h <= data.enemies.detection.range_h)
                 || (enemy.movement == EnemyMovement::Stationary && attack.kind == "blink"))
                 && (sees_mark || !aimed_from_its_post);
-            if enemy.attack_cooldown <= 0.0 && !other_level && in_reach && !waits_its_turn {
+            // A burrower bites only from under the floor.
+            if enemy.attack_cooldown <= 0.0
+                && !other_level
+                && in_reach
+                && !waits_its_turn
+                && enemy.burrow.is_none()
+            {
                 begin_the_attack(
                     &mut enemy,
                     (place, chosen, cycle_len),

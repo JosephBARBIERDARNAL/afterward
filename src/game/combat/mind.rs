@@ -31,6 +31,11 @@ pub(crate) struct EnemyMind {
     /// still fights in the open before it hides again (its type's `lurk`).
     pub(crate) ambush_waited_s: f32,
     pub(crate) hunting_s: f32,
+    /// How long the player has stood at the back of a guarded front
+    /// (its type's `front_guard`) without it turning round.
+    pub(crate) behind_s: f32,
+    /// How far a burrower's mound has gone since it last threw up sand.
+    pub(crate) sand_h: f32,
 }
 
 impl EnemyMind {
@@ -47,6 +52,8 @@ impl EnemyMind {
             route: None,
             ambush_waited_s: 0.0,
             hunting_s: 0.0,
+            behind_s: 0.0,
+            sand_h: 0.0,
         }
     }
 

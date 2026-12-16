@@ -249,8 +249,21 @@ pub(crate) fn land_the_blow(
                 .and_then(|turned| profile.phases.get(turned))
         });
         let reflected = blow.source == BlowSource::Echo;
-        // And a shell shut: it opens only to attack.
-        if (glass.is_some_and(|phase| phase.only_reflections_hurt) && !reflected) || enemy.shut() {
+        // And a shell shut: it opens only to attack. And a guarded front, to
+        // a blow from the side it faces that does not come from above.
+        let x = enemy_transform.translation.x;
+        let guarded = enemy.front_guard.is_some_and(|guard| {
+            let feet_y = enemy.home_y - enemy.feet_offset - enemy.hover;
+            let from_above = blow.source == BlowSource::Slam
+                || guard
+                    .above_h
+                    .is_some_and(|above_h| blow.area.center().y > feet_y + above_h * H_WORLD_UNITS);
+            (blow.from_x - x).abs() > 1.0 && (blow.from_x - x) * enemy.facing > 0.0 && !from_above
+        });
+        if (glass.is_some_and(|phase| phase.only_reflections_hurt) && !reflected)
+            || enemy.shut()
+            || guarded
+        {
             enemy.engaged |= data.enemies.damage_triggers_combat;
             if !tick {
                 sounds.push_at(

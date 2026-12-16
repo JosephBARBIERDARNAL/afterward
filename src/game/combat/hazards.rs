@@ -96,6 +96,7 @@ type Leftovers = Or<(
     With<CombatProjectile>,
     With<super::StuckShot>,
     With<super::RainDrop>,
+    With<super::Beam>,
 )>;
 
 /// Once the fight is won, nothing still flying or burning can hurt the

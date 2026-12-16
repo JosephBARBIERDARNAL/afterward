@@ -668,6 +668,9 @@ pub(super) fn spawn_enemy(
                 lurk: profile.lurk,
                 lurking: profile.lurk.is_some(),
                 shell: profile.shell,
+                front_guard: profile.front_guard,
+                burrow: profile.burrow,
+                burrowed: combat::Burrowed::Up,
                 lull_s: None,
                 behavior: profile.behavior.clone(),
                 procedural_movement: profile.procedural_movement.as_ref().map(|movement| {

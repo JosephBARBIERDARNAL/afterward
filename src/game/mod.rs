@@ -627,6 +627,7 @@ impl Plugin for GamePlugin {
                     combat::dress_the_bolts,
                     combat::raise_the_wave_trails,
                     combat::update_hazards,
+                    combat::sweep_the_beams,
                     combat::bring_down_the_rain,
                     (combat::light_the_fuses, combat::burn_the_fuses).chain(),
                     combat::hurt_by_devices,

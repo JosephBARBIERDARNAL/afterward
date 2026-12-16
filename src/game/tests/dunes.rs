@@ -108,6 +108,7 @@ bonus: {{ x_h: 43, y_h: 1 }}
                     combat::update_enemy_platform_physics,
                     combat::update_projectiles,
                     combat::update_hazards,
+                    combat::sweep_the_beams,
                 )
                     .chain(),
             );

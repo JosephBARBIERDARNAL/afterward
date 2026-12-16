@@ -2,9 +2,10 @@
 
 use super::*;
 use crate::data::{
-    AmbushConfig, BossPhase, EffectConfig, EnemyGuardConfig, EnemyMovement, ExposeConfig,
-    HazardConfig, HeavyBlowConfig, LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig,
-    ShellConfig, ShockwaveConfig, ShotArt, ShotSound, StickConfig,
+    AmbushConfig, BeamConfig, BossPhase, BurrowConfig, EffectConfig, EnemyGuardConfig,
+    EnemyMovement, ExposeConfig, FrontGuardConfig, HazardConfig, HeavyBlowConfig, LurkConfig,
+    OpeningConfig, PerchConfig, PullConfig, RainConfig, RollingConfig, ShellConfig,
+    ShockwaveConfig, ShotArt, ShotSound, StickConfig,
 };
 
 #[derive(Component)]
@@ -52,6 +53,12 @@ pub(crate) struct EnemyBody {
     pub(crate) lurking: bool,
     /// The shell it keeps shut but while it attacks (its type's `shell`).
     pub(crate) shell: Option<ShellConfig>,
+    /// The front blows glance off (its type's `front_guard`).
+    pub(crate) front_guard: Option<FrontGuardConfig>,
+    /// How it travels under the floor (its type's `burrow`).
+    pub(crate) burrow: Option<BurrowConfig>,
+    /// Where it is with the floor, for a burrower.
+    pub(crate) burrowed: Burrowed,
     /// A flier spent by its attack, sinking to the floor and hanging there
     /// within reach: how long it hangs once down.
     pub(crate) lull_s: Option<f32>,
@@ -133,6 +140,21 @@ pub(crate) enum Stance {
     Roll { direction: f32 },
     /// Left open by a blow that missed (its attack's `open_on_miss`).
     Open,
+    /// Shut into a ball and rolling along the outlines toward `toward`
+    /// (its attack's `rolls`); `struck` once it has rolled into someone.
+    Rolling { toward: Vec2, struck: bool },
+}
+
+/// Where a burrower is with the floor (its type's `burrow`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Burrowed {
+    /// Up in the open, where it is hit as anything else.
+    #[default]
+    Up,
+    /// Digging in: still in the open until its `burrow` clip is through.
+    Digging,
+    /// Under the floor, a mound nothing reaches, until it comes up.
+    Under,
 }
 
 impl EnemyBody {
@@ -146,11 +168,12 @@ impl EnemyBody {
     /// it is neither winding up, striking, following through nor flinching
     /// from a blow that caught it so.
     pub(crate) fn untouchable(&self) -> bool {
-        self.intangible
-            && self.windup_remaining == 0.0
-            && self.combo_hit_pending.is_none()
-            && self.hurt_timer == 0.0
-            && !matches!(self.stance, Some((Stance::Clip, _)))
+        self.burrowed == Burrowed::Under
+            || self.intangible
+                && self.windup_remaining == 0.0
+                && self.combo_hit_pending.is_none()
+                && self.hurt_timer == 0.0
+                && !matches!(self.stance, Some((Stance::Clip, _)))
     }
 
     /// Blows glance off it: its type keeps a shell shut but while it
@@ -335,6 +358,8 @@ pub(crate) struct EnemyAttack {
     pub(crate) second_strike_frame: Option<usize>,
     pub(crate) trail_effect: Option<EffectConfig>,
     pub(crate) shot: Option<ShotArt>,
+    pub(crate) beam: Option<BeamConfig>,
+    pub(crate) rolls: Option<RollingConfig>,
     /// The opening it leaves once the blow has landed, in place of its
     /// clip's own leftover frames.
     pub(crate) recovery_s: Option<f32>,
@@ -386,6 +411,8 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             second_strike_frame: config.second_strike_frame,
             trail_effect: config.trail_effect.clone(),
             shot: config.shot.clone(),
+            beam: config.beam,
+            rolls: config.rolls,
             recovery_s: config.recovery_s,
         }
     }

@@ -701,7 +701,57 @@ impl GameData {
                      and blast size_h"
                 )));
             }
+            if enemy.front_guard.is_some_and(|guard| {
+                !finite_positive(guard.turn_s)
+                    || guard
+                        .above_h
+                        .is_some_and(|above_h| !finite_positive(above_h))
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s front_guard needs a positive turn_s and above_h"
+                )));
+            }
+            if enemy.burrow.is_some_and(|burrow| {
+                !finite_positive(burrow.speed_h_s) || !finite_positive(burrow.surface_s)
+            }) || (enemy.burrow.is_some()
+                && !enemy
+                    .attack
+                    .iter()
+                    .chain(&enemy.attacks)
+                    .all(|attack| attack.kind == "melee"))
+            {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s burrow needs a positive speed_h_s and surface_s, and \
+                     only melee attacks to come up with"
+                )));
+            }
             for attack in enemy.attack.iter().chain(&enemy.attacks) {
+                if (attack.kind == "beam") != attack.beam.is_some()
+                    || attack.beam.is_some_and(|beam| {
+                        !finite_positive(beam.sweep_s)
+                            || !finite_positive(beam.width_h)
+                            || !(beam.from_deg.is_finite() && beam.to_deg.is_finite())
+                            || !(beam.muzzle_h.x_h.is_finite() && beam.muzzle_h.y_h.is_finite())
+                    })
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} needs a beam with a positive sweep_s and width_h on \
+                         its beam attack, and on nothing else"
+                    )));
+                }
+                if (attack.kind == "roll") != attack.rolls.is_some()
+                    || attack.rolls.is_some_and(|rolls| {
+                        !finite_positive(rolls.speed_h_s)
+                            || !finite_positive(rolls.last_s)
+                            || !(rolls.past_h.is_finite() && rolls.past_h >= 0.0)
+                    })
+                    || (attack.kind == "roll" && enemy.movement != EnemyMovement::WallWalk)
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} needs a wall walker's rolls, with a positive \
+                         speed_h_s and last_s, on its roll attack, and on nothing else"
+                    )));
+                }
                 if attack
                     .sticks
                     .is_some_and(|stick| !finite_positive(stick.last_s))
@@ -766,6 +816,8 @@ impl GameData {
                         attack.hazard.as_ref().is_some_and(patch_sized)
                     } else if attack.kind == "rain" {
                         attack.rain.as_ref().is_some_and(rain_sized)
+                    } else if attack.kind == "beam" || attack.kind == "roll" {
+                        true
                     } else if attack.kind.contains("projectile") {
                         attack
                             .projectile_size_h

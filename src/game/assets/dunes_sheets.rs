@@ -14,10 +14,12 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     //
     // The Heliograph and the Lancer have no `jump` or `fall`: the one floats
     // and the other is not drawn leaving the floor, and `set_enemy_animation`
-    // holds their walk on the rare hop. The Burrower's `burrow` and
-    // `emerge`, the Heliograph's `summon` and the Lancer's `charge_windup`
-    // and `charge` are loaded for the moves they are drawn for, which no
-    // attack plays yet.
+    // holds their walk on the rare hop. The Burrower goes under in `burrow`
+    // and bites up out of the floor in `emerge`, whose first frame is the
+    // mound it travels as; the Scarab shuts into a ball in `curl`, rolls in
+    // `roll` and opens again in `uncurl`. The Heliograph's `summon` and the
+    // Lancer's `charge_windup` and `charge` are loaded for the moves they
+    // are drawn for, which no attack plays yet.
     let bodies: [(&str, u32, Clips); 4] = [
         (
             "burrower",
@@ -47,6 +49,9 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
                 ("dead", 88, 22, 24.0),
                 ("turn_in", 68, 8, 24.0),
                 ("turn_out", 70, 8, 24.0),
+                ("curl", 66, 8, 24.0),
+                ("roll", 38, 8, 24.0),
+                ("uncurl", 64, 6, 24.0),
             ],
         ),
         (
@@ -93,19 +98,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             })
         })
         .chain(boss())
-        .chain(
-            [("amethyst_shard", 24, 12), ("amethyst_shard_burst", 28, 8)].map(
-                |(key, size, frames)| SpriteSheetSpec {
-                    key: key.to_owned(),
-                    path: format!("effects/dunes/{key}.png"),
-                    frame_width: size,
-                    frame_height: size,
-                    frames,
-                    fps: 24.0,
-                    first_cell: UVec2::ZERO,
-                },
-            ),
-        )
         .collect()
 }
 

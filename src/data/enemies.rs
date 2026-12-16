@@ -360,6 +360,33 @@ pub struct EnemyTypeConfig {
     pub shell: Option<ShellConfig>,
     /// It goes off as it dies, and hurts whoever stays near.
     pub death_blast: Option<DeathBlastConfig>,
+    /// Blows from the side it faces glance off it, and it is slow to turn.
+    pub front_guard: Option<FrontGuardConfig>,
+    /// It travels under the floor and comes up to throw its attack.
+    pub burrow: Option<BurrowConfig>,
+}
+
+/// A front blows glance off: a blow struck from the side it faces glances
+/// off, unless the blow reaches it from above (a slam, or a blow whose
+/// middle is more than `above_h` over its feet; left out, nothing from in
+/// front lands). With the player at its back it turns round only once they
+/// have stayed there `turn_s`, and stands while it waits.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct FrontGuardConfig {
+    pub turn_s: f32,
+    pub above_h: Option<f32>,
+}
+
+/// How a burrower gets about: engaged and on its mark's floor, it digs in
+/// (its `burrow` clip) and travels under the floor at `speed_h_s`, shown only
+/// as the mound of its `emerge` clip's first frame, where nothing reaches
+/// it. Under its mark it comes up with its attack, whose clip is `emerge`,
+/// and stands in the open `surface_s` before it digs in again. With its mark
+/// on another floor it comes up and goes after them on foot.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct BurrowConfig {
+    pub speed_h_s: f32,
+    pub surface_s: f32,
 }
 
 /// A shell it keeps shut but while it attacks: from its wind-up to the end
@@ -645,10 +672,43 @@ pub struct EnemyAttackConfig {
     pub shot: Option<ShotArt>,
     /// The one phase of its type it is thrown in; left out, every one.
     pub phase: Option<BossPhase>,
+    /// What a `beam` throws: a ray swept across the room.
+    pub beam: Option<BeamConfig>,
+    /// What a `roll` does: shut into a ball, it rolls along the outlines.
+    pub rolls: Option<RollingConfig>,
     /// How long the enemy stands in its follow-through once the blow has
     /// landed, in place of whatever its clip has left to play: the opening
     /// it leaves on purpose, rather than the one its art happens to leave.
     pub recovery_s: Option<f32>,
+}
+
+/// A ray of light thrown from `muzzle_h` (from the feet, facing right) as
+/// far as the first platform, swept from `from_deg` to `to_deg` (from
+/// straight ahead, up positive) over `sweep_s`, and back again when
+/// `returns`. Over the wind-up a faint `width_h` line shows where it starts;
+/// once lit it wounds whoever it crosses, once a sweep. Drawn and lit
+/// `color`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct BeamConfig {
+    pub muzzle_h: SpawnPosition,
+    pub from_deg: f32,
+    pub to_deg: f32,
+    pub sweep_s: f32,
+    #[serde(default)]
+    pub returns: bool,
+    pub width_h: f32,
+    pub color: HexColor,
+}
+
+/// A wall walker shut into a ball (its `roll` clip) rolls along the
+/// outlines at `speed_h_s`, toward its mark and on `past_h` beyond them, for
+/// at most `last_s`, wounding whoever it rolls into, once a roll; then it
+/// opens again (its `uncurl` clip).
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct RollingConfig {
+    pub speed_h_s: f32,
+    pub past_h: f32,
+    pub last_s: f32,
 }
 
 /// The opening a missed blow leaves: the enemy stands in its

@@ -60,10 +60,15 @@ CLIPS = {
     "dead": (22, 24.0, False),
     "turn_in": (8, 24.0, False),
     "turn_out": (8, 24.0, False),
+    "curl": (8, 24.0, False),
+    "roll": (8, 24.0, True),
+    "uncurl": (6, 24.0, False),
 }
 # The frame the bite lands on: the hop comes down and the jaw snaps shut on
 # it, so everything before it is the crouch and the flight.
 STRIKE_FRAMES = {"attack": 8}
+# The frame of `curl` it sets off rolling on: shut into a ball.
+CURL_FRAMES = 7
 
 # The wing-cases: the body's ramp with a hard, warm sheen, so the dome reads
 # as lacquered chitin and not as a lump of the same stuff as the legs.
@@ -111,6 +116,10 @@ class Pose:
     air: float = 0.0  # the whole beetle off the floor, in pixels
     dx: float = 0.0  # the whole beetle moved forward, in pixels
     roll: float = 0.0  # the whole beetle turned over backward, in radians
+    # shut into a ball, the legs and the head tucked under the cases: the
+    # roll. `spin` is how far the ball has turned, forward, in radians.
+    ball: bool = False
+    spin: float = 0.0
 
 
 def _gait(t: float, phase: float, stride: float, lift: float):
@@ -297,6 +306,24 @@ def _moves(clip: str, i: int, n: int, t: float) -> Pose:
             far_lift=(far_lift[0], far_lift[1], far_lift[2]),
             far_reach=(far_reach[0], far_reach[1], far_reach[2]),
         )
+    if clip in ("curl", "uncurl"):
+        # It sinks, ducks its head under the shield and draws every leg in,
+        # the bead filling, then shuts into a ball: the warning, then the
+        # roll. Uncurling is the same played back, from the ball.
+        k = i if clip == "curl" else CURL_FRAMES - 1 - i
+        if k >= CURL_FRAMES - 1:
+            return Pose(ball=True, glow=1.0)
+        c = smooth(k / (CURL_FRAMES - 2))
+        return Pose(
+            bob=-1.5 * c,
+            tilt=0.3 * c,
+            tuck=c,
+            glow=0.45 + 0.5 * c,
+            antenna=0.8 * (1 - c),
+            shiver=0.3 * pulse(k / (CURL_FRAMES - 2), 0.5, 0.3),
+        )
+    if clip == "roll":
+        return Pose(ball=True, glow=0.9 + 0.1 * wave(t, 2), spin=2 * math.pi * t)
     if clip == "hurt":
         # Knocked back and up on its tail, the legs thrashing, the bead
         # flaring; it settles back into the idle over the clip.
@@ -389,11 +416,56 @@ def _leg(f, hip, knee, foot, r, mat, group, teeth=0):
         )
 
 
+def _ball(f: Canvas, q: Pose) -> Canvas:
+    """The beetle shut into a ball and rolling: the wing-cases closed round
+    it, grooved, with the bead and the horn's glass carried round as it
+    turns. The light stays where it is; only what is on the ball moves."""
+    r = 11.0
+    cx, cy = 44.0, FLOOR + 0.5 - r
+    ball = f.ellipse((cx, cy), (r, r), CARAPACE, group="shell")
+    # Grooves round the ball, as the striae run the cases, turning with it.
+    for k in range(3):
+        a0 = q.spin + k * 2 * math.pi / 3
+        pts = [
+            (
+                cx + (r - 2.5) * math.cos(a0 + 0.9 * j / 7),
+                cy + (r - 2.5) * math.sin(a0 + 0.9 * j / 7),
+            )
+            for j in range(8)
+        ]
+        f.ribbon(
+            pts,
+            [1.0] * len(pts),
+            GROOVE,
+            group=f"groove_{k}",
+            clip=ball.mask,
+            lines=False,
+            outline=False,
+        )
+    # The margin of the cases, a lit lip across the ball.
+    a = q.spin + math.pi * 0.35
+    lip = [
+        (cx + r * 0.95 * math.cos(a + d), cy + r * 0.95 * math.sin(a + d))
+        for d in (-0.5, -0.2, 0.2, 0.5)
+    ]
+    f.ribbon(lip, [1.4, 1.8, 1.8, 1.4], RIDGE, group="lip", clip=ball.mask)
+    # The bead and the horn's glass, on opposite sides of the ball: one of
+    # them is always in sight, so a rolling scarab still carries its light.
+    for k, (off, size) in enumerate(((-math.pi / 2, 3.0), (math.pi / 2, 1.8))):
+        a = q.spin + off
+        px, py = cx + (r - 3.2) * math.cos(a), cy + (r - 3.2) * math.sin(a)
+        f.ellipse((px, py), (size + 1.2, size + 1.0), BODY, group=f"bezel_{k}")
+        f.ellipse((px, py), (size, size), glass(q.glow), group=f"bead_{k}")
+    return f
+
+
 def draw(q: Pose) -> Canvas:
     f = Canvas(
         size=space.size,
         style=Style(rim=RIM, rim_strength=RIM_STRENGTH, outline=OUTLINE),
     )
+    if q.ball:
+        return _ball(f, q)
     # The body pivots about its middle on the legs: everything on the body
     # goes through `at`; the feet stay where they stand.
     ox, oy = 44.0, 86.0
