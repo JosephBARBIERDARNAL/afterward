@@ -24,6 +24,7 @@ mod feedback;
 mod flecks;
 mod flight;
 pub(super) mod grab_hook;
+mod habits;
 mod hazards;
 mod hearing;
 mod herd;
@@ -38,6 +39,7 @@ mod projectiles;
 mod rain;
 mod reactions;
 mod redraw;
+mod retrace;
 mod routes;
 mod shatter;
 mod shield;
@@ -105,6 +107,10 @@ pub(super) use feedback::{
 pub(super) use flecks::Fleck;
 pub(super) use flecks::move_the_flecks;
 pub(super) use grab_hook::fly_the_grab_hooks;
+pub(crate) use habits::BlowHabits;
+#[cfg(test)]
+pub(in crate::game) use habits::{BlowKind, HabitSign};
+pub(in crate::game) use habits::{HabitRead, show_the_habits};
 pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};
 #[cfg(test)]
 pub(in crate::game) use hearing::Burning;
@@ -126,6 +132,9 @@ pub(super) use rain::{RainDrop, bring_down_the_rain};
 #[cfg(test)]
 pub(in crate::game) use redraw::{Redrawn, Remains};
 pub(super) use redraw::{leave_the_remains, redraw_the_fallen};
+#[cfg(test)]
+pub(in crate::game) use retrace::PathDrop;
+pub(super) use retrace::keep_the_paths;
 use routes::{JumpArc, Reach, Routes, Step};
 pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};
 #[cfg(test)]

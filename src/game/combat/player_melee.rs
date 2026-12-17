@@ -170,7 +170,11 @@ pub(in crate::game) fn player_melee(
                     ));
                 }
                 (
-                    BlowSource::Attack { step: index, last },
+                    BlowSource::Attack {
+                        step: index,
+                        last,
+                        upward: false,
+                    },
                     inflicts,
                     if last { 0.32 } else { 0.24 },
                 )
@@ -181,6 +185,7 @@ pub(in crate::game) fn player_melee(
                 BlowSource::Attack {
                     step: 1,
                     last: false,
+                    upward: true,
                 },
                 Infliction::of_trigger(&session, &data, BonusTrigger::Attack),
                 0.4,

@@ -134,6 +134,15 @@ fn a_blow_thrown_again_lands_behind_the_hero_on_the_enemy_there() {
             .expect("the enemy behind the hero")
     };
     let before = behind(&mut game);
+    // The body behind holds still: a Glint would go off to the hero's
+    // mirror image.
+    {
+        let world = game.app.world_mut();
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            enemy.movement_speed_h_s = 0.0;
+            enemy.attack_cooldown = f32::INFINITY;
+        }
+    }
     game.tap(KeyCode::KeyJ);
     game.run_seconds(0.2);
     assert_eq!(behind(&mut game), before, "the hero's own blow goes ahead");
@@ -194,6 +203,10 @@ fn the_next_room_raises_its_own_glass() {
     let mut game = hall(9, &[28.0]);
     game.tap(KeyCode::KeyJ);
     game.run_seconds(0.2);
+    assert_eq!(
+        game.session().habits.most,
+        Some(crate::game::combat::BlowKind::Combo)
+    );
     *game
         .app
         .world_mut()
@@ -211,6 +224,11 @@ fn the_next_room_raises_its_own_glass() {
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 8.0);
     assert_eq!(game.session().room_id, 2);
+    assert_eq!(
+        game.session().habits.most,
+        None,
+        "the hero's habits are the room's"
+    );
     let world = game.app.world_mut();
     let rooms = world.query::<&MirrorRoom>().iter(world).count();
     assert_eq!(rooms, 1);
@@ -292,11 +310,15 @@ bonus: {{ x_h: 12, y_h: 1 }}
 
 #[test]
 fn mirror_slots_play_their_own_attacks_and_the_silvered_sheets() {
-    for (slot, actor, strike, effect) in [
-        (1, "glint", 6, None),
-        (2, "lensbearer", 13, Some("mirror_shard")),
-        (3, "quickmere", 8, None),
-        (4, "framewarden", 14, Some("mirror_ripple")),
+    // The hero walks right until `walk_ticks`: up to the middle of the room
+    // for the Glint, which stands as their mirror image across it. Its
+    // strike is its leap's landing: its wind-up is seen to its last frame on
+    // the floor.
+    for (slot, actor, clip, strike, effect, walk_ticks) in [
+        (1, "glint", "pounce", 8, None, 70),
+        (2, "lensbearer", "attack", 13, Some("mirror_shard"), 51),
+        (3, "quickmere", "attack", 8, None, 51),
+        (4, "framewarden", "attack", 14, Some("mirror_ripple"), 51),
     ] {
         for stronger in [false, true] {
             let mut game = arena(slot, stronger);
@@ -305,7 +327,7 @@ fn mirror_slots_play_their_own_attacks_and_the_silvered_sheets() {
             } else {
                 actor.to_owned()
             };
-            let attack = format!("{id}_attack");
+            let attack = format!("{id}_{clip}");
             let health = game.session().health;
             {
                 let world = game.app.world_mut();
@@ -320,7 +342,7 @@ fn mirror_slots_play_their_own_attacks_and_the_silvered_sheets() {
             let mut struck = false;
             let mut showed_effect = effect.is_none();
             for tick in 0..600 {
-                if tick == 51 {
+                if tick == walk_ticks {
                     game.key(KeyCode::KeyD, ButtonState::Released);
                 }
                 game.app.update();
@@ -389,26 +411,42 @@ fn a_silvered_enemy_strikes_again_behind_itself_in_crimson() {
 }
 
 #[test]
-fn a_silvered_lensbearer_steps_out_of_a_crimson_rift_at_the_heros_back() {
+fn a_silvered_lensbearer_swaps_places_with_its_reflection_across_the_room() {
     let mut game = arena(2, true);
     game.key(KeyCode::KeyD, ButtonState::Pressed);
-    let (mut sank, mut rift) = (false, false);
+    let mut rift = false;
+    let mut swapped = None;
+    let mut last_x = None;
     for tick in 0..900 {
         if tick == 40 {
             game.key(KeyCode::KeyD, ButtonState::Released);
         }
         game.app.update();
         let world = game.app.world_mut();
-        for clip in world.query::<&AnimatedSprite>().iter(world) {
-            sank |= clip.sheet == "silvered_lensbearer_blink";
-            rift |= clip.sheet == "mirror_rift";
-        }
-        if sank && rift {
+        rift |= world
+            .query::<&AnimatedSprite>()
+            .iter(world)
+            .any(|clip| clip.sheet == "mirror_rift");
+        let x = world
+            .query::<(&EnemyBody, &Transform)>()
+            .single(world)
+            .expect("the lensbearer")
+            .1
+            .translation
+            .x
+            / H_WORLD_UNITS;
+        if let Some(last) = last_x.filter(|last: &f32| (x - last).abs() > 1.0) {
+            swapped = Some((last, x));
             break;
         }
+        last_x = Some(x);
     }
-    assert!(sank, "it sinks into its reflection");
-    assert!(rift, "a crimson rift marks where it went and comes back");
+    let (from, to) = swapped.expect("it swaps places");
+    assert!(rift, "a crimson rift marks where it comes back");
+    assert!(
+        (to - (20.0 - from)).abs() < 0.3,
+        "it comes back mirrored across the room's middle: from {from} to {to}"
+    );
 }
 
 /// A flat hall in Chapter 9, the Sovereign across it at x 16 throwing only

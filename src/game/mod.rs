@@ -250,6 +250,7 @@ impl Plugin for GamePlugin {
         .add_message::<combat::Power>()
         .add_message::<combat::DustMoment>()
         .add_message::<combat::Noise>()
+        .add_message::<combat::HabitRead>()
         .init_resource::<combat::Shedding>()
         .init_resource::<ControlBindings>()
         .init_resource::<SoundQueue>()
@@ -617,11 +618,13 @@ impl Plugin for GamePlugin {
                     combat::redraw_the_fallen,
                     combat::listen,
                     combat::keep_the_herds,
+                    combat::keep_the_paths,
                     combat::update_enemy_ai,
                     death::leave_the_fallen,
                     combat::hide_in_the_smoke,
                     combat::age_the_living,
                     combat::fade_the_untouchable,
+                    combat::show_the_habits,
                 )
                     .chain(),
                 (combat::dress_the_statuses, combat::shift_the_boss_phase).chain(),

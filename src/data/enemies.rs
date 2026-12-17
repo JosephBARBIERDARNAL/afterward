@@ -398,6 +398,36 @@ pub struct EnemyTypeConfig {
     pub ages_into: Option<EnemyTypeId>,
     /// It comes in with others and keeps with them.
     pub herd: Option<HerdConfig>,
+    /// It walks where the hero walked, a while behind them.
+    pub retrace: Option<RetraceConfig>,
+    /// The blow the hero has thrown most in the room glances off it.
+    pub habit_guard: Option<HabitGuardConfig>,
+}
+
+/// A body that retraces the hero's steps: it goes where they went
+/// `delay_s` after them, jumps and dashes and all, held up by nothing but
+/// their path. It joins that path once it has gone `delay_s` after them:
+/// it sinks where it stands and comes up on it, `rise` showing at both
+/// spots. Held up by a blow or its bite, it runs on along it `catch_up`
+/// times as fast until it is `delay_s` behind them again, and stops short
+/// of a hero in its reach. Every `drop_every_h` of the hero's path is
+/// marked by `drop` until it has passed there.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RetraceConfig {
+    pub delay_s: f32,
+    pub catch_up: f32,
+    pub rise: EffectConfig,
+    pub drop: EffectConfig,
+    pub drop_every_h: f32,
+}
+
+/// A body that reads the hero's hands: the kind of blow they have thrown
+/// most since the room opened (`combat::BlowKind`) glances off it, and
+/// `sign` over its head shows which, a frame of its sheet a kind. Nothing
+/// glances off it before the hero has thrown any.
+#[derive(Debug, Clone, Deserialize)]
+pub struct HabitGuardConfig {
+    pub sign: EffectConfig,
 }
 
 /// A body that runs with a herd: one spawn of it comes in as `comes_in` of

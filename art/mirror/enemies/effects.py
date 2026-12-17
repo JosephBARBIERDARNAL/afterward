@@ -1,13 +1,26 @@
 """What the Mirror’s enemies’ attacks leave in the air: the Lensbearer’s
-shard of light and its burst, the Framewarden’s ripple along the floor, and
-the crimson rift a reflection is stepped out of."""
+shard of light and its burst, the Framewarden’s ripple along the floor, the
+crimson rift a reflection is stepped out of, the drops of quicksilver along
+the path a Quickmere retraces, and the sign of the blow a Framewarden reads."""
 
 from functools import partial
 from math import cos, pi, sin, tau
 
 from tinyworld import Animation
 
-from .rig import EYE, EYE_CORE, GLASS_LIGHT, SHEEN, WATER, WHITE, flat, glow
+from .rig import (
+    EYE,
+    EYE_CORE,
+    GLASS_DARK,
+    GLASS_LIGHT,
+    SHEEN,
+    SILVER,
+    SILVER_LIGHT,
+    WATER,
+    WHITE,
+    flat,
+    glow,
+)
 
 CRIMSON = "#ff3355"
 CRIMSON_DEEP = "#a0142c"
@@ -122,11 +135,104 @@ def rift(canvas, phase):
         )
 
 
+def drop(canvas, phase):
+    """A bead of quicksilver on the floor, a glint running over it."""
+    canvas.ellipse((4, 4), (3.4, 1.7), flat(SILVER), outline=False, lines=False)
+    canvas.ellipse((4, 3.6), (2.4, 1.0), flat(SILVER_LIGHT), outline=False, lines=False)
+    canvas.pixels([(1.5 + 5 * phase, 3)], glow(WHITE), outline=False, lines=False)
+
+
+def _arrowhead(canvas, tip, toward, size=3.5):
+    """A crimson arrowhead at `tip`, pointing along `toward`."""
+    (x, y), (dx, dy) = tip, toward
+    canvas.polygon(
+        [
+            (x, y),
+            (x - dx * size - dy * size * 0.8, y - dy * size + dx * size * 0.8),
+            (x - dx * size + dy * size * 0.8, y - dy * size - dx * size * 0.8),
+        ],
+        glow(CRIMSON),
+        outline=False,
+        lines=False,
+    )
+
+
+def _stroke(canvas, points, width=1.6):
+    canvas.ribbon(
+        points, [width] * len(points), glow(CRIMSON), outline=False, lines=False
+    )
+
+
+# The blows a Framewarden reads, in the order of `combat::BlowKind`.
+def _combo(canvas):
+    for x in (5.5, 9, 12.5):
+        _stroke(canvas, [(x, 14.5), (x + 3.5, 5.5)])
+
+
+def _uppercut(canvas):
+    _stroke(canvas, [(6.5, 16), (8, 11.5), (10, 8.5)])
+    _arrowhead(canvas, (12.5, 3.5), (0.5, -0.87), size=4.5)
+
+
+def _slam(canvas):
+    _stroke(canvas, [(10, 3.5), (10, 10.5)])
+    _arrowhead(canvas, (10, 14), (0, 1))
+    _stroke(canvas, [(4, 16), (16, 16)], width=1.2)
+
+
+def _pounce(canvas):
+    _stroke(canvas, [(3.5, 16), (5, 10.5), (8, 6.5), (11.5, 6.5), (14, 10)])
+    canvas.polygon(
+        [(15.5, 16.5), (11.5, 11.5), (17.5, 10.5)],
+        glow(CRIMSON),
+        outline=False,
+        lines=False,
+    )
+
+
+def _dash_strike(canvas):
+    for y, left in ((6.5, 4.5), (10, 3), (13.5, 4.5)):
+        _stroke(canvas, [(left, y), (11, y)], width=1.2)
+    _arrowhead(canvas, (17, 10), (1, 0), size=4.5)
+
+
+GLYPHS = (_combo, _uppercut, _slam, _pounce, _dash_strike)
+
+
+def habit(canvas, phase):
+    """A small plate of smoked glass in a silver frame, the blow it reads
+    drawn on it in the crimson of a reflection: a frame a kind of blow."""
+    canvas.polygon(
+        [(3, 1), (17, 1), (19, 3), (19, 17), (17, 19), (3, 19), (1, 17), (1, 3)],
+        flat(SILVER),
+        lines=False,
+    )
+    canvas.polygon(
+        [
+            (3, 2.5),
+            (17, 2.5),
+            (17.5, 3),
+            (17.5, 17),
+            (17, 17.5),
+            (3, 17.5),
+            (2.5, 17),
+            (2.5, 3),
+        ],
+        flat(GLASS_DARK),
+        outline=False,
+        lines=False,
+    )
+    canvas.pixels([(4, 4), (5, 4), (4, 5)], flat(SHEEN), outline=False, lines=False)
+    GLYPHS[round(phase * (len(GLYPHS) - 1))](canvas)
+
+
 SHEETS = {
     "shard": (shard, (16, 16), 6, 18, True),
     "shard_burst": (burst, (16, 16), 8, 24, False),
     "ripple": (ripple, (28, 20), 12, 24, False),
     "rift": (rift, (32, 40), 12, 24, False),
+    "drop": (drop, (8, 6), 6, 10, True),
+    "habit": (habit, (20, 20), len(GLYPHS), 1, False),
 }
 
 

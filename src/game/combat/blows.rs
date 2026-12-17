@@ -6,6 +6,7 @@
 use super::{
     dust,
     echo::EchoedBlow,
+    habits::{BlowKind, HabitRead},
     powers::Power,
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
@@ -33,11 +34,12 @@ pub(crate) type MeleeEnemiesQuery<'w, 's> = Query<
 /// heard, and which bonuses put their power on it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum BlowSource {
-    /// A hit of the Attack combo: its step, and whether it is the combo's
-    /// last (the 3rd hit).
+    /// A hit of the Attack combo: its step, whether it is the combo's last
+    /// (the 3rd hit), and whether it is the uppercut thrown in its place.
     Attack {
         step: usize,
         last: bool,
+        upward: bool,
     },
     Slam,
     Grab,
@@ -177,6 +179,13 @@ pub(crate) fn land_the_blow(
     {
         commands.write_message(echoed);
     }
+    // What the bodies reading the hero's habits turn aside is what they
+    // had thrown most before this blow; this one is counted after.
+    let kind = BlowKind::of(blow.source);
+    let read = kind.filter(|kind| session.habits.most == Some(*kind));
+    if let Some(kind) = kind {
+        session.habits.note(kind);
+    }
     let powers = Powers::of(session, data);
     let tick = matches!(blow.source, BlowSource::Tick(_));
     let mut connected = false;
@@ -260,9 +269,24 @@ pub(crate) fn land_the_blow(
                     .is_some_and(|above_h| blow.area.center().y > feet_y + above_h * H_WORLD_UNITS);
             (blow.from_x - x).abs() > 1.0 && (blow.from_x - x) * enemy.facing > 0.0 && !from_above
         });
+        // And one that reads the hero's habits, to the blow they throw most.
+        let habit_read = read.is_some()
+            && data
+                .enemies
+                .types
+                .get(&enemy.type_id)
+                .is_some_and(|profile| profile.habit_guard.is_some());
+        if habit_read {
+            commands.write_message(HabitRead(entity));
+            // Between two attacks it is seen raising its frame to it.
+            if !enemy.busy() && enemy.grounded && enemy.hurt_timer == 0.0 {
+                enemy.play_out("guard", &mut sprite, &mut animation, sheets);
+            }
+        }
         if (glass.is_some_and(|phase| phase.only_reflections_hurt) && !reflected)
             || enemy.shut()
             || guarded
+            || habit_read
         {
             enemy.engaged |= data.enemies.damage_triggers_combat;
             if !tick {

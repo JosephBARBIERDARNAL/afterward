@@ -4223,6 +4223,22 @@
     ],
     "sha256": "4505682973f3f0963d28094ff10a3bdbda33240df852cb869aebb6cd2f956b0d"
   },
+  "effects/mirror/drop.png": {
+    "size": [
+      6,
+      48,
+      4
+    ],
+    "sha256": "3bd93c81f6fd9b4918e930f42af8df25edc360833f36e30b7b243fa4c5cdbbf6"
+  },
+  "effects/mirror/habit.png": {
+    "size": [
+      20,
+      100,
+      4
+    ],
+    "sha256": "455acbc0b76b193e5fe48e161fe03126e0b408e30b4365ed371045246a928865"
+  },
   "enemies/framewarden/attack.png": {
     "size": [
       104,
@@ -4230,14 +4246,6 @@
       4
     ],
     "sha256": "9e47112cfd009bb8b8b91991aba31b45eb6f8f20548e326a22a4347552bc690c"
-  },
-  "enemies/framewarden/counter.png": {
-    "size": [
-      104,
-      1440,
-      4
-    ],
-    "sha256": "a9bdbab7c865cfb79a83f12626b09fabf13fe1b0940c769e68deb00e5b125816"
   },
   "enemies/framewarden/dead.png": {
     "size": [
@@ -4286,14 +4294,6 @@
       4
     ],
     "sha256": "4be1422f943bcfa9e1e199630d52e3eabd94c6fc62aa35444b2fa00baa56ba14"
-  },
-  "enemies/glint/attack.png": {
-    "size": [
-      104,
-      2016,
-      4
-    ],
-    "sha256": "9de5d4fb236e451d941c95dbb8e1cfe9c2956998eb4e1469f098fb5bcc12db08"
   },
   "enemies/glint/dead.png": {
     "size": [
@@ -4463,14 +4463,6 @@
     ],
     "sha256": "af366b7335a79177697089fe682888319f0abcb06a64cbfb8b4bdd179ed228f9"
   },
-  "enemies/silvered_framewarden/counter.png": {
-    "size": [
-      104,
-      1440,
-      4
-    ],
-    "sha256": "66654d51444e0d34f414f05357d3ca8db397f9b00db6b6c5ccabc4cdb0464437"
-  },
   "enemies/silvered_framewarden/dead.png": {
     "size": [
       104,
@@ -4518,14 +4510,6 @@
       4
     ],
     "sha256": "1faafda18d0e28d11420c7abdb707cfc6cc433f29e468fde34ab7d51aa82283e"
-  },
-  "enemies/silvered_glint/attack.png": {
-    "size": [
-      104,
-      2016,
-      4
-    ],
-    "sha256": "cc3b062f6242b8900d64165e694c0bb237cc57ed6180b350b3f226dd337b99d1"
   },
   "enemies/silvered_glint/dead.png": {
     "size": [

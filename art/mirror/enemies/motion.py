@@ -56,11 +56,6 @@ def sample(clip, phase, *, strike=None):
         if phase < strike:
             return Pose(sink=smooth(phase / strike), glow=1.0)
         return Pose(sink=1 - smooth((phase - strike) / (1 - strike)), glow=1.0)
-    if clip == "counter":
-        if phase < strike:
-            return Pose(guard=1.0, coil=smooth(phase / strike))
-        release = 1 - smooth((phase - strike) / (1 - strike))
-        return Pose(guard=release, thrust=release)
     if phase < strike:
         anticipation = phase / strike
         return Pose(

@@ -3284,12 +3284,17 @@ types:
         size_h: { width: 0.5, height: 0.4 }
         art: { sheet: bloom_root_wave, size_h: 0.9, every_h: 0.7 }
         lingers: { damage: 8, arm_s: 0.15, last_s: 7, art: { sheet: bloom_roots, rise_frame: 4 } }
-  # Chapter 9, the Mirror: things of glass, silver and quicksilver. A
-  # stronger (silvered) form is the same body in mirror glass, written with
-  # its base's numbers; its reflection acts with it: the Glint, the
+  # Chapter 9, the Mirror: things of glass, silver and quicksilver, that
+  # read the hero and turn their habits on them. The Glint stands as their
+  # mirror image across the room's middle (`behavior: mirrored`) and leaps
+  # on them as they come near it; the Quickmere goes where they went a
+  # second after them (`retrace`); the Framewarden turns aside the blow
+  # they have thrown most in the room (`habit_guard`). A stronger
+  # (silvered) form is the same body in mirror glass, written with its
+  # base's numbers, and its reflection acts with it: the Glint, the
   # Quickmere and the Framewarden throw each blow again behind them
-  # (`echo`), and the Lensbearer steps out of its reflection at the hero's
-  # back (`blink`).
+  # (`echo`), and the Lensbearer swaps places with its own reflection
+  # across the room (`lands_mirrored`).
   glint:
     health: 55
     death: shatter
@@ -3297,33 +3302,22 @@ types:
     hurtbox_h: { width: 0.55, height: 0.45 }
     movement: jump
     movement_speed_h_s: 4.2
-    behavior: melee_pursuit
+    behavior: mirrored
     sprite: { scale: 0.75, top_padding_px: 48, bottom_padding_px: 16, origin_above_feet_px: 14 }
     head_px: { x: 78, y: 58, size: 26 }
     dodge: { within_h: 2, chance: 0.3, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
-    attacks:
+    attack:
       # It crouches on its pins and leaps onto its mark, blades first.
-      - id: leap
-        kind: jump_slam
-        clip: pounce
-        strike_frame: 9
-        animated_telegraph: true
-        damage: 9
-        hitbox_h: { x: -0.4, y: 0, width: 1.0, height: 0.8 }
-        start_range_h: 4
-        min_range_h: 2
-        cooldown_s: 1.7
-        windup_s: 0.45
-      # Its two blades open wide, then snap shut ahead of it.
-      - id: snip
-        kind: melee
-        clip: attack
-        strike_frame: 6
-        animated_telegraph: true
-        damage: 6
-        hitbox_h: { x: 0, y: 0, width: 0.7, height: 0.6 }
-        cooldown_s: 0.9
-        windup_s: 0.3
+      id: leap
+      kind: jump_slam
+      clip: pounce
+      strike_frame: 9
+      animated_telegraph: true
+      damage: 9
+      hitbox_h: { x: -0.4, y: 0, width: 1.0, height: 0.8 }
+      start_range_h: 4
+      cooldown_s: 1.7
+      windup_s: 0.45
   silvered_glint:
     health: 55
     death: shatter
@@ -3331,34 +3325,23 @@ types:
     hurtbox_h: { width: 0.55, height: 0.45 }
     movement: jump
     movement_speed_h_s: 4.2
-    behavior: melee_pursuit
+    behavior: mirrored
     sprite: { scale: 0.75, top_padding_px: 48, bottom_padding_px: 16, origin_above_feet_px: 14 }
     head_px: { x: 78, y: 58, size: 26 }
     dodge: { within_h: 2, chance: 0.3, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
     echo: { delay_s: 0.8 }
-    attacks:
+    attack:
       # It crouches on its pins and leaps onto its mark, blades first.
-      - id: leap
-        kind: jump_slam
-        clip: pounce
-        strike_frame: 9
-        animated_telegraph: true
-        damage: 9
-        hitbox_h: { x: -0.4, y: 0, width: 1.0, height: 0.8 }
-        start_range_h: 4
-        min_range_h: 2
-        cooldown_s: 1.7
-        windup_s: 0.45
-      # Its two blades open wide, then snap shut ahead of it.
-      - id: snip
-        kind: melee
-        clip: attack
-        strike_frame: 6
-        animated_telegraph: true
-        damage: 6
-        hitbox_h: { x: 0, y: 0, width: 0.7, height: 0.6 }
-        cooldown_s: 0.9
-        windup_s: 0.3
+      id: leap
+      kind: jump_slam
+      clip: pounce
+      strike_frame: 9
+      animated_telegraph: true
+      damage: 9
+      hitbox_h: { x: -0.4, y: 0, width: 1.0, height: 0.8 }
+      start_range_h: 4
+      cooldown_s: 1.7
+      windup_s: 0.45
   lensbearer:
     health: 90
     death: shatter
@@ -3370,25 +3353,25 @@ types:
     backs_away_within_h: 3
     sprite: { scale: 0.94, top_padding_px: 18, bottom_padding_px: 16, origin_above_feet_px: 30 }
     head_px: { x: 60, y: 17, size: 26 }
-    attacks:
+    attack:
       # The light gathers in its lens, brightest as it lets the shard go.
-      - id: shard
-        kind: projectile
-        clip: attack
-        strike_frame: 13
-        animated_telegraph: true
-        damage: 10
-        projectile_size_h: { width: 0.3, height: 0.2 }
-        projectile_speed_h_s: 7
-        cooldown_s: 2.3
-        windup_s: 0.54
-        shot:
-          sheet: mirror_shard
-          size_h: 0.33
-          burst: mirror_shard_burst
-          light: "#7FF0FF"
-          muzzle_h: { x_h: 0.15, y_h: 1.15 }
-          aim_at_player: true
+      id: shard
+      kind: projectile
+      clip: attack
+      strike_frame: 13
+      animated_telegraph: true
+      damage: 10
+      projectile_size_h: { width: 0.3, height: 0.2 }
+      projectile_speed_h_s: 7
+      cooldown_s: 2.3
+      windup_s: 0.54
+      shot:
+        sheet: mirror_shard
+        size_h: 0.33
+        burst: mirror_shard_burst
+        light: "#7FF0FF"
+        muzzle_h: { x_h: 0.15, y_h: 1.15 }
+        aim_at_player: true
   silvered_lensbearer:
     health: 90
     death: shatter
@@ -3401,16 +3384,6 @@ types:
     sprite: { scale: 0.94, top_padding_px: 18, bottom_padding_px: 16, origin_above_feet_px: 30 }
     head_px: { x: 60, y: 17, size: 26 }
     attacks:
-      # It sinks into the floor as into still water, and steps out of
-      # its reflection at the hero's back.
-      - kind: blink
-        clip: blink
-        strike_frame: 9
-        start_range_h: 9
-        min_range_h: 3.5
-        trail_effect: { sheet: mirror_rift, size_h: 1.4 }
-        cooldown_s: 4
-        windup_s: 0.5
       # The light gathers in its lens, brightest as it lets the shard go.
       - id: shard
         kind: projectile
@@ -3429,16 +3402,32 @@ types:
           light: "#7FF0FF"
           muzzle_h: { x_h: 0.15, y_h: 1.15 }
           aim_at_player: true
+      # Between two shards it sinks into the floor as into still water and
+      # steps out of its reflection, mirrored across the room's middle, a
+      # crimson rift opening there first.
+      - id: swap
+        kind: blink
+        clip: blink
+        strike_frame: 9
+        lands_mirrored: true
+        trail_effect: { sheet: mirror_rift, size_h: 1.4 }
+        cooldown_s: 1.2
+        windup_s: 0.5
   quickmere:
     health: 35
     death: dissolve
     material: metal
     hurtbox_h: { width: 0.75, height: 0.4 }
-    movement: wall_walk
     movement_speed_h_s: 3.6
     behavior: melee_pursuit
     sprite: { scale: 0.75, top_padding_px: 62, bottom_padding_px: 16, origin_above_feet_px: 10 }
     head_px: { x: 76, y: 58, size: 26 }
+    retrace:
+      delay_s: 1.0
+      catch_up: 1.6
+      rise: { sheet: mirror_ripple, size_h: 0.9 }
+      drop: { sheet: mirror_drop, size_h: 0.14 }
+      drop_every_h: 0.6
     attack:
       # Its head swells and rears, then lunges with its glass teeth bared.
       id: bite
@@ -3456,11 +3445,16 @@ types:
     death: dissolve
     material: metal
     hurtbox_h: { width: 0.75, height: 0.4 }
-    movement: wall_walk
     movement_speed_h_s: 3.6
     behavior: melee_pursuit
     sprite: { scale: 0.75, top_padding_px: 62, bottom_padding_px: 16, origin_above_feet_px: 10 }
     head_px: { x: 76, y: 58, size: 26 }
+    retrace:
+      delay_s: 1.0
+      catch_up: 1.6
+      rise: { sheet: mirror_ripple, size_h: 0.9 }
+      drop: { sheet: mirror_drop, size_h: 0.14 }
+      drop_every_h: 0.6
     echo: { delay_s: 0.8 }
     attack:
       # Its head swells and rears, then lunges with its glass teeth bared.
@@ -3483,43 +3477,31 @@ types:
     behavior: melee_pursuit
     sprite: { scale: 0.94, top_padding_px: 6, bottom_padding_px: 16, origin_above_feet_px: 40 }
     head_px: { x: 62, y: 4, size: 24 }
-    attacks:
+    # It raises its glass to the blow the hero has thrown most in the room,
+    # whose sign it wears over its head.
+    habit_guard:
+      sign: { sheet: mirror_habit, size_h: 0.42 }
+    attack:
       # The whole frame hauled back over it, then brought down flat on the
       # floor, throwing a ripple along it.
-      - id: slam
-        kind: melee
-        clip: attack
-        strike_frame: 14
-        lock_facing: true
-        animated_telegraph: true
-        damage: 15
-        hitbox_h: { x: 0.25, y: 0, width: 1.8, height: 1.1 }
-        strike_effect: { sheet: mirror_ripple, size_h: 1.2 }
-        start_range_h: 2.6
-        cooldown_s: 2.6
-        windup_s: 0.7
-        shockwave:
-          damage: 9
-          speed_h_s: 7
-          range_h: 6
-          size_h: { width: 0.5, height: 0.4 }
-          art: { sheet: mirror_ripple, size_h: 0.8, every_h: 0.7 }
-      # The glass turned on the hero: a plain hit of the combo is turned
-      # aside on it and answered with a shove of the frame.
-      - kind: parry
-        clip: guard
-        strike_frame: 4
-        lock_facing: true
-        animated_telegraph: true
-        damage: 12
-        hitbox_h: { x: 0.1, y: 0.2, width: 1.5, height: 1.1 }
-        cooldown_s: 2.2
-        windup_s: 0.15
-        guard:
-          hold_s: 0.7
-          counter_clip: counter
-          counter_strike_frame: 2
-          counter_windup_s: 0.12
+      id: slam
+      kind: melee
+      clip: attack
+      strike_frame: 14
+      lock_facing: true
+      animated_telegraph: true
+      damage: 15
+      hitbox_h: { x: 0.25, y: 0, width: 1.8, height: 1.1 }
+      strike_effect: { sheet: mirror_ripple, size_h: 1.2 }
+      start_range_h: 2.6
+      cooldown_s: 2.6
+      windup_s: 0.7
+      shockwave:
+        damage: 9
+        speed_h_s: 7
+        range_h: 6
+        size_h: { width: 0.5, height: 0.4 }
+        art: { sheet: mirror_ripple, size_h: 0.8, every_h: 0.7 }
   silvered_framewarden:
     health: 230
     death: shatter
@@ -3529,44 +3511,30 @@ types:
     behavior: melee_pursuit
     sprite: { scale: 0.94, top_padding_px: 6, bottom_padding_px: 16, origin_above_feet_px: 40 }
     head_px: { x: 62, y: 4, size: 24 }
+    habit_guard:
+      sign: { sheet: mirror_habit, size_h: 0.42 }
     echo: { delay_s: 0.9 }
-    attacks:
+    attack:
       # The whole frame hauled back over it, then brought down flat on the
       # floor, throwing a ripple along it.
-      - id: slam
-        kind: melee
-        clip: attack
-        strike_frame: 14
-        lock_facing: true
-        animated_telegraph: true
-        damage: 15
-        hitbox_h: { x: 0.25, y: 0, width: 1.8, height: 1.1 }
-        strike_effect: { sheet: mirror_ripple, size_h: 1.2 }
-        start_range_h: 2.6
-        cooldown_s: 2.6
-        windup_s: 0.7
-        shockwave:
-          damage: 9
-          speed_h_s: 7
-          range_h: 6
-          size_h: { width: 0.5, height: 0.4 }
-          art: { sheet: mirror_ripple, size_h: 0.8, every_h: 0.7 }
-      # The glass turned on the hero: a plain hit of the combo is turned
-      # aside on it and answered with a shove of the frame.
-      - kind: parry
-        clip: guard
-        strike_frame: 4
-        lock_facing: true
-        animated_telegraph: true
-        damage: 12
-        hitbox_h: { x: 0.1, y: 0.2, width: 1.5, height: 1.1 }
-        cooldown_s: 2.2
-        windup_s: 0.15
-        guard:
-          hold_s: 0.7
-          counter_clip: counter
-          counter_strike_frame: 2
-          counter_windup_s: 0.12
+      id: slam
+      kind: melee
+      clip: attack
+      strike_frame: 14
+      lock_facing: true
+      animated_telegraph: true
+      damage: 15
+      hitbox_h: { x: 0.25, y: 0, width: 1.8, height: 1.1 }
+      strike_effect: { sheet: mirror_ripple, size_h: 1.2 }
+      start_range_h: 2.6
+      cooldown_s: 2.6
+      windup_s: 0.7
+      shockwave:
+        damage: 9
+        speed_h_s: 7
+        range_h: 6
+        size_h: { width: 0.5, height: 0.4 }
+        art: { sheet: mirror_ripple, size_h: 0.8, every_h: 0.7 }
   # Chapter 9's boss, the Silvered Sovereign: the cracked mirror over the
   # city come down into it, an arched glass three H tall on armoured legs,
   # the crimson figure of a reflection standing in it. It throws shards of

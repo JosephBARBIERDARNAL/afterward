@@ -175,7 +175,14 @@ pub(in crate::game) fn update_enemy_ai(
         }
         // Nothing shoves one that stands its ground, nor one held to a side
         // or an underside.
-        if enemy.movement == EnemyMovement::Stationary || enemy.up.y < 0.7 {
+        // Nor one held up by the hero's path alone.
+        if enemy.movement == EnemyMovement::Stationary
+            || enemy.up.y < 0.7
+            || mind
+                .retracing
+                .as_ref()
+                .is_some_and(|path| path.at.is_some())
+        {
             enemy.knockback_velocity = 0.0;
         }
         if enemy.knockback_velocity.abs() > 0.01 {
@@ -1467,6 +1474,47 @@ pub(in crate::game) fn update_enemy_ai(
             .map(|(platform, _)| platform);
         let cooldown_multiplier =
             enemy.cooldown_multiplier() * reactions::cooldown_multiplier(&data, &enemy, &mind);
+        // One that retraces the hero's steps goes along their path, and
+        // bites once they are in its reach.
+        if let Some(retrace) = data
+            .enemies
+            .types
+            .get(&enemy.type_id)
+            .and_then(|profile| profile.retrace.as_ref())
+        {
+            let reach_h = attack.start_range_h.unwrap_or(attack.reach_h) + player_half_width_h;
+            let in_reach = distance_h <= reach_h && rise.abs() < 0.8 * H_WORLD_UNITS;
+            if in_reach && enemy.attack_cooldown <= 0.0 && sees_mark {
+                begin_the_attack(
+                    &mut enemy,
+                    (place, chosen, cycle_len),
+                    &attack,
+                    mark.feet,
+                    cooldown_multiplier,
+                    &mut sounds,
+                    (&mut sprite, &mut animation, &sheets),
+                );
+                continue;
+            }
+            let went = retrace::go_along(
+                &mut commands,
+                &sheets,
+                retrace,
+                (&mut enemy, &mut mind, &mut transform),
+                (in_reach, dt),
+            );
+            let action = match went {
+                retrace::Retraced::Went(across) => {
+                    if across.abs() > 0.01 {
+                        sprite.flip_x = across < 0.0;
+                    }
+                    "walk"
+                }
+                retrace::Retraced::Stood => "idle",
+            };
+            set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, action);
+            continue;
+        }
         // An ambusher creeps along its underside over the player and drops
         // on them once they are under it; left waiting too long, it comes
         // down to hunt them on the floor.
@@ -1676,10 +1724,35 @@ pub(in crate::game) fn update_enemy_ai(
         // A body of a herd running from the hero or gathering with the rest
         // keeps to the post `herd.rs` gives it, and attacks no one.
         let herding = mind.herd_post;
+        // One that stands as the hero's reflection (`mirrored`) keeps to
+        // their mirror image across the room's middle, and throws its attack
+        // from there the moment they come in its reach, still or not.
+        let mirrored = (enemy.behavior == "mirrored" && herding.is_none())
+            .then(|| Vec2::new(room_width - mark.feet.x, mark.feet.y));
+        if mirrored.is_some_and(|spot| (spot.x - feet.x).abs() <= H_WORLD_UNITS)
+            && enemy.attack_cooldown <= 0.0
+            && !other_level
+            && distance_h <= opens_at_h
+            && sees_mark
+        {
+            begin_the_attack(
+                &mut enemy,
+                (place, chosen, cycle_len),
+                &attack,
+                mark.feet,
+                cooldown_multiplier,
+                &mut sounds,
+                (&mut sprite, &mut animation, &sheets),
+            );
+            continue;
+        }
         // One waiting its turn to strike keeps to its post beside the
         // player rather than closing in; a shot is never held back for it.
-        let waits_its_turn =
-            herding.is_none() && !mind.turn && !other_level && !attack.kind.contains("projectile");
+        let waits_its_turn = herding.is_none()
+            && mirrored.is_none()
+            && !mind.turn
+            && !other_level
+            && !attack.kind.contains("projectile");
         // A shot that is ready is fired from wherever the enemy stands, however
         // close the player is. While it cools down a ranged type that minds
         // its distance (`backs_away_within_h`) steps back from a player too
@@ -1693,22 +1766,29 @@ pub(in crate::game) fn update_enemy_ai(
                 .get(&enemy.type_id)
                 .and_then(|profile| profile.backs_away_within_h)
                 .is_some_and(|within_h| distance_h < within_h);
-        let repositioning = waits_its_turn || backs_away || herding.is_some();
+        let repositioning = waits_its_turn || backs_away || herding.is_some() || mirrored.is_some();
         let post_gap = if let Some(post) = herding {
             post - feet.x
+        } else if let Some(spot) = mirrored {
+            spot.x - feet.x
         } else if waits_its_turn {
             mind.waiting_post(mark.feet.x, tactics) - feet.x
         } else {
             -dx
         };
         let should_approach = enemy.movement != EnemyMovement::Stationary
-            && if repositioning {
+            && if let Some(spot) = mirrored {
+                post_gap.abs() > 0.3 * H_WORLD_UNITS
+                    || (mark.grounded && (spot.y - feet.y).abs() > level_change_threshold)
+            } else if repositioning {
                 backs_away || post_gap.abs() > 0.3 * H_WORLD_UNITS
             } else {
                 distance_h > maximum_distance || other_level
             };
         let target = if let Some(post) = herding {
             Vec2::new(post, feet.y)
+        } else if let Some(spot) = mirrored {
+            spot
         } else if waits_its_turn {
             Vec2::new(mind.waiting_post(mark.feet.x, tactics), mark.feet.y)
         } else {
@@ -1912,7 +1992,8 @@ pub(in crate::game) fn update_enemy_ai(
         // On its way to the player it takes the quickest way there across
         // the room's floors (`routes.rs`); once on theirs, it closes in.
         let step = match standing {
-            Some(_) if should_approach && !repositioning => {
+            // One keeping to the hero's mirror image takes its way there.
+            Some(_) if should_approach && (!repositioning || mirrored.is_some()) => {
                 let climbs = enemy.movement == EnemyMovement::Climb;
                 let reach = Reach {
                     jump_height: if enemy.movement == EnemyMovement::Jump {
@@ -1946,7 +2027,7 @@ pub(in crate::game) fn update_enemy_ai(
                     Some(routes) => {
                         let (step, taken) = routes.step(
                             feet,
-                            mark.feet,
+                            target,
                             enemy.movement_speed_h_s * H_WORLD_UNITS,
                             (mind.route, jumping.route_commitment_s, jumping.leap_cost_s),
                         );

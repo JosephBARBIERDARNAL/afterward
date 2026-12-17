@@ -53,6 +53,9 @@ pub(crate) struct EnemyMind {
     pub(crate) herd_post: Option<f32>,
     /// How long it has stood in the room, for a type that ages (`aging.rs`).
     pub(crate) age_s: f32,
+    /// Its hold on the hero's path, for a type that retraces it
+    /// (`retrace.rs`).
+    pub(crate) retracing: Option<retrace::Retracing>,
 }
 
 impl EnemyMind {
@@ -78,6 +81,7 @@ impl EnemyMind {
             herding: None,
             herd_post: None,
             age_s: 0.0,
+            retracing: None,
         }
     }
 

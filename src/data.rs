@@ -691,6 +691,28 @@ impl GameData {
                 )));
             }
             let finite_positive = |value: f32| value.is_finite() && value > 0.0;
+            if enemy.retrace.as_ref().is_some_and(|retrace| {
+                !(0.1..=3.0).contains(&retrace.delay_s)
+                    || !(retrace.catch_up > 1.0 && retrace.catch_up.is_finite())
+                    || !finite_positive(retrace.drop_every_h)
+                    || !finite_positive(retrace.rise.size_h)
+                    || !finite_positive(retrace.drop.size_h)
+            }) || (enemy.retrace.is_some() && enemy.movement.flies())
+            {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s retrace needs a delay_s within 0.1..=3, a catch_up over \
+                     1, a positive drop_every_h and sizes, and a body that does not fly"
+                )));
+            }
+            if enemy
+                .habit_guard
+                .as_ref()
+                .is_some_and(|guard| !finite_positive(guard.sign.size_h))
+            {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s habit_guard needs a sign of a positive size"
+                )));
+            }
             if enemy.lurk.is_some_and(|lurk| {
                 !(0.0..1.0).contains(&lurk.alpha) || !finite_positive(lurk.hunt_s)
             }) {

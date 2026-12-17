@@ -226,6 +226,9 @@ pub(crate) struct RunSession {
     /// How far the skyline has been carried along by the rooms walked through
     /// in a row, in world units.
     pub(crate) skyline_slide: f32,
+    /// The blows the hero has thrown since the room opened, which the
+    /// bodies that read their habits turn aside (`combat/habits.rs`).
+    pub(crate) habits: combat::BlowHabits,
 }
 
 impl RunSession {
@@ -673,6 +676,7 @@ impl Default for RunSession {
             falling_in: false,
             walked_in: false,
             skyline_slide: 0.0,
+            habits: combat::BlowHabits::default(),
         }
     }
 }

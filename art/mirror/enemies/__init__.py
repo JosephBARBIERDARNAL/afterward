@@ -18,8 +18,8 @@ CLIPS = {"walk": (12, 16), "fall": (6, 12), "hurt": (6, 24), "dead": (16, 24)}
 ACTORS = {
     "glint": (
         glint.draw,
-        {"idle": (24, 12), "attack": (14, 24), "pounce": (16, 24), "jump": (8, 24)},
-        {"attack": 6, "pounce": 9},
+        {"idle": (24, 12), "pounce": (16, 24), "jump": (8, 24)},
+        {"pounce": 9},
     ),
     "lensbearer": (
         lensbearer.draw,
@@ -33,8 +33,8 @@ ACTORS = {
     ),
     "framewarden": (
         framewarden.draw,
-        {"idle": (24, 12), "attack": (24, 24), "guard": (8, 24), "counter": (10, 24)},
-        {"attack": 14, "guard": 4, "counter": 2},
+        {"idle": (24, 12), "attack": (24, 24), "guard": (8, 24)},
+        {"attack": 14, "guard": 4},
     ),
 }
 STRONGER_PREFIX = "silvered_"

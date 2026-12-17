@@ -61,6 +61,7 @@ pub(super) fn spawn_room(
     session.wave = 0;
     session.untouched = true;
     session.flawless = false;
+    session.habits = default();
     session.wave_wait_s = 0.0;
     session.arrivals.clear();
     if session.has_enemies(&data) {
