@@ -452,48 +452,56 @@ pub(super) fn spawn_enemies(
 
 /// Spawns the enemy of one room spawn played in `chapter`, rolling, with
 /// `rolls` and unless it is a boss, for its slot's stronger type and for
-/// armor (`room_flow.enemy_rolls`), the two rolls apart.
+/// armor (`room_flow.enemy_rolls`), the two rolls apart. A type that runs
+/// with a herd comes in as its whole herd, side by side, each rolling apart.
 pub(super) fn spawn_rolled_enemy(
     commands: &mut Commands,
     spawn: &EnemySpawnConfig,
     chapter: &ChapterConfig,
     (data, sheets): (&GameData, &SpriteSheets),
     arrival: entrances::Arrival,
-    rolls: Option<&mut RandomState>,
+    mut rolls: Option<&mut RandomState>,
 ) {
     let odds = &data.gameplay.room_flow.enemy_rolls;
-    let mut rolled = Rolled {
-        type_id: spawn.enemy.type_in(chapter),
-        // One placed by name is stronger if a chapter names it so.
-        stronger: matches!(&spawn.enemy, SpawnedEnemy::TypeId(type_id) if data
-            .chapters
-            .values()
-            .flat_map(|chapter| &chapter.enemy_slots)
-            .any(|slot| slot.stronger == *type_id)),
-        chapter_id: chapter.chapter_id,
-        armor: 0,
-        dark: chapter.blackout.as_ref(),
-    };
+    let type_id = spawn.enemy.type_in(chapter);
+    let profile = data.enemies.types.get(type_id);
+    let herd = profile.and_then(|enemy| enemy.herd);
     let boss = spawn.enemy == SpawnedEnemy::Slot(EnemySlot::Boss)
-        || data
-            .enemies
-            .types
-            .get(rolled.type_id)
-            .is_some_and(|enemy| enemy.category() == "boss");
-    if let Some(random) = rolls
-        && !boss
-    {
-        let (stronger, armor) = (random.roll(), random.roll());
-        if let SpawnedEnemy::Slot(slot) = spawn.enemy
-            && stronger < odds.stronger
-            && let Some(type_id) = chapter.stronger_on(slot)
+        || profile.is_some_and(|enemy| enemy.category() == "boss");
+    // The first where the room puts it, the others to one side and the
+    // other of it in turn.
+    for place in 0..herd.map_or(1, |herd| herd.comes_in) {
+        let side = if place % 2 == 1 { 1.0 } else { -1.0 };
+        let apart_h = side * f32::from(place.div_ceil(2)) * herd.map_or(0.0, |herd| herd.spacing_h);
+        let mut rolled = Rolled {
+            type_id,
+            // One placed by name is stronger if a chapter names it so.
+            stronger: matches!(&spawn.enemy, SpawnedEnemy::TypeId(type_id) if data
+                .chapters
+                .values()
+                .flat_map(|chapter| &chapter.enemy_slots)
+                .any(|slot| slot.stronger == *type_id)),
+            chapter_id: chapter.chapter_id,
+            armor: 0,
+            dark: chapter.blackout.as_ref(),
+        };
+        if let Some(random) = rolls.as_deref_mut()
+            && !boss
         {
-            rolled.type_id = type_id;
-            rolled.stronger = true;
+            let (stronger, armor) = (random.roll(), random.roll());
+            if let SpawnedEnemy::Slot(slot) = spawn.enemy
+                && stronger < odds.stronger
+                && let Some(type_id) = chapter.stronger_on(slot)
+            {
+                rolled.type_id = type_id;
+                rolled.stronger = true;
+            }
+            rolled.armor = odds.armor_for(armor);
         }
-        rolled.armor = odds.armor_for(armor);
+        let mut placed = spawn.clone();
+        placed.position_h.x_h += apart_h;
+        spawn_enemy(commands, &placed, rolled, data, sheets, arrival, None);
     }
-    spawn_enemy(commands, spawn, rolled, data, sheets, arrival, None);
 }
 
 /// Who walks in on an enemy spawn: the type its chapter stands there, whether
@@ -667,6 +675,7 @@ pub(super) fn spawn_enemy(
                 intangible: profile.intangible,
                 lurk: profile.lurk,
                 lurking: profile.lurk.is_some(),
+                veiled: None,
                 hearing: profile.hearing,
                 shell: profile.shell,
                 front_guard: profile.front_guard,

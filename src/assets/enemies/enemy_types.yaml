@@ -127,6 +127,19 @@ movement:
     pull_over_s: 0.35
   wall_walk:
     turn_s: 0.22
+# How a body left alive ages (Chapter 8): after_s after it came into the
+# room, a type with `ages_into` turns into that type, its elder form, keeping
+# its share of health, its armor and where it stands, and goes on with the
+# fight; it waits to be out in the open on its feet, not in the middle of an
+# attack. Over the last warn_s it pulses toward tint, faster as its time runs
+# out, with `sign` over its head running out with it; it turns in `burst`. An
+# elder does not age again: its own twist is in its entry.
+aging:
+  after_s: 20
+  warn_s: 4
+  tint: "#FD7D91"
+  sign: { sheet: bloom_hourglass, size_h: 0.45 }
+  burst: { sheet: bloom_ripen, size_h: 1.8 }
 # Hitboxes, in H (B in debug builds draws them all over the game):
 # - hurtbox_h: where bullets hit the enemy, centered on it, from its feet up.
 # - an attack's hitbox_h: where its strike (or a slam's landing) hurts the
@@ -213,6 +226,19 @@ movement:
 # - a shot's flare: where it bursts (in `burst`) a light radius_h wide burns
 #   down over burn_s, and while it burns every type that hunts by sound knows
 #   where the player is.
+# - herd: one spawn of it comes in as comes_in of them, spacing_h apart.
+#   When a body of any herd falls within range_h of it, it scatters: it runs
+#   from the player at scatter_speed of its speed for scatter_s, attacking no
+#   one, then makes back for the middle of the rest of its herd for regroup_s
+#   at most, until it stands within together_h of it, and fights on.
+# - a shot's smoke: where it bursts, `cloud` billows, radius_h across from
+#   its middle, lift_h over the floor, for lasts_s, thinning over the last
+#   fade_s. Every body in it is drawn at alpha with its health bar hidden,
+#   but from its wind-up to the end of its follow-through.
+# - shockwave.lingers: every every_h of its art where there is floor under
+#   it, the wave leaves a patch as wide and as tall as itself, rising over
+#   arm_s, then hurting whoever touches it for damage over last_s, drawn as
+#   `art` (its frames before rise_frame over the rise).
 # A stronger type (the `stronger` of a chapter's `enemy_slots`) is written with
 # its base type's health and damage: `room_flow.stronger_enemies` in
 # config/gameplay.yaml is what makes it tougher, for all of them at once.
@@ -3009,7 +3035,15 @@ types:
       heavy: { distance_h: 3.5, duration_s: 0.35 }
       noise_h: 60
       strike_effect: { sheet: chapter_seven_gust, size_h: 1.15 }
-  # Chapter 8. The elders keep their ordinary forms' movement and tells.
+  # Chapter 8, the shrine valley: what grew out of the ash, and what it
+  # grows old into. Time is the chapter's rule: each body left alive turns
+  # into its elder form (`aging`), drawn in its own deeper palette. An elder
+  # throws the same attack, with one twist of its own.
+  #
+  # The Ash Hare comes in herds and keeps with them: a hare falling sends the
+  # rest running, before they gather again and come back. It coils, then
+  # leaps and slams down on the hero: stepped out from under, or dashed
+  # through.
   ash_hare:
     health: 60
     death: dissolve
@@ -3021,27 +3055,21 @@ types:
     sprite: { scale: 0.62, top_padding_px: 45, bottom_padding_px: 16, origin_above_feet_px: 16 }
     head_px: { x: 75, y: 58, size: 29 }
     dodge: { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
-    attacks:
-      - id: coil_and_pounce
-        kind: jump_slam
-        clip: pounce
-        strike_frame: 9
-        animated_telegraph: true
-        damage: 9
-        hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
-        start_range_h: 4
-        min_range_h: 2
-        cooldown_s: 1.6
-        windup_s: 0.45
-      - id: snap
-        kind: melee
-        clip: attack
-        strike_frame: 6
-        animated_telegraph: true
-        damage: 6
-        hitbox_h: { x: 0, y: 0, width: 0.59, height: 0.84 }
-        cooldown_s: 0.9
-        windup_s: 0.3
+    ages_into: elder_ash_hare
+    herd: { comes_in: 3, spacing_h: 0.7, range_h: 12, scatter_s: 1.4, scatter_speed: 1.4, regroup_s: 3, together_h: 1.6 }
+    attack:
+      id: coil_and_pounce
+      kind: jump_slam
+      clip: pounce
+      strike_frame: 9
+      animated_telegraph: true
+      damage: 9
+      hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
+      start_range_h: 4
+      cooldown_s: 1.6
+      windup_s: 0.45
+  # The elder hare's herd is back twice as soon: it scatters and regroups in
+  # half the time.
   elder_ash_hare:
     health: 60
     death: dissolve
@@ -3053,28 +3081,54 @@ types:
     sprite: { scale: 0.62, top_padding_px: 45, bottom_padding_px: 16, origin_above_feet_px: 16 }
     head_px: { x: 75, y: 58, size: 29 }
     dodge: { within_h: 2, chance: 0.35, distance_h: 1.6, height_h: 0.6, cooldown_s: 2.5 }
-    attacks:
-      - id: coil_and_pounce
-        kind: jump_slam
-        clip: pounce
-        strike_frame: 9
-        animated_telegraph: true
-        damage: 9
-        hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
-        start_range_h: 4
-        min_range_h: 2
-        cooldown_s: 1.6
-        windup_s: 0.45
-      - id: snap
-        kind: melee
-        clip: attack
-        strike_frame: 6
-        animated_telegraph: true
-        damage: 6
-        hitbox_h: { x: 0, y: 0, width: 0.59, height: 0.84 }
-        cooldown_s: 0.9
-        windup_s: 0.3
+    herd: { comes_in: 3, spacing_h: 0.7, range_h: 12, scatter_s: 0.7, scatter_speed: 1.4, regroup_s: 1.5, together_h: 1.6 }
+    attack:
+      id: coil_and_pounce
+      kind: jump_slam
+      clip: pounce
+      strike_frame: 9
+      animated_telegraph: true
+      damage: 9
+      hitbox_h: { x: -0.45, y: 0, width: 1.05, height: 0.84 }
+      start_range_h: 4
+      cooldown_s: 1.6
+      windup_s: 0.45
+  # The Censer keeps its distance and casts a seed at the hero, which bursts
+  # in a cloud of incense: whatever stands in it is all but unseen, but for
+  # the moment it attacks.
   ash_censer:
+    health: 95
+    death: dissolve
+    material: polymer
+    hurtbox_h: { width: 0.5, height: 1.15 }
+    movement_speed_h_s: 1.5
+    behavior: ranged_keep_distance
+    preferred_distance_h: 7
+    backs_away_within_h: 3
+    sprite: { scale: 1.1, top_padding_px: 38, bottom_padding_px: 16, origin_above_feet_px: 25 }
+    head_px: { x: 51, y: 38, size: 45 }
+    ages_into: elder_ash_censer
+    attack:
+      id: cast_seed
+      kind: projectile
+      clip: attack
+      strike_frame: 13
+      animated_telegraph: true
+      damage: 10
+      projectile_size_h: { width: 0.3, height: 0.3 }
+      projectile_speed_h_s: 5.5
+      cooldown_s: 2.4
+      windup_s: 0.5416667
+      shot:
+        sheet: bloom_seed
+        size_h: 0.5
+        burst: bloom_seed_burst
+        light: "#D77B84"
+        muzzle_h: { x_h: 0.65, y_h: 0.73 }
+        aim_at_player: true
+      smoke: { radius_h: 2, lift_h: 0.9, lasts_s: 7, fade_s: 1.5, alpha: 0.1, cloud: { sheet: bloom_smoke, size_h: 3 } }
+  # The elder censer's smoke hangs twice as long.
+  elder_ash_censer:
     health: 95
     death: dissolve
     material: polymer
@@ -3100,38 +3154,15 @@ types:
         sheet: bloom_seed
         size_h: 0.5
         burst: bloom_seed_burst
-        light: "#D77B84"
-        muzzle_h: { x_h: 0.65, y_h: 0.73 }
-        aim_at_player: true
-  elder_ash_censer:
-    health: 95
-    death: dissolve
-    material: polymer
-    hurtbox_h: { width: 0.5, height: 1.15 }
-    movement_speed_h_s: 1.7
-    behavior: ranged_keep_distance
-    preferred_distance_h: 7
-    backs_away_within_h: 3
-    sprite: { scale: 1.1, top_padding_px: 38, bottom_padding_px: 16, origin_above_feet_px: 25 }
-    head_px: { x: 51, y: 38, size: 45 }
-    attack:
-      id: cast_seed
-      kind: projectile
-      clip: attack
-      strike_frame: 13
-      animated_telegraph: true
-      damage: 10
-      projectile_size_h: { width: 0.3, height: 0.3 }
-      projectile_speed_h_s: 6.5
-      cooldown_s: 2.2
-      windup_s: 0.5416667
-      shot:
-        sheet: bloom_seed
-        size_h: 0.5
-        burst: bloom_seed_burst
         light: "#FD7D91"
         muzzle_h: { x_h: 0.65, y_h: 0.73 }
         aim_at_player: true
+      smoke: { radius_h: 2, lift_h: 0.9, lasts_s: 14, fade_s: 1.5, alpha: 0.1, cloud: { sheet: bloom_smoke, size_h: 3 } }
+  # The Shrineback runs the outlines of the platforms. It draws its roots in
+  # under its plates (`tuck`), then charges along the floors, sides and
+  # undersides toward the hero and on past them, shell first (`roll`),
+  # wounding them if it runs into them; then puts its roots out again
+  # (`uncurl`). Jumped, or dashed through.
   shrineback:
     health: 30
     death: dissolve
@@ -3142,17 +3173,20 @@ types:
     behavior: melee_pursuit
     sprite: { scale: 0.62, top_padding_px: 26, bottom_padding_px: 16, origin_above_feet_px: 17 }
     head_px: { x: 87, y: 53, size: 28 }
+    ages_into: elder_shrineback
     attack:
-      id: clamp_and_bite
-      kind: melee
-      clip: attack
-      strike_frame: 8
+      id: shell_charge
+      kind: roll
+      clip: tuck
+      strike_frame: 9
       lock_facing: true
       animated_telegraph: true
       damage: 6
-      hitbox_h: { x: 0.1, y: 0, width: 0.7, height: 0.5 }
-      cooldown_s: 1.3
-      windup_s: 0.3333333
+      start_range_h: 5
+      cooldown_s: 2.2
+      windup_s: 0.5
+      rolls: { speed_h_s: 7.5, past_h: 2.5, last_s: 1.8 }
+  # The elder shrineback charges half as fast again.
   elder_shrineback:
     health: 30
     death: dissolve
@@ -3164,16 +3198,20 @@ types:
     sprite: { scale: 0.62, top_padding_px: 26, bottom_padding_px: 16, origin_above_feet_px: 17 }
     head_px: { x: 87, y: 53, size: 28 }
     attack:
-      id: clamp_and_bite
-      kind: melee
-      clip: attack
-      strike_frame: 8
+      id: shell_charge
+      kind: roll
+      clip: tuck
+      strike_frame: 9
       lock_facing: true
       animated_telegraph: true
       damage: 6
-      hitbox_h: { x: 0.1, y: 0, width: 0.7, height: 0.5 }
-      cooldown_s: 1.3
-      windup_s: 0.3333333
+      start_range_h: 5
+      cooldown_s: 2.2
+      windup_s: 0.5
+      rolls: { speed_h_s: 11.25, past_h: 2.5, last_s: 1.8 }
+  # The Gravebough drives its arm into the floor: roots burst up along it
+  # ahead of the blow and stay standing where they came up a while, cutting
+  # whoever touches them. Jumped as they come, then kept off.
   gravebough:
     health: 220
     death: dissolve
@@ -3190,8 +3228,9 @@ types:
       cooldown_multiplier: 0.6
       tint: "#ECA2A4"
       effect: { sheet: bloom_root_wave, size_h: 1.2 }
+    ages_into: elder_gravebough
     attack:
-      id: root_slam
+      id: root_strike
       kind: melee
       clip: attack
       strike_frame: 12
@@ -3208,6 +3247,8 @@ types:
         range_h: 6
         size_h: { width: 0.5, height: 0.4 }
         art: { sheet: bloom_root_wave, size_h: 0.9, every_h: 0.7 }
+        lingers: { damage: 8, arm_s: 0.15, last_s: 3.5, art: { sheet: bloom_roots, rise_frame: 4 } }
+  # The elder gravebough's roots stay twice as long.
   elder_gravebough:
     health: 220
     death: dissolve
@@ -3225,7 +3266,7 @@ types:
       tint: "#ECA2A4"
       effect: { sheet: bloom_root_wave, size_h: 1.2 }
     attack:
-      id: root_slam
+      id: root_strike
       kind: melee
       clip: attack
       strike_frame: 12
@@ -3242,6 +3283,7 @@ types:
         range_h: 6
         size_h: { width: 0.5, height: 0.4 }
         art: { sheet: bloom_root_wave, size_h: 0.9, every_h: 0.7 }
+        lingers: { damage: 8, arm_s: 0.15, last_s: 7, art: { sheet: bloom_roots, rise_frame: 4 } }
   # Chapter 9, the Mirror: things of glass, silver and quicksilver. A
   # stronger (silvered) form is the same body in mirror glass, written with
   # its base's numbers; its reflection acts with it: the Glint, the

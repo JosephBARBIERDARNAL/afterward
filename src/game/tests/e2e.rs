@@ -98,6 +98,7 @@ mod stats;
 mod techniques;
 mod tells;
 mod training;
+mod valley_bodies;
 mod wall_jumps;
 mod waves;
 mod welder;

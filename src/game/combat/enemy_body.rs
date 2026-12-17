@@ -5,7 +5,7 @@ use crate::data::{
     AmbushConfig, BeamConfig, BossPhase, BurrowConfig, DiveConfig, EffectConfig, EnemyGuardConfig,
     EnemyMovement, ExposeConfig, FlareConfig, FoldConfig, FrontGuardConfig, HazardConfig,
     HearingConfig, HeavyBlowConfig, LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig,
-    RollingConfig, ShellConfig, ShockwaveConfig, ShotArt, ShotSound, StickConfig,
+    RollingConfig, ShellConfig, ShockwaveConfig, ShotArt, ShotSound, SmokeConfig, StickConfig,
 };
 
 #[derive(Component)]
@@ -53,6 +53,9 @@ pub(crate) struct EnemyBody {
     pub(crate) hearing: Option<HearingConfig>,
     /// Hidden, waiting for someone to come in reach.
     pub(crate) lurking: bool,
+    /// Standing in smoke (`smoke.rs`), drawn at this alpha with its health
+    /// bar hidden.
+    pub(crate) veiled: Option<f32>,
     /// The shell it keeps shut but while it attacks (its type's `shell`).
     pub(crate) shell: Option<ShellConfig>,
     /// The front blows glance off (its type's `front_guard`).
@@ -388,6 +391,7 @@ pub(crate) struct EnemyAttack {
     pub(crate) recovery_s: Option<f32>,
     pub(crate) noise_h: Option<f32>,
     pub(crate) flare: Option<FlareConfig>,
+    pub(crate) smoke: Option<SmokeConfig>,
 }
 
 impl From<&EnemyAttackConfig> for EnemyAttack {
@@ -442,6 +446,7 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             recovery_s: config.recovery_s,
             noise_h: config.noise_h,
             flare: config.flare.clone(),
+            smoke: config.smoke.clone(),
         }
     }
 }
@@ -501,7 +506,8 @@ const UNTOUCHABLE_ALPHA: f32 = 0.4;
 
 /// Draws a body blows pass through faint, and solid again while it attacks
 /// or flinches, so the opening is seen as it comes; a lurker faint while
-/// it hides; and a shut shell in its tint, in its own colours once it opens.
+/// it hides; a body in smoke all but unseen; and a shut shell in its tint, in
+/// its own colours once it opens.
 pub(in crate::game) fn fade_the_untouchable(
     mut enemies: Query<(&EnemyBody, &mut Sprite), Without<DeadEnemy>>,
 ) {
@@ -527,6 +533,10 @@ pub(in crate::game) fn fade_the_untouchable(
             } else {
                 1.0
             };
+            sprite.color.set_alpha(alpha);
+        }
+        // In smoke, it is all but unseen until it attacks.
+        if let Some(alpha) = enemy.veiled {
             sprite.color.set_alpha(alpha);
         }
     }

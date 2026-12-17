@@ -39,6 +39,8 @@ type Shots<'w, 's> = Query<
         Option<&'static Sticks>,
         Option<&'static Lobbed>,
         Option<&'static hearing::Flares>,
+        Option<&'static smoke::Smokes>,
+        Option<&'static attack_art::WaveTrail>,
     ),
 >;
 
@@ -85,6 +87,8 @@ pub(in crate::game) fn update_projectiles(
         sticks,
         lobbed,
         flares,
+        smokes,
+        trail,
     ) in &mut projectiles
     {
         let start = projectile_transform.translation.truncate();
@@ -123,7 +127,9 @@ pub(in crate::game) fn update_projectiles(
             if let Some(exposes) = exposes.filter(|_| hurt == Hurt::Taken) {
                 exposure::expose(&mut player, exposes.0);
             }
-            hit = true;
+            // Roots spreading along the floor run on past whoever they cut,
+            // to stand there a while.
+            hit = trail.is_none_or(|trail| trail.lingers.is_none());
         }
         let half_size = projectile.half_size;
         let outside_room = end.x - half_size.x < 0.0 || end.x + half_size.x > room_width_world;
@@ -180,6 +186,10 @@ pub(in crate::game) fn update_projectiles(
             );
             if let Some(hearing::Flares(flare)) = flares {
                 hearing::Burning::light(&mut commands, &sheets, flare.clone(), end);
+            }
+            if let Some(smoke::Smokes(smoke)) = smokes {
+                let floor = Platforms(platforms.iter().collect()).floor_below(end.x, end.y);
+                smoke::Smoke::billow(&mut commands, &sheets, smoke, (end, floor));
             }
             commands.entity(projectile_entity).despawn();
         }

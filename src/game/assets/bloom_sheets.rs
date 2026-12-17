@@ -26,7 +26,13 @@ pub(super) fn sprites() -> impl Iterator<Item = SpriteSheetSpec> {
         ),
         (
             "shrineback",
-            [("idle", 40, 15.0), ("attack", 18, 24.0)].as_slice(),
+            [
+                ("idle", 40, 15.0),
+                ("tuck", 10, 24.0),
+                ("roll", 8, 24.0),
+                ("uncurl", 8, 24.0),
+            ]
+            .as_slice(),
         ),
         (
             "gravebough",
@@ -63,6 +69,10 @@ pub(super) fn sprites() -> impl Iterator<Item = SpriteSheetSpec> {
             ("seed", 16, 16, 6, 18.0),
             ("seed_burst", 16, 16, 8, 24.0),
             ("root_wave", 28, 20, 12, 24.0),
+            ("smoke", 64, 40, 12, 10.0),
+            ("hourglass", 12, 16, 9, 12.0),
+            ("ripen", 48, 48, 12, 24.0),
+            ("roots", 16, 20, 16, 12.0),
         ]
         .into_iter()
         .map(

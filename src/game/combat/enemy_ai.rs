@@ -1201,6 +1201,9 @@ pub(in crate::game) fn update_enemy_ai(
                     if let Some(flare) = attack.flare.clone() {
                         commands.entity(projectile).insert(hearing::Flares(flare));
                     }
+                    if let Some(smoke) = attack.smoke.clone() {
+                        commands.entity(projectile).insert(smoke::Smokes(smoke));
+                    }
                     if let Some(color) = tint {
                         // Inserted here so `lighting::lights` leaves it be:
                         // it only lights the shots that carry none.
@@ -1371,9 +1374,11 @@ pub(in crate::game) fn update_enemy_ai(
                             RoomEntity,
                         ));
                         match &wave.art {
-                            Some(art) => {
-                                spawned.insert(attack_art::WaveTrail::new(art.clone(), start_x))
-                            }
+                            Some(art) => spawned.insert(attack_art::WaveTrail::new(
+                                art.clone(),
+                                wave.lingers.clone(),
+                                start_x,
+                            )),
                             None => spawned.insert(Flame {
                                 size,
                                 heat: 1.0,
@@ -1668,14 +1673,19 @@ pub(in crate::game) fn update_enemy_ai(
             Some(preferred) if enemy.behavior == "ranged_keep_distance" => preferred,
             _ => opens_at_h,
         };
+        // A body of a herd running from the hero or gathering with the rest
+        // keeps to the post `herd.rs` gives it, and attacks no one.
+        let herding = mind.herd_post;
         // One waiting its turn to strike keeps to its post beside the
         // player rather than closing in; a shot is never held back for it.
-        let waits_its_turn = !mind.turn && !other_level && !attack.kind.contains("projectile");
+        let waits_its_turn =
+            herding.is_none() && !mind.turn && !other_level && !attack.kind.contains("projectile");
         // A shot that is ready is fired from wherever the enemy stands, however
         // close the player is. While it cools down a ranged type that minds
         // its distance (`backs_away_within_h`) steps back from a player too
         // near; the others hold their ground.
-        let backs_away = !other_level
+        let backs_away = herding.is_none()
+            && !other_level
             && enemy.attack_cooldown > 0.0
             && data
                 .enemies
@@ -1683,8 +1693,10 @@ pub(in crate::game) fn update_enemy_ai(
                 .get(&enemy.type_id)
                 .and_then(|profile| profile.backs_away_within_h)
                 .is_some_and(|within_h| distance_h < within_h);
-        let repositioning = waits_its_turn || backs_away;
-        let post_gap = if waits_its_turn {
+        let repositioning = waits_its_turn || backs_away || herding.is_some();
+        let post_gap = if let Some(post) = herding {
+            post - feet.x
+        } else if waits_its_turn {
             mind.waiting_post(mark.feet.x, tactics) - feet.x
         } else {
             -dx
@@ -1695,7 +1707,9 @@ pub(in crate::game) fn update_enemy_ai(
             } else {
                 distance_h > maximum_distance || other_level
             };
-        let target = if waits_its_turn {
+        let target = if let Some(post) = herding {
+            Vec2::new(post, feet.y)
+        } else if waits_its_turn {
             Vec2::new(mind.waiting_post(mark.feet.x, tactics), mark.feet.y)
         } else {
             mark.feet
@@ -1774,7 +1788,7 @@ pub(in crate::game) fn update_enemy_ai(
                     && !surfaces
                         .blocks_sight(enemy.hurtbox(&transform).center(), mark.hurtbox.center())
             };
-            if enemy.attack_cooldown <= 0.0 && in_reach && !waits_its_turn {
+            if enemy.attack_cooldown <= 0.0 && in_reach && !waits_its_turn && herding.is_none() {
                 // A dive brings it down by itself, and it glides back up.
                 if !drifts && attack.dive.is_none() {
                     enemy.lull_s = Some(flight.lull_s);
@@ -1809,6 +1823,7 @@ pub(in crate::game) fn update_enemy_ai(
             && enemy.up.y < 0.7
             && attack.kind == "jump_slam"
             && enemy.attack_cooldown <= 0.0
+            && herding.is_none()
             && feet.y - mark.feet.y >= H_WORLD_UNITS
             && distance_h <= opens_at_h
             && sees_mark
@@ -1880,6 +1895,20 @@ pub(in crate::game) fn update_enemy_ai(
         } else {
             dx.signum()
         };
+        // Running with its herd it looks the way it goes, and a scattering
+        // body runs as fast as its herd says.
+        let mut pace = 1.0;
+        if herding.is_some() {
+            enemy.facing = direction;
+            if matches!(mind.herding, Some(herd::Herding::Scattering { .. })) {
+                pace = data
+                    .enemies
+                    .types
+                    .get(&enemy.type_id)
+                    .and_then(|profile| profile.herd)
+                    .map_or(1.0, |herd| herd.scatter_speed);
+            }
+        }
         // On its way to the player it takes the quickest way there across
         // the room's floors (`routes.rs`); once on theirs, it closes in.
         let step = match standing {
@@ -1983,7 +2012,7 @@ pub(in crate::game) fn update_enemy_ai(
         // there. It only steps off where its way to the player goes down.
         let next_x = surfaces.blocked_x(
             feet.x,
-            (feet.x + direction * enemy.movement_speed_h_s * H_WORLD_UNITS * dt)
+            (feet.x + direction * pace * enemy.movement_speed_h_s * H_WORLD_UNITS * dt)
                 .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH),
             feet.y,
         );
@@ -2002,7 +2031,7 @@ pub(in crate::game) fn update_enemy_ai(
             }
             // Stepping back or round to its post, it keeps its eyes on the
             // player.
-            sprite.flip_x = if repositioning {
+            sprite.flip_x = if repositioning && herding.is_none() {
                 enemy.facing < 0.0
             } else {
                 direction < 0.0
@@ -2044,6 +2073,7 @@ pub(in crate::game) fn update_enemy_ai(
                 && !other_level
                 && in_reach
                 && !waits_its_turn
+                && herding.is_none()
                 && enemy.burrow.is_none()
             {
                 begin_the_attack(

@@ -3,10 +3,10 @@
 //! as it lands (`strike_effect`), the one left where a leap, a lunge or a
 //! blink sets off (`trail_effect`), a shot drawn as a sheet of its own
 //! (`shot`), and what a wave leaves rising out of the floor along its way
-//! (`shockwave.art`).
+//! (`shockwave.art`), standing there a while when it `lingers`.
 
 use super::*;
-use crate::data::{EffectConfig, ShotArt, WaveArt};
+use crate::data::{EffectConfig, LingerConfig, ShotArt, WaveArt};
 
 impl EnemyAttack {
     /// The effects it shows its blow with, each where it is played from
@@ -186,10 +186,12 @@ pub(super) fn draw_the_shot(
 }
 
 /// A wave drawn as what rises out of the floor along its way: `art.sheet`
-/// every `art.every_h`, the first where it sets off.
+/// every `art.every_h`, the first where it sets off; or, when it `lingers`,
+/// a patch there that stands a while.
 #[derive(Component)]
 pub(crate) struct WaveTrail {
     pub(crate) art: WaveArt,
+    pub(crate) lingers: Option<LingerConfig>,
     /// How far it has run since it last raised one, in world units.
     pub(crate) run: f32,
     /// Where it was last frame.
@@ -197,21 +199,24 @@ pub(crate) struct WaveTrail {
 }
 
 impl WaveTrail {
-    pub(crate) fn new(art: WaveArt, x: f32) -> Self {
+    pub(crate) fn new(art: WaveArt, lingers: Option<LingerConfig>, x: f32) -> Self {
         let run = art.every_h * H_WORLD_UNITS;
         Self {
             art,
+            lingers,
             run,
             last_x: x,
         }
     }
 }
 
-/// Raises what a wave leaves on the floor as it runs.
+/// Raises what a wave leaves on the floor as it runs: a patch that stands a
+/// while where it lingers on a floor, and a flourish of its art otherwise.
 pub(in crate::game) fn raise_the_wave_trails(
     mut commands: Commands,
     sheets: Res<SpriteSheets>,
     mut waves: Query<(&Transform, &CombatProjectile, &mut WaveTrail)>,
+    platforms: Query<&PlatformSurface>,
 ) {
     for (transform, wave, mut trail) in &mut waves {
         let x = transform.translation.x;
@@ -224,6 +229,28 @@ pub(in crate::game) fn raise_the_wave_trails(
         trail.run -= every;
         // The wave runs just clear of its floor (`enemy_ai`), 2 units up.
         let floor = transform.translation.y - wave.half_size.y - 2.0;
+        let on_a_floor = || {
+            Platforms(platforms.iter().collect())
+                .standing_on(x, floor, 2.0)
+                .is_some()
+        };
+        if let Some(lingers) = trail.lingers.as_ref().filter(|_| on_a_floor()) {
+            Hazard {
+                area: Rect::new(
+                    x - every / 2.0,
+                    floor,
+                    x + every / 2.0,
+                    floor + 2.0 * wave.half_size.y,
+                ),
+                damage: lingers.damage,
+                arm_s: lingers.arm_s,
+                burn_s: lingers.last_s,
+                elapsed_s: 0.0,
+                cause: wave.cause.clone(),
+            }
+            .lay_as(&mut commands, &sheets, Some(&lingers.art));
+            continue;
+        }
         play_effect(
             &mut commands,
             &sheets,

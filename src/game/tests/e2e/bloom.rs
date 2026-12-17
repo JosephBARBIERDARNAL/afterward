@@ -154,11 +154,11 @@ fn other_chapters_create_no_garden() {
 
 #[test]
 fn bloom_slots_play_their_own_attacks_and_use_the_elder_sheets() {
-    for (slot, actor, strike, effect) in [
-        (1, "ash_hare", 6, None),
-        (2, "ash_censer", 13, Some("bloom_seed")),
-        (3, "shrineback", 8, None),
-        (4, "gravebough", 12, Some("bloom_root_wave")),
+    for (slot, actor, clip, strike, effect) in [
+        (1, "ash_hare", "pounce", 8, None),
+        (2, "ash_censer", "attack", 13, Some("bloom_seed")),
+        (3, "shrineback", "tuck", 8, None),
+        (4, "gravebough", "attack", 12, Some("bloom_root_wave")),
     ] {
         for elder in [false, true] {
             let mut game = HeadlessGame::new();
@@ -193,17 +193,16 @@ bonus: {{ x_h: 12, y_h: 1 }}
                 actor.to_owned()
             };
             let idle = format!("{id}_idle");
-            let attack = format!("{id}_attack");
+            let attack = format!("{id}_{clip}");
             // An elder's first two blows would fell a hero of 50 health.
             game.app.world_mut().resource_mut::<RunSession>().health = 400.0;
             let health = game.session().health;
             let world = game.app.world_mut();
-            let (enemy, clip) = world
-                .query::<(&EnemyBody, &AnimatedSprite)>()
-                .single(world)
-                .expect("the room resolves its one enemy slot");
-            assert_eq!(&*enemy.type_id, id.as_str());
-            assert_eq!(clip.sheet, idle);
+            // A hare comes in with its herd, every one of them the slot's.
+            for (enemy, clip) in world.query::<(&EnemyBody, &AnimatedSprite)>().iter(world) {
+                assert_eq!(&*enemy.type_id, id.as_str());
+                assert_eq!(clip.sheet, idle);
+            }
 
             game.key(KeyCode::KeyD, ButtonState::Pressed);
             let mut struck = false;

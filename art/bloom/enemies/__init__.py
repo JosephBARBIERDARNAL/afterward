@@ -1,10 +1,11 @@
 """Chapter 8’s rooted enemies, stronger palettes, and combat effects."""
 
 from functools import partial
-from math import pi, sin, tau
+from math import cos, pi, sin, tau
 
 from tinyworld.material import rgb
 
+from art.motion import smooth
 from tinyworld import Animation, Material, Style
 
 from . import ash_censer, ash_hare, gravebough, shrineback
@@ -32,8 +33,13 @@ ACTORS = {
     "shrineback": (
         shrineback.draw,
         (49, 74),
-        {"idle": (40, 15), "attack": (18, 24)},
-        {"attack": 8},
+        {
+            "idle": (40, 15),
+            "tuck": (10, 24),
+            "roll": (8, 24),
+            "uncurl": (8, 24),
+        },
+        {"tuck": 9},
     ),
     "gravebough": (
         gravebough.draw,
@@ -105,7 +111,7 @@ def animation(actor, clip):
         frames=frames,
         fps=fps,
         style=STYLE,
-        loop=clip in {"idle", "walk", "fall"},
+        loop=clip in {"idle", "walk", "fall", "roll"},
     )
 
 
@@ -166,6 +172,127 @@ def _root_wave(canvas, phase):
             canvas.pixels([tip], CORAL, outline=False)
 
 
+ASH = _paint("#978177")
+PALE = _paint("#d8c8b8")
+HAZE = _paint("#bfaa98")
+
+
+def _smoke(canvas, phase):
+    """A low bank of incense rolling over itself, its puffs swelling in turn."""
+    for index, (x, y, rx, ry) in enumerate(
+        (
+            (14, 26, 10, 8),
+            (30, 22, 13, 11),
+            (48, 25, 11, 9),
+            (22, 30, 12, 7),
+            (40, 30, 13, 7),
+            (56, 31, 7, 5),
+            (8, 31, 6, 4),
+        )
+    ):
+        swell = sin(tau * (phase + index / 7))
+        drift = round(1.5 * sin(tau * (phase + index / 3)))
+        width, height = rx + swell, ry + 0.7 * swell
+        # Each puff lit from above: darker under, paler toward its crown.
+        for inset, lift, material in ((0, 0, ASH), (3, 2, HAZE), (6, 4, PALE)):
+            if min(width, height) - inset > 1:
+                canvas.ellipse(
+                    (x + drift - inset / 3, y - lift),
+                    (width - inset, height - inset),
+                    material,
+                    lines=False,
+                    outline=False,
+                )
+    # Embers of the burning seed drifting up through it.
+    for index in range(4):
+        rise = (phase + index / 4) % 1
+        canvas.pixels(
+            [(12 + 13 * index + round(2 * sin(tau * rise)), round(34 - 26 * rise))],
+            CORAL if rise < 0.7 else PETAL,
+            outline=False,
+        )
+
+
+def _smoke_frame(canvas, phase):
+    _smoke(canvas, phase)
+    frame = canvas.render()
+    # Thin enough to make out the room through, thick enough to lose a body in.
+    alpha = frame.rgba[..., 3]
+    alpha[alpha > 0] = 205
+    return frame
+
+
+def _hourglass(canvas, phase):
+    """An hourglass of wood, its coral sand running from the top bulb out."""
+    canvas.polygon([(1, 1), (11, 1), (11, 3), (1, 3)], WOOD)
+    canvas.polygon([(1, 13), (11, 13), (11, 15), (1, 15)], WOOD)
+    canvas.polygon([(2, 3), (10, 3), (7, 8), (10, 13), (2, 13), (5, 8)], PALE)
+    top = round(4 * (1 - phase))
+    if top > 0:
+        canvas.polygon(
+            [(6 - top, 8 - top), (6 + top, 8 - top), (6, 8)], CORAL, outline=False
+        )
+    bottom = round(4 * phase)
+    if bottom > 0:
+        canvas.polygon(
+            [(6 - bottom, 13), (6 + bottom, 13), (6, 13 - bottom)], CORAL, outline=False
+        )
+    if 0 < phase < 1:
+        canvas.pixels([(6, 9), (6, 10), (6, 11)], PETAL, outline=False)
+
+
+def _ripen(canvas, phase):
+    """A body turning old: a bloom of petals flung out of it, and ash after."""
+    spread = smooth(phase)
+    glow = 1 - phase
+    if glow > 0.45:
+        canvas.ellipse((24, 26), (9 * glow, 12 * glow), PETAL, outline=False)
+    for index in range(10):
+        angle = tau * index / 10 + 0.4
+        reach = 4 + 18 * spread
+        x, y = 24 + reach * cos(angle), 26 + 0.9 * reach * sin(angle) + 6 * phase**2
+        size = 2.4 * (1 - 0.8 * phase)
+        if size > 0.4:
+            canvas.ellipse(
+                (x, y), (size, 0.7 * size), CORAL if index % 2 else PETAL, outline=False
+            )
+    for index in range(6):
+        angle = tau * index / 6
+        reach = 6 + 12 * spread
+        if phase > 0.3:
+            canvas.pixels(
+                [
+                    (
+                        round(24 + reach * cos(angle)),
+                        round(18 - 10 * phase + reach * 0.4 * sin(angle)),
+                    )
+                ],
+                ASH,
+                outline=False,
+            )
+
+
+def _roots(canvas, phase):
+    """Roots shot up out of the floor that stand a while, then wither down."""
+    rise = min(1.0, phase / 0.22)
+    wither = max(0.0, (phase - 0.8) / 0.2)
+    height = 17 * smooth(rise) * (1 - 0.85 * smooth(wither))
+    if height < 1:
+        return
+    sway = 0.8 * sin(tau * 3 * phase)
+    for x, share, lean in ((4, 0.7, -2), (8, 1.0, 1), (12, 0.8, 2)):
+        tip = (x + lean + sway, 19 - height * share)
+        canvas.ribbon(
+            [(x - 1, 19), (x, 19 - height * share / 2), tip], [3, 2, 0.5], WOOD
+        )
+        canvas.ribbon(
+            [(x - 1, 18), (x, 18 - height * share / 2), tip], [1, 0.8, 0.3], EDGE
+        )
+        # Thorns down its side, the coral of the living ones.
+        if wither == 0 and height * share > 8:
+            canvas.pixels([(round(x + 1), round(19 - height * share * 0.55))], CORAL)
+
+
 def export(output):
     for actor, (_, _, clips, _) in ACTORS.items():
         for variant in (actor, f"elder_{actor}"):
@@ -180,6 +307,10 @@ def export(output):
         ("seed", _seed, (16, 16), 6, 18, True),
         ("seed_burst", partial(_seed, burst=True), (16, 16), 8, 24, False),
         ("root_wave", _root_wave, (28, 20), 12, 24, False),
+        ("smoke", _smoke_frame, (64, 40), 12, 10, True),
+        ("hourglass", _hourglass, (12, 16), 9, 12, False),
+        ("ripen", _ripen, (48, 48), 12, 24, False),
+        ("roots", _roots, (16, 20), 16, 12, False),
     ):
         Animation(
             draw, size=size, frames=frames, fps=fps, loop=loop, style=STYLE

@@ -130,6 +130,7 @@ mod tests {
             recovery_s: None,
             noise_h: None,
             flare: None,
+            smoke: None,
             impact_effect: None,
             strike_effect: None,
             trail_effect: None,

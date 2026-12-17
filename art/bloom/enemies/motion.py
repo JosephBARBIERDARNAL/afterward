@@ -56,6 +56,18 @@ def sample(clip, phase, *, strike=None):
     if clip == "dead":
         fall = smooth(phase)
         return Pose(fall=fall, recoil=0.35 * (1 - fall), coil=0.35 * fall)
+    if clip == "tuck":
+        # The roots drawn in under the plates, the shell set low to charge.
+        settle = smooth(min(1.0, phase / strike) if strike else phase)
+        return Pose(coil=0.75 * settle, tuck=settle, recoil=0.3 * sin(pi * settle))
+    if clip == "roll":
+        # Charging shell first, roots tucked and scrabbling under it.
+        return Pose(phase=phase, coil=0.75, tuck=1.0, stride=0.35)
+    if clip == "uncurl":
+        opened = smooth(phase)
+        return Pose(
+            coil=0.75 * (1 - opened), tuck=1 - opened, thrust=0.25 * sin(pi * opened)
+        )
     if strike is None:
         raise ValueError(f"No strike timing for {clip}")
     if phase < strike:

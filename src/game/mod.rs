@@ -616,8 +616,11 @@ impl Plugin for GamePlugin {
                     combat::leave_the_remains,
                     combat::redraw_the_fallen,
                     combat::listen,
+                    combat::keep_the_herds,
                     combat::update_enemy_ai,
                     death::leave_the_fallen,
+                    combat::hide_in_the_smoke,
+                    combat::age_the_living,
                     combat::fade_the_untouchable,
                 )
                     .chain(),
@@ -626,11 +629,13 @@ impl Plugin for GamePlugin {
                 combat::update_falls,
                 (
                     combat::put_out_a_won_room,
+                    // What a wave leaves is raised where it stands before it
+                    // moves on, from the frame it sets off.
+                    combat::raise_the_wave_trails,
                     combat::update_projectiles,
                     combat::burn_the_flares,
                     combat::wear_down_the_stuck_shots,
                     combat::dress_the_bolts,
-                    combat::raise_the_wave_trails,
                     combat::update_hazards,
                     combat::sweep_the_beams,
                     combat::show_the_dive_lines,

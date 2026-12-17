@@ -47,6 +47,12 @@ pub(crate) struct EnemyMind {
     pub(crate) heard: Option<hearing::Heard>,
     /// It was winding an attack up last frame.
     pub(crate) was_winding: bool,
+    /// Where it is with its herd (its type's `herd`), and the post it runs
+    /// to meanwhile (`herd.rs`).
+    pub(crate) herding: Option<herd::Herding>,
+    pub(crate) herd_post: Option<f32>,
+    /// How long it has stood in the room, for a type that ages (`aging.rs`).
+    pub(crate) age_s: f32,
 }
 
 impl EnemyMind {
@@ -69,6 +75,9 @@ impl EnemyMind {
             redraw_wait_s: 0.0,
             heard: None,
             was_winding: false,
+            herding: None,
+            herd_post: None,
+            age_s: 0.0,
         }
     }
 

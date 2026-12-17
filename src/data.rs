@@ -629,6 +629,14 @@ impl GameData {
                 "enemy movement tuning values must be finite and positive (a cruise height may be 0)",
             ));
         }
+        let aging = &self.enemies.aging;
+        if !(aging.after_s.is_finite() && aging.warn_s > 0.0 && aging.warn_s <= aging.after_s)
+            || !(aging.sign.size_h > 0.0 && aging.burst.size_h > 0.0)
+        {
+            return Err(InvalidGameData::from(
+                "enemy aging needs a positive warn_s no longer than after_s, and sized art",
+            ));
+        }
         let positive = |width: f32, height: f32| {
             width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0
         };
@@ -755,6 +763,34 @@ impl GameData {
                 return Err(InvalidGameData::from(format!(
                     "enemy {type_id}'s hearing needs a positive range_h, a hunting_range_h no \
                      shorter and a positive forget_s"
+                )));
+            }
+            // A body turns once, into a type that does not turn again.
+            if let Some(elder) = &enemy.ages_into
+                && self
+                    .enemies
+                    .types
+                    .get(elder)
+                    .is_none_or(|elder| elder.ages_into.is_some())
+            {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id} ages into {elder}, which needs to be a type that does not \
+                     age itself"
+                )));
+            }
+            if enemy.herd.is_some_and(|herd| {
+                herd.comes_in == 0
+                    || !(herd.spacing_h >= 0.0 && herd.spacing_h.is_finite())
+                    || !finite_positive(herd.range_h)
+                    || !finite_positive(herd.scatter_s)
+                    || !finite_positive(herd.scatter_speed)
+                    || !finite_positive(herd.regroup_s)
+                    || !finite_positive(herd.together_h)
+            }) {
+                return Err(InvalidGameData::from(format!(
+                    "enemy {type_id}'s herd needs to come in as one or more, spaced no less \
+                     than nothing, and a positive range_h, scatter_s, scatter_speed, \
+                     regroup_s and together_h"
                 )));
             }
             if enemy.redraw.as_ref().is_some_and(|redraw| {
@@ -945,6 +981,31 @@ impl GameData {
                     )));
                 }
                 let finite_positive = |value: f32| value.is_finite() && value > 0.0;
+                if attack.smoke.as_ref().is_some_and(|smoke| {
+                    !finite_positive(smoke.radius_h)
+                        || !finite_positive(smoke.lasts_s)
+                        || !(smoke.fade_s >= 0.0 && smoke.fade_s <= smoke.lasts_s)
+                        || !(0.0..=1.0).contains(&smoke.alpha)
+                        || !smoke.lift_h.is_finite()
+                        || !finite_positive(smoke.cloud.size_h)
+                }) || attack
+                    .shockwave
+                    .as_ref()
+                    .and_then(|wave| wave.lingers.as_ref().map(|lingers| (wave, lingers)))
+                    .is_some_and(|(wave, lingers)| {
+                        wave.art.is_none()
+                            || !(lingers.damage >= 0.0 && lingers.damage.is_finite())
+                            || !(lingers.arm_s >= 0.0 && lingers.arm_s.is_finite())
+                            || !finite_positive(lingers.last_s)
+                    })
+                {
+                    return Err(InvalidGameData::from(format!(
+                        "enemy {type_id} attack {} needs smoke with a positive radius_h, \
+                         lasts_s and cloud size_h, a fade_s within it and an alpha within \
+                         0..=1, and a wave with art to linger, for a positive last_s",
+                        attack.kind
+                    )));
+                }
                 if attack
                     .noise_h
                     .is_some_and(|noise_h| !finite_positive(noise_h))

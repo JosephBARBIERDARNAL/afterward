@@ -48,6 +48,8 @@ pub struct EnemyTypes {
     pub movement: EnemyMovementConfig,
     /// How the pieces a body comes apart into fly, land and go.
     pub wreckage: WreckageMotionConfig,
+    /// How a body that ages (a type's `ages_into`) turns, and when.
+    pub aging: AgingConfig,
     pub types: BTreeMap<EnemyTypeId, EnemyTypeConfig>,
 }
 
@@ -70,6 +72,21 @@ impl EnemyTypes {
         });
         types.into_iter().map(|(id, _)| id).collect()
     }
+}
+
+/// How a body left alive ages (Chapter 8): `after_s` after it came into the
+/// room it turns into its type's `ages_into`, keeping its share of health,
+/// its armor and where it stands; once it is in the open, on its feet. Over
+/// the last `warn_s` before it does, it pulses toward `tint`, faster as the
+/// time runs out, with `sign` over its head running out with it; it turns in
+/// `burst`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct AgingConfig {
+    pub after_s: f32,
+    pub warn_s: f32,
+    pub tint: HexColor,
+    pub sign: EffectConfig,
+    pub burst: EffectConfig,
 }
 
 /// What brings the player to an idle enemy's notice.
@@ -377,6 +394,27 @@ pub struct EnemyTypeConfig {
     pub redraw: Option<RedrawConfig>,
     /// It hunts by sound rather than by sight.
     pub hearing: Option<HearingConfig>,
+    /// What it turns into once it has stood long enough (`aging`).
+    pub ages_into: Option<EnemyTypeId>,
+    /// It comes in with others and keeps with them.
+    pub herd: Option<HerdConfig>,
+}
+
+/// A body that runs with a herd: one spawn of it comes in as `comes_in` of
+/// them, `spacing_h` apart. When a body of any herd falls within `range_h`
+/// of it, it scatters: it runs from the player at `scatter_speed` of its
+/// speed for `scatter_s`, attacking no one, then makes back for the middle
+/// of the others of its herd for `regroup_s` at most, until it stands within
+/// `together_h` of it, and fights on.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct HerdConfig {
+    pub comes_in: u8,
+    pub spacing_h: f32,
+    pub range_h: f32,
+    pub scatter_s: f32,
+    pub scatter_speed: f32,
+    pub regroup_s: f32,
+    pub together_h: f32,
 }
 
 /// How a type that hunts by sound finds the player: it sees nothing, and
@@ -772,6 +810,24 @@ pub struct EnemyAttackConfig {
     pub noise_h: Option<f32>,
     /// The shot bursts in a flare.
     pub flare: Option<FlareConfig>,
+    /// What the attack leaves where it was thrown from: a cloud the others
+    /// hide in.
+    pub smoke: Option<SmokeConfig>,
+}
+
+/// A cloud an attack leaves where the thrower stands as it is thrown:
+/// `cloud`, `radius_h` across from its middle, `lift_h` over the feet, for
+/// `lasts_s`, thinning over the last `fade_s`. Every body in it but the one
+/// that made it is drawn at `alpha`, its health bar hidden, but from its
+/// wind-up to the end of its follow-through: its attack is seen coming.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SmokeConfig {
+    pub radius_h: f32,
+    pub lift_h: f32,
+    pub lasts_s: f32,
+    pub fade_s: f32,
+    pub alpha: f32,
+    pub cloud: EffectConfig,
 }
 
 /// A ray of light thrown from `muzzle_h` (from the feet, facing right) as
@@ -931,6 +987,20 @@ pub struct ShockwaveConfig {
     /// Drawn as this sheet rising out of the floor every `every_h` along its
     /// way, instead of as fire.
     pub art: Option<WaveArt>,
+    /// What it leaves standing on the floor along its way.
+    pub lingers: Option<LingerConfig>,
+}
+
+/// What a wave leaves standing on the floor along its way, every `every_h`
+/// of its `art` where there is floor under it: a patch as wide as that and
+/// as tall as the wave, rising over `arm_s`, then hurting whoever touches it
+/// for `damage` over `last_s`, drawn as `art`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct LingerConfig {
+    pub damage: f32,
+    pub arm_s: f32,
+    pub last_s: f32,
+    pub art: HazardArt,
 }
 
 /// What a wave leaves rising out of the floor along its way.

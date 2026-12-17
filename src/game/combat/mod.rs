@@ -1,5 +1,6 @@
 use super::*;
 
+mod aging;
 mod ambush;
 mod attack_art;
 mod beams;
@@ -25,6 +26,7 @@ mod flight;
 pub(super) mod grab_hook;
 mod hazards;
 mod hearing;
+mod herd;
 mod hitboxes;
 mod idle_life;
 mod mark;
@@ -39,6 +41,7 @@ mod redraw;
 mod routes;
 mod shatter;
 mod shield;
+mod smoke;
 mod status_ticks;
 mod statuses;
 mod techniques;
@@ -48,6 +51,9 @@ mod wall_walk;
 mod waves;
 mod wreckage;
 
+#[cfg(test)]
+pub(in crate::game) use aging::AgingSign;
+pub(super) use aging::age_the_living;
 use ambush::Hang;
 use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
@@ -103,6 +109,7 @@ pub(super) use hazards::{Hazard, put_out_a_won_room, update_hazards};
 #[cfg(test)]
 pub(in crate::game) use hearing::Burning;
 pub(super) use hearing::{Noise, burn_the_flares, listen};
+pub(super) use herd::keep_the_herds;
 use hitboxes::blow_area;
 #[cfg(debug_assertions)]
 pub(super) use hitboxes::blow_area as melee_blow_area;
@@ -125,6 +132,9 @@ pub(in crate::game) use shatter::{Chipped, Rubble, Shattering};
 pub(in crate::game) use shatter::{FaultLine, Weathered};
 pub(super) use shatter::{crumble_the_rubble, shatter_the_dead, weather_the_stone};
 pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_enemy_shields};
+#[cfg(test)]
+pub(in crate::game) use smoke::Smoke;
+pub(super) use smoke::hide_in_the_smoke;
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
 pub(super) use statuses::Statuses;
 pub(super) use techniques::{power_the_dash, use_the_techniques};
