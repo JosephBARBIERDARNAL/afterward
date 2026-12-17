@@ -13,8 +13,9 @@ use super::*;
 pub(crate) struct Arriving(pub(crate) Timer);
 
 /// Sends in the room's next wave a breath after the last enemy standing went
-/// down, its enemies one by one: the first at once, each other at a time
-/// drawn up to `waves.arrive_spread_s` after it. `flow::room_clear_check`
+/// down, its enemies one by one in a random order: the first at once, each
+/// other a time drawn from `waves.arrive_gap_min_s` to `arrive_gap_max_s`
+/// after the one before it. `flow::room_clear_check`
 /// leaves the room uncleared while a wave, or one of its enemies, is still to
 /// come.
 pub(in crate::game) fn send_in_the_next_wave(
@@ -88,19 +89,24 @@ pub(in crate::game) fn send_in_the_next_wave(
     // Each is due at a time of its own; the earliest comes on the next
     // frame, so the wave never keeps the player waiting longer than its
     // breath.
-    let mut arrivals = room
+    let mut order = room
         .enemy_spawns
         .iter()
         .enumerate()
         .filter(|(_, spawn)| spawn.wave == next)
-        .map(|(index, _)| (index, random.roll() * config.arrive_spread_s))
+        .map(|(index, _)| index)
         .collect::<Vec<_>>();
-    let first_s = arrivals
-        .iter()
-        .map(|(_, at_s)| *at_s)
-        .fold(f32::INFINITY, f32::min);
-    for (_, at_s) in &mut arrivals {
-        *at_s -= first_s;
+    for last in (1..order.len()).rev() {
+        order.swap(last, random.index(last + 1));
+    }
+    let mut at_s = 0.0;
+    let mut arrivals = Vec::with_capacity(order.len());
+    for (position, index) in order.into_iter().enumerate() {
+        if position > 0 {
+            at_s += config.arrive_gap_min_s
+                + random.roll() * (config.arrive_gap_max_s - config.arrive_gap_min_s);
+        }
+        arrivals.push((index, at_s));
     }
     session.arrivals = arrivals;
 }

@@ -1237,8 +1237,9 @@ pub struct WavesConfig {
     /// it stands.
     pub arrive_s: f32,
     /// How far apart the enemies of a later wave arrive: each comes in at a
-    /// time drawn up to this long after the first.
-    pub arrive_spread_s: f32,
+    /// time drawn between these after the one before it.
+    pub arrive_gap_min_s: f32,
+    pub arrive_gap_max_s: f32,
 }
 
 /// The rings at the screen's edge that point at the enemies of the wave out

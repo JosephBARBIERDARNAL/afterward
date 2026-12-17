@@ -403,13 +403,14 @@ room_flow:
   # `delay_s` after the last enemy of the waves before it went down, rising
   # out of the floor over `arrive_s`, and, like the first, only goes after the
   # player once it sees them (or hears a blow, or takes one). Its enemies come
-  # in one by one: the first at once, each other at a time drawn up to
-  # `arrive_spread_s` after it.
+  # in one by one, in a random order: the first at once, each other at a time
+  # drawn from `arrive_gap_min_s` to `arrive_gap_max_s` after the one before.
   # The room is only cleared once its last wave is down.
   waves:
     delay_s: 0.7
     arrive_s: 0.45
-    arrive_spread_s: 3.0
+    arrive_gap_min_s: 0.5
+    arrive_gap_max_s: 1.5
   # A room is entered whole, so health carries no stake from one room to the
   # next; this is the stake instead. Clearing a room without losing any health
   # weighs every rarity above common `rarer_weight_multiplier` times heavier

@@ -712,9 +712,15 @@ impl HeadlessGame {
             // The rest of a wave still coming in is waited for, and put
             // down in turn.
             if !self.session().arrivals.is_empty() {
+                let last_s = self
+                    .session()
+                    .arrivals
+                    .iter()
+                    .map(|(_, at_s)| *at_s)
+                    .fold(0.0, f32::max);
                 let mut waited_s = 0.0;
                 while !self.session().arrivals.is_empty() {
-                    assert!(waited_s < 5.0, "the wave should have come in");
+                    assert!(waited_s < last_s + 2.0, "the wave should have come in");
                     self.app.update();
                     waited_s += FRAME_S;
                 }

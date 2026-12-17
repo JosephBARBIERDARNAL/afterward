@@ -159,9 +159,13 @@ bonus: { x_h: 20, y_h: 1 }
         data.gameplay.room_flow.enemy_rolls.stronger = 0.0;
     }
     game.start_run();
-    let (delay_s, spread_s) = {
+    let (delay_s, gap_min_s, gap_max_s) = {
         let waves = &game.data().gameplay.room_flow.waves;
-        (waves.delay_s, waves.arrive_spread_s)
+        (
+            waves.delay_s,
+            waves.arrive_gap_min_s,
+            waves.arrive_gap_max_s,
+        )
     };
     let bodies = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
@@ -182,7 +186,7 @@ bonus: { x_h: 20, y_h: 1 }
     let mut seen = bodies(&mut game);
     let mut arrived_at = Vec::new();
     let mut elapsed_s = 0.0;
-    while elapsed_s < delay_s + spread_s + 0.5 {
+    while elapsed_s < delay_s + 2.0 * gap_max_s + 0.5 {
         game.app.update();
         elapsed_s += FRAME_S;
         for body in bodies(&mut game) {
@@ -203,15 +207,20 @@ bonus: { x_h: 20, y_h: 1 }
         "the whole wave came in: {arrived_at:?}"
     );
     let first = *arrived_at.first().expect("one came in");
-    let last = *arrived_at.last().expect("one came in");
     assert!(
         first <= delay_s + 0.1,
         "the first comes in a breath after the last went down: {arrived_at:?}"
     );
-    assert!(
-        last - first > 0.1 && last - first <= spread_s + 0.05,
-        "the others come at times of their own within the spread: {arrived_at:?}"
-    );
+    for gap in arrived_at
+        .iter()
+        .zip(arrived_at.iter().skip(1))
+        .map(|(before, after)| after - before)
+    {
+        assert!(
+            gap >= gap_min_s - 0.05 && gap <= gap_max_s + 0.05,
+            "each comes a gap after the one before: {arrived_at:?}"
+        );
+    }
     assert!(!game.session().room_cleared);
     kill_everyone(&mut game);
     game.wait_for_the_clear(1.0);

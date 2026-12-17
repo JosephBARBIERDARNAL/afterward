@@ -29,7 +29,8 @@ bonus: { x_h: 28, y_h: 1 }
         data.gameplay.room_flow.enemy_rolls.stronger = 0.0;
         // Its wave comes in all at once, so the three husks are seen dark
         // together.
-        data.gameplay.room_flow.waves.arrive_spread_s = 0.0;
+        data.gameplay.room_flow.waves.arrive_gap_min_s = 0.0;
+        data.gameplay.room_flow.waves.arrive_gap_max_s = 0.0;
     }
     game.app.insert_resource(StartRoom {
         room_id: 0,
