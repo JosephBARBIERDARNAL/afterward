@@ -726,11 +726,7 @@ effects:
     # that chapter draws its rooms' backdrop: its profiles and
     # plain skies mixed, without the layers it hides, faded as it fades them,
     # and graded by the lighting pass in its mood, as a room's backdrop is.
-    # Once a game saved on this machine has cleared `rooms_to_show` rooms of
-    # a later chapter, the menus stand over one of those chapters instead,
-    # drawn at random as the game opens.
     chapter: 1
-    rooms_to_show: 2
     drift_h_s: 0.6
     # How far a dark veil over the whole skyline draws it down, so the menus
     # stand out against it.

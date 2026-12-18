@@ -202,19 +202,6 @@ impl PlayerSave {
         self.file.slots.get(index).and_then(Option::as_ref)
     }
 
-    /// The chapters some game on this machine has cleared at least `rooms`
-    /// rooms of.
-    pub(crate) fn chapters_reached(&self, rooms: u32) -> BTreeSet<u8> {
-        self.file
-            .slots
-            .iter()
-            .flatten()
-            .flat_map(|slot| &slot.rooms_cleared)
-            .filter(|(_, cleared)| **cleared >= rooms)
-            .filter_map(|(chapter_id, _)| u8::try_from(*chapter_id).ok())
-            .collect()
-    }
-
     /// The slots holding a game, in order.
     pub(crate) fn games(&self) -> Vec<usize> {
         (0..SLOTS)

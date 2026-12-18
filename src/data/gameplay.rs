@@ -1112,9 +1112,6 @@ pub struct SkylineConfig {
     /// The chapter whose backdrop it draws, in that chapter's mood: its
     /// profiles mixed as its look mixes them, without the layers it hides.
     pub chapter: u8,
-    /// How many rooms of a later chapter a game saved must have cleared for
-    /// the menus to stand over that chapter's backdrop instead, sometimes.
-    pub rooms_to_show: u32,
     /// How fast it pans by, in H per second: each layer slides that times its
     /// own parallax.
     pub drift_h_s: f32,

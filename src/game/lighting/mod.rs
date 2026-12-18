@@ -322,7 +322,6 @@ struct Stage<'w> {
     screen: Res<'w, State<GameScreen>>,
     settings_return: Res<'w, SettingsReturn>,
     veil: Res<'w, SkylineVeil>,
-    menus: Res<'w, skyline::MenusChapter>,
     time: Res<'w, Time<Real>>,
     level: Res<'w, LightLevel>,
 }
@@ -356,7 +355,6 @@ fn gather_the_light(
         screen,
         settings_return,
         veil,
-        menus,
         time,
         level,
     } = stage;
@@ -379,7 +377,7 @@ fn gather_the_light(
         orthographic.area.size(),
     );
     // The skyline behind the menus and over a chapter crossing is drawn as the backdrop
-    // of the chapter it shows (`MenusChapter`, or the one entered), in that chapter's mood and
+    // of the chapter it shows (`effects.skyline.chapter`, or the one entered), in that chapter's mood and
     // with none of the room's lights, which it covers as the veil rises.
     let over_the_skyline = settings_return.over_the_skyline(*screen.get());
     let veil = veil.0.clamp(0.0, 1.0);
@@ -389,7 +387,7 @@ fn gather_the_light(
         0.0
     };
     let room_share = if over_the_skyline { 0.0 } else { 1.0 - veil };
-    let skyline = data.chapters.get(&menus.id(&data));
+    let skyline = data.chapters.get(&data.gameplay.effects.skyline.chapter);
     let chapter = match (over_the_skyline, shown.0) {
         (false, Some(shown)) => Some(data.chapter(shown.chapter_id)),
         _ => skyline,

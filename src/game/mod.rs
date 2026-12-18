@@ -242,7 +242,6 @@ impl Plugin for GamePlugin {
         .add_message::<Tally>()
         .init_resource::<PlayerStats>()
         .init_resource::<PlayerSave>()
-        .init_resource::<skyline::MenusChapter>()
         .add_message::<BonusTell>()
         .add_message::<combat::Power>()
         .add_message::<combat::DustMoment>()

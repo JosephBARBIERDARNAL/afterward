@@ -438,37 +438,26 @@ impl HeadlessGame {
     }
 }
 
-/// The menus stand over Chapter 1's city until a game saved has cleared
-/// rooms enough of a later chapter; then over one of those, drawn as the
-/// game opens.
+/// The menus stand over Chapter 1's city, however far a game saved has gone.
 #[test]
-fn the_menus_stand_over_a_later_chapter_once_rooms_of_it_are_cleared() {
+fn the_menus_always_stand_over_chapter_one() {
     use bevy::ecs::system::RunSystemOnce;
     let mut game = HeadlessGame::new();
     let first = game.data().gameplay.effects.skyline.chapter;
-    let needed = game.data().gameplay.effects.skyline.rooms_to_show;
     assert_eq!(game.city::<Without<CrossedSkyline>>(), game.city_of(first));
-    for (cleared, shown) in [(needed - 1, first), (needed, 3)] {
-        let world = game.app.world_mut();
-        let laid = world
-            .query_filtered::<Entity, (With<Skyline>, Without<CrossedSkyline>)>()
-            .iter(world)
-            .collect::<Vec<_>>();
-        for root in laid {
-            world.entity_mut(root).despawn();
-        }
-        let mut save = world.resource_mut::<PlayerSave>();
-        save.start_over_in(1);
-        save.slot_mut().rooms_cleared.insert(3, cleared);
-        world
-            .run_system_once(skyline::spawn_the_skyline)
-            .expect("the skyline is laid");
-        let chapter = game
-            .app
-            .world()
-            .resource::<skyline::MenusChapter>()
-            .id(game.data());
-        assert_eq!(chapter, shown, "{cleared} rooms of chapter 3 cleared");
-        assert_eq!(game.city::<Without<CrossedSkyline>>(), game.city_of(shown));
+    let world = game.app.world_mut();
+    let laid = world
+        .query_filtered::<Entity, (With<Skyline>, Without<CrossedSkyline>)>()
+        .iter(world)
+        .collect::<Vec<_>>();
+    for root in laid {
+        world.entity_mut(root).despawn();
     }
+    let mut save = world.resource_mut::<PlayerSave>();
+    save.start_over_in(1);
+    save.slot_mut().rooms_cleared.insert(3, 6);
+    world
+        .run_system_once(skyline::spawn_the_skyline)
+        .expect("the skyline is laid");
+    assert_eq!(game.city::<Without<CrossedSkyline>>(), game.city_of(first));
 }
