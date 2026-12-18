@@ -133,15 +133,14 @@ impl RoomConfig {
                 .platforms
                 .into_iter()
                 .flat_map(|block| {
-                    let pieces = if block.placement.rotation_deg == 0.0 {
-                        block.rect_h.without(&doorway)
-                    } else {
-                        vec![block.rect_h]
-                    };
-                    pieces.into_iter().map(move |rect_h| PlatformConfig {
-                        rect_h,
-                        ..block.clone()
-                    })
+                    block
+                        .rect_h
+                        .without(&doorway)
+                        .into_iter()
+                        .map(move |rect_h| PlatformConfig {
+                            rect_h,
+                            ..block.clone()
+                        })
                 })
                 .collect();
             room.props.retain(|placed| {
@@ -165,25 +164,14 @@ impl RoomConfig {
             },
             ..*doorway
         };
-        let level = |block: &&PlatformConfig| block.placement.rotation_deg == 0.0;
-        let mut blocks = self
-            .platforms
-            .iter()
-            .filter(level)
-            .map(|block| block.rect_h);
+        let mut blocks = self.platforms.iter().map(|block| block.rect_h);
         if doorway.y < 0.0 || doorway.top() > self.size.height_h {
             Some("stands outside the room")
-        } else if !self
-            .platforms
-            .iter()
-            .filter(level)
-            .map(|block| block.rect_h)
-            .any(|rect| {
-                (rect.top() - doorway.y).abs() < 0.02
-                    && rect.x <= inside.x + 0.01
-                    && rect.right() >= inside.right() - 0.01
-            })
-        {
+        } else if !self.platforms.iter().map(|block| block.rect_h).any(|rect| {
+            (rect.top() - doorway.y).abs() < 0.02
+                && rect.x <= inside.x + 0.01
+                && rect.right() >= inside.right() - 0.01
+        }) {
             Some("needs a floor running up to it, at its own height")
         } else if blocks.any(|rect| rect.overlaps(&inside)) {
             Some("has a platform standing in front of it")
@@ -257,8 +245,8 @@ pub struct PlatformConfig {
 }
 
 impl PlatformConfig {
-    /// The platform's corners in H once it is turned, counter-clockwise from
-    /// the one that is its lower-left while it stands square.
+    /// The platform's corners in H, counter-clockwise from its lower-left
+    /// (from its lower-right once mirrored).
     pub(crate) fn corners_h(&self) -> [Vec2; 4] {
         let rect = self.rect_h;
         self.placement
@@ -266,7 +254,7 @@ impl PlatformConfig {
     }
 }
 
-/// How an item a room places is mirrored, turned and faded: every
+/// How an item a room places is mirrored and faded: every
 /// platform, decoration, prop and device has one, left out of its room entry
 /// while it stands as drawn.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -275,37 +263,28 @@ pub struct Placement {
     /// Flipped left to right about its middle, what holds a body up or hurts
     /// it included.
     pub mirrored: bool,
-    /// How far it is turned about its middle, in degrees counter-clockwise.
-    pub rotation_deg: f32,
     /// How opaque it is drawn, from 0 (unseen) to 1.
     pub opacity: f32,
 }
 
 impl Default for Placement {
-    /// As drawn: neither mirrored nor turned, fully opaque.
+    /// As drawn: not mirrored, fully opaque.
     fn default() -> Self {
         Self {
             mirrored: false,
-            rotation_deg: 0.0,
             opacity: 1.0,
         }
     }
 }
 
 impl Placement {
-    /// Where `point` lands once mirrored and turned about `pivot`.
+    /// Where `point` lands once mirrored about `pivot`.
     pub(crate) fn place(&self, point: Vec2, pivot: Vec2) -> Vec2 {
-        let mirrored = if self.mirrored {
+        if self.mirrored {
             Vec2::new(2.0 * pivot.x - point.x, point.y)
         } else {
             point
-        };
-        // An item left square keeps the points it was given, exactly:
-        // turning them by nothing would still round them.
-        if self.rotation_deg == 0.0 {
-            return mirrored;
         }
-        pivot + Vec2::from_angle(self.rotation_deg.to_radians()).rotate(mirrored - pivot)
     }
 
     /// The corners of `rect`, a part of an item whose middle is the middle

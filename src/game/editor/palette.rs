@@ -242,11 +242,8 @@ pub(super) fn spawn_palette(
                 .spawn(grid(PROP_COLUMNS, PROP_SWATCH_PX))
                 .with_children(|grid| {
                     for tag in DeviceTag::ALL {
-                        // The first frame of its first look.
+                        // The first frame of its sheet.
                         let Some(kind) = data.devices.kinds.get(&tag) else {
-                            continue;
-                        };
-                        let Some(sheet) = kind.sheets.values().next() else {
                             continue;
                         };
                         let [width_px, height_px] = kind.frame_px.map(|side| side as f32);
@@ -271,9 +268,9 @@ pub(super) fn spawn_palette(
                             },
                             ImageNode {
                                 rect: Some(Rect::new(0.0, 0.0, width_px, height_px)),
-                                ..ImageNode::new(room_art::load_texture(asset_server, &sheet.sheet))
+                                ..ImageNode::new(room_art::load_texture(asset_server, &kind.sheet))
                             },
-                            SwatchArt(sheet.sheet.clone()),
+                            SwatchArt(kind.sheet.clone()),
                         ));
                     }
                 });

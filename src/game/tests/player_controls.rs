@@ -63,7 +63,6 @@ fn default_controls_move_and_jump_the_player() {
                     right: width,
                     bottom: -H_WORLD_UNITS,
                     top: room.spawn().y_h * H_WORLD_UNITS,
-                    tilt: None,
                 });
             },
         )

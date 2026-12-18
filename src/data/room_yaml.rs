@@ -324,11 +324,8 @@ impl Display for DeviceConfig {
 
 /// The fields of a placement that differ from an item as drawn.
 fn placement_fields(placement: &Placement) -> impl Iterator<Item = String> {
-    // Adding 0.0 turns -0.0 into 0.0, which is no turn at all.
-    let rotation = placement.rotation_deg + 0.0;
     [
         placement.mirrored.then(|| String::from("mirrored: true")),
-        (rotation != 0.0).then(|| format!("rotation_deg: {rotation}")),
         (1.0 - placement.opacity != 0.0).then(|| format!("opacity: {}", placement.opacity)),
     ]
     .into_iter()
@@ -481,41 +478,6 @@ bonus: { x_h: 20, y_h: 1 }
         assert_eq!(read_back, room);
     }
 
-    #[test]
-    fn a_platform_keeps_its_turn_through_a_round_trip() {
-        let room: RoomConfig = yaml_serde::from_str(
-            "
-room_id: 3
-size: { width_h: 24, height_h: 13.5 }
-player_spawn: { x_h: 2, y_h: 1 }
-platforms:
-  - { material: city_pavement, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
-  - { material: city_pavement, rect_h: { x: 8, y: 1, width: 6, height: 0.5 }, rotation_deg: -20 }
-enemy_spawns: []
-bonus: { x_h: 20, y_h: 1 }
-",
-        )
-        .expect("a turned platform parses");
-        assert_eq!(
-            room.platforms
-                .first()
-                .expect("the room has a floor")
-                .placement
-                .rotation_deg,
-            0.0
-        );
-        let written = room.to_string();
-        assert_eq!(
-            written.matches("rotation_deg").count(),
-            1,
-            "only the turned platform carries it: {written}"
-        );
-        assert!(written.contains("rotation_deg: -20"), "{written}");
-        let read_back: RoomConfig =
-            yaml_serde::from_str(&written).expect("the written room is valid YAML");
-        assert_eq!(read_back, room);
-    }
-
     /// Values stepped as the editor steps them, which release builds compile
     /// out.
     #[cfg(debug_assertions)]
@@ -557,11 +519,10 @@ bonus: { x_h: 20, y_h: 1 }
                         y_h: 1.0,
                     },
                     kind,
-                    // Mirrored, turned and faded, so a placement the
-                    // writer drops cannot pass for one left as drawn.
+                    // Mirrored and faded, so a placement the writer drops
+                    // cannot pass for one left as drawn.
                     placement: Placement {
                         mirrored: true,
-                        rotation_deg: 15.0 * index as f32,
                         opacity: 0.5,
                     },
                 });

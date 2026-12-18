@@ -44,16 +44,6 @@ impl From<&LightPreset> for Light {
     }
 }
 
-impl Light {
-    /// Turned about its entity's middle, as the sprite giving it is.
-    pub(in crate::game) fn turned(mut self, degrees: f32) -> Self {
-        let turn = Vec2::from_angle(degrees.to_radians());
-        self.offset_h = turn.rotate(self.offset_h);
-        self.reach_h = turn.rotate(self.reach_h);
-        self
-    }
-}
-
 /// A light that flares and dies: its brightness falls from `peak` to nothing
 /// over its timer, and it goes with it.
 #[derive(Component)]

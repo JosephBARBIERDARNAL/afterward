@@ -1,10 +1,9 @@
 use super::*;
 use crate::data::EnemyMovement;
 
-/// How far an enemy may have stepped along a slope between two frames, in
-/// world units: its walk and its feet are moved by different systems, so the
-/// slope is given this much room to have carried it up or down.
-const SLOPE_STRIDE: f32 = HALF_BODY_WIDTH;
+/// How far above its feet a floor may stand and still be the one an enemy
+/// finds under it: its walk and its feet are moved by different systems.
+const FLOOR_REACH: f32 = HALF_BODY_WIDTH;
 /// How far a burrower's mound travels between the puffs of sand it throws.
 const MOUND_SAND_EVERY_H: f32 = 0.6;
 
@@ -195,11 +194,7 @@ pub(in crate::game) fn update_enemy_ai(
             let shoved_x = surfaces.blocked_x(transform.translation.x, wanted_x, feet_y);
             // And at the lip of the floor it stands on, so a blow never
             // knocks it down a level.
-            if enemy.grounded
-                && surfaces
-                    .standing_on(shoved_x, feet_y, SLOPE_STRIDE)
-                    .is_none()
-            {
+            if enemy.grounded && surfaces.standing_on(shoved_x, feet_y).is_none() {
                 enemy.knockback_velocity = 0.0;
             } else {
                 transform.translation.x = shoved_x;
@@ -653,7 +648,7 @@ pub(in crate::game) fn update_enemy_ai(
             if attack.kind == "blink" && attack.lands_mirrored && before >= attack.windup_s {
                 let x = room_width - feet.x;
                 let floor = surfaces
-                    .floor_below(x, feet.y + SLOPE_STRIDE)
+                    .floor_below(x, feet.y + FLOOR_REACH)
                     .unwrap_or(feet.y);
                 if let Some(effect) = &attack.trail_effect {
                     play_effect(
@@ -814,7 +809,7 @@ pub(in crate::game) fn update_enemy_ai(
                         let x = (room_width - feet.x)
                             .clamp(HALF_BODY_WIDTH * 2.0, room_width - HALF_BODY_WIDTH * 2.0);
                         let floor = surfaces
-                            .floor_below(x, feet.y + SLOPE_STRIDE)
+                            .floor_below(x, feet.y + FLOOR_REACH)
                             .unwrap_or(feet.y);
                         Vec2::new(x, floor)
                     });
@@ -854,11 +849,7 @@ pub(in crate::game) fn update_enemy_ai(
                         None => [past, -past]
                             .map(|side| mark.feet.x + side * attack.reach_h * H_WORLD_UNITS)
                             .into_iter()
-                            .find(|x| {
-                                surfaces
-                                    .standing_on(*x, mark.feet.y, SLOPE_STRIDE)
-                                    .is_some()
-                            })
+                            .find(|x| surfaces.standing_on(*x, mark.feet.y).is_some())
                             .filter(|_| mark.grounded)
                             .map(|x| Vec2::new(x, mark.feet.y)),
                     });
@@ -950,7 +941,7 @@ pub(in crate::game) fn update_enemy_ai(
                     attack.show_the_strike(&mut commands, &sheets, feet, enemy.facing);
                     let target = enemy.attack_target.unwrap_or(mark.feet);
                     let floor = surfaces
-                        .floor_below(target.x, target.y + SLOPE_STRIDE)
+                        .floor_below(target.x, target.y + FLOOR_REACH)
                         .unwrap_or(target.y);
                     let half_width = hazard.size_h.width / 2.0 * H_WORLD_UNITS;
                     let patch = Hazard {
@@ -1392,7 +1383,7 @@ pub(in crate::game) fn update_enemy_ai(
             continue;
         };
         let standing = surfaces
-            .standing_on(feet.x, feet.y, SLOPE_STRIDE)
+            .standing_on(feet.x, feet.y)
             .filter(|_| enemy.grounded)
             .map(|(platform, _)| platform);
         let cooldown_multiplier =
@@ -2021,9 +2012,7 @@ pub(in crate::game) fn update_enemy_ai(
             feet.y,
         );
         let ahead_x = next_x + ledge_margin;
-        let keeps_its_floor = surfaces
-            .standing_on(ahead_x, feet.y, SLOPE_STRIDE + ledge_margin.abs())
-            .is_some();
+        let keeps_its_floor = surfaces.standing_on(ahead_x, feet.y).is_some();
         waiting |= !(keeps_its_floor || steps_off);
         if should_approach && !waiting {
             enemy.movement_sound_timer = (enemy.movement_sound_timer - dt).max(0.0);
@@ -2182,7 +2171,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
         }
         let x = transform.translation.x;
         let standing = surfaces
-            .standing_on(x, previous_foot_y, SLOPE_STRIDE)
+            .standing_on(x, previous_foot_y)
             .filter(|_| enemy.vertical_velocity <= 0.0);
 
         let (next_foot_y, grounded) = if let Some((_, floor)) = standing {
@@ -2206,8 +2195,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
                 enemy.vertical_velocity = 0.0;
             }
             if enemy.vertical_velocity <= 0.0
-                && let Some((_, floor)) =
-                    surfaces.landing(x, previous_foot_y, next_foot_y, SLOPE_STRIDE, false)
+                && let Some((_, floor)) = surfaces.landing(x, previous_foot_y, next_foot_y)
             {
                 enemy.vertical_velocity = 0.0;
                 (floor, true)

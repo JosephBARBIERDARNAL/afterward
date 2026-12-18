@@ -187,7 +187,7 @@ impl DeviceConfig {
     pub(crate) fn bounds_h(&self, art: &DeviceArt) -> Rect {
         let size = self.kind.size_h(art);
         let tag = self.kind.tag();
-        let sink = art.kinds.get(&tag).map_or(0.0, |kind| kind.sink_px as f32) / art.px_per_h(tag);
+        let sink = art.kinds.get(&tag).map_or(0.0, |kind| kind.sink_px as f32) / art.px_per_h;
         let feet = Vec2::new(self.position_h.x_h, self.position_h.y_h - sink);
         Rect::from_corners(
             feet - Vec2::new(size.x / 2.0, 0.0),
@@ -199,46 +199,29 @@ impl DeviceConfig {
 /// How every device of a kind looks: `devices/devices.yaml`.
 #[derive(Debug, Deserialize)]
 pub struct DeviceArt {
-    /// Pixels per H of every device's frames, unless its kind sets its own.
+    /// Pixels per H of every device's frames.
     pub px_per_h: f32,
     pub kinds: BTreeMap<DeviceTag, DeviceKindArt>,
 }
 
-/// A kind's sheet, its frame size and pace.
+/// A kind's sheet, a strip of `frames` frames laid left to right, each
+/// `frame_px`, played at `fps`.
 #[derive(Debug, Deserialize)]
 pub struct DeviceKindArt {
-    /// The sheet of each look the kind comes in (`default` for its one look).
-    pub sheets: BTreeMap<String, DeviceSheet>,
+    pub sheet: String,
+    pub frames: usize,
     pub frame_px: [u32; 2],
     pub fps: f32,
-    /// Its own pixels per H, drawn bigger or smaller than the others.
-    #[serde(default)]
-    pub px_per_h: Option<f32>,
     /// How many of its frame's bottom rows stand below its spot.
     #[serde(default)]
     pub sink_px: u32,
 }
 
-/// One look of a kind: a strip of `frames` frames laid left to right.
-#[derive(Debug, Deserialize)]
-pub struct DeviceSheet {
-    pub sheet: String,
-    pub frames: usize,
-}
-
 impl DeviceArt {
-    /// Pixels per H of `tag`'s frames.
-    pub(crate) fn px_per_h(&self, tag: DeviceTag) -> f32 {
-        self.kinds
-            .get(&tag)
-            .and_then(|kind| kind.px_per_h)
-            .unwrap_or(self.px_per_h)
-    }
-
     /// The size of one of `tag`'s frames, in H.
     pub(crate) fn frame_h(&self, tag: DeviceTag) -> Vec2 {
         self.kinds.get(&tag).map_or(Vec2::ONE, |kind| {
-            Vec2::new(kind.frame_px[0] as f32, kind.frame_px[1] as f32) / self.px_per_h(tag)
+            Vec2::new(kind.frame_px[0] as f32, kind.frame_px[1] as f32) / self.px_per_h
         })
     }
 }

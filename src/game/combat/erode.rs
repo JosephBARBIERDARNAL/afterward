@@ -393,8 +393,6 @@ pub(in crate::game) fn blow_the_sand(
             transform.translation.x,
             before,
             transform.translation.y - shard.radius,
-            0.0,
-            false,
         ) else {
             continue;
         };

@@ -75,9 +75,6 @@ pub(super) fn spawn_devices(
         let Some(kind_art) = art.kinds.get(&tag) else {
             continue;
         };
-        let Some(sheet) = kind_art.sheets.values().next() else {
-            continue;
-        };
         let bounds = config.bounds_h(art);
         let center = bounds.center() * H_WORLD_UNITS;
         let frame_px = kind_art.frame_px;
@@ -87,18 +84,16 @@ pub(super) fn spawn_devices(
                 config: config.clone(),
                 elapsed_s: 0.0,
                 frame: 0,
-                frames: sheet.frames,
+                frames: kind_art.frames,
                 fps: kind_art.fps,
                 frame_px,
             },
-            // Mirrored in its own frame, then turned.
-            Transform::from_translation(center.extend(DEVICE_Z))
-                .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians()))
-                .with_scale(Vec3::new(
-                    if placement.mirrored { -1.0 } else { 1.0 },
-                    1.0,
-                    1.0,
-                )),
+            // Mirrored in its own frame.
+            Transform::from_translation(center.extend(DEVICE_Z)).with_scale(Vec3::new(
+                if placement.mirrored { -1.0 } else { 1.0 },
+                1.0,
+                1.0,
+            )),
             Visibility::default(),
             RoomEntity,
         ));
@@ -111,8 +106,8 @@ pub(super) fn spawn_devices(
             }
             DeviceKind::SparringPost | DeviceKind::HangedHull(_) => {}
         }
-        let image = colorways.texture(asset_server, &sheet.sheet, colorway);
-        let size = Vec2::new(frame_px[0] as f32, frame_px[1] as f32) / art.px_per_h(tag);
+        let image = colorways.texture(asset_server, &kind_art.sheet, colorway);
+        let size = Vec2::new(frame_px[0] as f32, frame_px[1] as f32) / art.px_per_h;
         device.with_children(|parent| {
             parent.spawn((
                 Sprite {

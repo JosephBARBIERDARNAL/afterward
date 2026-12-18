@@ -105,7 +105,6 @@ pub(super) fn bare_surfaces(room: &RoomConfig, data: &GameData) -> Vec<Surface> 
     };
     let platforms = PlatformSurface::of_room(room, data)
         .into_iter()
-        .filter(|surface| surface.tilt.is_none())
         .map(|surface| {
             rect(
                 surface.left / H_WORLD_UNITS,

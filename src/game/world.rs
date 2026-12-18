@@ -326,7 +326,7 @@ pub(super) fn draw_room(
     devices::spawn_devices(commands, room, data, asset_server, colorways, colorway);
     training::raise_targets(commands, room, chapter, data, sheets);
     if opened.is_some() {
-        passage::spawn_gates(commands, room, data, (asset_server, colorways), colorway);
+        passage::spawn_gates(commands, room, (asset_server, colorways), colorway);
     }
 }
 

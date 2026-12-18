@@ -393,11 +393,8 @@ pub(super) fn update_player(
     let was_grounded = player.grounded;
     player.grounded = false;
     let feet = transform.translation.y - H_WORLD_UNITS / 2.0;
-    // A slope carries the player up it as far as they stepped, and holds
-    // them down on it while they walk the other way.
     if player.velocity.y <= 0.0
-        && let Some((_, floor)) =
-            platforms.landing(x, previous_feet, feet, (x - previous_x).abs(), was_grounded)
+        && let Some((_, floor)) = platforms.landing(x, previous_feet, feet)
     {
         transform.translation.y = floor + H_WORLD_UNITS / 2.0;
         player.velocity.y = 0.0;

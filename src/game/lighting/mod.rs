@@ -500,12 +500,10 @@ fn gather_the_light(
         );
     }
 
-    // The platforms standing square near the view cut the light and shade
-    // the backdrop.
+    // The platforms near the view cut the light and shade the backdrop.
     let near = view.inflate(6.0 * h);
     let mut solids = surfaces
         .iter()
-        .filter(|surface| surface.tilt.is_none())
         .map(|surface| Rect::new(surface.left, surface.bottom, surface.right, surface.top))
         .filter(|bounds| !near.intersect(*bounds).is_empty())
         .collect::<Vec<_>>();
@@ -550,10 +548,7 @@ fn gather_the_light(
         let floor = surfaces
             .iter()
             .filter(|surface| {
-                surface.tilt.is_none()
-                    && surface.left <= feet.x
-                    && feet.x <= surface.right
-                    && surface.top <= feet.y + 2.0
+                surface.left <= feet.x && feet.x <= surface.right && surface.top <= feet.y + 2.0
             })
             .map(|surface| surface.top)
             .fold(f32::NEG_INFINITY, f32::max);

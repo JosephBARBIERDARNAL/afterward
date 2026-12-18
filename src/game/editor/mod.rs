@@ -235,15 +235,10 @@ impl EditorItem {
     }
 
     /// The item's outline in H, corner by corner and counter-clockwise: its
-    /// `bounds`, turned about their middle as the room turns it.
+    /// `bounds`.
     fn corners(self, room: &RoomConfig, catalogs: Catalogs) -> Option<[Vec2; 4]> {
         match self {
             Self::Platform(index) => room.platforms.get(index).map(PlatformConfig::corners_h),
-            _ if self.is_turned(room) => {
-                let rect = self.bounds(room, catalogs)?;
-                let placement = self.placement(room)?;
-                Some(placement.corners(Rect::new(rect.x, rect.y, rect.right(), rect.top())))
-            }
             _ => self.bounds(room, catalogs).map(|rect| {
                 [
                     Vec2::new(rect.x, rect.y),
@@ -253,14 +248,6 @@ impl EditorItem {
                 ]
             }),
         }
-    }
-
-    /// Whether this is an item its room turned. Its edges no longer lie
-    /// where `bounds` says, so they are not dragged: it is resized from the
-    /// inspector.
-    fn is_turned(self, room: &RoomConfig) -> bool {
-        self.placement(room)
-            .is_some_and(|placement| placement.rotation_deg != 0.0)
     }
 
     /// The point a drag moves: a block's lower-left corner, or a spawn's or a
@@ -1028,21 +1015,6 @@ bonus: { x_h: 43, y_h: 1 }
             .map(EditorItem::Platform);
         assert_eq!(EditorItem::at(room, catalogs, Vec2::new(29.0, 1.0)), step);
         assert_eq!(EditorItem::at(room, catalogs, Vec2::new(-5.0, -5.0)), None);
-
-        // Turned a quarter, the walkway (14 x 1 around 20, 6.5) stands on
-        // end: a click finds it where it is drawn, not where it lay.
-        let mut room = room.clone();
-        room.platforms
-            .get_mut(1)
-            .expect("the room has a walkway")
-            .placement
-            .rotation_deg = 90.0;
-        let walkway = Some(EditorItem::Platform(1));
-        assert_eq!(
-            EditorItem::at(&room, catalogs, Vec2::new(20.0, 12.0)),
-            walkway
-        );
-        assert_eq!(EditorItem::at(&room, catalogs, Vec2::new(14.0, 6.5)), None);
     }
 
     #[test]

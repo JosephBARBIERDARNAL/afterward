@@ -128,29 +128,25 @@ fn lamp(data: &GameData, colorway: Option<&ColorwayId>, radius_h: f32) -> Glowin
 }
 
 /// What a shut gate stops bodies with: its whole doorway.
-fn shut(doorway: &RectH, data: &GameData) -> PlatformSurface {
+fn shut(doorway: &RectH) -> PlatformSurface {
     let low = Vec2::new(doorway.x, doorway.y) * H_WORLD_UNITS;
     let high = Vec2::new(doorway.right(), doorway.top()) * H_WORLD_UNITS;
-    solid(low, high, data)
+    solid(low, high)
 }
 
-fn solid(low: Vec2, high: Vec2, data: &GameData) -> PlatformSurface {
-    PlatformSurface::from_corners(
-        [
-            low,
-            Vec2::new(high.x, low.y),
-            high,
-            Vec2::new(low.x, high.y),
-        ],
-        data,
-    )
+fn solid(low: Vec2, high: Vec2) -> PlatformSurface {
+    PlatformSurface::from_corners([
+        low,
+        Vec2::new(high.x, low.y),
+        high,
+        Vec2::new(low.x, high.y),
+    ])
 }
 
 /// Stands the room's gates in its doorways, locked.
 pub(super) fn spawn_gates(
     commands: &mut Commands,
     room: &RoomConfig,
-    data: &GameData,
     (asset_server, colorways): (&AssetServer, &ColorwayImages),
     colorway: Option<&ColorwayId>,
 ) {
@@ -176,7 +172,7 @@ pub(super) fn spawn_gates(
                 open: false,
                 way: 0.0,
             },
-            shut(&doorway, data),
+            shut(&doorway),
             RoomEntity,
         ));
     }
@@ -241,7 +237,6 @@ fn lay_the_gangway(
     let deck = solid(
         Vec2::new(start.x - H_WORLD_UNITS, start.y - H_WORLD_UNITS / 3.0),
         Vec2::new(start.x + length, start.y),
-        data,
     );
     commands.spawn((deck, RoomEntity));
     let width = SECTION_PX.x / PX_PER_H * H_WORLD_UNITS;
@@ -309,7 +304,6 @@ pub(super) fn work_the_gates(
             commands.entity(entity).insert(solid(
                 Vec2::new(x - half, floor),
                 Vec2::new(x + half * 0.4, floor + 2.0 * H_WORLD_UNITS),
-                &data,
             ));
         }
     }

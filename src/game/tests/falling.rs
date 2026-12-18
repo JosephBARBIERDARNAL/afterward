@@ -69,7 +69,6 @@ fn a_player_who_falls_below_the_room_dies_at_once() {
                     right: 8.0 * H_WORLD_UNITS,
                     bottom: 0.0,
                     top: H_WORLD_UNITS,
-                    tilt: None,
                 });
             },
         )

@@ -187,11 +187,8 @@ pub(super) fn draw(
         let Some(material) = skin.and_then(|skin| skin.surface_props.get(&prop.prop)) else {
             continue;
         };
-        // Turned props retain their sprite; square structural boxes join the
-        // platforms' world-aligned texture and exposed-edge geometry.
-        if prop.placement.rotation_deg != 0.0 {
-            continue;
-        }
+        // Its structural boxes join the platforms' world-aligned texture and
+        // exposed-edge geometry.
         let boxes = data.props.solid_corners_h(prop);
         if boxes.is_empty() {
             continue;
@@ -252,32 +249,25 @@ pub(super) fn draw(
             Sprite::from_color(tinted, Vec2::ONE)
         }
     };
-    // `sprite` stretched over `rect`, at depth `z`, turned by `turn` radians
-    // about `pivot`: the middle of the platform it belongs to.
-    let placed = |mut sprite: Sprite, rect: RectH, z: f32, pivot: Vec2, turn: f32| {
+    // `sprite` stretched over `rect`, at depth `z`.
+    let placed = |mut sprite: Sprite, rect: RectH, z: f32| {
         sprite.custom_size = Some(Vec2::new(rect.width, rect.height) * H_WORLD_UNITS);
         let center = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-        let center = pivot + Vec2::from_angle(turn).rotate(center - pivot);
         (
             sprite,
-            Transform::from_translation((center * H_WORLD_UNITS).extend(z))
-                .with_rotation(Quat::from_rotation_z(turn)),
+            Transform::from_translation((center * H_WORLD_UNITS).extend(z)),
             RoomEntity,
         )
     };
 
-    // Only platforms standing square cover a neighbor's edge: a turned one
-    // lies elsewhere than its `rect_h`, and keeps all four of its own edges.
-    // A solid prop standing square covers one too, as a cornerstone capping
-    // a wall does: no pale lip shows between them.
+    // A platform covers a neighbor's edge, and so does a solid prop, as a
+    // cornerstone capping a wall does: no pale lip shows between them.
     let occluders = platforms
         .iter()
-        .filter(|block| block.placement.rotation_deg == 0.0)
         .map(|block| block.rect_h)
         .chain(
             room.props
                 .iter()
-                .filter(|prop| prop.placement.rotation_deg == 0.0)
                 .flat_map(|prop| data.props.solid_corners_h(prop))
                 .map(|corners| {
                     let low = corners.into_iter().reduce(Vec2::min).unwrap_or_default();
@@ -304,27 +294,19 @@ pub(super) fn draw(
     for (index, block) in platforms.iter().enumerate() {
         let z = PLATFORM_Z + index as f32 * BLOCK_Z_STEP;
         let rect = block.rect_h;
-        let pivot = Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-        let turn = block.placement.rotation_deg.to_radians();
-        let uncovered = |side: Side| {
-            if block.placement.rotation_deg == 0.0 {
-                side.uncovered(&rect, &occluders)
-            } else {
-                side.uncovered(&rect, &[])
-            }
-        };
+        let uncovered = |side: Side| side.uncovered(&rect, &occluders);
         let opacity = block.placement.opacity;
         if let (Some((mask, quad, materials)), Some(trees)) = (&mut bloom, &trees) {
             draw_garden(
                 commands,
                 (asset_server, mask, quad, materials, &mut garden_materials),
                 room.room_id,
-                (rect, pivot, turn, z),
+                (rect, z),
                 opacity,
                 &uncovered,
             );
             for (start, end) in uncovered(Side::Top) {
-                if turn == 0.0 && rect.top() <= 2.1 && rect.top() > 0.05 {
+                if rect.top() <= 2.1 && rect.top() > 0.05 {
                     let mut x = start + 5.0 + f32::from(room.room_id % 4) * 0.53;
                     while x < end - 2.0 {
                         if (x - room.spawn().x_h).abs() > 2.2 {
@@ -350,7 +332,7 @@ pub(super) fn draw(
         }
         let mut fill = painted(&block.fill, rect, Color::WHITE.with_alpha(opacity));
         fill.flip_x = block.placement.mirrored;
-        commands.spawn(placed(fill, rect, z, pivot, turn));
+        commands.spawn(placed(fill, rect, z));
         let highlight = highlight.with_alpha(edges.highlight_alpha * opacity);
         let outline = outline.with_alpha(edges.outline_alpha * opacity);
         let below_outline = RectH {
@@ -363,8 +345,6 @@ pub(super) fn draw(
                 Sprite::from_color(highlight, Vec2::ONE),
                 strip,
                 z + HIGHLIGHT_Z_OFFSET,
-                pivot,
-                turn,
             ));
         }
         for side in [Side::Top, Side::Bottom, Side::Left, Side::Right] {
@@ -377,14 +357,10 @@ pub(super) fn draw(
                     Sprite::from_color(outline, Vec2::ONE),
                     strip,
                     z + OUTLINE_Z_OFFSET,
-                    pivot,
-                    turn,
                 ));
             }
         }
-        if let Some(growth) = skin.and_then(|skin| skin.surface_growth.as_ref())
-            && turn == 0.0
-        {
+        if let Some(growth) = skin.and_then(|skin| skin.surface_growth.as_ref()) {
             for (side, sheet) in [
                 (Side::Top, &growth.standing),
                 (Side::Bottom, &growth.hanging),
@@ -430,8 +406,6 @@ pub(super) fn draw(
                                     height: height_h,
                                 },
                                 GROWTH_Z + index as f32 * BLOCK_Z_STEP,
-                                pivot,
-                                0.0,
                             ));
                         }
                         left +=
@@ -442,7 +416,7 @@ pub(super) fn draw(
         }
         if let Some(relief) = skin.and_then(|skin| skin.surface_relief.as_ref()) {
             // Each exposed edge gets a torn, overlapping paper lip. All art
-            // stays inside its solid, including rotated platforms.
+            // stays inside its solid.
             let px_per_h = fine.unwrap_or(surfaces.texture_px as f32 / surfaces.texture_tile_h);
             let depth = relief.edge_depth_h.min(rect.height).min(rect.width);
             // A floor's own edge runs over the sides it meets at a corner.
@@ -456,7 +430,6 @@ pub(super) fn draw(
                     let strip = side.strip(&rect, (from, to), depth);
                     let center =
                         Vec2::new(strip.x + strip.width / 2.0, strip.y + strip.height / 2.0);
-                    let center = pivot + Vec2::from_angle(turn).rotate(center - pivot);
                     commands.spawn((
                         Sprite {
                             rect: Some(Rect::new(
@@ -477,7 +450,7 @@ pub(super) fn draw(
                             (center * H_WORLD_UNITS)
                                 .extend(z + OUTLINE_Z_OFFSET + 0.01 * (1.0 + order)),
                         )
-                        .with_rotation(Quat::from_rotation_z(turn + rotation)),
+                        .with_rotation(Quat::from_rotation_z(rotation)),
                         RoomEntity,
                     ));
                 }
@@ -497,13 +470,7 @@ pub(super) fn draw(
         let rect = decoration.rect_h;
         let mut panel = painted(&decoration.fill, rect, tint);
         panel.flip_x = placement.mirrored;
-        commands.spawn(placed(
-            panel,
-            rect,
-            z,
-            Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0),
-            placement.rotation_deg.to_radians(),
-        ));
+        commands.spawn(placed(panel, rect, z));
     }
 
     // Each prop is drawn from its sheet, which `animate_sprites` loops while
@@ -551,7 +518,6 @@ pub(super) fn draw(
                     Transform::from_translation(
                         (middle * H_WORLD_UNITS).extend(base_z + index as f32 * BLOCK_Z_STEP),
                     )
-                    .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians()))
                     .with_scale((size_h * Vec2::new(width, 1.0) * H_WORLD_UNITS).extend(1.0)),
                     RoomEntity,
                 ))
@@ -586,8 +552,7 @@ pub(super) fn draw(
                 },
                 Transform::from_translation(
                     (middle * H_WORLD_UNITS).extend(base_z + index as f32 * BLOCK_Z_STEP),
-                )
-                .with_rotation(Quat::from_rotation_z(placement.rotation_deg.to_radians())),
+                ),
                 RoomEntity,
             ));
         }
@@ -606,7 +571,7 @@ pub(super) fn draw(
         }
         // A lamp lights the room round it, as faint as it is drawn.
         if let Some(preset) = data.gameplay.lighting.props.get(&placed.prop) {
-            let mut light = lighting::Light::from(preset).turned(placement.rotation_deg);
+            let mut light = lighting::Light::from(preset);
             if let Some(colorway) = colorway.and_then(|id| data.colorways.colorways.get(id)) {
                 // Its colour shifts as its sprite's does.
                 light.color = colorway.prop_light_color.map_or_else(
@@ -641,7 +606,7 @@ fn draw_garden(
         &mut GardenMaterials,
     ),
     room_id: u16,
-    (rect, pivot, turn, z): (RectH, Vec2, f32, f32),
+    (rect, z): (RectH, f32),
     opacity: f32,
     uncovered: &dyn Fn(Side) -> Vec<(f32, f32)>,
 ) {
@@ -672,16 +637,13 @@ fn draw_garden(
             })
             .clone();
         let center = Vec2::new(piece.x + piece.width / 2.0, piece.y + piece.height / 2.0);
-        let center = pivot + Vec2::from_angle(turn).rotate(center - pivot);
         let flip = if flip { -1.0 } else { 1.0 };
         commands.spawn((
             Mesh2d(quad.clone()),
             MeshMaterial2d(material),
-            Transform::from_translation((center * H_WORLD_UNITS).extend(z))
-                .with_rotation(Quat::from_rotation_z(turn))
-                .with_scale(
-                    (Vec2::new(piece.width * flip, piece.height) * H_WORLD_UNITS).extend(1.0),
-                ),
+            Transform::from_translation((center * H_WORLD_UNITS).extend(z)).with_scale(
+                (Vec2::new(piece.width * flip, piece.height) * H_WORLD_UNITS).extend(1.0),
+            ),
             RoomEntity,
         ));
     };
@@ -749,21 +711,18 @@ fn draw_garden(
             }
         }
     }
-    let rotate = |x, y| pivot + Vec2::from_angle(turn).rotate(Vec2::new(x, y) - pivot);
-    if turn.cos() > 0.7 {
-        for &(start, end) in &tops {
-            bloom::sow(
-                commands,
-                asset_server,
-                mask,
-                room_id,
-                (rotate(start, rect.top()), rotate(end, rect.top())),
-                false,
-                GROWTH_Z + z,
-            );
-        }
+    for &(start, end) in &tops {
+        bloom::sow(
+            commands,
+            asset_server,
+            mask,
+            room_id,
+            (Vec2::new(start, rect.top()), Vec2::new(end, rect.top())),
+            false,
+            GROWTH_Z + z,
+        );
     }
-    if turn == 0.0 && rect.y > 0.5 {
+    if rect.y > 0.5 {
         for &(start, end) in &bottoms {
             bloom::sow(
                 commands,

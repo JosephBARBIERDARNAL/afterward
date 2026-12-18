@@ -361,9 +361,7 @@ impl<'a> Routes<'a> {
 fn cut_into_floors<'a>(platforms: &Platforms<'a>) -> Vec<Floor<'a>> {
     let mut floors = Vec::new();
     for platform in platforms.0.iter().copied() {
-        let Some((left, right)) = platform.walkable_span() else {
-            continue;
-        };
+        let (left, right) = (platform.left, platform.right);
         let mut stretches = vec![(left, right)];
         for other in platforms.0.iter().copied() {
             if std::ptr::eq(other, platform) {
@@ -423,7 +421,7 @@ fn step_off(
     };
     let height = floor.height(end);
     let past = end + direction * (HALF_BODY_WIDTH + 1.0);
-    let landing_y = match platforms.standing_on(past, height, HALF_BODY_WIDTH) {
+    let landing_y = match platforms.standing_on(past, height) {
         Some((_, y)) => y,
         None => platforms.floor_below(past, height)?,
     };
@@ -456,12 +454,7 @@ fn leaps(
     reach: Reach,
 ) -> Vec<Edge> {
     let mut found = Vec::new();
-    // A turned platform is walked onto, never leapt at: its bounds say
-    // nothing of where its slope could be landed on.
-    if reach.jump_height <= 0.0
-        || other.platform.tilt.is_some()
-        || other.right - other.left <= 2.0 * INSET
-    {
+    if reach.jump_height <= 0.0 || other.right - other.left <= 2.0 * INSET {
         return found;
     }
     let (low, high) = floor.footing();
@@ -545,7 +538,7 @@ fn climbs(
     reach: Reach,
 ) -> Vec<Edge> {
     let mut found = Vec::new();
-    if reach.climb_height <= 0.0 || other.platform.tilt.is_some() {
+    if reach.climb_height <= 0.0 {
         return found;
     }
     let (stand_left, stand_right) = floor.stands();
@@ -633,7 +626,6 @@ mod tests {
             right: right * H,
             bottom: bottom * H,
             top: top * H,
-            tilt: None,
         }
     }
 

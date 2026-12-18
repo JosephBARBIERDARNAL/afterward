@@ -231,7 +231,7 @@ pub(in crate::game) fn raise_the_wave_trails(
         let floor = transform.translation.y - wave.half_size.y - 2.0;
         let on_a_floor = || {
             Platforms(platforms.iter().collect())
-                .standing_on(x, floor, 2.0)
+                .standing_on(x, floor)
                 .is_some()
         };
         if let Some(lingers) = trail.lingers.as_ref().filter(|_| on_a_floor()) {

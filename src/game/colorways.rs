@@ -60,12 +60,7 @@ pub(super) fn paint_colorways(
         .values()
         .map(|material| material.texture.clone())
         .chain(data.props.props.values().map(|prop| prop.sprite.clone()))
-        .chain(
-            data.devices
-                .kinds
-                .values()
-                .flat_map(|kind| kind.sheets.values().map(|sheet| sheet.sheet.clone())),
-        )
+        .chain(data.devices.kinds.values().map(|kind| kind.sheet.clone()))
         .chain(CROSSING_ART.map(String::from))
         .collect::<BTreeSet<_>>();
     let decode = |path: &str| {

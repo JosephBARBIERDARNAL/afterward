@@ -766,7 +766,7 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     let authored = devices(&game).len();
 
     // T places a hanged hull, the kind picked when nothing else was; its rows
-    // run X, Y, Rotation, Mirrored, Opacity, then its chain.
+    // run X, Y, Mirrored, Opacity, then its chain.
     game.tap(KeyCode::KeyT);
     assert_eq!(devices(&game).len(), authored + 1);
     let chain =
@@ -775,7 +775,7 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
             _ => None,
         };
     let before = chain(&game).expect("T added a hanged hull");
-    for _ in 0..5 {
+    for _ in 0..4 {
         game.tap(KeyCode::ArrowDown);
     }
     game.tap(KeyCode::ArrowRight);

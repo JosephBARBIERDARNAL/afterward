@@ -148,7 +148,7 @@ pub(super) fn handle_pointer(resources: EditorPointerResources) {
     {
         let grab_h = CORNER_GRAB_H * orthographic.scale;
         let only = match editor.selected.as_slice() {
-            [item] if !shift && !item.is_body() && !item.is_turned(room) => Some(*item),
+            [item] if !shift && !item.is_body() => Some(*item),
             _ => None,
         };
         let resize = only

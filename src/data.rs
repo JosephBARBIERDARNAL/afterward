@@ -1307,11 +1307,9 @@ impl GameData {
                 .chain(room.props.iter().map(|placed| &placed.placement))
                 .chain(room.devices.iter().map(|device| &device.placement));
             for placement in placements {
-                if !placement.rotation_deg.is_finite() || !(0.0..=1.0).contains(&placement.opacity)
-                {
+                if !(0.0..=1.0).contains(&placement.opacity) {
                     return Err(InvalidGameData::from(format!(
-                        "room {room_id} has an item turned by something that is not an angle, \
-                         or with an opacity outside 0..=1"
+                        "room {room_id} has an item with an opacity outside 0..=1"
                     )));
                 }
             }
@@ -1654,12 +1652,7 @@ impl GameData {
             .values()
             .map(|material| material.texture.as_str())
             .chain(self.props.props.values().map(|prop| prop.sprite.as_str()))
-            .chain(
-                self.devices
-                    .kinds
-                    .values()
-                    .flat_map(|kind| kind.sheets.values().map(|sheet| sheet.sheet.as_str())),
-            )
+            .chain(self.devices.kinds.values().map(|kind| kind.sheet.as_str()))
             .chain(CROSSING_ART)
             .collect::<BTreeSet<_>>();
         if let Some(missing) = CROSSING_ART
@@ -1753,22 +1746,20 @@ impl GameData {
                     "devices/devices.yaml has no {tag}"
                 )));
             };
-            if kind.sheets.is_empty()
+            if kind.frames == 0
                 || kind.frame_px.contains(&0)
                 || !(kind.fps.is_finite() && kind.fps > 0.0)
-                || !(devices.px_per_h(tag).is_finite() && devices.px_per_h(tag) > 0.0)
+                || !(devices.px_per_h.is_finite() && devices.px_per_h > 0.0)
             {
                 return Err(InvalidGameData::from(format!(
-                    "the {tag} device needs a sheet, a frame size, a pace and a scale"
+                    "the {tag} device needs frames, a frame size, a pace and a scale"
                 )));
             }
-            for sheet in kind.sheets.values() {
-                if sheet.frames == 0 || !asset_root.join(&sheet.sheet).is_file() {
-                    return Err(InvalidGameData::from(format!(
-                        "missing or empty device sheet: {}",
-                        sheet.sheet
-                    )));
-                }
+            if !asset_root.join(&kind.sheet).is_file() {
+                return Err(InvalidGameData::from(format!(
+                    "missing device sheet: {}",
+                    kind.sheet
+                )));
             }
         }
 

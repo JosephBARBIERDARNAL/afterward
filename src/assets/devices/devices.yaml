@@ -2,22 +2,21 @@
 # (`devices:` of a room file, see src/data/devices.rs); everything here is
 # shared by every device of a kind.
 #
-# Each look of a kind (`default` for its one look) is a strip of frames laid
-# left to right.
+# Each kind's sheet is a strip of `frames` frames laid left to right, each
+# `frame_px`.
 
-# Pixels per H of every device, as for the props; a kind may set its own.
-px_per_h: 32
+# Pixels per H of every device: the hero's own 68.
+px_per_h: 68
 
 kinds:
   # The Hub's merchant, who sells what a run keeps: the Oracle, a face of
   # mint light thrown down by a hovering drone, its idle looped (drawn by
   # `art.assets.export_merchant()` at the hero's own 68 px to the H).
   merchant:
-    sheets:
-      default: { sheet: devices/merchant/oracle.png, frames: 64 }
+    sheet: devices/merchant/oracle.png
+    frames: 64
     frame_px: [66, 154]
     fps: 12
-    px_per_h: 68
     # The motes its shoulders dissolve into fall onto the dais.
     sink_px: 26
   # Targets to try blows on, never foes: each is a body the hero strikes
@@ -25,16 +24,14 @@ kinds:
   # `enemies/` (`art.assets.export_training()`). The sheet here is only the
   # frame the editor sizes and draws it by.
   sparring_post:
-    sheets:
-      default: { sheet: enemies/sparring_post/idle.png, frames: 24 }
+    sheet: enemies/sparring_post/idle.png
+    frames: 24
     frame_px: [56, 108]
     fps: 12
-    px_per_h: 68
   # Placed by where it hangs at rest; its chain runs up `chain_h` from the
   # shackle to where it is fixed.
   hanged_hull:
-    sheets:
-      default: { sheet: enemies/hanged_hull/idle.png, frames: 24 }
+    sheet: enemies/hanged_hull/idle.png
+    frames: 24
     frame_px: [48, 75]
     fps: 12
-    px_per_h: 68

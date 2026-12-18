@@ -511,7 +511,6 @@ mod tests {
             right: right * H,
             bottom: bottom * H,
             top: top * H,
-            tilt: None,
         }
     }
 

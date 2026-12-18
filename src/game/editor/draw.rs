@@ -243,8 +243,7 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
             item => item.outline_color(),
         };
         if let Some(corners) = item.corners(room, Catalogs::from(&*data)) {
-            // Corner to corner and back to the first, so a turned platform
-            // is outlined where it stands.
+            // Corner to corner and back to the first.
             gizmos.linestrip_2d(
                 corners
                     .into_iter()
@@ -253,7 +252,7 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
                 color,
             );
         }
-        if selected && editor.selected.len() == 1 && !item.is_turned(room) {
+        if selected && editor.selected.len() == 1 {
             // Corner handles mark where a drag resizes.
             let handle_h = 0.16;
             for corner in item
