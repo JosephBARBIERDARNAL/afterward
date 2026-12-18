@@ -1,21 +1,22 @@
 viewport:
   aspect_ratio: { width: 16, height: 9 }
   # The player is 1 H tall, so a taller view shows them (and the enemies)
-  # smaller. 11.25 H keeps the viewport a whole 20 H wide.
-  height_h: 11.25
+  # smaller. 7.5 H draws the 24 px art at a whole 6 screen pixels to its
+  # pixel at 1080p (13.3 H wide).
+  height_h: 7.5
 
 # The camera follows the player on both axes, clamped to the room bounds. It
 # moves vertically only once the player is this far above or below the
 # screen center, so ordinary jumps do not shake the view.
 camera:
   # The player walks freely inside a band in the middle of the view, this
-  # share of its width (0.2: from 40% to 60% of the screen), and the camera
+  # share of its width (0.3: from 35% to 65% of the screen), and the camera
   # stands still while they do. Once they step out of it, the camera chases a
   # spot `look_ahead_h` ahead of their travel, so more of the room shows
   # the way they go, until it is there; it closes this share of the way a
   # second (an exponential ease), so it trails a little behind and is felt
   # moving, and swings across smoothly when they turn and walk back.
-  dead_zone_width: 0.2
+  dead_zone_width: 0.3
   # No further than the band's edge, or the camera never comes to rest.
   look_ahead_h: 2.0
   # Ignore brief turns until the player travels this far back, then ease
