@@ -104,21 +104,10 @@ export_hero()             # Masked/bare clips and the lying mask
 - For `animation()`, family names are `robot`, `foreman`, `monster`, `marsh`, `quarry`, `hero`, `merchant`, `bloom` and `mirror`. Pass a recipe stem as the actor for robot/monster/quarry, and an approved actor ID for Marsh (`crimson_duelist`, `hooded_warden`, `reed_stilt`, `chain_reaper`). Hero, Foreman and merchant need no actor argument. Historical concepts are preserved beside the active recipes and can be imported directly.
 - Export functions default to `src/assets/`; `export_all()` regenerates every authored Python asset, including effects, variants and the backdrop. Pass `output=Path("target/art-check")` to any exporter for isolated verification. `export_marsh(update_catalogs=True)` additionally updates its generated Rust/YAML catalogs; ordinary PNG regeneration leaves gameplay data and catalogs alone. Other exporters print their frame/anchor metadata for the corresponding `src/game/assets/*_sheets.rs` and YAML profiles.
 - New artwork should use tinyworld `Material`, `Style`, `Canvas` drawing functions and `Animation` with a `Timeline` or pose callback. Keep game-specific shapes, materials, seeds and poses in `art/`; general rendering/export improvements belong in tinyworld. Do not copy its rasterizer back into this repository.
-- Migrated rigs return tinyworld `Canvas` objects; `.render()` returns a tinyworld `Frame`. `art/pixels.py` exposes arrays for the game's custom postprocessing and gives each family an independent geometry grid. Use the public `animation()` wrapper when mixing families: it selects the correct cell. The hero's directional outline and cloth lighting remain specialized Canvas subclasses; historical Pillow masks retain exact borrowed-skyline pixel edges. Neither requires the removed renderer or global import aliases.
+- Migrated rigs return tinyworld `Canvas` objects; `.render()` returns a tinyworld `Frame`. `art/pixels.py` exposes arrays for the game's custom postprocessing and gives each family an independent geometry grid. Use the public `animation()` wrapper when mixing families: it selects the correct cell. The hero's directional outline and cloth lighting remain specialized Canvas subclasses; historical Pillow masks retain exact borrowed-skyline pixel edges.
 - Preserve source pixel coordinates, facing, floors/anchors, random seeds, emissive masks, clip counts/FPS and strike/contact timing. Review previews after intentional changes, then export the source and generated PNGs together. Regenerate the asset-browser index with `uv run --with pyyaml python scripts/asset_browser.py` after asset/provenance changes.
-- Check Python changes in `art/` and `scripts/` with `uv run ruff check`, `uv run ruff format --check`, `uv run ty check`, `uv run pyrefly check`, and `uv run python -m pytest`. The first four also run on commit and in CI. The fast tests cover all recipe imports, each current family's preview path, independent geometry and representative committed PNGs. Also run `just check` for the main project.
-- For full parity, use the Python checks below. `frames.json` records all original frame pixels/emissive masks; `assets.json` records decoded committed PNG pixels. They were captured before this migration. Update references only for intentional art changes after reviewing previews; never regenerate them just to hide a migration regression.
-
-```python
-from pathlib import Path
-from art.assets import export_all
-from art.verify import verify_exports, verify_frames
-
-scratch = Path("target/art-check")
-export_all(output=scratch)
-verify_exports(scratch)
-verify_frames()  # All seven families; optionally families=["robot", "hero"]
-```
+- Check Python changes in `art/` and `scripts/` with `uv run ruff check`, `uv run ruff format --check`, `uv run ty check`, `uv run pyrefly check`, and `uv run python -m pytest`. The first four also run on commit and in CI. The fast tests cover all recipe imports, each current family's first frame and preview path, independent geometry, and the merchant and backdrop exports against their committed PNGs. Also run `just check` for the main project.
+- To check an export, run it with `output=Path("target/art-check")` and compare the PNGs it writes with the committed ones.
 
 ## Misc
 
