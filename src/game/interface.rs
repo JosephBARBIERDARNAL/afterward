@@ -586,12 +586,16 @@ pub(super) fn update_menu_modal(
     }
 }
 
+/// The cameras drawing the room into its picture: the lit one and the one
+/// riding it.
+type RoomCameras = Or<(With<RoomCamera>, With<lighting::UnlitCamera>)>;
+
 /// Fits the 16:9 view in the window with bars round it, and sizes the room's
 /// picture to it, no taller than `window.max_render_height_px`.
 pub(super) fn update_letterbox(
     windows: Query<&Window, With<PrimaryWindow>>,
     mut cameras: Query<&mut Camera, With<ScreenCamera>>,
-    mut targets: Query<&mut RenderTarget, With<RoomCamera>>,
+    mut targets: Query<&mut RenderTarget, RoomCameras>,
     mut shown: Query<&mut Sprite, With<PictureShown>>,
     mut picture: ResMut<RoomPicture>,
     mut images: ResMut<Assets<Image>>,
@@ -638,6 +642,8 @@ pub(super) fn update_letterbox(
         return;
     }
     picture.0 = images.add(RoomPicture::image(drawn));
+    // Both room cameras at once: the one riding the other never draws a
+    // frame into a picture of another size.
     for mut target in &mut targets {
         *target = RenderTarget::from(picture.0.clone());
     }

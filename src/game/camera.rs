@@ -90,8 +90,11 @@ pub(super) fn spawn_camera(
             ..OrthographicProjection::default_2d()
         }),
         lit,
-        RenderTarget::from(picture),
-        children![unlit],
+        RenderTarget::from(picture.clone()),
+        // The camera riding it draws into the same picture from its first
+        // frame: drawn into the window meanwhile, its passes would mix the
+        // two sizes.
+        children![(unlit, RenderTarget::from(picture))],
         impact::Shake::default(),
         CameraFollow::default(),
         RoomCamera {
