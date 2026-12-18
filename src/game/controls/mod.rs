@@ -21,7 +21,7 @@ use pad::PadInput;
 pub(super) enum GameAction {
     MoveLeft,
     MoveRight,
-    /// Climbs a ladder.
+    /// Aims the uppercut.
     MoveUp,
     MoveDown,
     NavigateUp,
@@ -78,8 +78,8 @@ impl GameAction {
         match self {
             Self::MoveLeft => "MOVE LEFT",
             Self::MoveRight => "MOVE RIGHT",
-            Self::MoveUp => "CLIMB UP",
-            Self::MoveDown => "CLIMB DOWN",
+            Self::MoveUp => "UP",
+            Self::MoveDown => "DOWN",
             Self::NavigateUp => "MENU UP",
             Self::NavigateDown => "MENU DOWN",
             Self::Jump => "JUMP",

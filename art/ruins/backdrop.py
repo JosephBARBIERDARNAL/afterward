@@ -29,6 +29,7 @@ import numpy as np
 from PIL import Image, ImageColor
 
 from art.dunes.backdrop import erode, rooflines
+from art.pixels import save_preview
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/assets/background/city/peach-sunset"
@@ -281,4 +282,4 @@ def export(output):
         f"colossus: frames {FRAMES}, columns {COLUMNS}, stride_px {4 * STRIDE}, "
         f"region_px {{ x: {left}, y: {top}, width: {width}, height: {height} }}"
     )
-    preview.save(output / "preview.png", optimize=True)
+    save_preview(preview, f"backdrop-{Path(output).name}")

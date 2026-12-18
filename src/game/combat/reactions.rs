@@ -66,11 +66,7 @@ pub(super) fn dodge(threat: Threat, enemy: &mut EnemyBody, mind: &mut EnemyMind,
     let landing_x = x + away * dodge.distance_h * H_WORLD_UNITS;
     let clear =
         (surfaces.blocked_x(x, landing_x, feet_y + H_WORLD_UNITS) - landing_x).abs() < f32::EPSILON;
-    if !clear
-        || surfaces
-            .standing_on(landing_x, feet_y, HALF_BODY_WIDTH)
-            .is_none()
-    {
+    if !clear || surfaces.standing_on(landing_x, feet_y).is_none() {
         return false;
     }
     let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;

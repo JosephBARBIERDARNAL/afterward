@@ -1,4 +1,4 @@
-"""Render the hero's unmasked sheets for the game, from `q_moves.py`, with
+"""Render the hero's sheets for the game, from `q_moves.py`, with
 Lean's body (`l_rig.py`).
 
 
@@ -17,7 +17,6 @@ dust, hit sparks and hit flash.
 
 from __future__ import annotations
 
-import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -39,7 +38,7 @@ SHEETS = ROOT / "src" / "assets" / "player" / "sheets"
 CENTRE_SHIFT = -3
 # Whose embers and motes are the body's own (the rest are thrown into the
 # world: sparks off a wall, light drawn in by a bonus).
-BODY_MOTES = {"death", "healing", "dissolve", "release"}
+BODY_MOTES = {"healing", "dissolve", "release"}
 
 
 @dataclass
@@ -98,7 +97,6 @@ SPECS = {
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).
 BORROWED = {
-    "climb": ("idle", 0, 8, 18),
     "rise": ("land", 0, 17, 21),
 }
 
@@ -128,47 +126,36 @@ def body_only(name, fx: Fx, shown: Shown):
     keep = Fx(
         streaks=fx.streaks,
         glows=fx.glows,
-        motes=fx.motes if name in BODY_MOTES | {"don"} else [],
-        rings=fx.rings if name == "don" else [],
+        motes=fx.motes if name in BODY_MOTES else [],
+        rings=[],
         puffs=fx.puffs,
     )
-    kept = Shown(
-        ghosts=shown.ghosts, dissolve=shown.dissolve, mask=shown.mask, face=shown.face
-    )
+    kept = Shown(ghosts=shown.ghosts, dissolve=shown.dissolve)
     return keep, kept
 
 
-def frames_of(spec: Sheet, bare: bool = False):
+def frames_of(spec: Sheet):
     out = []
     for j in range(spec.frames):
         if spec.hold is not None:
             # one pose held, its threads streaming through one loop
             held = keyed(JUMP, spec.hold)
-            if bare:
-                held = replace(held, power=0.0)
-            out.append((still(held), j / spec.frames, Fx(), Shown(face=not bare)))
+            out.append((still(held), j / spec.frames, Fx(), Shown()))
             continue
         s = source_frame(spec, j)
         p, t, fx, shown = clip_frame(spec.source, s)
         if spec.loop:
             t = j / spec.frames  # the threads close their loop with the clip's
         fx, shown = body_only(spec.source, fx, shown)
-        if bare:
-            p = replace(p, power=0.0)
-            shown.face, shown.mask = False, None
         out.append((still(p), t, fx, shown))
     return out
 
 
 def export(output=SHEETS):
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("death", "don", "lying_mask"):
-        (output / f"{name}.png").unlink(missing_ok=True)
-    shutil.rmtree(output / "bare", ignore_errors=True)
     for name, spec in SPECS.items():
         frames = [
-            shift_x(img, CENTRE_SHIFT)
-            for img, _, _ in render_frames(frames_of(spec, bare=True))
+            shift_x(img, CENTRE_SHIFT) for img, _, _ in render_frames(frames_of(spec))
         ]
         Image.fromarray(np.concatenate(frames, axis=1)).save(output / f"{name}.png")
         print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")

@@ -4,9 +4,9 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 
 ## Game design
 
-- A run spans 70 rooms in ten chapters. Rooms are hand-authored and chapter-agnostic: one pool (`rooms/`) that every chapter draws from. As a run starts it plans each chapter: 6 pool rooms drawn at random, no room twice while the pool lasts, then the chapter's own boss room. The run ends with the last chapter whose boss room is playable. A new game's first run opens in room 1 with the mask on: the Hub is met only once a run ends. Every run after that opens in the Hub (room 0), where the bare-faced hero puts their mask back on and the merchant sells what outlives a run. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build: only what was bought carries over.
+- A run spans 70 rooms in ten chapters. Rooms are hand-authored and chapter-agnostic: one pool (`rooms/`) that every chapter draws from. As a run starts it plans each chapter: 6 pool rooms drawn at random, no room twice while the pool lasts, then the chapter's own boss room. The run ends with the last chapter whose boss room is playable. A new game's first run opens in room 1: the Hub is met only once a run ends. Every run after that opens in the Hub (room 0), where the merchant sells what outlives a run. The Hub offers no bonus. Death returns the player to the Hub with a fresh build: only what was bought carries over.
 - Chapter 7 is a blackout (`blackout:` of its file, `src/game/blackout.rs`): its platforms are drawn unlit, and the lighting pass shows them only round the hero, round its glowing enemies and along the arcs that run over bare surfaces. A faint lip always marks every floor. Enemies, their wind-ups and their shots stay readable with no arc about.
-- The saved game (`save.yaml`, up to three slots so several people may play on one machine: the main menu's Continue picks a saved game up again, and New starts one in a free slot or, all taken, in one given up) keeps the shards earned, what was bought with them, and how runs ended, which the Hub lays its echoes and its terminals out from. A run in progress is never saved, and a run's own numbers are let go of once the screen it ends on is left.
+- The saved game (`save.yaml`, up to three slots so several people may play on one machine: the main menu's Continue picks a saved game up again, and New starts one in a free slot or, all taken, in one given up) keeps the shards earned, what was bought with them, and how runs ended, which the Hub lays its echoes out from. A run in progress is never saved, and a run's own numbers are let go of once the screen it ends on is left.
 - A chapter (`chapters/chapter_NN.yaml`) gives the rooms it plays its look (backdrop and colorway), its mood, how its enemies come in, the enemy types on four slots with a stronger type for each, and its boss. Rooms place enemies on slots, never by type, so any room fits any chapter.
 - Rooms are multilevel arenas. Platforms are solid on all sides and stop shots. Mix short wave fights, gauntlets, and elite duels. Enemies telegraph attacks and deal damage through attack hitboxes and projectiles. Each armor layer absorbs one hit. Enemies' bodies never block the hero, who walks through them. No enemy is armored by default: as a regular enemy comes in it rolls, apart, for its slot's stronger type and for armor (`room_flow.enemy_rolls`). Enemies' health and damage grow chapter by chapter (`room_flow.enemy_health`, `enemy_damage`); a stronger type is written with its base type's numbers and multiplied by `room_flow.stronger_enemies`.
 - The player fights in melee and closes distance with jumps and dashes. Techniques change the player's moves: they are bought from the Hub's merchant rather than earned in a run, and every run that follows holds them. An upgrade of a technique is sold once that technique is owned. Fire, Shock, and Body bonuses shape the run's build. A boss room's item offers an ordinary bonus, leaning on the rarer ones. Give player actions a dedicated animation and make bonuses visibly show when they take effect.
@@ -49,9 +49,8 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 
 ## Assets
 
-- Python art is authored under `art/` using `tinyworld/`, a separate package and Git repository. The old `scripts/*_concepts/` generators and renderer have been replaced. Follow the Python art workflow below. Coding agents should feel free to fix bugs and add general-purpose tinyworld features when useful for Afterward; follow its own `AGENTS.md` and keep commits separate.
+- Python art is authored under `art/` using `tinyworld/`, a separate package and Git repository. Follow the Python art workflow below. Coding agents should feel free to fix bugs and add general-purpose tinyworld features when useful for Afterward; follow its own `AGENTS.md` and keep commits separate.
 - Keep asset sources and outputs together in version control. Preserve the source sheets and licenses needed to reproduce cuts. Verify the license before using a new pack. Pack sources live under `src/assets/packs/`.
-- Regenerate and commit the asset browser index after adding or changing assets. `just assets` generates [src/assets/index.md](src/assets/index.md) and serves the browser. Use it to find existing clips and check where they are used.
 - For Typst art under `art/`, run `just art-fmt` and `just art`. Commit the source and generated PNG. Use the Typst and typstyle versions pinned in [art.yml](.github/workflows/art.yml). Draw on whole pixels to keep edges crisp.
 - For hero animations, edit `art/hero/q_moves.py` and the body/lighting in `art/hero/l_rig.py` and `q_rig.py`. Preview with `art.assets.preview("hero", clip="strike_1")` and regenerate with `art.assets.export_hero()`. Update [animations.yaml](src/assets/player/animations.yaml) with the exported frame count and rate. Preserve one-shot gameplay durations and align each strike with its configured contact time.
 - Use recorded audio. Leave cues without recordings silent.
@@ -59,7 +58,7 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 ## Python art workflow
 
 - Run from this repository root. Keep the independent tinyworld checkout at `tinyworld/` (clone `https://github.com/josephbarbierdarnal/tinyworld` there if missing). `uv sync --group dev` installs the locked art environment. `uv run python` opens Python with the local tinyworld package available. After changing tinyworld, run `uv sync --reinstall-package tinyworld` so this environment uses its new code.
-- Creation, preview and export are Python APIs, with no asset CLI or argument parsing. `just art` still renders only Typst; pack slicing and asset-browser tools remain in `scripts/`.
+- Creation, preview and export are Python APIs, with no asset CLI or argument parsing. `just art` still renders only Typst; pack slicing remains in `scripts/`.
 - `art/assets.py` is the entry point. Its `animation()` returns a tinyworld `Animation`; `preview()` saves a GIF under `target/art-previews/` and returns its path. Use the animation’s `save_gif()` directly to customize the preview. Native frames retain their source cell; game exporters apply the game's common height, centered crop and anchor.
 
 ```python
@@ -67,9 +66,8 @@ from art.assets import preview, export_robots, export_hero
 
 preview("robot", "cutter", clip="attack")
 preview("hero", clip="strike_1")
-preview("hero", bare=True)
 export_robots(["cutter"])  # Normal/dark clips and wreckage in src/assets/enemies/
-export_hero()             # Masked/bare clips and the lying mask
+export_hero()             # The hero's clips
 ```
 
 | Sources | Current recipes | Export function in `art.assets` |
@@ -101,24 +99,13 @@ export_hero()             # Masked/bare clips and the lying mask
 | `art/chapter_seven/station.py`, `hall.py` | Chapter 7, the dead power station: `station.py` (riveted plate, cable and ceramic, growth, the fittings the `power_station` colorway puts in place of the fan and the lamps, and the pale lip the game lays along real floors) and `hall.py` (the hall glimpsed behind: the sci-fi pack's industrial skyline under pylons and a dead turbine). Nothing but the lip may be paler than `HINTED` in `lighting.wgsl`, nor both bright and saturated | `export_power_station()` |
 | `art/paper/theatre.py`, `stage.py` | Chapter 6, the paper theatre, exported through `environment.py` and drawn at 128 px to the H: `theatre.py` (the pasted card of the platforms, the cut stack along their edges, growth, and the fittings the `paper` colorway puts in place of the fan, the lamps and the facade) and `stage.py` (the torn sky, pop-up castle and moon behind the approved planes of `sources/`). Both lay sheets with `cut.py`, whose `WARM`, `COOL` and `NEUTRAL` stocks set the colour | `export_paper_environment()` |
 
-- For `animation()`, family names are `robot`, `foreman`, `monster`, `marsh`, `quarry`, `hero`, `merchant`, `bloom` and `mirror`. Pass a recipe stem as the actor for robot/monster/quarry, and an approved actor ID for Marsh (`crimson_duelist`, `hooded_warden`, `reed_stilt`, `chain_reaper`). Hero, Foreman and merchant need no actor argument. Historical concepts are preserved beside the active recipes and can be imported directly.
+- For `animation()`, family names are `robot`, `foreman`, `monster`, `marsh`, `quarry`, `hero`, `merchant`, `bloom` and `mirror`. Pass a recipe stem as the actor for robot/monster/quarry, and an approved actor ID for Marsh (`crimson_duelist`, `hooded_warden`, `reed_stilt`, `chain_reaper`). Hero, Foreman and merchant need no actor argument.
 - Export functions default to `src/assets/`; `export_all()` regenerates every authored Python asset, including effects, variants and the backdrop. Pass `output=Path("target/art-check")` to any exporter for isolated verification. `export_marsh(update_catalogs=True)` additionally updates its generated Rust/YAML catalogs; ordinary PNG regeneration leaves gameplay data and catalogs alone. Other exporters print their frame/anchor metadata for the corresponding `src/game/assets/*_sheets.rs` and YAML profiles.
 - New artwork should use tinyworld `Material`, `Style`, `Canvas` drawing functions and `Animation` with a `Timeline` or pose callback. Keep game-specific shapes, materials, seeds and poses in `art/`; general rendering/export improvements belong in tinyworld. Do not copy its rasterizer back into this repository.
-- Migrated rigs return tinyworld `Canvas` objects; `.render()` returns a tinyworld `Frame`. `art/pixels.py` exposes arrays for the game's custom postprocessing and gives each family an independent geometry grid. Use the public `animation()` wrapper when mixing families: it selects the correct cell. The hero's directional outline and cloth lighting remain specialized Canvas subclasses; historical Pillow masks retain exact borrowed-skyline pixel edges. Neither requires the removed renderer or global import aliases.
-- Preserve source pixel coordinates, facing, floors/anchors, random seeds, emissive masks, clip counts/FPS and strike/contact timing. Review previews after intentional changes, then export the source and generated PNGs together. Regenerate the asset-browser index with `uv run --with pyyaml python scripts/asset_browser.py` after asset/provenance changes.
-- Check Python changes in `art/` and `scripts/` with `uv run ruff check`, `uv run ruff format --check`, `uv run ty check`, `uv run pyrefly check`, and `uv run python -m pytest`. The first four also run on commit and in CI. The fast tests cover all recipe imports, each current family's preview path, independent geometry and representative committed PNGs. Also run `just check` for the main project.
-- For full parity, use the Python checks below. `frames.json` records all original frame pixels/emissive masks; `assets.json` records decoded committed PNG pixels. They were captured before this migration. Update references only for intentional art changes after reviewing previews; never regenerate them just to hide a migration regression.
-
-```python
-from pathlib import Path
-from art.assets import export_all
-from art.verify import verify_exports, verify_frames
-
-scratch = Path("target/art-check")
-export_all(output=scratch)
-verify_exports(scratch)
-verify_frames()  # All seven families; optionally families=["robot", "hero"]
-```
+- Migrated rigs return tinyworld `Canvas` objects; `.render()` returns a tinyworld `Frame`. `art/pixels.py` exposes arrays for the game's custom postprocessing and gives each family an independent geometry grid. Use the public `animation()` wrapper when mixing families: it selects the correct cell. The hero's directional outline and cloth lighting remain specialized Canvas subclasses; historical Pillow masks retain exact borrowed-skyline pixel edges.
+- Preserve source pixel coordinates, facing, floors/anchors, random seeds, emissive masks, clip counts/FPS and strike/contact timing. Review previews after intentional changes, then export the source and generated PNGs together.
+- Check Python changes in `art/` and `scripts/` with `uv run ruff check`, `uv run ruff format --check`, `uv run ty check`, `uv run pyrefly check`, and `uv run python -m pytest`. The first four also run on commit and in CI. The fast tests cover all recipe imports, each current family's first frame and preview path, independent geometry, and the merchant and backdrop exports against their committed PNGs. Also run `just check` for the main project.
+- To check an export, run it with `output=Path("target/art-check")` and compare the PNGs it writes with the committed ones.
 
 ## Misc
 

@@ -511,8 +511,6 @@ mod tests {
             right: right * H,
             bottom: bottom * H,
             top: top * H,
-            footstep: FootstepSound::Stone,
-            tilt: None,
         }
     }
 

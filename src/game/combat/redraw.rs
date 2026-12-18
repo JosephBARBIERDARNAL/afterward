@@ -70,7 +70,7 @@ pub(in crate::game) fn leave_the_remains(
         };
         let surfaces = Platforms(platforms.iter().collect());
         let x = transform.translation.x;
-        let feet_y = enemy.home_y - enemy.feet_offset - enemy.hover;
+        let feet_y = enemy.home_y - enemy.feet_offset;
         let Some(floor) = surfaces.floor_below(x, feet_y + 1.0) else {
             continue;
         };
@@ -279,10 +279,7 @@ pub(in crate::game) fn redraw_the_fallen(
         drawing.next_drop_s -= dt;
         if drawing.next_drop_s <= 0.0 {
             drawing.next_drop_s = DROP_EVERY_S;
-            let feet = Vec2::new(
-                at.translation.x,
-                enemy.home_y - enemy.feet_offset - enemy.hover,
-            );
+            let feet = Vec2::new(at.translation.x, enemy.home_y - enemy.feet_offset);
             let brush = feet
                 + Vec2::new(enemy.facing * redraw.brush_h.x_h, redraw.brush_h.y_h) * H_WORLD_UNITS;
             let drop = motes::Mote::send(

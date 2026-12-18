@@ -532,18 +532,9 @@ impl GameData {
             || echoes.breathe_s <= 0.0
             || echoes.linger_s[0] <= 0.0
             || echoes.linger_s[1] < echoes.linger_s[0]
-            || [&hub.last_run, &hub.first_visit, &hub.rumors]
-                .iter()
-                .any(|lines| lines.is_empty() || lines.iter().any(|line| line.trim().is_empty()))
         {
             return Err(InvalidGameData::from(
-                "the Hub's echoes need an opacity from 0 to 1 and positive timings, \
-                 and its terminals' lines can be neither missing nor empty",
-            ));
-        }
-        if self.gameplay.terminals.characters_per_s <= 0.0 {
-            return Err(InvalidGameData::from(
-                "a terminal needs a positive typing speed",
+                "the Hub's echoes need an opacity from 0 to 1 and positive timings",
             ));
         }
         let audio = &self.gameplay.audio;
@@ -661,11 +652,6 @@ impl GameData {
             {
                 return Err(InvalidGameData::from(format!(
                     "enemy {type_id}'s echo needs a delay_s within 0.1..=3"
-                )));
-            }
-            if !enemy.hover_h.is_finite() || enemy.hover_h < 0.0 {
-                return Err(InvalidGameData::from(format!(
-                    "enemy {type_id} needs a finite, nonnegative hover_h"
                 )));
             }
             if !positive(enemy.hurtbox_h.width, enemy.hurtbox_h.height) {
@@ -954,18 +940,6 @@ impl GameData {
                         "enemy {type_id} gives a perch only to a blink, within_h past apart_h"
                     )));
                 }
-                if (attack.kind == "parry") != attack.guard.is_some()
-                    || attack.guard.as_ref().is_some_and(|guard| {
-                        !guard.hold_s.is_finite()
-                            || guard.hold_s <= 0.0
-                            || !guard.counter_windup_s.is_finite()
-                            || guard.counter_windup_s <= 0.0
-                    })
-                {
-                    return Err(InvalidGameData::from(format!(
-                        "enemy {type_id} needs a guard with positive timings on its parry, and on nothing else"
-                    )));
-                }
                 if !sized {
                     return Err(InvalidGameData::from(format!(
                         "enemy {type_id} attack {} needs a positive {}",
@@ -1080,33 +1054,10 @@ impl GameData {
                     None => {}
                 }
             }
-            if enemy.roll.as_ref().is_some_and(|roll| {
-                roll.after_wounds == 0
-                    || !roll.distance_h.is_finite()
-                    || !roll.duration_s.is_finite()
-                    || roll.duration_s <= 0.0
-                    || !(0.0..=roll.invulnerable_to_s).contains(&roll.invulnerable_from_s)
-                    || roll.invulnerable_to_s > roll.duration_s
-            }) {
-                return Err(InvalidGameData::from(
-                    "an enemy roll needs a wound count, a positive duration, and an invulnerable stretch inside it",
-                ));
-            }
             let jump_height_h = enemy.jump_height_h.unwrap_or(jumping.jump_height_h);
             if !jump_height_h.is_finite() || jump_height_h <= 0.0 {
                 return Err(InvalidGameData::from(
                     "enemy jump heights must be finite and positive",
-                ));
-            }
-            if enemy.procedural_movement.as_ref().is_some_and(|movement| {
-                !movement.bob_height_h.is_finite()
-                    || movement.bob_height_h < 0.0
-                    || !movement.cycles_per_h.is_finite()
-                    || movement.cycles_per_h <= 0.0
-                    || !movement.lean_degrees.is_finite()
-            }) {
-                return Err(InvalidGameData::from(
-                    "procedural enemy movement values must be finite and nonnegative",
                 ));
             }
         }
@@ -1356,11 +1307,9 @@ impl GameData {
                 .chain(room.props.iter().map(|placed| &placed.placement))
                 .chain(room.devices.iter().map(|device| &device.placement));
             for placement in placements {
-                if !placement.rotation_deg.is_finite() || !(0.0..=1.0).contains(&placement.opacity)
-                {
+                if !(0.0..=1.0).contains(&placement.opacity) {
                     return Err(InvalidGameData::from(format!(
-                        "room {room_id} has an item turned by something that is not an angle, \
-                         or with an opacity outside 0..=1"
+                        "room {room_id} has an item with an opacity outside 0..=1"
                     )));
                 }
             }
@@ -1401,30 +1350,12 @@ impl GameData {
             if let Some(device) = room.devices.iter().find(|device| {
                 !self.devices.kinds.contains_key(&device.kind.tag())
                     || match &device.kind {
-                        DeviceKind::Laser(laser) => laser.length_h < 1.5,
-                        DeviceKind::LightStrip(strip) => strip.length_h < 1.0,
-                        DeviceKind::Ladder(ladder) => ladder.height_h <= 0.0,
                         DeviceKind::HangedHull(hull) => hull.chain_h <= 0.0,
-                        DeviceKind::FireTrap(fire) => {
-                            fire.cells == 0 || fire.arm_s + fire.burn_s + fire.rest_s <= 0.0
-                        }
-                        DeviceKind::Spikes(spikes) => spikes.cells == 0,
-                        DeviceKind::Conveyor(belt) => belt.cells < 2,
-                        DeviceKind::Press(press) => press.rest_s + press.hold_s <= 0.0,
-                        DeviceKind::Turret(turret) => turret.interval_s <= 0.0,
-                        DeviceKind::HoverPlatform(_)
-                        | DeviceKind::FoldingPlatform(_)
-                        | DeviceKind::Blade(_)
-                        | DeviceKind::Button(_)
-                        | DeviceKind::Door(_)
-                        | DeviceKind::Terminal(_)
-                        | DeviceKind::Merchant
-                        | DeviceKind::SparringPost => false,
+                        DeviceKind::Merchant | DeviceKind::SparringPost => false,
                     }
             }) {
                 return Err(InvalidGameData::from(format!(
-                    "room {room_id} has a {} its kind cannot be: too short, empty, \
-                     or with no cycle",
+                    "room {room_id} has a {} its kind cannot be: too short",
                     device.kind.tag()
                 )));
             }
@@ -1721,12 +1652,7 @@ impl GameData {
             .values()
             .map(|material| material.texture.as_str())
             .chain(self.props.props.values().map(|prop| prop.sprite.as_str()))
-            .chain(
-                self.devices
-                    .kinds
-                    .values()
-                    .flat_map(|kind| kind.sheets.values().map(|sheet| sheet.sheet.as_str())),
-            )
+            .chain(self.devices.kinds.values().map(|kind| kind.sheet.as_str()))
             .chain(CROSSING_ART)
             .collect::<BTreeSet<_>>();
         if let Some(missing) = CROSSING_ART
@@ -1820,22 +1746,20 @@ impl GameData {
                     "devices/devices.yaml has no {tag}"
                 )));
             };
-            if kind.sheets.is_empty()
+            if kind.frames == 0
                 || kind.frame_px.contains(&0)
                 || !(kind.fps.is_finite() && kind.fps > 0.0)
-                || !(devices.px_per_h(tag).is_finite() && devices.px_per_h(tag) > 0.0)
+                || !(devices.px_per_h.is_finite() && devices.px_per_h > 0.0)
             {
                 return Err(InvalidGameData::from(format!(
-                    "the {tag} device needs a sheet, a frame size, a pace and a scale"
+                    "the {tag} device needs frames, a frame size, a pace and a scale"
                 )));
             }
-            for sheet in kind.sheets.values() {
-                if sheet.frames == 0 || !asset_root.join(&sheet.sheet).is_file() {
-                    return Err(InvalidGameData::from(format!(
-                        "missing or empty device sheet: {}",
-                        sheet.sheet
-                    )));
-                }
+            if !asset_root.join(&kind.sheet).is_file() {
+                return Err(InvalidGameData::from(format!(
+                    "missing device sheet: {}",
+                    kind.sheet
+                )));
             }
         }
 

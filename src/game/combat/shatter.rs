@@ -799,8 +799,6 @@ pub(in crate::game) fn crumble_the_rubble(
             transform.translation.x,
             before,
             transform.translation.y - piece.radius,
-            0.0,
-            false,
         ) else {
             continue;
         };

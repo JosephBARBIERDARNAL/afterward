@@ -5,6 +5,7 @@ import yaml
 from PIL import Image
 
 from art.assets import export_crossings, export_paper_environment
+from art.pixels import PREVIEWS
 
 ASSETS = Path(__file__).resolve().parents[2] / "src/assets"
 
@@ -76,14 +77,15 @@ def test_paper_exports_are_reproducible_and_keep_shared_cells(tmp_path):
     )
 
 
-def test_paper_keeps_its_values_apart():
+def test_paper_keeps_its_values_apart(tmp_path):
     """Card light, backdrop mid grey, black and near-white left to the bodies."""
 
     def greys(path):
-        image = np.asarray(Image.open(ASSETS / path).convert("L"), float)
+        image = np.asarray(Image.open(path).convert("L"), float)
         return np.percentile(image, (5, 50, 95))
 
-    card = greys("surfaces/textures/paper/wall.png")
-    box = greys("background/paper/preview.png")
+    export_paper_environment(output=tmp_path)
+    card = greys(ASSETS / "surfaces/textures/paper/wall.png")
+    box = greys(PREVIEWS / "backdrop-paper.png")
     assert box[0] > 80 and box[2] < 190
     assert card[1] > 195 and card[1] - box[1] > 45

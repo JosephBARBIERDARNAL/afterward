@@ -124,11 +124,70 @@ bonus: { x_h: 43, y_h: 1 }
     );
 }
 
+/// The knight the game once fielded as a boss, kept for this test: a jump
+/// slam among its attacks. It idles in the sheet every unknown type does.
+const KNIGHT: &str = "
+hurtbox_h: { width: 0.6, height: 0.9 }
+health: 450
+material: metal
+head_px: { x: 68, y: 29, size: 16 }
+movement_speed_h_s: 3.2
+movement: jump
+jump_height_h: 2.75
+behavior: boss
+sprite:
+  scale: 1.8
+  top_padding_px: 31
+  bottom_padding_px: 0
+  origin_above_feet_px: 16
+attacks:
+  - kind: two_hit_melee_combo
+    clip: combo
+    strike_frame: 9
+    hits: 2
+    damage_per_hit: 10
+    hitbox_h: { x: -0.25, y: 0, width: 1.55, height: 1.45 }
+    cooldown_s: 1.6
+    windup_s: 0.5
+  - kind: telegraphed_lunge
+    clip: lunge
+    strike_frame: 5
+    damage: 16
+    hitbox_h: { x: 0, y: 0, width: 1.55, height: 0.8 }
+    trail_effect: { sheet: vfx_dark_streak, size_h: 0.8 }
+    cooldown_s: 1.9
+    windup_s: 0.55
+  - kind: jump_slam
+    clip: jump
+    strike_frame: 2
+    damage: 18
+    hitbox_h: { x: -1.2, y: -0.6, width: 2.4, height: 1.8 }
+    cooldown_s: 2.5
+    windup_s: 0.6
+  - kind: projectile
+    clip: buff
+    strike_frame: 8
+    damage: 14
+    projectile_size_h: { width: 0.6, height: 0.6 }
+    projectile_speed_h_s: 4
+    min_range_h: 4
+    cooldown_s: 2.6
+    windup_s: 0.7
+    phase: two
+    shot: { sheet: vfx_dark_orb, size_h: 0.9, burst: vfx_dark_orb_end }
+phases:
+  - health_fraction_at_or_below: 0.5
+    cooldown_multiplier: 0.75
+";
+
 #[test]
 fn a_knights_jump_slam_damages_the_player_on_landing() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let mut data = GameData::load(&asset_root).expect("Chapter 1 data should load");
-    super::knight::field_the_knight(&mut data);
+    data.enemies.types.insert(
+        "knight".parse().expect("a valid type ID"),
+        yaml_serde::from_str(KNIGHT).expect("the knight should parse"),
+    );
     // A flat hall, independent of the authored boss room.
     let room = data.rooms.get_mut(&10).expect("room 10 should exist");
     let layout: RoomConfig = yaml_serde::from_str(

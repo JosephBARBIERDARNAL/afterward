@@ -19,10 +19,6 @@ use crate::{
     },
 };
 
-/// The far edge of a body, from its middle, for a walk's ledge test: the same
-/// stride the enemy AI tests a floor with.
-const STRIDE: f32 = HALF_BODY_WIDTH;
-
 /// The dark closing in on the hero as a run ends, or opening out from it in
 /// the Hub.
 #[derive(Component)]
@@ -225,9 +221,7 @@ pub(super) fn leave_the_fallen(
             .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
         let next_x = surfaces.blocked_x(feet.x, wanted_x, feet.y);
         let lip = away * lip_margin;
-        let keeps_its_floor = surfaces
-            .standing_on(next_x + lip, feet.y, STRIDE + lip.abs())
-            .is_some();
+        let keeps_its_floor = surfaces.standing_on(next_x + lip, feet.y).is_some();
         let walking = keeps_its_floor && (next_x - feet.x).abs() > f32::EPSILON;
         if walking {
             transform.translation.x = next_x;

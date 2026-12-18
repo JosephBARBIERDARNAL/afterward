@@ -94,10 +94,7 @@ pub(super) fn wander(world: Surroundings, body: Wanderer) {
             }
         }
         Idle::Walking { direction, left_s } => {
-            let feet = Vec2::new(
-                transform.translation.x,
-                enemy.home_y - enemy.feet_offset - enemy.hover,
-            );
+            let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset);
             let speed = enemy.movement_speed_h_s * idle.pace * H_WORLD_UNITS;
             let next_x = surfaces.blocked_x(
                 feet.x,
@@ -106,9 +103,7 @@ pub(super) fn wander(world: Surroundings, body: Wanderer) {
                 feet.y,
             );
             let margin = direction * data.enemies.jumping.ledge_margin_h * H_WORLD_UNITS;
-            let keeps_its_floor = surfaces
-                .standing_on(next_x + margin, feet.y, HALF_BODY_WIDTH + margin.abs())
-                .is_some();
+            let keeps_its_floor = surfaces.standing_on(next_x + margin, feet.y).is_some();
             let within_patrol = (next_x - mind.post_x).abs() <= patrol_h * H_WORLD_UNITS;
             let moved = (next_x - feet.x).abs() > f32::EPSILON;
             if left_s <= dt || !keeps_its_floor || !within_patrol || !moved {

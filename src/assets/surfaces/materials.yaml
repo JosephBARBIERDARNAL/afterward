@@ -1,5 +1,4 @@
-# Surface materials: how platforms and decoration panels look and
-# sound. Room files name one material per block (`material:`), or paint a
+# Surface materials: how platforms and decoration panels look. Room files name one material per block (`material:`), or paint a
 # plain color instead (`color: "#RRGGBB"`).
 #
 # Every texture is a seamless 16 px square cut from the sci-fi pack
@@ -37,43 +36,32 @@ decoration_layers:
     tint: "#FFFFFF"
     alpha: 1
 
-# The footstep a plain-color block makes, since it names no material.
-color_footstep: stone
-
 materials:
   # Sci-fi: tiles cut from the sci-fi platformer pack (scripts/
   # slice_sci_fi.py), drawn at 32 px per H, as the props are.
   sci_fi_dark:
     texture: surfaces/textures/sci_fi/dark.png
-    footstep: stone
     tile_h: 0.5
   sci_fi_dark_rivets:
     texture: surfaces/textures/sci_fi/dark_rivets.png
-    footstep: stone
     tile_h: 0.5
   sci_fi_riveted_wall:
     texture: surfaces/textures/sci_fi/riveted_wall.png
-    footstep: stone
     tile_h: 0.5
   # The green trim along the top of a floor, a conveyor belt, and the trim
   # along a ceiling and a wall's left or right face: one tile deep, so a platform 0.5 H high whose top is on the 0.5 H grid shows it once.
   sci_fi_green_edge:
     texture: surfaces/textures/sci_fi/green_edge.png
-    footstep: stone
     tile_h: 0.5
   sci_fi_conveyor:
     texture: surfaces/textures/sci_fi/conveyor.png
-    footstep: stone
     tile_h: 0.5
   sci_fi_trim_ceiling:
     texture: surfaces/textures/sci_fi/trim_ceiling.png
-    footstep: stone
     tile_h: 0.5
   sci_fi_trim_wall_left:
     texture: surfaces/textures/sci_fi/trim_wall_left.png
-    footstep: stone
     tile_h: 0.5
   sci_fi_trim_wall_right:
     texture: surfaces/textures/sci_fi/trim_wall_right.png
-    footstep: stone
     tile_h: 0.5

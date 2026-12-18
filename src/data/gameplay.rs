@@ -20,7 +20,6 @@ pub struct GameplayConfig {
     pub run_end: RunEndConfig,
     pub shop: ShopConfig,
     pub afterlife: AfterlifeConfig,
-    pub terminals: TerminalsConfig,
     pub effects: EffectsConfig,
     pub lighting: super::LightingConfig,
     pub moments: super::MomentsConfig,
@@ -338,8 +337,6 @@ pub struct PlayerConfig {
     pub deceleration_h_s2: f32,
     pub jump_height_h: f32,
     pub gravity_h_s2: f32,
-    /// The steepest face of a turned platform a body still walks, in degrees.
-    pub walkable_slope_deg: f32,
     pub jump_impulse_h_s: f32,
     pub jumps_per_takeoff: u8,
     pub jump_release_velocity_multiplier: f32,
@@ -350,7 +347,6 @@ pub struct PlayerConfig {
     pub dash: DashConfig,
     pub techniques: TechniquesConfig,
     pub wall: WallConfig,
-    pub climb: ClimbConfig,
     pub ledge: LedgeConfig,
 }
 
@@ -390,17 +386,6 @@ pub struct LedgeConfig {
     pub reach_h: f32,
     /// How long the climb takes, from the hand on the edge to standing.
     pub climb_s: f32,
-}
-
-/// Climbing a ladder: Up or Down inside its column grabs it, Up and Down
-/// climb it, and Jump lets go with a hop.
-#[derive(Debug, Deserialize)]
-pub struct ClimbConfig {
-    pub speed_h_s: f32,
-    /// How far from the ladder's middle the player may stand and still grab it.
-    pub reach_h: f32,
-    /// The upward push of the hop off a ladder.
-    pub jump_off_impulse_h_s: f32,
 }
 
 /// The player's only weapon, their fists: each press of Attack lands the
@@ -977,11 +962,6 @@ pub struct HangedHullTuning {
 #[derive(Debug, Deserialize)]
 pub struct HubConfig {
     pub echoes: HubEchoesConfig,
-    pub last_run: Vec<String>,
-    pub first_visit: Vec<String>,
-    /// What `{killer}` says of a fall.
-    pub fell_to: String,
-    pub rumors: Vec<String>,
 }
 
 /// The faint copies of the hero the Hub keeps, one per run that died.
@@ -991,15 +971,6 @@ pub struct HubEchoesConfig {
     pub breathe_s: f32,
     /// The shortest and longest an echo stands before it moves.
     pub linger_s: [f32; 2],
-}
-
-/// How a terminal writes its words out.
-#[derive(Debug, Deserialize)]
-pub struct TerminalsConfig {
-    /// How fast the text is written out.
-    pub characters_per_s: f32,
-    /// The typing heard while the words are written.
-    pub typing_sound: AudioAsset,
 }
 
 /// What the shaders in `src/game/shaders/`, the skyline behind the menus
@@ -1353,19 +1324,17 @@ pub struct FontsConfig {
     pub italic: String,
     pub bold_italic: String,
     pub display: String,
-    pub display_italic: String,
 }
 
 impl FontsConfig {
     /// Every file named, the default first.
-    pub(crate) fn files(&self) -> [&String; 6] {
+    pub(crate) fn files(&self) -> [&String; 5] {
         [
             &self.default,
             &self.regular,
             &self.italic,
             &self.bold_italic,
             &self.display,
-            &self.display_italic,
         ]
     }
 }

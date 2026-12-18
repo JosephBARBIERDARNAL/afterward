@@ -765,25 +765,24 @@ fn the_editor_places_a_device_tunes_it_saves_and_deletes_it() {
     };
     let authored = devices(&game).len();
 
-    // T places a laser, the kind picked when nothing else was; its rows run
-    // X, Y, Rotation, Mirrored, Opacity, then its colour, its
-    // orientation and its length.
+    // T places a hanged hull, the kind picked when nothing else was; its rows
+    // run X, Y, Mirrored, Opacity, then its chain.
     game.tap(KeyCode::KeyT);
     assert_eq!(devices(&game).len(), authored + 1);
-    let length =
+    let chain =
         |game: &HeadlessGame| match &devices(game).get(authored).expect("the device placed").kind {
-            DeviceKind::Laser(laser) => Some(laser.length_h),
+            DeviceKind::HangedHull(hull) => Some(hull.chain_h),
             _ => None,
         };
-    let before = length(&game).expect("T added a laser");
-    for _ in 0..7 {
+    let before = chain(&game).expect("T added a hanged hull");
+    for _ in 0..4 {
         game.tap(KeyCode::ArrowDown);
     }
     game.tap(KeyCode::ArrowRight);
     assert_eq!(
-        length(&game),
-        Some(before + 0.5),
-        "Right lengthens it by half an H"
+        chain(&game),
+        Some(before + 0.25),
+        "Right lengthens its chain by a quarter of an H"
     );
 
     // Cmd+S writes it to room 1's file, and Delete takes it out again.

@@ -82,8 +82,7 @@ fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
     assert_eq!(ended.killed_by.as_deref(), Some("rifle_unit"));
     assert_eq!(ended.rooms_cleared, 1);
 
-    // The saved game keeps the death: the Hub stands an echo for it and a
-    // terminal tells how it ended.
+    // The saved game keeps the death: the Hub stands an echo for it.
     let slot = game.save().slot();
     assert_eq!(slot.deaths, 1);
     assert_eq!(

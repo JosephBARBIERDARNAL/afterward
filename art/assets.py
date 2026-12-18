@@ -319,7 +319,7 @@ def _animation(draw, *, size, count, fps, loop):
     )
 
 
-def animation(family, actor=None, clip="idle", *, bare=False):
+def animation(family, actor=None, clip="idle"):
     """Return a tinyworld animation for a current game actor, without writing files.
 
     Family names include robot, monster, quarry, dunes, foreman, marsh, hero,
@@ -395,7 +395,7 @@ def animation(family, actor=None, clip="idle", *, bare=False):
 
         space.resize(128, 128)
         spec = q_export.SPECS[clip]
-        frames = q_export.render_frames(q_export.frames_of(spec, bare=True))
+        frames = q_export.render_frames(q_export.frames_of(spec))
         return _animation(
             lambda i: frames[i][:2],
             size=(128, 128),
@@ -447,13 +447,11 @@ def animation(family, actor=None, clip="idle", *, bare=False):
     )
 
 
-def preview(family, actor=None, clip="idle", *, bare=False, output=None, scale=2):
+def preview(family, actor=None, clip="idle", *, output=None, scale=2):
     """Save a GIF preview with tinyworld and return its path."""
-    asset = animation(family, actor, clip, bare=bare)
+    asset = animation(family, actor, clip)
     if output is None:
-        name = "_".join(
-            part for part in (family, actor, clip, "bare" if bare else None) if part
-        )
+        name = "_".join(part for part in (family, actor, clip) if part)
         output = ROOT / "target/art-previews" / f"{name}.gif"
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

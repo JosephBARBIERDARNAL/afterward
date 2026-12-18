@@ -44,7 +44,7 @@ pub(super) fn aim(mark_feet: Vec2) -> Vec2 {
 /// Sets a flier down with its feet at `feet`.
 pub(super) fn carry(enemy: &mut EnemyBody, transform: &mut Transform, feet: Vec2) {
     transform.translation.x = feet.x;
-    enemy.home_y = feet.y + enemy.feet_offset + enemy.hover;
+    enemy.home_y = feet.y + enemy.feet_offset;
     transform.translation.y = enemy.home_y;
 }
 
@@ -87,7 +87,7 @@ pub(in crate::game) fn show_the_dive_lines(
             continue;
         };
         let from = at.translation.truncate();
-        let feet = from - Vec2::Y * (enemy.feet_offset + enemy.hover);
+        let feet = from - Vec2::Y * (enemy.feet_offset);
         let way = aim(mark_feet) - feet;
         let [faint, dark] = LINE_ALPHA;
         let nearness = (1.0 - enemy.windup_remaining / attack.windup_s).clamp(0.0, 1.0);

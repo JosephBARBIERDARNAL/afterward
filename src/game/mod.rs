@@ -8,7 +8,7 @@ use bevy::{
 
 use crate::data::{
     BonusConfig, BonusPath, BonusRarity, BonusTrigger, EnemyAttackConfig, EnemyDetectionConfig,
-    EnemyMaterial, EnemyTypeId, FootstepSound, GameData, PLAYER_COLLISION_WIDTH_H, RoomConfig,
+    EnemyMaterial, EnemyTypeId, GameData, PLAYER_COLLISION_WIDTH_H, RoomConfig,
 };
 
 mod assets;
@@ -90,10 +90,7 @@ use camera::{
 };
 use collision::{HALF_BODY_WIDTH, PlatformSurface, Platforms};
 use colorways::ColorwayImages;
-use combat::{
-    EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyShieldIcon,
-    ProceduralMovementState,
-};
+use combat::{EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyShieldIcon};
 use controls::{ControlBindings, GameAction};
 use crossing::Crossing;
 use flow::PhaseTimer;
@@ -644,7 +641,6 @@ impl Plugin for GamePlugin {
                     combat::show_the_dive_lines,
                     combat::bring_down_the_rain,
                     (combat::light_the_fuses, combat::burn_the_fuses).chain(),
-                    combat::hurt_by_devices,
                 )
                     .chain(),
                 // A tuple holds twenty systems at most: what a fight
@@ -683,15 +679,11 @@ impl Plugin for GamePlugin {
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
                 (
-                    (
-                        bonus_pickup::update_bonus_pickup,
-                        bonus_pickup::start_the_opening,
-                        bonus_pickup::open_the_bonus,
-                    )
-                        .chain(),
-                    devices::press_buttons,
-                    devices::read_terminals,
-                ),
+                    bonus_pickup::update_bonus_pickup,
+                    bonus_pickup::start_the_opening,
+                    bonus_pickup::open_the_bonus,
+                )
+                    .chain(),
                 // The step out comes last: the next room is not to be found
                 // cleared by the fallen of the one left.
                 (passage::open_the_way, drift::set_off).chain(),

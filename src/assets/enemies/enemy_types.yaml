@@ -2293,9 +2293,8 @@ types:
         rolls: { speed_h_s: 7, past_h: 2.5, last_s: 1.6 }
   # The chapter's range: a fan of glass panes behind a bronze drum, drawn
   # hanging in the air over its plumb-bob. It keeps its distance and turns
-  # the sun on the player. The float is in its sheets, so it needs no
-  # `hover_h`; it stands on its floor until it notices the player, then
-  # takes to the air.
+  # the sun on the player. The float is in its sheets; it stands on its
+  # floor until it notices the player, then takes to the air.
   heliograph:
     health: 90
     death: erode

@@ -386,8 +386,7 @@ fn swing_the_hulls(
         }
         // A floor under it bounces it back up.
         let bottom = before.y - half.y;
-        if let Some((_, floor)) =
-            surfaces.landing(swing.at.x, bottom, swing.at.y - half.y, 0.0, false)
+        if let Some((_, floor)) = surfaces.landing(swing.at.x, bottom, swing.at.y - half.y)
             && swing.velocity.y < 0.0
         {
             swing.at.y = floor + half.y;

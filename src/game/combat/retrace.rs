@@ -181,10 +181,7 @@ pub(super) fn go_along(
         return Retraced::Stood;
     };
     let due = retracing.clock - config.delay_s;
-    let feet = Vec2::new(
-        transform.translation.x,
-        enemy.home_y - enemy.feet_offset - enemy.hover,
-    );
+    let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset);
     let at = match retracing.at {
         Some(at) if in_reach => at,
         Some(at) => (at + config.catch_up * dt).min(due).max(at),
@@ -218,7 +215,7 @@ pub(super) fn go_along(
     enemy.knockback_velocity = 0.0;
     enemy.jump = None;
     transform.translation.x = next.x;
-    enemy.home_y = next.y + enemy.feet_offset + enemy.hover;
+    enemy.home_y = next.y + enemy.feet_offset;
     transform.translation.y = enemy.home_y;
     transform.rotation = Quat::IDENTITY;
     let across = next.x - feet.x;

@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
-    data::{DeviceConfig, DeviceKind, Placement, SpawnPosition, TerminalConfig},
-    game::{crossing::Iris, death::OnTheHero, devices::Device, run_end::RunEndOverlay},
+    data::SpawnPosition,
+    game::{crossing::Iris, death::OnTheHero, run_end::RunEndOverlay},
 };
 
 #[test]
@@ -9,8 +9,7 @@ fn a_lethal_hit_plays_the_dissolve_then_the_hub_opens_without_a_word() {
     let mut game = HeadlessGame::new();
     game.start_run();
     game.give_up_every_bonus();
-    // The Hub the death leads to, with somewhere to stand an echo and a
-    // terminal to tell how the run ended.
+    // The Hub the death leads to, with somewhere to stand an echo.
     if let Some(hub) = game
         .app
         .world_mut()
@@ -27,16 +26,6 @@ fn a_lethal_hit_plays_the_dissolve_then_the_hub_opens_without_a_word() {
             SpawnPosition { x_h: 6.0, y_h: 2.0 },
             SpawnPosition { x_h: 9.0, y_h: 2.0 },
         ];
-        hub.devices.push(DeviceConfig {
-            position_h: SpawnPosition {
-                x_h: 12.0,
-                y_h: 2.0,
-            },
-            kind: DeviceKind::Terminal(TerminalConfig {
-                text: String::from("{last_run}"),
-            }),
-            placement: Placement::default(),
-        });
     }
 
     game.hit_player(1000.0);
@@ -194,19 +183,5 @@ fn a_lethal_hit_plays_the_dissolve_then_the_hub_opens_without_a_word() {
         "the Hub is open"
     );
     assert_eq!(world.query::<&hub::Echo>().iter(world).count(), 1);
-    let said = world
-        .query::<&Device>()
-        .iter(world)
-        .filter_map(|device| match &device.config.kind {
-            DeviceKind::Terminal(terminal) => Some(terminal.text.clone()),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    assert!(!said.is_empty() && said.iter().all(|text| !text.contains('{')));
-    let fell_in = format!("ROOM {:02}", 1);
-    assert!(
-        said.iter().any(|text| text.contains(&fell_in)),
-        "a terminal says where the run fell: {said:?}"
-    );
     assert_eq!(game.layers(AudioClass::IntroMusic), 1);
 }

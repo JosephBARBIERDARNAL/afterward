@@ -3,7 +3,6 @@ target
 *.zip
 *.tar.gz
 *.gif
-!art/previews/*.gif
 *.rar
 
 # Art packs are kept as they ship but only what is cut from them is tracked:
@@ -11,8 +10,6 @@ target
 # licence with them. The sci-fi pack is tracked whole.
 /src/assets/packs/*
 !/src/assets/packs/sci_fi/
-# The asset browser's pages of what this machine holds unused.
-/src/assets/unused/
 __pycache__/
 
 .claude

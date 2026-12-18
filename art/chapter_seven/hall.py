@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from art.pixels import save_preview
 from art.ruins.backdrop import BAYER, rgb
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -325,4 +326,4 @@ def export(output):
                 f"width: {width}, height: {height} }}"
             )
         preview.alpha_composite(layer)
-    preview.save(output / "preview.png", optimize=True)
+    save_preview(preview, f"backdrop-{Path(output).name}")

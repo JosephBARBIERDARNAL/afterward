@@ -1,7 +1,5 @@
 use super::*;
-use crate::data::{
-    CueVariations, EnemyMaterial, EntranceStyle, FootstepSound, ShotSound, Variation,
-};
+use crate::data::{CueVariations, EnemyMaterial, EntranceStyle, ShotSound, Variation};
 use bevy::audio::{
     AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, Decodable, PlaybackSettings, Source,
     SpatialListener, SpatialScale, Volume,
@@ -72,7 +70,7 @@ pub(super) enum SoundCue {
     Landing,
     /// A dash setting off along the floor.
     Dash,
-    Footstep(FootstepSound),
+    Footstep,
     /// A blow of the melee chain being thrown.
     MeleeSwing,
     /// A blow connecting, by which of `recorded_effects.punch_hits` it plays.
@@ -217,7 +215,7 @@ impl SoundCue {
     /// interface and the one-off stings.
     fn variation(self, cues: &CueVariations) -> Variation {
         match self {
-            Self::Footstep(_) => cues.footstep,
+            Self::Footstep => cues.footstep,
             Self::Jump => cues.jump,
             Self::Landing => cues.landing,
             Self::Dash => cues.dash,
@@ -265,8 +263,6 @@ pub(super) struct SoundBank {
     /// The music the game opens on, and the city under the whole run.
     intro_music: Option<Layer>,
     ambience: Option<Layer>,
-    /// The typing heard while a terminal writes its words out.
-    typing: Option<(Handle<AudioSource>, f32)>,
     /// Slow Fuse's fire burning on the floor.
     fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The charge a boss wears once it has turned.
@@ -333,8 +329,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BossStep, &recorded.boss_step),
         (SoundCue::BossDeath, &recorded.boss_death),
         (SoundCue::BossBlow, &recorded.boss_blow),
-        (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
-        (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
+        (SoundCue::Footstep, &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
         (SoundCue::FireTrailLit, &recorded.fire_trail_lit),
         (SoundCue::DustGained, &recorded.dust_gained),
@@ -411,8 +406,6 @@ pub(super) fn initialize_sound_bank(
         .collect();
     bank.intro_music = Some(layer(&audio.intro_music));
     bank.ambience = Some(layer(&audio.ambience));
-    let typing = &data.gameplay.terminals.typing_sound;
-    bank.typing = Some((asset_server.load(typing.asset.clone()), typing.gain));
     let fire = &recorded.fire_trail;
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
     let charge = &recorded.boss_charge;
@@ -502,29 +495,6 @@ pub(super) fn sound_the_boss_charge(
         }
         _ => {}
     }
-}
-
-/// The typing heard while a terminal writes its words out.
-#[derive(Component)]
-pub(super) struct TypingSound;
-
-/// Starts that typing: a loop that runs for as long as the words take, rather
-/// than a cue fired once.
-pub(super) fn start_typing(commands: &mut Commands, bank: &SoundBank, settings: &PlayerSettings) {
-    let Some((source, gain)) = bank.typing.as_ref() else {
-        return;
-    };
-    commands.spawn((
-        AudioPlayer::new(source.clone()),
-        PlaybackSettings::LOOP.with_volume(Volume::Linear(
-            settings.sfx_volume_percent as f32 / 100.0 * gain,
-        )),
-        ManagedAudio {
-            class: AudioClass::GameplayEffect,
-            gain: *gain,
-        },
-        TypingSound,
-    ));
 }
 
 /// Lays down a background layer. A looping `MusicStream` loops itself, so

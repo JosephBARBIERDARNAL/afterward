@@ -1,4 +1,4 @@
-//! What the Interact key acts on. The bonus item, buttons and terminals
+//! What the Interact key acts on. The bonus item and the merchant
 //! carry `Interactable`; `mark_what_is_in_reach` names the
 //! nearest one the player stands within reach of, the systems owning those
 //! things act on it when Interact is pressed, and `show_the_interact_prompt`

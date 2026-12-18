@@ -9,14 +9,12 @@
 use super::*;
 use crate::data::{
     Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, EntranceStyle, Facing,
-    HexColor, LightScale, MaterialId, MoodConfig, MoodValue, ParamValue, Placement, RoomExit,
+    HexColor, LightScale, MaterialId, MoodConfig, MoodValue, Placement, RoomExit,
 };
 use std::sync::LazyLock;
 
 /// How far one Left/Right press grows or shrinks the room, in H.
 const ROOM_SIZE_STEP_H: f32 = 0.5;
-/// How far one Left/Right press turns a platform, in degrees.
-const ROTATION_STEP_DEG: f32 = 5.0;
 /// How much one Left/Right press fades an item in or out.
 const OPACITY_STEP: f32 = 0.05;
 /// Light brightness and reach step by tenths, up to this many times the kind's.
@@ -77,7 +75,6 @@ pub(super) enum Field {
     Y,
     Width,
     Height,
-    Rotation,
     /// Flipped left to right, and how opaque: of anything a room places.
     Mirrored,
     Opacity,
@@ -118,16 +115,10 @@ static DEVICE_FIELDS: LazyLock<BTreeMap<DeviceTag, Vec<Field>>> = LazyLock::new(
         .map(|tag| {
             let count = DeviceKind::from(tag).params().len();
             let params = (0..count).filter_map(|index| u8::try_from(index).ok());
-            let fields = [
-                Field::X,
-                Field::Y,
-                Field::Rotation,
-                Field::Mirrored,
-                Field::Opacity,
-            ]
-            .into_iter()
-            .chain(params.map(|index| Field::DeviceParam(tag, index)))
-            .collect();
+            let fields = [Field::X, Field::Y, Field::Mirrored, Field::Opacity]
+                .into_iter()
+                .chain(params.map(|index| Field::DeviceParam(tag, index)))
+                .collect();
             (tag, fields)
         })
         .collect()
@@ -201,7 +192,6 @@ impl Field {
                 Self::Y,
                 Self::Width,
                 Self::Height,
-                Self::Rotation,
                 Self::Mirrored,
                 Self::Opacity,
             ],
@@ -212,7 +202,6 @@ impl Field {
                 Self::Y,
                 Self::Width,
                 Self::Height,
-                Self::Rotation,
                 Self::Mirrored,
                 Self::Opacity,
             ],
@@ -243,7 +232,6 @@ impl Field {
                 Self::Solid,
                 Self::X,
                 Self::Y,
-                Self::Rotation,
                 Self::Mirrored,
                 Self::Opacity,
                 Self::LightBrightness,
@@ -303,7 +291,6 @@ impl Field {
             Self::Y => "Y",
             Self::Width => "Width",
             Self::Height => "Height",
-            Self::Rotation => "Rotation",
             Self::Mirrored => "Mirrored",
             Self::Opacity => "Opacity",
             Self::LightBrightness => "Light brightness",
@@ -328,9 +315,7 @@ impl Field {
     }
 
     pub(super) fn is_text(self) -> bool {
-        matches!(self, Self::Fill | Self::Background | Self::BackgroundOver)
-            || self.is_device_words()
-            || self.is_mood_color()
+        matches!(self, Self::Fill | Self::Background | Self::BackgroundOver) || self.is_mood_color()
     }
 
     /// Whether this is a color of the mood: typed as a hex code, never stepped.
@@ -455,21 +440,9 @@ impl Field {
         }
     }
 
-    /// Whether this is a device's words (a terminal's text): typed, never
-    /// stepped.
-    fn is_device_words(self) -> bool {
-        let Self::DeviceParam(tag, index) = self else {
-            return false;
-        };
-        let mut kind = DeviceKind::from(tag);
-        kind.params()
-            .get(usize::from(index))
-            .is_some_and(|param| matches!(param.value, ParamValue::Text(_)))
-    }
-
     /// Whether Left/Right (and the row's < and >) change the field.
     pub(super) fn steps(self) -> bool {
-        !self.is_device_words() && !self.is_mood_color()
+        !self.is_mood_color()
     }
 
     /// Whether C (and the row's x) clears the field: see `Field::clear`.
@@ -477,7 +450,6 @@ impl Field {
         matches!(
             self,
             Self::BackgroundOver
-                | Self::Rotation
                 | Self::Mirrored
                 | Self::Opacity
                 | Self::Colorway
@@ -502,20 +474,9 @@ impl Field {
 
     /// The field's text, for typing into it.
     pub(super) fn text(self, room: &RoomConfig, item: Option<EditorItem>) -> Option<String> {
-        match (self, item) {
-            (Self::Fill, Some(item)) => item.fill(room).map(ToString::to_string),
-            (Self::DeviceParam(_, param), Some(EditorItem::Device(index, _))) => {
-                let mut kind = room.devices.get(index)?.kind.clone();
-                kind.params()
-                    .into_iter()
-                    .nth(usize::from(param))
-                    .and_then(|param| match param.value {
-                        ParamValue::Text(text) => Some(text.clone()),
-                        _ => None,
-                    })
-            }
-            _ => None,
-        }
+        item.filter(|_| self == Self::Fill)
+            .and_then(|item| item.fill(room))
+            .map(ToString::to_string)
     }
 
     /// Sets a text field from what was typed. A fill or a background takes a material or profile name it
@@ -528,35 +489,20 @@ impl Field {
         data: &GameData,
         text: &str,
     ) {
+        if self != Self::Fill {
+            return;
+        }
         let text = text.trim();
-        match self {
-            Self::Fill => {
-                let fill = text
-                    .parse::<MaterialId>()
-                    .ok()
-                    .filter(|material| data.surfaces.materials.contains_key(material))
-                    .map(Fill::Material)
-                    .or_else(|| text.parse().ok().map(Fill::Color));
-                if let Some(fill) = fill {
-                    for item in selection {
-                        item.set_fill(room, &fill);
-                    }
-                }
+        let fill = text
+            .parse::<MaterialId>()
+            .ok()
+            .filter(|material| data.surfaces.materials.contains_key(material))
+            .map(Fill::Material)
+            .or_else(|| text.parse().ok().map(Fill::Color));
+        if let Some(fill) = fill {
+            for item in selection {
+                item.set_fill(room, &fill);
             }
-            Self::DeviceParam(_, param) => {
-                if let Some(EditorItem::Device(index, _)) = selection.last()
-                    && let Some(device) = room.devices.get_mut(*index)
-                    && let Some(ParamValue::Text(words)) = device
-                        .kind
-                        .params()
-                        .into_iter()
-                        .nth(usize::from(param))
-                        .map(|param| param.value)
-                {
-                    text.clone_into(words);
-                }
-            }
-            _ => {}
         }
     }
 
@@ -778,9 +724,6 @@ impl Field {
             Self::Y => origin.map_or_else(String::new, |origin| origin.y.to_string()),
             Self::Width => rect.map_or_else(String::new, |rect| rect.width.to_string()),
             Self::Height => rect.map_or_else(String::new, |rect| rect.height.to_string()),
-            Self::Rotation => item
-                .and_then(|item| item.placement(room))
-                .map_or_else(String::new, |placement| placement.rotation_deg.to_string()),
             Self::Mirrored => item
                 .and_then(|item| item.placement(room))
                 .map_or_else(String::new, |placement| {
@@ -1000,22 +943,6 @@ impl Field {
                     *size = (*size + steps * SNAP_H).max(SNAP_H);
                 }
             }
-            Self::Rotation => {
-                // Half a turn brings a platform's rectangle back onto
-                // itself, so its angle stays within a quarter turn either
-                // way; anything else is turned all the way round. Adding 0.0
-                // turns -0.0 into 0.0.
-                let half_turn = if matches!(item, Some(EditorItem::Platform(_))) {
-                    90.0
-                } else {
-                    180.0
-                };
-                if let Some(placement) = item.and_then(|item| item.placement_mut(room)) {
-                    let turned = placement.rotation_deg + steps * ROTATION_STEP_DEG;
-                    placement.rotation_deg =
-                        (turned + half_turn).rem_euclid(2.0 * half_turn) - half_turn + 0.0;
-                }
-            }
             Self::Mirrored => {
                 if let Some(placement) = item.and_then(|item| item.placement_mut(room)) {
                     placement.mirrored = !placement.mirrored;
@@ -1070,17 +997,17 @@ impl Field {
         }
     }
 
-    /// Stands a turned platform square again, leaves a prop as solid as its
-    /// sprite is and as bright as its kind, or takes the room's exit away.
+    /// Leaves an item as drawn, a prop as solid as its sprite is and as
+    /// bright as its kind, or takes the room's exit away.
     pub(super) fn clear(self, room: &mut RoomConfig, item: Option<EditorItem>) {
-        if matches!(self, Self::Rotation | Self::Mirrored | Self::Opacity)
+        if matches!(self, Self::Mirrored | Self::Opacity)
             && let Some(placement) = item.and_then(|item| item.placement_mut(room))
         {
             let as_drawn = Placement::default();
-            match self {
-                Self::Rotation => placement.rotation_deg = as_drawn.rotation_deg,
-                Self::Mirrored => placement.mirrored = as_drawn.mirrored,
-                _ => placement.opacity = as_drawn.opacity,
+            if self == Self::Mirrored {
+                placement.mirrored = as_drawn.mirrored;
+            } else {
+                placement.opacity = as_drawn.opacity;
             }
             return;
         }

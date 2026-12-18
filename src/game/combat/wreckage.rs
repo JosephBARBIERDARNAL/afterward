@@ -143,8 +143,6 @@ pub(in crate::game) fn tumble_the_wreckage(
             transform.translation.x,
             before,
             transform.translation.y - radius,
-            0.0,
-            false,
         ) else {
             continue;
         };

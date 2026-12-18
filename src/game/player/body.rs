@@ -48,8 +48,6 @@ pub(crate) struct PlayerBody {
     /// Clinging to a platform's side in mid-air, and which way that wall lies
     /// (-1 for a wall on the player's left).
     pub(crate) wall_cling: Option<f32>,
-    /// The ladder the player is climbing: its column, in world units.
-    pub(crate) climbing: Option<Rect>,
     /// Climbing over the edge of a platform, while it lasts.
     pub(crate) ledge_climb: Option<LedgeClimb>,
     /// Seconds left of the lock a wall jump puts on movement input, so the
@@ -112,7 +110,6 @@ impl Default for PlayerBody {
             dashed_through: Vec::new(),
             dodge_paid: false,
             wall_cling: None,
-            climbing: None,
             ledge_climb: None,
             wall_control_lock_s: 0.0,
             dying_s: None,

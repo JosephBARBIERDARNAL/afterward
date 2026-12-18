@@ -77,8 +77,7 @@ pub(super) fn underside(
                 })
                 .min_by(|first, second| first.bottom.total_cmp(&second.bottom))?;
             let rise = platform.bottom - feet.y;
-            // Only a platform standing square has an underside to cling to.
-            if platform.tilt.is_some() || !(low..=high).contains(&rise) {
+            if !(low..=high).contains(&rise) {
                 return None;
             }
             let (left, right) = (
@@ -242,8 +241,6 @@ mod tests {
             right: right * H_WORLD_UNITS,
             bottom: bottom * H_WORLD_UNITS,
             top: top * H_WORLD_UNITS,
-            footstep: FootstepSound::Stone,
-            tilt: None,
         }
     }
 

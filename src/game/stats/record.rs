@@ -93,8 +93,8 @@ impl std::fmt::Display for Damage {
     }
 }
 
-/// A key of the run's numbers (`blade_unit`, `dash_strike`, `device:laser`)
-/// as the player reads it: `Blade unit`, `Dash strike`, `Laser`.
+/// A key of the run's numbers (`blade_unit`, `dash_strike`, `device:reflection`)
+/// as the player reads it: `Blade unit`, `Dash strike`, `Reflection`.
 pub(crate) struct Named<'a>(pub(crate) &'a str);
 
 impl std::fmt::Display for Named<'_> {
@@ -122,6 +122,6 @@ mod tests {
         assert_eq!(Duration(75.4).to_string(), "1:15");
         assert_eq!(Duration(3_725.0).to_string(), "1h 02m");
         assert_eq!(Named("blade_unit").to_string(), "Blade unit");
-        assert_eq!(Named("device:fire_trap").to_string(), "Fire trap");
+        assert_eq!(Named("device:reflection").to_string(), "Reflection");
     }
 }

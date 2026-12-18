@@ -26,7 +26,6 @@ pub(super) struct PlayerUpdateResources<'w> {
 pub(super) fn update_player(
     resources: PlayerUpdateResources,
     room_query: Query<&PlatformSurface>,
-    ladders: Query<&devices::Ladder>,
     mut player_query: Query<(
         &mut PlayerBody,
         &mut Transform,
@@ -164,74 +163,6 @@ pub(super) fn update_player(
         player.pounce = (progress < 1.0 && alive).then_some(leap);
         if player.pounce.is_none() && alive {
             player.pounce_landed = Some(leap);
-        }
-        sprite_view.update(
-            &mut player,
-            &data.player_animations,
-            &animation_state(false),
-        );
-        sprite_view.sprite.flip_x = player.facing < 0.0;
-        return;
-    }
-
-    // A ladder: Up or Down inside its column grabs it, and while the player
-    // climbs it nothing but the ladder holds them up. What speeds the run
-    // speeds the climb.
-    let climb = &tuning.climb;
-    let climb_speed = climb.speed_h_s * H_WORLD_UNITS;
-    let feet_now = transform.translation.y - H_WORLD_UNITS / 2.0;
-    if player.climbing.is_none()
-        && alive
-        && player.dash_s.is_none()
-        && !player.slamming
-        && player.strike.is_none()
-        && let Some(ladder) = ladders.iter().map(|ladder| ladder.area).find(|area| {
-            (transform.translation.x - area.center().x).abs() <= climb.reach_h * H_WORLD_UNITS
-                && (area.min.y - 1.0..=area.max.y + 1.0).contains(&feet_now)
-        })
-        && ((held(GameAction::MoveUp) && feet_now < ladder.max.y - 1.0)
-            || (held(GameAction::MoveDown) && feet_now > ladder.min.y + 1.0))
-    {
-        player.climbing = Some(ladder);
-    }
-    if let Some(ladder) = player.climbing {
-        let up_down = f32::from(u8::from(held(GameAction::MoveUp)))
-            - f32::from(u8::from(held(GameAction::MoveDown)));
-        let feet = (feet_now + up_down * climb_speed * dt).clamp(ladder.min.y, ladder.max.y);
-        transform.translation.x = ladder.center().x;
-        transform.translation.y = feet + H_WORLD_UNITS / 2.0;
-        player.velocity = Vec2::new(0.0, up_down * climb_speed);
-        player.grounded = false;
-        player.wall_cling = None;
-        player.jumps_used = 0;
-        player.air_dashes_used = 0;
-        player.jump_buffer_s = 0.0;
-        if direction != 0.0 {
-            player.facing = direction.signum();
-        }
-        let at_top = feet >= ladder.max.y - 1.0;
-        let at_bottom = feet <= ladder.min.y + 1.0;
-        if tapped(GameAction::Jump) || !alive {
-            // Letting go with a hop, the way the player steers.
-            player.climbing = None;
-            player.velocity = Vec2::new(
-                direction * tuning.air_max_speed_h_s * H_WORLD_UNITS,
-                climb.jump_off_impulse_h_s * H_WORLD_UNITS,
-            );
-            player.jumps_used = 1;
-        } else if direction != 0.0 && !at_top && up_down == 0.0 {
-            // Left or Right alone lets go of the ladder that way: the player
-            // drops off it already moving.
-            player.climbing = None;
-            player.velocity = Vec2::new(direction * tuning.air_max_speed_h_s * H_WORLD_UNITS, 0.0);
-        } else if (at_top && direction != 0.0)
-            || (at_bottom && held(GameAction::MoveDown))
-            || !ladders.iter().any(|other| other.area == ladder)
-        {
-            // Stepping off its top onto the ledge, or onto the floor at its
-            // foot: the ordinary movement takes over next frame.
-            player.climbing = None;
-            player.velocity = Vec2::ZERO;
         }
         sprite_view.update(
             &mut player,
@@ -461,18 +392,13 @@ pub(super) fn update_player(
 
     let was_grounded = player.grounded;
     player.grounded = false;
-    let mut grounded_footstep = None;
     let feet = transform.translation.y - H_WORLD_UNITS / 2.0;
-    // A slope carries the player up it as far as they stepped, and holds
-    // them down on it while they walk the other way.
     if player.velocity.y <= 0.0
-        && let Some((platform, floor)) =
-            platforms.landing(x, previous_feet, feet, (x - previous_x).abs(), was_grounded)
+        && let Some((_, floor)) = platforms.landing(x, previous_feet, feet)
     {
         transform.translation.y = floor + H_WORLD_UNITS / 2.0;
         player.velocity.y = 0.0;
         player.grounded = true;
-        grounded_footstep = Some(platform.footstep);
     }
     let room_top = room.size.height_h * H_WORLD_UNITS;
     if transform.translation.y + H_WORLD_UNITS / 2.0 > room_top {
@@ -570,13 +496,13 @@ pub(super) fn update_player(
         .find(|(key, _)| shown.sheet == *key)
         .filter(|_| player.grounded && moving)
         .map(|(key, clip)| (key, shown.frame, clip));
-    if let (Some((key, frame, clip)), Some(footstep)) = (stride, grounded_footstep)
+    if let Some((key, frame, clip)) = stride
         && player
             .stride_frame
             .is_some_and(|(last_key, last_frame)| last_key == key && last_frame != frame)
         && clip.footfalls.contains(&frame)
     {
-        sounds.push_at(SoundCue::Footstep(footstep), transform.translation.x);
+        sounds.push_at(SoundCue::Footstep, transform.translation.x);
     }
     player.stride_frame = stride.map(|(key, frame, _)| (key, frame));
 }

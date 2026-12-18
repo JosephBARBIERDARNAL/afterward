@@ -207,17 +207,6 @@ mod tests {
             spans(&placed("sci_fi_small_crate", Placement::default())),
             vec![(Vec2::new(4.75, 1.0), Vec2::new(5.25, 1.0 + 10.0 / 32.0))]
         );
-        // Turned a quarter about its middle (5, 1.25), it stands on its side.
-        let turned = spans(&placed(
-            "sci_fi_small_crate",
-            Placement {
-                rotation_deg: 90.0,
-                ..Placement::default()
-            },
-        ));
-        let (low, high) = *turned.first().expect("the crate has a box");
-        assert!(low.abs_diff_eq(Vec2::new(4.9375, 1.0), 1e-4), "{low}");
-        assert!(high.abs_diff_eq(Vec2::new(5.25, 1.5), 1e-4), "{high}");
         // The stack is two boxes: the crate on top and the pair under it, the
         // top one off its middle, and mirrored to the other side of it.
         let top_crate = |placement| {

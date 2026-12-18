@@ -417,61 +417,6 @@ bonus: { x_h: 28, y_h: 1 }
 }
 
 #[test]
-fn a_swordsman_whose_roll_withdraws_rolls_away_from_the_player() {
-    let mut game = HeadlessGame::new();
-    let room = yaml_serde::from_str(
-        "
-room_id: 1
-size: { width_h: 24, height_h: 13.5 }
-player_spawn: { x_h: 8, y_h: 1 }
-platforms:
-  - { material: sci_fi_green_edge, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
-enemy_spawns:
-  - { type_id: crimson_duelist, position_h: { x: 9, y: 1 } }
-bonus: { x_h: 20, y_h: 1 }
-",
-    )
-    .expect("inline swordsman hall");
-    {
-        let mut data = game.app.world_mut().resource_mut::<GameData>();
-        data.rooms.insert(1, room);
-        // No authored type withdraws today, so the scenario asks this one to.
-        let swordsman = data
-            .enemies
-            .types
-            .get_mut("crimson_duelist")
-            .expect("the duelist");
-        swordsman.health = 500.0;
-        swordsman.attacks.clear();
-        swordsman.roll = Some(yaml_serde::from_str(
-            "after_wounds: 3\ndistance_h: 3.5\nduration_s: 0.5\ninvulnerable_from_s: 0\ninvulnerable_to_s: 0.45\naway: true"
-        ).expect("inline withdrawing roll"));
-    }
-    game.start_run();
-    let mut retreats = false;
-    for _ in 0..10 {
-        game.tap(KeyCode::KeyJ);
-        for _ in 0..14 {
-            let world = game.app.world_mut();
-            retreats |= world.query::<&EnemyBody>().iter(world).any(|enemy| matches!(
-                enemy.stance, Some((crate::game::combat::Stance::Roll { direction }, _)) if direction > 0.0
-            ));
-            if retreats {
-                break;
-            }
-            game.app.update();
-        }
-        if retreats {
-            break;
-        }
-    }
-    assert!(
-        retreats,
-        "three melee wounds send a withdrawing roller away"
-    );
-}
-
-#[test]
 fn the_reed_stilt_climbs_to_a_ledge_the_swordsman_gives_up_on() {
     // A ledge 2.5 H over the floor: above the 2.25 H every other body
     // jumps, under the stilt's 3.5 H. The player waits on its near edge,

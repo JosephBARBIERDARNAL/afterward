@@ -69,8 +69,6 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
                     right: width,
                     bottom: -H_WORLD_UNITS,
                     top: room.spawn().y_h * H_WORLD_UNITS,
-                    footstep: FootstepSound::Stone,
-                    tilt: None,
                 });
             },
         )

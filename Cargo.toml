@@ -31,7 +31,6 @@ bevy = {
     "bevy_render",
     "bevy_sprite_render",
     "bevy_ui_render",
-    "bevy_ui_widgets",
     "mp3",
     "sprite_picking",
     "ui_api",

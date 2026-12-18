@@ -27,6 +27,7 @@ import numpy as np
 from PIL import Image
 
 from art.paper.cut import SOURCES, Board, blur, torn, wander
+from art.pixels import save_preview
 
 SIZE = (1672, 941)
 # The middle of the sky's opening, which the castle stands in.
@@ -421,4 +422,4 @@ def export(output, stock):
             continue
         layer.save(output / f"layer-{number}.png", optimize=True)
         preview.alpha_composite(layer)
-    preview.save(output / "preview.png", optimize=True)
+    save_preview(preview, f"backdrop-{Path(output).name}")

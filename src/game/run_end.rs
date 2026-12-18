@@ -3,7 +3,7 @@
 //!
 //! The run's numbers stand in the menu's table (`stats/view.rs`). Nothing
 //! lands at once: the rooms count up, then the enemies. The hero stands to
-//! the left of it all, bare-faced and larger than they are in a room. The
+//! the left of it all, larger than they are in a room. The
 //! main action button runs the count out at once, and presses Continue once
 //! it has run out.
 
@@ -11,7 +11,7 @@ use super::*;
 use crate::{data::RunEndConfig, game::ui_style::TEXT_BODY};
 use bevy::text::FontSize;
 
-/// The bare-faced hero standing beside the card.
+/// The hero standing beside the card.
 const HERO_SHEET: &str = "player_idle";
 
 /// Everything the run-end screen stands up outside the menu's card: the

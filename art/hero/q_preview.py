@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 
 from .l_rig import draw  # noqa: E402
 from .q_moves import CLIPS, FPS, LEAP, TICK, WALL_X, Shown, clip_frames, idle_pose  # noqa: E402
-from .q_rig import Fx, ShedFrame, burst, cool, draw_mask  # noqa: E402
+from .q_rig import Fx, ShedFrame, burst, cool  # noqa: E402
 from .render import BG, bloom_over, blur, save_gif  # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -43,15 +43,12 @@ TITLES = {
     "empowered": "Empowered",
     "wall_jump": "Wall jump",
     "uppercut": "Uppercut",
-    "death": "Death",
     "walk": "Walk",
     "grab": "Grab",
     "grab_whiff": "Grab (whiff)",
     "ground_slam": "Ground slam",
     "healing": "Healing",
     "dissolve": "Dissolve",
-    "don": "Putting the mask on",
-    "fizzle": "A blow thrown bare-faced",
     "ledge_climb": "Ledge climb",
 }
 # The afterimages, nearest first: a body-only silhouette, solid, darker the
@@ -138,8 +135,8 @@ def render_clip(name):
 
 def render_frames(frames):
     """[(image, emissive, shown)] for each (pose, t, fx, shown), with what
-    is shown on the body itself (flash, shake, afterimages, burning, the
-    mask apart) applied."""
+    is shown on the body itself (flash, shake, afterimages, burning)
+    applied."""
     # while the body burns, what flies off it (embers, bursts) is drawn on a
     # layer above, so the burning does not eat it
     raw = [
@@ -148,8 +145,6 @@ def render_frames(frames):
                 pose,
                 t,
                 Fx(fx.streaks, [], fx.dust, [], fx.rings) if shown.dissolve else fx,
-                masked=shown.face,
-                detached_mask=shown.mask is not None,
             ).render()
         )
         for pose, t, fx, shown in frames
@@ -159,20 +154,16 @@ def render_frames(frames):
         img, em = img.copy(), em.copy()
         if shown.dissolve:
             burn(img, em, shown.dissolve)
-        if shown.mask is not None or shown.dissolve:
+        if shown.dissolve:
             f = ShedFrame(
                 size=space.size,
                 style=Style(rim="#9c86ff", rim_strength=0.5, outline="#030207"),
             )
-            if shown.mask is not None:
-                at, turn, eye = shown.mask
-                draw_mask(f, at, t, 0.6 if eye > 0.5 else 0.0, turn, eye)
-            if shown.dissolve:
-                fx = frames[i][2]
-                for b in fx.bursts + fx.glows:
-                    burst(f, *b)
-                for at_, heat in fx.motes:
-                    f.pixels([at_], cool(1 - heat), group="motes")
+            fx = frames[i][2]
+            for b in fx.bursts + fx.glows:
+                burst(f, *b)
+            for at_, heat in fx.motes:
+                f.pixels([at_], cool(1 - heat), group="motes")
             mimg, mem = as_pixels(f.render())
             img = over(img, mimg)
             em = np.where(mimg[..., 3] > 0, mem, em)
@@ -272,8 +263,6 @@ def present(name, clip, length):
         return clip + [(img, em, turned) for img, em, _ in idle_frames(64 - tail, tail)]
     lead = min(4, length - len(clip))
     tail = max(0, length - lead - len(clip))
-    if name == "death":  # nothing comes back: the mask lies there
-        return idle_frames(0, lead) + clip + [clip[-1]] * tail
     return idle_frames(0, lead) + clip + idle_frames(64 - tail, tail)
 
 
@@ -312,7 +301,6 @@ TILE_FRAMES = {
     "run": 32,
     "empowered": 64,
     "wall_jump": 48,
-    "death": 96,
 }
 
 
@@ -418,7 +406,6 @@ def preview(names):
                 "jump": 64,
                 "empowered": 64,
                 "wall_jump": 64,
-                "death": 96,
             }.get(name, 48),
         )
         save_gif(OUT / f"{name}.gif", playback(shown, 4, wall=name == "wall_jump"), FPS)

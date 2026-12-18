@@ -1,18 +1,14 @@
 //! The Hub, room 0: where every run begins and death leads back to. It holds
 //! no enemies, so what keeps it alive is laid here as it opens
 //! (`room_flow.hub`): faint echoes of the hero, one for each run that died,
-//! each on one of the room's `echo_spots` drawn at random, standing about and now and then coming apart to form again
-//! elsewhere; and terminals that say something new on every visit, one of
-//! them about how the last run ended.
+//! each on one of the room's `echo_spots` drawn at random, standing about
+//! and now and then coming apart to form again elsewhere.
 
 use super::*;
-use crate::{
-    data::{DeviceKind, SpawnPosition},
-    game::{devices::Device, stats::Named},
-};
+use crate::data::SpawnPosition;
 use bevy::sprite::Anchor;
 
-/// A faint copy of the hero, standing for a run that died, its face bare.
+/// A faint copy of the hero, standing for a run that died.
 #[derive(Component)]
 pub(super) struct Echo {
     /// The spot of the Hub's `echo_spots` it stands on.
@@ -60,13 +56,11 @@ pub(super) struct HubParts<'w> {
     random: ResMut<'w, RandomState>,
 }
 
-/// As the Hub opens (its hero laid), stands its echoes and gives its
-/// terminals their words.
+/// As the Hub opens (its hero laid), stands its echoes.
 pub(super) fn wake_the_hub(
     mut commands: Commands,
     parts: HubParts,
     opened: Query<(), (Added<PlayerBody>, With<HubHero>)>,
-    mut devices: Query<&mut Device>,
 ) {
     let HubParts {
         data,
@@ -79,39 +73,6 @@ pub(super) fn wake_the_hub(
     }
     let hub = &data.gameplay.room_flow.hub;
     let slot = save.slot();
-
-    let mut pick = |lines: &[String]| {
-        lines
-            .get(random.index(lines.len().max(1)))
-            .cloned()
-            .unwrap_or_default()
-    };
-    let last_run = match &slot.last_death {
-        Some(death) => {
-            let killer = match death.killer.as_str() {
-                "fall" => hub.fell_to.clone(),
-                cause => Named(cause).to_string().to_uppercase(),
-            };
-            pick(&hub.last_run)
-                .replace("{room}", &format!("{:02}", death.room))
-                .replace("{killer}", &killer)
-                .replace("{deaths}", &slot.deaths.to_string())
-        }
-        None => pick(&hub.first_visit),
-    };
-    let mut rumors = hub.rumors.clone();
-    for mut device in &mut devices {
-        let DeviceKind::Terminal(terminal) = &mut device.config.kind else {
-            continue;
-        };
-        match terminal.text.as_str() {
-            "{last_run}" => terminal.text.clone_from(&last_run),
-            "{rumor}" if !rumors.is_empty() => {
-                terminal.text = rumors.swap_remove(random.index(rumors.len()));
-            }
-            _ => {}
-        }
-    }
 
     let echoes = &hub.echoes;
     let Some(idle) = sheets.0.get(IDLE) else {
