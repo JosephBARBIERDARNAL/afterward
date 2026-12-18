@@ -112,7 +112,6 @@ mod tests {
             strike_frame: None,
             lock_facing: false,
             animated_telegraph: false,
-            guard: None,
             start_range_h: None,
             min_range_h: 0.0,
             shockwave: None,

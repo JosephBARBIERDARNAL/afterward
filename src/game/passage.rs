@@ -142,7 +142,6 @@ fn solid(low: Vec2, high: Vec2, data: &GameData) -> PlatformSurface {
             high,
             Vec2::new(low.x, high.y),
         ],
-        data.surfaces.color_footstep,
         data,
     )
 }

@@ -232,13 +232,13 @@ impl EnemyEntrance {
                 let rise = ((appear - heave.tremble_fraction) / (1.0 - heave.tremble_fraction))
                     .clamp(0.0, 1.0);
                 let eased = 1.0 - (1.0 - rise).powi(3);
-                let tall = enemy.feet_offset + enemy.visible_top_offset + enemy.hover;
+                let tall = enemy.feet_offset + enemy.visible_top_offset;
                 let sunk = (1.0 - eased) * tall
                     - heave.overshoot_h
                         * H_WORLD_UNITS
                         * (std::f32::consts::PI * rise).sin()
                         * rise;
-                let floor = enemy.home_y - enemy.feet_offset - enemy.hover;
+                let floor = enemy.home_y - enemy.feet_offset;
                 let frame_h = self.frame_px.y * base.y;
                 let at = enemy.home_y - sunk;
                 // What stands above the floor is all that is drawn.
@@ -480,10 +480,7 @@ pub(super) fn dress_the_entrances(
             continue;
         }
         entrance.begun = true;
-        let feet = Vec2::new(
-            entrance.spot_x,
-            enemy.home_y - enemy.feet_offset - enemy.hover,
-        );
+        let feet = Vec2::new(entrance.spot_x, enemy.home_y - enemy.feet_offset);
         match entrance.style {
             EntranceStyle::Paper => {}
             EntranceStyle::Kindle => {

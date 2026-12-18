@@ -289,7 +289,6 @@ pub(in crate::game) fn use_the_techniques(
                 enemy.windup_remaining = 0.0;
                 enemy.combo_hit_pending = None;
                 enemy.stance = None;
-                enemy.countering = false;
             }
             player.strike = None;
             player.start_action(

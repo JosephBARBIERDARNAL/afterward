@@ -12,7 +12,7 @@ use super::{
     *,
 };
 use crate::{
-    data::{EnemyDeath, EnemySpawnConfig, Facing, SpawnPosition, SpawnedEnemy},
+    data::EnemyDeath,
     game::player::{Strike, Thrown},
 };
 
@@ -81,12 +81,6 @@ impl BlowSource {
     /// let go.
     fn feeds_dust(self) -> bool {
         self.own() && self != Self::Release
-    }
-
-    /// Breaks a guard rather than being turned aside by it: every blow but
-    /// a plain hit of the combo, as thrown or thrown again.
-    fn breaks_guards(self) -> bool {
-        !matches!(self, Self::Attack { .. } | Self::Echo)
     }
 
     /// Which of `audio.recorded_effects.punch_hits` it lands with: a hit of
@@ -230,20 +224,8 @@ pub(crate) fn land_the_blow(
         {
             continue;
         }
-        // Nothing reaches a body through the middle of its roll.
-        if let Some((Stance::Roll { .. }, left_s)) = enemy.stance
-            && let Some(roll) = data
-                .enemies
-                .types
-                .get(&enemy.type_id)
-                .and_then(|profile| profile.roll.as_ref())
-            && (roll.invulnerable_from_s..=roll.invulnerable_to_s)
-                .contains(&(roll.duration_s - left_s))
-        {
-            continue;
-        }
-        // Nor while it turns into its second phase: the fight stands still.
-        // Nor through one that is only solid while it attacks.
+        // Nothing reaches a body while it turns into its second phase: the
+        // fight stands still. Nor through one that is only solid while it attacks.
         if enemy.phase_shift_s.is_some() || enemy.untouchable() {
             continue;
         }
@@ -262,7 +244,7 @@ pub(crate) fn land_the_blow(
         // a blow from the side it faces that does not come from above.
         let x = enemy_transform.translation.x;
         let guarded = enemy.front_guard.is_some_and(|guard| {
-            let feet_y = enemy.home_y - enemy.feet_offset - enemy.hover;
+            let feet_y = enemy.home_y - enemy.feet_offset;
             let from_above = blow.source == BlowSource::Slam
                 || guard
                     .above_h
@@ -331,38 +313,6 @@ pub(crate) fn land_the_blow(
         if data.enemies.damage_triggers_combat {
             enemy.engaged = true;
             struck.push(enemy.hurtbox(&enemy_transform).center());
-        }
-        // A guard turns a plain hit of the combo aside, at no cost in health
-        // or armor, and answers it; the answer is not stopped by a second
-        // hit either. Any other blow, and a power, breaks the guard and
-        // lands as it would on a body that never raised one.
-        let guarding = matches!(enemy.stance, Some((Stance::Guard, _)));
-        if guarding || enemy.countering {
-            if !blow.source.breaks_guards() {
-                sounds.push_at(
-                    SoundCue::Damage(DamageSound::of(enemy.material, true)),
-                    enemy_transform.translation.x,
-                );
-                if guarding
-                    && let Some(guard) = enemy
-                        .attacks
-                        .get(enemy.active_attack)
-                        .and_then(|attack| attack.guard.clone())
-                {
-                    enemy.stance = None;
-                    enemy.countering = true;
-                    enemy.windup_remaining = guard.counter_windup_s;
-                    set_enemy_animation(
-                        &mut sprite,
-                        &mut animation,
-                        sheets,
-                        &enemy.type_id,
-                        &guard.counter_clip,
-                    );
-                }
-                continue;
-            }
-            enemy.stance = None;
         }
         let middle = enemy.hurtbox(&enemy_transform).center();
         let blooming = data.chapter(session.chapter_id).bloom.is_some()
@@ -479,10 +429,6 @@ pub(crate) fn land_the_blow(
             enemy.windup_remaining = 0.0;
             enemy.combo_hit_pending = None;
             enemy.stance = None;
-            enemy.countering = false;
-        }
-        if !tick {
-            enemy.wounds = enemy.wounds.saturating_add(1);
         }
         let style = audio::EnemySoundStyle::from(&enemy.type_id);
         if enemy.health > 0.0 {
@@ -595,50 +541,6 @@ pub(crate) fn land_the_blow(
                 Some(EnemyDeath::Lie | EnemyDeath::Paper) | None => {}
             }
             let middle = enemy.hurtbox(&enemy_transform).center();
-            // A type that comes apart stands its pieces up where it fell,
-            // to either side of it, rising as a wave does.
-            if enemy.splits
-                && let Some(split) = profile.and_then(|profile| profile.split.as_ref())
-            {
-                let feet_h = (enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS;
-                let x_h = enemy_transform.translation.x / H_WORLD_UNITS;
-                let chapter = data.chapter(session.chapter_id);
-                for piece in 0..split.count {
-                    let side = if piece % 2 == 0 { -1.0 } else { 1.0 };
-                    let spread_h = split.spread_h * f32::from(piece / 2 + 1);
-                    world::spawn_enemy(
-                        commands,
-                        &EnemySpawnConfig {
-                            enemy: SpawnedEnemy::TypeId(enemy.type_id.clone()),
-                            position_h: SpawnPosition {
-                                x_h: x_h + side * spread_h,
-                                y_h: feet_h,
-                            },
-                            facing: if side < 0.0 {
-                                Facing::Right
-                            } else {
-                                Facing::Left
-                            },
-                            wave: session.wave,
-                        },
-                        world::Rolled {
-                            type_id: &enemy.type_id,
-                            stronger: enemy.stronger,
-                            chapter_id: session.chapter_id,
-                            armor: 0,
-                            dark: chapter.blackout.as_ref(),
-                        },
-                        data,
-                        sheets,
-                        entrances::Arrival {
-                            arriving: true,
-                            delay_s: 0.0,
-                            style: chapter.enemy_entrance,
-                        },
-                        Some(split.health_fraction),
-                    );
-                }
-            }
             if let Some(effect) = profile.and_then(|profile| profile.death_effect.as_ref()) {
                 play_effect(
                     commands,

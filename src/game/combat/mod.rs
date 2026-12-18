@@ -85,7 +85,7 @@ pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};
 pub(super) use enemy_body::fade_the_untouchable;
 pub(super) use enemy_body::{
     Burrowed, DeadEnemy, EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground,
-    EnemyJump, EnemyShieldIcon, Haul, LandedBlow, ProceduralMovementState, Stance,
+    EnemyJump, EnemyShieldIcon, Haul, LandedBlow, Stance,
 };
 pub(in crate::game) use erode::Eroding;
 #[cfg(test)]

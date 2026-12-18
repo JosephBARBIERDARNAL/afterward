@@ -180,10 +180,6 @@ mod tests {
                         .as_ref()
                         .zip(attack.second_strike_frame)
                         .map(|(clip, frame)| (clip, Some(frame))),
-                    attack
-                        .guard
-                        .as_ref()
-                        .map(|guard| (&guard.counter_clip, Some(guard.counter_strike_frame))),
                 ];
                 for (clip, strike_frame) in strikes.into_iter().flatten() {
                     let length = frames.get(&format!("{type_id}_{clip}")).copied();
@@ -439,24 +435,12 @@ mod tests {
                         None,
                     );
                 }
-                if let Some(guard) = &attack.guard {
-                    let clip = format!("{type_id}_{}", guard.counter_clip);
-                    spread(
-                        clip,
-                        Some(guard.counter_strike_frame),
-                        guard.counter_windup_s,
-                        None,
-                    );
-                }
                 if let Some(hazard) = &attack.hazard
                     && let Some(art) = &hazard.art
                 {
                     let (arm_s, burn_s) = (hazard.arm_s, hazard.burn_s);
                     spread(art.sheet.clone(), Some(art.rise_frame), arm_s, Some(burn_s));
                 }
-            }
-            if let Some(roll) = &enemy.roll {
-                spread(format!("{type_id}_roll"), None, roll.duration_s, None);
             }
         }
         let lines = specs

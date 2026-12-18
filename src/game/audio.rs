@@ -1,7 +1,5 @@
 use super::*;
-use crate::data::{
-    CueVariations, EnemyMaterial, EntranceStyle, FootstepSound, ShotSound, Variation,
-};
+use crate::data::{CueVariations, EnemyMaterial, EntranceStyle, ShotSound, Variation};
 use bevy::audio::{
     AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, Decodable, PlaybackSettings, Source,
     SpatialListener, SpatialScale, Volume,
@@ -72,7 +70,7 @@ pub(super) enum SoundCue {
     Landing,
     /// A dash setting off along the floor.
     Dash,
-    Footstep(FootstepSound),
+    Footstep,
     /// A blow of the melee chain being thrown.
     MeleeSwing,
     /// A blow connecting, by which of `recorded_effects.punch_hits` it plays.
@@ -217,7 +215,7 @@ impl SoundCue {
     /// interface and the one-off stings.
     fn variation(self, cues: &CueVariations) -> Variation {
         match self {
-            Self::Footstep(_) => cues.footstep,
+            Self::Footstep => cues.footstep,
             Self::Jump => cues.jump,
             Self::Landing => cues.landing,
             Self::Dash => cues.dash,
@@ -331,8 +329,7 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BossStep, &recorded.boss_step),
         (SoundCue::BossDeath, &recorded.boss_death),
         (SoundCue::BossBlow, &recorded.boss_blow),
-        (SoundCue::Footstep(FootstepSound::Stone), &recorded.footstep),
-        (SoundCue::Footstep(FootstepSound::Wood), &recorded.footstep),
+        (SoundCue::Footstep, &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
         (SoundCue::FireTrailLit, &recorded.fire_trail_lit),
         (SoundCue::DustGained, &recorded.dust_gained),

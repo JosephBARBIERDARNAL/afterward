@@ -191,7 +191,7 @@ pub(in crate::game) fn update_enemy_ai(
             let wanted_x = (transform.translation.x
                 + enemy.knockback_velocity * H_WORLD_UNITS * dt)
                 .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
-            let feet_y = enemy.home_y - enemy.feet_offset - enemy.hover;
+            let feet_y = enemy.home_y - enemy.feet_offset;
             let shoved_x = surfaces.blocked_x(transform.translation.x, wanted_x, feet_y);
             // And at the lip of the floor it stands on, so a blow never
             // knocks it down a level.
@@ -258,10 +258,6 @@ pub(in crate::game) fn update_enemy_ai(
                 enemy.stance = (left_s - dt > 0.0).then_some((stance, left_s - dt));
                 continue;
             }
-            if enemy.procedural_movement.is_some() {
-                transform.translation.y = enemy.home_y;
-                transform.rotation = Quat::IDENTITY;
-            }
             // An ambusher waits for anyone clinging to the underside nearest
             // it, when there is one.
             if let Some(ambush) = enemy.ambush
@@ -269,10 +265,7 @@ pub(in crate::game) fn update_enemy_ai(
                 && enemy.grounded
                 && enemy.jump.is_none()
             {
-                let feet = Vec2::new(
-                    transform.translation.x,
-                    enemy.home_y - enemy.feet_offset - enemy.hover,
-                );
+                let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset);
                 enemy.hang =
                     ambush::underside(&surfaces, feet, &ambush, feet.x, enemy.hurtbox_size.y);
                 if enemy.hang.is_some() {
@@ -333,7 +326,7 @@ pub(in crate::game) fn update_enemy_ai(
         sprite.flip_x = (enemy.facing < 0.0) != enemy.hanging();
         let feet = enemy.hanging_feet(&transform).unwrap_or(Vec2::new(
             transform.translation.x,
-            enemy.home_y - enemy.feet_offset - enemy.hover,
+            enemy.home_y - enemy.feet_offset,
         ));
 
         // Airborne after a jump or a step off a ledge: physics owns the motion.
@@ -421,7 +414,6 @@ pub(in crate::game) fn update_enemy_ai(
                 enemy.hurt_timer = 0.0;
                 enemy.windup_remaining = 0.0;
                 enemy.combo_hit_pending = None;
-                enemy.countering = false;
             }
         }
         if enemy.phase_shift_s.is_some() {
@@ -575,28 +567,6 @@ pub(in crate::game) fn update_enemy_ai(
                     usize::try_from((turned * last).round() as i64).unwrap_or(0),
                 );
             }
-            if let Stance::Roll { direction } = stance
-                && let Some(roll) = data
-                    .enemies
-                    .types
-                    .get(&enemy.type_id)
-                    .and_then(|profile| profile.roll.as_ref())
-            {
-                // It rolls along the floor it stands on, and stops at a wall
-                // or a ledge as a walk does. Its clip is spread over the roll.
-                let next_x = surfaces.blocked_x(
-                    feet.x,
-                    (feet.x + direction * roll.distance_h / roll.duration_s * H_WORLD_UNITS * dt)
-                        .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH),
-                    feet.y,
-                );
-                if surfaces.standing_on(next_x, feet.y, SLOPE_STRIDE).is_some() {
-                    transform.translation.x = next_x;
-                }
-                sprite.flip_x = direction < 0.0;
-                let frame = (1.0 - left_s / roll.duration_s) * animation.frames as f32;
-                animation.hold_frame(&mut sprite, usize::try_from(frame as i64).unwrap_or(0));
-            }
             // Left open by a blow that missed, it stands caught in its
             // follow-through, pulsing its opening's tint until it recovers.
             if stance == Stance::Open {
@@ -619,9 +589,6 @@ pub(in crate::game) fn update_enemy_ai(
                 }
             }
             enemy.stance = (left_s > 0.0).then_some((stance, left_s));
-            if enemy.stance.is_none() && stance == Stance::Guard {
-                enemy.play_out("guard_miss", &mut sprite, &mut animation, &sheets);
-            }
             continue;
         }
 
@@ -646,10 +613,6 @@ pub(in crate::game) fn update_enemy_ai(
                 enemy.lurking = false;
                 mind.hunting_s = lurk.hunt_s;
             }
-            if enemy.procedural_movement.is_some() {
-                transform.translation.y = enemy.home_y;
-                transform.rotation = Quat::IDENTITY;
-            }
             set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "hurt");
             continue;
         }
@@ -658,32 +621,6 @@ pub(in crate::game) fn update_enemy_ai(
         // with a weapon to draw draws it before anything else.
         if animation.sheet == enemy.type_id.idle_sheet() {
             enemy.play_out("draw", &mut sprite, &mut animation, &sheets);
-        }
-        // Beaten on for long enough, it rolls through whoever is doing it
-        // and comes up at their back, once the attack in hand is through (a
-        // boss is not stopped by the blows that wound it).
-        if let Some(roll) = data
-            .enemies
-            .types
-            .get(&enemy.type_id)
-            .and_then(|profile| profile.roll.as_ref())
-            && enemy.wounds >= roll.after_wounds
-            && enemy.windup_remaining == 0.0
-            && enemy.combo_hit_pending.is_none()
-            && !enemy.countering
-        {
-            enemy.wounds = 0;
-            enemy.stance = Some((
-                Stance::Roll {
-                    direction: if roll.away {
-                        -enemy.facing
-                    } else {
-                        enemy.facing
-                    },
-                },
-                roll.duration_s,
-            ));
-            set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "roll");
         }
         if enemy.stance.is_some() {
             continue;
@@ -706,10 +643,6 @@ pub(in crate::game) fn update_enemy_ai(
         }
 
         if enemy.windup_remaining > 0.0 {
-            if enemy.procedural_movement.is_some() {
-                transform.translation.y = enemy.home_y;
-                transform.rotation = Quat::IDENTITY;
-            }
             let before = enemy.windup_remaining;
             enemy.windup_remaining = (enemy.windup_remaining - dt).max(0.0);
             let Some(attack) = enemy.attacks.get(enemy.active_attack).cloned() else {
@@ -746,7 +679,7 @@ pub(in crate::game) fn update_enemy_ai(
                     Cause::enemy(&enemy.type_id),
                 );
             }
-            if !enemy.countering && enemy.combo_hit_pending.is_none() {
+            if enemy.combo_hit_pending.is_none() {
                 attack.start_the_swing(
                     &mut commands,
                     &sheets,
@@ -758,15 +691,12 @@ pub(in crate::game) fn update_enemy_ai(
             // frames before it over the wind-up, so the telegraph ends
             // exactly as it hits; the clip plays on by itself from there. A
             // combo's second blow comes out of that follow-through.
-            let telegraph = match (&attack.guard, enemy.combo_hit_pending) {
-                (Some(guard), _) if enemy.countering => {
-                    Some((0, guard.counter_strike_frame, guard.counter_windup_s))
-                }
-                (_, Some(wait_s)) => attack
+            let telegraph = match enemy.combo_hit_pending {
+                Some(wait_s) => attack
                     .strike_frame
                     .zip(attack.second_strike_frame)
                     .map(|(first, second)| (first, second, wait_s)),
-                (_, None) => attack.strike_frame.map(|frame| (0, frame, attack.windup_s)),
+                None => attack.strike_frame.map(|frame| (0, frame, attack.windup_s)),
             };
             if let Some((from, to, span_s)) = telegraph {
                 let progress = 1.0 - enemy.windup_remaining / span_s;
@@ -809,13 +739,6 @@ pub(in crate::game) fn update_enemy_ai(
                         shown: true,
                     });
                 }
-                // A guard that has been raised is held, until a blow lands
-                // on it or it is lowered; `blows.rs` starts the answer.
-                if let Some(guard) = attack.guard.as_ref().filter(|_| !enemy.countering) {
-                    enemy.stance = Some((Stance::Guard, guard.hold_s));
-                    continue;
-                }
-                enemy.countering = false;
                 // Up out of the floor: from here it is hit as anything else.
                 if enemy.burrowed == Burrowed::Under {
                     enemy.burrowed = Burrowed::Up;
@@ -1820,7 +1743,7 @@ pub(in crate::game) fn update_enemy_ai(
                 match sunk {
                     Some(next) => {
                         transform.translation.x = next.x;
-                        enemy.home_y = next.y + enemy.feet_offset + enemy.hover;
+                        enemy.home_y = next.y + enemy.feet_offset;
                         transform.translation.y = enemy.home_y;
                     }
                     None => enemy.lull_s = Some(left_s - dt).filter(|left_s| *left_s > 0.0),
@@ -1850,7 +1773,7 @@ pub(in crate::game) fn update_enemy_ai(
             };
             if let Some(next) = flown {
                 transform.translation.x = next.x;
-                enemy.home_y = next.y + enemy.feet_offset + enemy.hover;
+                enemy.home_y = next.y + enemy.feet_offset;
                 transform.translation.y = enemy.home_y;
             }
             let up_close = !(attack.kind.contains("projectile")
@@ -2118,25 +2041,8 @@ pub(in crate::game) fn update_enemy_ai(
                 direction < 0.0
             };
             transform.translation.x = next_x;
-            let movement_speed_h_s = enemy.movement_speed_h_s;
-            let home_y = enemy.home_y;
-            let facing = enemy.facing;
-            if let Some(movement) = &mut enemy.procedural_movement {
-                movement.phase_radians = (movement.phase_radians
-                    + dt * movement_speed_h_s * movement.cycles_per_h * std::f32::consts::TAU)
-                    .rem_euclid(std::f32::consts::TAU);
-                let gait = movement.phase_radians.sin();
-                transform.translation.y =
-                    home_y + gait.max(0.0) * movement.bob_height_h * H_WORLD_UNITS;
-                transform.rotation = Quat::from_rotation_z(gait * movement.lean_radians * facing);
-            }
             set_enemy_animation(&mut sprite, &mut animation, &sheets, &enemy.type_id, "walk");
         } else {
-            if let Some(movement) = &mut enemy.procedural_movement {
-                movement.phase_radians = 0.0;
-                transform.translation.y = enemy.home_y;
-                transform.rotation = Quat::IDENTITY;
-            }
             // Held where it stands with the player out of its reach, only a
             // shot is worth throwing.
             // One that stands its ground throws what reaches from afar at a
@@ -2264,7 +2170,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
             continue;
         }
         let gait_offset = transform.translation.y - enemy.home_y;
-        let previous_foot_y = enemy.home_y - enemy.feet_offset - enemy.hover;
+        let previous_foot_y = enemy.home_y - enemy.feet_offset;
         if let Some(jump) = enemy.jump.filter(|jump| !jump.landed) {
             let wanted_x = (transform.translation.x + jump.velocity_x * dt)
                 .clamp(HALF_BODY_WIDTH, room_width - HALF_BODY_WIDTH);
@@ -2314,7 +2220,7 @@ pub(in crate::game) fn update_enemy_platform_physics(
         if grounded && let Some(jump) = &mut enemy.jump {
             jump.landed = true;
         }
-        enemy.home_y = next_foot_y + enemy.feet_offset + enemy.hover;
+        enemy.home_y = next_foot_y + enemy.feet_offset;
         transform.translation.y = enemy.home_y + gait_offset;
     }
 }

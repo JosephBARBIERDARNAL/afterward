@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::data::{
-    AmbushConfig, BeamConfig, BossPhase, BurrowConfig, DiveConfig, EffectConfig, EnemyGuardConfig,
-    EnemyMovement, ExposeConfig, FlareConfig, FoldConfig, FrontGuardConfig, HazardConfig,
-    HearingConfig, HeavyBlowConfig, LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig,
-    RollingConfig, ShellConfig, ShockwaveConfig, ShotArt, ShotSound, SmokeConfig, StickConfig,
+    AmbushConfig, BeamConfig, BossPhase, BurrowConfig, DiveConfig, EffectConfig, EnemyMovement,
+    ExposeConfig, FlareConfig, FoldConfig, FrontGuardConfig, HazardConfig, HearingConfig,
+    HeavyBlowConfig, LurkConfig, OpeningConfig, PerchConfig, PullConfig, RainConfig, RollingConfig,
+    ShellConfig, ShockwaveConfig, ShotArt, ShotSound, SmokeConfig, StickConfig,
 };
 
 #[derive(Component)]
@@ -22,8 +22,6 @@ pub(crate) struct EnemyBody {
     pub(crate) movement_speed_h_s: f32,
     pub(crate) home_y: f32,
     pub(crate) feet_offset: f32,
-    /// The gap under a hovering body, in world units.
-    pub(crate) hover: f32,
     pub(crate) visible_top_offset: f32,
     /// The hurtbox's width and height, in world units (see `hitboxes.rs`).
     pub(crate) hurtbox_size: Vec2,
@@ -70,7 +68,6 @@ pub(crate) struct EnemyBody {
     /// within reach: how long it hangs once down.
     pub(crate) lull_s: Option<f32>,
     pub(crate) behavior: String,
-    pub(crate) procedural_movement: Option<ProceduralMovementState>,
     pub(crate) preferred_distance_h: Option<f32>,
     pub(crate) attacks: Vec<EnemyAttack>,
     /// The way the enemy looks, and so the way it sees: -1 left, 1 right. An
@@ -111,14 +108,6 @@ pub(crate) struct EnemyBody {
     /// What it is held in that is neither an attack nor a flinch, and how
     /// long is left of it.
     pub(crate) stance: Option<(Stance, f32)>,
-    /// Its wind-up is the answer to a blow its guard turned aside, rather
-    /// than the attack in hand.
-    pub(crate) countering: bool,
-    /// The blows that have wounded it with no armor up since it last rolled.
-    pub(crate) wounds: u8,
-    /// Whether it comes apart into more of its type as it falls (its type's
-    /// `split`): not once it is itself one of the pieces.
-    pub(crate) splits: bool,
     /// The last blow that wounded it, for a training target to answer
     /// (`training.rs`): whoever reads it takes it.
     pub(crate) last_blow: Option<LandedBlow>,
@@ -138,13 +127,8 @@ pub(crate) struct LandedBlow {
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Stance {
     /// Standing while a clip plays out: the sword drawn, the flare of the
-    /// second phase, a slam landed, a strike followed through, a guard
-    /// lowered unanswered.
+    /// second phase, a slam landed, a strike followed through.
     Clip,
-    /// The guard of a `parry`, up and waiting for a blow.
-    Guard,
-    /// Rolling the way `direction` points.
-    Roll { direction: f32 },
     /// Left open by a blow that missed (its attack's `open_on_miss`).
     Open,
     /// Shut into a ball and rolling along the outlines toward `toward`
@@ -328,13 +312,6 @@ pub(crate) struct EnemyJump {
     pub(crate) landed: bool,
 }
 
-pub(crate) struct ProceduralMovementState {
-    pub(crate) phase_radians: f32,
-    pub(crate) bob_height_h: f32,
-    pub(crate) cycles_per_h: f32,
-    pub(crate) lean_radians: f32,
-}
-
 #[derive(Clone)]
 pub(crate) struct EnemyAttack {
     pub(crate) kind: String,
@@ -356,7 +333,6 @@ pub(crate) struct EnemyAttack {
     pub(crate) strike_frame: Option<usize>,
     pub(crate) lock_facing: bool,
     pub(crate) animated_telegraph: bool,
-    pub(crate) guard: Option<EnemyGuardConfig>,
     /// How far from its mark the attack is started, in H, when that is not
     /// its hitbox's far edge.
     pub(crate) start_range_h: Option<f32>,
@@ -418,7 +394,6 @@ impl From<&EnemyAttackConfig> for EnemyAttack {
             strike_frame: config.strike_frame,
             lock_facing: config.lock_facing,
             animated_telegraph: config.animated_telegraph,
-            guard: config.guard.clone(),
             start_range_h: config.start_range_h,
             min_range_h: config.min_range_h,
             shockwave: config.shockwave.clone(),

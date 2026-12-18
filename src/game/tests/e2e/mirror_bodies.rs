@@ -61,10 +61,7 @@ fn body(game: &mut HeadlessGame) -> (Vec2, f32, String) {
         .query::<(&EnemyBody, &Transform, &AnimatedSprite)>()
         .single(world)
         .expect("one body");
-    let feet = Vec2::new(
-        transform.translation.x,
-        enemy.home_y - enemy.feet_offset - enemy.hover,
-    ) / H_WORLD_UNITS;
+    let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset) / H_WORLD_UNITS;
     (feet, enemy.health, clip.sheet.clone())
 }
 

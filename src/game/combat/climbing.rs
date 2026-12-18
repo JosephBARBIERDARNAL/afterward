@@ -71,7 +71,7 @@ pub(super) fn climb_on(
     climb.elapsed_s += dt;
     let feet = climb.feet();
     transform.translation.x = feet.x;
-    enemy.home_y = feet.y + enemy.feet_offset + enemy.hover;
+    enemy.home_y = feet.y + enemy.feet_offset;
     transform.translation.y = enemy.home_y;
     transform.rotation = Quat::IDENTITY;
     enemy.knockback_velocity = 0.0;

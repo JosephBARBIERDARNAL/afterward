@@ -314,9 +314,6 @@ pub struct EnemyTypeConfig {
     pub head_px: Option<HeadPx>,
     pub material: EnemyMaterial,
     pub movement_speed_h_s: f32,
-    /// How far a hovering body hangs above the floor it follows.
-    #[serde(default)]
-    pub hover_h: f32,
     pub jump_height_h: Option<f32>,
     /// How it gets about the room; left out, it walks.
     #[serde(default)]
@@ -324,12 +321,10 @@ pub struct EnemyTypeConfig {
     pub behavior: String,
     /// Where bullets hit the enemy: centered on the body, from the feet up.
     pub hurtbox_h: SizeH,
-    pub procedural_movement: Option<ProceduralMovementConfig>,
     pub preferred_distance_h: Option<f32>,
     pub attack: Option<EnemyAttackConfig>,
     #[serde(default)]
     pub attacks: Vec<EnemyAttackConfig>,
-    pub roll: Option<EnemyRollConfig>,
     /// The phases it fights past its first, in the order it turns through
     /// them: each at `health_fraction_at_or_below` of its health, so they
     /// are written from the highest fraction down. Only a boss has any.
@@ -349,8 +344,6 @@ pub struct EnemyTypeConfig {
     /// The effect sheet played over it as it dies, `size_h` across.
     #[serde(default)]
     pub death_effect: Option<EffectConfig>,
-    /// What it comes apart into as it falls; left out, it simply dies.
-    pub split: Option<EnemySplitConfig>,
     /// The pieces its body breaks into as it dies; left out, it stays whole.
     pub wreckage: Option<WreckageConfig>,
     /// What becomes of the body itself once it is down.
@@ -668,16 +661,6 @@ pub struct BerserkConfig {
     pub effect: EffectConfig,
 }
 
-/// Felled, an enemy comes apart into `count` more of its own type, each with
-/// `health_fraction` of its health and standing `spread_h` further to one
-/// side or the other of where it fell, and those do not split again.
-#[derive(Debug, Deserialize)]
-pub struct EnemySplitConfig {
-    pub count: u8,
-    pub health_fraction: f32,
-    pub spread_h: f32,
-}
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct EffectConfig {
     pub sheet: String,
@@ -708,29 +691,6 @@ pub struct EnemySpriteConfig {
     /// The height of the entity's origin above its feet. Combat and the AI
     /// measure from that origin, so it sits mid-body.
     pub origin_above_feet_px: f32,
-}
-
-/// The roll an enemy answers a beating with: wounded `after_wounds` times
-/// with no armor up, it rolls through whoever is hitting it and comes up at
-/// their back.
-#[derive(Debug, Deserialize)]
-pub struct EnemyRollConfig {
-    /// Withdraw from the player instead of rolling through them.
-    #[serde(default)]
-    pub away: bool,
-    pub after_wounds: u8,
-    pub distance_h: f32,
-    pub duration_s: f32,
-    /// No blow reaches it between these two moments of the roll.
-    pub invulnerable_from_s: f32,
-    pub invulnerable_to_s: f32,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ProceduralMovementConfig {
-    pub bob_height_h: f32,
-    pub cycles_per_h: f32,
-    pub lean_degrees: f32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -766,8 +726,6 @@ pub struct EnemyAttackConfig {
     pub animated_telegraph: bool,
     /// The frame on which a combo's second strike lands.
     pub second_strike_frame: Option<usize>,
-    /// What a `parry` does once its guard is up.
-    pub guard: Option<EnemyGuardConfig>,
     /// How far from its mark the enemy starts the attack, instead of once
     /// the mark reaches its hitbox's far edge: a pounce or a blink thrown
     /// from across the floor.
@@ -1110,18 +1068,6 @@ pub enum RainPattern {
     /// Across the whole floor, from under the thrower outward: outrun, or
     /// slipped through behind it.
     FromThrower,
-}
-
-/// The guard a `parry` holds once `windup_s` has raised it. An ordinary blow
-/// landing on it is turned aside and answered with the attack's own damage
-/// and hitbox, `counter_windup_s` later; a blow that goes through armor
-/// breaks the guard instead.
-#[derive(Debug, Clone, Deserialize)]
-pub struct EnemyGuardConfig {
-    pub hold_s: f32,
-    pub counter_clip: String,
-    pub counter_strike_frame: usize,
-    pub counter_windup_s: f32,
 }
 
 #[derive(Debug, Deserialize)]

@@ -22,8 +22,6 @@ pub struct SurfaceMaterials {
     pub texture_tile_h: f32,
     pub edges: EdgeStyle,
     pub decoration_layers: DecorationLayerStyles,
-    /// The footstep a plain-color block makes, since it names no material.
-    pub color_footstep: FootstepSound,
     pub materials: BTreeMap<MaterialId, SurfaceMaterial>,
 }
 
@@ -31,17 +29,6 @@ impl SurfaceMaterials {
     /// One texture pixel, in H: the unit of edge thicknesses.
     pub(crate) fn texel_h(&self) -> f32 {
         self.texture_tile_h / self.texture_px as f32
-    }
-
-    /// What walking on a block painted with `fill` sounds like.
-    pub(crate) fn footstep(&self, fill: &Fill) -> FootstepSound {
-        match fill {
-            Fill::Material(material) => self
-                .materials
-                .get(material)
-                .map_or(self.color_footstep, |material| material.footstep),
-            Fill::Color(_) => self.color_footstep,
-        }
     }
 }
 
@@ -75,19 +62,10 @@ pub struct SurfaceMaterial {
     /// A seamless `texture_px` square tiled across the block in world space,
     /// so neighboring blocks of one material line up.
     pub texture: String,
-    pub footstep: FootstepSound,
     /// World size of one tile of this texture, in H, when it is not the
     /// catalog's `texture_tile_h`: a texture from a pack drawn at another scale.
     #[serde(default)]
     pub tile_h: Option<f32>,
-}
-
-/// What walking on a surface sounds like.
-#[derive(Debug, Clone, Copy, Deserialize, Eq, Ord, PartialEq, PartialOrd)]
-#[serde(rename_all = "snake_case")]
-pub enum FootstepSound {
-    Stone,
-    Wood,
 }
 
 /// How a platform or a decoration panel is painted: with a material from

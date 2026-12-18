@@ -519,8 +519,9 @@ pub(super) struct Rolled<'a> {
 
 /// One enemy of a room, with its health bar and its armor's icons. An
 /// arriving one comes in (`entrances.rs`) as a later wave does; one
-/// `born_of_the_fallen`, a piece of another that fell or one redrawn, has
-/// that share of its type's health and goes on with the fight. Nothing is spawned for a type with no entry or no idle sheet.
+/// `born_of_the_fallen`, one redrawn or grown into its elder form, has that
+/// share of its type's health and goes on with the fight. Nothing is
+/// spawned for a type with no entry or no idle sheet.
 pub(super) fn spawn_enemy(
     commands: &mut Commands,
     spawn: &EnemySpawnConfig,
@@ -617,8 +618,7 @@ pub(super) fn spawn_enemy(
         - frame_bottom_padding_px
         - origin_above_feet_px)
         * scale;
-    let hover = profile.hover_h * H_WORLD_UNITS;
-    let home_y = spawn.position_h.y_h * H_WORLD_UNITS + feet_offset + hover;
+    let home_y = spawn.position_h.y_h * H_WORLD_UNITS + feet_offset;
     let facing = f32::from(spawn.facing);
     let enemy = commands
         .spawn((
@@ -656,7 +656,6 @@ pub(super) fn spawn_enemy(
                 movement_speed_h_s: profile.movement_speed_h_s,
                 home_y,
                 feet_offset,
-                hover,
                 visible_top_offset,
                 hurtbox_size: Vec2::new(profile.hurtbox_h.width, profile.hurtbox_h.height)
                     * H_WORLD_UNITS,
@@ -685,14 +684,6 @@ pub(super) fn spawn_enemy(
                 fold: profile.fold,
                 lull_s: None,
                 behavior: profile.behavior.clone(),
-                procedural_movement: profile.procedural_movement.as_ref().map(|movement| {
-                    ProceduralMovementState {
-                        phase_radians: 0.0,
-                        bob_height_h: movement.bob_height_h,
-                        cycles_per_h: movement.cycles_per_h,
-                        lean_radians: movement.lean_degrees.to_radians(),
-                    }
-                }),
                 preferred_distance_h: profile.preferred_distance_h,
                 attacks,
                 facing,
@@ -716,9 +707,6 @@ pub(super) fn spawn_enemy(
                 stance: arrival
                     .arriving
                     .then_some((combat::Stance::Clip, data.gameplay.room_flow.waves.arrive_s)),
-                countering: false,
-                wounds: 0,
-                splits: born_of_the_fallen.is_none(),
                 last_blow: None,
             },
             combat::EnemyMind::new(spawn.position_h.x_h * H_WORLD_UNITS, facing),

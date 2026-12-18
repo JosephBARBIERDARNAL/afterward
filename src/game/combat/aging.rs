@@ -160,10 +160,7 @@ pub(in crate::game) fn age_the_living(
         if !can_turn {
             continue;
         }
-        let feet = Vec2::new(
-            transform.translation.x,
-            enemy.home_y - enemy.feet_offset - enemy.hover,
-        );
+        let feet = Vec2::new(transform.translation.x, enemy.home_y - enemy.feet_offset);
         commands.entity(entity).despawn();
         play_effect(
             &mut commands,

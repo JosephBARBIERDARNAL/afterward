@@ -13,14 +13,12 @@ mod enemy_vision;
 mod falling;
 mod foreman;
 mod gameplay_controls;
-mod knight;
 mod melee_combo;
 mod monsters;
 mod paper;
 mod platform_movement;
 mod player_controls;
 mod player_stances;
-mod procedural_movement;
 mod punch_sounds;
 mod quarry;
 mod slam_and_dash;
@@ -36,7 +34,6 @@ fn projectiles_collide_with_platforms_along_their_travel_path() {
         right: 200.0,
         bottom: 0.0,
         top: 20.0,
-        footstep: FootstepSound::Stone,
         tilt: None,
     };
 
@@ -66,7 +63,6 @@ fn platforms_hide_what_stands_behind_them() {
         right: 120.0,
         bottom: 0.0,
         top: 50.0,
-        footstep: FootstepSound::Stone,
         tilt: None,
     };
 

@@ -150,7 +150,7 @@ pub(in crate::game) fn sweep_the_beams(
         };
         let feet = Vec2::new(
             enemy_transform.translation.x,
-            enemy.home_y - enemy.feet_offset - enemy.hover,
+            enemy.home_y - enemy.feet_offset,
         );
         let muzzle = feet
             + Vec2::new(

@@ -30,7 +30,6 @@ pub(super) struct PlatformSurface {
     pub(super) right: f32,
     pub(super) bottom: f32,
     pub(super) top: f32,
-    pub(super) footstep: FootstepSound,
     /// The shape of a platform its room turned; `None` for one standing square.
     pub(super) tilt: Option<Tilt>,
 }
@@ -85,21 +84,11 @@ impl PlatformSurface {
             .props
             .iter()
             .flat_map(|placed| data.props.solid_corners_h(placed))
-            .map(|corners| {
-                Self::from_corners(
-                    corners.map(|corner| corner * H_WORLD_UNITS),
-                    data.surfaces.color_footstep,
-                    data,
-                )
-            });
+            .map(|corners| Self::from_corners(corners.map(|corner| corner * H_WORLD_UNITS), data));
         room.platforms
             .iter()
             .map(|block| {
-                Self::from_corners(
-                    block.corners_h().map(|corner| corner * H_WORLD_UNITS),
-                    data.surfaces.footstep(&block.fill),
-                    data,
-                )
+                Self::from_corners(block.corners_h().map(|corner| corner * H_WORLD_UNITS), data)
             })
             .chain(props)
             .collect()
@@ -108,11 +97,7 @@ impl PlatformSurface {
     /// The collider of a solid box whose corners, in world units, run
     /// counter-clockwise from its lower-left: square while its sides run
     /// along the axes (unturned, or turned a quarter), tilted otherwise.
-    pub(super) fn from_corners(
-        corners: [Vec2; 4],
-        footstep: FootstepSound,
-        data: &GameData,
-    ) -> Self {
+    pub(super) fn from_corners(corners: [Vec2; 4], data: &GameData) -> Self {
         let low = corners.into_iter().reduce(Vec2::min).unwrap_or_default();
         let high = corners.into_iter().reduce(Vec2::max).unwrap_or_default();
         // Turning by a quarter leaves a hair of rounding, which is no tilt.
@@ -139,7 +124,6 @@ impl PlatformSurface {
             right: high.x,
             bottom: low.y,
             top: high.y,
-            footstep,
             tilt,
         }
     }

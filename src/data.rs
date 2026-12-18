@@ -654,11 +654,6 @@ impl GameData {
                     "enemy {type_id}'s echo needs a delay_s within 0.1..=3"
                 )));
             }
-            if !enemy.hover_h.is_finite() || enemy.hover_h < 0.0 {
-                return Err(InvalidGameData::from(format!(
-                    "enemy {type_id} needs a finite, nonnegative hover_h"
-                )));
-            }
             if !positive(enemy.hurtbox_h.width, enemy.hurtbox_h.height) {
                 return Err(InvalidGameData::from(format!(
                     "enemy {type_id} needs a hurtbox with a positive size"
@@ -945,18 +940,6 @@ impl GameData {
                         "enemy {type_id} gives a perch only to a blink, within_h past apart_h"
                     )));
                 }
-                if (attack.kind == "parry") != attack.guard.is_some()
-                    || attack.guard.as_ref().is_some_and(|guard| {
-                        !guard.hold_s.is_finite()
-                            || guard.hold_s <= 0.0
-                            || !guard.counter_windup_s.is_finite()
-                            || guard.counter_windup_s <= 0.0
-                    })
-                {
-                    return Err(InvalidGameData::from(format!(
-                        "enemy {type_id} needs a guard with positive timings on its parry, and on nothing else"
-                    )));
-                }
                 if !sized {
                     return Err(InvalidGameData::from(format!(
                         "enemy {type_id} attack {} needs a positive {}",
@@ -1071,33 +1054,10 @@ impl GameData {
                     None => {}
                 }
             }
-            if enemy.roll.as_ref().is_some_and(|roll| {
-                roll.after_wounds == 0
-                    || !roll.distance_h.is_finite()
-                    || !roll.duration_s.is_finite()
-                    || roll.duration_s <= 0.0
-                    || !(0.0..=roll.invulnerable_to_s).contains(&roll.invulnerable_from_s)
-                    || roll.invulnerable_to_s > roll.duration_s
-            }) {
-                return Err(InvalidGameData::from(
-                    "an enemy roll needs a wound count, a positive duration, and an invulnerable stretch inside it",
-                ));
-            }
             let jump_height_h = enemy.jump_height_h.unwrap_or(jumping.jump_height_h);
             if !jump_height_h.is_finite() || jump_height_h <= 0.0 {
                 return Err(InvalidGameData::from(
                     "enemy jump heights must be finite and positive",
-                ));
-            }
-            if enemy.procedural_movement.as_ref().is_some_and(|movement| {
-                !movement.bob_height_h.is_finite()
-                    || movement.bob_height_h < 0.0
-                    || !movement.cycles_per_h.is_finite()
-                    || movement.cycles_per_h <= 0.0
-                    || !movement.lean_degrees.is_finite()
-            }) {
-                return Err(InvalidGameData::from(
-                    "procedural enemy movement values must be finite and nonnegative",
                 ));
             }
         }

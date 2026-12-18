@@ -392,18 +392,16 @@ pub(super) fn update_player(
 
     let was_grounded = player.grounded;
     player.grounded = false;
-    let mut grounded_footstep = None;
     let feet = transform.translation.y - H_WORLD_UNITS / 2.0;
     // A slope carries the player up it as far as they stepped, and holds
     // them down on it while they walk the other way.
     if player.velocity.y <= 0.0
-        && let Some((platform, floor)) =
+        && let Some((_, floor)) =
             platforms.landing(x, previous_feet, feet, (x - previous_x).abs(), was_grounded)
     {
         transform.translation.y = floor + H_WORLD_UNITS / 2.0;
         player.velocity.y = 0.0;
         player.grounded = true;
-        grounded_footstep = Some(platform.footstep);
     }
     let room_top = room.size.height_h * H_WORLD_UNITS;
     if transform.translation.y + H_WORLD_UNITS / 2.0 > room_top {
@@ -501,13 +499,13 @@ pub(super) fn update_player(
         .find(|(key, _)| shown.sheet == *key)
         .filter(|_| player.grounded && moving)
         .map(|(key, clip)| (key, shown.frame, clip));
-    if let (Some((key, frame, clip)), Some(footstep)) = (stride, grounded_footstep)
+    if let Some((key, frame, clip)) = stride
         && player
             .stride_frame
             .is_some_and(|(last_key, last_frame)| last_key == key && last_frame != frame)
         && clip.footfalls.contains(&frame)
     {
-        sounds.push_at(SoundCue::Footstep(footstep), transform.translation.x);
+        sounds.push_at(SoundCue::Footstep, transform.translation.x);
     }
     player.stride_frame = stride.map(|(key, frame, _)| (key, frame));
 }

@@ -8,7 +8,7 @@ use bevy::{
 
 use crate::data::{
     BonusConfig, BonusPath, BonusRarity, BonusTrigger, EnemyAttackConfig, EnemyDetectionConfig,
-    EnemyMaterial, EnemyTypeId, FootstepSound, GameData, PLAYER_COLLISION_WIDTH_H, RoomConfig,
+    EnemyMaterial, EnemyTypeId, GameData, PLAYER_COLLISION_WIDTH_H, RoomConfig,
 };
 
 mod assets;
@@ -90,10 +90,7 @@ use camera::{
 };
 use collision::{HALF_BODY_WIDTH, PlatformSurface, Platforms};
 use colorways::ColorwayImages;
-use combat::{
-    EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyShieldIcon,
-    ProceduralMovementState,
-};
+use combat::{EnemyAttack, EnemyBody, EnemyHealthBar, EnemyHealthBarBackground, EnemyShieldIcon};
 use controls::{ControlBindings, GameAction};
 use crossing::Crossing;
 use flow::PhaseTimer;

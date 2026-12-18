@@ -49,16 +49,7 @@ bonus: {{ x_h: 43, y_h: 1 }}
                     .expect("the type is in the data")
                     .attacks,
             )
-            .flat_map(|attack| {
-                [
-                    attack.clip.clone(),
-                    attack
-                        .guard
-                        .as_ref()
-                        .map(|guard| guard.counter_clip.clone()),
-                ]
-            })
-            .flatten()
+            .filter_map(|attack| attack.clip.clone())
             .map(|clip| (format!("{monster}_{clip}"), sheet(30)));
         let sheets = BTreeMap::from_iter(
             [

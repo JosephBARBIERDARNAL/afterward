@@ -242,7 +242,6 @@ mod tests {
             right: right * H_WORLD_UNITS,
             bottom: bottom * H_WORLD_UNITS,
             top: top * H_WORLD_UNITS,
-            footstep: FootstepSound::Stone,
             tilt: None,
         }
     }
