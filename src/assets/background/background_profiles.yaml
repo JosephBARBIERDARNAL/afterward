@@ -173,21 +173,6 @@ profiles:
   # City skylines (craftpix.net). `layer-1` is the opaque sky; higher layers
   # are nearer rows of buildings. The front row stops at 0.5 because rooms
   # draw their own ground.
-  city_night_stars:
-    backdrop: background/city/night-stars/layer-1.png
-    source_size_px: { width: 576, height: 324 }
-    tile_h: 13.5
-    repeat_horizontal: true
-    filtering: nearest
-    layers:
-      - asset: background/city/night-stars/layer-2.png
-        parallax: 0.08
-      - asset: background/city/night-stars/layer-3.png
-        parallax: 0.18
-      - asset: background/city/night-stars/layer-4.png
-        parallax: 0.32
-      - asset: background/city/night-stars/layer-5.png
-        parallax: 0.5
   city_pink_dusk:
     backdrop: background/city/pink-dusk/layer-1.png
     source_size_px: { width: 576, height: 324 }
@@ -220,23 +205,6 @@ profiles:
         parallax: 0.32
       - asset: background/city/blue-morning/layer-5.png
         parallax: 0.5
-  city_peach_sunset:
-    backdrop: background/city/peach-sunset/layer-1.png
-    source_size_px: { width: 576, height: 324 }
-    tile_h: 13.5
-    repeat_horizontal: true
-    filtering: nearest
-    layers:
-      - asset: background/city/peach-sunset/layer-2.png
-        parallax: 0.05
-      - asset: background/city/peach-sunset/layer-3.png
-        parallax: 0.12
-      - asset: background/city/peach-sunset/layer-4.png
-        parallax: 0.22
-      - asset: background/city/peach-sunset/layer-5.png
-        parallax: 0.35
-      - asset: background/city/peach-sunset/layer-6.png
-        parallax: 0.5
   city_blue_day:
     backdrop: background/city/blue-day/layer-1.png
     source_size_px: { width: 576, height: 324 }
@@ -251,53 +219,6 @@ profiles:
       - asset: background/city/blue-day/layer-4.png
         parallax: 0.32
       - asset: background/city/blue-day/layer-5.png
-        parallax: 0.5
-  city_neon_pink:
-    backdrop: background/city/neon-pink/layer-1.png
-    source_size_px: { width: 576, height: 324 }
-    tile_h: 13.5
-    repeat_horizontal: true
-    filtering: nearest
-    layers:
-      - asset: background/city/neon-pink/layer-2.png
-        parallax: 0.05
-      - asset: background/city/neon-pink/layer-3.png
-        parallax: 0.12
-      - asset: background/city/neon-pink/layer-4.png
-        parallax: 0.22
-      - asset: background/city/neon-pink/layer-5.png
-        parallax: 0.35
-      - asset: background/city/neon-pink/layer-6.png
-        parallax: 0.5
-  city_plum_dusk:
-    backdrop: background/city/plum-dusk/layer-1.png
-    source_size_px: { width: 576, height: 324 }
-    tile_h: 13.5
-    repeat_horizontal: true
-    filtering: nearest
-    layers:
-      - asset: background/city/plum-dusk/layer-2.png
-        parallax: 0.08
-      - asset: background/city/plum-dusk/layer-3.png
-        parallax: 0.18
-      - asset: background/city/plum-dusk/layer-4.png
-        parallax: 0.32
-      - asset: background/city/plum-dusk/layer-5.png
-        parallax: 0.5
-  city_teal_evening:
-    backdrop: background/city/teal-evening/layer-1.png
-    source_size_px: { width: 576, height: 324 }
-    tile_h: 13.5
-    repeat_horizontal: true
-    filtering: nearest
-    layers:
-      - asset: background/city/teal-evening/layer-2.png
-        parallax: 0.08
-      - asset: background/city/teal-evening/layer-3.png
-        parallax: 0.18
-      - asset: background/city/teal-evening/layer-4.png
-        parallax: 0.32
-      - asset: background/city/teal-evening/layer-5.png
         parallax: 0.5
   # Chapter 4's skyline: the night-stars and neon-pink towers stood along the
   # rim of a pit cut down in benches, a hammerhead crane over it, by
@@ -422,35 +343,6 @@ profiles:
           region_px: { x: 943, y: 25, width: 214, height: 201 }
       - asset: background/power_station/layer-7.png
         parallax: 0.22
-  # The sci-fi platformer pack's industrial skyline (packs/sci_fi, cut by
-  # `just sci-fi`): a starry sky, five bands of clouds (cut apart from the
-  # pack's one layer, so a room's `layer_drift` can move each at its own
-  # pace), then rows of plants and towers.
-  sci_fi_industrial:
-    backdrop: background/sci_fi/layer-0.png
-    source_size_px: { width: 480, height: 270 }
-    tile_h: 13.5
-    repeat_horizontal: true
-    filtering: nearest
-    layers:
-      - asset: background/sci_fi/clouds-1.png
-        parallax: 0.02
-      - asset: background/sci_fi/clouds-2.png
-        parallax: 0.03
-      - asset: background/sci_fi/clouds-3.png
-        parallax: 0.04
-      - asset: background/sci_fi/clouds-4.png
-        parallax: 0.05
-      - asset: background/sci_fi/clouds-5.png
-        parallax: 0.06
-      - asset: background/sci_fi/layer-2.png
-        parallax: 0.1
-      - asset: background/sci_fi/layer-3.png
-        parallax: 0.18
-      - asset: background/sci_fi/layer-4.png
-        parallax: 0.28
-      - asset: background/sci_fi/layer-5.png
-        parallax: 0.4
   # Chapter 8's shrine valley under the moon (`art.assets.export_bloom()`),
   # drawn as ash and alive: the game wakes it as the clear spreads. A gust
   # rolls through every 12 s: the layer of frames over the sacred tree swings

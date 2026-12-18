@@ -57,23 +57,9 @@ test filter="":
 art-fmt:
     typstyle -i art
 
-# Recolour the horror pack's monsters into their other palettes
-# (unused_enemies/horror/gold/, out of the game). Needs ImageMagick; the PNGs
-# are committed, so only after a source sheet or a palette changes.
-monsters:
-    python3 scripts/recolour_monsters.py
-
-# Cut the character packs (packs/dark_fantasy_boss/, shadow_series/,
-# pixel_art_05/, pixel_art_09/, zweihander/, character_pack/) into one enemy
-# folder each under enemies/ for Lantern Marsh or unused_enemies/ for the rest.
-# Needs ImageMagick; the PNGs are committed, so
-# only after a pack or a clip changes.
-enemy-packs:
-    python3 scripts/cut_enemy_packs.py
-
-# Cut the sci-fi pack (packs/sci_fi/) into materials, props and a background,
-# and its enemies and effects into unused_enemies/. Needs ImageMagick; the PNGs are committed, so only
-# after the pack or a piece changes.
+# Cut the sci-fi pack (packs/sci_fi/) into materials, props and a background.
+# Needs ImageMagick; the PNGs are committed, so only after the pack or a piece
+# changes.
 sci-fi:
     python3 scripts/slice_sci_fi.py
 
@@ -97,10 +83,3 @@ art:
         typst compile --root art --format png --ppi 72 "$src" "${out%.typ}.png"
         echo "$src -> ${out%.typ}.png"
     done
-
-# Write the asset browser's page (src/assets/index.md) and serve it at
-# http://localhost:8000: every asset, animated, with where it is used.
-assets:
-    uv run --with pyyaml python3 scripts/asset_browser.py
-    python3 scripts/unused_assets.py
-    uvx zensical serve

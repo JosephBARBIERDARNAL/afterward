@@ -6,6 +6,8 @@ Each family owns a Space so importing another palette cannot resize its art.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 from tinyworld import Canvas, Frame, Style
@@ -43,3 +45,15 @@ def shift(array, dx, dy, fill):
         max(0, -dy) : height + min(0, -dy), max(0, -dx) : width + min(0, -dx)
     ]
     return result
+
+
+PREVIEWS = Path(__file__).resolve().parents[1] / "target/art-previews"
+
+
+def save_preview(image, name: str) -> Path:
+    """Saves `image`, a PIL image to look at rather than load, as
+    `target/art-previews/<name>.png`."""
+    PREVIEWS.mkdir(parents=True, exist_ok=True)
+    path = PREVIEWS / f"{name}.png"
+    image.save(path, optimize=True)
+    return path

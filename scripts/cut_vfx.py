@@ -52,13 +52,6 @@ CLIPS = {
     # Chapter 2's enemies summoned (`moments.enemy_entrance.summoning`): a
     # shadow pool spreading, its tendrils rising, clenching and sinking back.
     "shadow_tendrils": (PVFX, pvfx("shadow/shadow-tendrils"), 64, 56, 8, range(20)),
-    # The four powers (`combat/statuses.rs`). What a body wears while it
-    # carries a status, looping: bubbles, the frost glittering on it (a burning
-    # one wears the fire tornado below).
-    "poisoned": (AW, aw("08_Status/Poison_Bubbles"), 32, 48, 18, range(18)),
-    "frozen": (AW, aw("08_Status/Ice_FrozenSparkle"), 24, 32, 8, range(8)),
-    # The ice closing on a body the moment it freezes.
-    "freeze_snap": (AW, aw("08_Status/Ice_FreezeSnap"), 32, 32, 5, range(5)),
     # Shock: the arc stretched from one body to the next, and the bolt
     # called down on one.
     "lightning_arc": (AW, aw("04_Spells/Lightning_Arc"), 90, 36, 18, range(18)),
@@ -129,19 +122,8 @@ CLIPS = {
     # An enemy's plain shot (`combat/projectiles.rs`), flying right, its head
     # on the frame's 58th column.
     "fireball": (PVFX, pvfx("projectiles/fireball-flight"), 72, 32, 8, range(6)),
-    # Time slowing down (`slow_time.rs`): a dial snapping open, stopping
-    # and shattering.
-    "time_stop": (PVFX, pvfx("arcane/time-stop"), 144, 144, 8, range(28)),
-    # Poison: a cloud bursting, and the splash of it passing on.
-    "toxic_burst": (AW, aw("01_Explosions/Explosion_Toxic"), 72, 52, 23, range(23)),
-    "poison_splash": (AW, aw("04_Spells/Poison_Splash"), 62, 42, 18, range(18)),
-    # Frost: a frozen body breaking apart, and the spikes a nova raises.
-    "ice_shatter": (AW, aw("02_Impacts/Ice_Impact"), 56, 56, 7, range(7)),
-    "ice_wave": (AW, aw("04_Spells/Ice_SpikeWave"), 120, 52, 11, range(11)),
     # The techniques: a body left stunned.
     "stunned": (AW, aw("08_Status/Stun_Stars"), 64, 32, 18, range(18)),
-    # A poison cloud hanging where it was left.
-    "toxic_cloud": (AW, aw("07_Smoke_Dust/Smoke_Rising"), 24, 48, 18, range(18)),
     # Dust kicked up by the player: landing, jumping off the floor, and the
     # dash's first push.
     "dust_land": (AW, aw("07_Smoke_Dust/Dust_Land"), 48, 20, 18, range(18)),
@@ -273,17 +255,6 @@ ROWS = {
 }
 
 
-# Clips recoloured after they are cut, by ImageMagick's `-modulate`
-# (brightness, saturation, hue, 100 each leaving it as it is; a hue of 200 is
-# half a turn round the colour wheel). Poison is purple in this game, where
-# the packs draw it green.
-RECOLOUR = {
-    "poisoned": "100,115,206",
-    "poison_splash": "100,115,206",
-    "toxic_burst": "100,115,206",
-}
-
-
 # Clips whose coloured pixels alone are turned round the colour wheel by
 # this share of a turn, their greys (smoke, rubble) left as they are. The
 # hero's fire is their dust set alight: turned from the packs' orange
@@ -328,7 +299,7 @@ def main(names):
                 ")",
             ]
         target = OUT / f"{name}.png"
-        recolour = ["-modulate", RECOLOUR[name]] if name in RECOLOUR else []
+        recolour = []
         if name in HUE_TURN:
             recolour += [
                 "-colorspace",

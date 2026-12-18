@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cuts the sci-fi platformer pack into the game's materials, props, enemies,
-effects and background.
+"""Cuts the sci-fi platformer pack into the game's materials, props and
+background.
 
 The pack (premium version, `src/assets/packs/sci_fi/`, kept as it ships) is
 drawn on a 16 px grid. Every piece below is cut on that grid, so each is a
@@ -13,8 +13,7 @@ piece smaller than its cells keeps their transparent margin.
   with the joint painted over (`PAINT`), so a row of it runs unbroken.
 - `PROPS` are still pieces, listed in `props/props.yaml`.
 - `STRIPS` are animations and frame sets: each frame's box, laid left to right
-  in one row, read by `props/props.yaml`, and the enemies and effects of
-  `unused_enemies/`.
+  in one row, read by `props/props.yaml`.
 - `COPIES` are taken whole: the background layers.
 - `CLOUD_BANDS` split the clouds' layer into one image per band, so each can
   drift at its own pace: the band and everything nearer it, in the band's
@@ -156,53 +155,7 @@ STRIPS = {
         )
         for name, x in (("capsule", 0), ("small", 48), ("dashes", 96))
     },
-    # Enemies, out of the game and kept in unused_enemies/ with the shots and
-    # the explosion only they used: a frame per clip cell, one strip per
-    # clip. The walker is drawn
-    # looking left and every enemy sheet of the game looks right, so its
-    # frames are mirrored (`FLOPPED`).
-    "orb_idle": (
-        "unused_enemies/sci_fi",
-        row("enemies/enemy-01.png", 0, 0, 48, 48, 3)
-        + row("enemies/enemy-01.png", 0, 48, 48, 48, 2),
-    ),
-    "walker_idle": (
-        "unused_enemies/sci_fi",
-        row("enemies/enemy-02.png", 0, 0, 48, 48, 5),
-    ),
-    "walker_walk": (
-        "unused_enemies/sci_fi",
-        row("enemies/enemy-02.png", 0, 48, 48, 48, 6),
-    ),
-    "walker_shoot": (
-        "unused_enemies/sci_fi",
-        row("enemies/enemy-02.png", 0, 144, 48, 48, 6),
-    ),
-    "drone_fly": (
-        "unused_enemies/sci_fi",
-        row("enemies/enemy-03.png", 0, 0, 48, 48, 4),
-    ),
-    "drone_shoot": (
-        "unused_enemies/sci_fi",
-        row("enemies/enemy-03.png", 0, 48, 48, 48, 4),
-    ),
-    # Effects.
-    "explosion": (
-        "unused_enemies/sci_fi_effects",
-        row("effects/explosion.png", 0, 0, 48, 48, 9),
-    ),
-    "shot_blue": (
-        "unused_enemies/sci_fi_effects",
-        row("effects/projectiles.png", 0, 48, 16, 16, 4),
-    ),
-    # A round shot, for one fired straight down.
-    "ball_blue": (
-        "unused_enemies/sci_fi_effects",
-        row("effects/projectiles.png", 0, 32, 16, 16, 4),
-    ),
 }
-
-FLOPPED = {"walker_idle", "walker_walk", "walker_shoot"}
 
 COPIES = {
     f"background/sci_fi/layer-{n}.png": f"background/layer-{n}.png"
@@ -214,18 +167,9 @@ CLOUDS = "background/layer-1.png"
 CLOUD_BANDS = ["#1D2044", "#232F5A", "#2A3A6E", "#34467E", "#3F528E"]
 
 
-def crop(sheet, x, y, width, height, flop=False):
-    """One box of a sheet, mirrored left to right when `flop` is set."""
-    mirror = ["-flop"] if flop else []
-    return [
-        "(",
-        PACK / sheet,
-        "-crop",
-        f"{width}x{height}+{x}+{y}",
-        "+repage",
-        *mirror,
-        ")",
-    ]
+def crop(sheet, x, y, width, height):
+    """One box of a sheet."""
+    return ["(", PACK / sheet, "-crop", f"{width}x{height}+{x}+{y}", "+repage", ")"]
 
 
 def magick(*args):
@@ -260,9 +204,7 @@ def main():
     for name, (folder, frames) in STRIPS.items():
         target = ASSETS / folder / f"{name}.png"
         target.parent.mkdir(parents=True, exist_ok=True)
-        parts = [
-            part for frame in frames for part in crop(*frame, flop=name in FLOPPED)
-        ]
+        parts = [part for frame in frames for part in crop(*frame)]
         magick(*parts, "-background", "none", "+append", "-strip", target)
     for target, source in COPIES.items():
         (ASSETS / target).parent.mkdir(parents=True, exist_ok=True)

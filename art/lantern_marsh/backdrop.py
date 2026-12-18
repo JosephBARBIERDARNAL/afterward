@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image
 
 from art.dunes.backdrop import rooflines
+from art.pixels import save_preview
 from art.ruins.backdrop import BAYER, rgb
 
 from .stone_lantern import stone_lantern
@@ -612,7 +613,7 @@ def export(output):
         f"stride_px {FERRY_STRIDE}, "
         f"region_px {{ x: {left}, y: {top}, width: {width}, height: {height} }}"
     )
-    preview.save(output / "preview.png", optimize=True)
+    save_preview(preview, f"backdrop-{Path(output).name}")
     (output / "license.txt").write_text(
         "Derived from background/city/teal-evening and blue-day by\n"
         "art/lantern_marsh/backdrop.py. The pack's own licence governs it.\n"

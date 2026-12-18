@@ -39,6 +39,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageColor, ImageFilter
 
+from art.pixels import save_preview
+
 ROOT = Path(__file__).resolve().parents[2]
 CITY = ROOT / "src/assets/background/city"
 SIZE = (1152, 324)
@@ -772,7 +774,7 @@ def export(output):
                 f"height: {height} }}"
             )
         preview.alpha_composite(layer)
-    preview.save(output / "preview.png", optimize=True)
+    save_preview(preview, f"backdrop-{Path(output).name}")
     (output / "license.txt").write_text(
         "Derived from background/city/blue-morning and blue-day by\n"
         "art/dunes/backdrop.py. The pack's own licence governs it.\n"

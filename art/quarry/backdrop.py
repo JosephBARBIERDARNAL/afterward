@@ -30,6 +30,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from art.dunes.backdrop import rooflines
+from art.pixels import save_preview
 from art.ruins.backdrop import BAYER, rgb
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -802,7 +803,7 @@ def export(output):
                 f"height: {height} }}"
             )
         preview.alpha_composite(layer)
-    preview.save(output / "preview.png", optimize=True)
+    save_preview(preview, f"backdrop-{Path(output).name}")
     (output / "license.txt").write_text(
         "Derived from background/city/night-stars and neon-pink by\n"
         "art/quarry/backdrop.py. The pack's own licence governs it.\n"

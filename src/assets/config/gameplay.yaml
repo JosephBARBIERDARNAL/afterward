@@ -1376,7 +1376,7 @@ audio:
     # wound: a dark hiss, cut short. Too little for what was asked: the
     # menus' refusal.
     dust_gained: { asset: audio/sfx/dust-gain.wav, gain: 0.22 }
-    dust_unit_filled: { asset: audio/aaa.mp3, gain: 0.75 }
+    dust_unit_filled: { asset: audio/sfx/dust-unit-filled.mp3, gain: 0.75 }
     dust_release:
       { asset: audio/dragon-studio-epic-whoosh-478371.mp3, gain: 0.85 }
     dust_release_boom: { asset: audio/sfx/slow-time-in.wav, gain: 1.0 }

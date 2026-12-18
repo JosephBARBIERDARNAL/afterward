@@ -40,6 +40,7 @@ import numpy as np
 from PIL import Image
 
 from art.dunes.backdrop import rooflines
+from art.pixels import save_preview
 from art.ruins.backdrop import BAYER, rgb
 
 from .tiles import pointed
@@ -607,7 +608,7 @@ def export(output):
         f"ringing: frames {FRAMES}, fps {FPS}, columns {COLUMNS}, "
         f"region_px {{ x: {left}, y: {top}, width: {width}, height: {height} }}"
     )
-    preview.save(output / "preview.png", optimize=True)
+    save_preview(preview, f"backdrop-{Path(output).name}")
     (output / "license.txt").write_text(
         "Derived from background/city/pink-dusk and plum-dusk by\n"
         "art/haunted/backdrop.py. The pack's own licence governs it.\n"
