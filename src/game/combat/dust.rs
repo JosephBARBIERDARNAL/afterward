@@ -474,7 +474,7 @@ pub(in crate::game) struct ShedResources<'w> {
 }
 
 /// The hero sheds flecks of dust the more they hold, blown back off the
-/// body as the bare-faced hero's are; brimming, they run thick, some of them
+/// body as the hero's own are; brimming, they run thick, some of them
 /// bright, and a faint light is worn, the moment they brim heard and seen.
 pub(in crate::game) fn shed_the_dust(
     mut commands: Commands,
@@ -552,7 +552,7 @@ pub(in crate::game) fn shed_the_dust(
     let reach = near + (far - near) * held;
     while owed >= 1.0 {
         owed -= 1.0;
-        // Off anywhere on the body, as the bare-faced hero's are, and out of
+        // Off anywhere on the body, as the hero's own are, and out of
         // it every way whatever the hero does: a little up, and along the
         // floor rather than into it off the legs. The body is tall and
         // narrow, its edge as far out sideways at a fifth of H as up or down

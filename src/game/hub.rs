@@ -8,7 +8,7 @@ use super::*;
 use crate::data::SpawnPosition;
 use bevy::sprite::Anchor;
 
-/// A faint copy of the hero, standing for a run that died, its face bare.
+/// A faint copy of the hero, standing for a run that died.
 #[derive(Component)]
 pub(super) struct Echo {
     /// The spot of the Hub's `echo_spots` it stands on.

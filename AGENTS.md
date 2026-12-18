@@ -4,7 +4,7 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 
 ## Game design
 
-- A run spans 70 rooms in ten chapters. Rooms are hand-authored and chapter-agnostic: one pool (`rooms/`) that every chapter draws from. As a run starts it plans each chapter: 6 pool rooms drawn at random, no room twice while the pool lasts, then the chapter's own boss room. The run ends with the last chapter whose boss room is playable. A new game's first run opens in room 1 with the mask on: the Hub is met only once a run ends. Every run after that opens in the Hub (room 0), where the bare-faced hero puts their mask back on and the merchant sells what outlives a run. The Hub offers no bonus. Death leaves the mask behind and returns the player to the Hub with a fresh build: only what was bought carries over.
+- A run spans 70 rooms in ten chapters. Rooms are hand-authored and chapter-agnostic: one pool (`rooms/`) that every chapter draws from. As a run starts it plans each chapter: 6 pool rooms drawn at random, no room twice while the pool lasts, then the chapter's own boss room. The run ends with the last chapter whose boss room is playable. A new game's first run opens in room 1: the Hub is met only once a run ends. Every run after that opens in the Hub (room 0), where the merchant sells what outlives a run. The Hub offers no bonus. Death returns the player to the Hub with a fresh build: only what was bought carries over.
 - Chapter 7 is a blackout (`blackout:` of its file, `src/game/blackout.rs`): its platforms are drawn unlit, and the lighting pass shows them only round the hero, round its glowing enemies and along the arcs that run over bare surfaces. A faint lip always marks every floor. Enemies, their wind-ups and their shots stay readable with no arc about.
 - The saved game (`save.yaml`, up to three slots so several people may play on one machine: the main menu's Continue picks a saved game up again, and New starts one in a free slot or, all taken, in one given up) keeps the shards earned, what was bought with them, and how runs ended, which the Hub lays its echoes out from. A run in progress is never saved, and a run's own numbers are let go of once the screen it ends on is left.
 - A chapter (`chapters/chapter_NN.yaml`) gives the rooms it plays its look (backdrop and colorway), its mood, how its enemies come in, the enemy types on four slots with a stronger type for each, and its boss. Rooms place enemies on slots, never by type, so any room fits any chapter.
@@ -66,9 +66,8 @@ from art.assets import preview, export_robots, export_hero
 
 preview("robot", "cutter", clip="attack")
 preview("hero", clip="strike_1")
-preview("hero", bare=True)
 export_robots(["cutter"])  # Normal/dark clips and wreckage in src/assets/enemies/
-export_hero()             # Masked/bare clips and the lying mask
+export_hero()             # The hero's clips
 ```
 
 | Sources | Current recipes | Export function in `art.assets` |

@@ -1,5 +1,5 @@
 //! Flecks of the hero's dust: every dust effect is drawn from them, the same
-//! tiny dark-violet dashes the bare-faced hero sheds (`player/sheets/bare/`),
+//! tiny dark-violet dashes the hero's body sheds (`player/sheets/`),
 //! one art pixel tall and one to three long, so the dust reads as one thing
 //! wherever it shows. A fleck is either blown along, slowing, pushed by a
 //! wind, or drawn in from one spot to another, quicker as it comes; it fades

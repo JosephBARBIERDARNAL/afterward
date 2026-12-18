@@ -13,10 +13,42 @@ import math
 import numpy as np
 
 from .space import space
-from .w2_mantle import GRAIN
-from .w_driftash import BANDS, SHRED, _sample
 
 TAU = math.tau
+
+
+# -- noise that loops -------------------------------------------------------------
+
+
+def _lattice(seed, gx, gy):
+    return np.random.default_rng(seed).random((gy, gx))
+
+
+def _sample(lat, u, v):
+    """Smooth value noise on a wrapping lattice, at lattice coordinates."""
+    gy, gx = lat.shape
+    x0 = np.floor(u).astype(int)
+    y0 = np.floor(v).astype(int)
+    fx = u - x0
+    fy = v - y0
+    fx = fx * fx * (3 - 2 * fx)
+    fy = fy * fy * (3 - 2 * fy)
+    x0 %= gx
+    y0 %= gy
+    x1 = (x0 + 1) % gx
+    y1 = (y0 + 1) % gy
+    a = lat[y0, x0] * (1 - fx) + lat[y0, x1] * fx
+    b = lat[y1, x0] * (1 - fx) + lat[y1, x1] * fx
+    return a * (1 - fy) + b * fy
+
+
+# Broad bands (8 cells of 7 px across, rows of 3 px) and a fine shred (12 of
+# 3 px, rows of 2): each blown one whole period a loop, so the loop closes.
+BANDS = _lattice(7, 8, 20)
+SHRED = _lattice(11, 12, 30)
+# Fine grain, 32 cells of 4 px across (rows of 3 px): blown one whole period
+# (128 px) a loop.
+GRAIN = _lattice(23, 32, 48)
 
 # Still dust: how far the haze spreads (a share of the blown trail's length),
 # how dense it is, how far the motes travel (a share of their blown drift),
@@ -147,27 +179,6 @@ def trailing(centre, span, phi, still):
     xx, yy = space.geometry.xx, space.geometry.yy
     blown = np.clip(((xx - centre[0]) * wx + (yy - centre[1]) * wy) / span, 0, 1)
     return _mix(blown, np.full_like(blown, 0.35), still)
-
-
-def outward(sdf, x, y):
-    """The angle (thread convention: x + cos, y - sin) out of the body at
-    (x, y), along the distance field's slope."""
-    xi = min(126, max(1, int(x)))
-    yi = min(126, max(1, int(y)))
-    gx = sdf[yi, xi + 1] - sdf[yi, xi - 1]
-    gy = sdf[yi + 1, xi] - sdf[yi - 1, xi]
-    return math.atan2(-gy, gx)
-
-
-def thread_angle(ang0, wr, still, sdf, x, y):
-    """A thread's angle: its own off the wind, or out of the body, gently
-    lifted, when still."""
-    blown = ang0 + wr
-    if still <= 0:
-        return blown
-    out = outward(sdf, x, y) + (ang0 - math.pi) * 0.6
-    d = (out - blown + math.pi) % TAU - math.pi
-    return blown + d * still
 
 
 def surface(sdf, centre, turn):
