@@ -41,11 +41,13 @@ bonus: { x_h: 20, y_h: 1 }
             .query::<(&PlayerBody, &AnimatedSprite)>()
             .single(world)
             .expect("the player stands in the room");
-        climbed |= body.ledge_climb.is_some() && sprite.sheet == "player_ledge_climb";
+        climbed |= body
+            .ledge_climb
+            .is_some_and(|ledge| sprite.sheet == ledge.kind.clip_key());
         clung |= body.wall_cling.is_some();
     }
     game.key(KeyCode::KeyD, ButtonState::Released);
-    assert!(climbed, "the ledge is climbed, with its own clip");
+    assert!(climbed, "the ledge is climbed, with its climb's own clip");
     assert!(!clung, "a ledge within reach is never clung to");
     let world = game.app.world_mut();
     let (body, transform) = world

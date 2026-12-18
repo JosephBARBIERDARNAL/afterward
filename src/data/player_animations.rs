@@ -27,7 +27,9 @@ impl PlayerAnimations {
             ("player_land", &clips.land),
             ("player_wall_slide", &clips.wall_slide),
             ("player_wall_jump", &clips.wall_jump),
+            ("player_ledge_step", &clips.ledge_step),
             ("player_ledge_climb", &clips.ledge_climb),
+            ("player_ledge_pull", &clips.ledge_pull),
             ("player_hit", &clips.hit),
             ("player_strike_1", &clips.strike_1),
             ("player_strike_2", &clips.strike_2),
@@ -64,7 +66,9 @@ pub struct PlayerAnimationClips {
     pub land: AnimationClip,
     pub wall_slide: AnimationClip,
     pub wall_jump: AnimationClip,
+    pub ledge_step: AnimationClip,
     pub ledge_climb: AnimationClip,
+    pub ledge_pull: AnimationClip,
     pub hit: AnimationClip,
     pub strike_1: AnimationClip,
     pub strike_2: AnimationClip,
@@ -83,6 +87,37 @@ pub struct PlayerAnimationClips {
     pub death_dissolve: AnimationClip,
     pub empowered: AnimationClip,
     pub release: AnimationClip,
+}
+
+/// Which climb takes the player over a ledge, by how far its top stands above
+/// their feet (`player.ledge` of `config/gameplay.yaml`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LedgeClimbKind {
+    /// A step up onto a top nearly reached.
+    Step,
+    /// A haul over a top at the head.
+    Climb,
+    /// A pull up to a top from a hang.
+    Pull,
+}
+
+impl LedgeClimbKind {
+    /// The sprite-sheet key the climb's clip is loaded under.
+    pub(crate) fn clip_key(self) -> &'static str {
+        match self {
+            Self::Step => "player_ledge_step",
+            Self::Climb => "player_ledge_climb",
+            Self::Pull => "player_ledge_pull",
+        }
+    }
+
+    pub(crate) fn clip(self, clips: &PlayerAnimationClips) -> &AnimationClip {
+        match self {
+            Self::Step => &clips.ledge_step,
+            Self::Climb => &clips.ledge_climb,
+            Self::Pull => &clips.ledge_pull,
+        }
+    }
 }
 
 /// Which blow the player lands, and so which clip it plays: a step of the

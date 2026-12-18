@@ -248,12 +248,17 @@ player:
     jump_push_h_s: 7
     control_lock_s: 0.18
   # Ledges: a player in mid-air pressed into a platform's side whose top
-  # stands no more than `reach_h` above their feet, with room to stand on it,
-  # climbs over the edge in `climb_s` instead of clinging to it. Only a
-  # taller side, or one roofed over, is a wall to cling to.
+  # stands no more than `pull.up_to_h` above their feet, with room to stand on it,
+  # climbs over the edge instead of clinging to it. Only a taller side, or one
+  # roofed over, is a wall to cling to. A top up to `step.up_to_h` above the
+  # feet is stepped up onto, one up to `climb.up_to_h` hauled over, and a
+  # higher one pulled up to from a hang. Each climb takes from `fastest_s`,
+  # for a top at the foot of its span, to `slowest_s` at its head: caught
+  # higher, a ledge is always climbed sooner.
   ledge:
-    reach_h: 1.4
-    climb_s: 0.5
+    step: { up_to_h: 0.65, fastest_s: 0.24, slowest_s: 0.32 }
+    climb: { up_to_h: 1.15, fastest_s: 0.42, slowest_s: 0.55 }
+    pull: { up_to_h: 1.4, fastest_s: 0.62, slowest_s: 0.72 }
 
 # What the two powers leave on an enemy (`combat/statuses.rs`). The bonuses
 # of `config/bonuses.yaml` say how much of each a hit puts on; these are what

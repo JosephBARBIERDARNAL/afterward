@@ -6,8 +6,6 @@ pub(super) struct AnimationState {
     pub(super) moving: bool,
     /// Horizontal speed (world units/s) from which the jog cycle replaces the walk.
     pub(super) jog_speed: f32,
-    /// How long a climb over a ledge takes, which its clip is fitted to.
-    pub(super) ledge_climb_s: f32,
 }
 
 /// The player's sprite and the sheets its clips come from.
@@ -60,12 +58,14 @@ impl PlayerSprite<'_> {
             self.play("player_death_dissolve", false);
             return;
         }
-        if player.ledge_climb.is_some() {
-            if self.animation.sheet != "player_ledge_climb" {
-                self.restart("player_ledge_climb", false);
+        // A climb over a ledge plays its own clip, fitted to its length.
+        if let Some(ledge) = player.ledge_climb {
+            let key = ledge.kind.clip_key();
+            if self.animation.sheet != key {
+                self.restart(key, false);
                 self.pace(
-                    "player_ledge_climb",
-                    animations.clips.ledge_climb.duration_s() / state.ledge_climb_s,
+                    key,
+                    ledge.kind.clip(&animations.clips).duration_s() / ledge.duration_s,
                 );
             }
             return;

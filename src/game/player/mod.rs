@@ -107,16 +107,12 @@ pub(super) fn update_player(
     if held(GameAction::MoveRight) {
         direction += 1.0;
     }
-    let animation_state = |moving| AnimationState {
-        moving,
-        jog_speed,
-        ledge_climb_s: tuning.ledge.climb_s,
-    };
+    let animation_state = |moving| AnimationState { moving, jog_speed };
     // Climbing over a ledge: the body is carried up beside the edge, then
     // over onto the top, and nothing else moves it meanwhile.
     if let Some(mut ledge) = player.ledge_climb {
         ledge.elapsed_s += dt;
-        let progress = (ledge.elapsed_s / tuning.ledge.climb_s).min(1.0);
+        let progress = (ledge.elapsed_s / ledge.duration_s).min(1.0);
         let ease = |from: f32, to: f32| {
             let t = ((progress - from) / (to - from)).clamp(0.0, 1.0);
             t * t * (3.0 - 2.0 * t)
@@ -421,17 +417,25 @@ pub(super) fn update_player(
                 transform.translation.x,
                 feet,
                 direction,
-                tuning.ledge.reach_h * H_WORLD_UNITS,
+                tuning.ledge.pull.up_to_h * H_WORLD_UNITS,
             )
         })
         .flatten()
         // A top the body would stand on above the room's own is no ledge: up
         // there the room's top would push it back down into the platform.
         .filter(|top| top.y + H_WORLD_UNITS <= room_top + 0.01);
-    if let Some(top) = ledge {
+    let climb = ledge.and_then(|top| {
+        tuning
+            .ledge
+            .climb((top.y - feet) / H_WORLD_UNITS)
+            .map(|(kind, duration_s)| (top, kind, duration_s))
+    });
+    if let Some((top, kind, duration_s)) = climb {
         player.ledge_climb = Some(LedgeClimb {
             from: Vec2::new(transform.translation.x, feet),
             to: top,
+            kind,
+            duration_s,
             elapsed_s: 0.0,
         });
         player.facing = direction;
@@ -452,7 +456,7 @@ pub(super) fn update_player(
             && alive
             && platforms.wall_beside(transform.translation.x, feet, wall)
     });
-    player.wall_cling = (pressed_into_side && ledge.is_none() && player.velocity.y <= 0.0)
+    player.wall_cling = (pressed_into_side && climb.is_none() && player.velocity.y <= 0.0)
         .then_some(direction)
         .or(still_clinging);
 

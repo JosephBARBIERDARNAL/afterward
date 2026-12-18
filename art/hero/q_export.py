@@ -60,7 +60,7 @@ class Sheet:
 
 # Each clip of animations.yaml, and how its sheet is drawn. The lengths are
 # the game's: strike_1 0.29 s, strike_2 0.33, kick 0.27, uppercut 0.33, land
-# 0.35, wall_jump 0.125, hit 0.21, grab 0.44, grab_whiff 0.36, ground_slam
+# 0.35, wall_jump 0.125, ledge_step 0.3, ledge_climb 0.5, ledge_pull 0.7, hit 0.21, grab 0.44, grab_whiff 0.36, ground_slam
 # 0.5, healing 0.58, dissolve 0.42, empowered 0.8.
 SPECS = {
     "idle": Sheet("idle", 64, 24, (0, 64), loop=True),
@@ -72,7 +72,9 @@ SPECS = {
     "land": Sheet("jump", 17, 48, (31, 40)),
     "wall_slide": Sheet("wall_jump", 12, 24, (0, 12), loop=True),
     "wall_jump": Sheet("wall_jump", 6, 48, (15, 21)),
+    "ledge_step": Sheet("ledge_step", 12, 40, (0, 15)),
     "ledge_climb": Sheet("ledge_climb", 20, 40, (0, 24)),
+    "ledge_pull": Sheet("ledge_pull", 28, 40, (0, 29)),
     "hit": Sheet("hit", 10, 48, (0, 15)),
     "strike_1": Sheet("punch_1", 14, 48, (0, 15), contact=(0.12, 5)),
     "strike_2": Sheet("punch_2", 16, 48, (0, 19), contact=(0.14, 7)),

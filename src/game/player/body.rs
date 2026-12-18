@@ -1,7 +1,7 @@
 //! The player body: movement, the combo, and the techniques' state.
 
 use super::*;
-use crate::data::MeleeStrike;
+use crate::data::{LedgeClimbKind, MeleeStrike};
 
 #[derive(Component)]
 pub(crate) struct PlayerBody {
@@ -176,6 +176,10 @@ pub(crate) struct LedgeClimb {
     pub(crate) from: Vec2,
     /// Where the feet stand once on top.
     pub(crate) to: Vec2,
+    /// Which climb it is, by how far the top stood above the feet.
+    pub(crate) kind: LedgeClimbKind,
+    /// How long it takes.
+    pub(crate) duration_s: f32,
     pub(crate) elapsed_s: f32,
 }
 

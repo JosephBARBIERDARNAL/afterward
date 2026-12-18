@@ -36,10 +36,14 @@ clips:
   # Clinging to a wall, then pushing off it.
   wall_slide: { sheet: player/sheets/wall_slide.png, frames: 12, fps: 24 }
   wall_jump: { sheet: player/sheets/wall_jump.png, frames: 6, fps: 48 }
-  # Climbing over the edge of a platform caught in mid-air: hauled over it,
-  # a squat on the top and a spring up off it. Played once, fitted to
-  # `player.ledge.climb_s` of `config/gameplay.yaml`.
+  # Climbing over the edge of a platform caught in mid-air, by how far its
+  # top stands above the feet: a step up onto one nearly reached, a haul over
+  # one at the head (a squat on the top and a spring up off it), and a pull
+  # up from a hang. Each played once, fitted to its length in `player.ledge`
+  # of `config/gameplay.yaml`.
+  ledge_step: { sheet: player/sheets/ledge_step.png, frames: 12, fps: 40 }
   ledge_climb: { sheet: player/sheets/ledge_climb.png, frames: 20, fps: 40 }
+  ledge_pull: { sheet: player/sheets/ledge_pull.png, frames: 28, fps: 40 }
   hit: { sheet: player/sheets/hit.png, frames: 10, fps: 48 }
   # The melee chain, in the order the steps of `player.melee` of
   # `config/gameplay.yaml` call for them, then the moves thrown beside it:

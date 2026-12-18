@@ -170,6 +170,20 @@ impl GameData {
         {
             return Err(InvalidGameData::from("player speeds must be positive"));
         }
+        let ledge = &player.ledge;
+        let spans = [&ledge.step, &ledge.climb, &ledge.pull];
+        if spans.iter().any(|span| {
+            !(span.fastest_s > 0.0
+                && span.fastest_s <= span.slowest_s
+                && span.slowest_s.is_finite())
+        }) || !(0.0 < ledge.step.up_to_h
+            && ledge.step.up_to_h < ledge.climb.up_to_h
+            && ledge.climb.up_to_h < ledge.pull.up_to_h)
+        {
+            return Err(InvalidGameData::from(
+                "player.ledge climbs must rise in order from 0, each with 0 < fastest_s <= slowest_s",
+            ));
+        }
         let ui_scale = &self.gameplay.window.ui_scale;
         if !(ui_scale.reference_height_px > 0.0
             && ui_scale.size > 0.0
@@ -2026,6 +2040,33 @@ impl GameData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_ledge_caught_higher_is_climbed_sooner() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("the game data should be valid");
+        let ledge = &data.gameplay.player.ledge;
+        let climbs: Vec<_> = (1..=28)
+            .map(|twentieths| ledge.climb(twentieths as f32 / 20.0))
+            .collect();
+        let kinds: Vec<_> = climbs.iter().flatten().map(|(kind, _)| *kind).collect();
+        assert_eq!(kinds.first(), Some(&LedgeClimbKind::Step));
+        assert!(kinds.contains(&LedgeClimbKind::Climb));
+        assert_eq!(kinds.last(), Some(&LedgeClimbKind::Pull));
+        let durations: Vec<_> = climbs.iter().flatten().map(|(_, s)| *s).collect();
+        assert!(
+            durations
+                .iter()
+                .zip(durations.iter().skip(1))
+                .all(|(lower, higher)| lower <= higher),
+            "a lower top never climbs slower: {durations:?}"
+        );
+        assert_eq!(
+            ledge.climb(ledge.pull.up_to_h + 0.01),
+            None,
+            "past the reach is a wall"
+        );
+    }
 
     #[test]
     fn chapter_one_yaml_loads_and_matches_the_room_graph() {

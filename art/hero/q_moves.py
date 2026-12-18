@@ -1707,128 +1707,319 @@ def release_fx(i, p):
     return fx
 
 
-# --- the ledge climb: a pop up over the edge of a platform ------------------
-# Caught against a platform's side, both hands on its edge: they haul the
-# chest over it, the legs swing up under the body and land together in a
-# deep squat on the top, which springs it up off it for an instant, arms
-# flung back, before it settles. The game carries the feet up onto the top
-# over the first 60% of the climb and across a body's width from 40%; the
-# hands are held on the edge as it moves, for a ledge 1 H above the feet.
+# --- the ledge climbs: over the edge of a platform caught in mid-air ---------
+# Three, by how far the top stands above the feet: a step up onto one nearly
+# reached, a haul over one level with the head, and a pull up from a hang off
+# one out of reach of the feet. The game carries the feet up onto the top over
+# the first 60% of a climb and across a body's width from 40%; the hands are
+# held on the edge as it moves, for a ledge `rise` px above the feet.
 
-LEDGE_FRAMES = 25
-LEDGE_RISE = 68.0  # px from the feet to the top: 1 H
 LEDGE_ACROSS = 41.0  # px the feet move onto the top: a body's width
 LEDGE_EDGE = 86.0  # the platform's side on the first frame
 
 
-def ledge_shift(t):
+@dataclass(frozen=True)
+class Climb:
+    frames: int
+    rise: float  # px from the feet to the top, as drawn
+    keys: list  # [(t, pose)], t 0..1
+    let_go: tuple | None  # (t, t): the hands leave the edge between them; none
+    # for a climb that never takes hold of it
+    lift: Any  # t -> px the body is drawn above where the game carries it
+
+
+def ledge_shift(climb: Climb, t):
     """(px the game has carried the feet up, across) at time `t`, 0..1."""
     return (
-        LEDGE_RISE * ease("inout", t / 0.6),
+        climb.rise * ease("inout", t / 0.6),
         LEDGE_ACROSS * ease("inout", (t - 0.4) / 0.6),
     )
 
 
-LEDGE = [
-    (
-        0.0,
-        pose(
-            pelvis=(68, 103),
-            chest=(73, 85),
-            head=(76, 76),
-            n_ankle=(62, 124),
-            f_ankle=(68, 124),
-            n_foot="toe",
-            f_foot="toe",
-            n_elbow=(-0.2, 1),
-            f_elbow=(-0.2, 1),
-            n_fist=(88, 58),
-            f_fist=(90, 58),
-            wind_rot=0.6,
-            wind_len=1.2,
+# The step: the top at the hips, nearly reached. No hands: the near foot is
+# planted on it with a knee up, the arms swing against the legs, and the body
+# drives up over the foot, the far knee brought through to stand.
+LEDGE_STEP = Climb(
+    frames=16,
+    rise=27.0,  # 0.4 H
+    keys=[
+        (
+            0.0,
+            pose(
+                pelvis=(72, 103),
+                chest=(78, 85),
+                head=(84, 77),
+                n_ankle=(94, 95),
+                f_ankle=(62, 124),
+                n_knee=(1, -0.8),
+                f_knee=(1, 0.2),
+                f_foot="toe",
+                n_elbow=(-1, 0.3),
+                f_elbow=(-0.3, 1),
+                n_fist=(56, 100),
+                f_fist=(88, 84),
+                wind_rot=0.5,
+                wind_len=1.2,
+            ),
         ),
-    ),
-    # hauled up: the chest over the edge, the legs swinging up behind
-    (
-        0.3,
-        pose(
-            pelvis=(68, 98),
-            chest=(80, 86),
-            head=(89, 80),
-            n_ankle=(58, 112),
-            f_ankle=(62, 110),
-            n_knee=(1, -0.2),
-            f_knee=(1, -0.2),
-            n_foot="toe",
-            f_foot="toe",
-            n_elbow=(-1, -0.3),
-            f_elbow=(-1, -0.3),
-            n_fist=(88, 90),
-            f_fist=(90, 90),
-            wind_rot=0.9,
-            wind_len=1.35,
+        # driven up over the planted foot, the far leg trailing
+        (
+            0.35,
+            pose(
+                pelvis=(78, 99),
+                chest=(82, 80),
+                head=(87, 71),
+                n_ankle=(94, 112),
+                f_ankle=(64, 120),
+                n_knee=(1, -0.6),
+                f_knee=(1, 0.3),
+                f_foot="toe",
+                n_elbow=(-0.3, 1),
+                f_elbow=(-1, 0.3),
+                n_fist=(90, 88),
+                f_fist=(62, 96),
+                wind_rot=0.8,
+                wind_len=1.35,
+            ),
         ),
-    ),
-    # the squat on the top, both feet down together, hands still on it
-    (
-        0.55,
-        pose(
-            pelvis=(66, 112),
-            chest=(74, 98),
-            head=(82, 90),
-            n_ankle=(64, 122),
-            f_ankle=(76, 122),
-            n_knee=(1, -0.6),
-            f_knee=(1, -0.6),
-            n_foot="toe",
-            f_foot="toe",
-            n_elbow=(-1, 0.2),
-            f_elbow=(-1, 0.2),
-            n_fist=(80, 120),
-            f_fist=(84, 120),
-            wind_rot=-0.3,
+        # up on the planted foot, the far knee driven through
+        (
+            0.62,
+            pose(
+                pelvis=(72, 99),
+                chest=(75, 79),
+                head=(80, 69),
+                n_ankle=(81, 124),
+                f_ankle=(72, 112),
+                n_knee=(1, -0.3),
+                f_knee=(1, -0.8),
+                f_foot="toe",
+                n_fist=(62, 96),
+                f_fist=(80, 92),
+                wind_rot=0.6,
+                wind_len=1.2,
+            ),
         ),
-    ),
-    # sprung up off it, arms flung back
-    (
-        0.75,
-        pose(
-            pelvis=(66, 97),
-            chest=(69, 77),
-            head=(76, 66),
-            n_ankle=(62, 120),
-            f_ankle=(72, 121),
-            n_foot="toe",
-            f_foot="toe",
-            n_fist=(50, 92),
-            n_elbow=(-1, 0.3),
-            f_fist=(62, 90),
-            f_elbow=(-1, 0.3),
-            wind_rot=0.8,
-            wind_len=1.4,
+        (1.0, G),
+    ],
+    let_go=None,
+    lift=lambda t: 0.0,
+)
+
+# The haul: the top at the head. Both hands on its edge, they haul the chest
+# over it, the legs swing up under the body and land together in a deep squat
+# on the top, which springs it up off it for an instant, arms flung back,
+# before it settles.
+LEDGE_CLIMB = Climb(
+    frames=25,
+    rise=68.0,  # 1 H
+    keys=[
+        (
+            0.0,
+            pose(
+                pelvis=(68, 103),
+                chest=(73, 85),
+                head=(76, 76),
+                n_ankle=(62, 124),
+                f_ankle=(68, 124),
+                n_foot="toe",
+                f_foot="toe",
+                n_elbow=(-0.2, 1),
+                f_elbow=(-0.2, 1),
+                n_fist=(88, 58),
+                f_fist=(90, 58),
+                wind_rot=0.6,
+                wind_len=1.2,
+            ),
         ),
+        # hauled up: the chest over the edge, the legs swinging up behind
+        (
+            0.3,
+            pose(
+                pelvis=(68, 98),
+                chest=(80, 86),
+                head=(89, 80),
+                n_ankle=(58, 112),
+                f_ankle=(62, 110),
+                n_knee=(1, -0.2),
+                f_knee=(1, -0.2),
+                n_foot="toe",
+                f_foot="toe",
+                n_elbow=(-1, -0.3),
+                f_elbow=(-1, -0.3),
+                n_fist=(88, 90),
+                f_fist=(90, 90),
+                wind_rot=0.9,
+                wind_len=1.35,
+            ),
+        ),
+        # the squat on the top, both feet down together, hands still on it
+        (
+            0.55,
+            pose(
+                pelvis=(66, 112),
+                chest=(74, 98),
+                head=(82, 90),
+                n_ankle=(64, 122),
+                f_ankle=(76, 122),
+                n_knee=(1, -0.6),
+                f_knee=(1, -0.6),
+                n_foot="toe",
+                f_foot="toe",
+                n_elbow=(-1, 0.2),
+                f_elbow=(-1, 0.2),
+                n_fist=(80, 120),
+                f_fist=(84, 120),
+                wind_rot=-0.3,
+            ),
+        ),
+        # sprung up off it, arms flung back
+        (
+            0.75,
+            pose(
+                pelvis=(66, 97),
+                chest=(69, 77),
+                head=(76, 66),
+                n_ankle=(62, 120),
+                f_ankle=(72, 121),
+                n_foot="toe",
+                f_foot="toe",
+                n_fist=(50, 92),
+                n_elbow=(-1, 0.3),
+                f_fist=(62, 90),
+                f_elbow=(-1, 0.3),
+                wind_rot=0.8,
+                wind_len=1.4,
+            ),
+        ),
+        (1.0, G),
+    ],
+    let_go=(0.55, 0.67),
+    # drawn higher on the first frames, for the hands to reach the edge, and
+    # off the top for an instant on the spring
+    lift=lambda t: (
+        5 * (1 - ease("inout", t / 0.4)) + 7 * max(0.0, 1 - abs(t - 0.78) / 0.12)
     ),
-    (1.0, G),
-]
+)
+
+# The pull: the top out of reach of the feet. Hung off its edge at arm's
+# length, legs dangling, it pulls the chest up to the hands, presses up over
+# them with a knee swung onto the top, and rises off it.
+LEDGE_PULL = Climb(
+    frames=30,
+    rise=88.0,  # 1.3 H
+    keys=[
+        (
+            0.0,
+            pose(
+                pelvis=(72, 86),
+                chest=(77, 66),
+                head=(80, 57),
+                n_ankle=(68, 110),
+                f_ankle=(73, 112),
+                n_knee=(1, -0.15),
+                f_knee=(1, -0.15),
+                n_foot="toe",
+                f_foot="toe",
+                n_elbow=(-1, 0.1),
+                f_elbow=(-1, 0.1),
+                n_fist=(88, 38),
+                f_fist=(90, 38),
+                wind_rot=-0.4,
+                wind_len=0.9,
+            ),
+        ),
+        # pulled up: the chest to the hands, knees tucked
+        (
+            0.28,
+            pose(
+                pelvis=(72, 96),
+                chest=(79, 78),
+                head=(85, 70),
+                n_ankle=(64, 114),
+                f_ankle=(68, 116),
+                n_knee=(1, -0.5),
+                f_knee=(1, -0.5),
+                n_foot="toe",
+                f_foot="toe",
+                n_elbow=(-1, 0.6),
+                f_elbow=(-1, 0.6),
+                n_fist=(88, 78),
+                f_fist=(90, 78),
+                wind_rot=0.3,
+                wind_len=1.1,
+            ),
+        ),
+        # pressed up over the hands, the near knee swung onto the top
+        (
+            0.5,
+            pose(
+                pelvis=(72, 106),
+                chest=(81, 90),
+                head=(89, 84),
+                n_ankle=(64, 112),
+                f_ankle=(62, 118),
+                n_knee=(1, -1),
+                f_knee=(1, 0.2),
+                n_foot="toe",
+                f_foot="toe",
+                n_elbow=(-1, -0.4),
+                f_elbow=(-1, -0.4),
+                n_fist=(80, 116),
+                f_fist=(84, 116),
+                wind_rot=0.9,
+                wind_len=1.35,
+            ),
+        ),
+        # crouched on the top, a foot under the body
+        (
+            0.7,
+            pose(
+                pelvis=(66, 112),
+                chest=(74, 97),
+                head=(81, 89),
+                n_ankle=(72, 122),
+                f_ankle=(60, 124),
+                n_knee=(1, -0.6),
+                f_knee=(1, -0.4),
+                f_foot="toe",
+                n_elbow=(-1, 0.3),
+                f_elbow=(-1, 0.3),
+                n_fist=(64, 108),
+                f_fist=(80, 110),
+                wind_rot=0.2,
+            ),
+        ),
+        (1.0, G),
+    ],
+    let_go=(0.58, 0.7),
+    lift=lambda t: 0.0,
+)
+
+LEDGE_CLIMBS = {
+    "ledge_step": LEDGE_STEP,
+    "ledge_climb": LEDGE_CLIMB,
+    "ledge_pull": LEDGE_PULL,
+}
 
 
-def ledge_pose(i):
-    t = i / (LEDGE_FRAMES - 1)
-    p = LEDGE[-1][1]
-    for (t0, p0), (t1, p1) in zip(LEDGE, LEDGE[1:]):
+def ledge_pose(climb: Climb, i):
+    t = i / (climb.frames - 1)
+    p = climb.keys[-1][1]
+    for (t0, p0), (t1, p1) in zip(climb.keys, climb.keys[1:]):
         if t0 <= t <= t1:
             p = p0.mix(p1, ease("inout", (t - t0) / (t1 - t0)))
             break
-    # drawn higher on the first frames, for the hands to reach the edge, and
-    # off the top for an instant on the spring
-    up = 5 * (1 - ease("inout", t / 0.4)) + 7 * max(0.0, 1 - abs(t - 0.78) / 0.12)
-    p = p.moved(dy=-up)
+    p = p.moved(dy=-climb.lift(t))
     # the hands held on the edge, let go once the feet are on the top
-    hold = 1.0 - min(1.0, max(0.0, (t - 0.55) / 0.12))
+    if climb.let_go is None:
+        return p
+    a, b = climb.let_go
+    hold = 1.0 - min(1.0, max(0.0, (t - a) / (b - a)))
     if hold <= 0:
         return p
-    rise, across = ledge_shift(t)
-    y = 124 - LEDGE_RISE + rise
+    rise, across = ledge_shift(climb, t)
+    y = 124 - climb.rise + rise
     held: dict[str, Any] = {}
     for which, dx in (("n", 1), ("f", 4)):
         x0, y0 = getattr(p, f"{which}_fist")
@@ -1924,7 +2115,7 @@ LENGTH = {
     "healing": HEAL_FRAMES,
     "dissolve": DISSOLVE_FRAMES,
     "release": RELEASE_FRAMES,
-    "ledge_climb": LEDGE_FRAMES,
+    **{name: climb.frames for name, climb in LEDGE_CLIMBS.items()},
     "sit": SIT_FRAMES,
 }
 
@@ -2056,8 +2247,8 @@ def clip_frame(name, i):
     if name == "release":
         p = keyed(RELEASE, i)
         return p, t, release_fx(i, p), Shown()
-    if name == "ledge_climb":
-        return ledge_pose(i), t, Fx(), Shown()
+    if name in LEDGE_CLIMBS:
+        return ledge_pose(LEDGE_CLIMBS[name], i), t, Fx(), Shown()
     if name == "sit":
         return sit_pose(round(i)), (round(i) % SIT_FRAMES) * TICK, Fx(), Shown()
     if name == "dissolve":
@@ -2089,6 +2280,8 @@ CLIPS = [
     "dissolve",
     "empowered",
     "release",
+    "ledge_step",
     "ledge_climb",
+    "ledge_pull",
     "sit",
 ]

@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-use super::{HexColor, ImageSizeConfig, MeleeStrike, RectH};
+use super::{HexColor, ImageSizeConfig, LedgeClimbKind, MeleeStrike, RectH};
 
 /// Width of the player's (and every enemy's) collision box, in H. Its height
 /// is 1 H by definition.
@@ -381,11 +381,50 @@ pub struct HurtConfig {
 /// Climbing over the edge of a platform caught in mid-air.
 #[derive(Debug, Deserialize)]
 pub struct LedgeConfig {
-    /// How far above the feet a platform's top may stand and still be
-    /// climbed onto rather than clung to.
-    pub reach_h: f32,
-    /// How long the climb takes, from the hand on the edge to standing.
-    pub climb_s: f32,
+    /// The step up onto a top nearly reached.
+    pub step: LedgeClimbSpan,
+    /// The haul over a top at the head.
+    pub climb: LedgeClimbSpan,
+    /// The pull up to a top from a hang. Its `up_to_h` is how far above the
+    /// feet a platform's top may stand and still be climbed onto rather than
+    /// clung to.
+    pub pull: LedgeClimbSpan,
+}
+
+impl LedgeConfig {
+    /// The climb onto a top `rise_h` above the feet, and how long it takes:
+    /// the higher the body caught the ledge, within the climb's span, the
+    /// sooner. None for a top out of reach.
+    pub(crate) fn climb(&self, rise_h: f32) -> Option<(LedgeClimbKind, f32)> {
+        let mut foot_h = 0.0;
+        for (kind, span) in [
+            (LedgeClimbKind::Step, &self.step),
+            (LedgeClimbKind::Climb, &self.climb),
+            (LedgeClimbKind::Pull, &self.pull),
+        ] {
+            if rise_h <= span.up_to_h {
+                let along = ((rise_h - foot_h) / (span.up_to_h - foot_h)).clamp(0.0, 1.0);
+                return Some((
+                    kind,
+                    span.fastest_s + (span.slowest_s - span.fastest_s) * along,
+                ));
+            }
+            foot_h = span.up_to_h;
+        }
+        None
+    }
+}
+
+/// The tops one climb is played for, and how long it takes over them.
+#[derive(Debug, Deserialize)]
+pub struct LedgeClimbSpan {
+    /// The highest top above the feet it serves; the climb before it serves
+    /// those below.
+    pub up_to_h: f32,
+    /// How long it takes for a top at the foot of its span.
+    pub fastest_s: f32,
+    /// How long it takes for a top at `up_to_h`.
+    pub slowest_s: f32,
 }
 
 /// The player's only weapon, their fists: each press of Attack lands the

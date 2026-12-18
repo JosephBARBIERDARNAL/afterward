@@ -49,7 +49,9 @@ TITLES = {
     "ground_slam": "Ground slam",
     "healing": "Healing",
     "dissolve": "Dissolve",
+    "ledge_step": "Ledge step",
     "ledge_climb": "Ledge climb",
+    "ledge_pull": "Ledge pull",
 }
 # The afterimages, nearest first: a body-only silhouette, solid, darker the
 # older it is; the nearest is edged in the threads' red.
