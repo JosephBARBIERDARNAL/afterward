@@ -113,6 +113,7 @@ pub(super) fn camera_bundles(data: &GameData) -> (impl Bundle, impl Bundle) {
             },
             bevy::camera::Hdr,
             RenderLayers::layer(UNLIT_LAYER),
+            Msaa::Off,
             bevy::post_process::bloom::Bloom {
                 intensity: bloom.intensity,
                 prefilter: bevy::post_process::bloom::BloomPrefilter {

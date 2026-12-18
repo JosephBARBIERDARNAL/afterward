@@ -55,6 +55,9 @@ pub(super) fn spawn_camera(
         }),
         RenderLayers::layer(SCREEN_LAYER),
         IsDefaultUiCamera,
+        // Nothing drawn has edges to smooth, and multisampling the window and
+        // the room's HDR picture took most of a frame's GPU time.
+        Msaa::Off,
         ScreenCamera,
     ));
     commands.spawn((
@@ -90,6 +93,7 @@ pub(super) fn spawn_camera(
             ..OrthographicProjection::default_2d()
         }),
         lit,
+        Msaa::Off,
         RenderTarget::from(picture.clone()),
         // The camera riding it draws into the same picture from its first
         // frame: drawn into the window meanwhile, its passes would mix the
