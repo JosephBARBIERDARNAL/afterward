@@ -2060,25 +2060,27 @@ def kick_tip(p: Pose, which):
 # 50 and the slam's at 48); `clip_frame` samples any of them in between.
 
 # --- sit: on the edge of a rooftop, legs hanging over the drop ---------------
-# The title screen's pose: the seat on the roof's top at row 110, the thighs
-# laid along it and the shins hanging past its edge at x 74, the hands on the
-# roof either side. It breathes twice a loop and the feet swing a little.
+# The title screen's pose: the seat on the roof's top at row 108 of the game's
+# cell, the thighs laid flat along it to the knees just past its edge (x 77
+# here, 74 once the sheet is centred) and the shins hanging straight down over
+# the drop. He leans back a little on the near hand, planted on the roof
+# behind him, the far one resting on his thigh. He breathes twice a loop and
+# his feet swing, one after the other.
 
 SIT = Pose(
-    pelvis=(62.0, 104.0),
-    chest=(65.5, 84.5),
-    head=(71.0, 72.5),
-    n_ankle=(77.0, 118.0),
-    f_ankle=(74.0, 117.0),
-    n_fist=(56.0, 108.0),
-    f_fist=(69.0, 106.0),
+    pelvis=(68.0, 104.0),
+    chest=(67.0, 84.5),
+    head=(72.0, 73.5),
+    n_ankle=(80.0, 117.0),
+    f_ankle=(84.0, 116.0),
+    n_fist=(57.0, 107.0),
+    f_fist=(79.0, 101.0),
     n_knee=(1.0, -1.0),
     f_knee=(1.0, -1.0),
-    n_elbow=(-1.0, 0.1),
-    f_elbow=(1.0, 0.2),
+    n_elbow=(-1.0, 0.0),
+    f_elbow=(-0.2, 1.0),
     n_foot="toe",
     f_foot="toe",
-    wind_rot=-0.2,
 )
 SIT_FRAMES = 64
 
@@ -2089,10 +2091,72 @@ def sit_pose(i):
     sink = round((1 - math.cos(math.tau * t * 2)) / 2)
     p = SIT.moved(upper_dy=sink)
     swing = lambda q, ph: (  # noqa: E731
-        q[0] + round(1.2 * math.sin(math.tau * (t + ph))),
-        q[1] - round(0.6 * max(0.0, math.sin(math.tau * (t + ph)))),
+        q[0] + round(2.0 * math.sin(math.tau * (t + ph))),
+        q[1] - round(1.0 * max(0.0, math.sin(math.tau * (t + ph)))),
     )
-    return replace(p, n_ankle=swing(p.n_ankle, 0.0), f_ankle=swing(p.f_ankle, 0.45))
+    # The hand on the roof stays where it is planted.
+    return replace(
+        p,
+        n_fist=SIT.n_fist,
+        n_ankle=swing(p.n_ankle, 0.0),
+        f_ankle=swing(p.f_ankle, 0.5),
+    )
+
+
+# --- stand_up: off the seat, onto the roof, ready to hop -----------------------
+# From `SIT`'s first frame: the legs swing up out of the drop and are drawn in
+# under him, he rocks forward onto his feet in a squat, rises, stands a beat
+# on the roof, and sinks into the jump's crouch (`JUMP`'s frame 3), so the
+# game's jump plays on from where he is. Standing, he is `ON_ROOF` from the
+# cell he stands in on the floor: his feet on the roof's top, just behind its
+# edge.
+
+ON_ROOF = (-2.0, -20.0)
+
+
+def on_roof(p: Pose) -> Pose:
+    return p.moved(*ON_ROOF)
+
+
+STAND_UP = [
+    (0, SIT, "linear"),
+    # the legs swung up level with the roof, leaning back on the near hand
+    (
+        5,
+        replace(
+            SIT,
+            chest=(66.0, 85.0),
+            head=(70.5, 74.0),
+            n_ankle=(79.0, 104.0),
+            f_ankle=(82.0, 103.0),
+            f_fist=(70.0, 104.0),
+        ),
+        "inout",
+    ),
+    # drawn in under him: a squat on the roof, the arms thrown forward
+    (
+        10,
+        Pose(
+            pelvis=(63.0, 101.0),
+            chest=(70.0, 84.0),
+            head=(77.0, 74.0),
+            n_ankle=(60.0, 104.0),
+            f_ankle=(68.0, 104.0),
+            n_fist=(74.0, 96.0),
+            f_fist=(79.0, 95.0),
+            n_knee=(1.0, -1.0),
+            f_knee=(1.0, -1.0),
+            n_elbow=(-1.0, 0.3),
+            f_elbow=(-1.0, 0.3),
+        ),
+        "inout",
+    ),
+    (17, on_roof(JUMP[1][1]), "inout"),
+    (24, on_roof(G), "out"),
+    (32, on_roof(G), "linear"),
+    (36, on_roof(JUMP[1][1]), "inout"),
+]
+STAND_UP_FRAMES = 37
 
 
 LENGTH = {
@@ -2117,6 +2181,7 @@ LENGTH = {
     "release": RELEASE_FRAMES,
     **{name: climb.frames for name, climb in LEDGE_CLIMBS.items()},
     "sit": SIT_FRAMES,
+    "stand_up": STAND_UP_FRAMES,
 }
 
 
@@ -2251,6 +2316,8 @@ def clip_frame(name, i):
         return ledge_pose(LEDGE_CLIMBS[name], i), t, Fx(), Shown()
     if name == "sit":
         return sit_pose(round(i)), (round(i) % SIT_FRAMES) * TICK, Fx(), Shown()
+    if name == "stand_up":
+        return keyed(STAND_UP, i), t, Fx(), Shown()
     if name == "dissolve":
         p = idle_pose(0)
         return p, i * TICK, dissolve_fx(i, p), dissolve_shown(i)
@@ -2284,4 +2351,5 @@ CLIPS = [
     "ledge_climb",
     "ledge_pull",
     "sit",
+    "stand_up",
 ]

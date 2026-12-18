@@ -37,16 +37,17 @@ const ENTRANCE_STAGGER_S: f32 = 0.07;
 const ENTRANCE_SLIDE_PX: f32 = 36.0;
 /// How long one slow blink of the prompt takes, in seconds.
 const PROMPT_BLINK_S: f32 = 2.6;
-/// How long after Begin the run opens: he slips off, drops out of sight,
-/// and the screen goes dark.
-const LEAP_S: f32 = 1.6;
 /// How long the menu takes to fade once Begin is pressed.
 const LEAP_FADE_S: f32 = 0.3;
-/// How long after Begin his feet leave the roof.
-const TAKE_OFF_S: f32 = 0.42;
-/// When, after Begin, the screen starts to go dark, and when it is.
-const DARK_FROM_S: f32 = 1.15;
-const DARK_BY_S: f32 = 1.55;
+/// How long after Begin his feet leave the roof: he gets up off the edge
+/// (`STAND_UP_*`), sinks into the jump's crouch, and springs on its launch.
+const TAKE_OFF_S: f32 = STAND_UP_FRAMES as f32 / STAND_UP_FPS + 0.04;
+/// When, after Begin, the screen starts to go dark, and when it is: as he
+/// drops out of the bottom of the frame.
+const DARK_FROM_S: f32 = TAKE_OFF_S + 0.55;
+const DARK_BY_S: f32 = TAKE_OFF_S + 0.8;
+/// How long after Begin the run opens, the hero still falling into it.
+const LEAP_S: f32 = TAKE_OFF_S + 0.85;
 
 /// The scene's pixel grid: the skyline's (24 px to the H, 11.25 H to the
 /// frame's height), so the hero, the roof and the light are drawn in pixels
@@ -69,22 +70,36 @@ const TUFTS_IMAGE: &str = "surfaces/textures/ruins/tufts.png";
 const FLOOR_LIP_PX: f32 = 16.0;
 const SIDE_PX: f32 = 16.0;
 const TUFT_PX: f32 = 32.0;
-/// The hero's sheets: sitting (`art/hero/q_moves.py`'s `sit`), and falling.
-/// In a sitting frame the edge he sits on is at column `SEAT_EDGE_PX` and
-/// the roof's top at row `SEAT_ROOF_PX`.
+/// The hero's sheets: sitting (`art/hero/q_moves.py`'s `sit`), getting up
+/// off the edge into a crouch (`stand_up`), then the game's own jump, rise
+/// and fall. In a sitting frame the edge he sits on is at column
+/// `SEAT_EDGE_PX` and the roof's top at row `SEAT_ROOF_PX`; standing up, he
+/// ends `ON_ROOF_PX` from there, his feet on the roof as the game's sheets
+/// stand them on the floor.
 const SIT_IMAGE: &str = "player/sheets/sit.png";
 const SIT_FRAMES: u32 = 64;
 const SIT_FPS: f32 = 24.0;
+const STAND_UP_IMAGE: &str = "player/sheets/stand_up.png";
+const STAND_UP_FRAMES: u32 = 27;
+const STAND_UP_FPS: f32 = 24.0;
+const JUMP_IMAGE: &str = "player/sheets/jump.png";
+const JUMP_FRAMES: u32 = 12;
+const JUMP_FPS: f32 = 48.0;
+const RISE_IMAGE: &str = "player/sheets/ascend.png";
+const RISE_FRAMES: u32 = 16;
+const RISE_FPS: f32 = 24.0;
 const FALL_IMAGE: &str = "player/sheets/descend.png";
 const FALL_FRAMES: u32 = 16;
 const FALL_FPS: f32 = 24.0;
 const HERO_CELL_PX: u32 = 128;
 const SEAT_EDGE_PX: f32 = 74.0;
 const SEAT_ROOF_PX: f32 = 108.0;
-/// How he goes off the edge: forward, and falling ever faster, in grid
-/// pixels a second.
-const SLIP_SPEED: f32 = 40.0;
-const FALL_GRAVITY: f32 = 900.0;
+const ON_ROOF_PX: Vec2 = Vec2::new(-2.0, -20.0);
+/// The hop off the roof, in grid pixels (24 to the H) and seconds: a small
+/// one, forward and up, under the player's gravity (32 H/s²), so he clears
+/// the edge and drops past it.
+const HOP_SPEED: Vec2 = Vec2::new(70.0, 166.0);
+const FALL_GRAVITY: f32 = 768.0;
 
 pub(super) struct TitlePlugin;
 
@@ -116,9 +131,10 @@ pub(super) struct Title {
     woke_at_s: f32,
     /// When the menu started to come up, if it eases in.
     awoke_at_s: Option<f32>,
-    /// When Begin had him leap, and whether his feet have left the roof.
+    /// When Begin had him get up and leap, and when the run it opened came
+    /// up, the dark still over it.
     leapt_at_s: f32,
-    took_off: bool,
+    opened_at_s: Option<f32>,
 }
 
 impl Title {
@@ -127,11 +143,11 @@ impl Title {
         self.woke_at_s = time.elapsed_secs_wrapped();
     }
 
-    /// Begin: he leaps off the roof, and the run opens once he is gone.
+    /// Begin: he gets up and hops off the roof, and the run opens once he has
+    /// fallen out of sight.
     pub(super) fn leap(&mut self, time: &Time) {
         self.stage = TitleStage::Leaping;
         self.leapt_at_s = time.elapsed_secs_wrapped();
-        self.took_off = false;
     }
 }
 
@@ -187,7 +203,8 @@ pub(super) enum ScenePiece {
     Hero,
 }
 
-/// Black over the whole scene once he has gone.
+/// Black over the whole screen once he has gone, lifting off the room he
+/// falls into.
 #[derive(Component)]
 pub(super) struct TitleDark;
 
@@ -268,9 +285,9 @@ pub(super) fn spawn_the_title(
             ..absolute()
         },
         BackgroundColor(Color::NONE),
+        GlobalZIndex(i32::MAX),
         Pickable::IGNORE,
         TitleDark,
-        ChildOf(backdrop),
     ));
     commands.spawn((
         Text::new("PRESS A BUTTON"),
@@ -329,12 +346,7 @@ pub(super) fn wake_the_title(
                 title.awoke_at_s = Some(now);
             }
         }
-        TitleStage::Awake => {}
-        TitleStage::Leaping => {
-            if !title.took_off && time.elapsed_secs_wrapped() - title.leapt_at_s >= TAKE_OFF_S {
-                title.took_off = true;
-            }
-        }
+        TitleStage::Awake | TitleStage::Leaping => {}
     }
 }
 
@@ -369,6 +381,7 @@ pub(super) fn land_the_leap(
         save.slot(),
     ));
     session.falling_in = true;
+    title.opened_at_s = Some(time.elapsed_secs_wrapped());
 }
 
 /// Shows the scene where it belongs, and tells the shader when the press
@@ -400,16 +413,16 @@ pub(super) fn show_the_title(
 }
 
 /// Lays the rooftop and the hero on the scene's pixel grid, fitted to the
-/// 16:9 frame inside the window; plays his sitting loop, has him slip off the
-/// edge and fall once Begin is pressed, and darkens the screen after him.
+/// 16:9 frame inside the window; plays his sitting loop, has him get up, hop
+/// off the edge and fall out of the frame once Begin is pressed, and darkens
+/// the screen after him.
 pub(super) fn lay_the_title_scene(
     time: Res<Time>,
     title: Res<Title>,
     asset_server: Res<AssetServer>,
-    mut sheets: Local<Option<[Handle<Image>; 2]>>,
+    mut sheets: Local<Option<[Handle<Image>; 5]>>,
     backdrops: Query<&ComputedNode, With<TitleBackdrop>>,
     mut pieces: Query<(&ScenePiece, &mut Node, &mut ImageNode)>,
-    mut dark: Query<&mut BackgroundColor, With<TitleDark>>,
 ) {
     let Some(computed) = backdrops.iter().next() else {
         return;
@@ -432,12 +445,46 @@ pub(super) fn lay_the_title_scene(
         TitleStage::Leaping => Some(time.elapsed_secs_wrapped() - title.leapt_at_s),
         _ => None,
     };
-    let falling = leapt
-        .map(|leapt| leapt - TAKE_OFF_S)
-        .filter(|fall| *fall >= 0.0);
-    let [sit, fall] = sheets.get_or_insert_with(|| {
-        [SIT_IMAGE, FALL_IMAGE].map(|path| load_pixel_art(&asset_server, path))
+    let [sit, stand_up, jump, rise, fall] = &*sheets.get_or_insert_with(|| {
+        [
+            SIT_IMAGE,
+            STAND_UP_IMAGE,
+            JUMP_IMAGE,
+            RISE_IMAGE,
+            FALL_IMAGE,
+        ]
+        .map(|path| load_pixel_art(&asset_server, path))
     });
+    // Where he stands from the seat's cell, in grid pixels, and which sheet
+    // plays from what time: seated, getting up, then the hop's take-off,
+    // rise and fall, off the edge and out of the frame.
+    let (offset, (sheet, frames, fps, clock, looped)) = match leapt {
+        None => (
+            Vec2::ZERO,
+            (sit, SIT_FRAMES, SIT_FPS, time.elapsed_secs(), true),
+        ),
+        Some(leapt) if leapt < STAND_UP_FRAMES as f32 / STAND_UP_FPS => (
+            Vec2::ZERO,
+            (stand_up, STAND_UP_FRAMES, STAND_UP_FPS, leapt, false),
+        ),
+        Some(leapt) => {
+            let hop = leapt - STAND_UP_FRAMES as f32 / STAND_UP_FPS;
+            let flight = (leapt - TAKE_OFF_S).max(0.0);
+            let moved = Vec2::new(
+                HOP_SPEED.x * flight,
+                -HOP_SPEED.y * flight + 0.5 * FALL_GRAVITY * flight * flight,
+            );
+            let rising = flight < HOP_SPEED.y / FALL_GRAVITY;
+            let clip = if hop < JUMP_FRAMES as f32 / JUMP_FPS {
+                (jump, JUMP_FRAMES, JUMP_FPS, hop, false)
+            } else if rising {
+                (rise, RISE_FRAMES, RISE_FPS, hop, true)
+            } else {
+                (fall, FALL_FRAMES, FALL_FPS, flight, true)
+            };
+            (ON_ROOF_PX + moved, clip)
+        }
+    };
 
     for (piece, mut node, mut image) in &mut pieces {
         let (left, top, width, height) = match piece {
@@ -456,13 +503,10 @@ pub(super) fn lay_the_title_scene(
                 TUFT_PX * concrete,
             ),
             ScenePiece::Hero => {
-                let (dx, dy) = falling.map_or((0.0, 0.0), |fall| {
-                    (SLIP_SPEED * fall, 0.5 * FALL_GRAVITY * fall * fall)
-                });
                 let cell = HERO_CELL_PX as f32 * unit;
                 (
-                    edge - (SEAT_EDGE_PX - dx) * unit,
-                    roof - (SEAT_ROOF_PX - dy) * unit,
+                    edge - (SEAT_EDGE_PX - offset.x) * unit,
+                    roof - (SEAT_ROOF_PX - offset.y) * unit,
                     cell,
                     cell,
                 )
@@ -474,15 +518,15 @@ pub(super) fn lay_the_title_scene(
         node.height = px(height);
         match piece {
             ScenePiece::Hero => {
-                let (sheet, frames, fps, clock) = match falling {
-                    Some(fall_s) => (&*fall, FALL_FRAMES, FALL_FPS, fall_s),
-                    None => (&*sit, SIT_FRAMES, SIT_FPS, time.elapsed_secs()),
-                };
                 if image.image != *sheet {
                     image.image = sheet.clone();
                 }
-                let index =
-                    usize::try_from((clock * fps).floor() as i64).unwrap_or(0) % frames as usize;
+                let frame = u32::try_from((clock * fps).floor() as i64).unwrap_or(0);
+                let index = if looped {
+                    frame % frames
+                } else {
+                    frame.min(frames - 1)
+                } as usize;
                 if let Some(atlas) = image.texture_atlas.as_mut()
                     && atlas.index != index
                 {
@@ -496,10 +540,32 @@ pub(super) fn lay_the_title_scene(
             }
         }
     }
+}
 
-    let darkness = leapt.map_or(0.0, |leapt| {
-        ((leapt - DARK_FROM_S) / (DARK_BY_S - DARK_FROM_S)).clamp(0.0, 1.0)
-    });
+/// Darkens the screen as he drops out of the main menu's frame, and lifts
+/// the dark off the run it opened over `fall_in_veil_s`.
+pub(super) fn darken_after_the_leap(
+    screen: Res<State<GameScreen>>,
+    time: Res<Time>,
+    mut title: ResMut<Title>,
+    data: Res<GameData>,
+    mut dark: Query<&mut BackgroundColor, With<TitleDark>>,
+) {
+    let now = time.elapsed_secs_wrapped();
+    let veil_s = data.gameplay.room_flow.room_intro.fall_in_veil_s;
+    let darkness = match (*screen.get(), title.opened_at_s) {
+        (GameScreen::MainMenu, None) if title.stage == TitleStage::Leaping => {
+            ((now - title.leapt_at_s - DARK_FROM_S) / (DARK_BY_S - DARK_FROM_S)).clamp(0.0, 1.0)
+        }
+        (_, Some(opened_at_s)) if now - opened_at_s < veil_s => {
+            1.0 - ((now - opened_at_s) / veil_s).max(0.0)
+        }
+        (_, Some(_)) => {
+            title.opened_at_s = None;
+            0.0
+        }
+        _ => 0.0,
+    };
     for mut veil in &mut dark {
         veil.0 = Color::BLACK.with_alpha(darkness);
     }

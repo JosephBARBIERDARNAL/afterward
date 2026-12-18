@@ -18,8 +18,12 @@ pub(super) fn start_room_intro(
     session.falling_in &= !session.has_enemies(&data);
     // Nobody materializes in a room without enemies: it opens as soon as the
     // player has walked in, or has fallen to their spawn.
-    let duration_s = if session.falling_in {
-        fall_in_s(&data)
+    let falling_in = session
+        .falling_in
+        .then(|| data.rooms.get(&session.room_id))
+        .flatten();
+    let duration_s = if let Some(room) = falling_in {
+        fall_in(&data, room).1
     } else if !session.has_enemies(&data) {
         intro.enemies_start_s()
     } else {
@@ -34,10 +38,18 @@ pub(super) fn start_room_intro(
     }
 }
 
-/// How long the hero takes to fall into a room from the main menu's roof,
-/// dropping `fall_in_h` under the player's gravity.
-fn fall_in_s(data: &GameData) -> f32 {
-    (2.0 * data.gameplay.room_flow.room_intro.fall_in_h / data.gameplay.player.gravity_h_s2).sqrt()
+/// Where the hero falling into the room from the main menu's roof starts,
+/// their feet `fall_in_h` over the room's top, in H, and how long they take,
+/// thrown down at `fall_in_speed_h_s` under the player's gravity, to reach
+/// its spawn.
+fn fall_in(data: &GameData, room: &RoomConfig) -> (f32, f32) {
+    let intro = &data.gameplay.room_flow.room_intro;
+    let gravity = data.gameplay.player.gravity_h_s2;
+    let from_h = room.size.height_h + intro.fall_in_h;
+    let drop_h = (from_h - room.spawn().y_h).max(0.0);
+    let speed = intro.fall_in_speed_h_s;
+    let fall_s = ((speed * speed + 2.0 * gravity * drop_h).sqrt() - speed) / gravity;
+    (from_h, fall_s)
 }
 
 /// How far into the room's entrance we are: nowhere yet while the smoke is
@@ -148,15 +160,18 @@ pub(super) fn pose_room_intro(
         && let Some(room) = data.rooms.get(&session.room_id)
         && session.falling_in
     {
-        // Leapt off the main menu's roof: in sight from the first frame,
-        // dropping onto the spawn from `fall_in_h` above it, and handed to
-        // the player's own gravity at the speed the drop has reached.
+        // Hopped off the main menu's roof: still falling as they were when
+        // they dropped out of it, in through the top of the view onto the
+        // spawn, and handed to the player's own gravity at the speed the
+        // drop has reached.
         let gravity = data.gameplay.player.gravity_h_s2 * H_WORLD_UNITS;
+        let speed = intro.fall_in_speed_h_s * H_WORLD_UNITS;
         let fallen_s = timer.0.elapsed_secs();
+        let (from_h, _) = fall_in(&data, room);
         transform.translation.x = room.spawn().x_h * H_WORLD_UNITS;
-        transform.translation.y = (room.spawn().y_h + 0.5 + intro.fall_in_h) * H_WORLD_UNITS
-            - 0.5 * gravity * fallen_s * fallen_s;
-        player.velocity = Vec2::new(0.0, -gravity * fallen_s);
+        transform.translation.y =
+            (from_h + 0.5) * H_WORLD_UNITS - speed * fallen_s - 0.5 * gravity * fallen_s * fallen_s;
+        player.velocity = Vec2::new(0.0, -speed - gravity * fallen_s);
         player.facing = 1.0;
         sprite.flip_x = false;
         sprite.color = Color::WHITE;

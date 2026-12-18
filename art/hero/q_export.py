@@ -95,6 +95,8 @@ SPECS = {
     "release": Sheet("release", 20, 48, (0, 20)),
     # Sitting on a rooftop's edge, under the main menu.
     "sit": Sheet("sit", 64, 24, (0, 64), loop=True),
+    # Getting up off it once Begin is pressed, into the jump's crouch, 1.125 s.
+    "stand_up": Sheet("stand_up", 27, 24, (0, 36)),
 }
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).

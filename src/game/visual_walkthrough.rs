@@ -30,6 +30,10 @@ pub enum WalkthroughScope {
     /// The hero's death in room 1, staged beat by beat (`DEATH_SHOTS`), on
     /// into the Hub opening from its starting spot.
     Death,
+    /// Begin pressed on the main menu, beat by beat (`BEGIN_SHOTS`): the hero
+    /// getting up off the roof's edge, hopping off it, and falling into the
+    /// Hub.
+    Begin,
 }
 
 /// The dust walkthrough's beats: at what second of room 1 each shot is
@@ -66,6 +70,27 @@ const DEATH_SHOTS: [(f32, &str); 11] = [
 ];
 const DEATH_BLOW_S: f32 = 1.0;
 
+/// The begin walkthrough's beats: at what second after Begin each shot is
+/// taken, and its name.
+const BEGIN_SHOTS: [(f32, &str); 16] = [
+    (0.0, "begin-01-seated"),
+    (0.3, "begin-02-legs-up"),
+    (0.55, "begin-03-squat"),
+    (0.85, "begin-04-standing"),
+    (1.12, "begin-05-crouch"),
+    (1.25, "begin-06-take-off"),
+    (1.4, "begin-07-hop"),
+    (1.6, "begin-08-off-the-edge"),
+    (1.85, "begin-09-falling-away"),
+    (2.05, "begin-10-dark"),
+    (2.2, "begin-11-hub"),
+    (2.35, "begin-12-hub"),
+    (2.5, "begin-13-hub"),
+    (2.7, "begin-14-hub"),
+    (2.95, "begin-15-hub-landed"),
+    (3.6, "begin-16-hub"),
+];
+
 impl std::str::FromStr for WalkthroughScope {
     type Err = String;
 
@@ -79,11 +104,14 @@ impl std::str::FromStr for WalkthroughScope {
         if value == "death" {
             return Ok(Self::Death);
         }
+        if value == "begin" {
+            return Ok(Self::Begin);
+        }
         let (first, last) = value.split_once('-').unwrap_or((value, value));
         match (first.parse(), last.parse()) {
             (Ok(first), Ok(last)) if first <= last => Ok(Self::Rooms { first, last }),
             _ => Err(format!(
-                "--visual-walkthrough expects `menus`, `dust`, `death`, a room ID such as 3, \
+                "--visual-walkthrough expects `menus`, `dust`, `death`, `begin`, a room ID such as 3, \
                  or a span of rooms such as 3-5, got {value:?}"
             )),
         }
@@ -208,6 +236,7 @@ struct VisualWalkthroughResources<'w, 's> {
     shop: ResMut<'w, shop::ShopFocus>,
     talk: ResMut<'w, dialogue::Talk>,
     title: ResMut<'w, Title>,
+    save: ResMut<'w, PlayerSave>,
 }
 
 /// A run as the walkthrough shows it ending, far enough in to have a table
@@ -275,6 +304,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         mut title,
         mut stats,
         tally,
+        mut save,
     } = resources;
     let scene = VisualScene {
         screen: *screen.get(),
@@ -325,6 +355,28 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             &mut players,
             &mut keys,
         );
+        return;
+    }
+    // Begin is pressed as soon as the menu is up, the run left to open as the
+    // leap opens it, into the Hub (as once the Hub has been met), and the
+    // shots taken by the leap's own clock.
+    if walkthrough.scope == WalkthroughScope::Begin {
+        match title.stage {
+            TitleStage::Waiting if walkthrough.staged_s == 0.0 => title.wake(&time),
+            // Once the morning has come up behind the menu.
+            TitleStage::Awake if walkthrough.staged_s == 0.0 && walkthrough.elapsed_s >= 1.5 => {
+                save.slot_mut().hub_unmet = false;
+                title.leap(&time);
+                walkthrough.staged_s = f32::EPSILON;
+            }
+            _ => {}
+        }
+        // By the game's own clock, which the leap is timed on, however
+        // slowly the frames come.
+        if walkthrough.staged_s > 0.0 {
+            walkthrough.staged_s += time.delta_secs();
+            take_the_beat(&mut commands, &mut walkthrough, &BEGIN_SHOTS);
+        }
         return;
     }
     // The death is staged on room 1 too, and goes on into the Hub.
@@ -460,9 +512,10 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
                 // The shot that closes what was asked for: the last menu, or
                 // the first frame of the room behind the last one asked for.
                 let seen = match walkthrough.scope {
-                    WalkthroughScope::Menus | WalkthroughScope::Dust | WalkthroughScope::Death => {
-                        false
-                    }
+                    WalkthroughScope::Menus
+                    | WalkthroughScope::Dust
+                    | WalkthroughScope::Death
+                    | WalkthroughScope::Begin => false,
                     WalkthroughScope::Rooms { last, .. } => {
                         scene.screen == GameScreen::Playing && scene.room_id > last
                     }

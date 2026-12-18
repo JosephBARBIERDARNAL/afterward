@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
             arguments
                 .get(index + 1)
                 .ok_or(
-                    "--visual-walkthrough expects what to look at: `menus`, `dust`, \
+                    "--visual-walkthrough expects what to look at: `menus`, `dust`, `begin`, \
                      a room ID such as 3, or a span of rooms such as 3-5",
                 )?
                 .parse::<game::WalkthroughScope>()
@@ -101,6 +101,7 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         Some(game::WalkthroughScope::Dust | game::WalkthroughScope::Death) => {
             game::StartRoom::new(1)
         }
+        Some(game::WalkthroughScope::Begin) => game::StartRoom::new(0),
         _ => start_room,
     };
     let start_room = game::StartRoom {

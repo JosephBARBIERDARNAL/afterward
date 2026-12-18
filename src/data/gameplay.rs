@@ -1218,6 +1218,8 @@ pub struct RoomIntroConfig {
     pub enemy_appear_spread_s: f32,
     pub fight_start_delay_s: f32,
     pub fall_in_h: f32,
+    pub fall_in_speed_h_s: f32,
+    pub fall_in_veil_s: f32,
 }
 
 impl RoomIntroConfig {

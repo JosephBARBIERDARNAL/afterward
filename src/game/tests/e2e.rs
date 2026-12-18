@@ -21,7 +21,7 @@ use crate::game::{
     menus::{MenuAction, MenuButton, MenuRoot},
     shaders::GlowAttached,
     skyline::Skyline,
-    title::{Title, TitleBackdrop, TitlePrompt, TitleStage},
+    title::{Title, TitleBackdrop, TitleDark, TitlePrompt, TitleStage},
     wash::Wash,
 };
 use bevy::{

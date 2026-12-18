@@ -182,6 +182,17 @@ fn the_main_menu_opens_the_settings_and_comes_back_over_its_scene() {
     assert_eq!(game.screen(), GameScreen::Paused);
 }
 
+/// How dark the screen is after Begin.
+fn darkness(game: &mut HeadlessGame) -> f32 {
+    let world = game.app.world_mut();
+    world
+        .query_filtered::<&BackgroundColor, With<TitleDark>>()
+        .single(world)
+        .expect("the dark is laid at startup")
+        .0
+        .alpha()
+}
+
 #[test]
 fn begin_has_the_hero_leap_off_the_roof_and_fall_into_the_hub() {
     let hub = yaml_serde::from_str::<RoomConfig>(
@@ -219,6 +230,7 @@ bonus: { x_h: 8, y_h: 1 }
         TitleStage::Leaping
     );
     game.run_seconds(0.5);
+    assert!(darkness(&mut game) < 0.01, "in sight while he gets up");
     game.tap(KeyCode::Enter);
     assert_eq!(
         game.screen(),
@@ -245,10 +257,11 @@ bonus: { x_h: 8, y_h: 1 }
         "and the words' shadows with it, leaving no dark words behind"
     );
 
-    // Once he has gone, the run opens with him falling into the Hub, in
-    // sight from the start.
-    game.wait_for_screen(GameScreen::RoomIntro, 2.0);
-    game.run_seconds(0.1);
+    // Hopping off the edge, he falls out of the frame, the screen going dark
+    // after him.
+    game.run_seconds(1.35);
+    assert_eq!(game.screen(), GameScreen::MainMenu, "still falling away");
+    assert!(darkness(&mut game) > 0.2, "the screen going dark after him");
     let hero = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
@@ -265,10 +278,24 @@ bonus: { x_h: 8, y_h: 1 }
             .next()
             .expect("the hero is in the Hub")
     };
-    let (high_h, _, clip, alpha) = hero(&mut game);
-    assert!(high_h > 5.0, "they come in from high above their spawn");
+    // Once he has gone, the run opens with him still falling, in through the
+    // top of the Hub's view, as the dark lifts off it.
+    game.wait_for_screen(GameScreen::RoomIntro, 2.0);
+    let dark = darkness(&mut game);
+    assert!(dark > 0.5, "the Hub comes up out of the dark, at {dark}");
+    let (high_h, speed, clip, alpha) = hero(&mut game);
+    let intro = &game
+        .app
+        .world()
+        .resource::<GameData>()
+        .gameplay
+        .room_flow
+        .room_intro;
+    let thrown = -intro.fall_in_speed_h_s * H_WORLD_UNITS;
+    assert!(high_h > 13.5, "they come in from over the room's top");
+    assert!(speed <= thrown, "already falling as they were");
     assert_eq!(clip, "player_descend", "falling");
-    assert!((alpha - 1.0).abs() < f32::EPSILON, "already in sight");
+    assert!((alpha - 1.0).abs() < f32::EPSILON, "drawn from the start");
     game.run_seconds(0.2);
     let (lower_h, falling, ..) = hero(&mut game);
     assert!(lower_h < high_h && falling < 0.0, "and they fall");
@@ -284,4 +311,5 @@ bonus: { x_h: 8, y_h: 1 }
         !game.session().falling_in,
         "the next room is formed in again"
     );
+    assert!(darkness(&mut game) < 0.01, "and the dark has lifted");
 }

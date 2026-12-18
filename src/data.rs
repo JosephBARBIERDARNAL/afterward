@@ -481,6 +481,8 @@ impl GameData {
             drift.head_glow_h,
             self.gameplay.room_flow.room_intro.player_form_s,
             self.gameplay.room_flow.room_intro.fall_in_h,
+            self.gameplay.room_flow.room_intro.fall_in_speed_h_s,
+            self.gameplay.room_flow.room_intro.fall_in_veil_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
