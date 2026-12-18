@@ -1,8 +1,8 @@
 use super::*;
 use crate::data::BossPhase;
 use crate::data::{
-    Backdrop, ChapterConfig, EnemySlot, EnemySpawnConfig, EnemyTypeId, ProfileLayer, RoomConfig,
-    SpawnedEnemy,
+    Backdrop, BackgroundSway, ChapterConfig, EnemySlot, EnemySpawnConfig, EnemyTypeId,
+    ProfileLayer, RoomConfig, SpawnedEnemy,
 };
 use bevy::{image::ImageLoaderSettings, sprite::Anchor};
 
@@ -125,6 +125,9 @@ pub(super) fn draw_room(
         data.gameplay.viewport_width_h(),
         data.gameplay.viewport.height_h,
     ) * H_WORLD_UNITS;
+    // The backdrop keeps its size on screen however near the view stands, so
+    // it moves as slowly on screen too: it reads as further off.
+    let backdrop_scale = data.gameplay.backdrop_scale();
     // A sky the room hides is left out of the blend, so the others stay even.
     let mut profiles = Vec::new();
     let mut skies = Vec::new();
@@ -243,7 +246,8 @@ pub(super) fn draw_room(
         },
     ));
     for (depth, profile, asset, parallax, alpha, drift, sway, animation, mirrored) in layers {
-        let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
+        let tile =
+            Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS * backdrop_scale;
         let (first_tile, last_tile) = if profile.repeat_horizontal {
             (
                 -2,
@@ -260,7 +264,8 @@ pub(super) fn draw_room(
             .as_ref()
             .filter(|_| asset.starts_with("background/bloom/"))
             .map(|mask| {
-                let px_per_h = profile.source_size_px.height as f32 / profile.tile_h;
+                let px_per_h =
+                    profile.source_size_px.height as f32 / (profile.tile_h * backdrop_scale);
                 let frames = animation.map(|animation| LayerFrames::new(&animation, source_size));
                 art.bloom
                     .materials
@@ -296,10 +301,13 @@ pub(super) fn draw_room(
                 Transform::from_xyz(base_x, 0.0, -80.0 + depth as f32).with_scale(scale),
                 BackgroundParallax {
                     base_x,
-                    factor: parallax,
+                    factor: parallax * backdrop_scale,
                     tile,
-                    drift: drift * H_WORLD_UNITS,
-                    sway,
+                    drift: drift * H_WORLD_UNITS * backdrop_scale,
+                    sway: sway.map(|sway| BackgroundSway {
+                        amplitude_h: sway.amplitude_h.map(|amplitude| amplitude * backdrop_scale),
+                        ..sway
+                    }),
                 },
                 RoomEntity,
             ));

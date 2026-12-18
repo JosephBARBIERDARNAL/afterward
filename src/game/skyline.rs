@@ -122,7 +122,9 @@ fn lay_the_skyline(
                 let Some(profile) = data.backgrounds.profiles.get(name) else {
                     continue;
                 };
-                let tile = Vec2::new(profile.tile_width_h(), profile.tile_h) * H_WORLD_UNITS;
+                let tile = Vec2::new(profile.tile_width_h(), profile.tile_h)
+                    * H_WORLD_UNITS
+                    * data.gameplay.backdrop_scale();
                 let source_size = Vec2::new(
                     profile.source_size_px.width as f32,
                     profile.source_size_px.height as f32,
@@ -244,7 +246,9 @@ fn lay_the_skyline(
                     width: layer.tile.x,
                     turn: layer.tile.x * turns as f32,
                     // The pan slides leftwards, the room's drift rightwards.
-                    speed: (config.drift_h_s * layer.parallax - layer.drift) * H_WORLD_UNITS,
+                    speed: (config.drift_h_s * layer.parallax - layer.drift)
+                        * H_WORLD_UNITS
+                        * data.gameplay.backdrop_scale(),
                 },
             ));
         }

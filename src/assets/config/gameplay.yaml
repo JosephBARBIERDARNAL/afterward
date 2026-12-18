@@ -4,6 +4,10 @@ viewport:
   # smaller. 7.5 H draws the 24 px art at a whole 6 screen pixels to its
   # pixel at 1080p (13.3 H wide).
   height_h: 7.5
+  # The backdrops are drawn as a view this tall would show them, so they
+  # keep their size on screen however near the view stands: their tiles,
+  # parallax, drift and sway are scaled by `height_h / backdrop_height_h`.
+  backdrop_height_h: 11.25
 
 # The camera follows the player on both axes, clamped to the room bounds. It
 # moves vertically only once the player is this far above or below the

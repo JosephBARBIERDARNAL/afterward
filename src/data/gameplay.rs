@@ -35,6 +35,12 @@ impl GameplayConfig {
         self.viewport.height_h * f32::from(self.viewport.aspect_ratio.width)
             / f32::from(self.viewport.aspect_ratio.height)
     }
+
+    /// What the backdrops' sizes and motions are multiplied by, so they show
+    /// on screen as a view `backdrop_height_h` tall would show them.
+    pub(crate) fn backdrop_scale(&self) -> f32 {
+        self.viewport.height_h / self.viewport.backdrop_height_h
+    }
 }
 
 /// How the body gives under the player's weight, and the dust it kicks up
@@ -294,6 +300,8 @@ pub struct GamepadControlsConfig {
 pub struct ViewportConfig {
     pub aspect_ratio: AspectRatio,
     pub height_h: f32,
+    /// The view height the backdrops are drawn for.
+    pub backdrop_height_h: f32,
 }
 
 /// The camera follows the player on both axes, clamped to the room. It only
