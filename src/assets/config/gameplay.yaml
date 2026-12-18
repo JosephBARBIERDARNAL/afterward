@@ -189,7 +189,7 @@ player:
   # `invulnerable_from_s` and `invulnerable_to_s` of it, which is the only
   # way through a shot. It can cut a blow short. Once one ends, the next waits
   # `cooldown_s`; in mid-air there are `air_dashes` of them before landing,
-  # a wall or a ladder gives them back.
+  # a wall gives them back.
   dash:
     speed_h_s: 12
     duration_s: 0.32
@@ -251,15 +251,6 @@ player:
     jump_impulse_h_s: 12
     jump_push_h_s: 7
     control_lock_s: 0.18
-  # Ladders (devices of kind `ladder`): Up or Down within `reach_h` of a
-  # ladder's middle grabs it, Up and Down climb it at `speed_h_s` (sped up by
-  # what speeds the player's run), stepping sideways off its top leaves it
-  # onto the ledge, Left or Right alone lets go of it that way, and Jump lets
-  # go with a hop.
-  climb:
-    speed_h_s: 4.5
-    reach_h: 0.35
-    jump_off_impulse_h_s: 9
   # Ledges: a player in mid-air pressed into a platform's side whose top
   # stands no more than `reach_h` above their feet, with room to stand on it,
   # climbs over the edge in `climb_s` instead of clinging to it. Only a
@@ -445,29 +436,6 @@ room_flow:
       opacity: 0.45
       breathe_s: 4
       linger_s: [7, 16]
-    # A terminal of the Hub whose text is `{last_run}` says one of
-    # `last_run` (or of `first_visit` before any run has died), and one whose
-    # text is `{rumor}` one of `rumors`, a different one each, drawn anew on
-    # every visit. In `last_run`, `{room}` is the room the last run fell in,
-    # `{killer}` what took it (`fell_to` for a fall) and `{deaths}` how many
-    # runs have died.
-    last_run:
-      - "LAST SIGNAL FROM ROOM {room}. {killer} WAS STANDING OVER IT."
-      - "YOU MADE IT TO ROOM {room}. {killer} SAW TO THE REST."
-      - "{deaths} FALLS LOGGED. THE LAST ONE IN ROOM {room}."
-      - "RECOVERED FROM ROOM {room}. CAUSE: {killer}."
-    first_visit:
-      - "NO ONE HAS GONE IN FROM HERE YET."
-      - "THE FIRST RUN IS YOURS. PICK WHAT CARRIES YOU THROUGH IT."
-    fell_to: THE DROP
-    rumors:
-      - "THEY TAKE TURNS. NEVER MORE THAN TWO AT ONCE."
-      - "A DASH GOES THROUGH A SHOT. NOTHING ELSE DOES."
-      - "LEAVE A ROOM UNTOUCHED AND THE BLOOM LEANS RARER."
-      - "EVERY ROOM CLEARED LEAVES YOU A LITTLE HARDIER."
-      - "THE ARMORED ONES DO NOT FLINCH UNTIL THE LAST SHIELD BREAKS."
-      - "THE THIRD HIT IS THE HEAVY ONE."
-      - "SOMETHING HORNED WAITS IN THE TENTH ROOM."
   # A room is left through the gate in its right wall (`exit:` of a room file,
   # `passage.rs`), which opens over `gate_s` once its bonus is taken (or none
   # is left to offer). Past it, a gangway `length_h` long (a whole number of
@@ -542,7 +510,7 @@ room_flow:
     shatter_frame: 11
     height_h: 1
     reach_h: 0.7
-  # The bonus item, buttons and terminals are used with Interact, never by
+  # The bonus item and the merchant are used with Interact, never by
   # walking into them. While
   # something is in reach, a prompt at the bottom middle of the screen names
   # the key Interact is bound to (a badge `prompt_key_px` tall) and what it
@@ -663,12 +631,6 @@ shop:
 afterlife:
   restore: 0.5
   invulnerable_s: 1.5
-
-# A terminal's words (`devices/terminals.rs`): how fast they are typed out
-# in its bubble, and the typing heard until the last one stands.
-terminals:
-  characters_per_s: 26
-  typing_sound: { asset: audio/sfx/typing.wav, gain: 0.5 }
 
 # The 2D material shaders (`src/game/shaders/`). Everything here is meant to be
 # felt rather than noticed: turn a number up to see what it does, then back.
@@ -842,23 +804,6 @@ lighting:
     drift: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
     # An arc, a blast, a bolt from the sky: the power's own colour.
     power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
-  # The devices that give light, by kind and look.
-  devices:
-    laser:
-      red: { color: "#FF3A48", radius_h: 1.8, intensity: 0.9 }
-      blue: { color: "#4AA8FF", radius_h: 1.8, intensity: 0.9 }
-    fire_trap:
-      orange: { color: "#FF8030", radius_h: 3.2, intensity: 1.0, shadows: true }
-      blue: { color: "#50A0FF", radius_h: 3.2, intensity: 1.0, shadows: true }
-    turret:
-      default: { color: "#FF5040", radius_h: 2.0, intensity: 0.8 }
-    terminal:
-      default: { color: "#4FE6E0", radius_h: 2.0, intensity: 0.45 }
-    light_strip:
-      vertical: { color: "#9FB8FF", radius_h: 2.0, intensity: 0.45 }
-      horizontal: { color: "#9FB8FF", radius_h: 2.0, intensity: 0.45 }
-    door:
-      default: { color: "#FF4058", radius_h: 1.4, intensity: 0.45 }
   # The props that give light, by name, from the middle of their frame or
   # `offset_h` from it. One with a `tube_h` shines along that length, and with
   # a `spread_deg` only downwards, as far as that to either side; both turn
@@ -1202,17 +1147,13 @@ enemy_markers:
 # - italic: asides (the controls screen's hints);
 # - bold_italic: what a bonus adds to a moment (the synergy line, the damage
 #   number of a blow a bonus made heavier, a bonus's call-out in the room);
-# - display: titles, bonus names and in-world labels;
-# - display_italic: what the city says (a terminal's words).
-# Every one must be monospace, since a terminal holds each
-# character's place before it is typed.
+# - display: titles, bonus names and in-world labels.
 fonts:
   default: fonts/Space_Mono/SpaceMono-Bold.ttf
   regular: fonts/Space_Mono/SpaceMono-Regular.ttf
   italic: fonts/Space_Mono/SpaceMono-Italic.ttf
   bold_italic: fonts/Space_Mono/SpaceMono-BoldItalic.ttf
   display: fonts/Eirian-Regular.ttf
-  display_italic: fonts/Eirian-Italic.ttf
 
 window:
   # maximized (a window filling the screen), borderless_fullscreen, or windowed.

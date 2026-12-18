@@ -2,7 +2,6 @@
 //! outlines of every editable item over it (the panels are ui.rs).
 
 use super::*;
-use crate::data::DeviceKind;
 
 const ROOM_BOUNDS_COLOR: Color = Color::srgb(0.95, 0.3, 0.3);
 const GRID_COLOR: Color = Color::srgba(1.0, 1.0, 1.0, 0.06);
@@ -138,22 +137,6 @@ pub(super) fn draw_overlay(mut gizmos: Gizmos, editor: Res<RoomEditor>, data: Re
     for y in 1..u32::try_from(room_size_h.y.ceil() as i64).unwrap_or(0) {
         let y = y as f32 * H_WORLD_UNITS;
         gizmos.line_2d(Vec2::new(0.0, y), Vec2::new(room_size.x, y), GRID_COLOR);
-    }
-    // Where each hovering platform and blade travels to and back.
-    for device in &room.devices {
-        let travel = match &device.kind {
-            DeviceKind::HoverPlatform(platform) => {
-                Vec2::new(platform.travel_x_h, platform.travel_y_h)
-            }
-            DeviceKind::Blade(blade) => Vec2::new(blade.travel_x_h, blade.travel_y_h),
-            _ => continue,
-        };
-        let start = device.bounds_h(&data.devices).center();
-        gizmos.line_2d(
-            start * H_WORLD_UNITS,
-            (start + travel) * H_WORLD_UNITS,
-            DEVICE_COLOR,
-        );
     }
 
     let mut outline = |rect: RectH, color: Color| {

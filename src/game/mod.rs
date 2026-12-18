@@ -644,7 +644,6 @@ impl Plugin for GamePlugin {
                     combat::show_the_dive_lines,
                     combat::bring_down_the_rain,
                     (combat::light_the_fuses, combat::burn_the_fuses).chain(),
-                    combat::hurt_by_devices,
                 )
                     .chain(),
                 // A tuple holds twenty systems at most: what a fight
@@ -683,15 +682,11 @@ impl Plugin for GamePlugin {
                 bonus_pickup::spawn_bonus_pickup,
                 interact::mark_what_is_in_reach,
                 (
-                    (
-                        bonus_pickup::update_bonus_pickup,
-                        bonus_pickup::start_the_opening,
-                        bonus_pickup::open_the_bonus,
-                    )
-                        .chain(),
-                    devices::press_buttons,
-                    devices::read_terminals,
-                ),
+                    bonus_pickup::update_bonus_pickup,
+                    bonus_pickup::start_the_opening,
+                    bonus_pickup::open_the_bonus,
+                )
+                    .chain(),
                 // The step out comes last: the next room is not to be found
                 // cleared by the fallen of the one left.
                 (passage::open_the_way, drift::set_off).chain(),

@@ -18,7 +18,6 @@ pub(crate) enum FontRole {
     Italic,
     BoldItalic,
     Display,
-    DisplayItalic,
 }
 
 impl FontRole {
@@ -42,7 +41,7 @@ impl FontRole {
 
 /// The face of every `FontRole`, in the order of its variants.
 #[derive(Resource)]
-pub(crate) struct GameFonts([Handle<Font>; 5]);
+pub(crate) struct GameFonts([Handle<Font>; 4]);
 
 /// Reads every font file before anything is spawned. They are read here
 /// rather than through the asset server because the default font has to be
@@ -73,6 +72,5 @@ pub(super) fn load_the_game_fonts(
         role(&config.italic),
         role(&config.bold_italic),
         role(&config.display),
-        role(&config.display_italic),
     ]));
 }

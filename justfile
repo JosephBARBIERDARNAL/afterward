@@ -71,8 +71,8 @@ monsters:
 enemy-packs:
     python3 scripts/cut_enemy_packs.py
 
-# Cut the sci-fi pack (packs/sci_fi/) into materials, props, devices, effects
-# and a background, and its enemies into unused_enemies/. Needs ImageMagick; the PNGs are committed, so only
+# Cut the sci-fi pack (packs/sci_fi/) into materials, props and a background,
+# and its enemies and effects into unused_enemies/. Needs ImageMagick; the PNGs are committed, so only
 # after the pack or a piece changes.
 sci-fi:
     python3 scripts/slice_sci_fi.py

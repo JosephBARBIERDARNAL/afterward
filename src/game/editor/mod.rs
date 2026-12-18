@@ -681,7 +681,7 @@ impl Default for RoomEditor {
             enemy: None,
             fill: None,
             prop: None,
-            device: DeviceTag::Laser,
+            device: DeviceTag::HangedHull,
             hue: 0.0,
             clipboard: None,
             pointer_over_panel: false,

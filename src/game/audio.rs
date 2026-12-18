@@ -265,8 +265,6 @@ pub(super) struct SoundBank {
     /// The music the game opens on, and the city under the whole run.
     intro_music: Option<Layer>,
     ambience: Option<Layer>,
-    /// The typing heard while a terminal writes its words out.
-    typing: Option<(Handle<AudioSource>, f32)>,
     /// Slow Fuse's fire burning on the floor.
     fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The charge a boss wears once it has turned.
@@ -411,8 +409,6 @@ pub(super) fn initialize_sound_bank(
         .collect();
     bank.intro_music = Some(layer(&audio.intro_music));
     bank.ambience = Some(layer(&audio.ambience));
-    let typing = &data.gameplay.terminals.typing_sound;
-    bank.typing = Some((asset_server.load(typing.asset.clone()), typing.gain));
     let fire = &recorded.fire_trail;
     bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
     let charge = &recorded.boss_charge;
@@ -502,29 +498,6 @@ pub(super) fn sound_the_boss_charge(
         }
         _ => {}
     }
-}
-
-/// The typing heard while a terminal writes its words out.
-#[derive(Component)]
-pub(super) struct TypingSound;
-
-/// Starts that typing: a loop that runs for as long as the words take, rather
-/// than a cue fired once.
-pub(super) fn start_typing(commands: &mut Commands, bank: &SoundBank, settings: &PlayerSettings) {
-    let Some((source, gain)) = bank.typing.as_ref() else {
-        return;
-    };
-    commands.spawn((
-        AudioPlayer::new(source.clone()),
-        PlaybackSettings::LOOP.with_volume(Volume::Linear(
-            settings.sfx_volume_percent as f32 / 100.0 * gain,
-        )),
-        ManagedAudio {
-            class: AudioClass::GameplayEffect,
-            gain: *gain,
-        },
-        TypingSound,
-    ));
 }
 
 /// Lays down a background layer. A looping `MusicStream` loops itself, so

@@ -532,18 +532,9 @@ impl GameData {
             || echoes.breathe_s <= 0.0
             || echoes.linger_s[0] <= 0.0
             || echoes.linger_s[1] < echoes.linger_s[0]
-            || [&hub.last_run, &hub.first_visit, &hub.rumors]
-                .iter()
-                .any(|lines| lines.is_empty() || lines.iter().any(|line| line.trim().is_empty()))
         {
             return Err(InvalidGameData::from(
-                "the Hub's echoes need an opacity from 0 to 1 and positive timings, \
-                 and its terminals' lines can be neither missing nor empty",
-            ));
-        }
-        if self.gameplay.terminals.characters_per_s <= 0.0 {
-            return Err(InvalidGameData::from(
-                "a terminal needs a positive typing speed",
+                "the Hub's echoes need an opacity from 0 to 1 and positive timings",
             ));
         }
         let audio = &self.gameplay.audio;
@@ -1401,30 +1392,12 @@ impl GameData {
             if let Some(device) = room.devices.iter().find(|device| {
                 !self.devices.kinds.contains_key(&device.kind.tag())
                     || match &device.kind {
-                        DeviceKind::Laser(laser) => laser.length_h < 1.5,
-                        DeviceKind::LightStrip(strip) => strip.length_h < 1.0,
-                        DeviceKind::Ladder(ladder) => ladder.height_h <= 0.0,
                         DeviceKind::HangedHull(hull) => hull.chain_h <= 0.0,
-                        DeviceKind::FireTrap(fire) => {
-                            fire.cells == 0 || fire.arm_s + fire.burn_s + fire.rest_s <= 0.0
-                        }
-                        DeviceKind::Spikes(spikes) => spikes.cells == 0,
-                        DeviceKind::Conveyor(belt) => belt.cells < 2,
-                        DeviceKind::Press(press) => press.rest_s + press.hold_s <= 0.0,
-                        DeviceKind::Turret(turret) => turret.interval_s <= 0.0,
-                        DeviceKind::HoverPlatform(_)
-                        | DeviceKind::FoldingPlatform(_)
-                        | DeviceKind::Blade(_)
-                        | DeviceKind::Button(_)
-                        | DeviceKind::Door(_)
-                        | DeviceKind::Terminal(_)
-                        | DeviceKind::Merchant
-                        | DeviceKind::SparringPost => false,
+                        DeviceKind::Merchant | DeviceKind::SparringPost => false,
                     }
             }) {
                 return Err(InvalidGameData::from(format!(
-                    "room {room_id} has a {} its kind cannot be: too short, empty, \
-                     or with no cycle",
+                    "room {room_id} has a {} its kind cannot be: too short",
                     device.kind.tag()
                 )));
             }

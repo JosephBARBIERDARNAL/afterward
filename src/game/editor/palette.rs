@@ -249,10 +249,7 @@ pub(super) fn spawn_palette(
                         let Some(sheet) = kind.sheets.values().next() else {
                             continue;
                         };
-                        let [width_px, height_px] = sheet
-                            .frame_px
-                            .unwrap_or(kind.frame_px)
-                            .map(|side| side as f32);
+                        let [width_px, height_px] = kind.frame_px.map(|side| side as f32);
                         let inner = PROP_SWATCH_PX - 6.0;
                         let scale = (inner / width_px).min(inner / height_px);
                         grid.spawn((

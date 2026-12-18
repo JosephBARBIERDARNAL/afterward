@@ -98,7 +98,6 @@ SPECS = {
 # Clips that play another's sheet (the moves left for later borrow the
 # nearest one): clip -> (sheet, first frame, frames, fps).
 BORROWED = {
-    "climb": ("idle", 0, 8, 18),
     "rise": ("land", 0, 17, 21),
 }
 

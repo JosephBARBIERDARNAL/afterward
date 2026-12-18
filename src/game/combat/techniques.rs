@@ -238,7 +238,6 @@ pub(in crate::game) fn use_the_techniques(
     let free = player.dying_s.is_none()
         && !player.held_still
         && player.dash_s.is_none()
-        && player.climbing.is_none()
         && player.ledge_climb.is_none()
         && player.pounce.is_none()
         && !player.slamming;

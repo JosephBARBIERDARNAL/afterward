@@ -47,7 +47,6 @@ mod smoke;
 mod status_ticks;
 mod statuses;
 mod techniques;
-mod traps;
 mod vision;
 mod wall_walk;
 mod waves;
@@ -147,7 +146,6 @@ pub(super) use smoke::hide_in_the_smoke;
 pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
 pub(super) use statuses::Statuses;
 pub(super) use techniques::{power_the_dash, use_the_techniques};
-pub(super) use traps::{Hurts, hurt_by_devices};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
 #[cfg(test)]
 pub(super) use wreckage::Wreck;

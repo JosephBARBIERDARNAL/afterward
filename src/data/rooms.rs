@@ -42,7 +42,7 @@ pub struct RoomConfig {
     /// Sprites standing at a spot: crates, lamps, lasers. Scenery only.
     #[serde(default)]
     pub props: Vec<PropConfig>,
-    /// Traps, moving and folding platforms, buttons, doors and ladders.
+    /// The Hub's merchant and training targets.
     #[serde(default)]
     pub devices: Vec<DeviceConfig>,
     pub enemy_spawns: Vec<EnemySpawnConfig>,

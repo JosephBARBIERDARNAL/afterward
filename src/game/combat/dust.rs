@@ -621,7 +621,6 @@ pub(in crate::game) fn release_the_dust(
     }
     let free = player.dying_s.is_none()
         && !player.held_still
-        && player.climbing.is_none()
         && player.ledge_climb.is_none()
         && player.pounce.is_none()
         && player.dash_s.is_none()

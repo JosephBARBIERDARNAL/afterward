@@ -15,7 +15,7 @@ mod record;
 mod view;
 
 use record::Fight;
-pub(crate) use record::{Named, RunSummary};
+pub(crate) use record::RunSummary;
 pub(crate) use view::StatsTable;
 
 /// Something that happened that the run's numbers count, written where it
@@ -48,7 +48,7 @@ impl Tally {
 }
 
 /// What hurt the player: an enemy's type (`blade_unit`), a device
-/// (`device:laser`), or a fall.
+/// (`device:reflection`), or a fall.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Cause(pub(crate) String);
 

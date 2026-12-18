@@ -44,10 +44,6 @@ platforms:
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props: []
-devices:
-  - kind: ladder
-    position_h: { x: 29.5, y: 1 }
-    height_h: 7.5
 enemy_spawns:
   - type_id: blade_unit
     position_h: { x: 12, y: 1 }

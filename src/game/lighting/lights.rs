@@ -1,12 +1,9 @@
 //! What gives light: a `Light` on anything that shines, from the presets of
 //! `lighting.lights`, kept in step with what it hangs from (a fire's heat, an
-//! enemy's wind-up, a device's cycle), and the `Flare` a moment leaves.
+//! enemy's wind-up), and the `Flare` a moment leaves.
 
 use super::*;
-use crate::{
-    data::{DeviceKind, LightPreset, Orientation},
-    game::{devices::Device, entrances::EnemyEntrance},
-};
+use crate::{data::LightPreset, game::entrances::EnemyEntrance};
 
 /// A light, at its entity, `offset_h` from it. One drawn along a line has a
 /// far end `reach_h` from its near one; a beam is a band `beam_width_h` wide
@@ -210,65 +207,3 @@ pub(in crate::game) fn light_the_world(
 /// How bright a glowing thing's light is before what it is doing changes it.
 #[derive(Component)]
 pub(in crate::game) struct Shine(f32);
-
-/// Every device that gives light keeps one, as bright as its cycle has it.
-pub(super) fn light_the_devices(
-    mut commands: Commands,
-    data: Res<GameData>,
-    session: Res<RunSession>,
-    mut devices: Query<(Entity, &Device, Option<&mut Light>)>,
-) {
-    let config = &data.gameplay.lighting;
-    // A won fight powers the devices down: a turret's charge goes out with
-    // it, and a laser's beam and a trap's fire with their own frames.
-    let powered_down = session.fight_won(&data);
-    for (entity, device, light) in &mut devices {
-        let tag = device.config.kind.tag();
-        let Some(preset) = config
-            .devices
-            .get(&tag)
-            .and_then(|looks| looks.get(Device::look(&device.config)))
-        else {
-            continue;
-        };
-        let size_h = device.config.kind.size_h(&data.devices);
-        let along = |orientation: &Orientation, length_h: f32| match orientation {
-            Orientation::Vertical => Vec2::new(0.0, length_h),
-            Orientation::Horizontal => Vec2::new(length_h, 0.0),
-        };
-        let (reach_h, intensity) = match &device.config.kind {
-            // Off, warning, then on.
-            DeviceKind::Laser(laser) => (
-                along(&laser.orientation, laser.length_h),
-                match device.frame {
-                    0 => 0.0,
-                    1 => 0.3,
-                    _ => 1.0,
-                },
-            ),
-            // Lighting up, burning, then dying out.
-            DeviceKind::FireTrap(_) => (
-                Vec2::new(size_h.x * 0.8, 0.0),
-                match device.frame {
-                    0..=2 => 0.15 + 0.15 * device.frame as f32,
-                    3..=7 => 1.0,
-                    frame => 0.6 * (11 - frame.min(11)) as f32 / 4.0,
-                },
-            ),
-            DeviceKind::Turret(_) if powered_down => (Vec2::ZERO, 0.0),
-            DeviceKind::Turret(_) => (Vec2::ZERO, 0.25 + 0.75 * device.frame as f32 / 8.0),
-            DeviceKind::LightStrip(strip) => (along(&strip.orientation, strip.length_h * 0.8), 1.0),
-            _ => (Vec2::ZERO, 1.0),
-        };
-        let mut lit = Light::from(preset);
-        lit.intensity *= intensity;
-        lit.reach_h = reach_h;
-        lit.offset_h = -reach_h / 2.0;
-        match light {
-            Some(mut light) => *light = lit,
-            None => {
-                commands.entity(entity).insert(lit);
-            }
-        }
-    }
-}

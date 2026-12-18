@@ -62,7 +62,6 @@ impl Plugin for LightingPlugin {
             (
                 find_the_shown_room.before(ambience::fill_the_room),
                 lights::light_the_world,
-                lights::light_the_devices,
                 lights::fade_the_flares,
                 dim_for_the_moment,
                 ambience::fill_the_room,

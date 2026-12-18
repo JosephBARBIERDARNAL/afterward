@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{DeviceTag, HexColor, PropId};
+use super::{HexColor, PropId};
 
 #[derive(Debug, Deserialize)]
 pub struct LightingConfig {
@@ -21,8 +21,6 @@ pub struct LightingConfig {
     /// How much of the room's light dies with the player.
     pub death_dim: f32,
     pub lights: LightPresets,
-    /// The light a device gives, by its kind and look.
-    pub devices: BTreeMap<DeviceTag, BTreeMap<String, LightPreset>>,
     /// The light a prop gives, by its name, from the middle of its frame.
     pub props: BTreeMap<PropId, LightPreset>,
 }

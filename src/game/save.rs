@@ -70,7 +70,7 @@ pub(crate) struct Slot {
     pub(crate) supplies: BTreeMap<String, u8>,
     /// Runs that ended in death: the Hub stands an echo of the hero for each.
     pub(crate) deaths: u32,
-    /// How the last run that died ended, which a Hub terminal tells.
+    /// How the last run that died ended, which the merchant may speak of.
     pub(crate) last_death: Option<Death>,
     /// No run of this game has led back to the Hub yet: a run skips it and
     /// begins with a bonus choice before its first room. Set as New starts a
@@ -154,7 +154,7 @@ static EMPTY_SLOT: Slot = Slot::EMPTY;
 pub(crate) struct Death {
     pub(crate) room: u16,
     /// What took the last of the health: an enemy's type (`blade_unit`), a
-    /// device (`device:laser`), or `fall`.
+    /// device (`device:reflection`), or `fall`.
     pub(crate) killer: String,
     /// The chapter the room was played in.
     #[serde(default)]

@@ -413,11 +413,10 @@ pub(super) fn carry_the_room_over(
         }
         transform.translation += passage.moved.extend(0.0);
         if !hero {
-            commands.entity(entity).insert(LeftBehind).remove::<(
-                devices::Ladder,
-                Interactable,
-                combat::Hurts,
-            )>();
+            commands
+                .entity(entity)
+                .insert(LeftBehind)
+                .remove::<Interactable>();
         }
     }
     for entity in &left.bare {

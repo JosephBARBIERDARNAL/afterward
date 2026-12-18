@@ -9,7 +9,7 @@
 use super::*;
 use crate::data::{
     Backdrop, ColorwayId, DecorationLayer, DeviceKind, DeviceTag, EnemySlot, EntranceStyle, Facing,
-    HexColor, LightScale, MaterialId, MoodConfig, MoodValue, ParamValue, Placement, RoomExit,
+    HexColor, LightScale, MaterialId, MoodConfig, MoodValue, Placement, RoomExit,
 };
 use std::sync::LazyLock;
 
@@ -328,9 +328,7 @@ impl Field {
     }
 
     pub(super) fn is_text(self) -> bool {
-        matches!(self, Self::Fill | Self::Background | Self::BackgroundOver)
-            || self.is_device_words()
-            || self.is_mood_color()
+        matches!(self, Self::Fill | Self::Background | Self::BackgroundOver) || self.is_mood_color()
     }
 
     /// Whether this is a color of the mood: typed as a hex code, never stepped.
@@ -455,21 +453,9 @@ impl Field {
         }
     }
 
-    /// Whether this is a device's words (a terminal's text): typed, never
-    /// stepped.
-    fn is_device_words(self) -> bool {
-        let Self::DeviceParam(tag, index) = self else {
-            return false;
-        };
-        let mut kind = DeviceKind::from(tag);
-        kind.params()
-            .get(usize::from(index))
-            .is_some_and(|param| matches!(param.value, ParamValue::Text(_)))
-    }
-
     /// Whether Left/Right (and the row's < and >) change the field.
     pub(super) fn steps(self) -> bool {
-        !self.is_device_words() && !self.is_mood_color()
+        !self.is_mood_color()
     }
 
     /// Whether C (and the row's x) clears the field: see `Field::clear`.
@@ -502,20 +488,9 @@ impl Field {
 
     /// The field's text, for typing into it.
     pub(super) fn text(self, room: &RoomConfig, item: Option<EditorItem>) -> Option<String> {
-        match (self, item) {
-            (Self::Fill, Some(item)) => item.fill(room).map(ToString::to_string),
-            (Self::DeviceParam(_, param), Some(EditorItem::Device(index, _))) => {
-                let mut kind = room.devices.get(index)?.kind.clone();
-                kind.params()
-                    .into_iter()
-                    .nth(usize::from(param))
-                    .and_then(|param| match param.value {
-                        ParamValue::Text(text) => Some(text.clone()),
-                        _ => None,
-                    })
-            }
-            _ => None,
-        }
+        item.filter(|_| self == Self::Fill)
+            .and_then(|item| item.fill(room))
+            .map(ToString::to_string)
     }
 
     /// Sets a text field from what was typed. A fill or a background takes a material or profile name it
@@ -528,35 +503,20 @@ impl Field {
         data: &GameData,
         text: &str,
     ) {
+        if self != Self::Fill {
+            return;
+        }
         let text = text.trim();
-        match self {
-            Self::Fill => {
-                let fill = text
-                    .parse::<MaterialId>()
-                    .ok()
-                    .filter(|material| data.surfaces.materials.contains_key(material))
-                    .map(Fill::Material)
-                    .or_else(|| text.parse().ok().map(Fill::Color));
-                if let Some(fill) = fill {
-                    for item in selection {
-                        item.set_fill(room, &fill);
-                    }
-                }
+        let fill = text
+            .parse::<MaterialId>()
+            .ok()
+            .filter(|material| data.surfaces.materials.contains_key(material))
+            .map(Fill::Material)
+            .or_else(|| text.parse().ok().map(Fill::Color));
+        if let Some(fill) = fill {
+            for item in selection {
+                item.set_fill(room, &fill);
             }
-            Self::DeviceParam(_, param) => {
-                if let Some(EditorItem::Device(index, _)) = selection.last()
-                    && let Some(device) = room.devices.get_mut(*index)
-                    && let Some(ParamValue::Text(words)) = device
-                        .kind
-                        .params()
-                        .into_iter()
-                        .nth(usize::from(param))
-                        .map(|param| param.value)
-                {
-                    text.clone_into(words);
-                }
-            }
-            _ => {}
         }
     }
 
