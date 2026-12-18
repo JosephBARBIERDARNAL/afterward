@@ -12,7 +12,8 @@ struct VertexOutput {
     @location(0) world_position: vec4<f32>,
     @location(1) world_normal: vec3<f32>,
     @location(2) uv: vec2<f32>,
-    @location(5) @interpolate(flat) instance_index: u32,
+    @interpolate(flat)
+    @location(5) instance_index: u32,
 }
 
 struct Globals {
@@ -53,10 +54,10 @@ fn noise(at: vec2<f32>) -> f32 {
     let within = fract(at);
     let blend = within * within * (3.0 - 2.0 * within);
     return mix(
-        mix(hash(cell), hash(cell + vec2<f32>(1.0, 0.0)), blend.x),
-        mix(hash(cell + vec2<f32>(0.0, 1.0)), hash(cell + vec2<f32>(1.0, 1.0)), blend.x),
-        blend.y,
-    );
+            mix(hash(cell), hash(cell + vec2<f32>(1.0, 0.0)), blend.x),
+            mix(hash(cell + vec2<f32>(0.0, 1.0)), hash(cell + vec2<f32>(1.0, 1.0)), blend.x),
+            blend.y,
+        );
 }
 
 @fragment

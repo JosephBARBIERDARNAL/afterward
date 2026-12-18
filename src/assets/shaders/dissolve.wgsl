@@ -11,7 +11,8 @@ struct VertexOutput {
     @location(0) world_position: vec4<f32>,
     @location(1) world_normal: vec3<f32>,
     @location(2) uv: vec2<f32>,
-    @location(5) @interpolate(flat) instance_index: u32,
+    @interpolate(flat)
+    @location(5) instance_index: u32,
 }
 
 struct Dissolve {
@@ -47,10 +48,10 @@ fn noise(at: vec2<f32>) -> f32 {
     let within = fract(at);
     let blend = within * within * (3.0 - 2.0 * within);
     return mix(
-        mix(hash(cell), hash(cell + vec2<f32>(1.0, 0.0)), blend.x),
-        mix(hash(cell + vec2<f32>(0.0, 1.0)), hash(cell + vec2<f32>(1.0, 1.0)), blend.x),
-        blend.y,
-    );
+            mix(hash(cell), hash(cell + vec2<f32>(1.0, 0.0)), blend.x),
+            mix(hash(cell + vec2<f32>(0.0, 1.0)), hash(cell + vec2<f32>(1.0, 1.0)), blend.x),
+            blend.y,
+        );
 }
 
 // How far the edge wanders either side of the plain distance out from the
@@ -83,10 +84,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     // Out from the wound, as a share of its reach to the furthest corner, so
     // a body takes as long to go whichever side it was struck on. Measured
     // in art pixels, so a frame wider than it is tall is not stretched.
-    let furthest = vec2<f32>(
-        select(0.0, 1.0, wound.x < 0.5),
-        select(0.0, 1.0, wound.y < 0.5),
-    );
+    let furthest = vec2<f32>(select(0.0, 1.0, wound.x < 0.5), select(0.0, 1.0, wound.y < 0.5));
     let reach = max(length((furthest - wound) * cells), 1.0);
     let out = length((at - wound) * cells) / reach;
     let rough = noise(cell * ROUGH_SCALE + vec2<f32>(dissolve.state.w * 53.0));

@@ -12,7 +12,13 @@
 // `region`: where on the tile a frame is drawn, its left, top, width and
 // height in parts of the tile; one past the tile's right edge wraps round.
 // `stride_frames`: how many frames one stride takes.
-fn frame_uv(uv: vec2<f32>, time: f32, frames: vec4<f32>, region: vec4<f32>, stride_frames: f32) -> vec3<f32> {
+fn frame_uv(
+    uv: vec2<f32>,
+    time: f32,
+    frames: vec4<f32>,
+    region: vec4<f32>,
+    stride_frames: f32,
+) -> vec3<f32> {
     // Each time a stride's frames start over, the region has walked on a
     // stride, wrapping round the tile.
     let played = floor(time * frames.y);

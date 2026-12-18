@@ -17,7 +17,8 @@ struct VertexOutput {
     @location(0) world_position: vec4<f32>,
     @location(1) world_normal: vec3<f32>,
     @location(2) uv: vec2<f32>,
-    @location(5) @interpolate(flat) instance_index: u32,
+    @interpolate(flat)
+    @location(5) instance_index: u32,
 }
 
 struct Globals {
@@ -75,7 +76,13 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     var uv = input.uv;
     var shown = 1.0;
     if material.frames.x > 0.0 {
-        let framed = frame_uv(input.uv, globals.time, material.frames, material.region, material.surround.z);
+        let framed = frame_uv(
+                input.uv,
+                globals.time,
+                material.frames,
+                material.region,
+                material.surround.z,
+            );
         uv = framed.xy;
         shown = framed.z;
     }
@@ -85,19 +92,23 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
 
     // What the layer looks like just around this pixel.
     var around = 0.0;
-    around += luminance(textureSample(layer_texture, layer_sampler, uv + vec2<f32>(step.x, 0.0)).rgb);
-    around += luminance(textureSample(layer_texture, layer_sampler, uv - vec2<f32>(step.x, 0.0)).rgb);
-    around += luminance(textureSample(layer_texture, layer_sampler, uv + vec2<f32>(0.0, step.y)).rgb);
-    around += luminance(textureSample(layer_texture, layer_sampler, uv - vec2<f32>(0.0, step.y)).rgb);
+    around += luminance(
+            textureSample(layer_texture, layer_sampler, uv + vec2<f32>(step.x, 0.0)).rgb,
+        );
+    around += luminance(
+            textureSample(layer_texture, layer_sampler, uv - vec2<f32>(step.x, 0.0)).rgb,
+        );
+    around += luminance(
+            textureSample(layer_texture, layer_sampler, uv + vec2<f32>(0.0, step.y)).rgb,
+        );
+    around += luminance(
+            textureSample(layer_texture, layer_sampler, uv - vec2<f32>(0.0, step.y)).rgb,
+        );
     let surround = around * 0.25;
     let excess = luminance(color.rgb) - surround;
     // Bright against the dark around it, and only where that dark is dark.
     let lit = smoothstep(material.light.x, material.light.x + material.light.y, excess)
-        * (1.0 - smoothstep(
-            material.surround.x,
-            material.surround.x + material.light.y,
-            surround,
-        ));
+        * (1.0 - smoothstep(material.surround.x, material.surround.x + material.light.y, surround));
 
     // Whole texels breathe together, so the pixel grid stays intact however
     // far the layer is scaled up. Most windows barely move; a few swing.

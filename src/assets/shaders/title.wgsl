@@ -17,9 +17,10 @@ struct UiVertexOutput {
     @location(1) border_widths: vec4<f32>,
     @location(2) border_radius_x: vec4<f32>,
     @location(3) border_radius_y: vec4<f32>,
-    @location(4) @interpolate(flat) size: vec2<f32>,
+    @interpolate(flat)
+    @location(4) size: vec2<f32>,
     @builtin(position) position: vec4<f32>,
-};
+}
 
 struct Globals {
     time: f32,
@@ -74,9 +75,12 @@ fn fbm(p_in: vec2<f32>) -> f32 {
     var p = p_in;
     var sum = 0.0;
     var amplitude = 0.5;
-    for (var i = 0; i < 5; i++) {
+    for(var i = 0; i < 5; i++) {
         sum += amplitude * noise(p);
-        p = mat2x2<f32>(1.6, 1.2, -1.2, 1.6) * p + vec2<f32>(3.1, 1.7);
+        p = mat2x2<f32>(
+                1.6, 1.2,
+                -1.2, 1.6,
+            ) * p + vec2<f32>(3.1, 1.7);
         amplitude *= 0.5;
     }
     return sum;
@@ -92,15 +96,23 @@ fn hex(r: f32, g: f32, b: f32) -> vec3<f32> {
     return vec3<f32>(r, g, b) / 255.0;
 }
 
-fn motes(p: vec2<f32>, t: f32, cell: f32, drift: vec2<f32>, chance: f32, size: f32, seed: f32) -> f32 {
+fn motes(
+    p: vec2<f32>,
+    t: f32,
+    cell: f32,
+    drift: vec2<f32>,
+    chance: f32,
+    size: f32,
+    seed: f32,
+) -> f32 {
     let moved = p - drift * t;
     let id = floor(moved / cell);
     var sum = 0.0;
-    for (var j = -1; j <= 1; j++) {
-        for (var i = -1; i <= 1; i++) {
+    for(var j = -1; j <= 1; j++) {
+        for(var i = -1; i <= 1; i++) {
             let c = id + vec2<f32>(f32(i), f32(j));
             let h = hash12(c + seed);
-            if (h > chance) {
+            if h > chance {
                 continue;
             }
             let jitter = hash22(c + seed * 1.3);
@@ -127,7 +139,24 @@ fn glow(acc: vec4<f32>, c: vec3<f32>) -> vec4<f32> {
 // The 4 by 4 Bayer threshold of a grid pixel, from 0 to 1.
 fn bayer(cell: vec2<f32>) -> f32 {
     let c = vec2<u32>(vec2<i32>(floor(cell)) & vec2<i32>(3));
-    var m = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+    var m = array<f32, 16>(
+            0.0,
+            8.0,
+            2.0,
+            10.0,
+            12.0,
+            4.0,
+            14.0,
+            6.0,
+            3.0,
+            11.0,
+            1.0,
+            9.0,
+            15.0,
+            7.0,
+            13.0,
+            5.0,
+        );
     return (m[c.y * 4u + c.x] + 0.5) / 16.0;
 }
 
@@ -161,16 +190,25 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let reach = length(from_sun * vec2<f32>(0.7, 1.0));
     let turn = atan2(from_sun.y, from_sun.x);
     let beams = 0.7 + 0.3 * noise(vec2<f32>(turn * 7.0 + t * 0.03, t * 0.05));
-    acc = glow(acc, hex(255.0, 206.0, 150.0) * exp(-reach * 4.2) * beams * (0.16 + 0.06 * woken) * smoothstep(-0.2, 0.1, p.y));
+    acc = glow(
+            acc,
+            hex(255.0, 206.0, 150.0) * exp(-reach * 4.2) * beams * (0.16 + 0.06 * woken)
+            * smoothstep(-0.2, 0.1, p.y),
+        );
 
     // Shade gathered on the right, for the menu's pale letters to stand on.
-    let shade = smoothstep(0.1, 0.62, p.x / frame + 0.12) * (1.0 - 0.45 * smoothstep(0.1, 0.5, p.y));
+    let shade = smoothstep(0.1, 0.62, p.x / frame + 0.12)
+        * (1.0 - 0.45 * smoothstep(0.1, 0.5, p.y));
     acc = over(acc, hex(16.0, 24.0, 32.0), shade * 0.72);
 
     // Fog drifting through the streets far below.
     let mist = fbm(vec2<f32>(p.x * 2.0 - t * 0.012, p.y * 6.0));
     let low = smoothstep(-0.05, -0.45, p.y);
-    acc = over(acc, hex(150.0, 164.0, 164.0) * (0.8 + 0.3 * mist), low * smoothstep(0.4, 0.8, mist) * 0.3);
+    acc = over(
+            acc,
+            hex(150.0, 164.0, 164.0) * (0.8 + 0.3 * mist),
+            low * smoothstep(0.4, 0.8, mist) * 0.3,
+        );
 
     // The streets fall into shade at the very bottom, under the prompt.
     acc = over(acc, hex(16.0, 24.0, 32.0), 0.7 * smoothstep(-0.16, -0.42, p.y));
@@ -182,10 +220,21 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     // Snow, sparse, in two depths, swaying as it falls: a flake is a pixel,
     // or a cross of them up close, laid on after the steps so it stays whole.
     var snow = 0.0;
-    for (var layer = 0; layer < 2; layer++) {
+    for(var layer = 0; layer < 2; layer++) {
         let fl = f32(layer);
         let sway = vec2<f32>(sin(t * 0.3 + fl) * 0.01, 0.0);
-        snow = max(snow, motes(p + sway, t, 0.06 + fl * 0.04, vec2<f32>(-0.01 - fl * 0.006, -0.02 - fl * 0.015), 0.12, 0.0026 + fl * 0.0016, fl * 5.0) * (0.55 + fl * 0.2));
+        snow = max(
+                snow,
+                motes(
+                    p + sway,
+                    t,
+                    0.06 + fl * 0.04,
+                    vec2<f32>(-0.01 - fl * 0.006, -0.02 - fl * 0.015),
+                    0.12,
+                    0.0026 + fl * 0.0016,
+                    fl * 5.0,
+                ) * (0.55 + fl * 0.2),
+            );
     }
 
     // Stepped and dithered, in the colours as they show on screen.
@@ -193,12 +242,12 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let alpha = step_to(acc.a, ALPHA_STEPS, threshold);
     let shown = pow(max(acc.rgb, vec3<f32>(0.0)), vec3<f32>(1.0 / 2.2));
     let stepped = vec3<f32>(
-        step_to(shown.r, COLOUR_STEPS, threshold),
-        step_to(shown.g, COLOUR_STEPS, threshold),
-        step_to(shown.b, COLOUR_STEPS, threshold),
-    );
+            step_to(shown.r, COLOUR_STEPS, threshold),
+            step_to(shown.g, COLOUR_STEPS, threshold),
+            step_to(shown.b, COLOUR_STEPS, threshold),
+        );
     var result = vec4<f32>(lin(stepped), alpha);
-    if (snow > 0.35) {
+    if snow > 0.35 {
         let flake = lin(vec3<f32>(0.78, 0.86, 0.9)) * step_to(snow, 3.0, 0.5);
         result = vec4<f32>(result.rgb + flake, result.a);
     }

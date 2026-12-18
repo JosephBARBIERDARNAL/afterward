@@ -54,14 +54,19 @@ struct Lighting {
     casters: array<vec4<f32>, 24>,
 }
 
-@group(0) @binding(0) var<uniform> lighting: Lighting;
-@group(0) @binding(1) var screen_texture: texture_2d<f32>;
-@group(0) @binding(2) var texture_sampler: sampler;
+@group(0) @binding(0)
+var<uniform> lighting: Lighting;
+@group(0) @binding(1)
+var screen_texture: texture_2d<f32>;
+@group(0) @binding(2)
+var texture_sampler: sampler;
 // The light worked out once per art pixel by `light`: what reaches the room
 // (rgb) with the shadow the bodies cast on the floor (a), and what reaches
 // the backdrop (rgb).
-@group(0) @binding(3) var room_light_texture: texture_2d<f32>;
-@group(0) @binding(4) var backdrop_light_texture: texture_2d<f32>;
+@group(0) @binding(3)
+var room_light_texture: texture_2d<f32>;
+@group(0) @binding(4)
+var backdrop_light_texture: texture_2d<f32>;
 
 // The art pixel the light grid starts at: one before the view's first, so a
 // camera between pixels still finds its own.
@@ -84,7 +89,7 @@ fn enters(start: vec2<f32>, to: vec2<f32>, box: vec4<f32>) -> f32 {
     let far = max(low, high);
     let enter = max(near.x, near.y);
     let leave = min(far.x, far.y);
-    if (leave < max(enter, 0.0) || enter > 1.0) {
+    if leave < max(enter, 0.0) || enter > 1.0 {
         return 2.0;
     }
     return max(enter, 0.0);
@@ -95,18 +100,18 @@ fn enters(start: vec2<f32>, to: vec2<f32>, box: vec4<f32>) -> f32 {
 // a few art pixels deep.
 fn reaches(at: vec2<f32>, source: vec2<f32>, pixel: f32) -> f32 {
     let count = min(lighting.counts.y, MAX_OCCLUDERS);
-    for (var index = 0u; index < count; index += 1u) {
+    for(var index = 0u; index < count; index += 1u) {
         let box = lighting.occluders[index];
         let inside = all(at > box.xy) && all(at < box.zw);
-        if (inside) {
+        if inside {
             // How deep into the platform, along the way to the light.
             let leaves = 1.0 - enters(source, at, box);
-            if (leaves * length(source - at) > 2.5 * pixel) {
+            if leaves * length(source - at) > 2.5 * pixel {
                 return 0.0;
             }
             continue;
         }
-        if (enters(at, source, box) < 1.0) {
+        if enters(at, source, box) < 1.0 {
             return 0.0;
         }
     }
@@ -122,7 +127,7 @@ fn soaks(at: vec2<f32>, source: vec2<f32>, pixel: f32, depth: f32) -> f32 {
     let inverse = 1.0 / select(way, vec2<f32>(1e-6), abs(way) < vec2<f32>(1e-6));
     var within = false;
     var through = 0.0;
-    for (var index = 0u; index < count; index += 1u) {
+    for(var index = 0u; index < count; index += 1u) {
         let box = lighting.occluders[index];
         within = within || (all(at > box.xy) && all(at < box.zw));
         let low = (box.xy - at) * inverse;
@@ -134,7 +139,7 @@ fn soaks(at: vec2<f32>, source: vec2<f32>, pixel: f32, depth: f32) -> f32 {
         through += max(leave - enter, 0.0);
     }
     through *= length(way);
-    if (through <= 0.5 * pixel) {
+    if through <= 0.5 * pixel {
         return 1.0;
     }
     return select(0.0, banded(max(1.0 - through / depth, 0.0)), within);
@@ -161,7 +166,7 @@ struct LightOutput {
 @fragment
 fn light(in: FullscreenVertexOutput) -> LightOutput {
     var out: LightOutput;
-    if (lighting.settings.x <= 0.0) {
+    if lighting.settings.x <= 0.0 {
         return out;
     }
     let pixel = lighting.settings.y;
@@ -172,21 +177,21 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
     var backdrop_light = lighting.backdrop.rgb;
 
     let lights = min(lighting.counts.x, MAX_LIGHTS);
-    for (var index = 0u; index < lights; index += 1u) {
+    for(var index = 0u; index < lights; index += 1u) {
         let place = lighting.lights[index * 3u];
         let look = lighting.lights[index * 3u + 1u];
         let shape = lighting.lights[index * 3u + 2u];
         let color = look.rgb * place.w;
         var falloff = 0.0;
         var source = place.xy;
-        if (shape.z > 0.0) {
+        if shape.z > 0.0 {
             // A beam: a band `shape.z` wide running down `shape.xy`.
             let length_along = length(shape.xy);
             let along_dir = shape.xy / max(length_along, 1e-4);
             let offset = at - place.xy;
             let along = dot(offset, along_dir);
             let across = abs(offset.x * along_dir.y - offset.y * along_dir.x);
-            if (along < 0.0 || along > length_along || across > shape.z * 0.5) {
+            if along < 0.0 || along > length_along || across > shape.z * 0.5 {
                 continue;
             }
             let edge = 1.0 - smoothstep(shape.z * 0.3, shape.z * 0.5, across);
@@ -199,18 +204,18 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
             let segment = shape.xy;
             let reach = dot(segment, segment);
             var nearest = place.xy;
-            if (reach > 0.0) {
+            if reach > 0.0 {
                 nearest = place.xy + segment * clamp(dot(at - place.xy, segment) / reach, 0.0, 1.0);
             }
             let distance = length(at - nearest);
-            if (distance >= place.z) {
+            if distance >= place.z {
                 continue;
             }
             let fall = 1.0 - distance / place.z;
             // One the backdrop takes more than whole is a swell of light far
             // behind the room, too wide for its bands to pass for art.
             falloff = select(banded(fall * fall), fall * fall, shape.w > 1.0);
-            if (shape.z < 0.0) {
+            if shape.z < 0.0 {
                 // Aimed: only to the right of the way its line runs, softly
                 // out to the cosine `-shape.z`.
                 let aim = normalize(vec2<f32>(segment.y, -segment.x));
@@ -219,7 +224,7 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
             }
             source = nearest;
         }
-        if (falloff <= 0.0) {
+        if falloff <= 0.0 {
             continue;
         }
         let backdrop_share = select(lighting.backdrop.w, shape.w, shape.w >= 0.0);
@@ -227,9 +232,9 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
         // light crosses a wall and the backdrop behind a platform stands in
         // its shadow.
         var seen = 1.0;
-        if (look.w > 0.5) {
+        if look.w > 0.5 {
             seen = reaches(at, source, pixel);
-        } else if (look.w < 0.0) {
+        } else if look.w < 0.0 {
             seen = soaks(at, source, pixel, -look.w);
         }
         backdrop_light += color * falloff * backdrop_share * seen;
@@ -239,11 +244,11 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
     // The bodies' shadows on the floor under them.
     let casters = min(lighting.counts.z, MAX_CASTERS);
     var shadow = 0.0;
-    for (var index = 0u; index < casters; index += 1u) {
+    for(var index = 0u; index < casters; index += 1u) {
         let caster = lighting.casters[index];
         let across = (at.x - caster.x) / caster.z;
         let down = (caster.y - at.y) / lighting.contact.y;
-        if (abs(across) < 1.0 && down > -0.05 && down < 1.0) {
+        if abs(across) < 1.0 && down > -0.05 && down < 1.0 {
             let depth = 1.0 - max(down, 0.0);
             let spread = 1.0 - across * across;
             shadow = max(shadow, banded(spread * depth) * caster.w * lighting.contact.z);
@@ -253,7 +258,7 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
     // The platforms' shade on the backdrop behind them.
     let platforms = min(lighting.counts.y, MAX_OCCLUDERS);
     var shade = 0.0;
-    for (var index = 0u; index < platforms; index += 1u) {
+    for(var index = 0u; index < platforms; index += 1u) {
         let box = lighting.occluders[index] + vec4<f32>(lighting.shade.xy, lighting.shade.xy);
         let near = 1.0 - clamp(distance_to_box(at, box) / lighting.shade.z, 0.0, 1.0);
         shade = max(shade, smoothstep(0.0, 1.0, near) * near);
@@ -269,7 +274,7 @@ fn light(in: FullscreenVertexOutput) -> LightOutput {
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let drawn = textureSample(screen_texture, texture_sampler, in.uv);
     let strength = lighting.settings.x;
-    if (strength <= 0.0) {
+    if strength <= 0.0 {
         return vec4<f32>(drawn.rgb, 1.0);
     }
     let pixel = lighting.settings.y;
@@ -286,7 +291,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     // narrow band, so the room alone has the full range and reads against it.
     let drawn_grey = luminance(drawn.rgb);
     var faded = mix(vec3<f32>(drawn_grey), drawn.rgb, lighting.backdrop_grade.x);
-    faded = max((faded - lighting.backdrop_grade.z) * lighting.backdrop_grade.y + lighting.backdrop_grade.z, vec3<f32>(0.0));
+    faded = max(
+            (faded - lighting.backdrop_grade.z) * lighting.backdrop_grade.y
+            + lighting.backdrop_grade.z,
+            vec3<f32>(0.0),
+        );
     let scene = vec4<f32>(mix(faded, drawn.rgb, room), drawn.a);
 
     // A bright, saturated pixel keeps its own light.
@@ -299,7 +308,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let own = max(glowing, smoothstep(1.0, 1.3, brightest));
 
     // The middle of the art's pixel, so the hint falls in whole ones too.
-    let near = 1.0 - min(length(floor(world / pixel) * pixel - lighting.hinted.xy) / max(lighting.hinted.z, 1e-3), 1.0);
+    let near = 1.0 - min(
+            length(floor(world / pixel) * pixel - lighting.hinted.xy)
+            / max(lighting.hinted.z, 1e-3),
+            1.0,
+        );
     let hint = lighting.hint.rgb * (lighting.hint.a + lighting.hinted.w * near * near)
         * smoothstep(HINTED.x, HINTED.y, drawn_grey);
     let light = mix(backdrop_light, room_light + hint, room);

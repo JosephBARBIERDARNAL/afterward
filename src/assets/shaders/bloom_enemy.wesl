@@ -1,11 +1,14 @@
 import bevy_sprite_render::{
     mesh2d::vertex_output::VertexOutput,
-    sprite_mesh::functions::sample_final_color,
+    sprite_mesh::functions::sample_final_color
 };
 
-@group(2) @binding(20) var<uniform> cell_size: f32;
-@group(2) @binding(21) var bloom_mask: texture_2d<f32>;
-@group(2) @binding(22) var bloom_sampler: sampler;
+@group(2) @binding(20)
+var<uniform> cell_size: f32;
+@group(2) @binding(21)
+var bloom_mask: texture_2d<f32>;
+@group(2) @binding(22)
+var bloom_sampler: sampler;
 
 @fragment
 fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {

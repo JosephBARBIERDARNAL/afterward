@@ -9,7 +9,8 @@ struct VertexOutput {
     @location(0) world_position: vec4<f32>,
     @location(1) world_normal: vec3<f32>,
     @location(2) uv: vec2<f32>,
-    @location(5) @interpolate(flat) instance_index: u32,
+    @interpolate(flat)
+    @location(5) instance_index: u32,
 }
 
 struct Globals {
@@ -42,8 +43,5 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let offset = (input.uv - vec2<f32>(0.5)) * 2.0;
     let falloff = pow(max(1.0 - length(offset), 0.0), FALLOFF);
     let breath = 1.0 + glow.pulse.x * sin(TAU * (globals.time / glow.pulse.y + glow.pulse.z));
-    return vec4<f32>(
-        glow.color.rgb,
-        clamp(glow.color.a * falloff * breath, 0.0, 1.0),
-    );
+    return vec4<f32>(glow.color.rgb, clamp(glow.color.a * falloff * breath, 0.0, 1.0));
 }
