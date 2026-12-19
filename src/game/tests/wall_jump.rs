@@ -174,17 +174,19 @@ bonus: { x_h: 20, y_h: 1 }
         "player_wall_slide"
     );
 
-    // The slide is slow: ten frames of it cover no more ground than the slide
-    // speed allows, where a free fall would by now be far faster than that.
+    // The slide is slow: five frames of it cover no more ground than the
+    // slide speed allows, where a free fall would by now be far faster than
+    // that. The wall is caught little more than a jump up, so the slide is
+    // kept short enough to leave the player on it for what follows.
     let before_sliding_h = height_h(&app);
-    for _ in 0..10 {
+    for _ in 0..5 {
         step(&mut app, &[KeyCode::KeyD]);
     }
     let slid_h = before_sliding_h - height_h(&app);
     assert!(
-        slid_h > 0.0 && slid_h <= slide_speed_h_s * 0.5 + 0.1,
-        "ten frames of sliding should cover about {} H, covered {slid_h} H",
-        slide_speed_h_s * 0.5
+        slid_h > 0.0 && slid_h <= slide_speed_h_s * 0.25 + 0.1,
+        "five frames of sliding should cover about {} H, covered {slid_h} H",
+        slide_speed_h_s * 0.25
     );
 
     // Steering away does not pull the player off the wall: it stays held,
@@ -195,7 +197,7 @@ bonus: { x_h: 20, y_h: 1 }
         .expect("the player should remain spawned")
         .translation
         .x;
-    for _ in 0..6 {
+    for _ in 0..4 {
         step(&mut app, &[KeyCode::KeyA]);
     }
     {

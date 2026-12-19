@@ -5,7 +5,7 @@ use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateSt
 
 /// Jumps from the ground, holding Space for `hold_frames` frames, and returns
 /// the highest point the player's feet reach above the take-off, in H.
-fn jump_peak_h(hold_frames: usize) -> f32 {
+fn jump_peak_h(hold_frames: usize) -> (f32, f32) {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
     let data = GameData::load(&asset_root).expect("Chapter 1 data should load");
     let mut app = App::new();
@@ -83,15 +83,20 @@ fn jump_peak_h(hold_frames: usize) -> f32 {
             break;
         }
     }
-    (peak - start_y) / H_WORLD_UNITS
+    let full_height_h = app
+        .world()
+        .resource::<GameData>()
+        .gameplay
+        .player
+        .jump_height_h;
+    ((peak - start_y) / H_WORLD_UNITS, full_height_h)
 }
 
 #[test]
 fn jump_height_grows_with_how_long_jump_is_held() {
-    let full_height_h = 2.925;
-    let tap = jump_peak_h(1);
-    let medium = jump_peak_h(40);
-    let held = jump_peak_h(480);
+    let (tap, full_height_h) = jump_peak_h(1);
+    let (medium, _) = jump_peak_h(40);
+    let (held, _) = jump_peak_h(480);
 
     assert!(
         (held - full_height_h).abs() < 0.1,

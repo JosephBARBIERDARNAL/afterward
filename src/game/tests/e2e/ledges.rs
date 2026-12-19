@@ -31,7 +31,7 @@ bonus: { x_h: 20, y_h: 1 }
     game.start_run();
     game.key(KeyCode::KeyD, ButtonState::Pressed);
     game.run_seconds(0.4);
-    game.tap(KeyCode::Space);
+    game.key(KeyCode::Space, ButtonState::Pressed);
     let mut climbed = false;
     let mut clung = false;
     for _ in 0..60 {
@@ -47,6 +47,7 @@ bonus: { x_h: 20, y_h: 1 }
         clung |= body.wall_cling.is_some();
     }
     game.key(KeyCode::KeyD, ButtonState::Released);
+    game.key(KeyCode::Space, ButtonState::Released);
     assert!(climbed, "the ledge is climbed, with its climb's own clip");
     assert!(!clung, "a ledge within reach is never clung to");
     let world = game.app.world_mut();

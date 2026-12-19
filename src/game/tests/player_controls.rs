@@ -180,11 +180,11 @@ fn default_controls_move_and_jump_the_player() {
         "player_jump"
     );
 
-    {
-        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-        keys.release(KeyCode::Space);
-        keys.clear();
-    }
+    // Jump stays held, so the jump is a full one: the air control below is
+    // checked well before it lands.
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .clear();
     for _ in 0..3 {
         app.update();
         app.world_mut()
@@ -225,6 +225,7 @@ fn default_controls_move_and_jump_the_player() {
     {
         let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
         keys.release(KeyCode::KeyA);
+        keys.release(KeyCode::Space);
         keys.clear();
         keys.press(KeyCode::KeyQ);
     }
