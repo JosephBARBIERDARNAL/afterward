@@ -66,13 +66,13 @@ player:
   # Where enemy strikes and projectiles hit the player: centered on the body,
   # from the feet up. B in debug builds draws every hitbox.
   hurtbox_h: { width: 0.5, height: 1 }
-  max_speed_h_s: 6
-  air_max_speed_h_s: 6
+  max_speed_h_s: 5
+  air_max_speed_h_s: 5
   acceleration_h_s2: 36
   deceleration_h_s2: 48
-  jump_height_h: 2.5
+  jump_height_h: 2
   gravity_h_s2: 32
-  jump_impulse_h_s: 12.65
+  jump_impulse_h_s: 11.31
   jumps_per_takeoff: 1
   # Releasing jump while rising multiplies the upward velocity by this factor,
   # so a tap gives a short hop and holding the button gives the full jump.
