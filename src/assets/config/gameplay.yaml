@@ -61,7 +61,7 @@ player:
     light: "#E6E0F4"
     light_alpha: 0
     dark: "#08060E"
-    dark_alpha: 0.8
+    dark_alpha: 0
     body_luminance: 0.35
   # Where enemy strikes and projectiles hit the player: centered on the body,
   # from the feet up. B in debug builds draws every hitbox.
