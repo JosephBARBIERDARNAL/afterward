@@ -2,7 +2,7 @@ room_id: 19
 playable: true
 size:
   width_h: 32
-  height_h: 15
+  height_h: 13
 # The door in, in the left wall: the floor it opens on, which the hero
 # starts on.
 entrance:
@@ -28,13 +28,13 @@ platforms:
   - material: sci_fi_dark_rivets
     rect_h: { x: 22.5, y: 7, width: 9.5, height: 0.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 7.5, width: 0.5, height: 7 }
+    rect_h: { x: 0, y: 7.5, width: 0.5, height: 5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 12.5, y: 10.5, width: 7, height: 4 }
+    rect_h: { x: 12.5, y: 10, width: 7, height: 2.5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 31.5, y: 7.5, width: 0.5, height: 7 }
+    rect_h: { x: 31.5, y: 7.5, width: 0.5, height: 5 }
   - material: sci_fi_dark_rivets
-    rect_h: { x: 0, y: 14.5, width: 32, height: 0.5 }
+    rect_h: { x: 0, y: 12.5, width: 32, height: 0.5 }
   - material: sci_fi_green_edge
     rect_h: { x: 1, y: 0.5, width: 7, height: 0.5 }
   - material: sci_fi_green_edge
@@ -56,27 +56,27 @@ platforms:
   - material: sci_fi_trim_ceiling
     rect_h: { x: 22.5, y: 6.5, width: 8.5, height: 0.5 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 12.5, y: 10, width: 7, height: 0.5 }
+    rect_h: { x: 12.5, y: 9.5, width: 7, height: 0.5 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 1, y: 14, width: 11, height: 0.5 }
+    rect_h: { x: 1, y: 12, width: 11, height: 0.5 }
   - material: sci_fi_trim_ceiling
-    rect_h: { x: 20, y: 14, width: 11, height: 0.5 }
+    rect_h: { x: 20, y: 12, width: 11, height: 0.5 }
   - material: sci_fi_trim_wall_right
     rect_h: { x: 0.5, y: 1, width: 0.5, height: 5.5 }
   - material: sci_fi_trim_wall_right
-    rect_h: { x: 0.5, y: 8, width: 0.5, height: 6 }
+    rect_h: { x: 0.5, y: 8, width: 0.5, height: 4 }
   - material: sci_fi_trim_wall_right
     rect_h: { x: 9.5, y: 7, width: 0.5, height: 0.5 }
   - material: sci_fi_trim_wall_right
     rect_h: { x: 11.5, y: 1, width: 0.5, height: 2 }
   - material: sci_fi_trim_wall_right
-    rect_h: { x: 19.5, y: 10.5, width: 0.5, height: 3.5 }
+    rect_h: { x: 19.5, y: 10, width: 0.5, height: 2 }
   - material: sci_fi_trim_wall_right
     rect_h: { x: 23.5, y: 1, width: 0.5, height: 2 }
   - material: sci_fi_trim_wall_left
     rect_h: { x: 8, y: 1, width: 0.5, height: 2 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 12, y: 10.5, width: 0.5, height: 3.5 }
+    rect_h: { x: 12, y: 10, width: 0.5, height: 2 }
   - material: sci_fi_trim_wall_left
     rect_h: { x: 20, y: 1, width: 0.5, height: 2 }
   - material: sci_fi_trim_wall_left
@@ -84,7 +84,7 @@ platforms:
   - material: sci_fi_trim_wall_left
     rect_h: { x: 31, y: 1, width: 0.5, height: 5.5 }
   - material: sci_fi_trim_wall_left
-    rect_h: { x: 31, y: 8, width: 0.5, height: 6 }
+    rect_h: { x: 31, y: 8, width: 0.5, height: 4 }
 # Decorations: non-solid panels behind the platforms or in front of the bodies.
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
@@ -96,7 +96,7 @@ props:
   - prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 7.5 }
   - prop: sci_fi_steel_block
-    position_h: { x: 0.75, y: 14 }
+    position_h: { x: 0.75, y: 12 }
   - prop: sci_fi_steel_block
     position_h: { x: 8.25, y: 0.5 }
   - prop: sci_fi_steel_block
@@ -110,17 +110,17 @@ props:
   - prop: sci_fi_steel_block
     position_h: { x: 11.75, y: 3 }
   - prop: sci_fi_steel_block
-    position_h: { x: 12.25, y: 10 }
+    position_h: { x: 12.25, y: 9.5 }
   - prop: sci_fi_steel_block
-    position_h: { x: 12.25, y: 14 }
+    position_h: { x: 12.25, y: 12 }
   - prop: sci_fi_steel_block
     position_h: { x: 13.25, y: 6 }
   - prop: sci_fi_steel_block
     position_h: { x: 18.75, y: 6 }
   - prop: sci_fi_steel_block
-    position_h: { x: 19.75, y: 10 }
+    position_h: { x: 19.75, y: 9.5 }
   - prop: sci_fi_steel_block
-    position_h: { x: 19.75, y: 14 }
+    position_h: { x: 19.75, y: 12 }
   - prop: sci_fi_steel_block
     position_h: { x: 20.25, y: 0.5 }
   - prop: sci_fi_steel_block
@@ -140,49 +140,38 @@ props:
   - prop: sci_fi_steel_block
     position_h: { x: 31.25, y: 7.5 }
   - prop: sci_fi_steel_block
-    position_h: { x: 31.25, y: 14 }
+    position_h: { x: 31.25, y: 12 }
   - prop: tube_light
     position_h: { x: 3, y: 6 }
   - prop: tube_light
     position_h: { x: 29, y: 6 }
   - prop: tube_light
-    position_h: { x: 16, y: 9.5 }
+    position_h: { x: 16, y: 9 }
   - prop: sci_fi_framed_fan
-    position_h: { x: 15.5, y: 11.5 }
+    position_h: { x: 15.5, y: 10.5 }
   - prop: sci_fi_framed_fan
     position_h: { x: 9.5, y: 1 }
   - prop: sci_fi_framed_fan
     position_h: { x: 21.5, y: 1 }
 enemy_spawns:
   - slot: 3
-    position_h: { x: 16, y: 1 }
+    position_h: { x: 18, y: 1 }
     facing: left
-  - slot: 1
+  - slot: 3
     position_h: { x: 22, y: 3.5 }
     facing: left
+    wave: 1
   - slot: 2
     position_h: { x: 16, y: 6.5 }
     facing: left
     wave: 1
   - slot: 4
-    position_h: { x: 4, y: 8 }
-    facing: right
-    wave: 1
-  - slot: 4
-    position_h: { x: 28, y: 8 }
-    facing: left
-    wave: 1
-  - slot: 3
-    position_h: { x: 6, y: 1 }
-    facing: right
-    wave: 2
-  - slot: 3
     position_h: { x: 26, y: 1 }
     facing: left
     wave: 2
-  - slot: 2
-    position_h: { x: 30, y: 8 }
-    facing: left
+  - slot: 3
+    position_h: { x: 10, y: 3.5 }
+    facing: right
     wave: 2
 # The bonus item, laid once every enemy is down.
 bonus:
