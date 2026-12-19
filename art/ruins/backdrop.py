@@ -56,9 +56,6 @@ ROWS = [
     ("#466170", "#6C848C", 150, 290, 0.78, 4, (12, 36)),
     ("#2F4757", "#526B76", 190, 318, 0.74, 5, (12, 40)),
 ]
-# The rows from this one on stand behind the fighting: their windows are shut
-# and their mist laid in fine steps, so neither draws the eye from the bodies.
-QUIET = 2
 MOSS = ("#4F6B50", "#71884F")
 
 
@@ -88,15 +85,11 @@ def sky():
     return Image.fromarray(colours.round().astype(np.uint8)).convert("RGBA")
 
 
-def misted(rgba, start, full, thickness, steps=6):
-    """Lay the mist over a row in dithered `steps`, thicker further down."""
+def misted(rgba, start, full, thickness):
+    """Lay the mist over a row in six dithered steps, thicker further down."""
     rows = np.arange(SIZE[1])[:, None]
-    depth = np.clip((rows - start) / (full - start), 0, 1) * steps
-    step = (
-        np.clip(np.floor(depth + 0.5 + (dither() - 0.5) * 0.4), 0, steps)
-        / steps
-        * thickness
-    )
+    depth = np.clip((rows - start) / (full - start), 0, 1) * 6
+    step = np.clip(np.floor(depth + 0.5 + (dither() - 0.5) * 0.4), 0, 6) / 6 * thickness
     colours = rgba[..., :3].astype(float)
     colours += (rgb(MIST) - colours) * step[..., None]
     rgba[..., :3] = colours.round().astype(np.uint8)
@@ -117,25 +110,6 @@ def overgrow(rgba, seed):
         x += width + rng.randrange(6, 34)
 
 
-def shut_windows(rgba, colour):
-    """Fill the holes the pack leaves for windows (the clear pixels the sky
-    cannot reach from the top or the sides) with a muted wall tone, so the
-    paler rows behind stop shining through them."""
-    clear = rgba[..., 3] == 0
-    open_ = np.zeros_like(clear)
-    open_[0], open_[:, 0], open_[:, -1] = clear[0], clear[:, 0], clear[:, -1]
-    while True:
-        grown = np.pad(open_, 1)
-        grown = grown[:-2, 1:-1] | grown[2:, 1:-1] | grown[1:-1, :-2] | grown[1:-1, 2:]
-        grown = (grown | open_) & clear
-        if (grown == open_).all():
-            break
-        open_ = grown
-    holes = clear & ~open_
-    rgba[holes, :3] = colour.round().astype(np.uint8)
-    rgba[holes, 3] = 255
-
-
 def tower_row(index):
     dark, light, start, full, thickness, broken, depth = ROWS[index]
     source = Image.open(SOURCE / f"layer-{index + 2}.png").convert("RGBA")
@@ -149,18 +123,12 @@ def tower_row(index):
     walls = (
         rgb(dark) + (rgb(light) - rgb(dark)) * np.clip(spread * 1.3, 0, 1)[..., None]
     )
-    quiet = index >= QUIET
-    if quiet:
-        walls[spread > 0.72] = rgb(dark) + (rgb(light) - rgb(dark)) * 0.35
-    else:
-        walls[spread > 0.72] = rgb(dark) * 0.82
+    walls[spread > 0.72] = rgb(dark) * 0.82
     rgba[..., :3] = walls.round().astype(np.uint8)
     erode(rgba, broken, depth, 40 + index)
-    if quiet:
-        shut_windows(rgba, rgb(dark) + (rgb(light) - rgb(dark)) * 0.6)
     if index:
         overgrow(rgba, 60 + index)
-    misted(rgba, start, full, thickness, 16 if quiet else 6)
+    misted(rgba, start, full, thickness)
     return rgba
 
 

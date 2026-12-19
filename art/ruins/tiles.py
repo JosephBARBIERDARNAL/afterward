@@ -34,11 +34,7 @@ SLAB = "#59666A"
 SLAB_LIT = "#7F8C89"
 LIP = "#C3C8B6"
 RUST = ("#4A2E28", "#7A4330", "#B0643A")
-# Hazard paint, aged to a dull ochre: scenery, well under the armor's gold and
-# the orange of an enemy winding up.
-PAINT = ("#8F7B4E", "#A08A58")
-# The glass of a routine tube, dimmed with grime, one end of it dead.
-TUBE_GLASS = ("#B98A3C", "#DDBB76", "#4A4640")
+PAINT = "#D2A23E"
 MOSS = ("#2E4A38", "#4C6F41", "#7F9C4C", "#B2C267")
 BRICK = ("#4B3433", "#62423C")
 
@@ -198,9 +194,8 @@ def floor(hazard=True):
             for x in range(start, start + width):
                 worn = min(x - start, start + width - x) / 14
                 for y in range(4, 8):
-                    if rng.random() < min(0.8, 0.2 + worn):
-                        stripe = (x + y) // 5 % 2
-                        sheet.dot(x, y, PAINT[(x // 3 + y) % 2] if stripe else PANEL)
+                    if rng.random() < min(0.92, 0.35 + worn):
+                        sheet.dot(x, y, PAINT if (x + y) // 5 % 2 else DEEP)
     x = 0
     while x < length - 30:
         sheet.rect(x, 1, 1, 9, INK)
@@ -302,20 +297,6 @@ def corner():
     return sheet
 
 
-def tube():
-    """The tube let into a slab's underside, as the city left it: a grimy
-    housing, its glass dulled and one end gone dark."""
-    sheet = Sheet(48, TILE)
-    sheet.rect(0, 0, 48, 5, INK)
-    sheet.rect(1, 0, 46, 2, PANEL)
-    sheet.rect(1, 0, 46, 1, SLAB)
-    sheet.rect(3, 3, 30, 2, TUBE_GLASS[0])
-    sheet.rect(9, 3, 18, 1, TUBE_GLASS[1])
-    sheet.rect(33, 3, 12, 2, TUBE_GLASS[2])
-    sheet.dot(37, 3, DEEP)
-    return sheet
-
-
 def ledge():
     """The floating ledge: a broken length of kerb, rebar out of both ends."""
     strip = floor(hazard=False).rgba[:, 250:298].copy()
@@ -406,4 +387,3 @@ def export(output):
         sheet.save(surfaces / f"{name}.png")
     corner().save(output / "props/ruins/corner.png")
     ledge().save(output / "props/ruins/ledge.png")
-    tube().save(output / "props/ruins/tube_light.png")

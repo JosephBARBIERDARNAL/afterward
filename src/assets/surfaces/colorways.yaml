@@ -25,8 +25,7 @@ colorways:
   # ivy and torn cables grow on their exposed edges.
   ruins:
     swatch: "#8FA06A"
-    # Dimmed: a routine lamp lights its corner, never the fight.
-    prop_light_color: "#C4A57E"
+    prop_light_color: "#FFD9A0"
     shifts:
       - hue_deg: [165, 200]
         min_saturation: 0.6
@@ -74,8 +73,6 @@ colorways:
       surfaces/textures/sci_fi/trim_wall_right.png: surfaces/textures/ruins/side_right.png
       props/sci_fi/steel_block.png: props/ruins/corner.png
       props/sci_fi/green_slab.png: props/ruins/ledge.png
-      props/lamps/tube_light.png: props/ruins/tube_light.png
-      props/ruins/gantry.png: props/ruins/gantry.png
   # Chapter 2: old ashlar, iron and candles. The surfaces are strips up to
   # 24 H long (`art.assets.export_haunted()`); dead weeds, small graves and candles
   # stand on the floors, and chains, roots and torn cloth hang under them.

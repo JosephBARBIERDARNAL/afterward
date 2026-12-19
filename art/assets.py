@@ -183,12 +183,10 @@ def export_dunes_backdrop(*, output=ASSETS):
 
 
 def export_ruins(*, output=ASSETS):
-    """Chapter 1's platforms, the growth on them, the Foreman's gantry, and its
-    skyline."""
-    from .ruins import backdrop, gantry, tiles
+    """Chapter 1's platforms, the growth on them, and its skyline."""
+    from .ruins import backdrop, tiles
 
     tiles.export(Path(output))
-    gantry.export(Path(output))
     backdrop.export(Path(output) / "background/ruins")
 
 

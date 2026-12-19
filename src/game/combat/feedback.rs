@@ -4,8 +4,6 @@ use super::*;
 pub(in crate::game) const HEALTH_BAR: Color = Color::srgb(0.55, 0.055, 0.10);
 pub(in crate::game) const SHIELDED_HEALTH_BAR: Color = Color::srgb(0.85, 0.67, 0.13);
 pub(in crate::game) const ENEMY_BAR_SIZE: Vec2 = Vec2::new(48.0 * 0.7, 4.0 * 0.8);
-/// How far over the top of an enemy's body its health bar's middle stands.
-pub(in crate::game) const ENEMY_BAR_RISE: f32 = 6.0;
 
 type HealthBarEnemiesQuery<'w, 's> = Query<
     'w,
@@ -254,8 +252,7 @@ pub(in crate::game) fn update_health_bars(
         ));
         transform.translation.x =
             enemy_transform.translation.x - ENEMY_BAR_SIZE.x * 0.5 * (1.0 - fraction);
-        transform.translation.y =
-            enemy_transform.translation.y + enemy.visible_top_offset + ENEMY_BAR_RISE;
+        transform.translation.y = enemy_transform.translation.y + enemy.visible_top_offset + 6.0;
     }
     for (background_entity, mut transform, mut visibility, bar) in &mut backgrounds {
         let Ok((enemy, enemy_transform)) = enemies.get(bar.enemy) else {
@@ -264,9 +261,7 @@ pub(in crate::game) fn update_health_bars(
         };
         visibility.set_if_neq(shown(enemy));
         transform.translation.x = enemy_transform.translation.x + bar.offset.x;
-        transform.translation.y = enemy_transform.translation.y
-            + enemy.visible_top_offset
-            + ENEMY_BAR_RISE
-            + bar.offset.y;
+        transform.translation.y =
+            enemy_transform.translation.y + enemy.visible_top_offset + 6.0 + bar.offset.y;
     }
 }

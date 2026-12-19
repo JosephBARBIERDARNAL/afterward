@@ -223,22 +223,15 @@ def cool(age):
 # -- frame: the light ---------------------------------------------------------
 
 RIM = rgb("#8c9cff")
-# The violet laid harder along the edges that must not sink into a dark body
-# behind them (`ShedFrame.rim_boost`): the hood, the forward shoulder, the
-# striking arm.
-RIM_BOOST = rgb("#b8a6ff")
-RIM_BOOST_STRENGTH = 0.8
 
 
 class ShedFrame(Canvas):
     """A frame lit two ways: the cool rim on the near parts' top edges, and
     the faint red of the smoke unravelling on the back edges. Its outline
     takes a dark shade of what it edges on top and is black below and
-    behind. Where `rim_boost` holds, the rim is stronger and also runs down
-    the front edge, the way the body faces."""
+    behind."""
 
     unravel = 1.0
-    rim_boost: np.ndarray | None = None
 
     def render(self):
         col = self.color
@@ -283,17 +276,6 @@ class ShedFrame(Canvas):
         rim |= shift(~a, 0, 1, True)
         rim &= a & self.rim_on & ~line_mask
         col[rim] = mix(col[rim], RIM, self.rim_strength)
-        if self.rim_boost is not None:
-            # The body's own edge, under any dust round it.
-            bare = ~self.rim_on
-            front = shift(bare, 0, 1, True) | shift(bare, -1, 0, True)
-            boost = front & a & self.rim_on & self.rim_boost & ~line_mask
-            # A second, fainter pixel inside it, so it holds at the game's
-            # scale.
-            inner = (shift(boost, 0, 1, False) | shift(boost, -1, 0, False)) & a
-            inner &= self.rim_on & self.rim_boost & ~boost & ~line_mask
-            col[inner] = mix(col[inner], RIM_BOOST, RIM_BOOST_STRENGTH * 0.45)
-            col[boost] = mix(col[boost], RIM_BOOST, RIM_BOOST_STRENGTH)
         # the outline: a dark shade of the fill it sits on top of, black
         # elsewhere
         src = a & self.outline_on

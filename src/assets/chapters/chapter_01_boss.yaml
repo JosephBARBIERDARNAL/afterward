@@ -26,8 +26,6 @@ platforms:
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props:
-  - prop: ruins_gantry
-    position_h: { x: 12, y: 1 }
   - prop: sci_fi_steel_block
     position_h: { x: 0.75, y: 0.5 }
   - prop: sci_fi_steel_block

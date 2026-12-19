@@ -755,7 +755,7 @@ pub(super) fn spawn_enemy(
     }
     let bar_position = Vec3::new(
         spawn.position_h.x_h * H_WORLD_UNITS,
-        home_y + visible_top_offset + combat::ENEMY_BAR_RISE,
+        home_y + visible_top_offset + 6.0,
         5.0,
     );
     // A boss's health is written across the top of the screen instead
