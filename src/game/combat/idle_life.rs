@@ -189,6 +189,10 @@ pub(super) fn lose(
     );
 }
 
+/// The air left between the health bar, or the shields over it, and what is
+/// shown over an enemy's head.
+const OVER_ITS_HEAD_GAP: f32 = 3.0;
+
 fn over_its_head(
     commands: &mut Commands,
     sheets: &SpriteSheets,
@@ -196,7 +200,15 @@ fn over_its_head(
     transform: &Transform,
     effect: &EffectConfig,
 ) {
-    let head = transform.translation.truncate() + Vec2::Y * enemy.visible_top_offset;
+    // It stands clear over the health bar and any shields above it, so it
+    // never reads as part of them.
+    let above = if enemy.armor > 0 {
+        SHIELD_OFFSET_Y + SHIELD_HEIGHT / 2.0
+    } else {
+        ENEMY_BAR_RISE + ENEMY_BAR_SIZE.y
+    };
+    let head = transform.translation.truncate()
+        + Vec2::Y * (enemy.visible_top_offset + above + OVER_ITS_HEAD_GAP);
     play_effect(
         commands,
         sheets,

@@ -96,7 +96,7 @@ pub(crate) use exposure::Exposure;
 pub(in crate::game) use exposure::ExposureGlow;
 pub(super) use exposure::show_the_exposure;
 pub(super) use falls::update_falls;
-pub(super) use feedback::{ENEMY_BAR_SIZE, HEALTH_BAR, SHIELDED_HEALTH_BAR};
+pub(super) use feedback::{ENEMY_BAR_RISE, ENEMY_BAR_SIZE, HEALTH_BAR, SHIELDED_HEALTH_BAR};
 pub(in crate::game) use feedback::{play_effect, play_effect_over};
 pub(super) use feedback::{
     scatter_the_numbers, update_damage_numbers, update_dead_enemies, update_health_bars,

@@ -279,6 +279,11 @@ props:
   tube_light:
     sprite: props/lamps/tube_light.png
     size_px: [48, 16]
+  # The gantry over the Foreman's roof (`art/ruins/gantry.py`), drawn in
+  # Chapter 1's own colours: scenery, framing the fight.
+  ruins_gantry:
+    sprite: props/ruins/gantry.png
+    size_px: [640, 192]
   # Dark shapes passing in front of the room (`art/foreground/`): drawn over
   # everything, the player too, in the chapter mood's `foreground` tint, and
   # sliding past at its `parallax`. Where the camera is centred on one, it

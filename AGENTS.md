@@ -84,7 +84,7 @@ export_hero()             # The hero's clips
 | `art/pickups/smoke_bloom.py` | The bonus item: its idle loop and its opening | `export_smoke_bloom()` |
 | `art/crossings/gangway.py` | The gate between rooms, the gangway, the buildings' facade and the marker pointing to the way out; drawn in the colour families the colorways shift, with a paper cut for Chapter 6 | `export_crossings()` |
 | `art/lamps/lamps.py` | The lamps rooms place as props: the caged lamp and the tube under a platform | `export_lamps()` |
-| `art/ruins/` | Chapter 1, the Reclaimed City: `tiles.py` (concrete surfaces, corner, ledge, plants and cables of the `ruins` colorway) and `backdrop.py` (its skyline, shared by the Hub and the menus) | `export_ruins()` |
+| `art/ruins/` | Chapter 1, the Reclaimed City: `tiles.py` (concrete surfaces, corner, ledge, plants and cables of the `ruins` colorway) and `backdrop.py` (its skyline, shared by the Hub and the menus), and `gantry.py` (the gantry over the Foreman's roof, Room 901) | `export_ruins()` |
 | `art/haunted/` | Chapter 2, the haunted quarter: `tiles.py` (masonry, corner, ledge, growth, and the fittings the `haunted` colorway puts in place of the fan, the lamps and the facade) and `backdrop.py` (its skyline and bell tower) | `export_haunted()` |
 | `art/lantern_marsh/` | Chapter 3, the Lantern Marsh: `tiles.py` (plank walkways, fieldstone, corner, ledge, growth, and the fittings the `lantern_marsh` colorway puts in place of the fan, the lamps and the facade) and `backdrop.py` (its drowned skyline and leaning lantern, cut from the Bloom's). The enemies are in `art/marsh/` | `export_lantern_marsh()` |
 | `art/marsh/drowned_bell.py` | The chapter 3 boss; sheets cut by `bell_export.py` | `export_drowned_bell()` |

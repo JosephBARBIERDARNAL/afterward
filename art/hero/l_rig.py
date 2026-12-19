@@ -328,6 +328,22 @@ def draw(
         col = np.zeros((128, 128, 3))
         col[edge] = ARM_EDGE
         f.paint(edge, col, group="smoke", outline=False, lines=False)
+    # The hood, the forward shoulder and the striking arm keep a harder rim,
+    # so the hero's outline holds where it crosses a dark body in melee.
+    xx, yy = space.geometry.xx, space.geometry.yy
+    f.rim_boost = (
+        (np.hypot(xx - sk[0], yy - sk[1]) < 7.5)
+        | (np.hypot(xx - p["fsho"][0], yy - p["fsho"][1]) < 4.5)
+        | (arm < 1.0)
+    )
+    if pose.f_hot > 0.2:
+        f.rim_boost |= (
+            np.minimum(
+                _segment(p["felb"], p["fwri"], 1.5, 0.8)[0],
+                _segment(p["fwri"], p["fhand"], 0.9, 0.4)[0],
+            )
+            < 1.0
+        )
     if not bare:
         dx = cx - 64.5
         spots = BARE_MOTES
