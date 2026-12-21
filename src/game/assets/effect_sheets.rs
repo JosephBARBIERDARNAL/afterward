@@ -29,7 +29,7 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps,
         )
     })
-    // What the bonuses and the powers show themselves with, cut out of the
+    // What the bonuses and the dust show themselves with, cut out of the
     // VFX packs by `scripts/cut_vfx.py` (`just vfx`): name, frame size,
     // frames, pace.
     .chain(
@@ -37,8 +37,6 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("charge_flare", UVec2::splat(56), 7, 18.0),
             ("air_burst", UVec2::new(120, 52), 10, 28.0),
             ("shadow_tendrils", UVec2::new(64, 56), 20, 14.0),
-            ("lightning_arc", UVec2::new(90, 36), 18, 40.0),
-            ("lightning_strike", UVec2::new(40, 96), 15, 30.0),
             ("electric_burst", UVec2::splat(64), 18, 30.0),
             // The Foreman's charge, cut from PVFX's lightning and sci-fi
             // families: cold where the three above read warm.
@@ -56,11 +54,8 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             ("robot_plasma", UVec2::new(72, 28), 8, 16.0),
             ("robot_dash", UVec2::new(126, 60), 11, 24.0),
             ("robot_arc", UVec2::new(100, 66), 14, 24.0),
-            ("fire_tornado", UVec2::new(48, 75), 16, 14.0),
             ("mech_explosion", UVec2::new(120, 120), 19, 14.0),
-            ("lava_burst", UVec2::new(64, 63), 23, 14.0),
             ("lava_wave", UVec2::new(64, 63), 20, 18.0),
-            ("flamethrower", UVec2::new(128, 48), 16, 16.0),
             ("fireball", UVec2::new(72, 32), 6, 14.0),
             ("stunned", UVec2::new(64, 32), 18, 18.0),
             ("dust_land", UVec2::new(48, 12), 18, 30.0),

@@ -118,7 +118,7 @@ fn play_chapter_one(seed: u64) {
         .add_message::<Tally>()
         .add_message::<combat::DustMoment>()
         .add_message::<menus::MenuPressed>()
-        .add_message::<combat::Power>()
+        .add_message::<combat::DustJump>()
         .init_resource::<ControlBindings>()
         .insert_resource(PreferencesDir(None))
         .init_resource::<ButtonInput<KeyCode>>()
@@ -368,8 +368,8 @@ fn play_chapter_one(seed: u64) {
                 player::update_player,
                 combat::throw_weapon_moves,
                 (
-                    combat::release_the_powers,
-                    combat::run_the_statuses,
+                    combat::jump_the_dust,
+                    combat::erode_the_clinging,
                     combat::deal_the_turns,
                     combat::update_enemy_ai,
                     combat::shift_the_boss_phase,
@@ -424,7 +424,7 @@ fn play_chapter_one(seed: u64) {
                             "hungry",
                             "deep_lungs",
                             "second_wind",
-                            "fire_fists",
+                            "fast_attack",
                         ]
                         .into_iter()
                         .find(|preferred| {

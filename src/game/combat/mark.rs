@@ -12,20 +12,15 @@ pub(super) struct Mark {
 }
 
 impl Mark {
-    /// Hurts the player with a blow `attacker` threw, and says what became
-    /// of it.
+    /// Hurts the player with a blow `enemy` threw, and says what became of
+    /// it.
     pub(super) fn strike(
         &self,
         resources: PlayerDamageResources<'_, '_, '_>,
         target: PlayerDamageTarget<'_>,
         damage: f32,
-        (attacker, enemy): (Entity, &EnemyBody),
+        enemy: &EnemyBody,
     ) -> Hurt {
-        apply_player_damage(
-            resources,
-            target,
-            damage,
-            (Some(attacker), Cause::enemy(&enemy.type_id)),
-        )
+        apply_player_damage(resources, target, damage, Cause::enemy(&enemy.type_id))
     }
 }

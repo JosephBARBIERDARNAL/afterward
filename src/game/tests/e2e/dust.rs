@@ -235,26 +235,6 @@ fn a_technique_spends_its_dust_and_is_refused_without_it() {
 }
 
 #[test]
-fn discharge_throws_an_arc_for_the_dust_a_technique_spends() {
-    let mut game = in_the_hall();
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .owned_bonuses = vec![
-        BonusPick::new("grab", BonusRarity::Epic),
-        BonusPick::new("discharge", BonusRarity::Uncommon),
-    ];
-    let cost = game.data().gameplay.dust.costs.grab;
-    set_dust(&mut game, cost);
-    // The Grab hauls the enemy ahead; the arc finds the one behind.
-    game.tap(KeyCode::KeyU);
-    game.run_seconds(0.3);
-    let [(_, behind, behind_max), ..] =
-        <[_; 3]>::try_from(health_by_place(&mut game)).expect("three enemies stand in the hall");
-    assert!(behind < behind_max, "the arc wounds the enemy behind");
-}
-
-#[test]
 fn breath_heals_the_hero_as_a_release_goes() {
     let mut game = in_the_hall();
     game.app

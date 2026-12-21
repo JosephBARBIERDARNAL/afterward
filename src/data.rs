@@ -300,18 +300,18 @@ impl GameData {
                 "the techniques need positive ranges, lengths, damage and waits",
             ));
         }
-        let statuses = &self.gameplay.statuses;
+        let kinds = &self.gameplay.dust_kinds;
         if [
-            statuses.tick_s,
-            statuses.burn.duration_s,
-            statuses.shock.reach_h,
-            statuses.fire_trail.spacing_h,
+            kinds.fast.flinch_s,
+            kinds.heavy.stars_h,
+            kinds.eating.tick_s,
+            kinds.eating.grains_per_s,
         ]
         .iter()
         .any(|value| !value.is_finite() || *value <= 0.0)
         {
             return Err(InvalidGameData::from(
-                "statuses need positive lengths and reaches",
+                "the kinds of dust need positive flinches, sizes, ticks and grains",
             ));
         }
         let dash = &player.dash;
@@ -1102,7 +1102,6 @@ impl GameData {
             bonus
                 .requires
                 .iter()
-                .chain(&bonus.requires_any)
                 .chain(&bonus.synergies)
                 .any(|named| !bonus_ids.contains(&named.as_str()))
         }) {
@@ -1822,8 +1821,6 @@ impl GameData {
             &recorded.land,
             &recorded.enemy_gunshot,
             &recorded.footstep,
-            &recorded.fire_trail_lit,
-            &recorded.fire_trail,
             &recorded.enemies_heaved,
             &recorded.enemies_shimmered,
         ]

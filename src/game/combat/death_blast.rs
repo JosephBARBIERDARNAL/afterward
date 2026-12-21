@@ -175,7 +175,7 @@ pub(in crate::game) fn burn_the_fuses(
                     along: player_transform.translation.truncate() - middle,
                 },
                 fuse.damage,
-                (None, fuse.cause.clone()),
+                fuse.cause.clone(),
             );
         }
         commands.entity(entity).despawn();

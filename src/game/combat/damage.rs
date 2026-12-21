@@ -5,8 +5,8 @@ use bevy::text::FontSize;
 /// What a number over a body says.
 ///
 /// A number's colour says what kind of damage it is and nothing else: the
-/// hero's own blows steel white, however a bonus made them heavier, fire
-/// and shock their path's own colour (`paths` of `config/bonuses.yaml`). A
+/// hero's own blows steel white, however a bonus made them heavier, and
+/// the dust at work its kind's own (`paths` of `config/bonuses.yaml`). A
 /// critical keeps the colour of whatever dealt it and is told apart by its
 /// size alone: written at `critical_px` and slammed down from
 /// `critical_slam` times that.
@@ -18,10 +18,10 @@ pub(in crate::game) enum Number {
     Dealt {
         damage: f32,
         boost: f32,
-        /// The colour of the power that dealt it (a burn's tick, an arc, a
-        /// blast), which it is written in, smaller; `None` for the hero's
-        /// own blows.
-        power: Option<Color>,
+        /// The colour of the kind of dust that dealt it at work on its own
+        /// (a jump, erosion), which it is written in, smaller; `None` for
+        /// the hero's own blows.
+        kind: Option<Color>,
         critical: bool,
     },
     /// The damage the player (or their double) took.
@@ -41,15 +41,15 @@ pub(in crate::game) fn spawn_damage_number(
         Number::Dealt {
             damage,
             boost,
-            power,
+            kind,
             critical,
         } => {
-            let boosted = power.is_none() && boost > 1.001;
-            let color = power.unwrap_or(Color::WHITE);
+            let boosted = kind.is_none() && boost > 1.001;
+            let color = kind.unwrap_or(Color::WHITE);
             let font_px = match () {
                 // A critical is told by its size, whatever dealt it.
                 _ if critical => tells.critical_px,
-                _ if power.is_some() => tells.power_px,
+                _ if kind.is_some() => tells.dust_px,
                 _ if boosted => {
                     tells.dealt_px
                         * (1.0 + (boost - 1.0) * tells.boosted_number_growth)

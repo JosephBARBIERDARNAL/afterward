@@ -18,8 +18,8 @@ pub(crate) enum BlowKind {
 }
 
 impl BlowKind {
-    /// What a blow from `source` counts as: Grab's hook, the dust and the
-    /// powers are not blows the hero's hands are known by.
+    /// What a blow from `source` counts as: Grab's hook, the dust let go and
+    /// the dust at work are not blows the hero's hands are known by.
     pub(super) fn of(source: BlowSource) -> Option<Self> {
         match source {
             BlowSource::Attack { .. } => Some(Self::Combo),

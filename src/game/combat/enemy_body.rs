@@ -99,8 +99,8 @@ pub(crate) struct EnemyBody {
     /// How far through its turn into its next phase it is, while that
     /// lasts (`phase_shift.rs`): nothing else moves it or hurts it meanwhile.
     pub(crate) phase_shift_s: Option<f32>,
-    /// What it carries of the four powers (`statuses.rs`).
-    pub(crate) statuses: Statuses,
+    /// What dust clings to it (`infusions.rs`).
+    pub(crate) dust_on: DustOn,
     /// Being hauled in by the player's Grab, while it lasts: nothing else
     /// moves it meanwhile.
     pub(crate) hauled: Option<Haul>,

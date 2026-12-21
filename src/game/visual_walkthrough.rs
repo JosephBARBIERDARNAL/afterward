@@ -725,11 +725,7 @@ fn stage_the_dust(
     if crossed(5.3) {
         let at = hero.truncate() + Vec2::new(3.0, 0.5) * H_WORLD_UNITS;
         session.dust = (session.dust + 10.0).min(session.dust_capacity(data));
-        commands.write_message(combat::DustMoment::Gained {
-            amount: 10.0,
-            overflow: 0.0,
-            at,
-        });
+        commands.write_message(combat::DustMoment::Gained { amount: 10.0, at });
     }
     // Too little to let go, however the fight pays meanwhile.
     if (5.6..6.0).contains(&now) {

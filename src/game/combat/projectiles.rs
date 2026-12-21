@@ -122,7 +122,7 @@ pub(in crate::game) fn update_projectiles(
                     along: velocity,
                 },
                 projectile.damage,
-                (None, projectile.cause.clone()),
+                projectile.cause.clone(),
             );
             if let Some(exposes) = exposes.filter(|_| hurt == Hurt::Taken) {
                 exposure::expose(&mut player, exposes.0);
@@ -256,7 +256,7 @@ pub(in crate::game) fn wear_down_the_stuck_shots(
                     along: player_transform.translation.truncate() - shot.area.center(),
                 },
                 shot.damage,
-                (None, shot.cause.clone()),
+                shot.cause.clone(),
             );
         }
     }

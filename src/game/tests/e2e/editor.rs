@@ -515,9 +515,16 @@ fn a_playtest_is_played_the_way_its_settings_ask() {
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, 1);
     assert!(game.enemies().is_empty(), "the room opens empty");
+    // Every bonus, but one kind of dust on each move: the infusions
+    // taken last replace the others on their move.
+    let bonuses = &game.data().bonuses.bonuses;
     assert_eq!(
         game.session().owned_bonuses.len(),
-        game.data().bonuses.bonuses.len()
+        bonuses
+            .iter()
+            .filter(|bonus| bonus.infusion.is_none())
+            .count()
+            + MoveSlot::ALL.len()
     );
     // With every bonus owned, the empty room's door opens at once and makes
     // the player hardier: health is read once that has settled.

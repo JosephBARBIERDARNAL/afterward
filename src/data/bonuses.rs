@@ -10,14 +10,215 @@ use serde::{Deserialize, Serialize};
 
 use super::{HexColor, MoveSlot};
 
+/// Every bonus a run may be offered, and what they are drawn and written
+/// with. The infusions, a kind of dust on a move, are not written one by one
+/// in the data: each kind's numbers are written once, and a bonus is made of
+/// them for every move (`BonusesFile`).
 #[derive(Debug, Deserialize)]
+#[serde(try_from = "BonusesFile")]
 pub struct BonusesConfig {
     pub rarities: BonusRarities,
     pub paths: BonusPaths,
     pub synergy: BonusSynergyConfig,
     pub glossary: Vec<GlossaryTerm>,
     pub commands: Vec<CommandWord>,
+    pub infusions: InfusionsConfig,
     pub bonuses: Vec<BonusConfig>,
+}
+
+/// `config/bonuses.yaml` as it is written, before an infusion is made for
+/// every kind of dust on every move.
+#[derive(Deserialize)]
+struct BonusesFile {
+    rarities: BonusRarities,
+    paths: BonusPaths,
+    synergy: BonusSynergyConfig,
+    glossary: Vec<GlossaryTerm>,
+    commands: Vec<CommandWord>,
+    infusions: InfusionsConfig,
+    bonuses: Vec<BonusConfig>,
+}
+
+impl TryFrom<BonusesFile> for BonusesConfig {
+    type Error = String;
+
+    fn try_from(file: BonusesFile) -> Result<Self, Self::Error> {
+        let mut bonuses = Vec::new();
+        for kind in DustKind::ALL {
+            let config = &file.infusions.kinds[kind];
+            if config.levels.len() != BonusRarity::ALL.len()
+                || config.levels.iter().any(|level| {
+                    kind.numbers()
+                        .iter()
+                        .any(|key| level.get(*key).is_none_or(|number| number.0 < 0.0))
+                })
+            {
+                return Err(format!(
+                    "{} needs {} at none below 0 for each of its {} levels",
+                    config.name,
+                    kind.numbers().join(", "),
+                    BonusRarity::ALL.len()
+                ));
+            }
+            for slot in MoveSlot::ALL {
+                let words = &file.infusions.slots[slot];
+                bonuses.push(BonusConfig {
+                    id: format!("{}_{}", kind.key(), slot.key()),
+                    name: format!("{}: {}", config.name, words.name),
+                    path: kind.path(),
+                    verb: Some(config.verb),
+                    description: BonusText::try_from(
+                        config.description.replace("{hit}", &words.hit),
+                    )?,
+                    effects: BTreeMap::new(),
+                    rarities: BonusRarity::ALL
+                        .into_iter()
+                        .zip(config.levels.iter().cloned())
+                        .collect(),
+                    requires: Vec::new(),
+                    requires_kinds: Vec::new(),
+                    synergies: Vec::new(),
+                    demo: None,
+                    infusion: Some((kind, slot)),
+                });
+            }
+        }
+        bonuses.extend(file.bonuses);
+        Ok(Self {
+            rarities: file.rarities,
+            paths: file.paths,
+            synergy: file.synergy,
+            glossary: file.glossary,
+            commands: file.commands,
+            infusions: file.infusions,
+            bonuses,
+        })
+    }
+}
+
+/// The three kinds of dust a move can be infused with, each using the dust
+/// its own way: Fast spends a little often, Heavy a lot at once, and Eating
+/// builds it over time.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DustKind {
+    /// A hit jumps on to the enemies nearby.
+    Fast,
+    /// Knockback, stagger and armor broken.
+    Heavy,
+    /// Clings to the enemy and erodes it over time.
+    Eating,
+}
+
+impl DustKind {
+    pub(crate) const ALL: [Self; 3] = [Self::Fast, Self::Heavy, Self::Eating];
+
+    pub(crate) fn key(self) -> &'static str {
+        match self {
+            Self::Fast => "fast",
+            Self::Heavy => "heavy",
+            Self::Eating => "eating",
+        }
+    }
+
+    /// The numbers each of its levels writes (`infusions` of
+    /// `config/bonuses.yaml`).
+    pub(crate) fn numbers(self) -> &'static [&'static str] {
+        match self {
+            Self::Fast => &["jumps", "jump_damage", "reach_h", "jump_cost"],
+            Self::Heavy => &["cost", "knockback_h_s", "stagger_s", "armor_break"],
+            Self::Eating => &["erode_dps", "erode_s", "dust_per_s"],
+        }
+    }
+
+    /// The path of its bonuses, whose colour it is drawn in.
+    pub(crate) fn path(self) -> BonusPath {
+        match self {
+            Self::Fast => BonusPath::Fast,
+            Self::Heavy => BonusPath::Heavy,
+            Self::Eating => BonusPath::Eating,
+        }
+    }
+}
+
+/// The kinds of dust and the moves they go on: what the infusions are made
+/// of.
+#[derive(Debug, Deserialize)]
+pub struct InfusionsConfig {
+    pub slots: InfusionSlots,
+    pub kinds: DustKinds,
+}
+
+/// How each move is named on an infusion's card.
+#[derive(Debug, Deserialize)]
+pub struct InfusionSlots {
+    pub attack: SlotWords,
+    pub heavy: SlotWords,
+    pub dash: SlotWords,
+    pub slam: SlotWords,
+    pub technique: SlotWords,
+}
+
+impl Index<MoveSlot> for InfusionSlots {
+    type Output = SlotWords;
+
+    fn index(&self, slot: MoveSlot) -> &Self::Output {
+        match slot {
+            MoveSlot::Attack => &self.attack,
+            MoveSlot::Heavy => &self.heavy,
+            MoveSlot::Dash => &self.dash,
+            MoveSlot::Slam => &self.slam,
+            MoveSlot::Technique => &self.technique,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SlotWords {
+    /// After the kind's in the card's name: Fast Dust: Attack.
+    pub name: String,
+    /// What lands with the dust, written where a kind's description says
+    /// `{hit}`.
+    pub hit: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DustKinds {
+    pub fast: KindConfig,
+    pub heavy: KindConfig,
+    pub eating: KindConfig,
+}
+
+impl Index<DustKind> for DustKinds {
+    type Output = KindConfig;
+
+    fn index(&self, kind: DustKind) -> &Self::Output {
+        match kind {
+            DustKind::Fast => &self.fast,
+            DustKind::Heavy => &self.heavy,
+            DustKind::Eating => &self.eating,
+        }
+    }
+}
+
+/// A kind of dust: how its infusions are named and described, and the
+/// numbers of each of its levels, 1 to 5.
+#[derive(Debug, Deserialize)]
+pub struct KindConfig {
+    pub name: String,
+    pub verb: BonusVerb,
+    pub description: String,
+    pub levels: Vec<BTreeMap<String, BonusEffect>>,
+}
+
+impl KindConfig {
+    /// A number of the kind at `level`, or 0 where it has none.
+    pub(crate) fn effect(&self, level: BonusRarity, key: &str) -> f32 {
+        self.levels
+            .get(usize::from(level.level() - 1))
+            .and_then(|effects| effects.get(key))
+            .map_or(0.0, |effect| effect.0)
+    }
 }
 
 /// A move a text names (Attack, Slam, Dash...), which the screen follows
@@ -59,7 +260,7 @@ pub struct GlossaryDemo {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DemoLayer {
-    /// A key of the game's sprite sheets: `player_kick`, `vfx_fire_tornado`.
+    /// A key of the game's sprite sheets: `player_kick`, `vfx_dust_dash`.
     pub sheet: String,
     /// Where the middle of the frame's bottom edge stands, in the panel's
     /// pixels from the middle of its floor, up being positive.
@@ -218,31 +419,38 @@ impl BonusesConfig {
     }
 }
 
-/// The paths a bonus belongs to: the two powers, the player's own body,
-/// and the techniques a chapter's boss gives.
+/// The paths a bonus belongs to: a kind of dust (its infusions and its
+/// upgrades), the combos of two kinds, the player's own body, and the
+/// techniques the merchant sells.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BonusPath {
-    Fire,
-    Shock,
+    Fast,
+    Heavy,
+    Eating,
+    Combo,
     Body,
     Technique,
 }
 
 impl BonusPath {
-    /// The two powers, which a room's item is drawn among.
-    pub(crate) const POWERS: [Self; 2] = [Self::Fire, Self::Shock];
+    /// The kind of dust it is the path of, if any.
+    pub(crate) fn kind(self) -> Option<DustKind> {
+        DustKind::ALL.into_iter().find(|kind| kind.path() == self)
+    }
 }
 
 /// What each path is called and the colour it is shown in, and how a
 /// room's item picks its path.
 #[derive(Debug, Deserialize)]
 pub struct BonusPaths {
-    pub fire: BonusPathConfig,
-    pub shock: BonusPathConfig,
+    pub fast: BonusPathConfig,
+    pub heavy: BonusPathConfig,
+    pub eating: BonusPathConfig,
+    pub combo: BonusPathConfig,
     pub body: BonusPathConfig,
     pub technique: BonusPathConfig,
-    /// How many times heavier a bonus of a power the run already holds
+    /// How many times heavier a bonus of a kind the run already holds
     /// weighs in the draw.
     pub owned_weight: u32,
 }
@@ -252,8 +460,10 @@ impl Index<BonusPath> for BonusPaths {
 
     fn index(&self, path: BonusPath) -> &Self::Output {
         match path {
-            BonusPath::Fire => &self.fire,
-            BonusPath::Shock => &self.shock,
+            BonusPath::Fast => &self.fast,
+            BonusPath::Heavy => &self.heavy,
+            BonusPath::Eating => &self.eating,
+            BonusPath::Combo => &self.combo,
             BonusPath::Body => &self.body,
             BonusPath::Technique => &self.technique,
         }
@@ -276,8 +486,6 @@ pub enum BonusVerb {
     Spend,
     Overflow,
     Lose,
-    /// Every arc, whatever set it off.
-    Any,
 }
 
 impl Display for BonusVerb {
@@ -288,29 +496,7 @@ impl Display for BonusVerb {
             Self::Spend => "spend",
             Self::Overflow => "overflow",
             Self::Lose => "lose",
-            Self::Any => "any",
         })
-    }
-}
-
-/// The blows that carry a power bonus's effects: those thrown as a move
-/// (`attack`, `heavy`, `dash`, `slam` or `technique`), or only the Attack
-/// combo's last (`third_hit`).
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
-#[serde(try_from = "String")]
-pub enum BonusTrigger {
-    Move(MoveSlot),
-    ThirdHit,
-}
-
-impl TryFrom<String> for BonusTrigger {
-    type Error = String;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        if value == "third_hit" {
-            return Ok(Self::ThirdHit);
-        }
-        value.parse().map(Self::Move)
     }
 }
 
@@ -377,6 +563,20 @@ impl BonusRarity {
         Self::Epic,
         Self::Legendary,
     ];
+
+    /// The level an infusion of this rarity is, or starts at: 1 for a
+    /// common, 5 for a legendary.
+    pub(crate) fn level(self) -> u8 {
+        self as u8 + 1
+    }
+
+    /// The rarity one level up, legendary being the last.
+    pub(crate) fn raised(self) -> Self {
+        Self::ALL
+            .get(usize::from(self.level()))
+            .copied()
+            .unwrap_or(Self::Legendary)
+    }
 }
 
 impl Display for BonusRarity {
@@ -399,10 +599,6 @@ pub struct BonusConfig {
     /// What it does with the dust; a technique does nothing with it.
     #[serde(default)]
     pub verb: Option<BonusVerb>,
-    /// The move whose blows carry its power, for a bonus that puts one on a
-    /// move.
-    #[serde(default)]
-    pub trigger: Option<BonusTrigger>,
     /// What the bonus does, its numbers written in from the version taken
     /// (see `BonusText`).
     pub description: BonusText,
@@ -416,14 +612,10 @@ pub struct BonusConfig {
     /// two of them do together.
     #[serde(default)]
     pub requires: Vec<String>,
-    /// Bonuses of which the run must own at least one before this one is
-    /// offered, on top of `requires`: what any of them does with another.
+    /// The kinds of dust the run must hold on its moves before this one is
+    /// offered: a kind's upgrade, or a combo of two kinds.
     #[serde(default)]
-    pub requires_any: Vec<String>,
-    /// The paths the run must hold a bonus of each of before this one is
-    /// offered: a duo, what two powers do together.
-    #[serde(default)]
-    pub requires_paths: Vec<BonusPath>,
+    pub requires_kinds: Vec<DustKind>,
     /// The bonuses this one works with, without needing them: owning one of
     /// them (or being offered one of them while owning this) weighs it
     /// heavier in the draw, and the bonus screen names the ones owned.
@@ -433,6 +625,10 @@ pub struct BonusConfig {
     /// under the focus, or named by the one that is, showing what it does.
     #[serde(default)]
     pub demo: Option<GlossaryDemo>,
+    /// The kind of dust it puts on a move, and the move, for an infusion:
+    /// its rarities are the kind's levels.
+    #[serde(skip)]
+    pub infusion: Option<(DustKind, MoveSlot)>,
 }
 
 impl BonusConfig {
@@ -445,13 +641,15 @@ impl BonusConfig {
             .map(|effect| effect.0)
     }
 
-    /// The line over the bonus's name: its rarity, and what it does with the
-    /// dust.
+    /// The line over the bonus's name: its rarity (an infusion's level),
+    /// and what it does with the dust.
     pub(crate) fn heading(&self, rarity: BonusRarity) -> String {
-        match self.verb {
-            Some(verb) => format!("{rarity} - {verb}").to_uppercase(),
-            None => rarity.to_string().to_uppercase(),
+        match (self.infusion, self.verb) {
+            (Some(_), Some(verb)) => format!("level {} - {verb}", rarity.level()),
+            (None, Some(verb)) => format!("{rarity} - {verb}"),
+            (_, None) => rarity.to_string(),
         }
+        .to_uppercase()
     }
 
     /// The description of the version at `rarity`, its numbers written in,
@@ -654,17 +852,51 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        assert_eq!(titles("fire_fists"), ["Attack", "Burn"]);
+        assert_eq!(titles("eating_attack"), ["Attack", "Dust", "Erode"]);
         assert_eq!(
             titles("double_grab"),
             ["Grab"],
             "a technique is explained by its own bonus"
         );
         assert_eq!(
-            titles("combustion"),
-            ["Burn", "Dust"],
+            titles("crumble"),
+            ["Combo", "Heavy Dust", "Dust", "Erode"],
             "a word of a term explains it, where it stands"
         );
+    }
+
+    #[test]
+    fn an_infusion_is_made_for_every_kind_on_every_move_its_levels_its_rarities() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        for kind in DustKind::ALL {
+            for slot in MoveSlot::ALL {
+                let id = format!("{}_{}", kind.key(), slot.key());
+                let bonus = data.bonuses.bonus(&id).expect("every infusion is made");
+                assert_eq!(bonus.infusion, Some((kind, slot)));
+                assert_eq!(bonus.path, kind.path());
+                assert_eq!(bonus.rarities.len(), 5, "{id} comes at every level");
+            }
+        }
+        let fast = data.bonuses.bonus("fast_dash").expect("in the pool");
+        assert_eq!(fast.name, "Fast Dust: Dash");
+        assert_eq!(
+            fast.describe(BonusRarity::Common),
+            "Each enemy you Dash through jumps on to the enemies nearby, one after another, for \
+             5 damage each. Jumps: 1, each spending 2 Dust."
+        );
+        assert_eq!(
+            fast.effect(BonusRarity::Legendary, "jumps"),
+            Some(
+                data.bonuses
+                    .infusions
+                    .kinds
+                    .fast
+                    .effect(BonusRarity::Legendary, "jumps")
+            ),
+            "a rarity is a level"
+        );
+        assert_eq!(fast.heading(BonusRarity::Rare), "LEVEL 3 - SPEND");
     }
 
     #[test]
@@ -685,7 +917,6 @@ mod tests {
             tight_seal.describe(BonusRarity::Common),
             "A wound knocks 20% less Dust out of you, and its wisps hang 1.5 times as long."
         );
-        // A rarer version says what it adds in a clause of its own.
         let second_wind = data.bonuses.bonus("second_wind").expect("in the pool");
         assert_eq!(
             second_wind.describe(BonusRarity::Common),
@@ -695,10 +926,10 @@ mod tests {
             second_wind.describe(BonusRarity::Rare),
             "Dashing through an attack gives 50% more Dust. It gives your dash back at once."
         );
-        let combustion = data.bonuses.bonus("combustion").expect("in the pool");
+        let crumble = data.bonuses.bonus("crumble").expect("in the pool");
         assert_eq!(
-            combustion.effect(BonusRarity::Epic, "blast_radius_h"),
-            Some(2.0),
+            crumble.effect(BonusRarity::Epic, "crumble_multiplier"),
+            Some(1.5),
             "a shared effect holds for every version"
         );
     }
@@ -707,23 +938,23 @@ mod tests {
     fn a_description_marks_every_other_bonus_it_names() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
-        let text = "Fire Fists and Pyre together: Pyre burns.";
+        let text = "Quicksilver and Bedrock together: Bedrock shoves.";
         let named = data
             .bonuses
-            .mentions(text, "inferno")
+            .mentions(text, "dense")
             .into_iter()
             .map(|(at, bonus)| (text.get(at).unwrap_or_default(), bonus.id.as_str()))
             .collect::<Vec<_>>();
         assert_eq!(
             named,
             [
-                ("Fire Fists", "fire_fists"),
-                ("Pyre", "pyre"),
-                ("Pyre", "pyre"),
+                ("Quicksilver", "quicksilver"),
+                ("Bedrock", "bedrock"),
+                ("Bedrock", "bedrock"),
             ]
         );
         assert!(
-            data.bonuses.mentions(text, "fire_fists").len() == 2,
+            data.bonuses.mentions(text, "quicksilver").len() == 2,
             "a bonus is not marked in its own description"
         );
     }

@@ -287,7 +287,7 @@ pub(in crate::game) fn bring_down_the_rain(
                         along: Vec2::NEG_Y,
                     },
                     drop.damage,
-                    (None, drop.cause.clone()),
+                    drop.cause.clone(),
                 );
                 // One that lands on the hero breaks on them; one dashed
                 // through falls on.

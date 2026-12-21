@@ -457,7 +457,7 @@ pub(super) fn update_bonus_screen(
             (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), TEXT_MUTED),
             (None, _) => (String::new(), TEXT),
             (Some((bonus, rarity)), BonusSpanKind::Rarity) => (
-                format!("{}\n", bonus.heading(rarity)),
+                format!("{}\n", session.offer_heading(&data, (bonus, rarity))),
                 rarity_color(span.index),
             ),
             (Some((bonus, _)), BonusSpanKind::Name) => (bonus.name.to_uppercase(), TEXT),
@@ -467,7 +467,10 @@ pub(super) fn update_bonus_screen(
     }
     for (place, mut description, _) in &mut descriptions {
         let (text, except) = offer(place.0).map_or_else(Default::default, |(bonus, rarity)| {
-            (bonus.describe(rarity), Some(bonus.id.clone()))
+            (
+                session.offer_description(&data, (bonus, rarity)),
+                Some(bonus.id.clone()),
+            )
         });
         description.set_if_neq(Description {
             text,

@@ -10,16 +10,18 @@ rarities:
   epic: { color: "#9A5FD0", weight: 7 }
   legendary: { color: "#E8843F", weight: 1 }
 
-# Every bonus belongs to one path: the two powers, the body, or the
-# techniques. A room's item offers three bonuses with every path mixed, but
-# the techniques, which only the item of a chapter's last room (its boss's)
-# offers while one is left. A bonus of a power the run already holds weighs
-# `owned_weight` times heavier in the draw, so a build can take shape. The
-# colours are what a power's damage numbers and a boss's choice of techniques
-# are drawn in.
+# Every bonus belongs to one path: a kind of dust (its infusions and its
+# upgrades), the combos of two kinds, the body, or the techniques. A room's
+# item offers three bonuses with every path mixed but the techniques, which
+# the Hub's merchant sells, and one of the three is always an infusion. A
+# bonus of a kind the run already holds weighs `owned_weight` times heavier in
+# the draw, so a build can take shape. The colours are what a kind's own
+# damage numbers and effects are drawn in.
 paths:
-  fire: { color: "#D45CFF" }
-  shock: { color: "#FFE45C" }
+  fast: { color: "#7FE3FF" }
+  heavy: { color: "#FFB347" }
+  eating: { color: "#A6E05A" }
+  combo: { color: "#F2F2F2" }
   body: { color: "#E4E4EE" }
   technique: { color: "#F2C14E" }
   owned_weight: 2
@@ -29,9 +31,8 @@ paths:
 # why. `color` is what the build window writes a bonus's state in. What
 # counts:
 # - `requires`: the bonuses it builds on (a technique's upgrade);
-# - `requires_any`: the bonuses one of which it needs (a power on the
-#   techniques);
-# - `requires_paths`: a duo, offered once the run holds a bonus of each path;
+# - `requires_kinds`: the kinds of dust the run must hold on its moves (a
+#   kind's upgrade, a combo of two kinds);
 # - `synergies`: bonuses it works well with without needing them, either way
 #   round (listing one on either side is enough).
 synergy: { color: "#F2C14E", weight_multiplier: 3 }
@@ -46,7 +47,7 @@ synergy: { color: "#F2C14E", weight_multiplier: 3 }
 # (`src/game/glossary_demo.rs`), made of sprite sheets the game already plays:
 # `loop_s` long, every layer drawn at `scale` panel pixels to a sheet pixel
 # unless it gives its own. A layer names a `sheet` (a key of the game's sprite
-# sheets: `player_kick`, `blade_unit_hurt`, `vfx_fire_tornado`...), stands
+# sheets: `player_kick`, `blade_unit_hurt`, `vfx_dust_dash`...), stands
 # the middle of its frame's bottom edge `at_px` from the middle of the floor
 # (the panel is 270 by 96, its floor 14 above its bottom; up is positive), and
 # is on from `from_s` for `for_s` (to the loop's end when left out), moving
@@ -245,42 +246,9 @@ glossary:
             for_s: 0.2,
             once: true,
           }
-  - term: Burn
-    words: [burn, burns, burning, fire, ablaze]
-    definition: Damage every second for a few seconds. A fresh burn replaces a weaker one.
-    demo:
-      loop_s: 1.2
-      scale: 1
-      layers:
-        - { sheet: blade_unit_idle, mirrored: true, tint: "#E2B4FF" }
-        - { sheet: vfx_fire_tornado, at_px: [-4, 0], scale: 0.9 }
-  - term: Shock
-    words: [shock, arc, arcs, lightning, shocked]
-    definition: Instant damage that jumps from one enemy to the next nearest ones.
-    demo:
-      loop_s: 1.4
-      scale: 0.8
-      layers:
-        - { sheet: blade_unit_idle, at_px: [-85, 0], mirrored: true }
-        - { sheet: blade_unit_idle, at_px: [0, 0], mirrored: true }
-        - { sheet: blade_unit_idle, at_px: [85, 0], mirrored: true }
-        - {
-            sheet: vfx_lightning_arc,
-            at_px: [-45, 12],
-            from_s: 0.1,
-            for_s: 0.45,
-            once: true,
-          }
-        - {
-            sheet: vfx_lightning_arc,
-            at_px: [40, 12],
-            from_s: 0.4,
-            for_s: 0.45,
-            once: true,
-          }
   - term: Armor
     words: [armor]
-    definition: Each layer soaks one hit whole. Burn waits until it is gone.
+    definition: Each layer soaks one hit whole. Erosion waits until it is gone.
     demo:
       loop_s: 1.8
       scale: 1
@@ -326,9 +294,24 @@ glossary:
   - term: Brimming
     words: [brimming]
     definition: Every unit of your Dust full.
-  - term: Duo
-    words: [duo]
-    definition: What two powers do together, offered once you hold a bonus of each.
+  - term: Fast Dust
+    words: [fast dust]
+    definition: Dust on a move that makes its hits jump on to the enemies nearby, spending a little Dust each jump.
+  - term: Heavy Dust
+    words: [heavy dust]
+    definition: Dust on a move that spends a lot of Dust at once to throw the enemy back, stagger it and break its armor.
+  - term: Eating Dust
+    words: [eating dust]
+    definition: Dust on a move that clings to the enemy and erodes it, feeding you Dust as it eats.
+  - term: Stagger
+    words: [stagger, staggers, staggered]
+    definition: The enemy reels, unable to act, for as long as it lasts.
+  - term: Erode
+    words: [erode, erodes, eroding, erosion]
+    definition: Damage every moment while Eating Dust clings. It waits for armor to go.
+  - term: Combo
+    words: [combo]
+    definition: What two kinds of dust do together on one enemy, offered once you hold both.
   - term: Critical
     words: [critical, crit, crits]
     definition: A hit that deals twice its damage. Any of your hits has a small chance of being one.
@@ -385,197 +368,179 @@ commands:
   - { words: [Pounce], actions: [pounce] }
   - { words: [Down], actions: [move_down] }
 
+# The kinds of dust a move can be infused with (`combat/infusions.rs`). An
+# infusion puts one kind on one move (`slots`): the hits of Attack (on the
+# ground and in mid-air), the blows of Heavy, the Slam's landing, the enemies
+# a Dash passes through, or the blows of the techniques. A move holds one
+# kind; every move starts each run empty. Taking the kind a move holds again
+# raises its level by one, or to the card's own if that is higher; another
+# kind replaces it, from its card's level. A card's rarity is the level it
+# gives: common 1, legendary 5. Each kind writes the numbers of its five
+# levels in `levels`, read by name, and its `description` writes them in as
+# any bonus's does, `{hit}` standing for the move's `hit`:
+# - Fast, spending a little often: a hit jumps on from the enemy to the
+#   nearest one in sight within `reach_h` not hit yet, `jumps` times, each
+#   jump dealing `jump_damage` and costing `jump_cost` Dust; the chain stops
+#   where the Dust runs out.
+# - Heavy, spending a lot at once: a blow pays `cost` Dust as it lands (no
+#   Dust, nothing more), throws every enemy it hits back `knockback_h_s`
+#   faster, staggers it `stagger_s` and breaks `armor_break` more layers.
+# - Eating, building Dust over time: a hit leaves dust clinging to the
+#   enemy, eroding `erode_dps` health a second for `erode_s` (a stronger
+#   cling replaces a weaker, a weaker one only lasts it out) and giving the
+#   hero `dust_per_s` Dust a second while it eats.
+infusions:
+  slots:
+    attack: { name: Attack, hit: Each Attack hit }
+    heavy: { name: Heavy, hit: Each Heavy blow }
+    dash: { name: Dash, hit: Each enemy you Dash through }
+    slam: { name: Slam, hit: The Slam's landing }
+    technique: { name: Techniques, hit: Each blow of your techniques }
+  kinds:
+    fast:
+      name: Fast Dust
+      verb: spend
+      description: "{hit} jumps on to the enemies nearby, one after another, for {jump_damage} damage each. Jumps: {jumps}, each spending {jump_cost} Dust."
+      levels:
+        - { jumps: 1, jump_damage: 5, reach_h: 3, jump_cost: 2 }
+        - { jumps: 1, jump_damage: 7, reach_h: 3.25, jump_cost: 2 }
+        - { jumps: 2, jump_damage: 7, reach_h: 3.5, jump_cost: 2 }
+        - { jumps: 2, jump_damage: 9, reach_h: 3.75, jump_cost: 1.5 }
+        - { jumps: 3, jump_damage: 10, reach_h: 4, jump_cost: 1.5 }
+    heavy:
+      name: Heavy Dust
+      verb: spend
+      description: "{hit} spends {cost} Dust at once to throw the enemy back, stagger it for {stagger_s} seconds and break its armor. More layers broken: {armor_break}."
+      levels:
+        - { cost: 25, knockback_h_s: 4, stagger_s: 0.6, armor_break: 1 }
+        - { cost: 25, knockback_h_s: 5, stagger_s: 0.8, armor_break: 1 }
+        - { cost: 22, knockback_h_s: 6, stagger_s: 1, armor_break: 1 }
+        - { cost: 20, knockback_h_s: 7, stagger_s: 1.2, armor_break: 2 }
+        - { cost: 18, knockback_h_s: 8, stagger_s: 1.5, armor_break: 2 }
+    eating:
+      name: Eating Dust
+      verb: gain
+      description: "{hit} leaves dust clinging to the enemy, eroding {erode_dps} health a second for {erode_s} seconds and giving you {dust_per_s} Dust a second as it eats."
+      levels:
+        - { erode_dps: 3, erode_s: 3, dust_per_s: 1.5 }
+        - { erode_dps: 4, erode_s: 3.5, dust_per_s: 2 }
+        - { erode_dps: 5, erode_s: 4, dust_per_s: 2.5 }
+        - { erode_dps: 6, erode_s: 4.5, dust_per_s: 3 }
+        - { erode_dps: 8, erode_s: 5, dust_per_s: 3.5 }
+
 # Every bonus here is read by the game: one that nothing reads is taken out
-# rather than left to thin the draw. Every bonus but a technique works on the
-# hero's dust (`dust` of `config/gameplay.yaml`, `combat/dust.rs`).
-#
-# `path` is the path it belongs to (see `paths`): fire spends dust slowly,
-# shock in bursts, and the body is the vessel that holds it. `verb` says what
-# it does with the dust, and is tagged on the bonus screen: `gain` (how it
+# rather than left to thin the draw. The infusions are made of `infusions`
+# above, one for each kind on each move; these are the rest. `verb` says
+# what a bonus does with the hero's dust (`dust` of `config/gameplay.yaml`,
+# `combat/dust.rs`), and is tagged on the bonus screen: `gain` (how it
 # fills), `hold` (what holding it does), `spend` (what spending it does),
-# `overflow` (what comes of more than can be held), `lose` (what a wound
-# costs) or `any`. `trigger` is the move whose blows carry its power:
-# `attack` (every hit of the combo, on the ground or in mid-air), `heavy`
-# (every blow of the Heavy), `slam`, `third_hit` (the ground combo's last)
-# or `technique` (the blows of Grab, Pounce and Dash Strike). Such a bonus's
-# power is told by its effects, which every power bonus reads the same way:
-# - `burn_dps`: sets the enemy burning for that much a second;
-# - `arc_damage`, `arc_jumps`: an arc jumping from the enemy to that many
-#   others;
-# - `bolt_damage`: lightning called down on the enemy.
-# The other bonuses are read by their ids, where the game does what they say.
+# `overflow` (what comes of more than can be held) or `lose` (what a wound
+# costs). The game reads a bonus by its id and does what it says.
 #
 # `rarities` lists the versions a bonus is drawn at, each with the effects it
 # has on top of (or in place of) the shared `effects`. A rarer version does
 # more of the same, and from rare on often something more: an effect only it
 # has, which its description writes in a clause (`[effect: words]`, written
-# only for a version that has `effect`). A capstone is legendary only, a duo
-# epic, a technique epic and its upgrade legendary.
+# only for a version that has `effect`). A capstone is legendary only, a
+# combo epic, a technique epic and its upgrade legendary.
 #
 # `description` writes the version's numbers in: `{effect}` as it is,
 # `{effect:%}` as a share (0.04 is 4%), `{effect:+%}` as what a multiplier
 # adds (1.2 is 20%), `{effect:-%}` as what it takes away (0.9 is 10%). Another
 # bonus named in a description is written in bold.
 bonuses:
-  # Fire: dust spent slowly. Burns that tick, fire left on the floor, and
-  # rewards for a high gauge.
-  - id: fire_fists
-    name: Fire Fists
-    path: fire
-    verb: gain
-    trigger: attack
-    synergies: [banked_coals, pyre]
-    description: "Attack sets enemies on fire, burning them for {burn_dps} damage a second.[dust_per_tick: Every tick of a burn gives you {dust_per_tick} Dust.][spread_h: While brimming, the fire of Attack catches every enemy nearby.]"
-    rarities:
-      common: { burn_dps: 2 }
-      uncommon: { burn_dps: 2.5 }
-      rare: { burn_dps: 3, dust_per_tick: 1 }
-      epic: { burn_dps: 3.5, dust_per_tick: 1 }
-      legendary: { burn_dps: 4, dust_per_tick: 1.5, spread_h: 1.5 }
-  - id: banked_coals
-    name: Banked Coals
-    path: fire
-    verb: hold
-    description: While you hold at least {threshold:%} of your Dust, your hits deal {burning_damage_multiplier:+%} more damage to burning enemies.
-    effects: { threshold: 0.5 }
-    rarities:
-      uncommon: { burning_damage_multiplier: 1.15 }
-      rare: { burning_damage_multiplier: 1.2 }
-      epic: { burning_damage_multiplier: 1.25 }
-      legendary: { burning_damage_multiplier: 1.3, threshold: 0.35 }
-  - id: slow_fuse
-    name: Slow Fuse
-    path: fire
+  # A kind's upgrades: what makes it better on every move it is on, offered
+  # once the run holds it.
+  - id: quicksilver
+    name: Quicksilver
+    path: fast
     verb: spend
-    description: Release leaves fire on the floor around you, {fire_s} seconds for every unit it lets go. Enemies standing in it burn for {burn_dps} damage a second.
+    requires_kinds: [fast]
+    description: Fast Dust reaches {reach_multiplier:+%} further and costs {cost_multiplier:-%} less Dust a jump, on every move it is on.
     rarities:
-      uncommon: { burn_dps: 2, fire_s: 2 }
-      rare: { burn_dps: 2.5, fire_s: 2.5 }
-      epic: { burn_dps: 3, fire_s: 3 }
-      legendary: { burn_dps: 4, fire_s: 4 }
-  - id: smoulder
-    name: Smoulder
-    path: fire
+      uncommon: { reach_multiplier: 1.15, cost_multiplier: 0.8 }
+      rare: { reach_multiplier: 1.2, cost_multiplier: 0.7 }
+      epic: { reach_multiplier: 1.3, cost_multiplier: 0.6 }
+      legendary: { reach_multiplier: 1.4, cost_multiplier: 0.5 }
+  - id: forking
+    name: Forking
+    path: fast
     verb: spend
-    trigger: technique
-    requires_any: [grab, pounce, dash_strike]
-    description: Your techniques cost {cost_multiplier:-%} less Dust, and their blows set enemies on fire, burning them for {burn_dps} damage a second.
+    requires_kinds: [fast]
+    description: "Fast Dust jumps further down the line, on every move it is on. More jumps: {extra_jumps}."
     rarities:
-      uncommon: { cost_multiplier: 0.8, burn_dps: 2 }
-      rare: { cost_multiplier: 0.75, burn_dps: 3 }
-      epic: { cost_multiplier: 0.7, burn_dps: 4 }
-      legendary: { cost_multiplier: 0.6, burn_dps: 5 }
-  - id: pyre
-    name: Pyre
-    path: fire
-    verb: overflow
-    description: Dust you gain while brimming makes every burn {stoke_dps} damage a second hotter, up to {stoke_max_dps} more, and keeps it lit.
+      rare: { extra_jumps: 1 }
+      legendary: { extra_jumps: 2 }
+  - id: bedrock
+    name: Bedrock
+    path: heavy
+    verb: spend
+    requires_kinds: [heavy]
+    description: Heavy Dust throws enemies back {knockback_multiplier:+%} harder and staggers them {stagger_multiplier:+%} longer, on every move it is on.
     rarities:
-      uncommon: { stoke_dps: 0.5, stoke_max_dps: 3 }
-      rare: { stoke_dps: 0.6, stoke_max_dps: 4 }
-      epic: { stoke_dps: 0.8, stoke_max_dps: 5 }
-      legendary: { stoke_dps: 1, stoke_max_dps: 6 }
-  - id: combustion
-    name: Combustion
-    path: fire
+      uncommon: { knockback_multiplier: 1.2, stagger_multiplier: 1.2 }
+      rare: { knockback_multiplier: 1.3, stagger_multiplier: 1.3 }
+      epic: { knockback_multiplier: 1.4, stagger_multiplier: 1.4 }
+      legendary: { knockback_multiplier: 1.6, stagger_multiplier: 1.6 }
+  - id: dense
+    name: Dense
+    path: heavy
+    verb: spend
+    requires_kinds: [heavy]
+    description: Heavy Dust costs {cost_multiplier:-%} less Dust, on every move it is on.
+    rarities:
+      uncommon: { cost_multiplier: 0.85 }
+      rare: { cost_multiplier: 0.75 }
+      epic: { cost_multiplier: 0.65 }
+      legendary: { cost_multiplier: 0.5 }
+  - id: gnawing
+    name: Gnawing
+    path: eating
     verb: gain
-    description: A burning enemy you kill explodes, dealing {blast_damage} damage to every enemy nearby and setting them on fire, and gives you {kill_dust} more Dust.
-    effects: { blast_radius_h: 2, burn_dps: 2 }
+    requires_kinds: [eating]
+    description: Eating Dust erodes {erode_multiplier:+%} faster and clings {duration_multiplier:+%} longer, on every move it is on.
     rarities:
-      uncommon: { blast_damage: 6, kill_dust: 5 }
-      rare: { blast_damage: 8, kill_dust: 6 }
-      epic: { blast_damage: 10, kill_dust: 8 }
-      legendary: { blast_damage: 13, kill_dust: 10 }
-  - id: inferno
-    name: Inferno
-    path: fire
-    verb: hold
-    description: While you are brimming, burns never go out, and grow {inferno_dps_per_s} damage a second hotter every second.
+      uncommon: { erode_multiplier: 1.2, duration_multiplier: 1.15 }
+      rare: { erode_multiplier: 1.3, duration_multiplier: 1.2 }
+      epic: { erode_multiplier: 1.4, duration_multiplier: 1.3 }
+      legendary: { erode_multiplier: 1.6, duration_multiplier: 1.4 }
+  - id: gorging
+    name: Gorging
+    path: eating
+    verb: gain
+    requires_kinds: [eating]
+    description: Eating Dust gives you {feed_multiplier:+%} more Dust as it eats, on every move it is on.
     rarities:
-      legendary: { inferno_dps_per_s: 0.5 }
+      uncommon: { feed_multiplier: 1.3 }
+      rare: { feed_multiplier: 1.5 }
+      epic: { feed_multiplier: 1.75 }
+      legendary: { feed_multiplier: 2 }
 
-  # Shock: dust spent in bursts. Instant damage that leaps from body to
-  # body, and rewards for going from empty to full.
-  - id: static_fists
-    name: Static Fists
-    path: shock
-    verb: gain
-    trigger: third_hit
-    synergies: [discharge, precision]
-    description: The 3rd hit of Attack gives {third_hit_dust_multiplier} times the Dust, and sends an arc of {arc_damage} damage jumping to {arc_jumps} more enemies.
-    effects: { arc_jumps: 1, third_hit_dust_multiplier: 2 }
-    rarities:
-      common: { arc_damage: 5 }
-      uncommon: { arc_damage: 6 }
-      rare: { arc_damage: 7 }
-      epic: { arc_damage: 8 }
-      legendary: { arc_damage: 10, third_hit_dust_multiplier: 3 }
-  - id: discharge
-    name: Discharge
-    path: shock
+  # Combos: what two kinds do together on one enemy, offered once the run
+  # holds both.
+  - id: contagion
+    name: Contagion
+    path: combo
     verb: spend
-    description: Every {discharge_step} Dust you spend at once throws an arc of {arc_damage} damage, jumping to {arc_jumps} more enemies.
-    effects: { discharge_step: 20, arc_jumps: 1 }
-    rarities:
-      uncommon: { arc_damage: 6 }
-      rare: { arc_damage: 7 }
-      epic: { arc_damage: 8, arc_jumps: 2 }
-      legendary: { arc_damage: 10, arc_jumps: 2, discharge_step: 15 }
-  - id: capacitor
-    name: Capacitor
-    path: shock
-    verb: spend
-    synergies: [deep_lungs]
-    description: "Release with your Dust brimming stuns every enemy it reaches for {stun_s} seconds.[bolt_damage: Lightning strikes each of them for {bolt_damage} damage.]"
-    rarities:
-      uncommon: { stun_s: 0.6 }
-      rare: { stun_s: 0.8 }
-      epic: { stun_s: 1, bolt_damage: 8 }
-      legendary: { stun_s: 1.2, bolt_damage: 12 }
-  - id: conductor
-    name: Conductor
-    path: shock
-    verb: any
-    description: Every arc jumps to {extra_jumps} more enemies, and reaches {arc_reach_multiplier:+%} further.
-    rarities:
-      uncommon: { extra_jumps: 1, arc_reach_multiplier: 1.1 }
-      rare: { extra_jumps: 1, arc_reach_multiplier: 1.15 }
-      epic: { extra_jumps: 1, arc_reach_multiplier: 1.2 }
-      legendary: { extra_jumps: 2, arc_reach_multiplier: 1.3 }
-  - id: grounded
-    name: Grounded
-    path: shock
-    verb: lose
-    description: When an enemy hurts you and knocks Dust out of you, lightning strikes it for {bolt_damage} damage.
-    rarities:
-      uncommon: { bolt_damage: 12 }
-      rare: { bolt_damage: 15 }
-      epic: { bolt_damage: 18 }
-      legendary: { bolt_damage: 24 }
-  - id: storm
-    name: Storm
-    path: shock
-    verb: overflow
-    description: Dust you gain while brimming calls lightning down on the nearest enemy for {bolt_damage} damage, at most every {storm_interval_s} seconds.
-    rarities:
-      legendary: { storm_interval_s: 0.6, storm_reach_h: 8, bolt_damage: 10 }
-
-  # Duo: what the two powers do together.
-  - id: plasma
-    name: Plasma
-    path: shock
-    verb: gain
-    requires_paths: [fire, shock]
-    description: "Duo: arcs and lightning set the enemies they hit on fire, burning them for {burn_dps} damage a second, and an arc hitting one already burning gives you {dust_per_arc} Dust."
-    effects: { burn_dps: 2, dust_per_arc: 2 }
+    requires_kinds: [fast, eating]
+    description: "Combo: a Fast Dust jump leaving an eroding enemy carries {spread_share:%} of its erosion on to the enemy it reaches."
+    effects: { spread_share: 0.75 }
     rarities: { epic: {} }
-  - id: flashover
-    name: Flashover
-    path: fire
+  - id: crumble
+    name: Crumble
+    path: combo
     verb: spend
-    requires_paths: [fire, shock]
-    description: "Duo: Release with your Dust brimming sets every burn off at once, dealing all the damage it had left to deal, {flashover_multiplier:+%} more."
-    effects: { flashover_multiplier: 1.5 }
+    requires_kinds: [heavy, eating]
+    description: "Combo: Heavy Dust landing on an eroding enemy makes it fall apart: all the erosion it had left lands at once, {crumble_multiplier:+%} more."
+    effects: { crumble_multiplier: 1.5 }
+    rarities: { epic: {} }
+  - id: battering
+    name: Battering
+    path: combo
+    verb: spend
+    requires_kinds: [fast, heavy]
+    description: "Combo: every Fast Dust jump throws the enemy it reaches back and staggers it for {stagger_s} seconds, spending no more Dust."
+    effects: { stagger_s: 0.4, knockback_h_s: 3.5 }
     rarities: { epic: {} }
 
   # Body: the vessel, which holds the dust. No damage of its own.
@@ -604,7 +569,6 @@ bonuses:
     name: Hungry
     path: body
     verb: gain
-    synergies: [discharge]
     description: Your blows give {hit_dust_multiplier:+%} more Dust.
     rarities:
       common: { hit_dust_multiplier: 1.25 }

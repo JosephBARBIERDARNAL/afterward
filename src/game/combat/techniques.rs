@@ -1,14 +1,12 @@
 //! The techniques bought at the Hub (`player.techniques` of
 //! `config/gameplay.yaml`), each on its own key once held: Grab hauls the
 //! nearest enemy in sight in, and Pounce leaps onto it. Dash Strike rides
-//! the dash, with the powers a dash carries (`power_the_dash`).
+//! the dash, as does the dust the dash is infused with (`power_the_dash`).
 
 use super::grab_hook::{GrabHook, HookAim};
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    dust,
-    statuses::Infliction,
-    *,
+    dust, infusions, *,
 };
 use crate::game::player::PounceLeap;
 
@@ -149,7 +147,6 @@ pub(in crate::game) fn use_the_techniques(
         }
     }
     for (entity, body, hauled) in arrived {
-        let inflicts = Infliction::of_blow(&session, &data, BlowSource::Grab);
         land_the_blow(
             landing!(),
             &mut player,
@@ -160,7 +157,6 @@ pub(in crate::game) fn use_the_techniques(
                 damage: techniques.grab.damage,
                 flinch_s: techniques.grab.stun_s,
                 target: Some(entity),
-                inflicts,
                 boost: 1.0,
             },
             &mut enemies,
@@ -188,7 +184,6 @@ pub(in crate::game) fn use_the_techniques(
             .filter(|(_, enemy, ..)| enemy.health > 0.0)
             .map(|(_, enemy, enemy_transform, ..)| enemy.hurtbox(enemy_transform));
         if let Some(body) = landed_on {
-            let inflicts = Infliction::of_blow(&session, &data, BlowSource::Pounce);
             land_the_blow(
                 landing!(),
                 &mut player,
@@ -199,7 +194,6 @@ pub(in crate::game) fn use_the_techniques(
                     damage: techniques.pounce.blow.damage,
                     flinch_s: techniques.pounce.blow.flinch_s,
                     target: leap.target,
-                    inflicts,
                     boost: 1.0,
                 },
                 &mut enemies,
@@ -246,10 +240,7 @@ pub(in crate::game) fn use_the_techniques(
     }
     let pressed = |action| controls.just_pressed(action, &keys);
     let costs = &data.gameplay.dust.costs;
-    let (grab_cost, pounce_cost) = (
-        dust::cost(&session, &data, costs.grab),
-        dust::cost(&session, &data, costs.pounce),
-    );
+    let (grab_cost, pounce_cost) = (costs.grab, costs.pounce);
     if pressed(GameAction::Grab)
         && session.has_bonus("grab")
         && player.grab_cooldown_s == 0.0
@@ -439,7 +430,8 @@ fn leap_at(
     );
 }
 
-/// What a dash carries: Dash Strike's blow on every enemy it passes through.
+/// What a dash carries to every enemy it passes through: Dash Strike's
+/// blow, and the dust the dash is infused with.
 pub(in crate::game) fn power_the_dash(
     mut commands: Commands,
     resources: TechniqueResources,
@@ -461,13 +453,14 @@ pub(in crate::game) fn power_the_dash(
     if player.dash_s.is_some() {
         // Every enemy the dash passes through, once a dash.
         let striking = session.has_bonus("dash_strike");
+        let infused = session.infusion(&data, MoveSlot::Dash).is_some();
         let strike_damage = data.gameplay.player.techniques.dash_strike.damage
             * session.bonus_multiplier(&data, "relentless", "dash_strike_damage_multiplier");
         let body = player_hurtbox(transform.translation, &data);
         let passed = enemies
             .iter()
             .filter(|(entity, enemy, enemy_transform, ..)| {
-                striking
+                (striking || infused)
                     && enemy.health > 0.0
                     && !player.dashed_through.contains(entity)
                     && !enemy.hurtbox(enemy_transform).intersect(body).is_empty()
@@ -476,7 +469,18 @@ pub(in crate::game) fn power_the_dash(
             .collect::<Vec<_>>();
         for (entity, enemy_body) in passed {
             player.dashed_through.push(entity);
-            let inflicts = Infliction::of_blow(&session, &data, BlowSource::DashStrike);
+            if infused {
+                infusions::touch(
+                    &mut commands,
+                    (&data, &sheets),
+                    (&mut session, &mut sounds),
+                    &mut enemies,
+                    (entity, enemy_body, player.facing),
+                );
+            }
+            if !striking {
+                continue;
+            }
             land_the_blow(
                 LandingResources {
                     commands: &mut commands,
@@ -494,7 +498,6 @@ pub(in crate::game) fn power_the_dash(
                     damage: strike_damage,
                     flinch_s: 0.24,
                     target: Some(entity),
-                    inflicts,
                     boost: 1.0,
                 },
                 &mut enemies,
