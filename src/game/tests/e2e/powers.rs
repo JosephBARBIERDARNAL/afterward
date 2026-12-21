@@ -97,46 +97,6 @@ fn a_burn_waits_for_armor_to_go() {
 }
 
 #[test]
-fn an_uppercut_wounds_the_enemy_and_leaves_it_on_the_floor() {
-    let mut game = HeadlessGame::new();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
-    // Noticing the player, an enemy hops; only the uppercut is watched here.
-    game.app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .enemies
-        .idle_life
-        .startle_hop_h = 0.0;
-    game.start_run();
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .playtest
-        .infinite_health = true;
-
-    game.key(KeyCode::KeyW, ButtonState::Pressed);
-    game.tap(KeyCode::KeyJ);
-    game.key(KeyCode::KeyW, ButtonState::Released);
-    let (mut wounded, mut thrown) = (false, false);
-    for _ in 0..30 {
-        game.app.update();
-        let world = game.app.world_mut();
-        for enemy in world.query::<&EnemyBody>().iter(world) {
-            wounded |= enemy.health < enemy.max_health;
-            thrown |= !enemy.grounded;
-        }
-    }
-    assert!(wounded, "the uppercut lands");
-    assert!(!thrown, "and throws no one off the floor");
-}
-
-#[test]
 fn a_critical_hit_deals_twice_its_damage_and_is_written_large_in_its_own_colour() {
     let mut game = HeadlessGame::new();
     {
@@ -158,9 +118,8 @@ fn a_critical_hit_deals_twice_its_damage_and_is_written_large_in_its_own_colour(
     };
     let first_damage = |game: &HeadlessGame| {
         game.data()
-            .gameplay
-            .player
-            .melee
+            .weapon(None)
+            .attack
             .steps
             .first()
             .expect("the combo has a first hit")
@@ -191,9 +150,8 @@ fn a_critical_hit_deals_twice_its_damage_and_is_written_large_in_its_own_colour(
     game.run_seconds(0.3);
     let data = game.data();
     let first = data
-        .gameplay
-        .player
-        .melee
+        .weapon(None)
+        .attack
         .steps
         .first()
         .expect("the combo has a first hit");

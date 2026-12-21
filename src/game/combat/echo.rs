@@ -28,6 +28,7 @@ impl EchoedBlow {
         matches!(
             blow.source,
             BlowSource::Attack { .. }
+                | BlowSource::Heavy { .. }
                 | BlowSource::Slam
                 | BlowSource::Pounce
                 | BlowSource::DashStrike

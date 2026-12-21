@@ -4,8 +4,7 @@ use std::{path::Path, time::Duration};
 use bevy::{prelude::MinimalPlugins, state::app::StatesPlugin, time::TimeUpdateStrategy};
 
 /// The combo: Attack throws its hits in order, one hit hurts everything it
-/// reaches, letting the window lapse drops it back to the first hit, and Up +
-/// Attack throws the uppercut, which ends it.
+/// reaches, and letting the window lapse drops it back to the first hit.
 #[test]
 fn the_combo_steps_through_its_hits_catches_two_bodies_and_drops_back_when_the_window_lapses() {
     let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
@@ -27,7 +26,7 @@ bonus: { x_h: 43, y_h: 1 }
 ",
     )
     .expect("the test layout should parse");
-    let combo_window_s = data.gameplay.player.melee.combo_window_s;
+    let combo_window_s = data.weapon(None).attack.combo_window_s;
     let mut sheets = data
         .player_animations
         .keyed()
@@ -98,7 +97,7 @@ bonus: { x_h: 43, y_h: 1 }
         )
         .add_systems(
             Update,
-            (player::update_player, combat::player_melee).chain(),
+            (player::update_player, combat::throw_weapon_moves).chain(),
         );
     app.update();
     let player = app
@@ -202,36 +201,5 @@ bonus: { x_h: 43, y_h: 1 }
             .sheet,
         "player_strike_2",
         "a press made in the middle of a blow asks for the next one"
-    );
-
-    // Up + Attack is the uppercut, and it ends the combo: the next Attack
-    // starts it over.
-    for _ in 0..usize::try_from((combo_window_s / 0.05).ceil() as i64).unwrap_or(0) + 2 {
-        frame(&mut app, None);
-    }
-    assert_eq!(blow(&mut app, KeyCode::KeyJ, 6), "player_strike_1");
-    {
-        let mut input = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-        input.release_all();
-        input.clear();
-        input.press(KeyCode::KeyW);
-        input.press(KeyCode::KeyJ);
-    }
-    app.update();
-    frame(&mut app, None);
-    assert_eq!(
-        app.world()
-            .get::<AnimatedSprite>(player)
-            .expect("the player keeps its animation")
-            .sheet,
-        "player_uppercut"
-    );
-    for _ in 0..10 {
-        frame(&mut app, None);
-    }
-    assert_eq!(
-        blow(&mut app, KeyCode::KeyJ, 6),
-        "player_strike_1",
-        "the uppercut ends the combo"
     );
 }

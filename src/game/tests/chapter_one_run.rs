@@ -225,11 +225,8 @@ fn play_chapter_one(seed: u64) {
                         let dx = enemy_transform.translation.x - player_transform.translation.x;
                         let enemy_above_player = enemy_transform.translation.y
                             > player_transform.translation.y + H_WORLD_UNITS * 0.5;
-                        // Close to melee range and uppercut an enemy above.
+                        // Close to melee range.
                         let combat_distance_h = TEST_PILOT_COMBAT_DISTANCE_H;
-                        if enemy_above_player {
-                            keys.press(KeyCode::KeyW);
-                        }
                         // Walk off the ledge toward an enemy well below (on, in the
                         // facing direction, when it is right below).
                         let step_off_ledge = enemy_transform.translation.y
@@ -369,7 +366,7 @@ fn play_chapter_one(seed: u64) {
                     }
                 },
                 player::update_player,
-                combat::player_melee,
+                combat::throw_weapon_moves,
                 (
                     combat::release_the_powers,
                     combat::run_the_statuses,

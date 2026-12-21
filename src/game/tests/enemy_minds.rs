@@ -357,7 +357,10 @@ bonus: { x_h: 43, y_h: 1 }
         .expect("one player");
     player.facing = 1.0;
     player.strike = Some(Strike {
-        thrown: Thrown::Step(0),
+        thrown: Thrown::Attack {
+            air: false,
+            step: 0,
+        },
         contact_in_s: 0.2,
     });
     // And the abomination far off is badly hurt.

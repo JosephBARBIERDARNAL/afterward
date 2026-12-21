@@ -94,20 +94,9 @@ player:
     flash_brightness: 3
     blink_hz: 12
     blink_alpha: 0.3
-  # The player's only weapon: their fists. Each press of Attack lands the
-  # next hit of `steps`, a combo of three; once a hit ends there is
-  # `combo_window_s` to ask for the next, and letting that lapse drops the
-  # combo back to its first hit. Up + Attack throws `uppercut` instead, which
-  # ends the combo.
-  # `hitbox_h` is measured from the player's feet, `x` pointing the way they
-  # face, like an enemy attack's (B in debug builds draws them all).
-  # `lunge_h_s` is the speed a hit carries the player forward at until it
-  # connects, whatever they were doing: a hit thrown on the run brakes to
-  # it, so a hit only nudges the player on. The lunge stops short once the
-  # hit can reach a body, so it closes the distance without running through
-  # anyone.
+  # What every blow of the hero's lands with, whatever their weapon
+  # (`config/weapons.yaml`).
   melee:
-    combo_window_s: 0.55
     # An Attack pressed this long before the next hit can be thrown (the one
     # in hand still playing, a dash still under way) is remembered and thrown
     # the moment it can, so mashing never drops a press.
@@ -118,10 +107,10 @@ player:
     knockback_h_s: 1.55
     # What a landed blow does to the moment. The whole game holds still for
     # `freeze_s` (`kill_freeze_s` when the blow kills), the camera is thrown
-    # `shake_h` off its mark (`heavy_shake_h` for the combo's 3rd hit, the
-    # uppercut, a technique's blow and any kill) and settles over `shake_s`, and the
-    # body that was hit flares `flash_brightness` times brighter for `flash_s`,
-    # fading as it goes. The camera is thrown along the blow before it
+    # `shake_h` off its mark (`heavy_shake_h` for a combo's last blow, a
+    # Heavy's last, a slam, a technique's blow and any kill) and settles over
+    # `shake_s`, and the body that was hit flares `flash_brightness` times
+    # brighter for `flash_s`, fading as it goes. The camera is thrown along the blow before it
     # trembles. A polymer body gives along the blow, squashed by `squash` and
     # widened across by 0.6 of that, and springs back at `spring_per_s`
     # (metal and stone hold their shape); any body
@@ -140,38 +129,6 @@ player:
       spring_per_s: 18
       tremble_h: 0.04
       hold_s: 0.035
-    steps:
-      - strike: strike_1
-        damage: 18
-        hitbox_h: { x: 0.15, y: 0.2, width: 0.8, height: 0.5 }
-        contact_s: 0.12
-        lunge_h_s: 1.2
-      - strike: strike_2
-        damage: 20
-        hitbox_h: { x: 0.15, y: 0.2, width: 0.85, height: 0.55 }
-        contact_s: 0.14
-        lunge_h_s: 1.2
-      - strike: kick
-        damage: 30
-        hitbox_h: { x: 0.2, y: 0.15, width: 1, height: 0.5 }
-        contact_s: 0.11
-        lunge_h_s: 1.8
-    # Up + Attack, on the ground or in mid-air: a hit of the combo with an
-    # animation of its own, reaching higher, that ends the combo. It hits as
-    # hard as the combo's 2nd hit.
-    uppercut:
-      strike: uppercut
-      damage: 20
-      hitbox_h: { x: 0.1, y: 0.2, width: 0.9, height: 1.1 }
-      contact_s: 0.13
-      lunge_h_s: 1.2
-    # Slam (a technique): Attack with Down held in mid-air drives the player
-    # straight at the floor; the landing breaks it, hurting everything to both
-    # sides. It is the one answer to a crowd met from above.
-    slam:
-      damage: 34
-      hitbox_h: { x: 0, y: 0, width: 1.6, height: 0.6 }
-      drop_speed_h_s: 22
     # Any of the player's own blows (not a power's) lands as a critical hit
     # `chance` of the time (Precision adds to it), dealing `damage_multiplier`
     # times its damage. It is felt harder: the game holds
@@ -198,8 +155,7 @@ player:
     invulnerable_to_s: 0.26
     cooldown_s: 0.35
     air_dashes: 1
-  # The techniques bought at the Hub, each on its own key (Slam is Attack
-  # with Down held in mid-air, see `melee.slam`). Each spends dust too
+  # The techniques bought at the Hub, each on its own key. Each spends dust too
   # (`dust.costs`). Their upgrades are bonuses of `config/bonuses.yaml`,
   # whose effects say what they add.
   techniques:
@@ -239,6 +195,7 @@ player:
         hitbox_h: { x: -0.2, y: 0, width: 1.4, height: 1 }
         contact_s: 0
         lunge_h_s: 0
+        flinch_s: 0.4
     # Dash Strike: every enemy the player's dash passes through takes
     # `damage`, once a dash.
     dash_strike:
@@ -309,10 +266,11 @@ statuses:
 dust:
   unit: 100
   units: { start: 1, most: 3 }
-  # A blow of the player's own that lands pays `hit` (once a blow, however
-  # many it reaches), a kill `kill`, and a dash through an attack that would
-  # have landed `dodge`, once a dash.
-  gain: { hit: 2, kill: 5, dodge: 8 }
+  # A blow of the player's own that lands pays what their weapon's
+  # `dust.per_hit` says (`config/weapons.yaml`, once a blow, however many it
+  # reaches), a kill `kill`, and a dash through an attack that would have
+  # landed `dodge`, once a dash.
+  gain: { kill: 5, dodge: 8 }
   # A wound knocks out `lost_share` of what is held, as up to `most` wisps
   # thrown out at `scatter_h_s` that hang `life_s` where they slow, each a
   # swarm of `flecks_per_s` milling `size_h` across; the hero takes one back
@@ -337,7 +295,7 @@ dust:
     flinch_s: 0.45
   # What each technique spends, besides its cooldown; one there is not
   # enough dust for is refused with a puff.
-  costs: { slam: 25, grab: 20, pounce: 20 }
+  costs: { grab: 20, pounce: 20 }
   # Every bit of dust is seen as flecks (`flecks.rs`), the tiny dashes the
   # bare-faced hero sheds. A hero sheds `flecks_per_s` holding all they can
   # (more brimming, fewer the less they hold), out of the body every way at
@@ -599,12 +557,10 @@ shop:
   categories:
     - name: TECHNIQUES
       wares:
-        - { id: slam, prices: [3] }
         - { id: grab, prices: [3] }
         - { id: pounce, prices: [4] }
         - { id: dash_strike, prices: [4] }
         - { id: double_jump, prices: [5] }
-        - { id: seismic_slam, prices: [7] }
         - { id: double_grab, prices: [7] }
         - { id: ricochet, prices: [8] }
         - { id: relentless, prices: [8] }
@@ -1308,14 +1264,14 @@ audio:
     bonus_shatter: { asset: audio/sfx/glass-break.wav, gain: 0.2 }
     # The fallen body burning away (`moments.death.vanish_sound_at_s`).
     death_vanish: { asset: audio/sfx/death-whoosh.wav, gain: 0.4 }
-    # The combo's hits as they land on an enemy, in the combo's own order:
-    # its first hit plays the first, and so on. Any other blow (the
-    # uppercut, a technique's) plays the last.
+    # A combo's or a Heavy's hits as they land on an enemy, in their own
+    # order: the first hit plays the first, and so on. Any other blow (a
+    # slam, a technique's) plays the last.
     punch_hits:
       - { asset: audio/sfx/punch-1.wav, gain: 0.4 }
       - { asset: audio/sfx/punch-2.wav, gain: 0.4 }
       - { asset: audio/sfx/punch-3.wav, gain: 0.45 }
-    # A hit of the combo, or the uppercut, that reached nobody.
+    # A hit of a combo, or of a Heavy, that reached nobody.
     punch_missed: { asset: audio/sfx/punch-missed.wav, gain: 0.35 }
     jump: { asset: audio/sfx/jump.mp3, gain: 0.5 }
     # The player touching down, from a jump, a fall or a slam.
@@ -1399,12 +1355,11 @@ audio:
 controls:
   move_left: [KeyA, KeyQ, ArrowLeft]
   move_right: [KeyD, ArrowRight]
-  move_up: [KeyW, KeyZ, ArrowUp]
   move_down: [KeyS, ArrowDown]
   navigate_up: [ArrowUp]
   navigate_down: [ArrowDown]
   jump: [Space]
-  # Up + Attack is the uppercut, Down + Attack in mid-air the slam.
+  # Held and let go, the Heavy; Down + Attack in mid-air, the slam.
   attack: [KeyJ]
   dash: [KeyL]
   # The techniques a chapter's boss gives, each on its own key.
@@ -1439,7 +1394,6 @@ controls:
     bindings:
       move_left: [DPadLeft, LeftStickLeft]
       move_right: [DPadRight, LeftStickRight]
-      move_up: [DPadUp, LeftStickUp]
       move_down: [DPadDown, LeftStickDown]
       navigate_up: [DPadUp, LeftStickUp]
       navigate_down: [DPadDown, LeftStickDown]

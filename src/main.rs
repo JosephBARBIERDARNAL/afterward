@@ -95,6 +95,16 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         })
         .transpose()?
         .unwrap_or_default();
+    let start_weapon = arguments
+        .iter()
+        .position(|argument| argument == "--weapon")
+        .map(|index| {
+            arguments
+                .get(index + 1)
+                .ok_or("--weapon expects a weapon such as hands")?
+                .parse::<data::WeaponId>()
+        })
+        .transpose()?;
     // A walkthrough of rooms opens on the first of them.
     let start_room = match visual_walkthrough {
         Some(game::WalkthroughScope::Rooms { first, .. }) => game::StartRoom::new(first),
@@ -137,6 +147,20 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
             .into());
         }
     }
+    if let Some(weapon) = &start_weapon
+        && !game_data.weapons.weapons.contains_key(weapon)
+    {
+        return Err(format!(
+            "weapon {weapon} is not made; available weapons: {:?}",
+            game_data
+                .weapons
+                .weapons
+                .keys()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+        )
+        .into());
+    }
     let asset_plugin = AssetPlugin {
         file_path: asset_root.to_string_lossy().into_owned(),
         ..default()
@@ -144,7 +168,8 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
 
     let mut app = App::new();
     app.insert_resource(start_room)
-        .insert_resource(starting_bonuses);
+        .insert_resource(starting_bonuses)
+        .insert_resource(game::StartWeapon(start_weapon));
 
     if room_shot {
         // A picture of the room and nothing else: no window to open, no sound

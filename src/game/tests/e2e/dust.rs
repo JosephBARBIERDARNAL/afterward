@@ -62,7 +62,7 @@ fn a_landed_blow_fills_the_dust() {
     game.run_seconds(0.4);
     assert_eq!(
         dust(&game),
-        game.data().gameplay.dust.gain.hit,
+        game.data().weapon(None).dust.per_hit,
         "a landed hit pays its dust, once"
     );
 }

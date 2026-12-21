@@ -76,7 +76,7 @@ fn holding_down_does_not_crouch_and_death_plays_out_before_the_run_ends() {
             Update,
             (
                 player::update_player,
-                combat::player_melee,
+                combat::throw_weapon_moves,
                 combat::update_projectiles,
                 death::stage_the_death,
                 assets::animate_sprites,

@@ -1,0 +1,188 @@
+//! The weapons the hero materializes out of their dust
+//! (`config/weapons.yaml`): one a run, each filling the same moves its own
+//! way.
+
+use std::{collections::BTreeMap, fmt, str::FromStr};
+
+use serde::Deserialize;
+
+use super::{MeleeStrike, PlayerAnimationClips, RectH};
+
+/// What a weapon is known by in the data: lowercase words joined by `_`.
+#[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd)]
+#[serde(try_from = "String")]
+pub struct WeaponId(String);
+
+impl FromStr for WeaponId {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        if !value.is_empty()
+            && value
+                .chars()
+                .all(|letter| letter.is_ascii_lowercase() || letter == '_')
+        {
+            Ok(Self(value.to_owned()))
+        } else {
+            Err(format!(
+                "a weapon is named in lowercase words joined by `_`, not {value:?}"
+            ))
+        }
+    }
+}
+
+impl TryFrom<String> for WeaponId {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        value.parse()
+    }
+}
+
+impl fmt::Display for WeaponId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+/// The hero's moves a kind of dust can be put on, whatever the weapon:
+/// what a blow was thrown as.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MoveSlot {
+    /// The combo, on the ground or in mid-air.
+    Attack,
+    /// Attack held, then let go.
+    Heavy,
+    Dash,
+    /// Down + Attack in mid-air.
+    Slam,
+    /// The techniques bought at the merchant.
+    Technique,
+}
+
+impl FromStr for MoveSlot {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(match value {
+            "attack" => Self::Attack,
+            "heavy" => Self::Heavy,
+            "dash" => Self::Dash,
+            "slam" => Self::Slam,
+            "technique" => Self::Technique,
+            _ => {
+                return Err(format!(
+                    "a move is attack, heavy, dash, slam or technique, not {value:?}"
+                ));
+            }
+        })
+    }
+}
+
+/// Every weapon, and the one a run holds when none was chosen for it.
+#[derive(Debug, Deserialize)]
+pub struct WeaponsConfig {
+    pub first: WeaponId,
+    pub weapons: BTreeMap<WeaponId, WeaponConfig>,
+}
+
+/// One weapon: how it fills each move, and what it does with the dust.
+#[derive(Debug, Deserialize)]
+pub struct WeaponConfig {
+    /// Attack on the ground.
+    pub attack: ComboConfig,
+    /// Attack in mid-air.
+    pub air_attack: ComboConfig,
+    pub heavy: HeavyConfig,
+    pub slam: SlamConfig,
+    /// A dash cuts a blow in hand short; without, a blow plays out first.
+    pub dash_cancels: bool,
+    pub dust: WeaponDust,
+}
+
+/// A combo: each press throws its next blow, and letting `combo_window_s`
+/// lapse after one ends drops it back to its first.
+#[derive(Debug, Deserialize)]
+pub struct ComboConfig {
+    pub combo_window_s: f32,
+    pub steps: Vec<BlowStep>,
+}
+
+/// Heavy: Attack held `charge_s` and let go throws `blows` one after the
+/// other.
+#[derive(Debug, Deserialize)]
+pub struct HeavyConfig {
+    pub charge_s: f32,
+    pub blows: Vec<BlowStep>,
+}
+
+/// Slam: Attack with Down held in mid-air drives the hero at the floor, and
+/// the landing hurts everything to both sides of them.
+#[derive(Debug, Deserialize)]
+pub struct SlamConfig {
+    pub damage: f32,
+    /// Measured from the feet and mirrored around them, like a blow landing
+    /// on both sides.
+    pub hitbox_h: RectH,
+    pub drop_speed_h_s: f32,
+    /// How long the bodies it lands on are held in their flinch.
+    pub flinch_s: f32,
+}
+
+/// What a weapon does with the dust.
+#[derive(Debug, Deserialize)]
+pub struct WeaponDust {
+    /// What any of the hero's own blows fills as it lands.
+    pub per_hit: f32,
+}
+
+/// One blow the hero throws: a hit of a combo, of a Heavy, or a technique's.
+#[derive(Debug, Deserialize)]
+pub struct BlowStep {
+    /// Which blow it is, and so which clip it plays.
+    pub strike: MeleeStrike,
+    /// How many times its clip's rate it plays at.
+    #[serde(default = "one")]
+    pub speed: f32,
+    pub damage: f32,
+    /// Where the blow lands, from the player's feet: `x` points the way they
+    /// face (negative reaches behind), `y` up.
+    pub hitbox_h: RectH,
+    /// How far into the clip the blow connects, at the clip's own rate.
+    pub contact_s: f32,
+    /// The speed the blow carries the player forward at until it connects.
+    pub lunge_h_s: f32,
+    /// How long the bodies it hits are held in their flinch.
+    pub flinch_s: f32,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+impl BlowStep {
+    /// How long its clip plays, at its speed.
+    pub(crate) fn duration_s(&self, clips: &PlayerAnimationClips) -> f32 {
+        self.strike.clip(clips).duration_s() / self.speed
+    }
+
+    /// How long after it is thrown it connects.
+    pub(crate) fn contact_in_s(&self) -> f32 {
+        self.contact_s / self.speed
+    }
+
+    /// Whether it can be thrown as written: positive damage, speed and
+    /// flinch, a hitbox of a positive size, and a contact inside its clip.
+    pub(crate) fn is_valid(&self, clips: &PlayerAnimationClips) -> bool {
+        let hitbox = &self.hitbox_h;
+        [self.damage, self.speed, self.flinch_s]
+            .iter()
+            .all(|value| value.is_finite() && *value > 0.0)
+            && (0.0..=self.strike.clip(clips).duration_s()).contains(&self.contact_s)
+            && self.lunge_h_s.is_finite()
+            && hitbox.width > 0.0
+            && hitbox.height > 0.0
+            && hitbox.x.is_finite()
+            && hitbox.y.is_finite()
+    }
+}

@@ -137,42 +137,6 @@ fn pounce_leaps_onto_the_nearest_enemy_in_sight_and_lands_a_blow() {
     );
 }
 
-#[test]
-fn the_slam_is_only_thrown_once_it_is_earned() {
-    let mut game = HeadlessGame::new();
-    *game
-        .app
-        .world_mut()
-        .resource_mut::<GameData>()
-        .rooms
-        .get_mut(&1)
-        .expect("room 1 should exist") = yaml_serde::from_str(HALL).expect("the hall should parse");
-    game.start_run();
-    let slams = |game: &mut HeadlessGame| {
-        game.tap(KeyCode::Space);
-        game.run_seconds(0.2);
-        game.key(KeyCode::KeyS, ButtonState::Pressed);
-        game.tap(KeyCode::KeyJ);
-        let world = game.app.world_mut();
-        let slamming = world
-            .query::<&PlayerBody>()
-            .single(world)
-            .expect("one player")
-            .slamming;
-        game.key(KeyCode::KeyS, ButtonState::Released);
-        game.run_seconds(1.0);
-        slamming
-    };
-    assert!(!slams(&mut game), "no Slam before it is earned");
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .owned_bonuses = vec![BonusPick::new("slam", BonusRarity::Epic)];
-    // Techniques spend dust.
-    game.app.world_mut().resource_mut::<RunSession>().dust = 100.0;
-    assert!(slams(&mut game));
-}
-
 /// The hall with no one in it.
 const EMPTY_HALL: &str = "
 room_id: 1

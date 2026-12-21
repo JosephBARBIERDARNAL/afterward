@@ -42,8 +42,8 @@ impl PlayerSprite<'_> {
         self.animation.sheet == key && self.animation.frame + 1 >= self.animation.frames
     }
 
-    /// Picks the clip for the player's current state. One-shot actions (blows
-    /// of the melee chain, light and heavy, the slam, the dash, hits,
+    /// Picks the clip for the player's current state. One-shot actions (the
+    /// weapon's blows, the slam, the dash, hits,
     /// landings, wall pushes) play over the movement clips until they end;
     /// dying overrides everything.
     pub(super) fn update(

@@ -171,13 +171,15 @@ pub(super) fn update_player(
 
     // Dash: the way the player steers, else away from the wall they cling
     // to, else the way they face. In mid-air only `air_dashes` of them until
-    // something holds the player up again. It cuts a blow in hand short:
-    // `combat/player_melee.rs` lets the blow go once its clip is no longer
-    // the one playing.
+    // something holds the player up again. With a weapon that lets it, it
+    // cuts a blow in hand short: `combat/weapon_moves.rs` lets the blow go
+    // once its clip is no longer the one playing.
+    let weapon = data.weapon(session.weapon.as_ref());
     if tapped(GameAction::Dash)
         && player.dash_s.is_none()
         && player.dash_cooldown_s == 0.0
         && !player.slamming
+        && (weapon.dash_cancels || player.strike.is_none())
         && (player.grounded || player.air_dashes_used < dash.air_dashes)
     {
         if !player.grounded {
@@ -218,7 +220,7 @@ pub(super) fn update_player(
         .is_some_and(|strike| strike.contact_in_s > 0.0)
     {
         // A blow on its way in carries the player with it: the lunge
-        // `combat/player_melee.rs` gave them holds until it connects.
+        // `combat/weapon_moves.rs` gave them holds until it connects.
     } else if player
         .wall_cling
         .is_some_and(|wall| (direction - wall).abs() > f32::EPSILON)
@@ -327,7 +329,7 @@ pub(super) fn update_player(
     // A wall the body clings to slows the fall.
     // An air dash holds the player level for its length.
     if player.slamming {
-        player.velocity.y = -tuning.melee.slam.drop_speed_h_s * H_WORLD_UNITS;
+        player.velocity.y = -weapon.slam.drop_speed_h_s * H_WORLD_UNITS;
     } else if player.dash_s.is_some() && !player.grounded {
         player.velocity.y = 0.0;
     } else {
@@ -473,7 +475,7 @@ pub(super) fn update_player(
         if !was_grounded {
             sounds.push(SoundCue::Landing);
             if player.slamming {
-                // The floor is reached: `combat/player_melee.rs` breaks it.
+                // The floor is reached: `combat/weapon_moves.rs` breaks it.
                 player.slamming = false;
                 player.slam_landed = true;
             } else if direction == 0.0 && player.action.is_none() && alive {

@@ -4,9 +4,10 @@ default:
 
 # Run the game. Pass a room ID to start new runs there: `just run 7`, a
 # number of bonuses (or `all`) for every run to open with: `just run 1 all`,
-# and the chapter the room is played in: `just run 7 0 2`.
-run room="1" bonuses="0" chapter="1":
-    cargo run -- --room {{room}} --bonuses {{bonuses}} --chapter {{chapter}}
+# the chapter the room is played in: `just run 7 0 2`, and the weapon every
+# run holds (else the first of `config/weapons.yaml`): `just run 999 0 1 hands`.
+run room="1" bonuses="0" chapter="1" weapon="":
+    cargo run -- --room {{room}} --bonuses {{bonuses}} --chapter {{chapter}} {{ if weapon == "" { "" } else { "--weapon " + weapon } }}
 
 # Run the game starting directly at a chapter's boss: `just boss 2`.
 boss chapter="1":

@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-use super::{HexColor, ImageSizeConfig, LedgeClimbKind, MeleeStrike, RectH};
+use super::{BlowStep, HexColor, ImageSizeConfig, LedgeClimbKind};
 
 /// Width of the player's (and every enemy's) collision box, in H. Its height
 /// is 1 H by definition.
@@ -258,7 +258,6 @@ pub struct AudioAsset {
 pub struct ControlsConfig {
     pub move_left: Vec<String>,
     pub move_right: Vec<String>,
-    pub move_up: Vec<String>,
     pub move_down: Vec<String>,
     pub navigate_up: Vec<String>,
     pub navigate_down: Vec<String>,
@@ -435,21 +434,15 @@ pub struct LedgeClimbSpan {
     pub slowest_s: f32,
 }
 
-/// The player's only weapon, their fists: each press of Attack lands the
-/// next hit of the `steps` combo, and letting `combo_window_s` lapse after
-/// one ends drops the combo back to its first hit. Up + Attack throws the
-/// `uppercut`, which ends it.
+/// What every blow of the hero's lands with, whatever their weapon
+/// (`config/weapons.yaml`).
 #[derive(Debug, Deserialize)]
 pub struct MeleeConfig {
-    pub combo_window_s: f32,
     /// How long an Attack that cannot be thrown yet is remembered.
     pub buffer_s: f32,
     /// The shove a blow gives a body with no armor up.
     pub knockback_h_s: f32,
     pub impact: ImpactConfig,
-    pub steps: Vec<MeleeComboStep>,
-    pub uppercut: MeleeComboStep,
-    pub slam: SlamConfig,
     pub critical: CriticalConfig,
 }
 
@@ -491,17 +484,6 @@ pub struct ImpactConfig {
     pub hold_s: f32,
 }
 
-/// Slam, a technique: Attack with Down held in mid-air drives the player at
-/// the floor, and the landing hurts everything to both sides of them.
-#[derive(Debug, Deserialize)]
-pub struct SlamConfig {
-    pub damage: f32,
-    /// Measured from the feet and mirrored around them, like a blow landing
-    /// on both sides.
-    pub hitbox_h: RectH,
-    pub drop_speed_h_s: f32,
-}
-
 /// The dash: a short burst on the ground or in mid-air, the roll clip fitted
 /// to its length.
 #[derive(Debug, Deserialize)]
@@ -517,24 +499,7 @@ pub struct DashConfig {
     pub air_dashes: u8,
 }
 
-/// One blow the player throws: a hit of the combo, the uppercut, or a
-/// technique's.
-#[derive(Debug, Deserialize)]
-pub struct MeleeComboStep {
-    /// Which blow it is, and so which clip it plays.
-    pub strike: MeleeStrike,
-    pub damage: f32,
-    /// Where the blow lands, from the player's feet: `x` points the way they
-    /// face (negative reaches behind), `y` up.
-    pub hitbox_h: RectH,
-    /// How far into the clip the blow connects.
-    pub contact_s: f32,
-    /// The speed the blow carries the player forward at until it connects.
-    pub lunge_h_s: f32,
-}
-
-/// The techniques the Hub's merchant sells: Slam is in `MeleeConfig`, the
-/// others here.
+/// The techniques the Hub's merchant sells.
 #[derive(Debug, Deserialize)]
 pub struct TechniquesConfig {
     pub grab: GrabConfig,
@@ -569,7 +534,7 @@ pub struct PounceConfig {
     /// used again.
     pub whiff_h: f32,
     pub whiff_cooldown_s: f32,
-    pub blow: MeleeComboStep,
+    pub blow: BlowStep,
 }
 
 /// Dash Strike: the dash hits every enemy it passes through.
@@ -659,8 +624,6 @@ pub struct DustSoundConfig {
 /// What fighting pays into the dust.
 #[derive(Debug, Deserialize)]
 pub struct DustGainConfig {
-    /// A blow of the player's own that lands.
-    pub hit: f32,
     pub kill: f32,
     /// A dash through an attack that would have landed, once a dash.
     pub dodge: f32,
@@ -696,7 +659,6 @@ pub struct ReleaseConfig {
 /// What each technique spends, on top of its cooldown.
 #[derive(Debug, Deserialize)]
 pub struct TechniqueCosts {
-    pub slam: f32,
     pub grab: f32,
     pub pounce: f32,
 }
@@ -982,7 +944,7 @@ pub struct TrainingConfig {
 }
 
 /// How the Hanged Hull swings on its chain. A blow sends it along the way
-/// it went (up for the uppercut, down for the slam) at `push_h_s`, more
+/// it went (sideways for most, down for the slam) at `push_h_s`, more
 /// for each point of damage it dealt, times `heavy_multiplier` for a heavy
 /// blow and `critical_multiplier` for a critical hit; the Grab's hook pulls
 /// it toward the hero at `grab_pull_h_s` instead. It loses `drag` of its

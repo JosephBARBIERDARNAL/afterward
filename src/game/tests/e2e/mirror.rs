@@ -117,9 +117,8 @@ fn a_blow_thrown_again_lands_behind_the_hero_on_the_enemy_there() {
     let config = mirror(&game);
     let damage = game
         .data()
-        .gameplay
-        .player
-        .melee
+        .weapon(None)
+        .attack
         .steps
         .first()
         .expect("a first hit")
@@ -621,9 +620,8 @@ fn past_half_only_the_heros_reflection_can_hurt_the_sovereign() {
     let after = sovereign(&mut game).1;
     let step = game
         .data()
-        .gameplay
-        .player
-        .melee
+        .weapon(None)
+        .attack
         .steps
         .first()
         .expect("a first hit")

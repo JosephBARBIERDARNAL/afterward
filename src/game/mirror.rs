@@ -37,7 +37,7 @@ impl Plugin for MirrorPlugin {
                     show_the_cracks,
                 )
                     .chain()
-                    .after(combat::player_melee)
+                    .after(combat::throw_weapon_moves)
                     .run_if(any_with_component::<MirrorRoom>),
             );
     }

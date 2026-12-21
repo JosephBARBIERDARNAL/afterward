@@ -409,7 +409,7 @@ pub(super) fn return_to_the_hub(
 /// Resets the run to `start_room` and returns the screen that opens it: the
 /// room entrance, like arriving there from another room. A run of a game
 /// that has never led back to the Hub opens past it, in its first room. Everything the run held
-/// is dropped — only the editor's playtest carries over — so nothing of the run given up, a Last
+/// is dropped — only the editor's playtest and the weapon chosen carry over — so nothing of the run given up, a Last
 /// Stand spent or a trickle of healing included, follows the player in. What
 /// `slot` holds does come in: the techniques and supplies bought at the
 /// merchant.
@@ -424,6 +424,7 @@ pub(super) fn reset_run(
         room_id: start_room.room_id,
         chapter_id: start_room.chapter_id,
         playtest: session.playtest,
+        weapon: session.weapon.take(),
         max_health: data.gameplay.player.max_health + slot.supplied(data, "max_health"),
         rerolls: slot.supplied_count(data, "reroll"),
         afterlives: slot.supplied_count(data, "afterlife"),

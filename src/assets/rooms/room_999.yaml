@@ -44,6 +44,11 @@ platforms:
 decorations: []
 # Props: sprites standing on a spot (the middle of their bottom edge).
 props: []
+# Devices: the merchant and training targets, each standing on a
+# spot (the middle of its bottom edge).
+devices:
+  - kind: sparring_post
+    position_h: { x: 5, y: 1 }
 enemy_spawns:
   - type_id: blade_unit
     position_h: { x: 12, y: 1 }

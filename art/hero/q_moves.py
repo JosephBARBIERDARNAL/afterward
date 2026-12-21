@@ -1156,105 +1156,6 @@ def wall_fx(i):
     return fx
 
 
-# --- the uppercut: a rising blow with the rear fist -------------------------
-
-UPPERCUT = [
-    (0, G, "linear"),
-    # dropped low, the rear fist sunk by the hip, the body coiled
-    (
-        4,
-        pose(
-            pelvis=(65, 105),
-            chest=(68, 88),
-            head=(76, 78),
-            n_fist=(60, 101),
-            n_elbow=(-1, 0),
-            f_fist=(80, 89),
-            wind_len=1.0,
-        ),
-        "inout",
-    ),
-    # driving up in an arc in front of the body
-    (
-        6,
-        pose(
-            pelvis=(66, 100),
-            chest=(71, 80),
-            head=(78, 70),
-            n_fist=(82, 82),
-            n_elbow=(0, 1),
-            n_shoulder=(4, 0),
-            f_fist=(78, 88),
-            n_ankle=(57, 122),
-            n_foot="toe",
-            wind_rot=0.4,
-            wind_len=1.2,
-            n_hot=0.8,
-        ),
-        "out",
-    ),
-    # the top: up on the toes, the fist above the head
-    (
-        8,
-        pose(
-            pelvis=(67, 97),
-            chest=(72, 77),
-            head=(78, 67),
-            n_fist=(86, 54),
-            n_elbow=(0.6, 1),
-            n_shoulder=(6, -2),
-            n_reach=1.1,
-            f_fist=(76, 88),
-            f_elbow=(-0.5, 1),
-            n_ankle=(58, 123),
-            n_foot="toe",
-            f_ankle=(77, 123),
-            f_foot="toe",
-            wind_rot=0.7,
-            wind_len=1.35,
-            n_hot=1.0,
-        ),
-        "snap",
-    ),
-    (
-        11,
-        pose(
-            pelvis=(67, 97),
-            chest=(72, 77),
-            head=(78, 67),
-            n_fist=(86, 55),
-            n_elbow=(0.6, 1),
-            n_shoulder=(6, -2),
-            n_reach=1.05,
-            f_fist=(76, 88),
-            f_elbow=(-0.5, 1),
-            n_ankle=(58, 123),
-            n_foot="toe",
-            f_ankle=(77, 123),
-            f_foot="toe",
-            wind_rot=0.6,
-            wind_len=1.3,
-            n_hot=0.7,
-        ),
-        "linear",
-    ),
-    (
-        15,
-        pose(
-            pelvis=(66, 100),
-            chest=(70, 80),
-            head=(78, 69),
-            n_fist=(70, 84),
-            f_fist=(84, 84),
-            n_shoulder=(2, 0),
-            n_hot=0.2,
-        ),
-        "inout",
-    ),
-    (19, G, "inout"),
-]
-
-
 # --- grab: the hook thrown and an enemy hauled in --------------------------
 # The hook and its chain are the game's (`combat/grab_hook.rs`); the body
 # swings its lead arm back, throws it out (the hook leaves the hand on frame
@@ -2166,7 +2067,6 @@ LENGTH = {
     "punch_1": 16,
     "punch_2": 20,
     "punch_3": 24,
-    "uppercut": 20,
     "dash": 20,
     "hit": 16,
     "jump": JUMP_FRAMES,
@@ -2215,13 +2115,6 @@ def clip_frame(name, i):
             keyed(KICK, i),
             t,
             strike(KICK, i, 7, kick_tip, "n", 1.6, 0.7, 16.0),
-            Shown(),
-        )
-    if name == "uppercut":
-        return (
-            keyed(UPPERCUT, i),
-            t,
-            strike(UPPERCUT, i, 8, fist_of, "n", 1.4, 1.6, 14.0, tip=(0, -4)),
             Shown(),
         )
     if name == "dash":
@@ -2336,7 +2229,6 @@ CLIPS = [
     "punch_1",
     "punch_2",
     "punch_3",
-    "uppercut",
     "dash",
     "hit",
     "jump",

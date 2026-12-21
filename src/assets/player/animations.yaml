@@ -45,14 +45,11 @@ clips:
   ledge_climb: { sheet: player/sheets/ledge_climb.png, frames: 20, fps: 40 }
   ledge_pull: { sheet: player/sheets/ledge_pull.png, frames: 28, fps: 40 }
   hit: { sheet: player/sheets/hit.png, frames: 10, fps: 48 }
-  # The melee chain, in the order the steps of `player.melee` of
-  # `config/gameplay.yaml` call for them, then the moves thrown beside it:
-  # the uppercut (Up + Attack), and the blows of the techniques bought at the
-  # Hub (Grab's hook, Pounce's landing).
+  # The blows the weapons of `config/weapons.yaml` call for, then those of
+  # the techniques bought at the Hub (Grab's hook, Pounce's landing).
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
   kick: { sheet: player/sheets/kick.png, frames: 13, fps: 48 }
-  uppercut: { sheet: player/sheets/uppercut.png, frames: 16, fps: 48 }
   # Grab: the hook swung back and thrown on its chain, then yanked back with
   # the enemy it bit, or (`grab_whiff`, no one in sight) reeled in empty. The
   # hook leaves the hand on frame 4, `techniques.grab.throw_s` in. Pounce

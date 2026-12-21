@@ -1,0 +1,320 @@
+//! The moves of the run's weapon (`config/weapons.yaml`): Attack's combo on
+//! the ground and in mid-air, Heavy, and Slam. Each fills them its own way;
+//! the blows land through `blows.rs` like any other.
+
+use super::{
+    blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
+    statuses::Infliction,
+    *,
+};
+use crate::{
+    data::{BlowStep, WeaponConfig},
+    game::player::Thrown,
+};
+
+#[derive(SystemParam)]
+pub(in crate::game) struct WeaponResources<'w> {
+    time: Res<'w, Time>,
+    keys: Res<'w, ButtonInput<KeyCode>>,
+    controls: Res<'w, ControlBindings>,
+    data: Res<'w, GameData>,
+    session: ResMut<'w, RunSession>,
+    random: ResMut<'w, RandomState>,
+    sheets: Res<'w, SpriteSheets>,
+    sounds: ResMut<'w, SoundQueue>,
+}
+
+/// The blow `thrown` names, of `weapon`.
+pub(in crate::game) fn blow_of(weapon: &WeaponConfig, thrown: Thrown) -> Option<&BlowStep> {
+    let blows = match thrown {
+        Thrown::Attack { air: false, .. } => &weapon.attack.steps,
+        Thrown::Attack { air: true, .. } => &weapon.air_attack.steps,
+        Thrown::Heavy(_) => &weapon.heavy.blows,
+    };
+    let index = match thrown {
+        Thrown::Attack { step, .. } => step,
+        Thrown::Heavy(index) => index,
+    };
+    blows.get(index)
+}
+
+/// Throws `blow` as `thrown`: its clip plays, and it connects partway
+/// through.
+fn throw(player: &mut PlayerBody, data: &GameData, thrown: Thrown, blow: &BlowStep) {
+    player.strike = Some(Strike {
+        thrown,
+        contact_in_s: blow.contact_in_s(),
+    });
+    player.start_action(
+        PlayerAction::Strike {
+            strike: blow.strike,
+            speed: blow.speed,
+        },
+        blow.duration_s(&data.player_animations.clips),
+    );
+}
+
+/// The run's weapon in the hero's hands.
+///
+/// Attack throws the next blow of the weapon's combo, on the ground or in
+/// mid-air; the blow connects partway through its clip, and once it ends
+/// there is the combo's window to ask for the next before the combo drops
+/// back to its first blow.
+///
+/// Attack held long enough charges the Heavy, thrown as it is let go: the
+/// press itself still throws its Attack. The Heavy's blows follow one
+/// another until the last, unless something cuts them short.
+///
+/// Attack in mid-air with Down held drives the hero at the floor.
+/// `player/mod.rs` owns that drop and reports the landing, and the floor
+/// breaks to both sides of them.
+pub(in crate::game) fn throw_weapon_moves(
+    mut commands: Commands,
+    resources: WeaponResources,
+    mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
+    mut enemies: MeleeEnemiesQuery,
+) {
+    let WeaponResources {
+        time,
+        keys,
+        controls,
+        data,
+        mut session,
+        mut random,
+        sheets,
+        mut sounds,
+    } = resources;
+    let Ok((mut player, transform)) = players.single_mut() else {
+        return;
+    };
+    let dt = time.delta_secs().min(0.05);
+    let buffer_s = data.gameplay.player.melee.buffer_s;
+    let weapon = data.weapon(session.weapon.as_ref());
+    if controls.just_pressed(GameAction::Attack, &keys) {
+        player.attack_buffer_s = buffer_s;
+    } else {
+        player.attack_buffer_s = (player.attack_buffer_s - dt).max(0.0);
+    }
+    player.heavy_buffer_s = (player.heavy_buffer_s - dt).max(0.0);
+    // The Heavy charges from the press for as long as Attack is held, and is
+    // asked for as it is let go, charged.
+    let charge_s = weapon.heavy.charge_s;
+    if controls.just_pressed(GameAction::Attack, &keys) {
+        player.attack_held_s = Some(0.0);
+    } else if let Some(held_s) = player.attack_held_s {
+        if controls.pressed(GameAction::Attack, &keys) {
+            player.attack_held_s = Some(held_s + dt);
+            if held_s < charge_s && held_s + dt >= charge_s {
+                commands.write_message(BonusTell {
+                    at: TellAt::Player,
+                    effect: TellEffect::new("charge_flare", 0.9),
+                });
+            }
+        } else {
+            player.attack_held_s = None;
+            if held_s >= charge_s {
+                player.heavy_buffer_s = buffer_s;
+            }
+        }
+    }
+    if player.dying_s.is_some() || player.held_still {
+        player.attack_buffer_s = 0.0;
+        player.heavy_buffer_s = 0.0;
+        player.attack_held_s = None;
+        player.strike = None;
+        player.slamming = false;
+        player.slam_landed = false;
+        return;
+    }
+    // A dash or a slam lets the charge go.
+    if player.dash_s.is_some() || player.slamming {
+        player.attack_held_s = None;
+    }
+    if player.ledge_climb.is_some() || player.pounce.is_some() {
+        return;
+    }
+    let feet = Vec2::new(
+        transform.translation.x,
+        transform.translation.y - 0.5 * H_WORLD_UNITS,
+    );
+    let facing = player.facing;
+    if player.slam_landed {
+        player.slam_landed = false;
+        let slam = &weapon.slam;
+        let inflicts = Infliction::of_blow(&session, &data, BlowSource::Slam);
+        land_the_blow(
+            LandingResources {
+                commands: &mut commands,
+                data: &data,
+                session: &mut session,
+                random: &mut random,
+                sheets: &sheets,
+                sounds: &mut sounds,
+            },
+            &mut player,
+            Blow {
+                area: blow_area(slam.hitbox_h, feet, facing, true),
+                from_x: feet.x,
+                source: BlowSource::Slam,
+                damage: slam.damage,
+                flinch_s: slam.flinch_s,
+                target: None,
+                inflicts,
+                boost: 1.0,
+            },
+            &mut enemies,
+        );
+    }
+
+    // A blow whose clip is no longer the one playing is over: a Heavy's
+    // next blow follows one that played out, and anything else let it go.
+    if let Some(strike) = player
+        .strike
+        .filter(|_| !matches!(player.action, Some(PlayerAction::Strike { .. })))
+    {
+        let next = match strike.thrown {
+            Thrown::Heavy(index) if player.action.is_none() => {
+                let next = Thrown::Heavy(index + 1);
+                blow_of(weapon, next).map(|blow| (next, blow))
+            }
+            _ => None,
+        };
+        if let Some((next, blow)) = next {
+            throw(&mut player, &data, next, blow);
+            sounds.push(SoundCue::MeleeSwing);
+        } else {
+            player.strike = None;
+            if let Thrown::Attack { air, .. } = strike.thrown {
+                player.combo_window_s = if air {
+                    weapon.air_attack.combo_window_s
+                } else {
+                    weapon.attack.combo_window_s
+                };
+            }
+        }
+    }
+    if let Some(mut strike) = player.strike {
+        let pending = strike.contact_in_s > 0.0;
+        strike.contact_in_s -= dt;
+        player.strike = Some(strike);
+        if !pending {
+            return;
+        }
+        let Some(blow) = blow_of(weapon, strike.thrown) else {
+            return;
+        };
+        let area = blow.hitbox_at(feet, player.facing);
+        if strike.contact_in_s > 0.0 {
+            let in_reach = enemies.iter().any(|(_, enemy, enemy_transform, ..)| {
+                enemy.health > 0.0
+                    && !enemy.untouchable()
+                    && !enemy.hurtbox(enemy_transform).intersect(area).is_empty()
+            });
+            player.velocity.x = if in_reach {
+                0.0
+            } else {
+                player.facing * blow.lunge_h_s * H_WORLD_UNITS
+            };
+            return;
+        }
+        let source = match strike.thrown {
+            Thrown::Attack { air, step } => BlowSource::Attack {
+                step,
+                last: step + 1
+                    == if air {
+                        weapon.air_attack.steps.len()
+                    } else {
+                        weapon.attack.steps.len()
+                    },
+            },
+            Thrown::Heavy(step) => BlowSource::Heavy {
+                step,
+                last: step + 1 == weapon.heavy.blows.len(),
+            },
+        };
+        let inflicts = Infliction::of_blow(&session, &data, source);
+        land_the_blow(
+            LandingResources {
+                commands: &mut commands,
+                data: &data,
+                session: &mut session,
+                random: &mut random,
+                sheets: &sheets,
+                sounds: &mut sounds,
+            },
+            &mut player,
+            Blow {
+                area,
+                from_x: feet.x,
+                source,
+                damage: blow.damage,
+                flinch_s: blow.flinch_s,
+                target: None,
+                inflicts,
+                boost: 1.0,
+            },
+            &mut enemies,
+        );
+        return;
+    }
+
+    player.combo_window_s = (player.combo_window_s - dt).max(0.0);
+    if player.combo_window_s == 0.0 {
+        player.combo_step = 0;
+    }
+    if player.slamming {
+        return;
+    }
+    let free_to_strike = player.wall_cling.is_none() && player.dash_s.is_none();
+    if !free_to_strike {
+        return;
+    }
+    if player.heavy_buffer_s > 0.0 {
+        player.heavy_buffer_s = 0.0;
+        player.attack_buffer_s = 0.0;
+        player.combo_step = 0;
+        player.combo_window_s = 0.0;
+        if let Some(blow) = blow_of(weapon, Thrown::Heavy(0)) {
+            throw(&mut player, &data, Thrown::Heavy(0), blow);
+            sounds.push(SoundCue::MeleeSwing);
+        }
+        return;
+    }
+    if player.attack_buffer_s == 0.0 {
+        return;
+    }
+    player.attack_buffer_s = 0.0;
+
+    if !player.grounded && controls.pressed(GameAction::MoveDown, &keys) {
+        player.slamming = true;
+        player.velocity = Vec2::new(0.0, -weapon.slam.drop_speed_h_s * H_WORLD_UNITS);
+        player.start_action(
+            PlayerAction::Slam,
+            data.player_animations.clips.ground_slam.duration_s(),
+        );
+        sounds.push(SoundCue::MeleeSwing);
+        return;
+    }
+
+    // The combo of where the hero is: one thrown on the ground carries on
+    // in mid-air from its first blow, and the other way round.
+    let air = !player.grounded;
+    if player.combo_in_air != air {
+        player.combo_in_air = air;
+        player.combo_step = 0;
+    }
+    let combo = if air {
+        &weapon.air_attack
+    } else {
+        &weapon.attack
+    };
+    let step = player.combo_step.min(combo.steps.len().saturating_sub(1));
+    let thrown = Thrown::Attack { air, step };
+    let Some(blow) = blow_of(weapon, thrown) else {
+        return;
+    };
+    player.combo_step = (step + 1) % combo.steps.len();
+    player.combo_window_s = 0.0;
+    throw(&mut player, &data, thrown, blow);
+    sounds.push(SoundCue::MeleeSwing);
+}

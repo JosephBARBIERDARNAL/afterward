@@ -5,8 +5,8 @@ onto a coil spring on a weighted ballast block. Its faceplate is a dented
 mask with one lamp eye; the hero's tally is scratched into its chest. It
 never attacks or leaves its base: a blow rocks the torso on the spring and
 it wobbles back, each kind of blow with its own clip (`hurt` for a hit of
-the combo, `hurt_heavy` for a heavy one, `hurt_up` for the uppercut and
-`hurt_crit` for a critical hit).
+the combo, `hurt_heavy` for a heavy one and `hurt_crit` for a critical
+hit).
 
 Drawn on the robots' 160 px cell at the hero's 68 px to the H, feet on the
 bottom row, facing right (struck from the front, it leans away).
@@ -53,7 +53,6 @@ CLIPS = {
     "idle": (24, 12.0, True),
     "hurt": (6, 24.0, False),
     "hurt_heavy": (10, 24.0, False),
-    "hurt_up": (8, 24.0, False),
     "hurt_crit": (10, 24.0, False),
 }
 
@@ -432,16 +431,6 @@ HEAVY = [
     (9, replace(G, glow=1), "inout"),
 ]
 
-UP = [
-    (0, replace(G, dy=-2, impact=0.0, glow=1), "linear"),
-    (1, replace(G, dy=-9, rock=0.04, impact=0.4, head=(0, 1), flicker=1), "snap"),
-    (2, replace(G, dy=-10, rock=0.05, impact=0.8, head=(0, 1), glow=1), "out"),
-    (4, replace(G, dy=4, rock=-0.02, head=(0, -1), glow=1), "in"),
-    (5, replace(G, dy=-2, rock=0.01, glow=1), "inout"),
-    (6, replace(G, dy=1, glow=1), "inout"),
-    (7, replace(G, glow=1), "inout"),
-]
-
 CRIT_EYE = [1.0, 1.0, 0.8, 0.7, 0.6, 0.5, 0.4, 0.25, 0.1, 0.0]
 
 
@@ -452,7 +441,7 @@ def pose_at(clip, i):
     if clip == "hurt_crit":
         p = keyed(HEAVY, i)
         return replace(p, crit=CRIT_EYE[i], flicker=0.0, seed=i + 40)
-    keys = {"hurt": LIGHT, "hurt_heavy": HEAVY, "hurt_up": UP}[clip]
+    keys = {"hurt": LIGHT, "hurt_heavy": HEAVY}[clip]
     p = keyed(keys, i)
     # keyed blends flags: keep the flicker and impact only where keyed
     return replace(p, flicker=round(p.flicker), seed=i)

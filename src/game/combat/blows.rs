@@ -1,5 +1,5 @@
-//! Landing a blow on whatever it reaches. The combo, the uppercut, the
-//! techniques' blows and the powers' damage all come through here, so a hit
+//! Landing a blow on whatever it reaches. The weapon's blows, the
+//! techniques' and the powers' damage all come through here, so a hit
 //! costs the same, puts its powers on the same way, and kills the same way
 //! however it was thrown.
 
@@ -11,10 +11,7 @@ use super::{
     statuses::{Infliction, PowerKind, Powers, Statuses},
     *,
 };
-use crate::{
-    data::EnemyDeath,
-    game::player::{Strike, Thrown},
-};
+use crate::data::{EnemyDeath, MoveSlot};
 
 pub(crate) type MeleeEnemiesQuery<'w, 's> = Query<
     'w,
@@ -29,17 +26,21 @@ pub(crate) type MeleeEnemiesQuery<'w, 's> = Query<
     (Without<PlayerBody>, Without<DeadEnemy>),
 >;
 
-/// What threw a blow: which hit of the combo, the uppercut, a technique,
-/// or a power going off on its own. It decides how the blow is felt and
-/// heard, and which bonuses put their power on it.
+/// What threw a blow: which hit of the weapon's combo or Heavy, its slam, a
+/// technique, or a power going off on its own. It decides how the blow is
+/// felt and heard, and which bonuses put their power on it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum BlowSource {
-    /// A hit of the Attack combo: its step, whether it is the combo's last
-    /// (the 3rd hit), and whether it is the uppercut thrown in its place.
+    /// A hit of the Attack combo, on the ground or in mid-air: its step, and
+    /// whether it is the combo's last.
     Attack {
         step: usize,
         last: bool,
-        upward: bool,
+    },
+    /// A blow of the Heavy: its step, and whether it is the Heavy's last.
+    Heavy {
+        step: usize,
+        last: bool,
     },
     Slam,
     Grab,
@@ -72,9 +73,26 @@ impl BlowSource {
     /// Shakes the camera harder, and bursts where it lands.
     fn heavy(self) -> bool {
         match self {
-            Self::Attack { last, .. } => last,
+            Self::Attack { last, .. } | Self::Heavy { last, .. } => last,
             other => other.own(),
         }
+    }
+
+    /// The move it was thrown as, which a kind of dust is put on: none for
+    /// the dust let go, a power's, or the reflection's.
+    pub(crate) fn slot(self) -> Option<MoveSlot> {
+        match self {
+            Self::Attack { .. } => Some(MoveSlot::Attack),
+            Self::Heavy { .. } => Some(MoveSlot::Heavy),
+            Self::Slam => Some(MoveSlot::Slam),
+            Self::Grab | Self::Pounce | Self::DashStrike => Some(MoveSlot::Technique),
+            Self::Release | Self::Power(_) | Self::Tick(_) | Self::Echo => None,
+        }
+    }
+
+    /// One of a combo's or a Heavy's hits, which accuracy counts.
+    fn swung(self) -> bool {
+        matches!(self, Self::Attack { .. } | Self::Heavy { .. })
     }
 
     /// Fills the dust as it lands: the player's own blows, but the dust
@@ -84,10 +102,10 @@ impl BlowSource {
     }
 
     /// Which of `audio.recorded_effects.punch_hits` it lands with: a hit of
-    /// the combo its own, any other blow the last.
+    /// a combo or a Heavy its own, any other blow the last.
     fn punch(self) -> usize {
         match self {
-            Self::Attack { step, .. } => step,
+            Self::Attack { step, .. } | Self::Heavy { step, .. } => step,
             Self::Echo => 0,
             _ => usize::MAX,
         }
@@ -97,6 +115,7 @@ impl BlowSource {
     pub(crate) fn stat_key(self) -> &'static str {
         match self {
             Self::Attack { .. } => "combo",
+            Self::Heavy { .. } => "heavy",
             Self::Slam => "slam",
             Self::Grab => "grab",
             Self::Pounce => "pounce",
@@ -175,9 +194,12 @@ pub(crate) fn land_the_blow(
     }
     // What the bodies reading the hero's habits turn aside is what they
     // had thrown most before this blow; this one is counted after.
+    // A Heavy's blows are thrown as one: counted as its first lands.
     let kind = BlowKind::of(blow.source);
     let read = kind.filter(|kind| session.habits.most == Some(*kind));
-    if let Some(kind) = kind {
+    if let Some(kind) = kind
+        && !matches!(blow.source, BlowSource::Heavy { step: 1.., .. })
+    {
         session.habits.note(kind);
     }
     let powers = Powers::of(session, data);
@@ -204,13 +226,6 @@ pub(crate) fn land_the_blow(
     let mut kill_dust = 0.0;
     // Every body it lands on, and the way it went: they give along it.
     let mut landed = Vec::new();
-    let uppercut = matches!(
-        player.strike,
-        Some(Strike {
-            thrown: Thrown::Uppercut,
-            ..
-        })
-    );
 
     for (entity, mut enemy, enemy_transform, mut sprite, mut animation) in enemies.iter_mut() {
         if enemy.health <= 0.0
@@ -298,7 +313,6 @@ pub(crate) fn land_the_blow(
         counted |= !enemy.training();
         let along = match blow.source {
             BlowSource::Slam => Vec2::NEG_Y,
-            BlowSource::Attack { .. } if uppercut => Vec2::Y,
             _ => {
                 let from_the_blow = enemy_transform.translation.x - blow.from_x;
                 Vec2::X
@@ -572,7 +586,7 @@ pub(crate) fn land_the_blow(
     if blow.source.own() && (counted || !connected) {
         commands.write_message(Tally::Blow {
             landed: connected,
-            combo: matches!(blow.source, BlowSource::Attack { .. }),
+            combo: blow.source.swung(),
         });
     }
     // A blow of the player's own that lands fills the dust, once however
@@ -580,7 +594,7 @@ pub(crate) fn land_the_blow(
     // Precision's critical hits more still.
     let mut paid = kill_dust;
     if connected && blow.source.feeds_dust() {
-        let mut hit = data.gameplay.dust.gain.hit
+        let mut hit = data.weapon(session.weapon.as_ref()).dust.per_hit
             * session.bonus_multiplier(data, "hungry", "hit_dust_multiplier");
         if matches!(blow.source, BlowSource::Attack { last: true, .. }) {
             hit *= session.bonus_multiplier(data, "static_fists", "third_hit_dust_multiplier");
@@ -592,7 +606,7 @@ pub(crate) fn land_the_blow(
     }
     dust::gain(commands, data, session, paid, blow.area.center());
     if !connected {
-        if matches!(blow.source, BlowSource::Attack { .. }) {
+        if blow.source.swung() {
             sounds.push(SoundCue::MeleeMiss);
         }
         return;

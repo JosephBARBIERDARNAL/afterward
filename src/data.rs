@@ -14,6 +14,7 @@ mod props;
 mod room_yaml;
 mod rooms;
 mod surfaces;
+mod weapons;
 
 pub use backgrounds::*;
 pub use bonuses::*;
@@ -30,6 +31,7 @@ pub use player_animations::*;
 pub use props::*;
 pub use rooms::*;
 pub use surfaces::*;
+pub use weapons::*;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -51,6 +53,7 @@ pub struct GameData {
     pub enemies: EnemyTypes,
     pub backgrounds: BackgroundProfiles,
     pub bonuses: BonusesConfig,
+    pub weapons: WeaponsConfig,
     pub surfaces: SurfaceMaterials,
     pub colorways: Colorways,
     pub props: PropCatalog,
@@ -69,6 +72,7 @@ impl GameData {
         let enemies = read_yaml(&asset_root.join("enemies/enemy_types.yaml"))?;
         let backgrounds = read_yaml(&asset_root.join("background/background_profiles.yaml"))?;
         let bonuses = read_yaml(&asset_root.join("config/bonuses.yaml"))?;
+        let weapons = read_yaml(&asset_root.join("config/weapons.yaml"))?;
         let surfaces = read_yaml(&asset_root.join("surfaces/materials.yaml"))?;
         let colorways = read_yaml(&asset_root.join("surfaces/colorways.yaml"))?;
         let props = read_yaml(&asset_root.join("props/props.yaml"))?;
@@ -114,6 +118,7 @@ impl GameData {
             enemies,
             backgrounds,
             bonuses,
+            weapons,
             surfaces,
             colorways,
             props,
@@ -132,6 +137,14 @@ impl GameData {
             .get(&chapter_id)
             .or_else(|| self.chapters.values().next())
             .expect("validated data holds chapter 1")
+    }
+
+    /// Weapon `id`, or the first weapon for none, or one not made.
+    pub(crate) fn weapon(&self, id: Option<&WeaponId>) -> &WeaponConfig {
+        let weapons = &self.weapons;
+        id.and_then(|id| weapons.weapons.get(id))
+            .or_else(|| weapons.weapons.get(&weapons.first))
+            .expect("validated data holds the first weapon")
     }
 
     /// How room `room_id` is drawn when played in chapter `chapter_id`: by
@@ -257,33 +270,17 @@ impl GameData {
                  grains, a hold of no less than 0 and a raggedness from 0 to 1",
             ));
         }
-        let melee = &player.melee;
-        if melee.steps.is_empty() || melee.combo_window_s <= 0.0 {
-            return Err(InvalidGameData::from(
-                "the melee combo needs at least one hit and a positive combo window",
-            ));
-        }
+        self.validate_the_weapons()?;
         let techniques = &player.techniques;
-        for step in melee
-            .steps
-            .iter()
-            .chain([&melee.uppercut, &techniques.pounce.blow])
+        if !techniques
+            .pounce
+            .blow
+            .is_valid(&self.player_animations.clips)
         {
-            let hitbox = &step.hitbox_h;
-            if step.damage <= 0.0
-                || !step.damage.is_finite()
-                || step.contact_s < 0.0
-                || step.contact_s > step.strike.clip(&self.player_animations.clips).duration_s()
-                || !step.lunge_h_s.is_finite()
-                || !(hitbox.width > 0.0 && hitbox.height > 0.0)
-                || !(hitbox.x.is_finite() && hitbox.y.is_finite())
-            {
-                return Err(InvalidGameData::from(format!(
-                    "melee step {:?} needs positive damage, a hitbox with a positive size, \
-                     and a contact time within its clip",
-                    step.strike
-                )));
-            }
+            return Err(InvalidGameData::from(
+                "Pounce's blow needs positive damage, speed and flinch, a hitbox with a positive \
+                 size, and a contact time within its clip",
+            ));
         }
         let (grab, pounce) = (&techniques.grab, &techniques.pounce);
         if [
@@ -300,7 +297,7 @@ impl GameData {
         .any(|value| !value.is_finite() || *value <= 0.0)
         {
             return Err(InvalidGameData::from(
-                "the uppercut and the techniques need positive ranges, lengths, damage and waits",
+                "the techniques need positive ranges, lengths, damage and waits",
             ));
         }
         let statuses = &self.gameplay.statuses;
@@ -315,16 +312,6 @@ impl GameData {
         {
             return Err(InvalidGameData::from(
                 "statuses need positive lengths and reaches",
-            ));
-        }
-        let slam = &melee.slam;
-        if [slam.damage, slam.drop_speed_h_s]
-            .iter()
-            .any(|value| !value.is_finite() || *value <= 0.0)
-            || !(slam.hitbox_h.width > 0.0 && slam.hitbox_h.height > 0.0)
-        {
-            return Err(InvalidGameData::from(
-                "the slam needs positive damage, drop speed and hitbox",
             ));
         }
         let dash = &player.dash;
@@ -1908,6 +1895,60 @@ impl GameData {
     /// game reads by name, each once, each with a price for every level and
     /// what anything but a technique is called and does; and that an
     /// afterlife brings the hero back with some of their health.
+    /// Every weapon fills every move: a combo of at least one blow with a
+    /// positive window, on the ground and in mid-air, a Heavy of at least one
+    /// blow with a positive charge, a slam with positive numbers, and blows
+    /// that can be thrown as written.
+    fn validate_the_weapons(&self) -> Result<(), InvalidGameData> {
+        let weapons = &self.weapons;
+        if !weapons.weapons.contains_key(&weapons.first) {
+            return Err(InvalidGameData::from(format!(
+                "weapons: the first weapon, {}, is not among them",
+                weapons.first
+            )));
+        }
+        let clips = &self.player_animations.clips;
+        for (id, weapon) in &weapons.weapons {
+            let slam = &weapon.slam;
+            let fills_every_move = [&weapon.attack, &weapon.air_attack]
+                .iter()
+                .all(|combo| !combo.steps.is_empty() && combo.combo_window_s > 0.0)
+                && !weapon.heavy.blows.is_empty()
+                && weapon.heavy.charge_s > 0.0
+                && [slam.damage, slam.drop_speed_h_s, slam.flinch_s]
+                    .iter()
+                    .all(|value| value.is_finite() && *value > 0.0)
+                && slam.hitbox_h.width > 0.0
+                && slam.hitbox_h.height > 0.0
+                && weapon.dust.per_hit.is_finite()
+                && weapon.dust.per_hit >= 0.0;
+            if !fills_every_move {
+                return Err(InvalidGameData::from(format!(
+                    "weapon {id} needs a combo of at least one blow and a positive window on the \
+                     ground and in mid-air, a Heavy of at least one blow and a positive charge, \
+                     a slam of positive damage, drop speed, flinch and hitbox, and dust of no \
+                     less than 0 a hit"
+                )));
+            }
+            let blows = weapon
+                .attack
+                .steps
+                .iter()
+                .chain(&weapon.air_attack.steps)
+                .chain(&weapon.heavy.blows);
+            for blow in blows {
+                if !blow.is_valid(clips) {
+                    return Err(InvalidGameData::from(format!(
+                        "weapon {id}: blow {:?} needs positive damage, speed and flinch, a \
+                         hitbox with a positive size, and a contact time within its clip",
+                        blow.strike
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn validate_the_shop(&self) -> Result<(), InvalidGameData> {
         let shop = &self.gameplay.shop;
         let mut seen = BTreeSet::new();

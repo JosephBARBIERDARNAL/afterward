@@ -173,12 +173,21 @@ impl std::str::FromStr for StartingBonuses {
     }
 }
 
+/// The weapon every run holds: `--weapon sword`, to try one without choosing
+/// it in the Hub.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct StartWeapon(pub Option<crate::data::WeaponId>);
+
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         let starting_bonuses = app
             .world()
             .get_resource::<StartingBonuses>()
             .map_or(0, |bonuses| bonuses.0);
+        let weapon = app
+            .world()
+            .get_resource::<StartWeapon>()
+            .and_then(|weapon| weapon.0.clone());
         #[cfg(debug_assertions)]
         app.add_systems(OnEnter(GameScreen::Editor), stats::end_given_up);
         #[cfg(debug_assertions)]
@@ -216,6 +225,7 @@ impl Plugin for GamePlugin {
                 starting_bonuses,
                 ..default()
             },
+            weapon,
             ..default()
         })
         .init_resource::<Crossing>()
@@ -598,7 +608,7 @@ impl Plugin for GamePlugin {
                 combat::fly_the_grab_hooks,
                 combat::power_the_dash,
                 // Release, on its own key, lets the dust go.
-                (combat::player_melee, combat::release_the_dust).chain(),
+                (combat::throw_weapon_moves, combat::release_the_dust).chain(),
                 // What the blows set off goes off the frame after, and the
                 // statuses tick before the enemies act at the pace they set;
                 // then what became of the dust is seen and answered.

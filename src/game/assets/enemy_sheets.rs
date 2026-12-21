@@ -106,12 +106,11 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
     let targets = [
         (
             "sparring_post",
-            108,
+            102,
             [
                 ("idle", 56, 24, 12.0),
                 ("hurt", 68, 6, 24.0),
                 ("hurt_heavy", 94, 10, 24.0),
-                ("hurt_up", 60, 8, 24.0),
                 ("hurt_crit", 94, 10, 24.0),
             ]
             .as_slice(),

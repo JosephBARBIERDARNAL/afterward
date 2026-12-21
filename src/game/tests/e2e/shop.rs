@@ -289,11 +289,16 @@ fn the_merchants_list_scrolls_to_keep_the_focus_in_sight() {
     let mut game = HeadlessGame::new();
     game.stand_the_merchant_in_the_hub();
     game.begin_run();
-    game.app
-        .world_mut()
-        .resource_mut::<PlayerSave>()
-        .slot_mut()
-        .shards = 1;
+    {
+        let mut save = game.app.world_mut().resource_mut::<PlayerSave>();
+        let slot = save.slot_mut();
+        slot.shards = 1;
+        // Every technique held, so their upgrades lengthen the list past
+        // the merchant's window.
+        slot.bought = ["grab", "pounce", "dash_strike", "double_jump"]
+            .map(String::from)
+            .into();
+    }
     game.step_up_to_the_merchant();
     game.tap(KeyCode::KeyE);
     game.run_seconds(0.1);

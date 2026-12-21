@@ -61,9 +61,23 @@ pub(crate) struct Infliction {
 }
 
 impl Infliction {
-    /// What the blows of `trigger` carry: every owned bonus put on that move,
-    /// each at the rarity it was taken at, added together.
-    pub(crate) fn of_trigger(session: &RunSession, data: &GameData, trigger: BonusTrigger) -> Self {
+    /// What a blow from `source` carries: the bonuses put on the move it was
+    /// thrown as, and on a combo's last hit those put on it too.
+    pub(crate) fn of_blow(session: &RunSession, data: &GameData, source: BlowSource) -> Self {
+        let Some(slot) = source.slot() else {
+            return Self::default();
+        };
+        let inflicts = Self::of_trigger(session, data, BonusTrigger::Move(slot));
+        if matches!(source, BlowSource::Attack { last: true, .. }) {
+            inflicts.and(Self::of_trigger(session, data, BonusTrigger::ThirdHit))
+        } else {
+            inflicts
+        }
+    }
+
+    /// What the blows of `trigger` carry: every owned bonus put on it, each
+    /// at the rarity it was taken at, added together.
+    fn of_trigger(session: &RunSession, data: &GameData, trigger: BonusTrigger) -> Self {
         let mut inflicts = Self::default();
         for (bonus, rarity) in session.owned(data) {
             if bonus.trigger != Some(trigger) {

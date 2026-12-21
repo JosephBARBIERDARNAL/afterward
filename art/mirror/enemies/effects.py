@@ -169,9 +169,10 @@ def _combo(canvas):
         _stroke(canvas, [(x, 14.5), (x + 3.5, 5.5)])
 
 
-def _uppercut(canvas):
-    _stroke(canvas, [(6.5, 16), (8, 11.5), (10, 8.5)])
-    _arrowhead(canvas, (12.5, 3.5), (0.5, -0.87), size=4.5)
+def _heavy(canvas):
+    # The rush: blows piling onto one another, the last the heaviest.
+    for x, size, width in ((6, 2.5, 1.2), (10.5, 3.2, 1.4), (15.5, 4.2, 1.8)):
+        _stroke(canvas, [(x - size, 10 - size), (x, 10), (x - size, 10 + size)], width)
 
 
 def _slam(canvas):
@@ -196,7 +197,7 @@ def _dash_strike(canvas):
     _arrowhead(canvas, (17, 10), (1, 0), size=4.5)
 
 
-GLYPHS = (_combo, _uppercut, _slam, _pounce, _dash_strike)
+GLYPHS = (_combo, _heavy, _slam, _pounce, _dash_strike)
 
 
 def habit(canvas, phase):

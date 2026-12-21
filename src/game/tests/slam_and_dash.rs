@@ -71,10 +71,6 @@ bonus: { x_h: 20, y_h: 1 }
         )))
         .insert_resource(RunSession {
             room_id: 1,
-            // The slam is a technique, earned from a chapter's boss.
-            owned_bonuses: vec![BonusPick::new("slam", BonusRarity::Epic)],
-            // and spends dust.
-            dust: 100.0,
             ..default()
         })
         .insert_resource(RandomState(0x736c_616d_726f_6c6c))
@@ -107,7 +103,7 @@ bonus: { x_h: 20, y_h: 1 }
             Update,
             (
                 player::update_player,
-                combat::player_melee,
+                combat::throw_weapon_moves,
                 combat::update_projectiles,
             )
                 .chain(),

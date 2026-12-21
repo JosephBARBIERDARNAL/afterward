@@ -99,7 +99,7 @@ bonus: { x_h: 43, y_h: 1 }
                     keys.press(KeyCode::KeyJ);
                 },
                 player::update_player,
-                combat::player_melee,
+                combat::throw_weapon_moves,
                 combat::update_enemy_ai,
                 combat::update_projectiles,
             )

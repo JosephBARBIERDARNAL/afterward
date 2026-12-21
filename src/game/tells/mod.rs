@@ -54,12 +54,6 @@ impl TellEffect {
         }
     }
 
-    /// Standing on the floor under the player's spot.
-    pub(crate) fn on_the_floor(mut self) -> Self {
-        self.rise_h = self.size_h / 2.0 - 0.5;
-        self
-    }
-
     /// Lying flat at the player's feet: a ring or a pool seen edge on.
     pub(crate) fn at_the_feet(mut self) -> Self {
         self.rise_h = -0.5;

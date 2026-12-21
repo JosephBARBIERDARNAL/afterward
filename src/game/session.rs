@@ -1,7 +1,7 @@
 //! The current run: room, health, and the bonus build.
 
 use super::*;
-use crate::data::RoomConfig;
+use crate::data::{RoomConfig, WeaponId};
 
 /// What the debug editor's playtest asked of the runs that follow it. Like
 /// `StartRoom`, it stays until the editor changes it, so a restart from the
@@ -164,6 +164,9 @@ pub(crate) struct RunSession {
     /// runs short of may be played twice.
     pub(crate) place: u16,
     pub(crate) playtest: Playtest,
+    /// The run's weapon (`config/weapons.yaml`), chosen before it starts and
+    /// kept by the runs that follow; `None` holds the first weapon.
+    pub(crate) weapon: Option<WeaponId>,
     pub(crate) health: f32,
     pub(crate) max_health: f32,
     /// The dust the hero holds (`combat/dust.rs`): kept from room to
@@ -648,6 +651,7 @@ impl Default for RunSession {
             room_order: Vec::new(),
             place: 0,
             playtest: Playtest::default(),
+            weapon: None,
             health: 50.0,
             max_health: 50.0,
             dust: 0.0,
@@ -747,7 +751,7 @@ mod tests {
         let mut session = RunSession {
             owned_bonuses: vec![
                 BonusPick::new("fire_fists", BonusRarity::Rare),
-                BonusPick::new("slam", BonusRarity::Epic),
+                BonusPick::new("grab", BonusRarity::Epic),
             ],
             ..default()
         };
@@ -762,9 +766,9 @@ mod tests {
             !session.may_be_offered(&data, bonus("plasma")),
             "a duo waits until both its powers are held"
         );
-        assert!(session.may_be_offered(&data, bonus("seismic_slam")));
+        assert!(session.may_be_offered(&data, bonus("double_grab")));
         assert!(!session.may_be_offered(&data, bonus("ricochet")));
-        assert!(session.works_with_the_build(&data, bonus("seismic_slam")));
+        assert!(session.works_with_the_build(&data, bonus("double_grab")));
         assert!(session.works_with_the_build(&data, bonus("smoulder")));
         assert!(session.works_with_the_build(&data, bonus("pyre")));
         assert!(!session.works_with_the_build(&data, bonus("inferno")));

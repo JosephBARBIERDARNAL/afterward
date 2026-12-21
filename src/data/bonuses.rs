@@ -8,7 +8,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::HexColor;
+use super::{HexColor, MoveSlot};
 
 #[derive(Debug, Deserialize)]
 pub struct BonusesConfig {
@@ -20,7 +20,7 @@ pub struct BonusesConfig {
     pub bonuses: Vec<BonusConfig>,
 }
 
-/// A move a text names (Attack, Uppercut, Dash...), which the screen follows
+/// A move a text names (Attack, Slam, Dash...), which the screen follows
 /// with the keys or buttons that do it.
 #[derive(Debug, Deserialize)]
 pub struct CommandWord {
@@ -293,16 +293,25 @@ impl Display for BonusVerb {
     }
 }
 
-/// The move whose blows carry a power bonus's effects.
+/// The blows that carry a power bonus's effects: those thrown as a move
+/// (`attack`, `heavy`, `dash`, `slam` or `technique`), or only the Attack
+/// combo's last (`third_hit`).
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(try_from = "String")]
 pub enum BonusTrigger {
-    /// Every hit of the Attack combo.
-    Attack,
-    /// The combo's last hit.
+    Move(MoveSlot),
     ThirdHit,
-    /// The blows of Slam, Grab, Pounce and Dash Strike.
-    Technique,
+}
+
+impl TryFrom<String> for BonusTrigger {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        if value == "third_hit" {
+            return Ok(Self::ThirdHit);
+        }
+        value.parse().map(Self::Move)
+    }
 }
 
 /// How an offered bonus that works with the build is told apart: the colour

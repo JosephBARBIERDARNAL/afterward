@@ -1,11 +1,10 @@
 //! Debug hitbox overlay (debug builds only): B draws every hit area in play,
 //! computed by the same code combat uses. Sizes live in `gameplay.yaml`
-//! (`player.hurtbox_h` and the `player.melee` steps) and
-//! `enemies/enemy_types.yaml`.
+//! (`player.hurtbox_h`), `weapons.yaml` and `enemies/enemy_types.yaml`.
 
 use super::*;
 use crate::game::{
-    combat::{CombatProjectile, melee_blow_area, player_hurtbox},
+    combat::{CombatProjectile, blow_of, melee_blow_area, player_hurtbox},
     player::Thrown,
 };
 
@@ -35,6 +34,7 @@ pub(super) fn draw_hitbox_overlay(
     mut gizmos: Gizmos,
     overlay: Res<HitboxOverlay>,
     data: Res<GameData>,
+    session: Res<RunSession>,
     players: Query<(&PlayerBody, &Transform)>,
     enemies: Query<(&EnemyBody, &Transform, &Sprite)>,
     projectiles: Query<(&Transform, &CombatProjectile)>,
@@ -45,7 +45,6 @@ pub(super) fn draw_hitbox_overlay(
     let mut outline = |rect: Rect, color: Color| {
         gizmos.rect_2d(rect.center(), rect.size(), color);
     };
-    let melee = &data.gameplay.player.melee;
     for (player, transform) in &players {
         outline(
             player_hurtbox(transform.translation, &data),
@@ -57,28 +56,32 @@ pub(super) fn draw_hitbox_overlay(
             transform.translation.x,
             transform.translation.y - H_WORLD_UNITS / 2.0,
         );
-        let chain = &melee.steps;
-        let pointed = |hitbox| melee_blow_area(hitbox, feet, player.facing, 1.0, false);
+        let weapon = data.weapon(session.weapon.as_ref());
+        let pointed = |blow: &crate::data::BlowStep| blow.hitbox_at(feet, player.facing);
         let (area, color) = match player.strike.map(|strike| strike.thrown) {
-            Some(Thrown::Step(index)) => (
-                chain.get(index).map(|step| pointed(step.hitbox_h)),
-                STRIKE_COLOR,
-            ),
-            Some(Thrown::Uppercut) => (Some(pointed(melee.uppercut.hitbox_h)), STRIKE_COLOR),
+            Some(thrown) => (blow_of(weapon, thrown).map(pointed), STRIKE_COLOR),
             None if player.slamming => (
                 Some(melee_blow_area(
-                    melee.slam.hitbox_h,
+                    weapon.slam.hitbox_h,
                     feet,
                     player.facing,
-                    1.0,
                     true,
                 )),
                 STRIKE_COLOR,
             ),
             None => (
-                chain
-                    .get(player.combo_step)
-                    .map(|step| pointed(step.hitbox_h)),
+                blow_of(
+                    weapon,
+                    Thrown::Attack {
+                        air: !player.grounded,
+                        step: if player.combo_in_air == !player.grounded {
+                            player.combo_step
+                        } else {
+                            0
+                        },
+                    },
+                )
+                .map(pointed),
                 NEXT_STRIKE_COLOR,
             ),
         };

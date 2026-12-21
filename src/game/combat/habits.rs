@@ -10,7 +10,8 @@ use super::{blows::BlowSource, *};
 pub(crate) enum BlowKind {
     /// A hit of the Attack combo, on the ground or in the air.
     Combo,
-    Uppercut,
+    /// A blow of the Heavy.
+    Heavy,
     Slam,
     Pounce,
     DashStrike,
@@ -21,8 +22,8 @@ impl BlowKind {
     /// powers are not blows the hero's hands are known by.
     pub(super) fn of(source: BlowSource) -> Option<Self> {
         match source {
-            BlowSource::Attack { upward: false, .. } => Some(Self::Combo),
-            BlowSource::Attack { upward: true, .. } => Some(Self::Uppercut),
+            BlowSource::Attack { .. } => Some(Self::Combo),
+            BlowSource::Heavy { .. } => Some(Self::Heavy),
             BlowSource::Slam => Some(Self::Slam),
             BlowSource::Pounce => Some(Self::Pounce),
             BlowSource::DashStrike => Some(Self::DashStrike),

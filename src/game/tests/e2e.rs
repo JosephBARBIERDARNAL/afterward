@@ -101,6 +101,7 @@ mod training;
 mod valley_bodies;
 mod wall_jumps;
 mod waves;
+mod weapons;
 mod welder;
 mod wreckage;
 

@@ -70,7 +70,7 @@ fn default_controls_move_and_jump_the_player() {
             Update,
             (
                 player::update_player,
-                combat::player_melee,
+                combat::throw_weapon_moves,
                 assets::animate_sprites,
             )
                 .chain(),

@@ -1,4 +1,4 @@
-//! The player body: movement, the combo, and the techniques' state.
+//! The player body: movement, the weapon's moves, and the techniques' state.
 
 use super::*;
 use crate::data::{LedgeClimbKind, MeleeStrike};
@@ -22,9 +22,15 @@ pub(crate) struct PlayerBody {
     pub(crate) strike: Option<Strike>,
     /// Which hit of the combo the next press of Attack throws.
     pub(crate) combo_step: usize,
+    /// Whether `combo_step` counts the mid-air combo's hits.
+    pub(crate) combo_in_air: bool,
     /// What is left of the window to ask for the combo's next hit; at zero
     /// the combo drops back to its first hit.
     pub(crate) combo_window_s: f32,
+    /// How long Attack has been held since it was pressed, while it is.
+    pub(crate) attack_held_s: Option<f32>,
+    /// What is left of a Heavy asked for before it could be thrown.
+    pub(crate) heavy_buffer_s: f32,
     /// Driving at the floor after Attack with Down held in mid-air.
     pub(crate) slamming: bool,
     /// The slam reached the floor this frame and has yet to break it.
@@ -99,7 +105,10 @@ impl Default for PlayerBody {
             attack_buffer_s: 0.0,
             strike: None,
             combo_step: 0,
+            combo_in_air: false,
             combo_window_s: 0.0,
+            attack_held_s: None,
+            heavy_buffer_s: 0.0,
             slamming: false,
             slam_landed: false,
             dash_ended: false,
@@ -147,13 +156,14 @@ pub(crate) struct Strike {
     pub(crate) contact_in_s: f32,
 }
 
-/// Which blow is in the air: a hit of the combo (`melee.steps`), or the
-/// uppercut. The slam is not here, because it lands when it reaches the
-/// floor rather than at a time of its own (`slamming`).
+/// Which of the weapon's blows is in the air (`config/weapons.yaml`): a hit
+/// of the combo on the ground or in mid-air, or of the Heavy. The slam is not
+/// here, because it lands when it reaches the floor rather than at a time of
+/// its own (`slamming`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Thrown {
-    Step(usize),
-    Uppercut,
+    Attack { air: bool, step: usize },
+    Heavy(usize),
 }
 
 /// A Pounce's leap: from where the player's feet set off to where they land
@@ -187,7 +197,7 @@ pub(crate) struct LedgeClimb {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PlayerAction {
     /// A blow of the player's, played at `speed` times its clip's rate: a hit
-    /// of the combo, the uppercut, or a technique's.
+    /// of the weapon's, or a technique's.
     Strike {
         strike: MeleeStrike,
         speed: f32,

@@ -100,7 +100,7 @@ bonus: { x_h: 43, y_h: 1 }
         )
         .add_systems(
             Update,
-            (player::update_player, combat::player_melee).chain(),
+            (player::update_player, combat::throw_weapon_moves).chain(),
         );
     app.update();
 

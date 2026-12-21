@@ -212,6 +212,7 @@ fn heavy(source: BlowSource) -> bool {
     !matches!(
         source,
         BlowSource::Attack { last: false, .. }
+            | BlowSource::Heavy { last: false, .. }
             | BlowSource::Echo
             | BlowSource::Power(_)
             | BlowSource::Tick(_)
@@ -297,8 +298,6 @@ fn answer_the_blows(
                 }
                 let clip = if critical {
                     "hurt_crit"
-                } else if along.y > 0.5 {
-                    "hurt_up"
                 } else if heavy(source) {
                     "hurt_heavy"
                 } else {
@@ -324,8 +323,7 @@ fn answer_the_blows(
                     along * speed
                 };
                 swing.velocity += push;
-                // Struck from the side it turns about the chain; the
-                // uppercut sends it tumbling up.
+                // Struck from the side it turns about the chain.
                 let side = if along.x.abs() > f32::EPSILON {
                     along.x.signum()
                 } else {

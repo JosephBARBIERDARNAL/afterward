@@ -1,8 +1,7 @@
 //! The techniques bought at the Hub (`player.techniques` of
 //! `config/gameplay.yaml`), each on its own key once held: Grab hauls the
-//! nearest enemy in sight in, and Pounce leaps onto it. Slam is thrown with
-//! Attack (`player_melee.rs`), and Dash Strike rides the dash, with the
-//! powers a dash carries (`power_the_dash`).
+//! nearest enemy in sight in, and Pounce leaps onto it. Dash Strike rides
+//! the dash, with the powers a dash carries (`power_the_dash`).
 
 use super::grab_hook::{GrabHook, HookAim};
 use super::{
@@ -94,7 +93,6 @@ pub(in crate::game) fn use_the_techniques(
     let feet = middle - Vec2::new(0.0, 0.5 * H_WORLD_UNITS);
     player.grab_cooldown_s = (player.grab_cooldown_s - dt).max(0.0);
     player.pounce_cooldown_s = (player.pounce_cooldown_s - dt).max(0.0);
-    let technique_inflicts = Infliction::of_trigger(&session, &data, BonusTrigger::Technique);
     macro_rules! landing {
         () => {
             LandingResources {
@@ -151,6 +149,7 @@ pub(in crate::game) fn use_the_techniques(
         }
     }
     for (entity, body, hauled) in arrived {
+        let inflicts = Infliction::of_blow(&session, &data, BlowSource::Grab);
         land_the_blow(
             landing!(),
             &mut player,
@@ -161,7 +160,7 @@ pub(in crate::game) fn use_the_techniques(
                 damage: techniques.grab.damage,
                 flinch_s: techniques.grab.stun_s,
                 target: Some(entity),
-                inflicts: technique_inflicts,
+                inflicts,
                 boost: 1.0,
             },
             &mut enemies,
@@ -189,6 +188,7 @@ pub(in crate::game) fn use_the_techniques(
             .filter(|(_, enemy, ..)| enemy.health > 0.0)
             .map(|(_, enemy, enemy_transform, ..)| enemy.hurtbox(enemy_transform));
         if let Some(body) = landed_on {
+            let inflicts = Infliction::of_blow(&session, &data, BlowSource::Pounce);
             land_the_blow(
                 landing!(),
                 &mut player,
@@ -197,9 +197,9 @@ pub(in crate::game) fn use_the_techniques(
                     from_x: feet.x,
                     source: BlowSource::Pounce,
                     damage: techniques.pounce.blow.damage,
-                    flinch_s: 0.4,
+                    flinch_s: techniques.pounce.blow.flinch_s,
                     target: leap.target,
-                    inflicts: technique_inflicts,
+                    inflicts,
                     boost: 1.0,
                 },
                 &mut enemies,
@@ -476,7 +476,7 @@ pub(in crate::game) fn power_the_dash(
             .collect::<Vec<_>>();
         for (entity, enemy_body) in passed {
             player.dashed_through.push(entity);
-            let inflicts = Infliction::of_trigger(&session, &data, BonusTrigger::Technique);
+            let inflicts = Infliction::of_blow(&session, &data, BlowSource::DashStrike);
             land_the_blow(
                 LandingResources {
                     commands: &mut commands,

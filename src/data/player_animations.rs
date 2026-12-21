@@ -34,7 +34,6 @@ impl PlayerAnimations {
             ("player_strike_1", &clips.strike_1),
             ("player_strike_2", &clips.strike_2),
             ("player_kick", &clips.kick),
-            ("player_uppercut", &clips.uppercut),
             ("player_grab", &clips.grab),
             ("player_grab_whiff", &clips.grab_whiff),
             ("player_pounce", &clips.pounce),
@@ -73,7 +72,6 @@ pub struct PlayerAnimationClips {
     pub strike_1: AnimationClip,
     pub strike_2: AnimationClip,
     pub kick: AnimationClip,
-    pub uppercut: AnimationClip,
     pub grab: AnimationClip,
     pub grab_whiff: AnimationClip,
     pub pounce: AnimationClip,
@@ -120,8 +118,8 @@ impl LedgeClimbKind {
     }
 }
 
-/// Which blow the player lands, and so which clip it plays: a step of the
-/// melee chain, the uppercut, or a technique's blow.
+/// Which blow the player lands, and so which clip it plays: a blow of the
+/// weapon's, or a technique's.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 pub enum MeleeStrike {
     #[serde(rename = "strike_1")]
@@ -130,8 +128,6 @@ pub enum MeleeStrike {
     Strike2,
     #[serde(rename = "kick")]
     Kick,
-    #[serde(rename = "uppercut")]
-    Uppercut,
     #[serde(rename = "grab")]
     Grab,
     /// A Grab thrown with no one in sight: the hook reeled in empty.
@@ -148,7 +144,6 @@ impl MeleeStrike {
             Self::Strike1 => "player_strike_1",
             Self::Strike2 => "player_strike_2",
             Self::Kick => "player_kick",
-            Self::Uppercut => "player_uppercut",
             Self::Grab => "player_grab",
             Self::GrabWhiff => "player_grab_whiff",
             Self::Pounce => "player_pounce",
@@ -160,7 +155,6 @@ impl MeleeStrike {
             Self::Strike1 => &clips.strike_1,
             Self::Strike2 => &clips.strike_2,
             Self::Kick => &clips.kick,
-            Self::Uppercut => &clips.uppercut,
             Self::Grab => &clips.grab,
             Self::GrabWhiff => &clips.grab_whiff,
             Self::Pounce => &clips.pounce,

@@ -3,7 +3,7 @@
 //! (`blows.rs`), a dash through an attack fills it more, and a wound knocks
 //! some of it out as wisps that hang a moment to be taken back. Release
 //! (its own key) lets every whole unit held go at once around the hero; the
-//! techniques spend it too (`techniques.rs`, `player_melee.rs`). It is kept
+//! techniques spend it too (`techniques.rs`). It is kept
 //! from room to room, and a run starts empty.
 //!
 //! Every bit of it is seen as flecks (`flecks.rs`): the more the hero holds,

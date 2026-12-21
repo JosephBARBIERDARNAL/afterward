@@ -2,7 +2,7 @@
 //! these, so the overlay draws exactly what hits.
 
 use super::*;
-use crate::data::{MeleeComboStep, RectH};
+use crate::data::{BlowStep, RectH};
 
 /// Where enemy strikes and projectiles hit the player whose body is centered
 /// on `center` (half an H above the feet).
@@ -30,24 +30,18 @@ impl EnemyBody {
 }
 
 /// Where a hit area measured in H from a body's feet lands in the world. `x`
-/// points the way `facing` does, `reach` stretches it, and a blow landing on
-/// `both_sides` is mirrored around the feet instead of pointed. Every blow the
-/// player throws — the combo, the uppercut, the techniques' blows, the slam —
-/// and the debug overlay that draws them all come through here.
-pub(crate) fn blow_area(
-    hitbox: RectH,
-    feet: Vec2,
-    facing: f32,
-    reach: f32,
-    both_sides: bool,
-) -> Rect {
+/// points the way `facing` does, and a blow landing on `both_sides` is
+/// mirrored around the feet instead of pointed. Every blow the player throws
+/// — the weapon's, the techniques', the slam — and the debug overlay that
+/// draws them all come through here.
+pub(crate) fn blow_area(hitbox: RectH, feet: Vec2, facing: f32, both_sides: bool) -> Rect {
     let (near, far) = if both_sides {
-        let reach_h = (hitbox.x + hitbox.width) * reach;
+        let reach_h = hitbox.x + hitbox.width;
         (-reach_h, reach_h)
     } else if facing < 0.0 {
-        (-(hitbox.x + hitbox.width) * reach, -hitbox.x * reach)
+        (-(hitbox.x + hitbox.width), -hitbox.x)
     } else {
-        (hitbox.x * reach, (hitbox.x + hitbox.width) * reach)
+        (hitbox.x, hitbox.x + hitbox.width)
     };
     Rect::new(
         feet.x + near * H_WORLD_UNITS,
@@ -57,10 +51,10 @@ pub(crate) fn blow_area(
     )
 }
 
-impl MeleeComboStep {
+impl BlowStep {
     /// Where this blow of the player's lands, thrown from `feet`.
     pub(crate) fn hitbox_at(&self, feet: Vec2, facing: f32) -> Rect {
-        blow_area(self.hitbox_h, feet, facing, 1.0, false)
+        blow_area(self.hitbox_h, feet, facing, false)
     }
 }
 

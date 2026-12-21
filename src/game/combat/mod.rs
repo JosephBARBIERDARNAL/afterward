@@ -33,7 +33,6 @@ mod idle_life;
 mod mark;
 mod mind;
 mod phase_shift;
-mod player_melee;
 mod powers;
 mod projectiles;
 mod rain;
@@ -50,6 +49,7 @@ mod techniques;
 mod vision;
 mod wall_walk;
 mod waves;
+mod weapon_moves;
 mod wreckage;
 
 #[cfg(test)]
@@ -122,7 +122,6 @@ pub(super) use hitboxes::player_hurtbox;
 use mark::Mark;
 pub(super) use mind::{EnemyMind, deal_the_turns};
 pub(super) use phase_shift::{arc_over_a_turned_boss, shake_the_floor, shift_the_boss_phase};
-pub(super) use player_melee::player_melee;
 pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::{
     Bolt, Lobbed, Sticks, StuckShot, dress_the_bolts, update_projectiles, wear_down_the_stuck_shots,
@@ -147,6 +146,9 @@ pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
 pub(super) use statuses::Statuses;
 pub(super) use techniques::{power_the_dash, use_the_techniques};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
+#[cfg(debug_assertions)]
+pub(super) use weapon_moves::blow_of;
+pub(super) use weapon_moves::throw_weapon_moves;
 #[cfg(test)]
 pub(super) use wreckage::Wreck;
 pub(super) use wreckage::{break_up_the_dead, tumble_the_wreckage};

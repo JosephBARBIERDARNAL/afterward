@@ -207,7 +207,8 @@ fn the_framewarden_turns_aside_the_blow_thrown_most_and_shows_which() {
     };
     // Each blow is thrown from the same spot, the hero facing it, with the
     // Framewarden standing in reach and between two slams.
-    let blow = |game: &mut HeadlessGame, upward: bool| {
+    let charge_s = game.data().weapon(None).heavy.charge_s;
+    let blow = |game: &mut HeadlessGame, heavy: bool| {
         {
             let world = game.app.world_mut();
             let (mut hero, mut player) = world
@@ -225,14 +226,16 @@ fn the_framewarden_turns_aside_the_blow_thrown_most_and_shows_which() {
             warden.attack_cooldown = 10.0;
         }
         let before = body(game).1;
-        if upward {
-            game.key(KeyCode::KeyW, ButtonState::Pressed);
+        if heavy {
+            game.key(KeyCode::KeyJ, ButtonState::Pressed);
+            game.run_seconds(charge_s + 0.2);
+            game.key(KeyCode::KeyJ, ButtonState::Released);
+        } else {
+            game.tap(KeyCode::KeyJ);
         }
-        game.tap(KeyCode::KeyJ);
-        game.key(KeyCode::KeyW, ButtonState::Released);
         game.run_seconds(0.2);
         let flared = sign(game).is_some_and(|(_, scale)| scale > 1.05);
-        game.run_seconds(0.5);
+        game.run_seconds(if heavy { 1.0 } else { 0.5 });
         (before - body(game).1, flared)
     };
     assert_eq!(sign(&mut game), None, "nothing is read before a blow");
@@ -247,24 +250,15 @@ fn the_framewarden_turns_aside_the_blow_thrown_most_and_shows_which() {
     let (dealt, flared) = blow(&mut game, false);
     assert_eq!(dealt, 0.0, "the combo, thrown most, glances off it");
     assert!(flared, "the sign flares as it does");
+    // The press that charges a Heavy still throws the combo's first hit,
+    // which glances off; the Heavy's blows, thrown as one, land.
     let (dealt, _) = blow(&mut game, true);
-    assert!(dealt > 0.0, "an uppercut lands");
-    let (dealt, _) = blow(&mut game, true);
-    assert!(
-        dealt > 0.0,
-        "and another, the combo still thrown most before it"
-    );
-    assert_eq!(game.session().habits.most, Some(BlowKind::Uppercut));
+    assert!(dealt > 0.0, "a Heavy lands where the combo glances off");
     assert_eq!(
-        sign(&mut game).map(|(index, _)| index),
-        Some(1),
-        "the sign shows the uppercut"
-    );
-    let (dealt, _) = blow(&mut game, true);
-    assert_eq!(
-        dealt, 0.0,
-        "the uppercut, thrown as often and later, glances off"
+        game.session().habits.most,
+        Some(BlowKind::Combo),
+        "the Heavy counts once, and its press with the combo"
     );
     let (dealt, _) = blow(&mut game, false);
-    assert!(dealt > 0.0, "while the combo lands again");
+    assert_eq!(dealt, 0.0, "the combo still glances off");
 }
