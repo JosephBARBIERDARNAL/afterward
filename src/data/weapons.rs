@@ -97,7 +97,35 @@ pub struct WeaponConfig {
     pub slam: SlamConfig,
     /// A dash cuts a blow in hand short; without, a blow plays out first.
     pub dash_cancels: bool,
+    /// The share of a blow's damage every body it reaches past the nearest
+    /// takes: 1 lands it whole on all of them.
+    #[serde(default = "one")]
+    pub crowd_share: f32,
+    /// A blow landing on a body near the end of its wind-up parries its
+    /// attack and counters; a weapon without parries nothing.
+    #[serde(default)]
+    pub parry: Option<ParryConfig>,
     pub dust: WeaponDust,
+}
+
+impl WeaponConfig {
+    /// How much further its blows reach holding `dust`, of units `unit`
+    /// large.
+    pub(crate) fn blade_reach_h(&self, dust: f32, unit: f32) -> f32 {
+        self.dust.reach_per_unit_h * dust / unit.max(f32::EPSILON)
+    }
+}
+
+/// A parry: a blow landing on a body with `window_s` or less left of the
+/// wind-up of an attack's first hit calls that attack off, deals
+/// `damage_multiplier` times its damage and holds the body in its flinch
+/// `flinch_s`; it flares `flare_size_h` tall where it lands.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct ParryConfig {
+    pub window_s: f32,
+    pub damage_multiplier: f32,
+    pub flinch_s: f32,
+    pub flare_size_h: f32,
 }
 
 /// A combo: each press throws its next blow, and letting `combo_window_s`
@@ -127,6 +155,9 @@ pub struct SlamConfig {
     pub drop_speed_h_s: f32,
     /// How long the bodies it lands on are held in their flinch.
     pub flinch_s: f32,
+    /// The blade drawn to both sides as it lands, if the weapon has one.
+    #[serde(default)]
+    pub blade: Option<BladeSweep>,
 }
 
 /// What a weapon does with the dust.
@@ -134,6 +165,19 @@ pub struct SlamConfig {
 pub struct WeaponDust {
     /// What any of the hero's own blows fills as it lands.
     pub per_hit: f32,
+    /// How much further every blow reaches for each unit of dust held.
+    #[serde(default)]
+    pub reach_per_unit_h: f32,
+}
+
+/// The weapon's blade, drawn over a blow's hitbox as it connects, as long as
+/// the hitbox reaches: a sweep coming down, one rising, or a thrust.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum BladeSweep {
+    Down,
+    Up,
+    Thrust,
 }
 
 /// One blow the hero throws: a hit of a combo, of a Heavy, or a technique's.
@@ -154,6 +198,9 @@ pub struct BlowStep {
     pub lunge_h_s: f32,
     /// How long the bodies it hits are held in their flinch.
     pub flinch_s: f32,
+    /// The blade drawn over it as it connects, if the weapon has one.
+    #[serde(default)]
+    pub blade: Option<BladeSweep>,
 }
 
 fn one() -> f32 {

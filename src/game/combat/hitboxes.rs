@@ -51,10 +51,20 @@ pub(crate) fn blow_area(hitbox: RectH, feet: Vec2, facing: f32, both_sides: bool
     )
 }
 
+/// `hitbox` reaching `reach_h` further the way it points: a blade grown
+/// with the dust held.
+pub(crate) fn reaching(hitbox: RectH, reach_h: f32) -> RectH {
+    RectH {
+        width: hitbox.width + reach_h,
+        ..hitbox
+    }
+}
+
 impl BlowStep {
-    /// Where this blow of the player's lands, thrown from `feet`.
-    pub(crate) fn hitbox_at(&self, feet: Vec2, facing: f32) -> Rect {
-        blow_area(self.hitbox_h, feet, facing, false)
+    /// Where this blow of the player's lands, thrown from `feet` and reaching
+    /// `reach_h` further than it is written.
+    pub(crate) fn hitbox_at(&self, feet: Vec2, facing: f32, reach_h: f32) -> Rect {
+        blow_area(reaching(self.hitbox_h, reach_h), feet, facing, false)
     }
 }
 

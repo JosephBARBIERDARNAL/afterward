@@ -105,11 +105,12 @@ def export_foreman(*, output=ASSETS):
 
 
 def export_hero(*, output=ASSETS):
-    from .hero import q_export
+    from .hero import blade, q_export
     from .hero.space import space
 
     space.resize(128, 128)
     q_export.export(Path(output) / "player/sheets")
+    blade.export(Path(output) / "effects")
 
 
 def export_merchant(*, output=ASSETS):

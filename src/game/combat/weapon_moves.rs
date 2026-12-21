@@ -4,11 +4,12 @@
 
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
+    hitboxes::reaching,
     statuses::Infliction,
     *,
 };
 use crate::{
-    data::{BlowStep, WeaponConfig},
+    data::{BladeSweep, BlowStep, WeaponConfig},
     game::player::Thrown,
 };
 
@@ -54,6 +55,45 @@ fn throw(player: &mut PlayerBody, data: &GameData, thrown: Thrown, blow: &BlowSt
     );
 }
 
+/// What a blade looks like: the sheet drawn over a blow's area, and whether
+/// it is turned upside down.
+fn blade_sheet(sweep: BladeSweep) -> (&'static str, bool) {
+    match sweep {
+        BladeSweep::Down => ("effect_blade_sweep", false),
+        BladeSweep::Up => ("effect_blade_sweep", true),
+        BladeSweep::Thrust => ("effect_blade_thrust", false),
+    }
+}
+
+/// Draws the weapon's blade over `area` as a blow connects there: stretched
+/// to it, so a blade grown with the dust is seen as long as it reaches.
+pub(in crate::game) fn draw_the_blade(
+    commands: &mut Commands,
+    sheets: &SpriteSheets,
+    sweep: BladeSweep,
+    area: Rect,
+    facing: f32,
+) {
+    let (key, flip_y) = blade_sheet(sweep);
+    let Some(played) = play_effect(
+        commands,
+        sheets,
+        key,
+        area.center().extend(6.4),
+        area.height() / H_WORLD_UNITS,
+        facing < 0.0,
+    ) else {
+        return;
+    };
+    commands
+        .entity(played)
+        .entry::<Sprite>()
+        .and_modify(move |mut sprite| {
+            sprite.custom_size = Some(area.size());
+            sprite.flip_y = flip_y;
+        });
+}
+
 /// The run's weapon in the hero's hands.
 ///
 /// Attack throws the next blow of the weapon's combo, on the ground or in
@@ -64,6 +104,10 @@ fn throw(player: &mut PlayerBody, data: &GameData, thrown: Thrown, blow: &BlowSt
 /// Attack held long enough charges the Heavy, thrown as it is let go: the
 /// press itself still throws its Attack. The Heavy's blows follow one
 /// another until the last, unless something cuts them short.
+///
+/// Every blow reaches further the more dust the hero holds, by the weapon's
+/// `dust.reach_per_unit_h`, and a weapon with a blade draws it over the blow
+/// as long as it reaches.
 ///
 /// Attack in mid-air with Down held drives the hero at the floor.
 /// `player/mod.rs` owns that drop and reports the landing, and the floor
@@ -138,9 +182,21 @@ pub(in crate::game) fn throw_weapon_moves(
         transform.translation.y - 0.5 * H_WORLD_UNITS,
     );
     let facing = player.facing;
+    let reach_h = weapon.blade_reach_h(session.dust, data.gameplay.dust.unit);
     if player.slam_landed {
         player.slam_landed = false;
         let slam = &weapon.slam;
+        let area = blow_area(reaching(slam.hitbox_h, reach_h), feet, facing, true);
+        if let Some(sweep) = slam.blade {
+            for side in [-1.0, 1.0] {
+                let half = if side < 0.0 {
+                    Rect::new(area.min.x, area.min.y, feet.x, area.max.y)
+                } else {
+                    Rect::new(feet.x, area.min.y, area.max.x, area.max.y)
+                };
+                draw_the_blade(&mut commands, &sheets, sweep, half, side);
+            }
+        }
         let inflicts = Infliction::of_blow(&session, &data, BlowSource::Slam);
         land_the_blow(
             LandingResources {
@@ -153,7 +209,7 @@ pub(in crate::game) fn throw_weapon_moves(
             },
             &mut player,
             Blow {
-                area: blow_area(slam.hitbox_h, feet, facing, true),
+                area,
                 from_x: feet.x,
                 source: BlowSource::Slam,
                 damage: slam.damage,
@@ -203,7 +259,7 @@ pub(in crate::game) fn throw_weapon_moves(
         let Some(blow) = blow_of(weapon, strike.thrown) else {
             return;
         };
-        let area = blow.hitbox_at(feet, player.facing);
+        let area = blow.hitbox_at(feet, player.facing, reach_h);
         if strike.contact_in_s > 0.0 {
             let in_reach = enemies.iter().any(|(_, enemy, enemy_transform, ..)| {
                 enemy.health > 0.0
@@ -233,6 +289,9 @@ pub(in crate::game) fn throw_weapon_moves(
             },
         };
         let inflicts = Infliction::of_blow(&session, &data, source);
+        if let Some(sweep) = blow.blade {
+            draw_the_blade(&mut commands, &sheets, sweep, area, player.facing);
+        }
         land_the_blow(
             LandingResources {
                 commands: &mut commands,

@@ -7,10 +7,11 @@ Writes one sheet per clip of `src/assets/player/animations.yaml` into
 the `frames` and `fps` each clip's line must give. A clip is a source clip of
 `q_moves.py` sampled to the game's own timing: its length is gameplay (a
 blow, a landing, the wall push, the grab and the slam last exactly as long as
-their clip), and a blow lands on its `contact_s` of `config/gameplay.yaml`.
+their clip), and a blow lands on its `contact_s` of `config/weapons.yaml`.
 
 Only what belongs to the body is baked in: its threads, the smears of its
-fists and feet, the glow of its knuckles, the dash's afterimages,
+fists and feet, the short blade of dust the Sword's blows hold out of the
+fist, the glow of its knuckles, the dash's afterimages,
 the light leaving its chest, its burning and embers. The game plays its own
 dust, hit sparks and hit flash.
 """
@@ -59,7 +60,8 @@ class Sheet:
 
 
 # Each clip of animations.yaml, and how its sheet is drawn. The lengths are
-# the game's: strike_1 0.29 s, strike_2 0.33, kick 0.27, land 0.35, wall_jump
+# the game's: strike_1 0.29 s, strike_2 0.33, kick 0.27, sword_sweep 0.33,
+# sword_rise 0.35, sword_thrust 0.46, land 0.35, wall_jump
 # 0.125, ledge_step 0.3, ledge_climb 0.5, ledge_pull 0.7, hit 0.21, grab 0.44,
 # grab_whiff 0.36, ground_slam 0.5, healing 0.58, dissolve 0.42, empowered 0.8.
 SPECS = {
@@ -79,6 +81,9 @@ SPECS = {
     "strike_1": Sheet("punch_1", 14, 48, (0, 15), contact=(0.12, 5)),
     "strike_2": Sheet("punch_2", 16, 48, (0, 19), contact=(0.14, 7)),
     "kick": Sheet("punch_3", 13, 48, (0, 23), contact=(0.11, 7)),
+    "sword_sweep": Sheet("sword_sweep", 16, 48, (0, 16), contact=(0.14, 6)),
+    "sword_rise": Sheet("sword_rise", 17, 48, (0, 17), contact=(0.15, 7)),
+    "sword_thrust": Sheet("sword_thrust", 22, 48, (0, 22), contact=(0.21, 9)),
     "grab": Sheet("grab", 22, 50, (0, 21)),
     "grab_whiff": Sheet("grab_whiff", 18, 50, (0, 17)),
     "pounce": Sheet("jump", 24, 36, (3, 38)),
@@ -128,6 +133,7 @@ def body_only(name, fx: Fx, shown: Shown):
     """What of a frame's effects the sheet keeps."""
     keep = Fx(
         streaks=fx.streaks,
+        blades=fx.blades,
         glows=fx.glows,
         motes=fx.motes if name in BODY_MOTES else [],
         rings=[],

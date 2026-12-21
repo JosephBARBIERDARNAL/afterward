@@ -1897,8 +1897,9 @@ impl GameData {
     /// afterlife brings the hero back with some of their health.
     /// Every weapon fills every move: a combo of at least one blow with a
     /// positive window, on the ground and in mid-air, a Heavy of at least one
-    /// blow with a positive charge, a slam with positive numbers, and blows
-    /// that can be thrown as written.
+    /// blow with a positive charge, a slam with positive numbers, blows that
+    /// can be thrown as written, and a crowd share and a parry that mean
+    /// something.
     fn validate_the_weapons(&self) -> Result<(), InvalidGameData> {
         let weapons = &self.weapons;
         if !weapons.weapons.contains_key(&weapons.first) {
@@ -1920,14 +1921,27 @@ impl GameData {
                     .all(|value| value.is_finite() && *value > 0.0)
                 && slam.hitbox_h.width > 0.0
                 && slam.hitbox_h.height > 0.0
-                && weapon.dust.per_hit.is_finite()
-                && weapon.dust.per_hit >= 0.0;
+                && [weapon.dust.per_hit, weapon.dust.reach_per_unit_h]
+                    .iter()
+                    .all(|value| value.is_finite() && *value >= 0.0)
+                && (0.0..=1.0).contains(&weapon.crowd_share)
+                && weapon.parry.is_none_or(|parry| {
+                    [
+                        parry.window_s,
+                        parry.damage_multiplier,
+                        parry.flinch_s,
+                        parry.flare_size_h,
+                    ]
+                    .iter()
+                    .all(|value| value.is_finite() && *value > 0.0)
+                });
             if !fills_every_move {
                 return Err(InvalidGameData::from(format!(
                     "weapon {id} needs a combo of at least one blow and a positive window on the \
                      ground and in mid-air, a Heavy of at least one blow and a positive charge, \
-                     a slam of positive damage, drop speed, flinch and hitbox, and dust of no \
-                     less than 0 a hit"
+                     a slam of positive damage, drop speed, flinch and hitbox, dust and reach \
+                     of no less than 0, a crowd share between 0 and 1, and a parry of positive \
+                     window, multiplier, flinch and flare"
                 )));
             }
             let blows = weapon

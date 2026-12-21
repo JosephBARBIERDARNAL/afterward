@@ -193,6 +193,9 @@ class Fx:
     puffs: list = field(
         default_factory=list
     )  # [(at, age, seed)] the body's smoke scattering
+    blades: list = field(
+        default_factory=list
+    )  # [(hilt, tip, heat)] a weapon of dust held out of the fist
 
 
 # -- materials ---------------------------------------------------------------
@@ -325,6 +328,21 @@ def streak(f, pts, heat, reach=12.0):
             f.ellipse((p[0] - 0.5, p[1] - 0.5), (r, r * 0.8), mat, group="streak")
         elif i % 2 == 0:
             f.pixels([p], mat, group="streak")
+
+
+def blade(f, hilt, tip, heat):
+    """A blade of dust held out of the fist: white-hot along its edge from
+    the hilt, cooling and thinning to its point."""
+    line = line_px(hilt, tip)
+    n = len(line)
+    for i, p in enumerate(line):
+        u = i / max(1, n - 1)  # 0 at the hilt
+        mat = cool(min(0.95, 0.02 + u * 0.45 + (1 - heat) * 0.45))
+        r = (1.4 - u * 0.9) * max(0.5, heat)
+        if r >= 0.5:
+            f.ellipse((p[0] - 0.5, p[1] - 0.5), (r, r * 0.8), mat, group="blade")
+        else:
+            f.pixels([p], mat, group="blade")
 
 
 def burst(f, at, age, size, seed):

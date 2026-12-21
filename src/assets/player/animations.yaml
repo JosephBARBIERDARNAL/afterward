@@ -50,6 +50,11 @@ clips:
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
   kick: { sheet: player/sheets/kick.png, frames: 13, fps: 48 }
+  # The Sword's: an arc coming down, one rising, and the Heavy's thrust. The
+  # blade itself is drawn by the game over the blow, as long as it reaches.
+  sword_sweep: { sheet: player/sheets/sword_sweep.png, frames: 16, fps: 48 }
+  sword_rise: { sheet: player/sheets/sword_rise.png, frames: 17, fps: 48 }
+  sword_thrust: { sheet: player/sheets/sword_thrust.png, frames: 22, fps: 48 }
   # Grab: the hook swung back and thrown on its chain, then yanked back with
   # the enemy it bit, or (`grab_whiff`, no one in sight) reeled in empty. The
   # hook leaves the hand on frame 4, `techniques.grab.throw_s` in. Pounce

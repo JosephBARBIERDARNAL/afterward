@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::game::{
-    combat::{CombatProjectile, blow_of, melee_blow_area, player_hurtbox},
+    combat::{CombatProjectile, blow_of, melee_blow_area, player_hurtbox, reaching},
     player::Thrown,
 };
 
@@ -57,12 +57,13 @@ pub(super) fn draw_hitbox_overlay(
             transform.translation.y - H_WORLD_UNITS / 2.0,
         );
         let weapon = data.weapon(session.weapon.as_ref());
-        let pointed = |blow: &crate::data::BlowStep| blow.hitbox_at(feet, player.facing);
+        let reach_h = weapon.blade_reach_h(session.dust, data.gameplay.dust.unit);
+        let pointed = |blow: &crate::data::BlowStep| blow.hitbox_at(feet, player.facing, reach_h);
         let (area, color) = match player.strike.map(|strike| strike.thrown) {
             Some(thrown) => (blow_of(weapon, thrown).map(pointed), STRIKE_COLOR),
             None if player.slamming => (
                 Some(melee_blow_area(
-                    weapon.slam.hitbox_h,
+                    reaching(weapon.slam.hitbox_h, reach_h),
                     feet,
                     player.facing,
                     true,

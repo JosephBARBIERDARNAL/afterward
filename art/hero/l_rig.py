@@ -5,7 +5,8 @@ move of `q_moves` (`q_preview.py` and `q_export.py` draw with it).
 `q_moves`: Q's pelvis, chest, head, ankles and fists place the joints (knees
 and elbows solved the same way), and Lean's one smooth field of dust is laid
 over them. The wind (`wind_rot`, `wind_len`) turns and stretches the trails.
-A move's effects (fist streaks, bursts, dust, rings, motes) are Q's own.
+A move's effects (fist streaks, a weapon's blade, bursts, dust, rings,
+motes) are Q's own.
 
 `IDLE` is Lean's own stance, upright and at ease, in Q's terms, and the one
 every move sets off from; `lean_idle(i)` breathes it over the 64-frame idle.
@@ -32,6 +33,7 @@ from .q_rig import (
     Pose,
     ShedFrame,
     Torso,
+    blade,
     burst,
     cool,
     dust,
@@ -351,6 +353,8 @@ def draw(
                 f.pixels(pts, cool(0.6 - 0.6 * hot), group="knuckle", outline=False)
         for s in fx.streaks:
             streak(f, *s)
+        for b in fx.blades:
+            blade(f, *b)
 
     for pf in fx.puffs:
         puff(f, *pf)

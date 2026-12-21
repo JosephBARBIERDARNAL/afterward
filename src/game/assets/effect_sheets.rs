@@ -29,6 +29,24 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             fps,
         )
     })
+    // The Sword's blade, drawn by `art/hero/blade.py` and stretched over a
+    // blow's area as it connects.
+    .chain([
+        (
+            String::from("effect_blade_sweep"),
+            String::from("effects/blade_sweep.png"),
+            UVec2::new(96, 80),
+            6,
+            30.0,
+        ),
+        (
+            String::from("effect_blade_thrust"),
+            String::from("effects/blade_thrust.png"),
+            UVec2::new(96, 24),
+            5,
+            30.0,
+        ),
+    ])
     // What the bonuses and the powers show themselves with, cut out of the
     // VFX packs by `scripts/cut_vfx.py` (`just vfx`): name, frame size,
     // frames, pace.

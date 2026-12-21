@@ -34,6 +34,9 @@ impl PlayerAnimations {
             ("player_strike_1", &clips.strike_1),
             ("player_strike_2", &clips.strike_2),
             ("player_kick", &clips.kick),
+            ("player_sword_sweep", &clips.sword_sweep),
+            ("player_sword_rise", &clips.sword_rise),
+            ("player_sword_thrust", &clips.sword_thrust),
             ("player_grab", &clips.grab),
             ("player_grab_whiff", &clips.grab_whiff),
             ("player_pounce", &clips.pounce),
@@ -72,6 +75,9 @@ pub struct PlayerAnimationClips {
     pub strike_1: AnimationClip,
     pub strike_2: AnimationClip,
     pub kick: AnimationClip,
+    pub sword_sweep: AnimationClip,
+    pub sword_rise: AnimationClip,
+    pub sword_thrust: AnimationClip,
     pub grab: AnimationClip,
     pub grab_whiff: AnimationClip,
     pub pounce: AnimationClip,
@@ -128,6 +134,13 @@ pub enum MeleeStrike {
     Strike2,
     #[serde(rename = "kick")]
     Kick,
+    /// The Sword's: an arc coming down, one rising, and a thrust.
+    #[serde(rename = "sword_sweep")]
+    SwordSweep,
+    #[serde(rename = "sword_rise")]
+    SwordRise,
+    #[serde(rename = "sword_thrust")]
+    SwordThrust,
     #[serde(rename = "grab")]
     Grab,
     /// A Grab thrown with no one in sight: the hook reeled in empty.
@@ -144,6 +157,9 @@ impl MeleeStrike {
             Self::Strike1 => "player_strike_1",
             Self::Strike2 => "player_strike_2",
             Self::Kick => "player_kick",
+            Self::SwordSweep => "player_sword_sweep",
+            Self::SwordRise => "player_sword_rise",
+            Self::SwordThrust => "player_sword_thrust",
             Self::Grab => "player_grab",
             Self::GrabWhiff => "player_grab_whiff",
             Self::Pounce => "player_pounce",
@@ -155,6 +171,9 @@ impl MeleeStrike {
             Self::Strike1 => &clips.strike_1,
             Self::Strike2 => &clips.strike_2,
             Self::Kick => &clips.kick,
+            Self::SwordSweep => &clips.sword_sweep,
+            Self::SwordRise => &clips.sword_rise,
+            Self::SwordThrust => &clips.sword_thrust,
             Self::Grab => &clips.grab,
             Self::GrabWhiff => &clips.grab_whiff,
             Self::Pounce => &clips.pounce,

@@ -111,6 +111,12 @@ impl BlowSource {
         }
     }
 
+    /// Thrown with the run's weapon: one of its moves, which its parry and
+    /// its crowd share ride.
+    fn weapons(self) -> bool {
+        matches!(self, Self::Attack { .. } | Self::Heavy { .. } | Self::Slam)
+    }
+
     /// What the stats count its damage under.
     pub(crate) fn stat_key(self) -> &'static str {
         match self {
@@ -226,6 +232,28 @@ pub(crate) fn land_the_blow(
     let mut kill_dust = 0.0;
     // Every body it lands on, and the way it went: they give along it.
     let mut landed = Vec::new();
+    // A weapon's own blow parries what it catches winding up, and lands whole
+    // only on the nearest body it reaches when the weapon is weak at crowds.
+    let weapon = data.weapon(session.weapon.as_ref());
+    let parry = weapon.parry.filter(|_| blow.source.weapons());
+    let nearest = (blow.source.weapons() && weapon.crowd_share < 1.0)
+        .then(|| {
+            enemies
+                .iter()
+                .filter(|(_, enemy, transform, ..)| {
+                    enemy.health > 0.0
+                        && !enemy.untouchable()
+                        && !enemy.hurtbox(transform).intersect(blow.area).is_empty()
+                })
+                .min_by(|(_, _, a, ..), (_, _, b, ..)| {
+                    (a.translation.x - blow.from_x)
+                        .abs()
+                        .total_cmp(&(b.translation.x - blow.from_x).abs())
+                })
+                .map(|(entity, ..)| entity)
+        })
+        .flatten();
+    let mut parried_any = false;
 
     for (entity, mut enemy, enemy_transform, mut sprite, mut animation) in enemies.iter_mut() {
         if enemy.health <= 0.0
@@ -340,6 +368,43 @@ pub(crate) fn land_the_blow(
                 kind: bloom::BloomImpactKind::Hit,
             });
         }
+        // Caught near the end of the wind-up of an attack's first hit, the
+        // attack is parried: called off even through armor (a boss carries
+        // on, as it does through any blow), and the counter lands harder and
+        // holds the body longer.
+        let parried = parry.filter(|parry| {
+            enemy.windup_remaining > 0.0
+                && enemy.windup_remaining <= parry.window_s
+                && enemy.combo_hit_pending.is_none()
+        });
+        let mut flinch_s = blow.flinch_s;
+        if let Some(parry) = parried {
+            parried_any = true;
+            flinch_s = flinch_s.max(parry.flinch_s);
+            sounds.push_at(
+                SoundCue::Damage(DamageSound::of(enemy.material, true)),
+                enemy_transform.translation.x,
+            );
+            play_effect(
+                commands,
+                sheets,
+                "vfx_charge_flare",
+                enemy
+                    .hurtbox(&enemy_transform)
+                    .intersect(blow.area)
+                    .center()
+                    .extend(6.5),
+                parry.flare_size_h,
+                player.facing < 0.0,
+            );
+            if enemy.behavior != "boss" {
+                enemy.windup_remaining = 0.0;
+                enemy.combo_hit_pending = None;
+                enemy.stance = None;
+                enemy.hurt_timer = enemy.hurt_timer.max(flinch_s);
+                set_enemy_animation(&mut sprite, &mut animation, sheets, &enemy.type_id, "hurt");
+            }
+        }
         // The blow's powers go on whether or not armor soaks it: armor stops
         // damage, not a burn waiting for it to go.
         let armored = enemy.armor > 0;
@@ -398,7 +463,18 @@ pub(crate) fn land_the_blow(
         };
         let crit = blow.source.own() && random.roll() < crit_chance;
         crit_landed |= crit;
-        let damage = blow.damage * boost * glass_boost * if crit { crit_multiplier } else { 1.0 };
+        let counter = parried.map_or(1.0, |parry| parry.damage_multiplier);
+        let crowded = if nearest.is_some_and(|nearest| nearest != entity) {
+            weapon.crowd_share
+        } else {
+            1.0
+        };
+        let damage = blow.damage
+            * boost
+            * glass_boost
+            * counter
+            * crowded
+            * if crit { crit_multiplier } else { 1.0 };
         let health_before = enemy.health;
         enemy.health = (enemy.health - damage).max(0.0);
         if !enemy.training() {
@@ -471,7 +547,7 @@ pub(crate) fn land_the_blow(
                 );
             }
             if interrupted {
-                enemy.hurt_timer = enemy.hurt_timer.max(blow.flinch_s);
+                enemy.hurt_timer = enemy.hurt_timer.max(flinch_s);
                 set_enemy_animation(&mut sprite, &mut animation, sheets, &enemy.type_id, "hurt");
             }
         } else {
@@ -646,7 +722,7 @@ pub(crate) fn land_the_blow(
     // The moment holds and the camera is thrown: longer for a kill, harder
     // for a heavy blow or a kill. A blow soaked by armor is felt too.
     // A critical hit holds it longer and throws it harder still.
-    let freeze_s = if killed {
+    let freeze_s = if killed || parried_any {
         melee.impact.kill_freeze_s
     } else {
         melee.impact.freeze_s

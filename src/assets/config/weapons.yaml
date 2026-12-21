@@ -11,9 +11,17 @@
 #   floor at `drop_speed_h_s`; the landing breaks it, hurting everything in
 #   `hitbox_h` to both sides of them.
 # `dash_cancels` lets a dash cut a blow in hand short; without it, a blow
-# plays out before the hero can dash. `dust.per_hit` is what any of the
-# hero's own blows fills as it lands (a kill pays `dust.gain.kill` of
-# `config/gameplay.yaml` on top).
+# plays out before the hero can dash. `crowd_share` (1 if left out) is the
+# share of a blow's damage every body it reaches past the nearest takes.
+# `parry`, if the weapon has one: a blow of its own landing on a body with
+# `window_s` or less left of the wind-up of an attack's first hit calls that
+# attack off, even through armor (a boss carries on), deals
+# `damage_multiplier` times its damage, holds the body in its flinch
+# `flinch_s` and flares `flare_size_h` tall. `dust.per_hit` is what any of
+# the hero's own blows fills as it lands (a kill pays `dust.gain.kill` of
+# `config/gameplay.yaml` on top); `dust.reach_per_unit_h` (0 if left out) is
+# how much further every blow and the slam reach for each unit of dust
+# (`dust.unit`) held.
 #
 # A blow: `strike` is the clip it plays, at `speed` times its rate (1 if
 # left out). `hitbox_h` is measured from the hero's feet, `x` pointing the
@@ -23,7 +31,9 @@
 # it carries the hero forward at until it connects, whatever they were
 # doing: a blow thrown on the run brakes to it. The lunge stops short once
 # the blow can reach a body, so it closes the distance without running
-# through anyone.
+# through anyone. `blade` draws the weapon's blade over the hitbox as it
+# connects, stretched to it: `down` (a sweep coming down), `up` (one
+# rising) or `thrust`; a slam's is drawn to both sides.
 first: hands
 weapons:
   # Tempo: a fast combo of three that a dash cuts short, and that fills the
@@ -119,3 +129,70 @@ weapons:
     dash_cancels: true
     dust:
       per_hit: 2
+  # Precision: a wide arc of two blows, slower than the hands' and no dash
+  # out of them. A blow timed on the end of a body's wind-up parries its
+  # attack and counters. The blade grows with the dust held. Weak at crowds:
+  # only the nearest body takes a blow whole. Its Heavy is a lunging thrust.
+  sword:
+    attack:
+      combo_window_s: 0.6
+      steps:
+        - strike: sword_sweep
+          damage: 30
+          hitbox_h: { x: -0.25, y: 0, width: 1.65, height: 1.3 }
+          contact_s: 0.14
+          lunge_h_s: 1
+          flinch_s: 0.3
+          blade: down
+        - strike: sword_rise
+          damage: 38
+          hitbox_h: { x: -0.2, y: 0.05, width: 1.6, height: 1.45 }
+          contact_s: 0.15
+          lunge_h_s: 1.2
+          flinch_s: 0.36
+          blade: up
+    air_attack:
+      combo_window_s: 0.6
+      steps:
+        - strike: sword_sweep
+          damage: 28
+          hitbox_h: { x: -0.25, y: -0.3, width: 1.65, height: 1.5 }
+          contact_s: 0.14
+          lunge_h_s: 1
+          flinch_s: 0.3
+          blade: down
+        - strike: sword_rise
+          damage: 34
+          hitbox_h: { x: -0.2, y: -0.1, width: 1.6, height: 1.6 }
+          contact_s: 0.15
+          lunge_h_s: 1
+          flinch_s: 0.36
+          blade: up
+    # The thrust: the blade driven straight ahead, lunging far.
+    heavy:
+      charge_s: 0.5
+      blows:
+        - strike: sword_thrust
+          damage: 80
+          hitbox_h: { x: 0.2, y: 0.35, width: 2, height: 0.35 }
+          contact_s: 0.21
+          lunge_h_s: 4
+          flinch_s: 0.5
+          blade: thrust
+    # The blade driven into the floor, thrust out to both sides.
+    slam:
+      damage: 30
+      hitbox_h: { x: 0, y: 0, width: 1.3, height: 0.45 }
+      drop_speed_h_s: 24
+      flinch_s: 0.3
+      blade: thrust
+    dash_cancels: false
+    crowd_share: 0.5
+    parry:
+      window_s: 0.25
+      damage_multiplier: 2.5
+      flinch_s: 0.9
+      flare_size_h: 1.6
+    dust:
+      per_hit: 1.5
+      reach_per_unit_h: 0.5

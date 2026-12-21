@@ -116,9 +116,9 @@ pub(in crate::game) use hearing::Burning;
 pub(super) use hearing::{Noise, burn_the_flares, listen};
 pub(super) use herd::keep_the_herds;
 use hitboxes::blow_area;
-#[cfg(debug_assertions)]
-pub(super) use hitboxes::blow_area as melee_blow_area;
 pub(super) use hitboxes::player_hurtbox;
+#[cfg(debug_assertions)]
+pub(super) use hitboxes::{blow_area as melee_blow_area, reaching};
 use mark::Mark;
 pub(super) use mind::{EnemyMind, deal_the_turns};
 pub(super) use phase_shift::{arc_over_a_turned_boss, shake_the_floor, shift_the_boss_phase};

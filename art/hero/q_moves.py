@@ -8,8 +8,9 @@ should show it (lifted off the floor, moved along it, tinted by a hit, with
 afterimages). `q_preview.py` renders them.
 
 The clips: `idle`, `punch_1` (a jab), `punch_2` (a cross), `punch_3` (a side
-kick, the combo's third hit), `dash`, `hit` (taking a blow), `jump` and
-`run`.
+kick, the combo's third hit), the Sword's `sword_sweep` (an arc coming down),
+`sword_rise` (one rising) and `sword_thrust`, `dash`, `hit` (taking a blow),
+`jump` and `run`.
 """
 
 from __future__ import annotations
@@ -218,6 +219,287 @@ CROSS = [
     ),
     (19, G, "inout"),
 ]
+
+# --- the Sword: a blade of dust out of the near fist ---------------------------
+# The blade forms out of the forearm as the arm winds up, is swung through
+# the blow and falls back into the body as it settles. Only a short blade is
+# drawn on the body: the game draws the blade over the blow as long as it
+# reaches (`art/hero/blade.py`), which grows with the dust held.
+
+# An arc coming down: raised high behind the head, swept down across the
+# front to the floor ahead.
+SWORD_SWEEP = [
+    (0, G, "linear"),
+    (
+        3,
+        pose(
+            pelvis=(64, 100.5),
+            chest=(64, 81),
+            head=(70, 70),
+            n_fist=(56, 60),
+            n_elbow=(-1, -0.3),
+            f_fist=(78, 90),
+            f_elbow=(1, 0.3),
+            n_hot=0.3,
+        ),
+        "inout",
+    ),
+    (
+        6,
+        pose(
+            pelvis=(69, 100.5),
+            chest=(76, 83),
+            head=(83, 73),
+            n_fist=(96, 98),
+            n_elbow=(0, 1),
+            f_fist=(66, 96),
+            n_ankle=(56, 124),
+            f_ankle=(82, 124),
+            n_hot=1.0,
+            n_reach=1.15,
+            n_shoulder=(5, 0),
+            wind_len=1.25,
+        ),
+        "snap",
+    ),
+    (
+        8,
+        pose(
+            pelvis=(69.5, 100.5),
+            chest=(77, 84),
+            head=(84, 74),
+            n_fist=(88, 108),
+            n_elbow=(0, 1),
+            f_fist=(66, 96),
+            n_ankle=(56, 124),
+            f_ankle=(82, 124),
+            n_hot=0.7,
+            n_shoulder=(5, 0),
+            wind_len=1.2,
+        ),
+        "linear",
+    ),
+    (
+        12,
+        pose(
+            pelvis=(67, 100),
+            chest=(70, 81),
+            head=(76, 70),
+            n_fist=(68, 100),
+            f_fist=(72, 98),
+            n_ankle=(57, 124),
+            f_ankle=(78, 124),
+            n_hot=0.1,
+        ),
+        "inout",
+    ),
+    (16, G, "inout"),
+]
+
+# One rising: from low behind the hip, swung up across the front over the
+# head.
+SWORD_RISE = [
+    (0, G, "linear"),
+    (
+        4,
+        pose(
+            pelvis=(64.5, 101.5),
+            chest=(63, 83),
+            head=(69, 72),
+            n_fist=(50, 104),
+            n_elbow=(-1, 0.3),
+            f_fist=(78, 88),
+            f_elbow=(1, 0.3),
+            n_hot=0.3,
+        ),
+        "inout",
+    ),
+    (
+        7,
+        pose(
+            pelvis=(69, 99.5),
+            chest=(75, 79),
+            head=(81, 68),
+            n_fist=(92, 62),
+            n_elbow=(0, 1),
+            f_fist=(64, 92),
+            n_ankle=(56, 124),
+            n_foot="toe",
+            f_ankle=(82, 124),
+            n_hot=1.0,
+            n_reach=1.15,
+            n_shoulder=(5, -2),
+            wind_len=1.25,
+        ),
+        "snap",
+    ),
+    (
+        9,
+        pose(
+            pelvis=(69, 99.5),
+            chest=(75, 78),
+            head=(81, 67),
+            n_fist=(84, 54),
+            n_elbow=(0, 1),
+            f_fist=(64, 92),
+            n_ankle=(56, 124),
+            n_foot="toe",
+            f_ankle=(82, 124),
+            n_hot=0.7,
+            n_shoulder=(5, -2),
+            wind_len=1.2,
+        ),
+        "linear",
+    ),
+    (
+        13,
+        pose(
+            pelvis=(67, 100),
+            chest=(70, 80),
+            head=(76, 69),
+            n_fist=(70, 92),
+            f_fist=(72, 98),
+            n_ankle=(57, 124),
+            f_ankle=(78, 124),
+            n_hot=0.1,
+        ),
+        "inout",
+    ),
+    (17, G, "inout"),
+]
+
+# The Heavy's thrust: drawn back on the rear foot, then driven straight
+# ahead in a long lunge, the far hand guiding the blow.
+SWORD_THRUST = [
+    (0, G, "linear"),
+    (
+        5,
+        pose(
+            pelvis=(62, 101.5),
+            chest=(60, 82),
+            head=(66, 71),
+            n_fist=(50, 86),
+            n_elbow=(-1, 0.3),
+            f_fist=(76, 84),
+            f_elbow=(1, 0.3),
+            n_ankle=(54, 124),
+            f_ankle=(74, 124),
+            n_hot=0.4,
+        ),
+        "inout",
+    ),
+    (
+        9,
+        pose(
+            pelvis=(73, 101),
+            chest=(84, 84),
+            head=(91, 75),
+            n_fist=(112, 86),
+            n_elbow=(0, 1),
+            f_fist=(66, 98),
+            n_ankle=(54, 124),
+            n_foot="toe",
+            f_ankle=(92, 124),
+            n_hot=1.0,
+            n_reach=1.2,
+            n_shoulder=(7, 0),
+            wind_len=1.4,
+        ),
+        "snap",
+    ),
+    (
+        12,
+        pose(
+            pelvis=(73, 101),
+            chest=(83, 84),
+            head=(90, 75),
+            n_fist=(110, 87),
+            n_elbow=(0, 1),
+            f_fist=(66, 98),
+            n_ankle=(54, 124),
+            n_foot="toe",
+            f_ankle=(92, 124),
+            n_hot=0.8,
+            n_reach=1.1,
+            n_shoulder=(7, 0),
+            wind_len=1.3,
+        ),
+        "linear",
+    ),
+    (
+        17,
+        pose(
+            pelvis=(69, 100),
+            chest=(74, 81),
+            head=(80, 70),
+            n_fist=(84, 94),
+            f_fist=(76, 96),
+            n_ankle=(57, 124),
+            f_ankle=(84, 124),
+            n_hot=0.2,
+        ),
+        "inout",
+    ),
+    (22, G, "inout"),
+]
+
+# Each Sword clip: its keys, the frame its blow lands on, the frames the
+# blade forms over and falls back from, and how far its point's arc trails.
+SWORDS = {
+    "sword_sweep": (SWORD_SWEEP, 6, (1, 10), 34.0),
+    "sword_rise": (SWORD_RISE, 7, (2, 11), 34.0),
+    "sword_thrust": (SWORD_THRUST, 9, (3, 14), 20.0),
+}
+BLADE_LEN = 22.0  # px of blade drawn on the body
+
+
+def blade_at(p: Pose, length):
+    """The blade's hilt and point in pose `p`: out of the near fist, along
+    the line from the shoulder through it."""
+    hx, hy = fist_of(p, "n")
+    sx, sy = p.chest[0] - 4, p.chest[1] + 1
+    d = math.hypot(hx - sx, hy - sy) or 1.0
+    return (hx, hy), (hx + (hx - sx) / d * length, hy + (hy - sy) / d * length)
+
+
+def sword_fx(name, i):
+    """The Sword's effects on frame `i`: the blade forming, swung and falling
+    back; its point's arc around the blow; the burst where it lands."""
+    keys, hit, (form, fade), reach = SWORDS[name]
+    fx = Fx()
+    grown = min(1.0, max(0.0, (i - form) / 2)) * min(1.0, max(0.0, (fade - i) / 3))
+    p = keyed(keys, i)
+    if grown > 0:
+        heat = 1.0 if hit - 1 <= i <= hit + 1 else 0.6
+        fx.blades.append((*blade_at(p, BLADE_LEN * grown), heat))
+    # dust drawn out of the forearm as it forms
+    if form - 1 <= i < form + 2:
+        hilt, point = blade_at(p, 8)
+        for k, u in enumerate((0.2, 0.5, 0.8)):
+            at = (
+                hilt[0] - (point[0] - hilt[0]) * u,
+                hilt[1] - (point[1] - hilt[1]) * u,
+            )
+            fx.motes.append((at, 0.9 - 0.2 * k))
+    # and falling back into the body as it goes
+    if fade - 2 <= i < fade + 3:
+        hilt, point = blade_at(p, BLADE_LEN)
+        fall = (i - fade + 2) * 1.5
+        for u in (0.3, 0.55, 0.8, 1.0):
+            at = (
+                hilt[0] + (point[0] - hilt[0]) * u,
+                hilt[1] + (point[1] - hilt[1]) * u + fall,
+            )
+            fx.motes.append((at, max(0.1, 0.8 - (i - fade + 2) * 0.15)))
+    if hit - 2 <= i <= hit + 3:
+        path = [blade_at(keyed(keys, i - k * 0.3), BLADE_LEN)[1] for k in range(9)]
+        heat = 1.0 if i <= hit + 1 else 1.0 - (i - hit - 1) * 0.3
+        fx.streaks.append((path, heat, reach))
+    if hit <= i < hit + 5:
+        at = blade_at(keyed(keys, hit), BLADE_LEN)[1]
+        fx.bursts.append((at, (i - hit) / 5, 1.2, 0.9))
+    return fx
+
 
 # --- punch 3: a high kick with the rear leg ----------------------------------
 # After a muay thai kick: the body thrown back as a counterweight, the
@@ -2067,6 +2349,9 @@ LENGTH = {
     "punch_1": 16,
     "punch_2": 20,
     "punch_3": 24,
+    "sword_sweep": 17,
+    "sword_rise": 18,
+    "sword_thrust": 23,
     "dash": 20,
     "hit": 16,
     "jump": JUMP_FRAMES,
@@ -2110,6 +2395,8 @@ def clip_frame(name, i):
             strike(keys, i, hit, fist_of, which, size, seed, 12.0),
             Shown(),
         )
+    if name in SWORDS:
+        return keyed(SWORDS[name][0], i), t, sword_fx(name, i), Shown()
     if name == "punch_3":
         return (
             keyed(KICK, i),
@@ -2229,6 +2516,9 @@ CLIPS = [
     "punch_1",
     "punch_2",
     "punch_3",
+    "sword_sweep",
+    "sword_rise",
+    "sword_thrust",
     "dash",
     "hit",
     "jump",
