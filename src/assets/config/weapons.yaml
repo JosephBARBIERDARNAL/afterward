@@ -2,7 +2,8 @@
 # picked in the Hub, and a run with none picked holds `first`. A saved game
 # has the `unlocked` ones from the start; the Hub's merchant sells every other
 # (`shop` of `config/gameplay.yaml`), by its `name` and `description`. Every
-# weapon fills the same moves its own way:
+# weapon is shown with the clip `draw` names as the hero turns to it there, and
+# fills the same moves its own way:
 # - `attack`: each press of Attack on the ground throws the next blow of
 #   `steps`; once a blow ends there is `combo_window_s` to ask for the next,
 #   and letting that lapse drops the combo back to its first blow.
@@ -48,6 +49,7 @@ weapons:
   # spends all the dust held for a bigger blow.
   axe:
     name: Axe
+    draw: axe
     description: One slow, heavy swing. Its Heavy breaks 3 layers of armor and spends all your Dust for a bigger blow.
     attack:
       combo_window_s: 0.3
@@ -93,6 +95,7 @@ weapons:
   # dust fast. Its Heavy is a rush of blows.
   hands:
     name: Hands
+    draw: hands
     description: A fast combo of three blows that a Dash can cut short. It fills your Dust fast.
     attack:
       combo_window_s: 0.55
@@ -191,6 +194,7 @@ weapons:
   # only the nearest body takes a blow whole. Its Heavy is a lunging thrust.
   sword:
     name: Sword
+    draw: sword
     description: Two wide blows. One timed on the end of an attack's wind-up parries it, and the blade grows with your Dust.
     attack:
       combo_window_s: 0.6
@@ -239,7 +243,7 @@ weapons:
           blade: thrust
     # The blade driven into the floor, thrust out to both sides.
     slam:
-      strike: ground_slam
+      strike: sword_slam
       damage: 30
       hitbox_h: { x: 0, y: 0, width: 1.3, height: 0.45 }
       drop_speed_h_s: 24

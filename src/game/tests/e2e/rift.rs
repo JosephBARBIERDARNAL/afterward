@@ -51,12 +51,12 @@ fn one_key_turns_through_the_unlocked_weapons_anywhere_in_the_hub() {
     assert_eq!(weapon(&game), "sword");
     assert_eq!(
         clip(&mut game),
-        "player_materialize",
-        "the hero forms again"
+        "player_draw_sword",
+        "the sword is shaped out of the hero's dust"
     );
     assert_eq!(weapon_named(&mut game).as_deref(), Some("SWORD"));
     game.run_seconds(1.0);
-    assert_ne!(clip(&mut game), "player_materialize", "and is let go");
+    assert_ne!(clip(&mut game), "player_draw_sword", "and is let go");
 
     // The Axe is still the merchant's: it is not turned to.
     game.tap(KeyCode::KeyO);

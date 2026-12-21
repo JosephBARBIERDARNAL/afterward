@@ -5,7 +5,10 @@
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
     dust,
+    flecks::{FLECK_Z, FleckLook, FleckMotion, fleck, scatter},
     hitboxes::reaching,
+    infusions::{self, Carried},
+    kind_effects::{self, KindForm},
     *,
 };
 use crate::{
@@ -198,6 +201,15 @@ pub(in crate::game) fn throw_weapon_moves(
                 draw_the_blade(&mut commands, &sheets, sweep, half, side);
             }
         }
+        if let Some(kind) = Carried::afforded(&session, &data, MoveSlot::Slam) {
+            kind_effects::throw_along(
+                &mut commands,
+                &sheets,
+                kind,
+                KindForm::Floor,
+                (area, facing),
+            );
+        }
         land_the_blow(
             LandingResources {
                 commands: &mut commands,
@@ -303,6 +315,19 @@ pub(in crate::game) fn throw_weapon_moves(
             }
             _ => 0.0,
         };
+        // The dust the move holds goes along with the weapon.
+        if let Some(kind) = source
+            .slot()
+            .and_then(|slot| Carried::afforded(&session, &data, slot))
+        {
+            kind_effects::throw_along(
+                &mut commands,
+                &sheets,
+                kind,
+                KindForm::Swung(blow.strike.path()),
+                (area, player.facing),
+            );
+        }
         // Flurry: the Attack combo lands harder.
         let damage = if matches!(source, BlowSource::Attack { .. }) {
             blow.damage * session.weapon_multiplier(&data, "attack_damage_multiplier")
@@ -394,4 +419,50 @@ pub(in crate::game) fn throw_weapon_moves(
     player.combo_window_s = 0.0;
     throw(&mut player, &data, thrown, blow);
     sounds.push(SoundCue::MeleeSwing);
+}
+
+/// A Heavy charging is seen: the dust drawn in to the hero's hands, more of
+/// it as the charge fills, in the colour of the kind the Heavy holds.
+pub(in crate::game) fn gather_the_charge(
+    mut commands: Commands,
+    (time, data, session): (Res<Time>, Res<GameData>, Res<RunSession>),
+    players: Query<(&PlayerBody, &Transform)>,
+    (mut owed, mut seed): (Local<f32>, Local<u32>),
+) {
+    let config = &data.gameplay.dust.charge;
+    let held = players.single().ok().and_then(|(player, transform)| {
+        let held_s = player.attack_held_s.filter(|held| *held > config.after_s)?;
+        Some((held_s, player.facing, transform.translation.truncate()))
+    });
+    let Some((held_s, facing, middle)) = held else {
+        *owed = 0.0;
+        return;
+    };
+    let charge_s = data.weapon(session.weapon.as_ref()).heavy.charge_s
+        * session.weapon_multiplier(&data, "charge_multiplier");
+    let charged = (held_s / charge_s.max(f32::EPSILON)).min(1.0);
+    let color = Carried::afforded(&session, &data, MoveSlot::Heavy).map_or_else(
+        || Color::from(data.gameplay.dust.bright),
+        |kind| infusions::kind_color(&data, kind),
+    );
+    let seed = &mut *seed;
+    let hands = middle + Vec2::new(facing * 0.12, -0.02) * H_WORLD_UNITS;
+    *owed += time.delta_secs().min(0.05) * config.flecks_per_s * charged;
+    while *owed >= 1.0 {
+        *owed -= 1.0;
+        let way = Vec2::from_angle(scatter(seed) * std::f32::consts::TAU);
+        let from = hands + way * (0.5 + 0.5 * scatter(seed)) * config.reach_h * H_WORLD_UNITS;
+        fleck(
+            &mut commands,
+            from.extend(FLECK_Z),
+            FleckLook {
+                length: 2.0 + 2.0 * scatter(seed),
+                height: if scatter(seed) < 0.5 { 2.0 } else { 1.0 },
+                color,
+                alpha: 0.9,
+                life_s: config.gather_s * (0.7 + 0.6 * scatter(seed)),
+            },
+            FleckMotion::Gather { from, to: hands },
+        );
+    }
 }

@@ -5,7 +5,7 @@ move of `q_moves` (`q_preview.py` and `q_export.py` draw with it).
 `q_moves`: Q's pelvis, chest, head, ankles and fists place the joints (knees
 and elbows solved the same way), and Lean's one smooth field of dust is laid
 over them. The wind (`wind_rot`, `wind_len`) turns and stretches the trails.
-A move's effects (fist streaks, a weapon's blade, bursts, dust, rings,
+A move's effects (fist streaks, a weapon of dust, bursts, dust, rings,
 motes) are Q's own.
 
 `IDLE` is Lean's own stance, upright and at ease, in Q's terms, and the one
@@ -34,16 +34,18 @@ from .q_rig import (
     ShedFrame,
     Torso,
     axe,
-    blade,
     burst,
     cool,
     dust,
+    dusty,
     head_at,
     ik,
     puff,
     ring,
     rint,
     streak,
+    sword,
+    wrap,
 )
 from .space import space
 from .w3_lean import (
@@ -205,6 +207,14 @@ def flow_motes(f, t, spots, phi, still, sdf, centre):
                 f.paint(m_, col, group="mote", outline=False, lines=False)
 
 
+# What a wrap of dust is wound round: the joint it comes from, and its end.
+LIMBS = {
+    "n": ("nelb", "nhand"),
+    "f": ("felb", "fhand"),
+    "leg": ("nknee", "nankle"),
+}
+
+
 def draw(
     pose: Pose,
     t: float,
@@ -351,13 +361,18 @@ def draw(
                 pts = (
                     [(hx, hy), (hx + 1, hy), (hx, hy - 1)] if hot > 0.6 else [(hx, hy)]
                 )
-                f.pixels(pts, cool(0.6 - 0.6 * hot), group="knuckle", outline=False)
+                f.pixels(pts, dusty(0.6 - 0.6 * hot), group="knuckle", outline=False)
+        for limb, form, heat in fx.wraps:
+            joint, end = LIMBS[limb]
+            wrap(f, p[joint], p[end], form, heat)
         for a in fx.axes:
             axe(f, *a)
+        for s in fx.swords:
+            sword(f, *s)
         for s in fx.streaks:
             streak(f, *s)
-        for b in fx.blades:
-            blade(f, *b)
+        for at_, heat in fx.specks:
+            f.pixels([at_], dusty(1 - heat), group="specks", outline=False)
 
     for pf in fx.puffs:
         puff(f, *pf)

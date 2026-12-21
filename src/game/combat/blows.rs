@@ -8,9 +8,10 @@ use super::{
     echo::EchoedBlow,
     habits::{BlowKind, HabitRead},
     infusions::{self, Carried, DustJump, kind_color},
+    kind_effects::{self, KindForm},
     *,
 };
-use crate::data::{EnemyDeath, ParryConfig};
+use crate::data::{BladeSweep, EnemyDeath, ParryConfig};
 
 pub(crate) type MeleeEnemiesQuery<'w, 's> = Query<
     'w,
@@ -216,7 +217,6 @@ pub(crate) fn land_the_blow(
     // Fast hit jumps on from the first body only.
     let mut carried: Option<Option<Carried>> = None;
     let mut jumped = false;
-    let mut seed = u32::try_from((blow.area.center().x.abs() * 3.0) as i64).unwrap_or(0);
     let tick_s = data.gameplay.dust_kinds.eating.tick_s;
     let mut connected = false;
     // Whether it landed on anything but a training target, which the stats
@@ -425,6 +425,26 @@ pub(crate) fn land_the_blow(
         // The dust the move carries goes on whether or not armor soaks the
         // blow: armor stops damage, not the dust.
         let armored = enemy.armor > 0;
+        if carried.is_none()
+            && blow.source.slot() == Some(MoveSlot::Technique)
+            && let Some(kind) = Carried::afforded(session, data, MoveSlot::Technique)
+        {
+            // A technique throws its dust where it lands: a Pounce out over
+            // the floor, the others through the body.
+            let form = if blow.source == BlowSource::Pounce {
+                KindForm::Floor
+            } else {
+                KindForm::Swung(BladeSweep::Thrust)
+            };
+            let body = enemy.hurtbox(&enemy_transform);
+            let size = Vec2::new(1.6, 0.6) * H_WORLD_UNITS;
+            let middle = match form {
+                KindForm::Floor => Vec2::new(middle.x, body.min.y + size.y / 2.0),
+                KindForm::Swung(_) => middle,
+            };
+            let area = Rect::from_center_size(middle, size);
+            kind_effects::throw_along(commands, sheets, kind, form, (area, player.facing));
+        }
         let carried = *carried.get_or_insert_with(|| {
             Carried::paid_for(commands, data, session, blow.source.slot(), middle)
         });
@@ -434,6 +454,7 @@ pub(crate) fn land_the_blow(
         match carried {
             Some(Carried::Fast(jumps)) if !jumped => {
                 jumped = true;
+                kind_effects::land_on(commands, (data, sheets), DustKind::Fast, middle, 1.0);
                 commands.write_message(DustJump {
                     from: entity,
                     at: middle,
@@ -442,29 +463,18 @@ pub(crate) fn land_the_blow(
             }
             Some(Carried::Eating(erosion)) => {
                 enemy.dust_on.cling(erosion, tick_s);
-                infusions::puff(
-                    commands,
-                    &mut seed,
-                    middle,
-                    kind_color(data, DustKind::Eating),
-                    (18, 1.8, 0.9, 2.0),
-                );
+                kind_effects::land_on(commands, (data, sheets), DustKind::Eating, middle, 1.0);
             }
             Some(Carried::Heavy(_)) => {
-                infusions::show_the_shove(commands, data, middle, &mut seed);
+                let body = enemy.hurtbox(&enemy_transform);
+                kind_effects::slam_on(commands, (data, sheets), body);
                 sounds.push_at(SoundCue::DustReleaseBoom, middle.x);
                 if session.has_bonus("crumble")
                     && let Some(erosion) = enemy.dust_on.erosion.take()
                 {
                     crumbled = erosion.left()
                         * session.bonus_effect(data, "crumble", "crumble_multiplier");
-                    infusions::puff(
-                        commands,
-                        &mut seed,
-                        middle,
-                        kind_color(data, DustKind::Eating),
-                        (48, 4.0, 0.8, 3.0),
-                    );
+                    kind_effects::crumble(commands, sheets, enemy.hurtbox(&enemy_transform));
                 }
             }
             _ => {}

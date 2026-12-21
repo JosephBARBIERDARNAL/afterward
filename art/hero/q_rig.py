@@ -193,12 +193,18 @@ class Fx:
     puffs: list = field(
         default_factory=list
     )  # [(at, age, seed)] the body's smoke scattering
-    blades: list = field(
+    wraps: list = field(
         default_factory=list
-    )  # [(hilt, tip, heat)] a weapon of dust held out of the fist
+    )  # [(limb, form, heat)] dust wrapped round a fist or a foot
+    swords: list = field(
+        default_factory=list
+    )  # [(hilt, angle, form, length, heat, turn)] the sword of dust in hand
     axes: list = field(
         default_factory=list
-    )  # [(grip, angle, form, size, heat, seed)] the axe of dust in hand
+    )  # [(grip, angle, form, size, heat)] the axe of dust in hand
+    specks: list = field(
+        default_factory=list
+    )  # [(at, heat)] a weapon's dust leaving the body and falling back
 
 
 # -- materials ---------------------------------------------------------------
@@ -224,6 +230,29 @@ def cool(age):
     if age >= 1:
         return EMBER
     return TRAIL[min(len(TRAIL) - 1, int(max(0.0, age) * len(TRAIL)))]
+
+
+# The dust the weapons are made of, from white-hot on a blow down to the
+# violets of the hero's own (`dust.colors` of the game).
+DUST_TRAIL = [
+    Material([c], emissive=True)
+    for c in (
+        "#ffffff",
+        "#f4eeff",
+        "#d3c6ff",
+        "#a894f0",
+        "#7060b4",
+        "#5e4a9c",
+        "#4d3a86",
+        "#3d2c6e",
+    )
+]
+
+
+def dusty(age):
+    """A weapon's dust by how far it has cooled, 0 white-hot, 1 its darkest
+    violet."""
+    return DUST_TRAIL[min(len(DUST_TRAIL) - 1, int(max(0.0, age) * len(DUST_TRAIL)))]
 
 
 # -- frame: the light ---------------------------------------------------------
@@ -304,7 +333,7 @@ class ShedFrame(Canvas):
 
 def streak(f, pts, heat, reach=12.0):
     """A fist's path through the air, burning: white at the fist, cooling to
-    red behind it and thinning out, cut off `reach` px behind the fist so it
+    violet behind it and thinning out, cut off `reach` px behind the fist so it
     reads as a smear of speed and never as a blade."""
     kept = [pts[0]]
     run = 0.0
@@ -325,27 +354,12 @@ def streak(f, pts, heat, reach=12.0):
     n = len(line)
     for i, p in enumerate(line):
         u = i / max(1, n - 1)  # 0 at the fist
-        mat = cool(min(0.95, 0.05 + u * 0.85 + (1 - heat) * 0.4))
+        mat = dusty(min(0.95, 0.05 + u * 0.85 + (1 - heat) * 0.4))
         r = (1.5 - u * 1.2) * heat
         if r >= 0.5:
             f.ellipse((p[0] - 0.5, p[1] - 0.5), (r, r * 0.8), mat, group="streak")
         elif i % 2 == 0:
             f.pixels([p], mat, group="streak")
-
-
-def blade(f, hilt, tip, heat):
-    """A blade of dust held out of the fist: white-hot along its edge from
-    the hilt, cooling and thinning to its point."""
-    line = line_px(hilt, tip)
-    n = len(line)
-    for i, p in enumerate(line):
-        u = i / max(1, n - 1)  # 0 at the hilt
-        mat = cool(min(0.95, 0.02 + u * 0.45 + (1 - heat) * 0.45))
-        r = (1.4 - u * 0.9) * max(0.5, heat)
-        if r >= 0.5:
-            f.ellipse((p[0] - 0.5, p[1] - 0.5), (r, r * 0.8), mat, group="blade")
-        else:
-            f.pixels([p], mat, group="blade")
 
 
 def burst(f, at, age, size, seed):
@@ -431,14 +445,54 @@ def dust(f, at, age, spread, seed):
             f.pixels([(x, y)], cool(0.4 + age * 0.6), group="dust")
 
 
-# -- the axe: the dust leaving the arm as a weapon ----------------------------
+# -- the weapons: the dust leaving the arm and shaping itself ------------------
 
 # The dust's violets, darkest first (`dust.colors` of the game), and its
 # bright edge (`dust.bright`), white-hot on a blow.
-AXE_DUST = [rgb(c) for c in ("#3d2c6e", "#4d3a86", "#5e4a9c", "#7060b4")]
-AXE_EDGE = rgb("#a894f0")
-AXE_HOT = rgb("#f4eeff")
-HAFT = 22.0  # px from the lower hand to the head, at size 1
+WEAPON_DUST = [rgb(c) for c in ("#3d2c6e", "#4d3a86", "#5e4a9c", "#7060b4")]
+WEAPON_EDGE = rgb("#a894f0")
+WEAPON_HOT = rgb("#f4eeff")
+HAFT = 22.0  # px from the lower hand to the axe's head, at size 1
+
+
+def _in_hand(at, angle):
+    """Every pixel as (how far along `angle` from `at`, how far to the side
+    a quarter turn clockwise from it)."""
+    ux, uy = math.cos(angle), -math.sin(angle)  # y down
+    dx, dy = space.geometry.xx + 0.5 - at[0], space.geometry.yy + 0.5 - at[1]
+    return dx * ux + dy * uy, dx * -uy + dy * ux
+
+
+def shape_dust(f, shape, edge, along, angle, form, heat, name):
+    """Paints a weapon of dust, `form` of the way made: it pours out of the
+    hand (`along` 0) toward its far end (1) as it forms, and falls back the
+    same way, the far end first, loose specks at the front of the dust.
+    `edge` is what of it burns."""
+    if form <= 0:
+        return
+    yy, xx = space.geometry.yy, space.geometry.xx
+    h = np.sin(xx * 12.9898 + yy * 78.233) * 43758.5453
+    noise = h - np.floor(h)
+    front = along * 0.75 + noise * 0.25
+    made = shape & (front < form * 1.02)
+    loose = shape & ~made & (front < form * 1.02 + 0.12) & (noise > 0.55)
+    # lit from the upper left: the side facing the light paler
+    nx, ny = math.sin(angle), math.cos(angle)
+    lit = 0.5 + 0.5 * (-0.55 * nx - 0.6 * ny)
+    band = np.clip((noise * 0.6 + lit * 0.9 + along * 0.4).astype(float), 0, 1.6)
+    last = len(WEAPON_DUST) - 1
+    shade = np.clip((band / 1.6 * len(WEAPON_DUST)).astype(int), 0, last)
+    col = np.array(WEAPON_DUST)[shade]
+    glow = made & edge
+    body = made & ~glow
+    if body.any():
+        f.paint(body, col, group=name, lines=False)
+    if glow.any():
+        hot = np.broadcast_to(WEAPON_EDGE * (1 - heat) + WEAPON_HOT * heat, col.shape)
+        f.paint(glow, hot, group=f"{name}_edge", emissive=True, lines=False)
+    if loose.any():
+        grain = np.broadcast_to(WEAPON_DUST[2], col.shape)
+        f.paint(loose, grain, group=f"{name}_dust", lines=False, outline=False)
 
 
 def axe_shape(grip, angle, size):
@@ -447,12 +501,8 @@ def axe_shape(grip, angle, size):
     points the haft from the lower hand to the head (0 forward, a quarter
     turn up); the edge faces the way the head swings down, a quarter turn
     clockwise from the haft."""
-    xx, yy = space.geometry.xx + 0.5, space.geometry.yy + 0.5
-    ux, uy = math.cos(angle), -math.sin(angle)  # along the haft, y down
-    ex, ey = -uy, ux  # toward the edge
-    dx, dy = xx - grip[0], yy - grip[1]
-    u = (dx * ux + dy * uy) / size
-    v = (dx * ex + dy * ey) / size
+    u, v = _in_hand(grip, angle)
+    u, v = u / size, v / size
     haft = (u > -3) & (u < HAFT + 2) & (np.abs(v) < 0.9)
     # the head: a cheek round the haft that flares out into a broad blade,
     # its edge curved, a horn above and a beard hanging below, and a short
@@ -469,41 +519,43 @@ def axe_shape(grip, angle, size):
     return shape, edge, along
 
 
-def axe(f, grip, angle, form, size=1.0, heat=0.0, seed=0.0):
-    """The axe of dust in the hands, `form` of the way made: it pours out of
-    the hand toward the head as it forms, and falls back the same way, the
-    head first, loose specks at the front of the dust."""
-    if form <= 0:
-        return
-    shape, edge, along = axe_shape(grip, angle, size)
-    yy, xx = space.geometry.yy, space.geometry.xx
-    h = np.sin(xx * 12.9898 + yy * 78.233 + seed * 3.1) * 43758.5453
-    noise = h - np.floor(h)
-    front = along * 0.75 + noise * 0.25
-    made = shape & (front < form * 1.02)
-    loose = shape & ~made & (front < form * 1.02 + 0.12) & (noise > 0.55)
-    # lit from the upper left: the side facing the light paler
-    ux, uy = math.cos(angle), -math.sin(angle)
-    nx, ny = -uy, ux
-    lit = 0.5 + 0.5 * (-0.55 * nx - 0.6 * ny)
-    band = np.clip((noise * 0.6 + lit * 0.9 + along * 0.4).astype(float), 0, 1.6)
-    shade = np.clip((band / 1.6 * len(AXE_DUST)).astype(int), 0, len(AXE_DUST) - 1)
-    col = np.zeros((space.height, space.width, 3))
-    for k, c in enumerate(AXE_DUST):
-        col[shade == k] = c
-    hot = AXE_EDGE * (1 - heat) + AXE_HOT * heat
-    glow = made & edge
-    body = made & ~glow
-    if body.any():
-        f.paint(body, col, group="axe", lines=False)
-    if glow.any():
-        gcol = np.zeros((space.height, space.width, 3))
-        gcol[glow] = hot
-        f.paint(glow, gcol, group="axe_edge", emissive=True, lines=False)
-    if loose.any():
-        lcol = np.zeros((space.height, space.width, 3))
-        lcol[loose] = AXE_DUST[2]
-        f.paint(loose, lcol, group="axe_dust", lines=False, outline=False)
+def axe(f, grip, angle, form, size=1.0, heat=0.0):
+    """The axe of dust in the hands."""
+    shape_dust(f, *axe_shape(grip, angle, size), angle, form, heat, "axe")
+
+
+def sword_shape(hilt, angle, length, turn):
+    """The sword's pixels, as `axe_shape` gives the axe's: a grip in the
+    hand, a short guard, and a blade tapering to its point, its cutting edge
+    on the side it swings toward (`turn` 1 clockwise, -1 the other way)."""
+    u, v = _in_hand(hilt, angle)
+    v = v * turn
+    half = 2.3 * np.clip(1 - (u / length) ** 3, 0, 1) ** 0.6
+    blade = (u >= 1.5) & (u < length) & (np.abs(v) <= np.maximum(half, 0.5))
+    guard = (np.abs(u - 1.5) < 1.0) & (np.abs(v) < 3.8)
+    grip = (u > -4) & (u < 2) & (np.abs(v) < 0.9)
+    edge = blade & (v > half - 1.4)
+    return blade | guard | grip, edge, np.clip((u + 4) / (length + 4), 0, 1)
+
+
+def sword(f, hilt, angle, form, length, heat=0.0, turn=1):
+    """The sword of dust in the hand."""
+    shape = sword_shape(hilt, angle, length, turn)
+    shape_dust(f, *shape, angle, form, heat, "sword")
+
+
+def wrap(f, joint, end, form, heat):
+    """The dust wrapped round a fist or a foot at `end` of the limb coming
+    from `joint`: bands wound round the forearm or the shin, closing into a
+    hard knot over the knuckles that burns on the blow."""
+    angle = math.atan2(-(end[1] - joint[1]), end[0] - joint[0])
+    u, v = _in_hand(end, angle)
+    knot = (u + 0.5) ** 2 / 20 + v**2 / 15 < 1
+    sleeve = (u > -10) & (u < 0) & (np.abs(v) < 2.4 + u * 0.06)
+    bands = np.sin(u * 1.5 + v * 0.9) > -0.35
+    edge = knot & (u > 1.4)
+    along = np.clip((u + 10) / 15, 0, 1)
+    shape_dust(f, knot | (sleeve & bands), edge, along, angle, form, heat, "wrap")
 
 
 # How far the head is drawn back from where the poses put it, in the

@@ -79,7 +79,8 @@ export_hero()             # The hero's clips
 | `art/marsh/` | Approved actors in `chapter_three_rework.py`; energy and ivory/crimson variants | `export_marsh()` |
 | `art/quarry/` | `a_knapper`, `b_anvil`, `c_geode`, `d_splinter`, `e_lode`; both veins and shots | `export_quarry(names=None)` |
 | `art/paper/` | `a_inkclaw`, `b_scribe`, `c_inkwing`; black-paper variants (`vermilion_*`), `fold.py` (folding up, and turning edge-on) and `ink.py` (the ink pool and splat; the ink shot comes from the Inkwing's rig) | `export_paper(names=None)` |
-| `art/hero/` | `q_moves.py`, `l_rig.py`, `q_rig.py`; game sampling in `q_export.py`; `blade.py`, the Sword's blade the game stretches over a blow | `export_hero()` |
+| `art/hero/` | `q_moves.py`, `l_rig.py`, `q_rig.py`; game sampling in `q_export.py`; `veins.py`, the dust held shown on the body, a row for each quarter filled, laid over every clip from `player/veins/`; `blade.py`, the Sword's cut the game stretches over a blow | `export_hero()` |
+| `art/effects/dust_kinds.py` | Fast, Heavy and Eating dust at work (`src/game/combat/kind_effects.rs`): thrown as a sweep, a thrust or along the floor, landing, jumping, and an eroding body crumbling | `export_dust_kinds()` |
 | `art/merchant/` | `k_ceiling_oracle.py` | `export_merchant()` |
 | `art/pickups/smoke_bloom.py` | The bonus item: its idle loop and its opening | `export_smoke_bloom()` |
 | `art/crossings/` | `rift.py`: the dust rift a run leaves the Hub through. `gangway.py`: the gate between rooms, the gangway, the buildings' facade and the marker pointing to the way out; drawn in the colour families the colorways shift, with a paper cut for Chapter 6 | `export_crossings()` |

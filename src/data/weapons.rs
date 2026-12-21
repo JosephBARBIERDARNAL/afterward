@@ -10,7 +10,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::{MeleeStrike, PlayerAnimationClips, RectH};
+use super::{MeleeStrike, PlayerAnimationClips, RectH, WeaponDraw};
 
 /// What a weapon is known by in the data: lowercase words joined by `_`.
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -119,6 +119,8 @@ pub struct WeaponConfig {
     pub name: String,
     /// What it is good at, as the merchant tells it.
     pub description: String,
+    /// The clip it is shown with as the hero turns to it in the Hub.
+    pub draw: WeaponDraw,
     /// Attack on the ground.
     pub attack: ComboConfig,
     /// Attack in mid-air.

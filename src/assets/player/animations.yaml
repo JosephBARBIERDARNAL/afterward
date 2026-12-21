@@ -10,6 +10,11 @@
 # box itself stays 1 H tall. A clip's length is gameplay for the one-shot
 # actions (a blow, a landing, the wall push, the grab, the slam, healing,
 # and empowered): the export keeps each to the game's timing.
+#
+# The dust the hero holds shows on the body as veins of light laid over each
+# clip: `player/veins/<clip>.png` beside its `player/sheets/<clip>.png`, frame
+# for frame, a row for each quarter filled (`art/hero/veins.py`). A clip the
+# body is not whole in is `unveined`.
 frame_size_px: { width: 128, height: 128 }
 body_height_px: 68
 feet_row_px: 128
@@ -50,11 +55,13 @@ clips:
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
   kick: { sheet: player/sheets/kick.png, frames: 13, fps: 48 }
-  # The Sword's: an arc coming down, one rising, and the Heavy's thrust. The
-  # blade itself is drawn by the game over the blow, as long as it reaches.
+  # The Sword's: an arc coming down, one rising, the Heavy's thrust, and the
+  # slam. The sword in hand is made of dust for the blow; the game draws the
+  # blade's cut over the blow, as long as it reaches with the dust held.
   sword_sweep: { sheet: player/sheets/sword_sweep.png, frames: 16, fps: 48 }
   sword_rise: { sheet: player/sheets/sword_rise.png, frames: 17, fps: 48 }
   sword_thrust: { sheet: player/sheets/sword_thrust.png, frames: 22, fps: 48 }
+  sword_slam: { sheet: player/sheets/sword_slam.png, frames: 24, fps: 48 }
   # The Axe's: an overhead chop, the cleave (its Heavy, the axe made bigger
   # by the dust poured in), the chop in mid-air and its slam, each with the
   # axe made of dust for the blow and falling back into the body after it.
@@ -86,9 +93,17 @@ clips:
   summon: { sheet: player/sheets/summon.png, frames: 16, fps: 32 }
   # Going into a door and coming out of the next one: burnt away from the feet
   # up into embers, and the same played backwards.
-  dissolve: { sheet: player/sheets/dissolve.png, frames: 20, fps: 48 }
-  materialize: { sheet: player/sheets/materialize.png, frames: 20, fps: 48 }
-  death_dissolve: { sheet: player/sheets/dissolve.png, frames: 20, fps: 5.5 }
+  dissolve:
+    { sheet: player/sheets/dissolve.png, frames: 20, fps: 48, unveined: true }
+  materialize:
+    { sheet: player/sheets/materialize.png, frames: 20, fps: 48, unveined: true }
+  death_dissolve:
+    { sheet: player/sheets/dissolve.png, frames: 20, fps: 5.5, unveined: true }
+  # Turning to a weapon in the Hub: the dust leaves the body, shapes it, and
+  # falls back (`draw` of `config/weapons.yaml`).
+  draw_hands: { sheet: player/sheets/draw_hands.png, frames: 26, fps: 40 }
+  draw_sword: { sheet: player/sheets/draw_sword.png, frames: 26, fps: 40 }
+  draw_axe: { sheet: player/sheets/draw_axe.png, frames: 26, fps: 40 }
   # Taking in a bonus as its bloom bursts: lifted off the floor, chest to
   # the sky, the light bursting out of it (played by `moments.bonus_opening`).
   empowered: { sheet: player/sheets/empowered.png, frames: 40, fps: 50 }

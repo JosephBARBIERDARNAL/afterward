@@ -10,8 +10,11 @@ afterimages). `q_preview.py` renders them.
 The clips: `idle`, `punch_1` (a jab), `punch_2` (a cross), `punch_3` (a side
 kick, the combo's third hit), the Sword's `sword_sweep` (an arc coming down),
 `sword_rise` (one rising) and `sword_thrust`, `dash`, `hit` (taking a blow),
-`jump` and `run`, and the Axe's blows (`axe_chop`, `axe_cleave`, `axe_air`,
-`axe_slam`), made of dust for the blow.
+`jump` and `run`, the blows of a weapon in both hands (`axe_chop`,
+`axe_cleave`, `axe_air`, `axe_slam`, `sword_slam`), and each weapon shown as
+the hero turns to it in the Hub (`draw_hands`, `draw_sword`, `draw_axe`).
+Every weapon is dust: it leaves the arm and shapes itself for the blow, and
+falls back into the body after it.
 """
 
 from __future__ import annotations
@@ -445,62 +448,126 @@ SWORD_THRUST = [
     (22, G, "inout"),
 ]
 
-# Each Sword clip: its keys, the frame its blow lands on, the frames the
-# blade forms over and falls back from, and how far its point's arc trails.
+# Each Sword clip: its keys, the frame its blow lands on, how far the sword
+# is made [(frame, form, ease)], its length on the body, and the side its
+# edge is on (1 clockwise of it, -1 the other).
 SWORDS = {
-    "sword_sweep": (SWORD_SWEEP, 6, (1, 10), 34.0),
-    "sword_rise": (SWORD_RISE, 7, (2, 11), 34.0),
-    "sword_thrust": (SWORD_THRUST, 9, (3, 14), 20.0),
+    "sword_sweep": (
+        SWORD_SWEEP,
+        6,
+        [(0, 0, "linear"), (4, 1, "out"), (9, 1, "linear"), (14, 0, "in")],
+        28.0,
+        1,
+    ),
+    "sword_rise": (
+        SWORD_RISE,
+        7,
+        [(0, 0, "linear"), (4, 1, "out"), (10, 1, "linear"), (15, 0, "in")],
+        28.0,
+        -1,
+    ),
+    "sword_thrust": (
+        SWORD_THRUST,
+        9,
+        [(0, 0, "linear"), (5, 1, "out"), (13, 1, "linear"), (18, 0, "in")],
+        24.0,
+        1,
+    ),
 }
-BLADE_LEN = 22.0  # px of blade drawn on the body
 
 
-def blade_at(p: Pose, length):
-    """The blade's hilt and point in pose `p`: out of the near fist, along
+def sword_at(p: Pose):
+    """Where the sword is held in pose `p`: the near fist, and the angle of
     the line from the shoulder through it."""
     hx, hy = fist_of(p, "n")
     sx, sy = p.chest[0] - 4, p.chest[1] + 1
-    d = math.hypot(hx - sx, hy - sy) or 1.0
-    return (hx, hy), (hx + (hx - sx) / d * length, hy + (hy - sy) / d * length)
+    return (hx, hy), math.atan2(-(hy - sy), hx - sx)
+
+
+def tip_of(hilt, angle, length):
+    return (hilt[0] + math.cos(angle) * length, hilt[1] - math.sin(angle) * length)
+
+
+def pour(p: Pose, hand, tip, form, falling, i):
+    """The dust on its way while a weapon is half made: off the chest and
+    down the arm into the hand as it forms; off the weapon in a sagging arc
+    back into the chest as it falls."""
+    if not 0 < form < 1:
+        return []
+    chest = (p.chest[0] - 1, p.chest[1] + 7)
+    specks = []
+    for k in range(11):
+        u = (k * 0.618 + i * 0.13) % 1.0
+        side = math.sin(k * 7.3) * 4
+        if falling:
+            v = (k * 0.382) % 1.0  # which stretch of the weapon it left
+            a = (hand[0] + (tip[0] - hand[0]) * v, hand[1] + (tip[1] - hand[1]) * v)
+            b, sag = chest, 6 * math.sin(math.pi * u)
+        else:
+            a, b, sag = chest, hand, 0.0
+        at = (
+            a[0] + (b[0] - a[0]) * u + math.cos(k * 4.1) * 3,
+            a[1] + (b[1] - a[1]) * u + side + sag,
+        )
+        specks.append((at, 0.15 + 0.45 * (k * 0.382 % 1.0)))
+    return specks
+
+
+def heat_of(i, hit):
+    """How hot a weapon burns on frame `i`: white as its blow lands."""
+    return max(0.0, 1.0 - abs(i - hit) / 4) if i >= hit - 3 else 0.0
 
 
 def sword_fx(name, i):
-    """The Sword's effects on frame `i`: the blade forming, swung and falling
-    back; its point's arc around the blow; the burst where it lands."""
-    keys, hit, (form, fade), reach = SWORDS[name]
+    """The Sword's effects on frame `i`: the sword forming, swung and falling
+    back into the body, its point's arc around the blow."""
+    keys, hit, forms, length, turn = SWORDS[name]
     fx = Fx()
-    grown = min(1.0, max(0.0, (i - form) / 2)) * min(1.0, max(0.0, (fade - i) / 3))
     p = keyed(keys, i)
-    if grown > 0:
-        heat = 1.0 if hit - 1 <= i <= hit + 1 else 0.6
-        fx.blades.append((*blade_at(p, BLADE_LEN * grown), heat))
-    # dust drawn out of the forearm as it forms
-    if form - 1 <= i < form + 2:
-        hilt, point = blade_at(p, 8)
-        for k, u in enumerate((0.2, 0.5, 0.8)):
-            at = (
-                hilt[0] - (point[0] - hilt[0]) * u,
-                hilt[1] - (point[1] - hilt[1]) * u,
-            )
-            fx.motes.append((at, 0.9 - 0.2 * k))
-    # and falling back into the body as it goes
-    if fade - 2 <= i < fade + 3:
-        hilt, point = blade_at(p, BLADE_LEN)
-        fall = (i - fade + 2) * 1.5
-        for u in (0.3, 0.55, 0.8, 1.0):
-            at = (
-                hilt[0] + (point[0] - hilt[0]) * u,
-                hilt[1] + (point[1] - hilt[1]) * u + fall,
-            )
-            fx.motes.append((at, max(0.1, 0.8 - (i - fade + 2) * 0.15)))
+    form = value_at(forms, i)
+    hilt, angle = sword_at(p)
+    fx.swords.append((hilt, angle, form, length, heat_of(i, hit), turn))
+    fx.specks += pour(p, hilt, tip_of(hilt, angle, length), form, i > hit, i)
     if hit - 2 <= i <= hit + 3:
-        path = [blade_at(keyed(keys, i - k * 0.3), BLADE_LEN)[1] for k in range(9)]
+        path = [tip_of(*sword_at(keyed(keys, i - k * 0.3)), length) for k in range(9)]
         heat = 1.0 if i <= hit + 1 else 1.0 - (i - hit - 1) * 0.3
-        fx.streaks.append((path, heat, reach))
+        fx.streaks.append((path, heat, 30.0))
     if hit <= i < hit + 5:
-        at = blade_at(keyed(keys, hit), BLADE_LEN)[1]
+        at = tip_of(*sword_at(keyed(keys, hit)), length)
         fx.bursts.append((at, (i - hit) / 5, 1.2, 0.9))
     return fx
+
+
+# The Hands' dust: which limb each blow wraps, and how far it is wound
+# [(frame, form, ease)].
+WRAPS = {
+    "punch_1": (
+        ("f",),
+        [(0, 0, "linear"), (3, 1, "out"), (8, 1, "linear"), (14, 0, "in")],
+    ),
+    "punch_2": (
+        ("n",),
+        [(0, 0, "linear"), (5, 1, "out"), (11, 1, "linear"), (17, 0, "in")],
+    ),
+    "punch_3": (
+        ("leg",),
+        [(0, 0, "linear"), (5, 1, "out"), (11, 1, "linear"), (19, 0, "in")],
+    ),
+    "ground_slam": (
+        ("n", "f"),
+        [(0, 0.3, "linear"), (4, 1, "out"), (17, 1, "linear"), (22, 0, "in")],
+    ),
+}
+
+
+def wraps_fx(fx: Fx, name, p: Pose, i, hit):
+    """Adds the dust wrapped round what the blow lands with on frame `i`."""
+    limbs, forms = WRAPS[name]
+    form = value_at(forms, i)
+    for limb in limbs:
+        fx.wraps.append((limb, form, heat_of(i, hit)))
+        end = ankles(p)[0] if limb == "leg" else fist_of(p, limb)
+        fx.specks += pour(p, end, end, form, i > hit, i)
 
 
 # --- punch 3: a high kick with the rear leg ----------------------------------
@@ -1684,35 +1751,38 @@ SLAM_FRAMES = 24
 SLAM_HIT = 12
 
 
-# --- the axe: a weapon of dust, made for the blow and let go after it --------
+# --- weapons held in both hands: made of dust for the blow, let go after it ---
 # The Axe of `config/weapons.yaml`: both hands on the haft, the near one low
 # by the pommel and the far one a hand above it. Each key gives the body,
 # where the lower hand grips and which way the haft points from it (0
 # forward, a quarter turn up); the dust pours out of the arm into the axe
 # (`form` 0 to 1) as the wind-up starts and falls back into the body once
-# the blow is spent, the head first.
+# the blow is spent, the head first. The Sword's slam, and what the Hub shows
+# as the hero turns to a weapon, are keyed the same way.
 
 
 @dataclass
-class AxeClip:
-    """An axe blow: its keys [(frame, body, ease, grip, angle)], how far the
-    axe is made [(frame, form)], the frame it lands on, the axe's size, the
-    burst where it lands, and the floor it breaks (a spread of dust there,
-    none in mid-air)."""
+class HeldClip:
+    """A weapon held through a clip: its keys [(frame, body, ease, grip,
+    angle)], how far it is made [(frame, form, ease)], the frame its blow
+    lands on (none, only shown), the axe's size, the burst where it lands,
+    the floor it breaks (a spread of dust there, none in mid-air), and the
+    sword's length if it is one."""
 
     keys: list
     form: list
-    hit: int
+    hit: int | None
     frames: int
     size: float = 1.0
     burst: float = 1.6
     floor: float = 0.0
+    sword: float | None = None
 
 
-def held(frame, ease, grip, angle, **body):
-    """A key of the axe held at `grip`, pointing `angle`: the near hand on
-    the grip, the far one a hand up the haft."""
-    up = (grip[0] + 5 * math.cos(angle), grip[1] - 5 * math.sin(angle))
+def held(frame, ease, grip, angle, apart=5, **body):
+    """A key of a weapon held at `grip`, pointing `angle`: the near hand on
+    the grip, the far one `apart` px up the haft from it."""
+    up = tip_of(grip, angle, apart)
     return (frame, pose(n_fist=grip, f_fist=up, **body), ease, grip, angle)
 
 
@@ -1739,7 +1809,7 @@ AIR = dict(
 
 # The chop: the axe hauled up over the head and back, held there a beat, and
 # brought down in front, a step into it, the head biting low.
-AXE_CHOP = AxeClip(
+AXE_CHOP = HeldClip(
     keys=[
         held(0, "linear", (68, 100), 2.0),
         held(
@@ -1824,7 +1894,7 @@ AXE_CHOP = AxeClip(
 
 # The cleave, the Heavy: every bit of dust held poured into a bigger axe,
 # raised up on the toes and driven into the floor in a deep lunge.
-AXE_CLEAVE = AxeClip(
+AXE_CLEAVE = HeldClip(
     keys=[
         held(0, "linear", (68, 98), 2.0),
         held(
@@ -1908,7 +1978,7 @@ AXE_CLEAVE = AxeClip(
 
 # The chop in mid-air: over the head and down in front of the tucked legs;
 # it bites below the hero, never above.
-AXE_AIR = AxeClip(
+AXE_AIR = HeldClip(
     keys=[
         held(0, "linear", (70, 96), 2.0, **AIR),
         held(
@@ -1954,7 +2024,7 @@ AXE_AIR = AxeClip(
 
 # The slam: the axe held high over the head through the drop, and driven
 # head first into the floor as the hero lands on it.
-AXE_SLAM = AxeClip(
+AXE_SLAM = HeldClip(
     keys=[
         held(
             0,
@@ -2037,25 +2107,216 @@ AXE_SLAM = AxeClip(
     floor=18.0,
 )
 
-AXE_CLIPS = {
+# The Sword's slam: raised point down in both hands, and driven into the
+# floor to the guard as the hero lands on it.
+DOWN = -math.pi / 2
+SWORD_SLAM = HeldClip(
+    keys=[
+        held(
+            0,
+            "linear",
+            (76, 66),
+            DOWN,
+            -2,
+            **AIR,
+            n_elbow=(-1, -0.4),
+            f_elbow=(1, -0.4),
+            wind_rot=-0.6,
+            wind_len=1.2,
+        ),
+        held(
+            4,
+            "out",
+            (77, 62),
+            DOWN,
+            -2,
+            **AIR,
+            n_elbow=(-1, -0.4),
+            f_elbow=(1, -0.4),
+            wind_rot=-0.9,
+            wind_len=1.4,
+        ),
+        held(
+            9,
+            "in",
+            (83, 88),
+            DOWN,
+            -2,
+            **{**AIR, "chest": (72, 81), "head": (80, 71)},
+            n_elbow=(-1, -0.2),
+            f_elbow=(1, -0.2),
+            n_hot=1.0,
+            f_hot=1.0,
+            wind_rot=-1.3,
+            wind_len=2.0,
+        ),
+        held(
+            12,
+            "linear",
+            (86, 107),
+            DOWN,
+            -2,
+            pelvis=(64, 110),
+            chest=(73, 95),
+            head=(81, 86),
+            n_ankle=(52, 122),
+            n_knee=(0, 1),
+            n_foot="toe",
+            f_ankle=(78, 122),
+            n_elbow=(-1, -0.4),
+            f_elbow=(1, -0.4),
+            n_hot=1.0,
+            f_hot=1.0,
+            wind_rot=0.3,
+            wind_len=1.6,
+        ),
+        held(
+            18,
+            "out",
+            (85, 107),
+            DOWN,
+            -2,
+            pelvis=(64, 109),
+            chest=(72, 94),
+            head=(80, 85),
+            n_ankle=(52, 122),
+            n_knee=(0, 1),
+            n_foot="toe",
+            f_ankle=(78, 122),
+            n_elbow=(-1, -0.4),
+            f_elbow=(1, -0.4),
+            n_hot=0.4,
+            f_hot=0.4,
+        ),
+        held(23, "inout", (70, 100), -1.2, -2),
+    ],
+    form=[(0, 0.4, "linear"), (3, 1.0, "out"), (17, 1.0, "linear"), (22, 0.0, "in")],
+    hit=12,
+    frames=24,
+    burst=1.4,
+    floor=14.0,
+    sword=26.0,
+)
+
+# What the Hub shows as the hero turns to a weapon: the dust leaves the body
+# and shapes it, it is held up a beat, and it falls back.
+DRAW_FRAMES = 26
+DRAW_SWORD = HeldClip(
+    keys=[
+        held(0, "linear", (60, 102), -1.2, -2),
+        held(
+            7,
+            "inout",
+            (84, 80),
+            1.25,
+            -2,
+            chest=(67.5, 79),
+            head=(72, 67),
+            n_elbow=(-0.2, 1),
+            f_elbow=(0.2, 1),
+            n_hot=0.6,
+        ),
+        held(
+            16,
+            "linear",
+            (85, 78),
+            1.4,
+            -2,
+            chest=(67.5, 79),
+            head=(72, 67),
+            n_elbow=(-0.2, 1),
+            f_elbow=(0.2, 1),
+            n_hot=0.3,
+        ),
+        held(25, "inout", (62, 102), -0.4, -2),
+    ],
+    form=[(0, 0.0, "linear"), (10, 1.0, "out"), (17, 1.0, "linear"), (24, 0.0, "in")],
+    hit=None,
+    frames=DRAW_FRAMES,
+    sword=28.0,
+)
+DRAW_AXE = HeldClip(
+    keys=[
+        held(0, "linear", (62, 102), 0.2),
+        held(
+            7,
+            "inout",
+            (74, 94),
+            1.0,
+            7,
+            chest=(67.5, 79),
+            head=(72, 67),
+            n_elbow=(-1, 0.4),
+            f_elbow=(0.6, 1),
+            n_hot=0.6,
+            f_hot=0.6,
+        ),
+        held(
+            16,
+            "linear",
+            (74, 93),
+            1.15,
+            7,
+            chest=(67.5, 79),
+            head=(72, 67),
+            n_elbow=(-1, 0.4),
+            f_elbow=(0.6, 1),
+            n_hot=0.3,
+            f_hot=0.3,
+        ),
+        held(25, "inout", (62, 102), 0.2),
+    ],
+    form=[(0, 0.0, "linear"), (10, 1.0, "out"), (17, 1.0, "linear"), (24, 0.0, "in")],
+    hit=None,
+    frames=DRAW_FRAMES,
+)
+# Hands: both fists brought up in guard as the dust winds round them.
+GUARD: dict[str, Any] = dict(
+    pelvis=(65.5, 101),
+    chest=(68, 80.5),
+    head=(73, 69),
+    n_fist=(82, 82),
+    n_elbow=(-0.3, 1),
+    f_fist=(90, 77),
+    f_elbow=(0.2, 1),
+)
+DRAW_HANDS = [
+    (0, G, "linear"),
+    (7, pose(**GUARD, n_hot=0.6, f_hot=0.6), "inout"),
+    (10, pose(**{**GUARD, "n_fist": (84, 81), "f_fist": (92, 76)}, n_hot=1), "snap"),
+    (16, pose(**GUARD, n_hot=0.3, f_hot=0.3), "inout"),
+    (25, G, "inout"),
+]
+WRAPS["draw_hands"] = (
+    ("f", "n"),
+    [(0, 0, "linear"), (9, 1, "out"), (17, 1, "linear"), (24, 0, "in")],
+)
+
+HELD_CLIPS = {
     "axe_chop": AXE_CHOP,
     "axe_cleave": AXE_CLEAVE,
     "axe_air": AXE_AIR,
     "axe_slam": AXE_SLAM,
+    "sword_slam": SWORD_SLAM,
+    "draw_sword": DRAW_SWORD,
+    "draw_axe": DRAW_AXE,
 }
 
 
-def axe_at(clip: AxeClip, i):
-    """Where the axe is on frame `i`: (grip, angle), the grip being where
+def held_at(clip: HeldClip, i):
+    """Where the weapon is on frame `i`: (grip, angle), the grip being where
     the near hand actually reaches."""
     p = keyed([(f, b, e) for f, b, e, _, _ in clip.keys], i)
     angle = value_at([(f, a, e) for f, _, e, _, a in clip.keys], i)
     return fists(p)[0], angle
 
 
-def axe_head(clip: AxeClip, i):
-    """The middle of the axe's cutting edge on frame `i`."""
-    grip, angle = axe_at(clip, i)
+def biting_end(clip: HeldClip, i):
+    """The sword's point, or the middle of the axe's cutting edge, on frame
+    `i`."""
+    grip, angle = held_at(clip, i)
+    if clip.sword is not None:
+        return tip_of(grip, angle, clip.sword)
     u, v = (HAFT - 3) * clip.size, 8 * clip.size
     return (
         grip[0] + u * math.cos(angle) + v * math.sin(angle),
@@ -2063,36 +2324,37 @@ def axe_head(clip: AxeClip, i):
     )
 
 
-def axe_frame(clip: AxeClip, i):
-    """(pose, fx) of an axe blow on frame `i`."""
+def held_frame(clip: HeldClip, i):
+    """(pose, fx) of a weapon held in both hands on frame `i`."""
     p = keyed([(f, b, e) for f, b, e, _, _ in clip.keys], i)
-    grip, angle = axe_at(clip, i)
+    grip, angle = held_at(clip, i)
     form = value_at(clip.form, i)
-    hit = clip.hit
-    heat = max(0.0, 1.0 - abs(i - hit) / 4) if i >= hit - 3 else 0.0
     fx = Fx()
-    fx.axes.append((grip, angle, form, clip.size, heat, 0.0))
+    spent = clip.form[-2][0]  # the frame it starts to fall back on
+    if clip.hit is None:
+        # a gleam as it stands whole
+        made = clip.form[1][0]
+        heat = max(0.0, 1.0 - abs(i - made - 1) / 3)
+    else:
+        heat = heat_of(i, clip.hit)
+    if clip.sword is None:
+        fx.axes.append((grip, angle, form, clip.size, heat))
+    else:
+        fx.swords.append((grip, angle, form, clip.sword, heat, 1))
+    fx.specks += pour(p, grip, biting_end(clip, i), form, i > spent, i)
+    hit = clip.hit
+    if hit is None:
+        return p, fx
     if hit - 2 <= i <= hit + 3:
-        path = [axe_head(clip, i - k * 0.25) for k in range(7)]
+        path = [biting_end(clip, i - k * 0.25) for k in range(7)]
         fx.streaks.append(
             (path, 1.0 if i <= hit + 1 else 1.0 - (i - hit - 1) * 0.3, 16.0)
         )
     if hit <= i < hit + 6:
-        fx.bursts.append((axe_head(clip, hit), (i - hit) / 6, clip.burst, 0.9))
+        fx.bursts.append((biting_end(clip, hit), (i - hit) / 6, clip.burst, 0.9))
     if clip.floor and hit <= i < hit + 8:
-        x = axe_head(clip, hit)[0]
+        x = biting_end(clip, hit)[0]
         fx.dust.append(((x, 126), (i - hit) / 8, clip.floor, 5))
-    # the dust falling back into the body: specks off the head as it goes
-    if form < 1 and i > hit:
-        head = axe_head(clip, i)
-        for k in range(4):
-            age = 1 - form
-            fx.motes.append(
-                (
-                    (head[0] - k * 3 * age - 2, head[1] - k * 2 + age * 6),
-                    0.6 * form,
-                )
-            )
     return p, fx
 
 
@@ -2766,6 +3028,7 @@ LENGTH = {
     "sword_sweep": 17,
     "sword_rise": 18,
     "sword_thrust": 23,
+    "draw_hands": DRAW_FRAMES,
     "dash": 20,
     "hit": 16,
     "jump": JUMP_FRAMES,
@@ -2781,7 +3044,7 @@ LENGTH = {
     **{name: climb.frames for name, climb in LEDGE_CLIMBS.items()},
     "sit": SIT_FRAMES,
     "stand_up": STAND_UP_FRAMES,
-    **{name: clip.frames for name, clip in AXE_CLIPS.items()},
+    **{name: clip.frames for name, clip in HELD_CLIPS.items()},
 }
 
 
@@ -2804,21 +3067,22 @@ def clip_frame(name, i):
         keys, which, hit, size, seed = (
             (JAB, "f", 5, 1.0, 0.4) if name == "punch_1" else (CROSS, "n", 7, 1.4, 1.1)
         )
-        return (
-            keyed(keys, i),
-            t,
-            strike(keys, i, hit, fist_of, which, size, seed, 12.0),
-            Shown(),
-        )
+        p = keyed(keys, i)
+        fx = strike(keys, i, hit, fist_of, which, size, seed, 12.0)
+        wraps_fx(fx, name, p, i, hit)
+        return p, t, fx, Shown()
     if name in SWORDS:
         return keyed(SWORDS[name][0], i), t, sword_fx(name, i), Shown()
     if name == "punch_3":
-        return (
-            keyed(KICK, i),
-            t,
-            strike(KICK, i, 7, kick_tip, "n", 1.6, 0.7, 16.0),
-            Shown(),
-        )
+        p = keyed(KICK, i)
+        fx = strike(KICK, i, 7, kick_tip, "n", 1.6, 0.7, 16.0)
+        wraps_fx(fx, name, p, i, 7)
+        return p, t, fx, Shown()
+    if name == "draw_hands":
+        p = keyed(DRAW_HANDS, i)
+        fx = Fx()
+        wraps_fx(fx, name, p, i, 10)
+        return p, t, fx, Shown()
     if name == "dash":
         fx = Fx()
         if 3 <= i < 13:
@@ -2893,6 +3157,7 @@ def clip_frame(name, i):
     if name == "ground_slam":
         p = keyed(SLAM, i)
         fx = Fx()
+        wraps_fx(fx, name, p, i, SLAM_HIT)
         if 5 <= i <= SLAM_HIT:  # the fists' smear down
             for which in ("n", "f"):
                 path = [fist_of(keyed(SLAM, i - k * 0.25), which) for k in range(7)]
@@ -2907,8 +3172,8 @@ def clip_frame(name, i):
     if name == "release":
         p = keyed(RELEASE, i)
         return p, t, release_fx(i, p), Shown()
-    if name in AXE_CLIPS:
-        p, fx = axe_frame(AXE_CLIPS[name], i)
+    if name in HELD_CLIPS:
+        p, fx = held_frame(HELD_CLIPS[name], i)
         return p, t, fx, Shown()
     if name in LEDGE_CLIMBS:
         return ledge_pose(LEDGE_CLIMBS[name], i), t, Fx(), Shown()
@@ -2952,5 +3217,6 @@ CLIPS = [
     "ledge_pull",
     "sit",
     "stand_up",
-    *AXE_CLIPS,
+    "draw_hands",
+    *HELD_CLIPS,
 ]

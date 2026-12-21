@@ -109,8 +109,15 @@ def export_hero(*, output=ASSETS):
     from .hero.space import space
 
     space.resize(128, 128)
-    q_export.export(Path(output) / "player/sheets")
+    q_export.export(Path(output) / "player")
     blade.export(Path(output) / "effects")
+
+
+def export_dust_kinds(*, output=ASSETS):
+    """Fast, Heavy and Eating dust at work: thrown, landing and combined."""
+    from .effects import dust_kinds
+
+    dust_kinds.export(Path(output) / "effects/dust")
 
 
 def export_merchant(*, output=ASSETS):
@@ -283,6 +290,7 @@ def export_all(*, output=ASSETS):
         export_chapter_seven,
         export_power_station,
         export_hero,
+        export_dust_kinds,
         export_merchant,
         export_smoke_bloom,
         export_crossings,

@@ -124,6 +124,15 @@ fn stars(game: &mut HeadlessGame) -> usize {
         .count()
 }
 
+/// Whether the effect sheet `key` is playing.
+fn plays(game: &mut HeadlessGame, key: &str) -> bool {
+    let world = game.app.world_mut();
+    world
+        .query::<&AnimatedSprite>()
+        .iter(world)
+        .any(|animation| animation.sheet == key)
+}
+
 /// What the first hit of the combo pays into the dust.
 fn per_hit(game: &HeadlessGame) -> f32 {
     game.data().weapon(None).dust.per_hit
@@ -153,7 +162,7 @@ fn a_fast_hit_jumps_on_to_the_next_enemy_paying_a_little_dust_a_jump() {
         "the jump pays its cost: {} left",
         game.session().dust
     );
-    assert!(flecks_of(&mut game, DustKind::Fast) > 0, "the jump is seen");
+    assert!(plays(&mut game, "dust_fast_snap"), "the jump is seen");
 }
 
 #[test]
@@ -206,7 +215,7 @@ fn heavy_dust_breaks_more_armor_and_throws_back_and_staggers_paying_a_lot_at_onc
         "it pays its cost at once: {} left",
         game.session().dust
     );
-    assert!(flecks_of(&mut game, DustKind::Heavy) > 0, "it is seen");
+    assert!(plays(&mut game, "dust_heavy_hit"), "it is seen");
 
     // On a body with no armor left, it throws it back and holds it.
     game.run_seconds(1.0);
@@ -372,6 +381,62 @@ fn a_dash_through_an_enemy_puts_the_dashs_dust_on_it() {
     assert!(
         body(&mut game, first).eroding,
         "the dash leaves its Eating Dust on the enemy it passed through"
+    );
+}
+
+#[test]
+fn each_move_throws_the_dust_it_holds_in_the_shape_of_the_weapons_blow() {
+    for (weapon, held, shape) in [
+        ("hands", "eating_attack", "dust_eating_thrust"),
+        ("sword", "fast_attack", "dust_fast_sweep"),
+        ("axe", "heavy_attack", "dust_heavy_sweep"),
+    ] {
+        let mut game = in_the_hall(&[(held, BonusRarity::Common)], 50.0);
+        game.app.world_mut().resource_mut::<RunSession>().weapon =
+            Some(weapon.parse().expect("a weapon's name"));
+        game.tap(KeyCode::KeyJ);
+        game.run_seconds(0.35);
+        assert!(plays(&mut game, shape), "{weapon} throws {shape}");
+    }
+    let mut game = in_the_hall(&[("heavy_slam", BonusRarity::Common)], 50.0);
+    game.tap(KeyCode::Space);
+    game.run_seconds(0.2);
+    game.key(KeyCode::KeyS, ButtonState::Pressed);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.25);
+    assert!(
+        plays(&mut game, "dust_heavy_floor"),
+        "the slam throws it out over the floor"
+    );
+}
+
+#[test]
+fn a_move_whose_dust_cannot_be_paid_for_is_thrown_bare() {
+    let mut game = in_the_hall(&[("heavy_attack", BonusRarity::Common)], 0.0);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(0.25);
+    assert!(!plays(&mut game, "dust_heavy_thrust"));
+}
+
+#[test]
+fn a_dash_trails_its_dust_and_a_charging_heavy_gathers_its_own() {
+    let mut game = in_the_hall(
+        &[
+            ("fast_dash", BonusRarity::Common),
+            ("heavy_heavy", BonusRarity::Common),
+        ],
+        50.0,
+    );
+    game.tap(KeyCode::KeyL);
+    game.run_seconds(0.1);
+    assert!(flecks_of(&mut game, DustKind::Fast) > 0, "the dash's trail");
+    game.run_seconds(1.0);
+    assert_eq!(flecks_of(&mut game, DustKind::Heavy), 0);
+    game.key(KeyCode::KeyJ, ButtonState::Pressed);
+    game.run_seconds(0.4);
+    assert!(
+        flecks_of(&mut game, DustKind::Heavy) > 0,
+        "the dust gathers as the Heavy charges"
     );
 }
 

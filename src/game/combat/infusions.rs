@@ -20,7 +20,7 @@ use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
     dust,
     flecks::{FLECK_Z, FleckLook, FleckMotion, fleck, scatter},
-    *,
+    kind_effects, *,
 };
 
 /// What a blow carries of the kind its move holds, numbered for the level
@@ -99,6 +99,23 @@ impl Carried {
         })
     }
 
+    /// The kind the move `slot` holds, if the dust held pays for it to do
+    /// anything: what the move is seen thrown with.
+    pub(super) fn afforded(
+        session: &RunSession,
+        data: &GameData,
+        slot: MoveSlot,
+    ) -> Option<DustKind> {
+        let cost = match Self::on(session, data, slot)? {
+            Self::Fast(jumps) => jumps.cost,
+            Self::Heavy(shove) => shove.cost,
+            Self::Eating(_) => 0.0,
+        };
+        (session.dust + 0.01 >= cost)
+            .then(|| session.infusion(data, slot).map(|(kind, _)| kind))
+            .flatten()
+    }
+
     /// What a blow from `source` carries as it first reaches a body at
     /// `at`. Heavy pays its dust there, all of it at once: without enough,
     /// the blow carries nothing.
@@ -169,37 +186,6 @@ pub(crate) fn kind_color(data: &GameData, kind: DustKind) -> Color {
     Color::from(data.bonuses.infusions.kinds[kind].color)
 }
 
-/// A burst of `count` flecks of `color` out of `at`, the fastest at
-/// `speed_h` H a second, squashed toward the level by `flat`, each about
-/// `length` pixels long.
-pub(super) fn puff(
-    commands: &mut Commands,
-    seed: &mut u32,
-    at: Vec2,
-    color: Color,
-    (count, speed_h, flat, length): (usize, f32, f32, f32),
-) {
-    for _ in 0..count {
-        let way = Vec2::from_angle(scatter(seed) * std::f32::consts::TAU) * Vec2::new(1.0, flat);
-        fleck(
-            commands,
-            (at + way * 0.1 * H_WORLD_UNITS).extend(FLECK_Z),
-            FleckLook {
-                length: length * (0.6 + 0.8 * scatter(seed)),
-                height: if scatter(seed) < 0.4 { 2.0 } else { 1.0 },
-                color,
-                alpha: 0.9,
-                life_s: 0.35 + 0.25 * scatter(seed),
-            },
-            FleckMotion::Drift {
-                velocity: way * speed_h * H_WORLD_UNITS * (0.25 + 0.75 * scatter(seed)),
-                drag: 5.0,
-                wind: Vec2::ZERO,
-            },
-        );
-    }
-}
-
 /// Heavy Dust or Battering throwing a body the way `away` points (-1 or 1)
 /// and holding it staggered, stars over its head while it reels. A boss
 /// stands its ground.
@@ -230,26 +216,6 @@ pub(super) fn shove(
     );
 }
 
-/// Heavy Dust going off on a body at `at`: thick, heavy flecks thrown out
-/// flat, the room lit in its colour and the camera thrown.
-pub(super) fn show_the_shove(commands: &mut Commands, data: &GameData, at: Vec2, seed: &mut u32) {
-    let color = kind_color(data, DustKind::Heavy);
-    puff(commands, seed, at, color, (34, 5.0, 0.45, 4.0));
-    lighting::flare(
-        commands,
-        at,
-        &data.gameplay.lighting.lights.hit,
-        Some(color),
-    );
-    let impact = &data.gameplay.player.melee.impact;
-    commands.spawn(impact::Impact {
-        freeze_s: impact.freeze_s,
-        shake_h: impact.heavy_shake_h * 1.4,
-        along: Vec2::ZERO,
-        hold_s: 0.0,
-    });
-}
-
 /// The dust of the dash put on a body it passes through, `away` the way
 /// it went: Fast jumps on from it, Heavy (paid for here) throws it back,
 /// staggers it and breaks its armor, Eating clings to it.
@@ -264,16 +230,9 @@ pub(super) fn touch(
     let Ok((_, mut enemy, _, mut sprite, mut animation)) = enemies.get_mut(entity) else {
         return;
     };
-    let mut seed = entity.index_u32();
     match Carried::paid_for(commands, data, session, Some(MoveSlot::Dash), middle) {
         Some(Carried::Fast(jumps)) => {
-            puff(
-                commands,
-                &mut seed,
-                middle,
-                kind_color(data, DustKind::Fast),
-                (12, 2.5, 0.9, 2.0),
-            );
+            kind_effects::land_on(commands, (data, sheets), DustKind::Fast, middle, 1.0);
             commands.write_message(DustJump {
                 from: entity,
                 at: middle,
@@ -281,7 +240,7 @@ pub(super) fn touch(
             });
         }
         Some(Carried::Heavy(shoved)) => {
-            show_the_shove(commands, data, middle, &mut seed);
+            kind_effects::slam_on(commands, (data, sheets), body);
             sounds.push_at(SoundCue::DustReleaseBoom, middle.x);
             enemy.armor = enemy.armor.saturating_sub(shoved.armor_break);
             enemy.engaged = true;
@@ -298,13 +257,7 @@ pub(super) fn touch(
                 .dust_on
                 .cling(erosion, data.gameplay.dust_kinds.eating.tick_s);
             enemy.engaged = true;
-            puff(
-                commands,
-                &mut seed,
-                middle,
-                kind_color(data, DustKind::Eating),
-                (18, 1.8, 0.9, 2.0),
-            );
+            kind_effects::land_on(commands, (data, sheets), DustKind::Eating, middle, 1.0);
         }
         None => {}
     }
@@ -334,8 +287,8 @@ pub(in crate::game) struct InfusionResources<'w> {
 
 /// Fast Dust jumps on from the body a hit landed on the frame before: each
 /// time to the nearest body in sight within reach it has not reached yet,
-/// paying its cost, until its jumps or the dust run out. A jump is a
-/// stream of flecks rushing from body to body. Contagion carries the
+/// paying its cost, until its jumps or the dust run out. A jump is seen as
+/// a streak snapping from body to body. Contagion carries the
 /// erosion of the body it leaves on to the one it reaches; Battering throws
 /// that one back.
 pub(in crate::game) fn jump_the_dust(
@@ -364,7 +317,6 @@ pub(in crate::game) fn jump_the_dust(
         return;
     }
     let platforms = Platforms(platforms.iter().collect());
-    let color = kind_color(&data, DustKind::Fast);
     let look = &data.gameplay.dust_kinds;
     let spread = session.bonus_effect(&data, "contagion", "spread_share");
     let battering = session.has_bonus("battering").then(|| {
@@ -392,42 +344,22 @@ pub(in crate::game) fn jump_the_dust(
             if !dust::spend(&mut commands, &mut session, jumps.cost, at) {
                 break;
             }
-            // Seen: the dust rushing from one body to the next, bursting
-            // where it lands.
-            for _ in 0..16 {
-                let jitter = |seed: &mut u32| {
-                    Vec2::new(scatter(seed) - 0.5, scatter(seed) - 0.5) * 0.3 * H_WORLD_UNITS
-                };
-                let start = at + jitter(&mut seed);
-                fleck(
-                    &mut commands,
-                    start.extend(FLECK_Z),
-                    FleckLook {
-                        length: 2.0 + 3.0 * scatter(&mut seed),
-                        height: 1.0,
-                        color,
-                        alpha: 1.0,
-                        life_s: 0.16 + 0.12 * scatter(&mut seed),
-                    },
-                    FleckMotion::Gather {
-                        from: start,
-                        to: middle + jitter(&mut seed),
-                    },
-                );
-            }
-            puff(&mut commands, &mut seed, middle, color, (12, 2.5, 0.9, 2.0));
-            lighting::flare(
-                &mut commands,
-                middle,
-                &data.gameplay.lighting.lights.hit,
-                Some(color),
-            );
             sounds.push_at(SoundCue::Electricity, middle.x);
             let erosion = enemies
                 .get(leaving)
                 .ok()
                 .and_then(|(_, enemy, ..)| enemy.dust_on.erosion)
                 .filter(|_| spread > 0.0);
+            // Seen: the dust snapping from one body to the next, the
+            // erosion it carries riding it, and bursting where it lands.
+            kind_effects::snap(
+                &mut commands,
+                (&data, &sheets),
+                (at, middle),
+                erosion.is_some(),
+                &mut seed,
+            );
+            kind_effects::land_on(&mut commands, (&data, &sheets), DustKind::Fast, middle, 1.0);
             land_the_blow(
                 LandingResources {
                     commands: &mut commands,
@@ -462,12 +394,12 @@ pub(in crate::game) fn jump_the_dust(
                         },
                         look.eating.tick_s,
                     );
-                    puff(
+                    kind_effects::land_on(
                         &mut commands,
-                        &mut seed,
+                        (&data, &sheets),
+                        DustKind::Eating,
                         middle,
-                        kind_color(&data, DustKind::Eating),
-                        (14, 1.5, 0.9, 2.0),
+                        1.0,
                     );
                 }
                 if let Some(shoved) = battering {
@@ -479,13 +411,7 @@ pub(in crate::game) fn jump_the_dust(
                         (body, away),
                         shoved,
                     );
-                    puff(
-                        &mut commands,
-                        &mut seed,
-                        middle,
-                        kind_color(&data, DustKind::Heavy),
-                        (14, 3.0, 0.5, 3.0),
-                    );
+                    kind_effects::weigh_on(&mut commands, (&data, &sheets), body, 0.8);
                 }
             }
             reached.push(entity);
@@ -573,6 +499,7 @@ pub(in crate::game) fn erode_the_clinging(
 /// A body dressed in what clings to it, and the mind that may have turned
 /// it berserk.
 type DressedBody<'a> = (
+    Entity,
     &'a mut EnemyBody,
     &'a Transform,
     &'a mut Sprite,
@@ -581,8 +508,8 @@ type DressedBody<'a> = (
 
 /// What clings to a body is seen on it: an eroding body wears the
 /// erosion's tint while it is not winding up or flaring from a wound
-/// (which say more urgent things), or a berserk one its rage, and sheds
-/// grains of itself that fall away.
+/// (which say more urgent things), or a berserk one its rage; the grains
+/// crawl over it, biting as they go, and what they ate falls away.
 pub(in crate::game) fn dress_the_clinging(
     mut commands: Commands,
     time: Res<Time>,
@@ -592,8 +519,7 @@ pub(in crate::game) fn dress_the_clinging(
 ) {
     let dt = time.delta_secs().min(0.05);
     let look = &data.gameplay.dust_kinds.eating;
-    let eating = kind_color(&data, DustKind::Eating);
-    for (mut enemy, transform, mut sprite, mind) in &mut enemies {
+    for (entity, mut enemy, transform, mut sprite, mind) in &mut enemies {
         let alive = enemy.health > 0.0;
         let eroding = alive && enemy.dust_on.eroding();
         let tint = if !alive {
@@ -626,11 +552,17 @@ pub(in crate::game) fn dress_the_clinging(
             enemy.dust_on.grains_owed = 0.0;
             continue;
         }
-        // Grains of the body come away from anywhere on it, and fall.
+        // Grains crawl over it, and a crumb of it falls for each.
         let body = enemy.hurtbox(transform);
         enemy.dust_on.grains_owed += dt * look.grains_per_s;
         while enemy.dust_on.grains_owed >= 1.0 {
             enemy.dust_on.grains_owed -= 1.0;
+            kind_effects::set_a_grain_on(
+                &mut commands,
+                &data,
+                (entity, transform.translation.truncate(), body),
+                &mut seed,
+            );
             let from = body.min + body.size() * Vec2::new(scatter(&mut seed), scatter(&mut seed));
             fleck(
                 &mut commands,
@@ -638,7 +570,7 @@ pub(in crate::game) fn dress_the_clinging(
                 FleckLook {
                     length: 1.0 + scatter(&mut seed),
                     height: if scatter(&mut seed) < 0.5 { 2.0 } else { 1.0 },
-                    color: eating,
+                    color: Color::from(look.shade),
                     alpha: 0.9,
                     life_s: 0.6 + 0.4 * scatter(&mut seed),
                 },
@@ -646,7 +578,7 @@ pub(in crate::game) fn dress_the_clinging(
                     velocity: Vec2::new(scatter(&mut seed) - 0.5, 0.3 * scatter(&mut seed))
                         * H_WORLD_UNITS,
                     drag: 1.5,
-                    wind: Vec2::NEG_Y * 2.0 * H_WORLD_UNITS,
+                    wind: Vec2::NEG_Y * 4.0 * H_WORLD_UNITS,
                 },
             );
         }

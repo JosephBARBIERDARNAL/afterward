@@ -3,8 +3,8 @@
 
 The game stretches each frame over the blow's hitbox, which reaches further
 the more dust the hero holds, so the blade is seen as long as it cuts. Both
-are drawn facing right, in the threads' colours of the hero's own dust
-(`q_rig.cool`): white-hot at the edge, cooling to a violet ember.
+are drawn facing right, in the colours of the hero's own dust
+(`q_rig.dusty`): white-hot at the edge, cooling to its darkest violet.
 
 - `blade_sweep.png`: 6 frames of 96 by 80, a crescent swept from high
   behind down across the front, then falling apart. Turned upside down, it
@@ -24,7 +24,7 @@ from PIL import Image
 from art.pixels import as_pixels
 from tinyworld import Canvas, Style
 
-from .q_rig import cool
+from .q_rig import dusty
 
 SWEEP = (96, 80, 6)
 THRUST = (96, 24, 5)
@@ -40,7 +40,7 @@ def _frame(size, points):
     for at, age in points:
         by_shade.setdefault(int(age * 64), []).append(at)
     for shade in sorted(by_shade, reverse=True):
-        f.pixels(by_shade[shade], cool(shade / 64), group="blade", outline=False)
+        f.pixels(by_shade[shade], dusty(shade / 64), group="blade", outline=False)
     return as_pixels(f.render())[0]
 
 

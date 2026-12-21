@@ -3,16 +3,17 @@ Lean's body (`l_rig.py`).
 
 
 Writes one sheet per clip of `src/assets/player/animations.yaml` into
-`src/assets/player/sheets/<clip>.png` (128 px cells, side by side) and prints
+`src/assets/player/sheets/<clip>.png` (128 px cells, side by side), the veins
+the dust held shows as over it (`veins.py`) into `player/veins/`, and prints
 the `frames` and `fps` each clip's line must give. A clip is a source clip of
 `q_moves.py` sampled to the game's own timing: its length is gameplay (a
 blow, a landing, the wall push, the grab and the slam last exactly as long as
 their clip), and a blow lands on its `contact_s` of `config/weapons.yaml`.
 
 Only what belongs to the body is baked in: its threads, the smears of its
-fists, feet and blade, the short blade of dust the Sword's blows hold out of
-the fist, the axe of dust the Axe's make, the glow of its knuckles, the
-dash's afterimages,
+fists, feet and weapons, the weapon of dust a blow makes (wraps round the
+fists and feet, a sword, an axe), the glow of its knuckles, the dash's
+afterimages,
 the light leaving its chest, its burning and embers. The game plays its own
 dust, hit sparks and hit flash.
 """
@@ -28,12 +29,13 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 
 
+from . import veins  # noqa: E402
 from .q_moves import JUMP, Shown, clip_frame, keyed  # noqa: E402
 from .q_preview import render_frames, shift_x  # noqa: E402
 from .q_rig import Fx  # noqa: E402
 
 ROOT = HERE.parents[1]
-SHEETS = ROOT / "src" / "assets" / "player" / "sheets"
+PLAYER = ROOT / "src" / "assets" / "player"
 # The game centres the cell on the collision box and turns the sprite round
 # about the cell's middle, so the body (drawn about x 66.5 of the cell, its
 # feet about 66) is moved to stand on x 64, lest it hop sideways when it turns.
@@ -91,6 +93,12 @@ SPECS = {
     "axe_cleave": Sheet("axe_cleave", 24, 48, (0, 23), contact=(0.16, 8)),
     "axe_air": Sheet("axe_air", 20, 48, (0, 19), contact=(0.2, 9)),
     "axe_slam": Sheet("axe_slam", 24, 48, (0, 23)),
+    # The Sword's slam, 0.5 s.
+    "sword_slam": Sheet("sword_slam", 24, 48, (0, 23)),
+    # Turning to a weapon in the Hub, 0.65 s.
+    "draw_hands": Sheet("draw_hands", 26, 40, (0, 25)),
+    "draw_sword": Sheet("draw_sword", 26, 40, (0, 25)),
+    "draw_axe": Sheet("draw_axe", 26, 40, (0, 25)),
     "grab": Sheet("grab", 22, 50, (0, 21)),
     "grab_whiff": Sheet("grab_whiff", 18, 50, (0, 17)),
     "pounce": Sheet("jump", 24, 36, (3, 38)),
@@ -114,6 +122,11 @@ SPECS = {
 BORROWED = {
     "rise": ("land", 0, 17, 21),
 }
+
+
+# The clips the body is not whole in, or that no run plays: none of the dust
+# held shows on them.
+UNVEINED = {"dissolve", "materialize", "sit", "stand_up"}
 
 
 def still(p):
@@ -140,7 +153,9 @@ def body_only(name, fx: Fx, shown: Shown):
     """What of a frame's effects the sheet keeps."""
     keep = Fx(
         streaks=fx.streaks,
-        blades=fx.blades,
+        wraps=fx.wraps,
+        swords=fx.swords,
+        specks=fx.specks,
         glows=fx.glows,
         motes=fx.motes if name in BODY_MOTES else [],
         rings=[],
@@ -168,11 +183,26 @@ def frames_of(spec: Sheet):
     return out
 
 
-def export(output=SHEETS):
-    output.mkdir(parents=True, exist_ok=True)
-    for name, spec in SPECS.items():
-        frames = [
-            shift_x(img, CENTRE_SHIFT) for img, _, _ in render_frames(frames_of(spec))
-        ]
-        Image.fromarray(np.concatenate(frames, axis=1)).save(output / f"{name}.png")
+def export(output=PLAYER, names=None):
+    """Writes the sheets of `names` (all of them by default) under
+    `<output>/sheets`, and the veins laid over them under `<output>/veins`."""
+    for folder in ("sheets", "veins"):
+        (output / folder).mkdir(parents=True, exist_ok=True)
+    for name in SPECS if names is None else names:
+        spec = SPECS[name]
+        posed = frames_of(spec)
+        drawn = render_frames(posed)
+        sheet = np.concatenate([shift_x(img, CENTRE_SHIFT) for img, _, _ in drawn], 1)
+        Image.fromarray(sheet).save(output / "sheets" / f"{name}.png")
+        if name not in UNVEINED:
+            laid = [
+                shift_x(
+                    veins.frame(p, j / spec.frames, fx, (img[..., 3] > 0) & ~glow),
+                    CENTRE_SHIFT,
+                )
+                for j, ((p, _, fx, _), (img, glow, _)) in enumerate(zip(posed, drawn))
+            ]
+            Image.fromarray(np.concatenate(laid, 1)).save(
+                output / "veins" / f"{name}.png", optimize=True
+            )
         print(f"{name}: frames {spec.frames}, fps {spec.fps:g}")

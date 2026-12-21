@@ -40,6 +40,36 @@ pub(super) fn sprites() -> Vec<SpriteSheetSpec> {
             30.0,
         ),
     ])
+    // The kinds of dust at work, drawn by `art/effects/dust_kinds.py`: thrown
+    // in the shape of each blow, landing, jumping, and an eroding body
+    // falling apart.
+    .chain(
+        [
+            ("fast_sweep", UVec2::new(96, 80), 11, 30.0),
+            ("fast_thrust", UVec2::new(96, 40), 11, 30.0),
+            ("fast_floor", UVec2::new(128, 48), 11, 30.0),
+            ("fast_hit", UVec2::splat(64), 7, 30.0),
+            ("fast_snap", UVec2::new(96, 24), 7, 24.0),
+            ("heavy_sweep", UVec2::new(96, 80), 11, 24.0),
+            ("heavy_thrust", UVec2::new(96, 40), 11, 24.0),
+            ("heavy_floor", UVec2::new(128, 48), 11, 24.0),
+            ("heavy_hit", UVec2::new(96, 80), 13, 24.0),
+            ("eating_sweep", UVec2::new(96, 80), 11, 20.0),
+            ("eating_thrust", UVec2::new(96, 40), 11, 20.0),
+            ("eating_floor", UVec2::new(128, 48), 11, 20.0),
+            ("eating_hit", UVec2::splat(64), 12, 20.0),
+            ("crumble", UVec2::new(80, 88), 15, 24.0),
+        ]
+        .map(|(name, size, frames, fps)| {
+            (
+                format!("dust_{name}"),
+                format!("effects/dust/{name}.png"),
+                size,
+                frames,
+                fps,
+            )
+        }),
+    )
     // What the bonuses and the dust show themselves with, cut out of the
     // VFX packs by `scripts/cut_vfx.py` (`just vfx`): name, frame size,
     // frames, pace.

@@ -2,16 +2,19 @@
 //! tiny dark-violet dashes the hero's body sheds (`player/sheets/`),
 //! one art pixel tall and one to three long, so the dust reads as one thing
 //! wherever it shows. A fleck is either blown along, slowing, pushed by a
-//! wind, or drawn in from one spot to another, quicker as it comes; it fades
-//! in fast and out slowly.
+//! wind, or drawn in from one spot to another, quicker as it comes, or
+//! crawls about a body; it fades in fast and out slowly.
 
-use super::*;
+use super::{kind_effects::CRAWL_STEP, *};
 
 /// The hero's art pixel, in world units: their body is 68 pixels drawn one
 /// H tall.
-const ART_PX: f32 = H_WORLD_UNITS / 68.0;
+pub(super) const ART_PX: f32 = H_WORLD_UNITS / 68.0;
 /// In front of the bodies, under the HUD.
 pub(super) const FLECK_Z: f32 = 7.3;
+
+/// How long a crawling fleck rests between two steps.
+const CRAWL_EVERY_S: f32 = 0.05;
 
 /// How a fleck moves.
 #[derive(Clone, Copy, Debug)]
@@ -25,6 +28,17 @@ pub(crate) enum FleckMotion {
     },
     /// Drawn in from `from` to `to`, quicker as it comes.
     Gather { from: Vec2, to: Vec2 },
+    /// Crawling a step at a time about `within`, turning a quarter now and
+    /// then; `offset` and `within` are measured from the body it is `on`,
+    /// which it goes along with, or from the room's corner. One with no
+    /// `way` lies where it is.
+    Crawl {
+        on: Option<Entity>,
+        offset: Vec2,
+        within: Rect,
+        way: Vec2,
+        step_in_s: f32,
+    },
 }
 
 #[derive(Component)]
@@ -83,6 +97,8 @@ pub(in crate::game) fn move_the_flecks(
     mut commands: Commands,
     time: Res<Time>,
     mut flecks: Query<(Entity, &mut Fleck, &mut Transform, &mut Sprite)>,
+    bodies: Query<&Transform, (With<EnemyBody>, Without<Fleck>)>,
+    mut seed: Local<u32>,
 ) {
     let dt = time.delta_secs().min(0.05);
     for (entity, mut fleck, mut transform, mut sprite) in &mut flecks {
@@ -104,6 +120,34 @@ pub(in crate::game) fn move_the_flecks(
             FleckMotion::Gather { from, to } => {
                 let along = t * t;
                 transform.translation = from.lerp(*to, along).extend(transform.translation.z);
+            }
+            FleckMotion::Crawl {
+                on,
+                offset,
+                within,
+                way,
+                step_in_s,
+            } => {
+                *step_in_s -= dt;
+                if *step_in_s <= 0.0 && *way != Vec2::ZERO {
+                    *step_in_s = CRAWL_EVERY_S;
+                    if scatter(&mut seed) < 0.35 {
+                        *way = way.perp();
+                    }
+                    let next = *offset + *way * CRAWL_STEP;
+                    if within.contains(next) {
+                        *offset = next;
+                    } else {
+                        *way = -*way;
+                    }
+                }
+                let Ok(stands) = on.map_or(Ok(Vec2::ZERO), |body| {
+                    bodies.get(body).map(|body| body.translation.truncate())
+                }) else {
+                    commands.entity(entity).despawn();
+                    continue;
+                };
+                transform.translation = (stands + *offset).extend(transform.translation.z);
             }
         }
         // In at once, out slowly.

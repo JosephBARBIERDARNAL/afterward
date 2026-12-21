@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::combat::Wisp;
+use crate::game::{combat::Wisp, player::Veins};
 
 /// A hall of its own: one enemy within a hit's reach of the spawn and one
 /// just behind the player, both within a Release's reach, and one far off.
@@ -51,6 +51,45 @@ fn health_by_place(game: &mut HeadlessGame) -> Vec<(f32, f32, f32)> {
         .collect::<Vec<_>>();
     found.sort_by(|a, b| a.0.total_cmp(&b.0));
     found
+}
+
+/// The dust held shows on the body, a stage of the veins for each quarter,
+/// on the frame the body stands on.
+#[test]
+fn the_dust_held_spreads_over_the_body_as_veins() {
+    let mut game = in_the_hall();
+    let veins = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        let (body, clip) = world
+            .query_filtered::<(&Sprite, &AnimatedSprite), With<PlayerBody>>()
+            .single(world)
+            .map(|(body, clip)| (body.clone(), clip.sheet.clone()))
+            .expect("one hero");
+        let worn = world
+            .query_filtered::<&Sprite, With<Veins>>()
+            .iter(world)
+            .next()
+            .cloned()?;
+        let frame = |sprite: &Sprite| sprite.texture_atlas.as_ref().map(|atlas| atlas.index);
+        assert_eq!(frame(&worn), frame(&body), "frame for frame");
+        let layout = worn.texture_atlas.map(|atlas| atlas.layout);
+        let sheets = &world.resource::<SpriteSheets>().0;
+        (1..=4).find(|stage| {
+            sheets
+                .get(&format!("{clip}_veins_{stage}"))
+                .is_some_and(|sheet| Some(&sheet.layout) == layout.as_ref())
+        })
+    };
+    game.run_seconds(0.1);
+    assert_eq!(veins(&mut game), None, "none without any dust");
+    for (held, stage) in [(10.0, 1), (45.0, 2), (70.0, 3), (100.0, 4)] {
+        set_dust(&mut game, held);
+        game.run_seconds(0.1);
+        assert_eq!(veins(&mut game), Some(stage), "{held} held");
+    }
+    set_dust(&mut game, 0.0);
+    game.run_seconds(0.1);
+    assert_eq!(veins(&mut game), None);
 }
 
 #[test]

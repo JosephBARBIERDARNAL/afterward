@@ -3,11 +3,15 @@ use super::*;
 mod animation;
 mod body;
 mod feel;
+mod veins;
 mod wound;
 
 use animation::{AnimationState, PlayerSprite};
 pub(super) use body::{LedgeClimb, PlayerAction, PlayerBody, PounceLeap, Strike, Thrown};
 pub(super) use feel::feel_the_weight;
+#[cfg(test)]
+pub(super) use veins::Veins;
+pub(super) use veins::{show_the_veins, vein_key};
 pub(super) use wound::show_the_wound;
 
 #[derive(SystemParam)]

@@ -226,15 +226,23 @@ player:
 # (`combat/infusions.rs`). Their numbers are each level's, in `infusions` of
 # `config/bonuses.yaml`, and their colours there too.
 dust_kinds:
-  # A jump of Fast Dust is a streak of flecks from body to body; the body it
-  # reaches flinches `flinch_s`.
-  fast: { flinch_s: 0.12 }
+  # Each kind has sheets of its own (`effects/dust/`, `combat/kind_effects.rs`):
+  # thrown along the blow of the move holding it, whatever the weapon, and
+  # landing on a body, `hit_h` tall. A dash trails `trail_per_s` grains of
+  # its kind. The grains are drawn in the kind's colour (`infusions.kinds` of
+  # `config/bonuses.yaml`) and its `shade`.
+  hit_h: 1.1
+  trail_per_s: 150
+  # A jump of Fast Dust is a streak `streak_h` thick snapping from body to
+  # body; the body it reaches flinches `flinch_s`.
+  fast: { flinch_s: 0.12, streak_h: 0.36, shade: "#D6F6FF" }
   # A body Heavy Dust staggers wears stars `stars_h` wide over its head
   # (`vfx_stunned`) while it reels.
-  heavy: { stars_h: 0.28 }
+  heavy: { stars_h: 0.28, shade: "#3F2715" }
   # Erosion deals its damage every `tick_s`, never to armor; an eroding body
-  # wears the `tint` and sheds `grains_per_s` grains of itself.
-  eating: { tick_s: 0.5, tint: "#CDEBA6", grains_per_s: 16 }
+  # wears the `tint`, with `grains_per_s` grains set crawling over it, each
+  # leaving a bite in the `shade`.
+  eating: { tick_s: 0.5, tint: "#CDEBA6", shade: "#1E4016", grains_per_s: 22 }
 
 # The hero's dust (`combat/dust.rs`), the one thing a run's bonuses all
 # work on: fighting fills it, a wound knocks some out, and the techniques and
@@ -289,6 +297,11 @@ dust:
     reach: [0.6, 1.5]
     glow_radius_h: 0.9
     glow_brightness: 0.3
+  # A Heavy charging draws the dust in to the hero from `reach_h` around, over
+  # `gather_s`: once Attack has been held `after_s`, more and more until
+  # `flecks_per_s` as it is charged. It comes in the colour of the kind the
+  # Heavy is infused with.
+  charge: { after_s: 0.15, flecks_per_s: 220, reach_h: 1, gather_s: 0.25 }
   sound: { gained_every_s: 0.15 }
   # The violets the flecks are drawn in (the bare-faced hero's own), and the
   # bright one that shows more the more is going on.

@@ -541,6 +541,10 @@ pub struct DashStrikeConfig {
 /// numbers of each level are in `infusions` of `config/bonuses.yaml`.
 #[derive(Debug, Deserialize)]
 pub struct DustKindsLook {
+    /// How tall a kind's hit is drawn on the body it lands on.
+    pub hit_h: f32,
+    /// Grains a second an infused dash trails.
+    pub trail_per_s: f32,
     pub fast: FastLook,
     pub heavy: HeavyLook,
     pub eating: EatingLook,
@@ -550,12 +554,18 @@ pub struct DustKindsLook {
 pub struct FastLook {
     /// How long a body a jump reaches flinches.
     pub flinch_s: f32,
+    /// How thick the streak of a jump is drawn.
+    pub streak_h: f32,
+    /// The other colour its grains are drawn in, beside the kind's own.
+    pub shade: HexColor,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct HeavyLook {
     /// How wide the stars over a staggered body are drawn.
     pub stars_h: f32,
+    /// The dark most of its grains are drawn in, beside the kind's own.
+    pub shade: HexColor,
 }
 
 #[derive(Debug, Deserialize)]
@@ -564,7 +574,10 @@ pub struct EatingLook {
     pub tick_s: f32,
     /// The tint an eroding body wears.
     pub tint: HexColor,
-    /// How many grains of itself an eroding body sheds a second.
+    /// The dark of the bites its grains leave.
+    pub shade: HexColor,
+    /// How many grains a second are set crawling on an eroding body, a crumb
+    /// of it falling for each.
     pub grains_per_s: f32,
 }
 
@@ -582,6 +595,7 @@ pub struct DustConfig {
     pub release: ReleaseConfig,
     pub costs: TechniqueCosts,
     pub shed: DustShedConfig,
+    pub charge: DustChargeConfig,
     pub sound: DustSoundConfig,
     /// The violets the dust's flecks are drawn in, picked among, and the
     /// bright one that shows the more the more is going on.
@@ -645,6 +659,17 @@ pub struct ReleaseConfig {
 pub struct TechniqueCosts {
     pub grab: f32,
     pub pounce: f32,
+}
+
+/// The dust gathering on the hero as a Heavy charges.
+#[derive(Debug, Deserialize)]
+pub struct DustChargeConfig {
+    /// How long Attack is held before any does: a tap gathers none.
+    pub after_s: f32,
+    /// Flecks a second once charged, fewer before.
+    pub flecks_per_s: f32,
+    pub reach_h: f32,
+    pub gather_s: f32,
 }
 
 /// The dust the hero sheds, the more the more they hold.

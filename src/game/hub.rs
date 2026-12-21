@@ -282,9 +282,10 @@ pub(super) fn switch_weapon(
     player.attack_buffer_s = 0.0;
     player.attack_held_s = None;
     player.heavy_buffer_s = 0.0;
+    let draw = data.weapon(session.weapon.as_ref()).draw;
     player.start_action(
-        PlayerAction::Materialize,
-        data.player_animations.clips.materialize.duration_s(),
+        PlayerAction::DrawWeapon(draw),
+        draw.clip(&data.player_animations.clips).duration_s(),
     );
     combat::draw_the_dust_in(&mut commands, &data, transform.translation.truncate());
     sounds.push(SoundCue::DustGained);

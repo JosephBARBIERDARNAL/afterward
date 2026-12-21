@@ -82,7 +82,7 @@ impl PlayerSprite<'_> {
                 PlayerAction::Land => "player_land",
                 PlayerAction::WallJump => "player_wall_jump",
                 PlayerAction::Release => "player_release",
-                PlayerAction::Materialize => "player_materialize",
+                PlayerAction::DrawWeapon(draw) => draw.clip_key(),
             };
             if restart {
                 self.restart(key, false);

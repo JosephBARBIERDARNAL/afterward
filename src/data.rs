@@ -320,7 +320,10 @@ impl GameData {
         }
         let kinds = &self.gameplay.dust_kinds;
         if [
+            kinds.hit_h,
+            kinds.trail_per_s,
             kinds.fast.flinch_s,
+            kinds.fast.streak_h,
             kinds.heavy.stars_h,
             kinds.eating.tick_s,
             kinds.eating.grains_per_s,

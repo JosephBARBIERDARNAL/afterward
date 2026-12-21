@@ -280,6 +280,11 @@ impl Plugin for GamePlugin {
             PostUpdate,
             ui_motion::apply_ui_opacity.before(bevy::ui::UiSystems::Prepare),
         )
+        // Once the frame's body stands as it is drawn.
+        .add_systems(
+            PostUpdate,
+            player::show_the_veins.before(TransformSystems::Propagate),
+        )
         .add_systems(
             Startup,
             (
@@ -625,9 +630,14 @@ impl Plugin for GamePlugin {
                 // left the player, and land what its leaps and dashes reached.
                 combat::use_the_techniques,
                 combat::fly_the_grab_hooks,
-                combat::power_the_dash,
+                (combat::power_the_dash, combat::trail_the_dash).chain(),
                 // Release, on its own key, lets the dust go.
-                (combat::throw_weapon_moves, combat::release_the_dust).chain(),
+                (
+                    combat::throw_weapon_moves,
+                    combat::gather_the_charge,
+                    combat::release_the_dust,
+                )
+                    .chain(),
                 // Fast Dust jumps on the frame after the hit, and erosion
                 // ticks before the enemies act at the pace it sets; then what
                 // became of the dust is seen.

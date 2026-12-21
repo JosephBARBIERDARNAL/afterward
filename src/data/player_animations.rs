@@ -1,6 +1,10 @@
 use serde::Deserialize;
 
-use super::ImageSizeConfig;
+use super::{BladeSweep, ImageSizeConfig};
+
+/// How many steps the dust held shows in on the body, as many rows as a
+/// sheet of veins has (`art/hero/veins.py`).
+pub(crate) const VEIN_STAGES: u8 = 4;
 
 /// Player sprite sheets and how their frames map onto the collision box.
 #[derive(Debug, Deserialize)]
@@ -37,6 +41,7 @@ impl PlayerAnimations {
             ("player_sword_sweep", &clips.sword_sweep),
             ("player_sword_rise", &clips.sword_rise),
             ("player_sword_thrust", &clips.sword_thrust),
+            ("player_sword_slam", &clips.sword_slam),
             ("player_axe_chop", &clips.axe_chop),
             ("player_axe_cleave", &clips.axe_cleave),
             ("player_axe_air", &clips.axe_air),
@@ -51,6 +56,9 @@ impl PlayerAnimations {
             ("player_summon", &clips.summon),
             ("player_dissolve", &clips.dissolve),
             ("player_materialize", &clips.materialize),
+            ("player_draw_hands", &clips.draw_hands),
+            ("player_draw_sword", &clips.draw_sword),
+            ("player_draw_axe", &clips.draw_axe),
             ("player_death_dissolve", &clips.death_dissolve),
             ("player_empowered", &clips.empowered),
             ("player_release", &clips.release),
@@ -82,6 +90,7 @@ pub struct PlayerAnimationClips {
     pub sword_sweep: AnimationClip,
     pub sword_rise: AnimationClip,
     pub sword_thrust: AnimationClip,
+    pub sword_slam: AnimationClip,
     pub axe_chop: AnimationClip,
     pub axe_cleave: AnimationClip,
     pub axe_air: AnimationClip,
@@ -96,6 +105,9 @@ pub struct PlayerAnimationClips {
     pub summon: AnimationClip,
     pub dissolve: AnimationClip,
     pub materialize: AnimationClip,
+    pub draw_hands: AnimationClip,
+    pub draw_sword: AnimationClip,
+    pub draw_axe: AnimationClip,
     pub death_dissolve: AnimationClip,
     pub empowered: AnimationClip,
     pub release: AnimationClip,
@@ -142,13 +154,15 @@ pub enum MeleeStrike {
     Strike2,
     #[serde(rename = "kick")]
     Kick,
-    /// The Sword's: an arc coming down, one rising, and a thrust.
+    /// The Sword's: an arc coming down, one rising, a thrust, and its slam.
     #[serde(rename = "sword_sweep")]
     SwordSweep,
     #[serde(rename = "sword_rise")]
     SwordRise,
     #[serde(rename = "sword_thrust")]
     SwordThrust,
+    #[serde(rename = "sword_slam")]
+    SwordSlam,
     /// The Axe's: an overhead chop, the charged cleave, the chop in
     /// mid-air, and its slam.
     #[serde(rename = "axe_chop")]
@@ -181,6 +195,7 @@ impl MeleeStrike {
             Self::SwordSweep => "player_sword_sweep",
             Self::SwordRise => "player_sword_rise",
             Self::SwordThrust => "player_sword_thrust",
+            Self::SwordSlam => "player_sword_slam",
             Self::AxeChop => "player_axe_chop",
             Self::AxeCleave => "player_axe_cleave",
             Self::AxeAir => "player_axe_air",
@@ -192,6 +207,26 @@ impl MeleeStrike {
         }
     }
 
+    /// The way the weapon goes through the air: what the dust a blow carries
+    /// is thrown along.
+    pub(crate) fn path(self) -> BladeSweep {
+        match self {
+            Self::SwordSweep | Self::AxeChop | Self::AxeCleave | Self::AxeAir | Self::AxeSlam => {
+                BladeSweep::Down
+            }
+            Self::SwordRise => BladeSweep::Up,
+            Self::Strike1
+            | Self::Strike2
+            | Self::Kick
+            | Self::SwordThrust
+            | Self::SwordSlam
+            | Self::GroundSlam
+            | Self::Grab
+            | Self::GrabWhiff
+            | Self::Pounce => BladeSweep::Thrust,
+        }
+    }
+
     pub(crate) fn clip(self, clips: &PlayerAnimationClips) -> &AnimationClip {
         match self {
             Self::Strike1 => &clips.strike_1,
@@ -200,6 +235,7 @@ impl MeleeStrike {
             Self::SwordSweep => &clips.sword_sweep,
             Self::SwordRise => &clips.sword_rise,
             Self::SwordThrust => &clips.sword_thrust,
+            Self::SwordSlam => &clips.sword_slam,
             Self::AxeChop => &clips.axe_chop,
             Self::AxeCleave => &clips.axe_cleave,
             Self::AxeAir => &clips.axe_air,
@@ -208,6 +244,35 @@ impl MeleeStrike {
             Self::Grab => &clips.grab,
             Self::GrabWhiff => &clips.grab_whiff,
             Self::Pounce => &clips.pounce,
+        }
+    }
+}
+
+/// The clip a weapon is shown with as the hero turns to it in the Hub: the
+/// dust leaving the body, shaping it, and falling back.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum WeaponDraw {
+    Hands,
+    Sword,
+    Axe,
+}
+
+impl WeaponDraw {
+    /// The sprite-sheet key its clip is loaded under.
+    pub(crate) fn clip_key(self) -> &'static str {
+        match self {
+            Self::Hands => "player_draw_hands",
+            Self::Sword => "player_draw_sword",
+            Self::Axe => "player_draw_axe",
+        }
+    }
+
+    pub(crate) fn clip(self, clips: &PlayerAnimationClips) -> &AnimationClip {
+        match self {
+            Self::Hands => &clips.draw_hands,
+            Self::Sword => &clips.draw_sword,
+            Self::Axe => &clips.draw_axe,
         }
     }
 }
@@ -226,10 +291,19 @@ pub struct AnimationClip {
     /// The frames a foot comes down on, each heard as a step.
     #[serde(default)]
     pub footfalls: Vec<usize>,
+    /// The body is not whole in it, so the dust held does not show on it.
+    #[serde(default)]
+    pub unveined: bool,
 }
 
 impl AnimationClip {
     pub(crate) fn duration_s(&self) -> f32 {
         self.frames as f32 / self.fps
+    }
+
+    /// The sheet of the veins the dust held shows as over it: a row for each
+    /// of `VEIN_STAGES`, frame for frame.
+    pub(crate) fn veins(&self) -> Option<String> {
+        (!self.unveined).then(|| self.sheet.replace("/sheets/", "/veins/"))
     }
 }

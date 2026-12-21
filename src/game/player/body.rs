@@ -1,7 +1,7 @@
 //! The player body: movement, the weapon's moves, and the techniques' state.
 
 use super::*;
-use crate::data::{LedgeClimbKind, MeleeStrike};
+use crate::data::{LedgeClimbKind, MeleeStrike, WeaponDraw};
 
 #[derive(Component)]
 pub(crate) struct PlayerBody {
@@ -220,6 +220,7 @@ pub(crate) enum PlayerAction {
     WallJump,
     /// Attack held: the dust held let go at once (`combat/dust.rs`).
     Release,
-    /// Forming again out of their own dust, another weapon in it (`hub.rs`).
-    Materialize,
+    /// Turning to a weapon in the Hub: shaped out of the dust, and let fall
+    /// back (`hub.rs`).
+    DrawWeapon(WeaponDraw),
 }
