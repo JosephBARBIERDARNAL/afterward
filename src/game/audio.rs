@@ -95,10 +95,8 @@ pub(super) enum SoundCue {
     EnemiesHeaved,
     /// Enemies coming in by the `mirage` entrance.
     EnemiesShimmered,
-    /// Electricity going off: a Shock arc, bolt or burst.
+    /// Electricity going off: a jump of Fast Dust, an enemy's charged shot.
     Electricity,
-    /// Slow Fuse catching fire, as a Release lays its flames.
-    FireTrailLit,
     /// The hero's dust (`combat/dust.rs`): drawn in, a unit filled, let go
     /// (the whoosh, the low blow under it, and the heavier blow of a full
     /// gauge), and too little for what was asked.
@@ -108,7 +106,7 @@ pub(super) enum SoundCue {
     DustReleaseBoom,
     DustReleaseFull,
     DustRefused,
-    /// Any other fire going off: a fire power's blast, a patch erupting.
+    /// Any other fire going off: a fuse's blast, a patch erupting.
     FireBurst,
     EnemyDeath(EnemySoundStyle),
     /// A body breaking into pieces as it dies.
@@ -263,8 +261,6 @@ pub(super) struct SoundBank {
     /// The music the game opens on, and the city under the whole run.
     intro_music: Option<Layer>,
     ambience: Option<Layer>,
-    /// Slow Fuse's fire burning on the floor.
-    fire_trail: Option<(Handle<AudioSource>, f32)>,
     /// The charge a boss wears once it has turned.
     boss_charge: Option<(Handle<AudioSource>, f32)>,
 }
@@ -331,7 +327,6 @@ pub(super) fn initialize_sound_bank(
         (SoundCue::BossBlow, &recorded.boss_blow),
         (SoundCue::Footstep, &recorded.footstep),
         (SoundCue::EnemiesSummoned, &recorded.enemies_summoned),
-        (SoundCue::FireTrailLit, &recorded.fire_trail_lit),
         (SoundCue::DustGained, &recorded.dust_gained),
         (SoundCue::DustUnitFilled, &recorded.dust_unit_filled),
         (SoundCue::DustRelease, &recorded.dust_release),
@@ -406,51 +401,8 @@ pub(super) fn initialize_sound_bank(
         .collect();
     bank.intro_music = Some(layer(&audio.intro_music));
     bank.ambience = Some(layer(&audio.ambience));
-    let fire = &recorded.fire_trail;
-    bank.fire_trail = Some((asset_server.load(fire.asset.clone()), fire.gain));
     let charge = &recorded.boss_charge;
     bank.boss_charge = Some((asset_server.load(charge.asset.clone()), charge.gain));
-}
-
-/// The fire Slow Fuse leaves on the floor, heard burning.
-#[derive(Component)]
-pub(super) struct FireTrailSound;
-
-/// Keeps Slow Fuse's fire heard for as long as any of it lies on the
-/// floor: the loop rises over `audio.fire_trail_fade_s` under the fire
-/// catching (`SoundCue::FireTrailLit`), and dies away over as long once the
-/// last flame is out, coming back up if more is laid meanwhile.
-pub(super) fn sound_the_fire_trail(
-    mut commands: Commands,
-    bank: Res<SoundBank>,
-    data: Res<GameData>,
-    grounds: Query<&combat::Ground>,
-    mut sounds: Query<(Entity, Option<&mut AudioFade>), With<FireTrailSound>>,
-) {
-    let fade_s = data.gameplay.audio.fire_trail_fade_s;
-    let burning = grounds.iter().any(|ground| ground.burn_dps > 0.0);
-    match (burning, sounds.single_mut()) {
-        (true, Ok((_, Some(mut fade)))) if fade.bowing_out() => fade.rise_again(fade_s),
-        (false, Ok((entity, fade))) if !fade.as_ref().is_some_and(|fade| fade.bowing_out()) => {
-            commands.entity(entity).insert(AudioFade::out_over(fade_s));
-        }
-        (true, Err(_)) => {
-            let Some((source, gain)) = bank.fire_trail.as_ref() else {
-                return;
-            };
-            commands.spawn((
-                AudioPlayer::new(source.clone()),
-                PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
-                ManagedAudio {
-                    class: AudioClass::GameplayEffect,
-                    gain: *gain,
-                },
-                AudioFade::in_over(fade_s),
-                FireTrailSound,
-            ));
-        }
-        _ => {}
-    }
 }
 
 /// The charge a boss carries once it has turned, heard under the fight.

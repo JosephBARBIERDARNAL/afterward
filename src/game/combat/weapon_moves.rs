@@ -6,7 +6,6 @@ use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
     dust,
     hitboxes::reaching,
-    statuses::Infliction,
     *,
 };
 use crate::{
@@ -199,7 +198,6 @@ pub(in crate::game) fn throw_weapon_moves(
                 draw_the_blade(&mut commands, &sheets, sweep, half, side);
             }
         }
-        let inflicts = Infliction::of_blow(&session, &data, BlowSource::Slam);
         land_the_blow(
             LandingResources {
                 commands: &mut commands,
@@ -217,7 +215,6 @@ pub(in crate::game) fn throw_weapon_moves(
                 damage: slam.damage,
                 flinch_s: slam.flinch_s,
                 target: None,
-                inflicts,
                 boost: 1.0,
                 armor_break: 1,
             },
@@ -291,7 +288,6 @@ pub(in crate::game) fn throw_weapon_moves(
                 last: step + 1 == weapon.heavy.blows.len(),
             },
         };
-        let inflicts = Infliction::of_blow(&session, &data, source);
         if let Some(sweep) = blow.blade {
             draw_the_blade(&mut commands, &sheets, sweep, area, player.facing);
         }
@@ -322,7 +318,6 @@ pub(in crate::game) fn throw_weapon_moves(
                 damage: blow.damage + poured,
                 flinch_s: blow.flinch_s,
                 target: None,
-                inflicts,
                 boost: (blow.damage + poured) / blow.damage,
                 armor_break: blow.armor_break,
             },

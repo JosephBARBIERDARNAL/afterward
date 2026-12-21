@@ -4,7 +4,6 @@
 
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    statuses::Infliction,
     *,
 };
 use crate::game::mirror::MirrorRoom;
@@ -18,12 +17,12 @@ pub(in crate::game) struct EchoedBlow {
     pub(in crate::game) from_x: f32,
     pub(super) damage: f32,
     pub(super) flinch_s: f32,
-    pub(super) inflicts: Infliction,
 }
 
 impl EchoedBlow {
     /// The blow `blow` as the reflection will throw it again, if it is one
-    /// it repeats: the hero's own hits, not a power's nor Grab's haul.
+    /// it repeats: the hero's own hits, not the dust's nor Grab's haul. It
+    /// carries no dust of their moves.
     pub(super) fn of(blow: &Blow) -> Option<Self> {
         matches!(
             blow.source,
@@ -38,7 +37,6 @@ impl EchoedBlow {
             from_x: blow.from_x,
             damage: blow.damage,
             flinch_s: blow.flinch_s,
-            inflicts: blow.inflicts,
         })
     }
 
@@ -103,7 +101,6 @@ pub(in crate::game) fn land_the_echoes(
                     damage: blow.damage * config.enemy_damage_share,
                     flinch_s: blow.flinch_s,
                     target: None,
-                    inflicts: blow.inflicts,
                     boost: 1.0,
                     armor_break: 1,
                 },
@@ -130,7 +127,7 @@ pub(in crate::game) fn land_the_echoes(
                     along: Vec2::X * (hero.center().x - echo.from_x).signum(),
                 },
                 damage,
-                (None, cause),
+                cause,
             );
         }
     }

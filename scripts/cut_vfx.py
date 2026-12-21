@@ -52,10 +52,6 @@ CLIPS = {
     # Chapter 2's enemies summoned (`moments.enemy_entrance.summoning`): a
     # shadow pool spreading, its tendrils rising, clenching and sinking back.
     "shadow_tendrils": (PVFX, pvfx("shadow/shadow-tendrils"), 64, 56, 8, range(20)),
-    # Shock: the arc stretched from one body to the next, and the bolt
-    # called down on one.
-    "lightning_arc": (AW, aw("04_Spells/Lightning_Arc"), 90, 36, 18, range(18)),
-    "lightning_strike": (AW, aw("04_Spells/Lightning_Strike"), 40, 96, 15, range(15)),
     "electric_burst": (
         AW,
         aw("01_Explosions/Explosion_Electric"),
@@ -107,22 +103,15 @@ CLIPS = {
     "robot_plasma": (PVFX, pvfx("scifi/plasma-bolt-flight"), 72, 28, 8, range(8)),
     "robot_dash": (PVFX, pvfx("lightning/lightning-dash"), 126, 60, 8, range(11)),
     "robot_arc": (PVFX, pvfx("lightning/arc-discharge"), 100, 66, 8, range(14)),
-    # Fire (`combat/statuses.rs`, `combat/powers.rs`): what a burning body
-    # wears, a spinning column of flame; a burning enemy killed blowing
-    # apart (Combustion); flames bursting out of the floor round a body
-    # (Flashover); and the jets of fire Slow Fuse lays along the floor,
-    # blowing right.
-    "fire_tornado": (PVFX, pvfx("fire/fire-tornado"), 48, 80, 8, range(16)),
+    # A fuse's blast as a body goes up (`combat/death_blast.rs`).
     "mech_explosion": (PVFX, pvfx("scifi/mech-explosion"), 120, 128, 8, range(19)),
-    "lava_burst": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(23)),
     # The horned brute's hammer wave: lava erupting along the floor it runs
     # over, from the eruption on (the lava burst without its glowing crack).
     "lava_wave": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(3, 23)),
-    "flamethrower": (PVFX, pvfx("fire/flamethrower"), 128, 48, 8, range(16)),
     # An enemy's plain shot (`combat/projectiles.rs`), flying right, its head
     # on the frame's 58th column.
     "fireball": (PVFX, pvfx("projectiles/fireball-flight"), 72, 32, 8, range(6)),
-    # The techniques: a body left stunned.
+    # A body left stunned: by Grab, or staggered by Heavy Dust.
     "stunned": (AW, aw("08_Status/Stun_Stars"), 64, 32, 18, range(18)),
     # Dust kicked up by the player: landing, jumping off the floor, and the
     # dash's first push.
@@ -243,9 +232,7 @@ ROWS = {
     "dust_jump": (2, 16),
     "dust_dash": (3, 14),
     # Those that stand on the floor end on the row of their pivot.
-    "fire_tornado": (0, 75),
     "mech_explosion": (0, 120),
-    "lava_burst": (0, 63),
     "lava_wave": (0, 63),
     "ground_slam": (0, 47),
     "hammer_smash": (0, 47),
@@ -256,13 +243,9 @@ ROWS = {
 
 
 # Clips whose coloured pixels alone are turned round the colour wheel by
-# this share of a turn, their greys (smoke, rubble) left as they are. The
-# hero's fire is their dust set alight: turned from the packs' orange
-# toward violet.
+# this share of a turn, their greys (smoke, rubble) left as they are:
+# turned from the packs' orange toward violet.
 HUE_TURN = {
-    "fire_tornado": 0.74,
-    "lava_burst": 0.74,
-    "flamethrower": 0.74,
     "mech_explosion": 0.74,
 }
 

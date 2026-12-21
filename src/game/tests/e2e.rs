@@ -72,6 +72,7 @@ mod haunted;
 #[cfg(debug_assertions)]
 mod hitboxes;
 mod impact;
+mod infusions;
 mod jumps;
 mod ledges;
 mod main_menu;
@@ -86,7 +87,6 @@ mod paper;
 mod paper_bodies;
 
 mod pause;
-mod powers;
 mod quarry;
 mod rolls;
 mod run;

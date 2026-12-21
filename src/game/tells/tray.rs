@@ -1,7 +1,7 @@
 //! The row of what the run's bonuses hold in force, under the health bar:
 //! one line per bonus at work, named in its rarity's colour, with what it
 //! is worth now and, for one that runs out, a bar emptying: a technique
-//! waiting to be used again, Storm's next bolt.
+//! waiting to be used again.
 
 use super::*;
 use bevy::text::FontSize;

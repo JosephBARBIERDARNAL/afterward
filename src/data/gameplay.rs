@@ -14,7 +14,7 @@ pub struct GameplayConfig {
     pub viewport: ViewportConfig,
     pub camera: CameraFollowConfig,
     pub player: PlayerConfig,
-    pub statuses: StatusesConfig,
+    pub dust_kinds: DustKindsLook,
     pub dust: DustConfig,
     pub room_flow: RoomFlowConfig,
     pub run_end: RunEndConfig,
@@ -87,9 +87,6 @@ pub struct AudioConfig {
     pub ambience: AudioAsset,
     /// How long the city takes to rise to its gain when a run opens.
     pub ambience_fade_in_s: f32,
-    /// How long Slow Fuse's fire takes to rise under its lighting, and to
-    /// die away once the last of it is out.
-    pub fire_trail_fade_s: f32,
     /// How long the charge a turned boss wears takes to rise, and to die
     /// away once it is down.
     pub boss_charge_fade_s: f32,
@@ -227,8 +224,6 @@ pub struct RecordedEffects {
     /// The charge a boss wears once it has turned: a loop under the fight,
     /// rising as it turns and dying away as it falls.
     pub boss_charge: AudioAsset,
-    /// Slow Fuse catching fire, as a Release lays its flames.
-    pub fire_trail_lit: AudioAsset,
     /// The hero's dust: drawn in, a unit filled, let go (a whoosh over a low
     /// blow, and a heavier blow on top when it went brimming), and too little
     /// for what was asked.
@@ -238,9 +233,6 @@ pub struct RecordedEffects {
     pub dust_release_boom: AudioAsset,
     pub dust_release_full: AudioAsset,
     pub dust_refused: AudioAsset,
-    /// Slow Fuse's fire burning on the floor: a loop heard for as long as
-    /// any of it lies there.
-    pub fire_trail: AudioAsset,
     /// Any other fire going off: one of them at random each time.
     pub fire_burst: Vec<AudioAsset>,
 }
@@ -543,45 +535,35 @@ pub struct DashStrikeConfig {
     pub damage: f32,
 }
 
-/// What the two powers leave on an enemy, shared by every source of each.
+/// How the kinds of dust are seen and timed (`combat/infusions.rs`); the
+/// numbers of each level are in `infusions` of `config/bonuses.yaml`.
 #[derive(Debug, Deserialize)]
-pub struct StatusesConfig {
-    /// How often a burn deals its damage.
-    pub tick_s: f32,
-    pub burn: BurnConfig,
-    pub shock: ShockConfig,
-    pub fire_trail: FireTrailConfig,
-    pub colors: StatusColors,
+pub struct DustKindsLook {
+    pub fast: FastLook,
+    pub heavy: HeavyLook,
+    pub eating: EatingLook,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct BurnConfig {
-    pub duration_s: f32,
-    /// How tall the column of flame a burning body wears is drawn.
-    pub worn_h: f32,
-    /// How tall a burning enemy blowing apart (Combustion) is drawn.
-    pub explosion_h: f32,
-    /// How tall the flames bursting out of the floor (Flashover) are.
-    pub burst_h: f32,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ShockConfig {
-    pub reach_h: f32,
+pub struct FastLook {
+    /// How long a body a jump reaches flinches.
     pub flinch_s: f32,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct FireTrailConfig {
-    pub spacing_h: f32,
-    pub size_h: SizeH,
-    /// How tall the jet of fire drawn over each patch is.
-    pub jet_h: f32,
+pub struct HeavyLook {
+    /// How wide the stars over a staggered body are drawn.
+    pub stars_h: f32,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct StatusColors {
-    pub burn: HexColor,
+pub struct EatingLook {
+    /// How often erosion deals its damage and feeds the dust.
+    pub tick_s: f32,
+    /// The tint an eroding body wears.
+    pub tint: HexColor,
+    /// How many grains of itself an eroding body sheds a second.
+    pub grains_per_s: f32,
 }
 
 /// The hero's dust (`combat/dust.rs`): what fighting fills it with, what a
@@ -1004,7 +986,7 @@ pub struct TellsConfig {
     pub dealt_px: f32,
     pub taken_px: f32,
     pub healed_px: f32,
-    pub power_px: f32,
+    pub dust_px: f32,
     pub afterimage_s: f32,
     pub afterimage_every_s: f32,
     pub afterimage_alpha: f32,

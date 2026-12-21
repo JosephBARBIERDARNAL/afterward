@@ -466,15 +466,91 @@ impl RunSession {
         self.dust >= self.dust_capacity(data) - 0.01
     }
 
-    /// Whether the run holds a bonus of `path`.
-    pub(crate) fn holds_path(&self, data: &GameData, path: BonusPath) -> bool {
-        self.owned(data).any(|(bonus, _)| bonus.path == path)
+    /// The kind of dust `slot` holds, and its level (a rarity: common is
+    /// level 1), if any.
+    pub(crate) fn infusion(
+        &self,
+        data: &GameData,
+        slot: MoveSlot,
+    ) -> Option<(DustKind, BonusRarity)> {
+        self.owned(data).find_map(|(bonus, level)| {
+            bonus
+                .infusion
+                .filter(|(_, on)| *on == slot)
+                .map(|(kind, _)| (kind, level))
+        })
     }
 
-    /// Whether a bonus may still be offered: not one already owned, not one
-    /// that builds on bonuses the run has yet to take, not one about
-    /// critical hits before they are bought, and not a duo before the run
-    /// holds both its powers.
+    /// Whether any move of the run holds `kind`.
+    pub(crate) fn holds_kind(&self, data: &GameData, kind: DustKind) -> bool {
+        self.owned(data)
+            .any(|(bonus, _)| bonus.infusion.is_some_and(|(held, _)| held == kind))
+    }
+
+    /// What taking the infusion `bonus` from a card of `rarity` would leave
+    /// its move with: the level it holds now if it holds the same kind, the
+    /// level it would be at, and the infusion of another kind it would
+    /// replace. Taking the kind a move holds raises it a level, or to the
+    /// card's if that is higher; another kind starts from the card's.
+    pub(crate) fn infusing<'a>(
+        &self,
+        data: &'a GameData,
+        (bonus, rarity): (&BonusConfig, BonusRarity),
+    ) -> Option<(Option<BonusRarity>, BonusRarity, Option<&'a BonusConfig>)> {
+        let (kind, slot) = bonus.infusion?;
+        Some(match self.infusion(data, slot) {
+            Some((held, level)) if held == kind => (Some(level), level.raised().max(rarity), None),
+            Some((held, _)) => (
+                None,
+                rarity,
+                data.bonuses
+                    .bonuses
+                    .iter()
+                    .find(|other| other.infusion == Some((held, slot))),
+            ),
+            None => (None, rarity, None),
+        })
+    }
+
+    /// The line over an offer's name: its rarity, and what it does with the
+    /// dust or, for an infusion, the level it leaves its move at.
+    pub(crate) fn offer_heading(
+        &self,
+        data: &GameData,
+        (bonus, rarity): (&BonusConfig, BonusRarity),
+    ) -> String {
+        match self.infusing(data, (bonus, rarity)) {
+            Some((Some(from), to, _)) => {
+                format!("{rarity} - level {} to {}", from.level(), to.level()).to_uppercase()
+            }
+            Some((None, to, _)) => format!("{rarity} - level {}", to.level()).to_uppercase(),
+            None => bonus.heading(rarity),
+        }
+    }
+
+    /// What an offer does, as taking it would leave the run: an infusion
+    /// written at the level it would be, and the one it would replace.
+    pub(crate) fn offer_description(
+        &self,
+        data: &GameData,
+        (bonus, rarity): (&BonusConfig, BonusRarity),
+    ) -> String {
+        match self.infusing(data, (bonus, rarity)) {
+            Some((_, level, replaced)) => {
+                let text = bonus.describe(level);
+                match replaced {
+                    Some(other) => format!("{text} Replaces {}.", other.name),
+                    None => text,
+                }
+            }
+            None => bonus.describe(rarity),
+        }
+    }
+
+    /// Whether a bonus may still be offered: not one already owned (an
+    /// infusion until its last level), not one that builds on bonuses the
+    /// run has yet to take, not one about critical hits before they are
+    /// bought, and not one on a kind of dust before the run holds it.
     pub(crate) fn may_be_offered(&self, data: &GameData, bonus: &BonusConfig) -> bool {
         let gives = |key: &str| {
             bonus.effects.contains_key(key)
@@ -483,17 +559,19 @@ impl RunSession {
                     .values()
                     .any(|effects| effects.contains_key(key))
         };
+        let owned = self.owned_bonuses.iter().find(|owned| owned.id == bonus.id);
+        let open = match bonus.infusion {
+            Some(_) => owned.is_none_or(|owned| owned.rarity != BonusRarity::Legendary),
+            None => owned.is_none(),
+        };
         // One that adds a unit of dust waits while there is room for one.
-        !self.has_bonus(&bonus.id)
-            && !(gives("extra_units") && self.dust_units >= data.gameplay.dust.units.most)
+        open && !(gives("extra_units") && self.dust_units >= data.gameplay.dust.units.most)
             && (self.critical_hits || !gives("crit_chance"))
             && bonus.requires.iter().all(|id| self.has_bonus(id))
-            && (bonus.requires_any.is_empty()
-                || bonus.requires_any.iter().any(|id| self.has_bonus(id)))
             && bonus
-                .requires_paths
+                .requires_kinds
                 .iter()
-                .all(|path| self.holds_path(data, *path))
+                .all(|kind| self.holds_kind(data, *kind))
     }
 
     /// Whether what a boss drops has yet to fall here, or still lies on the
@@ -533,12 +611,24 @@ impl RunSession {
     }
 
     /// Takes a bonus at the rarity it was drawn at, and pays out what it
-    /// gives once, the moment it is taken.
+    /// gives once, the moment it is taken. An infusion raises the level of
+    /// the same kind on its move, or replaces another kind there.
     pub(crate) fn take(&mut self, data: &GameData, pick: BonusPick) {
-        self.owned_bonuses.push(pick.clone());
         let Some(bonus) = data.bonuses.bonus(&pick.id) else {
+            self.owned_bonuses.push(pick);
             return;
         };
+        if let Some((_, level, _)) = self.infusing(data, (bonus, pick.rarity)) {
+            self.owned_bonuses.retain(|owned| {
+                data.bonuses
+                    .bonus(&owned.id)
+                    .and_then(|other| other.infusion)
+                    .is_none_or(|(_, slot)| Some(slot) != bonus.infusion.map(|(_, on)| on))
+            });
+            self.owned_bonuses.push(BonusPick::new(&pick.id, level));
+            return;
+        }
+        self.owned_bonuses.push(pick.clone());
         let effect = |key| bonus.effect(pick.rarity, key).unwrap_or_default();
         self.dust_units = self
             .dust_units
@@ -588,16 +678,17 @@ impl RunSession {
         self.room_cleared && self.has_enemies(data)
     }
 
-    /// Whether a bonus works with the build already owned: a duo whose
-    /// powers are held, an upgrade or a power on the techniques with what it
-    /// builds on, or one of the owned bonuses it lists (or that list it) as
-    /// `synergies`. Such a bonus weighs heavier in the draw; the bonus screen
-    /// leaves the player to find out why.
+    /// Whether a bonus works with the build already owned: one on the kinds
+    /// of dust held (a kind's upgrade, a combo), an infusion raising the
+    /// level of its move, an upgrade with what it builds on, or one of the
+    /// owned bonuses it lists (or that list it) as `synergies`. Such a bonus
+    /// weighs heavier in the draw; the bonus screen leaves the player to
+    /// find out why.
     pub(crate) fn works_with_the_build(&self, data: &GameData, bonus: &BonusConfig) -> bool {
-        !bonus.requires_paths.is_empty()
+        !bonus.requires_kinds.is_empty()
+            || self.has_bonus(&bonus.id)
             || self.owned(data).any(|(owned, _)| {
                 bonus.requires.contains(&owned.id)
-                    || bonus.requires_any.contains(&owned.id)
                     || bonus.synergies.contains(&owned.id)
                     || owned.synergies.contains(&bonus.id)
             })
@@ -744,37 +835,77 @@ mod tests {
     }
 
     #[test]
-    fn duos_wait_for_both_powers_and_the_screen_says_what_a_bonus_works_with() {
+    fn an_infusion_rises_with_its_kind_and_starts_over_with_another() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let bonus = |id: &str| data.bonuses.bonus(id).expect("the bonus is in the pool");
-        let mut session = RunSession {
-            owned_bonuses: vec![
-                BonusPick::new("fire_fists", BonusRarity::Rare),
-                BonusPick::new("grab", BonusRarity::Epic),
-            ],
-            ..default()
-        };
+        let mut session = RunSession::default();
+        assert!(
+            MoveSlot::ALL
+                .iter()
+                .all(|slot| session.infusion(&data, *slot).is_none()),
+            "every move starts empty"
+        );
+        session.take(&data, BonusPick::new("fast_attack", BonusRarity::Uncommon));
         assert_eq!(
-            session.bonus_effect(&data, "fire_fists", "burn_dps"),
-            bonus("fire_fists")
-                .effect(BonusRarity::Rare, "burn_dps")
-                .expect("a rare Fire Fists"),
-            "an owned bonus works at the rarity it was taken at"
+            session.infusion(&data, MoveSlot::Attack),
+            Some((DustKind::Fast, BonusRarity::Uncommon)),
+            "a card's rarity is the level it starts at"
+        );
+        assert_eq!(
+            session.offer_heading(&data, (bonus("fast_attack"), BonusRarity::Common)),
+            "COMMON - LEVEL 2 TO 3"
+        );
+        session.take(&data, BonusPick::new("fast_attack", BonusRarity::Common));
+        assert_eq!(
+            session.infusion(&data, MoveSlot::Attack),
+            Some((DustKind::Fast, BonusRarity::Rare)),
+            "the same kind again raises it a level"
+        );
+        session.take(&data, BonusPick::new("fast_attack", BonusRarity::Legendary));
+        assert_eq!(
+            session.infusion(&data, MoveSlot::Attack),
+            Some((DustKind::Fast, BonusRarity::Legendary)),
+            "or to the card's own, if higher"
         );
         assert!(
-            !session.may_be_offered(&data, bonus("plasma")),
-            "a duo waits until both its powers are held"
+            !session.may_be_offered(&data, bonus("fast_attack")),
+            "a move at its last level is offered no more of its kind"
         );
-        assert!(session.may_be_offered(&data, bonus("double_grab")));
-        assert!(!session.may_be_offered(&data, bonus("ricochet")));
-        assert!(session.works_with_the_build(&data, bonus("double_grab")));
-        assert!(session.works_with_the_build(&data, bonus("smoulder")));
-        assert!(session.works_with_the_build(&data, bonus("pyre")));
-        assert!(!session.works_with_the_build(&data, bonus("inferno")));
-        session.take(&data, BonusPick::new("static_fists", BonusRarity::Common));
-        assert!(session.may_be_offered(&data, bonus("plasma")));
-        assert!(session.works_with_the_build(&data, bonus("plasma")));
+        assert!(session.may_be_offered(&data, bonus("quicksilver")));
+        assert!(!session.may_be_offered(&data, bonus("bedrock")));
+
+        let replacing = (bonus("heavy_attack"), BonusRarity::Uncommon);
+        assert!(
+            session
+                .offer_description(&data, replacing)
+                .ends_with("Replaces Fast Dust: Attack."),
+            "{}",
+            session.offer_description(&data, replacing)
+        );
+        session.take(&data, BonusPick::new("heavy_attack", BonusRarity::Uncommon));
+        assert_eq!(
+            session.infusion(&data, MoveSlot::Attack),
+            Some((DustKind::Heavy, BonusRarity::Uncommon)),
+            "another kind replaces it, from its own card's level"
+        );
+        assert!(!session.holds_kind(&data, DustKind::Fast));
+        assert_eq!(
+            session.owned_bonuses.len(),
+            1,
+            "{:?}",
+            session.owned_bonuses
+        );
+        assert!(session.may_be_offered(&data, bonus("bedrock")));
+
+        assert!(!session.may_be_offered(&data, bonus("crumble")));
+        session.take(&data, BonusPick::new("eating_dash", BonusRarity::Common));
+        assert!(
+            session.may_be_offered(&data, bonus("crumble")),
+            "a combo waits until both its kinds are held"
+        );
+        assert!(session.works_with_the_build(&data, bonus("crumble")));
+        assert!(!session.may_be_offered(&data, bonus("contagion")));
     }
 
     #[test]

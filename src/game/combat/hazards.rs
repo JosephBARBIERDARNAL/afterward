@@ -195,7 +195,7 @@ pub(in crate::game) fn update_hazards(
                     along: player_transform.translation.truncate() - hazard.area.center(),
                 },
                 hazard.damage,
-                (None, hazard.cause.clone()),
+                hazard.cause.clone(),
             );
         }
     }

@@ -7,8 +7,8 @@ use bevy::{
 };
 
 use crate::data::{
-    BonusConfig, BonusPath, BonusRarity, BonusTrigger, EnemyAttackConfig, EnemyDetectionConfig,
-    EnemyMaterial, EnemyTypeId, GameData, PLAYER_COLLISION_WIDTH_H, RoomConfig,
+    BonusConfig, BonusPath, BonusRarity, DustKind, EnemyAttackConfig, EnemyDetectionConfig,
+    EnemyMaterial, EnemyTypeId, GameData, MoveSlot, PLAYER_COLLISION_WIDTH_H, RoomConfig,
 };
 
 mod assets;
@@ -253,7 +253,7 @@ impl Plugin for GamePlugin {
         .init_resource::<PlayerStats>()
         .init_resource::<PlayerSave>()
         .add_message::<BonusTell>()
-        .add_message::<combat::Power>()
+        .add_message::<combat::DustJump>()
         .add_message::<combat::DustMoment>()
         .add_message::<combat::Noise>()
         .add_message::<combat::HabitRead>()
@@ -609,12 +609,12 @@ impl Plugin for GamePlugin {
                 combat::power_the_dash,
                 // Release, on its own key, lets the dust go.
                 (combat::throw_weapon_moves, combat::release_the_dust).chain(),
-                // What the blows set off goes off the frame after, and the
-                // statuses tick before the enemies act at the pace they set;
-                // then what became of the dust is seen and answered.
+                // Fast Dust jumps on the frame after the hit, and erosion
+                // ticks before the enemies act at the pace it sets; then what
+                // became of the dust is seen.
                 (
-                    combat::release_the_powers,
-                    combat::run_the_statuses,
+                    combat::jump_the_dust,
+                    combat::erode_the_clinging,
                     combat::take_back_the_wisps,
                     combat::answer_the_dust,
                 )
@@ -634,7 +634,7 @@ impl Plugin for GamePlugin {
                     combat::show_the_habits,
                 )
                     .chain(),
-                (combat::dress_the_statuses, combat::shift_the_boss_phase).chain(),
+                (combat::dress_the_clinging, combat::shift_the_boss_phase).chain(),
                 combat::update_enemy_platform_physics,
                 combat::update_falls,
                 (
@@ -845,7 +845,6 @@ impl Plugin for GamePlugin {
             (
                 audio::play_sound_queue,
                 audio::play_the_next_track,
-                audio::sound_the_fire_trail,
                 audio::sound_the_boss_charge,
                 audio::update_audio_volume,
             )

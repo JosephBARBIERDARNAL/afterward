@@ -309,12 +309,13 @@ pub(super) fn update_room_transition_fade_out(
 }
 
 /// Draws the bonus screen's offers: three different bonuses, every path
-/// mixed (but techniques, which only a boss's room offers), each at one of
-/// its rarities. Every version of every eligible bonus is a ticket weighing
-/// its rarity's weight, so commons come up often and legendaries rarely; a
-/// room cleared untouched weighs every version above common heavier still,
-/// and a bonus that works with the build owned weighs heavier whatever its
-/// rarity.
+/// mixed (but techniques, which the merchant sells), each at one of its
+/// rarities: one of them an infusion, the others anything else, as long as
+/// there is enough of each left to take.
+/// Every version of every eligible bonus is a ticket weighing its rarity's
+/// weight, so commons come up often and legendaries rarely; a room cleared
+/// untouched weighs every version above common heavier still, and a bonus
+/// that works with the build owned weighs heavier whatever its rarity.
 pub(super) fn draw_bonus_offers(
     data: &GameData,
     session: &RunSession,
@@ -324,14 +325,16 @@ pub(super) fn draw_bonus_offers(
     let untouched = data.gameplay.room_flow.untouched.rarer_weight_multiplier;
     let mut tickets = eligible_bonuses(data, session, excluded)
         .flat_map(|bonus| {
-            // What works with the build weighs heavier, and so does a power
+            // What works with the build weighs heavier, and so does a kind
             // the run already holds, so a build can take shape.
             let synergy = if session.works_with_the_build(data, bonus) {
                 data.bonuses.synergy.weight_multiplier
             } else {
                 1
-            } * if BonusPath::POWERS.contains(&bonus.path)
-                && session.holds_path(data, bonus.path)
+            } * if bonus
+                .path
+                .kind()
+                .is_some_and(|kind| session.holds_kind(data, kind))
             {
                 data.bonuses.paths.owned_weight
             } else {
@@ -348,7 +351,11 @@ pub(super) fn draw_bonus_offers(
                 };
                 let weight = data.bonuses.rarities[*rarity].weight * lean * synergy;
                 (
-                    (BonusPick::new(&bonus.id, *rarity), bonus.id.as_str()),
+                    (
+                        BonusPick::new(&bonus.id, *rarity),
+                        bonus.id.as_str(),
+                        bonus.infusion.is_some(),
+                    ),
                     weight,
                 )
             })
@@ -356,21 +363,39 @@ pub(super) fn draw_bonus_offers(
         .collect::<Vec<_>>();
     let mut offers = Vec::with_capacity(BonusChoice::OFFERS);
     while offers.len() < BonusChoice::OFFERS && !tickets.is_empty() {
-        let total = tickets.iter().map(|(_, weight)| weight).sum::<u32>() as usize;
+        // The first is drawn among the infusions, so one offer is always
+        // about a move, and the others among the rest, which the many
+        // infusions would otherwise crowd out.
+        let wanted = offers.is_empty();
+        let either = !tickets
+            .iter()
+            .any(|((.., infusion), _)| *infusion == wanted);
+        let open = |ticket: &((BonusPick, &str, bool), u32)| either || ticket.0.2 == wanted;
+        let total = tickets
+            .iter()
+            .filter(|ticket| open(ticket))
+            .map(|(_, weight)| weight)
+            .sum::<u32>() as usize;
         let mut drawn = random.index(total.max(1)) as u32;
         let index = tickets
             .iter()
-            .position(|(_, weight)| {
-                let landed = drawn < *weight;
-                drawn -= if landed { 0 } else { *weight };
+            .position(|ticket| {
+                if !open(ticket) {
+                    return false;
+                }
+                let landed = drawn < ticket.1;
+                drawn -= if landed { 0 } else { ticket.1 };
                 landed
             })
             .unwrap_or(0);
-        let ((pick, kind), _) = tickets.swap_remove(index);
+        let ((pick, id, _), _) = tickets.swap_remove(index);
         // A bonus is offered once, at the one rarity drawn.
-        tickets.retain(|((_, other), _)| *other != kind);
+        tickets.retain(|((_, other, _), _)| *other != id);
         offers.push(pick);
     }
+    // The infusion stands in any of the three places.
+    let turn = random.index(offers.len().max(1));
+    offers.rotate_left(turn);
     offers
 }
 
@@ -383,38 +408,58 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn a_room_mixes_every_path_and_never_offers_a_technique() {
+    fn a_room_offers_one_infusion_mixes_every_path_and_never_a_technique() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let mut session = RunSession {
             room_id: 3,
-            owned_bonuses: vec![
-                BonusPick::new("static_fists", BonusRarity::Common),
-                BonusPick::new("banked_coals", BonusRarity::Rare),
-            ],
             ..default()
         };
+        session.take(&data, BonusPick::new("fast_attack", BonusRarity::Common));
+        session.take(&data, BonusPick::new("eating_slam", BonusRarity::Rare));
         let mut random = RandomState(7);
         let mut paths = BTreeSet::new();
         let mut seen = BTreeSet::new();
         for _ in 0..300 {
-            for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {
+            let offers = draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new());
+            assert_eq!(
+                offers
+                    .iter()
+                    .filter(|offer| data
+                        .bonuses
+                        .bonus(&offer.id)
+                        .is_some_and(|bonus| bonus.infusion.is_some()))
+                    .count(),
+                1,
+                "one offer is an infusion, the others the rest: {offers:?}"
+            );
+            for offer in offers {
                 let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
                 assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
                 paths.insert(bonus.path);
                 seen.insert(offer.id);
             }
         }
-        for path in BonusPath::POWERS.into_iter().chain([BonusPath::Body]) {
+        for path in [
+            BonusPath::Fast,
+            BonusPath::Heavy,
+            BonusPath::Eating,
+            BonusPath::Combo,
+            BonusPath::Body,
+        ] {
             assert!(paths.contains(&path), "{path:?} comes up");
         }
         assert!(
-            seen.contains("plasma"),
-            "a duo whose powers are both held comes up"
+            seen.contains("contagion"),
+            "a combo whose kinds are both held comes up"
         );
         assert!(
-            !seen.contains("smoulder"),
-            "a power on the techniques waits for one"
+            !seen.contains("crumble"),
+            "a combo waits for both its kinds"
+        );
+        assert!(
+            !seen.contains("bedrock"),
+            "a kind's upgrade waits for the kind"
         );
         // Chapter 1's boss room, at the chapter's last place: a boss's room
         // offers bonuses like any other, techniques being the merchant's.

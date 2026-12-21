@@ -12,22 +12,15 @@
 use super::flecks::{FLECK_Z, FleckLook, FleckMotion, fleck, scatter};
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
-    powers::{Ground, Power, living, strike},
-    statuses::{Infliction, PowerKind, Powers},
     *,
 };
 
 /// What became of the dust, answered by `answer_the_dust`: the motes it is
-/// seen with, and what the bonuses make of it.
+/// seen with.
 #[derive(Message, Clone, Copy, Debug)]
 pub(crate) enum DustMoment {
-    /// `amount` came in from `at`, and `overflow` more that there was no room
-    /// for.
-    Gained {
-        amount: f32,
-        overflow: f32,
-        at: Vec2,
-    },
+    /// `amount` came in from `at`.
+    Gained { amount: f32, at: Vec2 },
     /// `amount` was spent at once, at `at`.
     Spent { amount: f32, at: Vec2 },
     /// There was not enough for what was asked.
@@ -105,11 +98,7 @@ pub(crate) fn gain(
     let room = (session.dust_capacity(data) - session.dust).max(0.0);
     let taken = amount.min(room);
     session.dust += taken;
-    commands.write_message(DustMoment::Gained {
-        amount: taken,
-        overflow: amount - taken,
-        at,
-    });
+    commands.write_message(DustMoment::Gained { amount: taken, at });
 }
 
 /// Spends `amount` of the dust, if there is that much: otherwise nothing is
@@ -127,11 +116,6 @@ pub(crate) fn spend(
     session.dust = (session.dust - amount).max(0.0);
     commands.write_message(DustMoment::Spent { amount, at });
     true
-}
-
-/// What a technique costs, `base` in `dust.costs`: less with Smoulder.
-pub(crate) fn cost(session: &RunSession, data: &GameData, base: f32) -> f32 {
-    base * session.bonus_multiplier(data, "smoulder", "cost_multiplier")
 }
 
 /// What a dash through an attack pays, once a dash, and what Second Wind
@@ -157,13 +141,12 @@ pub(super) fn dodged(
 }
 
 /// What a wound knocks out of the dust: a share of it, thrown out as wisps
-/// round `at`. Grounded strikes back at `attacker` for it.
+/// round `at`.
 pub(super) fn knock_out(
     commands: &mut Commands,
     data: &GameData,
     session: &mut RunSession,
     at: Vec2,
-    attacker: Option<Entity>,
 ) {
     let dust = &data.gameplay.dust;
     let lost = session.dust
@@ -204,14 +187,6 @@ pub(super) fn knock_out(
         ));
     }
     commands.write_message(DustMoment::Lost { amount: lost, at });
-    if session.has_bonus("grounded") {
-        commands.write_message(Power::Bolt {
-            target: attacker,
-            near: at,
-            reach_h: data.gameplay.statuses.shock.reach_h,
-            damage: session.bonus_effect(data, "grounded", "bolt_damage"),
-        });
-    }
 }
 
 /// Dust a wound knocked out, hanging where it slowed until it is taken back
@@ -296,42 +271,31 @@ pub(in crate::game) fn take_back_the_wisps(
 pub(in crate::game) struct AnswerResources<'w> {
     time: Res<'w, Time>,
     data: Res<'w, GameData>,
-    session: Res<'w, RunSession>,
     sounds: ResMut<'w, SoundQueue>,
 }
 
-/// Shows what became of the dust, and does what the bonuses make of it:
-/// Discharge's arcs as it is spent, Pyre's and Storm's as it overflows.
+/// Shows what became of the dust.
 pub(in crate::game) fn answer_the_dust(
     mut commands: Commands,
     resources: AnswerResources,
     mut moments: MessageReader<DustMoment>,
-    mut players: Query<(&mut PlayerBody, &Transform), Without<EnemyBody>>,
-    mut enemies: Query<&mut EnemyBody>,
+    players: Query<&Transform, With<PlayerBody>>,
     (mut heard_s, mut seed): (Local<f32>, Local<u32>),
 ) {
     let AnswerResources {
         time,
         data,
-        session,
         mut sounds,
     } = resources;
     *heard_s = (*heard_s - time.delta_secs()).max(0.0);
-    let Ok((mut player, transform)) = players.single_mut() else {
+    let Ok(transform) = players.single() else {
         moments.clear();
         return;
     };
-    player.storm_s = (player.storm_s - time.delta_secs()).max(0.0);
     let hero = transform.translation.truncate();
-    let effect = |id: &str, key: &str| session.bonus_effect(&data, id, key);
-    let fighting = !session.fight_won(&data);
     for moment in moments.read() {
         match *moment {
-            DustMoment::Gained {
-                amount,
-                overflow,
-                at,
-            } => {
+            DustMoment::Gained { amount, at } => {
                 // Drawn in to the hero from where it came from: a stream of
                 // flecks, heard as a short draw of breath.
                 if amount > 0.0 {
@@ -360,28 +324,6 @@ pub(in crate::game) fn answer_the_dust(
                         sounds.push(SoundCue::DustGained);
                     }
                 }
-                if overflow <= 0.0 || !fighting {
-                    continue;
-                }
-                if session.has_bonus("pyre") {
-                    let book = Powers::of(&session, &data);
-                    let (stoke, most) =
-                        (effect("pyre", "stoke_dps"), effect("pyre", "stoke_max_dps"));
-                    for mut enemy in &mut enemies {
-                        if enemy.health > 0.0 && enemy.statuses.burning() {
-                            enemy.statuses.stoke(stoke, most, &book);
-                        }
-                    }
-                }
-                if session.has_bonus("storm") && player.storm_s <= 0.0 {
-                    player.storm_s = effect("storm", "storm_interval_s");
-                    commands.write_message(Power::Bolt {
-                        target: None,
-                        near: hero,
-                        reach_h: effect("storm", "storm_reach_h"),
-                        damage: effect("storm", "bolt_damage"),
-                    });
-                }
             }
             DustMoment::Spent { amount, at } => {
                 // Thrown out of the hero (a Release throws its own wave
@@ -397,19 +339,6 @@ pub(in crate::game) fn answer_the_dust(
                     (2.5 * H_WORLD_UNITS, 4.0, 0.7),
                     (0.45, 0.1),
                 );
-                if session.has_bonus("discharge") && fighting {
-                    let step = effect("discharge", "discharge_step").max(1.0);
-                    let arcs = u32::try_from((amount / step + 0.001).floor() as i64).unwrap_or(0);
-                    for _ in 0..arcs.min(8) {
-                        commands.write_message(Power::Arc {
-                            from: at,
-                            damage: effect("discharge", "arc_damage"),
-                            jumps: u8::try_from(effect("discharge", "arc_jumps") as i64)
-                                .unwrap_or(0),
-                            hit: Vec::new(),
-                        });
-                    }
-                }
             }
             DustMoment::Refused { at } => {
                 // A few flecks out of the chest that fall away, nothing more.
@@ -656,25 +585,9 @@ pub(in crate::game) fn release_the_dust(
     // How far up the units it went, 0 for one, 1 for three: what the
     // wave's look grows with.
     let past = (f32::from(units) - 1.0) / 2.0;
-    // What the bonuses on spending ask for, read before the wave lands on
-    // the run it pays into.
-    let effect = |id: &str, key: &str| session.bonus_effect(&data, id, key);
-    let (stun_s, bolt_damage) = (
-        effect("capacitor", "stun_s"),
-        effect("capacitor", "bolt_damage"),
-    );
-    let flashover = effect("flashover", "flashover_multiplier");
-    let (fuse_s, fuse_dps) = (
-        effect("slow_fuse", "fire_s"),
-        effect("slow_fuse", "burn_dps"),
-    );
-    let heal_per_unit = effect("breath", "heal_per_unit");
-    let capacitor = brimming && session.has_bonus("capacitor");
-    let flinch_s = if capacitor {
-        release.flinch_s.max(stun_s)
-    } else {
-        release.flinch_s
-    };
+    // What Breath asks for, read before the wave lands on the run it pays
+    // into.
+    let heal_per_unit = session.bonus_effect(&data, "breath", "heal_per_unit");
 
     player.strike = None;
     player.attack_buffer_s = 0.0;
@@ -784,87 +697,6 @@ pub(in crate::game) fn release_the_dust(
         sounds.push(SoundCue::DustReleaseFull);
     }
 
-    // What the bonuses on spending make of it, before the wave lands.
-    let reached = living(&enemies)
-        .into_iter()
-        .filter(|(_, at, _)| at.distance(middle) <= radius)
-        .collect::<Vec<_>>();
-    if capacitor && bolt_damage > 0.0 {
-        for (entity, at, _) in &reached {
-            commands.write_message(Power::Bolt {
-                target: Some(*entity),
-                near: *at,
-                reach_h: radius_h,
-                damage: bolt_damage,
-            });
-        }
-    }
-    if capacitor {
-        for (_, at, body) in &reached {
-            play_effect_over(
-                &mut commands,
-                &sheets,
-                "vfx_stunned",
-                Vec3::new(at.x, body.max.y + 0.2 * H_WORLD_UNITS, 8.0),
-                0.28,
-                flinch_s,
-                false,
-            );
-        }
-    }
-    if brimming && session.has_bonus("flashover") {
-        let burning = enemies
-            .iter()
-            .filter(|(_, enemy, ..)| enemy.health > 0.0 && enemy.statuses.burning())
-            .map(|(entity, enemy, enemy_transform, ..)| {
-                let left = enemy.statuses.burn_dps * enemy.statuses.burn_s;
-                (entity, enemy.hurtbox(enemy_transform), left * flashover)
-            })
-            .collect::<Vec<_>>();
-        for (entity, body, damage) in burning {
-            if let Ok((_, mut enemy, ..)) = enemies.get_mut(entity) {
-                enemy.statuses.burn_s = 0.0;
-                enemy.statuses.burn_dps = 0.0;
-            }
-            play_effect(
-                &mut commands,
-                &sheets,
-                PowerKind::Fire.burst(),
-                Vec3::new(body.center().x, body.min.y + 0.75 * H_WORLD_UNITS, 7.0),
-                data.gameplay.statuses.burn.burst_h,
-                false,
-            );
-            sounds.push(SoundCue::FireBurst);
-            strike(
-                LandingResources {
-                    commands: &mut commands,
-                    data: &data,
-                    session: &mut session,
-                    random: &mut random,
-                    sheets: &sheets,
-                    sounds: &mut sounds,
-                },
-                &mut player,
-                (entity, body),
-                damage,
-                (BlowSource::Power(PowerKind::Fire), Infliction::default()),
-                &mut enemies,
-            );
-        }
-    }
-    if session.has_bonus("slow_fuse") && player.grounded {
-        let fuse_s = fuse_s * f32::from(units);
-        let spacing = data.gameplay.statuses.fire_trail.spacing_h * H_WORLD_UNITS;
-        let feet = middle - Vec2::Y * 0.5 * H_WORLD_UNITS;
-        let patches = (radius / spacing).floor().max(1.0) as i32;
-        for side in [-1.0, 1.0] {
-            for n in 0..patches {
-                let at = feet + Vec2::X * side * (n as f32 + 0.5) * spacing;
-                Ground::fire(&mut commands, &data, &sheets, (at, side), fuse_dps, fuse_s);
-            }
-        }
-        sounds.push(SoundCue::FireTrailLit);
-    }
     if session.has_bonus("breath") {
         let healed = heal_per_unit * f32::from(units);
         let before = session.health;
@@ -894,9 +726,8 @@ pub(in crate::game) fn release_the_dust(
             from_x: middle.x,
             source: BlowSource::Release,
             damage,
-            flinch_s,
+            flinch_s: release.flinch_s,
             target: None,
-            inflicts: Infliction::default(),
             boost: 1.0,
             armor_break: 1,
         },

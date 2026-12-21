@@ -79,8 +79,6 @@ pub(crate) struct PlayerBody {
     /// What is left of each technique's wait before it can be used again.
     pub(crate) grab_cooldown_s: f32,
     pub(crate) pounce_cooldown_s: f32,
-    /// Until Storm may next call lightning down.
-    pub(crate) storm_s: f32,
     /// One-shot animation playing over the movement clips.
     pub(crate) action: Option<PlayerAction>,
     /// Seconds left on `action`; it only grows when an action (re)starts.
@@ -130,7 +128,6 @@ impl Default for PlayerBody {
             pounce_landed: None,
             grab_cooldown_s: 0.0,
             pounce_cooldown_s: 0.0,
-            storm_s: 0.0,
             action: None,
             action_animation_timer: 0.0,
             action_started: false,

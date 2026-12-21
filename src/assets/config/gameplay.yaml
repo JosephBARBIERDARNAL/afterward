@@ -129,7 +129,7 @@ player:
       spring_per_s: 18
       tremble_h: 0.04
       hold_s: 0.035
-    # Any of the player's own blows (not a power's) lands as a critical hit
+    # Any of the player's own blows (not the dust's at work) lands as a critical hit
     # `chance` of the time (Precision adds to it), dealing `damage_multiplier`
     # times its damage. It is felt harder: the game holds
     # still `freeze_s`, the camera is thrown `shake_h`, and a flare
@@ -222,40 +222,19 @@ player:
     climb: { up_to_h: 1.15, fastest_s: 0.42, slowest_s: 0.55 }
     pull: { up_to_h: 1.4, fastest_s: 0.62, slowest_s: 0.72 }
 
-# What the two powers leave on an enemy (`combat/statuses.rs`). The bonuses
-# of `config/bonuses.yaml` say how much of each a hit puts on; these are what
-# every source of a status shares. A burn deals its damage every `tick_s`,
-# never to armor: while a layer is up it waits.
-statuses:
-  tick_s: 0.5
-  # A burn lasts `duration_s` from the last time it was lit; a hotter one
-  # replaces it, a cooler one only lights it again. A burning body wears a
-  # column of flame `worn_h` tall (`vfx_fire_tornado`), a burning enemy
-  # killed under Combustion blows apart `explosion_h` tall
-  # (`vfx_mech_explosion`), and the burns Flashover sets off burst out of the
-  # floor `burst_h` tall (`vfx_lava_burst`). The hero's fire is their dust
-  # set alight: violet (`scripts/cut_vfx.py` turns the packs' orange).
-  burn:
-    duration_s: 3
-    worn_h: 1.3
-    explosion_h: 2.4
-    burst_h: 1.5
-  # An arc leaps from body to body: each time to the nearest enemy it has not
-  # hit yet within `reach_h`. A body it hits flinches for `flinch_s`.
-  shock:
-    reach_h: 3.5
-    flinch_s: 0.12
-  # The fire Slow Fuse leaves on the floor round a Release: a patch every
-  # `spacing_h` out to the wave's reach, each `size_h` across. Each is drawn
-  # as a jet of fire `jet_h` tall (`vfx_flamethrower`) blowing away from the
-  # hero, from the patch's back edge.
-  fire_trail:
-    spacing_h: 0.7
-    size_h: { width: 0.7, height: 0.45 }
-    jet_h: 0.6
-  # The tint a status lays over a body, strongest at its deepest.
-  colors:
-    burn: "#D9A2FF"
+# How the kinds of dust a move is infused with are seen and timed
+# (`combat/infusions.rs`). Their numbers are each level's, in `infusions` of
+# `config/bonuses.yaml`, and their colours their paths'.
+dust_kinds:
+  # A jump of Fast Dust is a streak of flecks from body to body; the body it
+  # reaches flinches `flinch_s`.
+  fast: { flinch_s: 0.12 }
+  # A body Heavy Dust staggers wears stars `stars_h` wide over its head
+  # (`vfx_stunned`) while it reels.
+  heavy: { stars_h: 0.28 }
+  # Erosion deals its damage every `tick_s`, never to armor; an eroding body
+  # wears the `tint` and sheds `grains_per_s` grains of itself.
+  eating: { tick_s: 0.5, tint: "#CDEBA6", grains_per_s: 16 }
 
 # The hero's dust (`combat/dust.rs`), the one thing a run's bonuses all
 # work on: fighting fills it, a wound knocks some out, and the techniques and
@@ -657,7 +636,7 @@ effects:
     dealt_px: 12
     taken_px: 15
     healed_px: 12
-    power_px: 10
+    dust_px: 10
     # A damage number grows by this much of its size for every 100% a bonus
     # added to the blow, up to `boosted_number_max` times its size.
     boosted_number_growth: 0.9
@@ -666,9 +645,10 @@ effects:
     boosted_color: "#FFC94A"
     healed_color: "#6BE38A"
     # A damage number is written in the colour of the kind of damage it is:
-    # the hero's own blows steel white, however a bonus made them heavier, a
-    # power its path's own colour (`paths` of `config/bonuses.yaml`).
-    # A critical is told by its size alone, so it never reads as a power:
+    # the hero's own blows steel white, however a bonus made them heavier,
+    # the dust at work (a jump of Fast Dust, erosion) its kind's path's own
+    # colour (`paths` of `config/bonuses.yaml`), written `dust_px` tall.
+    # A critical is told by its size alone, so it never reads as the dust's:
     # written `critical_px` tall in that same colour, slammed down from
     # `critical_slam` times its size.
     critical_px: 26
@@ -765,7 +745,7 @@ lighting:
     entrance: { color: "#7FE8FF", radius_h: 3.0, intensity: 0.9 }
     # Lights the room round the smoke carrying the hero between rooms.
     drift: { color: "#B48CFF", radius_h: 3.4, intensity: 0.9, shadows: true }
-    # An arc, a blast, a bolt from the sky: the power's own colour.
+    # The dust let go at once (Release), an afterlife spent: in their own colour.
     power: { color: "#FFFFFF", radius_h: 3.5, intensity: 1.0, duration_s: 0.2 }
   # The props that give light, by name, from the middle of their frame or
   # `offset_h` from it. One with a `tube_h` shines along that length, and with
@@ -1185,9 +1165,6 @@ audio:
   # its gain to hear more of the street, lower it to leave only a hum.
   ambience: { asset: audio/ambience/city.mp3, gain: 0.16 }
   ambience_fade_in_s: 2
-  # Slow Fuse's fire (`recorded_effects.fire_trail`) rises over this as a
-  # dash lays it, and dies away over it once the last flame is out.
-  fire_trail_fade_s: 0.4
   boss_charge_fade_s: 0.8
   # What keeps a sound heard over and over from sounding the same each time.
   # A cue never plays the same recording twice in a row while it has another.
@@ -1304,8 +1281,8 @@ audio:
     enemies_heaved: { asset: audio/sfx/chapter-4-ground.wav, gain: 0.25 }
     # The same for the `mirage` entrance (Chapter 5's): sand on the wind.
     enemies_shimmered: { asset: audio/sfx/sand.wav, gain: 0.3 }
-    # Electricity going off (a Shock arc, bolt or burst): one of these at
-    # random each time.
+    # Electricity going off (a jump of Fast Dust, an enemy's charged shot):
+    # one of these at random each time.
     electricity:
       - { asset: audio/sfx/electricity-1.wav, gain: 0.3 }
       - { asset: audio/sfx/electricity-2.wav, gain: 0.3 }
@@ -1326,11 +1303,6 @@ audio:
     # The charge a boss wears once it has turned (`boss_charge_fade_s`): a
     # loop kept well under the fight, there to be felt rather than heard.
     boss_charge: { asset: audio/ambience/ambiant-elec.mp3, gain: 0.15 }
-    # Slow Fuse: the fire catching as a Release lays its flames, then
-    # the fire on the floor, a loop heard for as long as any of it burns.
-    # Kept low, under the fight, but there to be heard.
-    fire_trail_lit: { asset: audio/sfx/fire-dash-start.wav, gain: 0.35 }
-    fire_trail: { asset: audio/sfx/fire-dash-loop.wav, gain: 0.12 }
     # The hero's dust (`combat/dust.rs`). Drawn in: the tail of the bonus
     # item's suction, cut short, heard at most every
     # `dust.sound.gained_every_s` under the punches. A unit filled: a bright
@@ -1346,8 +1318,8 @@ audio:
     dust_release_full:
       { asset: audio/dragon-studio-heavy-impact-loud-515259.mp3, gain: 0.4 }
     dust_refused: { asset: audio/sfx/ui-invalid.wav, gain: 0.35 }
-    # Any other fire going off (Combustion, a fire power's burst, a burning
-    # patch erupting): one of these at random each time.
+    # Any other fire going off (a fuse's blast, a burning patch erupting):
+    # one of these at random each time.
     fire_burst:
       - { asset: audio/sfx/fire-burst-1.wav, gain: 0.3 }
       - { asset: audio/sfx/fire-burst-2.wav, gain: 0.3 }

@@ -709,7 +709,7 @@ pub(super) fn spawn_enemy(
                 phases_announced: 0,
                 cycles,
                 phase_shift_s: None,
-                statuses: combat::Statuses::default(),
+                dust_on: combat::DustOn::default(),
                 hauled: None,
                 movement_sound_timer: 0.0,
                 stance: arrival

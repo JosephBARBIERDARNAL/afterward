@@ -376,7 +376,7 @@ pub(in crate::game) fn update_enemy_ai(
                         along: (player_transform.translation - transform.translation).truncate(),
                     },
                     attack.damage,
-                    (entity, &mut *enemy),
+                    &enemy,
                 );
             }
             attack.show_the_strike(&mut commands, &sheets, feet, enemy.facing);
@@ -459,7 +459,7 @@ pub(in crate::game) fn update_enemy_ai(
                                 .truncate(),
                         },
                         attack.damage,
-                        (entity, &mut *enemy),
+                        &enemy,
                     );
                     struck = hurt == Hurt::Taken;
                 }
@@ -512,7 +512,7 @@ pub(in crate::game) fn update_enemy_ai(
                                     along,
                                 },
                                 attack.damage,
-                                (entity, &mut *enemy),
+                                &enemy,
                             ) == Hurt::Taken;
                     if next.is_some() && left_s > 0.0 {
                         enemy.stance = Some((Stance::Diving { along, struck }, left_s));
@@ -1209,7 +1209,7 @@ pub(in crate::game) fn update_enemy_ai(
                                     .truncate(),
                             },
                             attack.damage,
-                            (entity, &mut *enemy),
+                            &enemy,
                         );
                         // A blow that lands heavily is heard, and throws
                         // whoever took it off the spot they took it on. One

@@ -2,16 +2,15 @@ use super::*;
 use crate::game::room_won::Won;
 
 /// What a fight leaves behind and goes with it once it is won: shots still
-/// flying, damage numbers, corpses, impacts, what the dead laid burning on
-/// the floor, and the fire the player's powers left there. The
-/// last body is spared: the win comes apart from it (`room_won`).
+/// flying, damage numbers, corpses, impacts, and what the dead laid burning
+/// on the floor. The last body is spared: the win comes apart from it
+/// (`room_won`).
 type LeftByTheFight = Or<(
     With<CombatProjectile>,
     With<DamageNumber>,
     With<DeadEnemy>,
     With<ImpactEffect>,
     With<Hazard>,
-    With<Ground>,
 )>;
 
 pub(in crate::game) fn clear_room_combat_effects(
@@ -27,11 +26,10 @@ pub(in crate::game) fn clear_room_combat_effects(
         commands.entity(entity).despawn();
     }
     // The fight stands down, so the walk to the bonus is a true calm: no
-    // combo to keep going, no Storm waiting to strike.
+    // combo to keep going.
     for mut player in &mut players {
         player.combo_step = 0;
         player.combo_window_s = 0.0;
-        player.storm_s = 0.0;
     }
 }
 

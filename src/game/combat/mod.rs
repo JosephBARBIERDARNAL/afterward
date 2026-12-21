@@ -30,10 +30,10 @@ mod hearing;
 mod herd;
 mod hitboxes;
 mod idle_life;
+mod infusions;
 mod mark;
 mod mind;
 mod phase_shift;
-mod powers;
 mod projectiles;
 mod rain;
 mod reactions;
@@ -43,8 +43,6 @@ mod routes;
 mod shatter;
 mod shield;
 mod smoke;
-mod status_ticks;
-mod statuses;
 mod techniques;
 mod vision;
 mod wall_walk;
@@ -119,10 +117,14 @@ use hitboxes::blow_area;
 pub(super) use hitboxes::player_hurtbox;
 #[cfg(debug_assertions)]
 pub(super) use hitboxes::{blow_area as melee_blow_area, reaching};
+#[cfg(test)]
+pub(in crate::game) use infusions::Erosion;
+pub(super) use infusions::{
+    DustJump, DustOn, dress_the_clinging, erode_the_clinging, jump_the_dust,
+};
 use mark::Mark;
 pub(super) use mind::{EnemyMind, deal_the_turns};
 pub(super) use phase_shift::{arc_over_a_turned_boss, shake_the_floor, shift_the_boss_phase};
-pub(super) use powers::{Ground, Power, release_the_powers};
 pub(super) use projectiles::{
     Bolt, Lobbed, Sticks, StuckShot, dress_the_bolts, update_projectiles, wear_down_the_stuck_shots,
 };
@@ -142,8 +144,6 @@ pub(super) use shield::{SHIELD_HEIGHT, SHIELD_OFFSET_Y, SHIELD_SHEET, update_ene
 #[cfg(test)]
 pub(in crate::game) use smoke::Smoke;
 pub(super) use smoke::hide_in_the_smoke;
-pub(super) use status_ticks::{dress_the_statuses, run_the_statuses};
-pub(super) use statuses::Statuses;
 pub(super) use techniques::{power_the_dash, use_the_techniques};
 pub(super) use waves::{Arriving, raise_the_arriving, send_in_the_next_wave};
 #[cfg(debug_assertions)]
@@ -177,13 +177,13 @@ pub(super) enum Hurt {
     Taken,
 }
 
-/// Hurts the player for `damage`, thrown by `attacker` when it is known;
-/// `cause` is what the stats say hurt them.
+/// Hurts the player for `damage`; `cause` is what the stats say hurt
+/// them.
 fn apply_player_damage(
     resources: PlayerDamageResources<'_, '_, '_>,
     target: PlayerDamageTarget<'_>,
     damage: f32,
-    (attacker, cause): (Option<Entity>, Cause),
+    cause: Cause,
 ) -> Hurt {
     let PlayerDamageResources {
         commands,
@@ -269,14 +269,8 @@ fn apply_player_damage(
         Number::Taken { damage },
     );
     sounds.push(SoundCue::Damage(DamageSound::Neutral));
-    // A wound knocks dust out of the hero (and Grounded strikes back).
-    dust::knock_out(
-        commands,
-        data,
-        session,
-        transform.translation.truncate(),
-        attacker,
-    );
+    // A wound knocks dust out of the hero.
+    dust::knock_out(commands, data, session, transform.translation.truncate());
     if session.health == 0.0 && session.afterlives > 0 {
         // An afterlife bought at the merchant is spent: the hero comes back
         // with some of their health, flaring in a pale light, and

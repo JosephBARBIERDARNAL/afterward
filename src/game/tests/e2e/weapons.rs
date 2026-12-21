@@ -2,10 +2,7 @@
 //! with Hands, the first weapon.
 
 use super::*;
-use crate::{
-    data::{BonusTrigger, MoveSlot},
-    game::player::Thrown,
-};
+use crate::game::player::Thrown;
 
 /// A hall of its own with one enemy standing within a hit's reach of the
 /// spawn.
@@ -263,43 +260,32 @@ fn down_and_attack_in_mid_air_slam_from_the_start_and_break_the_floor() {
 }
 
 #[test]
-fn a_bonus_put_on_a_move_rides_only_that_moves_blows() {
+fn the_dust_put_on_a_move_rides_only_that_moves_blows() {
     let mut game = in_the_hall();
-    // Fire Fists, put on the Heavy for the test.
-    {
-        let mut data = game.app.world_mut().resource_mut::<GameData>();
-        let fire_fists = data
-            .bonuses
-            .bonuses
-            .iter_mut()
-            .find(|bonus| bonus.id == "fire_fists")
-            .expect("Fire Fists is in the pool");
-        fire_fists.trigger = Some(BonusTrigger::Move(MoveSlot::Heavy));
-    }
     game.app
         .world_mut()
         .resource_mut::<RunSession>()
-        .owned_bonuses = vec![BonusPick::new("fire_fists", BonusRarity::Common)];
-    let burning = |game: &mut HeadlessGame| {
+        .owned_bonuses = vec![BonusPick::new("eating_heavy", BonusRarity::Common)];
+    let eroding = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world
             .query::<&EnemyBody>()
             .iter(world)
             .next()
             .expect("the enemy stands")
-            .statuses
-            .burning()
+            .dust_on
+            .eroding()
     };
     game.tap(KeyCode::KeyJ);
     game.run_seconds(0.3);
-    assert!(!burning(&mut game), "the combo carries nothing");
+    assert!(!eroding(&mut game), "the combo carries nothing");
     let charge_s = game.data().weapon(None).heavy.charge_s;
     game.run_seconds(1.0);
     game.key(KeyCode::KeyJ, ButtonState::Pressed);
     game.run_seconds(charge_s + 0.2);
     game.key(KeyCode::KeyJ, ButtonState::Released);
     game.run_seconds(0.3);
-    assert!(burning(&mut game), "the Heavy carries the fire");
+    assert!(eroding(&mut game), "the Heavy carries the Eating Dust");
 }
 
 fn the_sword() -> HeadlessGame {

@@ -334,7 +334,6 @@ mod tests {
             death_intro_rise_s: 2.0,
             ambience: sound(),
             ambience_fade_in_s: 2.0,
-            fire_trail_fade_s: 0.4,
             boss_charge_fade_s: 0.8,
             variety: SoundVariety {
                 stacked_s: 0.0,
@@ -385,14 +384,12 @@ mod tests {
                 enemies_heaved: sound(),
                 enemies_shimmered: sound(),
                 electricity: Vec::new(),
-                fire_trail_lit: sound(),
                 dust_gained: sound(),
                 dust_unit_filled: sound(),
                 dust_release: sound(),
                 dust_release_boom: sound(),
                 dust_release_full: sound(),
                 dust_refused: sound(),
-                fire_trail: sound(),
                 fire_burst: Vec::new(),
             },
         }

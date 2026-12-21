@@ -4,7 +4,7 @@
 //! first tried.
 //!
 //! Each is a body the hero strikes as they would an enemy, so every blow,
-//! technique, power and critical hit lands on it as it would in a fight:
+//! technique, kind of dust and critical hit lands on it as it would in a fight:
 //! its damage number, its flare, its hold. But it is no foe
 //! (`EnemyBody::training`): it never fights or moves by itself, never falls,
 //! keeps no room from clearing and counts in no stats, and its health fills
@@ -214,8 +214,8 @@ fn heavy(source: BlowSource) -> bool {
         BlowSource::Attack { last: false, .. }
             | BlowSource::Heavy { last: false, .. }
             | BlowSource::Echo
-            | BlowSource::Power(_)
-            | BlowSource::Tick(_)
+            | BlowSource::Jump
+            | BlowSource::Erosion
     )
 }
 
@@ -284,8 +284,8 @@ fn answer_the_blows(
         else {
             continue;
         };
-        // A burn's tick only tints it.
-        if matches!(source, BlowSource::Tick(_)) {
+        // Erosion only tints it.
+        if source == BlowSource::Erosion {
             continue;
         }
         let parts = (&mut *sprite, &mut *animation);

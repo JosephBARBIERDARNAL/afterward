@@ -47,7 +47,7 @@ impl fmt::Display for WeaponId {
 
 /// The hero's moves a kind of dust can be put on, whatever the weapon:
 /// what a blow was thrown as.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum MoveSlot {
     /// The combo, on the ground or in mid-air.
     Attack,
@@ -60,22 +60,37 @@ pub enum MoveSlot {
     Technique,
 }
 
+impl MoveSlot {
+    pub(crate) const ALL: [Self; 5] = [
+        Self::Attack,
+        Self::Heavy,
+        Self::Dash,
+        Self::Slam,
+        Self::Technique,
+    ];
+
+    /// What it is written as in the data.
+    pub(crate) fn key(self) -> &'static str {
+        match self {
+            Self::Attack => "attack",
+            Self::Heavy => "heavy",
+            Self::Dash => "dash",
+            Self::Slam => "slam",
+            Self::Technique => "technique",
+        }
+    }
+}
+
 impl FromStr for MoveSlot {
     type Err = String;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        Ok(match value {
-            "attack" => Self::Attack,
-            "heavy" => Self::Heavy,
-            "dash" => Self::Dash,
-            "slam" => Self::Slam,
-            "technique" => Self::Technique,
-            _ => {
-                return Err(format!(
-                    "a move is attack, heavy, dash, slam or technique, not {value:?}"
-                ));
-            }
-        })
+        Self::ALL
+            .into_iter()
+            .find(|slot| slot.key() == value)
+            .ok_or_else(|| {
+                format!("a move is attack, heavy, dash, slam or technique, not {value:?}")
+            })
     }
 }
 

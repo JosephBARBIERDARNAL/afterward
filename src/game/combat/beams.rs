@@ -223,7 +223,7 @@ pub(in crate::game) fn sweep_the_beams(
                     along: direction.perp() * -beam.facing,
                 },
                 beam.damage,
-                (Some(beam.thrower), beam.cause.clone()),
+                beam.cause.clone(),
             );
             beam.struck = hurt == Hurt::Taken;
         }
