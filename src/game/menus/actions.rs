@@ -29,6 +29,8 @@ pub(in crate::game) enum MenuAction {
     /// run begins.
     ReturnToHub,
     Continue,
+    /// At the Hub's rift, sets off on the run waiting there.
+    StartRun,
     /// Starts the run over in the room it was started in, offered only where
     /// that is not the Hub (`just run <room>`).
     Restart,
@@ -173,6 +175,7 @@ impl MenuAction {
                 .collect(),
             // The way back first, so a press made by mistake keeps the run.
             GameScreen::ConfirmLeave => vec![Self::Back, Self::ConfirmLeave],
+            GameScreen::ConfirmRun => vec![Self::StartRun, Self::Back],
             GameScreen::Complete => vec![Self::ReturnToHub],
             _ => Vec::new(),
         }

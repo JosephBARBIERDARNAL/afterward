@@ -25,7 +25,6 @@ fn in_the_hall() -> HeadlessGame {
     *data.rooms.get_mut(&1).expect("room 1 should exist") =
         yaml_serde::from_str(HALL).expect("the hall should parse");
     game.start_run();
-    game.give_up_every_bonus();
     game.app
         .world_mut()
         .resource_mut::<RunSession>()
@@ -318,7 +317,6 @@ bonus: { x_h: 36, y_h: 1 }
         .expect("room 1 should exist") =
         yaml_serde::from_str(FIELD).expect("the field should parse");
     game.start_run();
-    game.give_up_every_bonus();
     let unit = game.data().gameplay.dust.unit;
     set_dust(&mut game, unit * 0.9);
 

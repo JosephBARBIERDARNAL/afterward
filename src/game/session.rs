@@ -164,9 +164,13 @@ pub(crate) struct RunSession {
     /// runs short of may be played twice.
     pub(crate) place: u16,
     pub(crate) playtest: Playtest,
-    /// The run's weapon (`config/weapons.yaml`), chosen before it starts and
-    /// kept by the runs that follow; `None` holds the first weapon.
+    /// The run's weapon (`config/weapons.yaml`), the one last picked in the
+    /// Hub (`hub.rs`); `None` holds the first weapon.
     pub(crate) weapon: Option<WeaponId>,
+    /// The weapon asked for outside the Hub (`--weapon`, the test room's
+    /// keys): every run holds it, whatever was picked, until the Hub picks
+    /// another.
+    pub(crate) weapon_asked: Option<WeaponId>,
     pub(crate) health: f32,
     pub(crate) max_health: f32,
     /// The dust the hero holds (`combat/dust.rs`): kept from room to
@@ -217,8 +221,6 @@ pub(crate) struct RunSession {
     /// The room is done with: its bonus taken, or none left to offer. The
     /// hero is carried on to the next room (`drift.rs`).
     pub(crate) way_open: bool,
-    /// The run is waiting on its opening bonus before its first room is shown.
-    pub(crate) starting_bonus: bool,
     pub(crate) world_loaded: bool,
     /// The run was begun from the main menu, the hero leaping off its roof:
     /// they fall into its first room rather than forming in it.
@@ -448,7 +450,7 @@ impl RunSession {
         }
     }
 
-    /// The weapon the run holds: the one chosen, else the first.
+    /// The weapon the run holds: the one picked, else the first.
     pub(crate) fn held_weapon<'a>(&'a self, data: &'a GameData) -> &'a WeaponId {
         self.weapon.as_ref().unwrap_or(&data.weapons.first)
     }
@@ -743,6 +745,7 @@ impl Default for RunSession {
             place: 0,
             playtest: Playtest::default(),
             weapon: None,
+            weapon_asked: None,
             health: 50.0,
             max_health: 50.0,
             dust: 0.0,
@@ -766,7 +769,6 @@ impl Default for RunSession {
             boss_dropped: false,
             boss_drops_left: 0,
             way_open: false,
-            starting_bonus: false,
             world_loaded: false,
             falling_in: false,
             walked_in: false,

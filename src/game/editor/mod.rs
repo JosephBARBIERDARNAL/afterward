@@ -150,7 +150,7 @@ impl EditorItem {
         };
         match self {
             Self::PlayerSpawn => room.player_spawn.map(|spawn| body(spawn.x_h, spawn.y_h)),
-            Self::Bonus => Some(body(room.bonus.x_h, room.bonus.y_h)),
+            Self::Bonus => room.bonus.map(|spot| body(spot.x_h, spot.y_h)),
             Self::Entrance => room.entrance_h(),
             Self::Exit => room.exit_h(),
             Self::Enemy(index) => room
@@ -257,7 +257,7 @@ impl EditorItem {
             Self::PlayerSpawn => room
                 .player_spawn
                 .map(|spawn| Vec2::new(spawn.x_h, spawn.y_h)),
-            Self::Bonus => Some(Vec2::new(room.bonus.x_h, room.bonus.y_h)),
+            Self::Bonus => room.bonus.map(|spot| Vec2::new(spot.x_h, spot.y_h)),
             Self::Entrance => room.entrance_h().map(|door| Vec2::new(door.x, door.y)),
             Self::Exit => room.exit_h().map(|door| Vec2::new(door.x, door.y)),
             Self::Enemy(index) => room
@@ -290,7 +290,12 @@ impl EditorItem {
                     y_h: origin.y,
                 });
             }
-            Self::Bonus => (room.bonus.x_h, room.bonus.y_h) = origin.into(),
+            Self::Bonus => {
+                room.bonus = Some(SpawnPosition {
+                    x_h: origin.x,
+                    y_h: origin.y,
+                });
+            }
             // The doors keep to their walls: only their floors move.
             Self::Entrance => room.entrance = Some(RoomEntrance { y_h: origin.y }),
             Self::Exit => {
@@ -459,7 +464,7 @@ impl EditorItem {
             .chain((0..room.enemy_spawns.len()).map(Self::Enemy))
             .chain((0..room.echo_spots.len()).map(Self::Echo))
             .chain(room.player_spawn.map(|_| Self::PlayerSpawn))
-            .chain([Self::Bonus])
+            .chain(room.bonus.map(|_| Self::Bonus))
             .chain(room.entrance_h().map(|_| Self::Entrance))
             .chain(room.exit.map(|_| Self::Exit))
     }

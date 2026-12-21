@@ -50,7 +50,7 @@ bonus: { x_h: 36, y_h: 1 }
         room_id: 1,
         chapter_id: 6,
     };
-    game.choose_opening_bonus();
+    game.enter_the_rift();
     game.wait_for_screen(GameScreen::RoomIntro, 8.0);
     let mut folded = None;
     let mut unfolded = false;
@@ -150,7 +150,6 @@ bonus: {{ x_h: 24, y_h: 1 }}
         tune(&mut data);
     }
     game.start_run();
-    game.give_up_every_bonus();
     let world = game.app.world_mut();
     for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
         enemy.engaged = true;

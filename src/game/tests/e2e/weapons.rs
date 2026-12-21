@@ -33,10 +33,11 @@ fn in_a_hall(hall: &str, weapon: Option<&str>) -> HeadlessGame {
         .rooms
         .get_mut(&1)
         .expect("room 1 should exist") = yaml_serde::from_str(hall).expect("the hall should parse");
-    game.app.world_mut().resource_mut::<RunSession>().weapon =
-        weapon.map(|weapon| weapon.parse().expect("a weapon's name"));
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .weapon_asked = weapon.map(|weapon| weapon.parse().expect("a weapon's name"));
     game.start_run();
-    game.give_up_every_bonus();
     game.app
         .world_mut()
         .resource_mut::<RunSession>()

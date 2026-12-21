@@ -3,7 +3,7 @@ use crate::data::{ChapterConfig, DeviceKind, RoomConfig};
 use bevy::audio::{PlaybackSettings, Volume};
 
 #[test]
-fn the_editor_keeps_echoes_and_the_bonus_spot_in_the_hub() {
+fn the_editor_keeps_echoes_in_the_hub() {
     for from_run in [false, true] {
         let mut game = HeadlessGame::new();
         {
@@ -18,7 +18,7 @@ platforms:
   - { material: sci_fi_riveted_wall, rect_h: { x: 0, y: 0, width: 24, height: 1 } }
 enemy_spawns: []
 echo_spots: [{ x_h: 6, y_h: 1 }]
-bonus: { x_h: 8, y_h: 1 }
+devices: [{ kind: rift, position_h: { x: 12, y: 1 } }]
 ",
                 )
                 .expect("the room parses");

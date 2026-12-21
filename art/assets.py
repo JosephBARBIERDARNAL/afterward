@@ -128,10 +128,12 @@ def export_smoke_bloom(*, output=ASSETS):
 
 
 def export_crossings(*, output=ASSETS):
-    """The gate out of a room, the gangway past it and the buildings' facade."""
-    from .crossings import gangway
+    """The gate out of a room, the gangway past it, the buildings' facade, and
+    the rift out of the Hub."""
+    from .crossings import gangway, rift
 
     gangway.export(Path(output) / "props")
+    rift.export(Path(output) / "devices")
 
 
 def export_lamps(*, output=ASSETS):

@@ -543,6 +543,16 @@ impl GameData {
                 "the Hub's echoes need an opacity from 0 to 1 and positive timings",
             ));
         }
+        let switch = &hub.weapon_switch;
+        if ![hub.rift.radius_h, switch.reach_h, switch.gather_s]
+            .into_iter()
+            .all(positive)
+        {
+            return Err(InvalidGameData::from(
+                "the Hub's rift needs a positive glow, and the dust of a weapon switch a \
+                 positive reach and time",
+            ));
+        }
         let audio = &self.gameplay.audio;
         if audio.footstep_interval_s <= 0.0
             || !(0.0..=1.0).contains(&audio.paused_music_volume_multiplier)
@@ -1302,6 +1312,18 @@ impl GameData {
                      its own, and it must"
                 )));
             }
+            let is_hub = *room_id == RoomConfig::HUB_ID;
+            let rifts = room
+                .devices
+                .iter()
+                .filter(|device| device.kind == DeviceKind::Rift)
+                .count();
+            if room.bonus.is_some() == is_hub || rifts != usize::from(is_hub) {
+                return Err(InvalidGameData::from(format!(
+                    "room {room_id} needs a bonus spot, unless it is the Hub, which has one rift \
+                     for the runs to start through instead"
+                )));
+            }
             if let Some(look) = &room.look {
                 self.validate_look(&format!("room {room_id}"), look)?;
             }
@@ -1377,7 +1399,7 @@ impl GameData {
                 !self.devices.kinds.contains_key(&device.kind.tag())
                     || match &device.kind {
                         DeviceKind::HangedHull(hull) => hull.chain_h <= 0.0,
-                        DeviceKind::Merchant | DeviceKind::SparringPost => false,
+                        DeviceKind::Merchant | DeviceKind::Rift | DeviceKind::SparringPost => false,
                     }
             }) {
                 return Err(InvalidGameData::from(format!(
@@ -1909,23 +1931,24 @@ impl Display for InvalidGameData {
 impl Error for InvalidGameData {}
 
 impl GameData {
-    /// Checks that the merchant sells every technique and everything the
-    /// game reads by name, each once, each with a price for every level and
-    /// what anything but a technique is called and does; and that an
-    /// afterlife brings the hero back with some of their health.
     /// Every weapon fills every move: a combo of at least one blow with a
     /// positive window, on the ground and in mid-air, a Heavy of at least one
     /// blow with a positive charge (pouring the dust into its last blow for
     /// no less than 0 a unit), a slam with positive numbers, blows that can
     /// be thrown as written, and a crowd share and a parry that mean
-    /// something.
+    /// something. The first weapon is one every saved game starts with.
     fn validate_the_weapons(&self) -> Result<(), InvalidGameData> {
         let weapons = &self.weapons;
-        if !weapons.weapons.contains_key(&weapons.first) {
-            return Err(InvalidGameData::from(format!(
-                "weapons: the first weapon, {}, is not among them",
-                weapons.first
-            )));
+        if !weapons.unlocked.contains(&weapons.first)
+            || weapons
+                .unlocked
+                .iter()
+                .any(|id| !weapons.weapons.contains_key(id))
+        {
+            return Err(InvalidGameData::from(
+                "weapons: the unlocked ones need to be among them, and the first weapon among \
+                 the unlocked ones",
+            ));
         }
         let clips = &self.player_animations.clips;
         for (id, weapon) in &weapons.weapons {
@@ -1957,6 +1980,11 @@ impl GameData {
                     .iter()
                     .all(|value| value.is_finite() && *value > 0.0)
                 });
+            if weapon.name.is_empty() || weapon.description.is_empty() {
+                return Err(InvalidGameData::from(format!(
+                    "weapon {id} needs a name and a description"
+                )));
+            }
             if !fills_every_move {
                 return Err(InvalidGameData::from(format!(
                     "weapon {id} needs a combo of at least one blow and a positive window on the \
@@ -1986,8 +2014,20 @@ impl GameData {
         Ok(())
     }
 
+    /// Checks that the merchant sells every technique, every weapon no saved
+    /// game starts with and everything the game reads by name, each once,
+    /// each with a price for every level and what a supply is called and
+    /// does; and that an afterlife brings the hero back with some of their
+    /// health.
     fn validate_the_shop(&self) -> Result<(), InvalidGameData> {
         let shop = &self.gameplay.shop;
+        let for_sale = self
+            .weapons
+            .weapons
+            .keys()
+            .filter(|id| !self.weapons.unlocked.contains(*id))
+            .map(ToString::to_string)
+            .collect::<Vec<_>>();
         let mut seen = BTreeSet::new();
         for ware in shop.wares() {
             if !seen.insert(ware.id.as_str()) {
@@ -2000,16 +2040,18 @@ impl GameData {
                 .bonuses
                 .bonus(&ware.id)
                 .is_some_and(|bonus| bonus.family == BonusFamily::Technique);
+            let weapon = for_sale.iter().any(|id| **id == ware.id);
             let supply = WareConfig::SUPPLIES.contains(&ware.id.as_str());
             let named = ware.name.is_some() && ware.description.is_some();
             if ware.prices.is_empty()
-                || !(technique || supply)
-                || (technique && (named || ware.prices.len() != 1))
+                || !(technique || weapon || supply)
+                || ((technique || weapon) && (named || ware.prices.len() != 1))
                 || (supply && !named)
                 || !ware.per_level.is_finite()
             {
                 return Err(InvalidGameData::from(format!(
-                    "the merchant's {} needs to be a technique with one price, or a \
+                    "the merchant's {} needs to be a technique, or a weapon no \
+                     game starts with, with one price, or a \
                      supply ({}) with a name, a description and its prices",
                     ware.id,
                     WareConfig::SUPPLIES.join(", ")
@@ -2022,6 +2064,7 @@ impl GameData {
             .iter()
             .filter(|bonus| bonus.family == BonusFamily::Technique)
             .map(|bonus| bonus.id.as_str())
+            .chain(for_sale.iter().map(String::as_str))
             .chain(WareConfig::SUPPLIES)
             .find(|id| !seen.contains(id));
         if let Some(id) = missing {

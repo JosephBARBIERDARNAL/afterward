@@ -36,7 +36,6 @@ fn in_the_hall(owned: &[(&str, BonusRarity)], dust: f32) -> HeadlessGame {
             yaml_serde::from_str(HALL).expect("the hall should parse");
     }
     game.start_run();
-    game.give_up_every_bonus();
     game.app
         .world_mut()
         .resource_scope(|world, mut session: Mut<RunSession>| {

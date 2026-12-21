@@ -8,7 +8,6 @@ use crate::{
 fn a_lethal_hit_plays_the_dissolve_then_the_hub_opens_without_a_word() {
     let mut game = HeadlessGame::new();
     game.start_run();
-    game.give_up_every_bonus();
     // The Hub the death leads to, with somewhere to stand an echo.
     if let Some(hub) = game
         .app

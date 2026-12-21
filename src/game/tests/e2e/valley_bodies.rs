@@ -35,7 +35,6 @@ bonus: {{ x_h: 27, y_h: 1 }}
         chapter_id: 8,
     });
     game.start_run();
-    game.give_up_every_bonus();
     game
 }
 

@@ -259,6 +259,8 @@ pub struct ControlsConfig {
     pub grab: Vec<String>,
     pub pounce: Vec<String>,
     pub release: Vec<String>,
+    /// Turns to the next weapon unlocked, in the Hub.
+    pub switch_weapon: Vec<String>,
     pub interact: Vec<String>,
     pub pause: Vec<String>,
     pub toggle_fullscreen: Vec<String>,
@@ -710,7 +712,8 @@ pub struct ShopCategoryConfig {
 
 /// Something the merchant sells, a level at a time, each level for its own
 /// price until `prices` runs out. A technique (or its upgrade) is named by
-/// its bonus's id and has one price; anything else is read by its `id`:
+/// its bonus's id, a weapon by its own, and either has one price; anything
+/// else is read by its `id`:
 /// `dust_unit` (units of dust), `max_health` (health), `reroll` (rerolls),
 /// `afterlife` (afterlives) or `critical_hits` (critical hits at all),
 /// and needs a `name` and a `description`. Each level pays `per_level` of it
@@ -732,7 +735,7 @@ fn one() -> f32 {
 }
 
 impl WareConfig {
-    /// The ids of what is not a technique, which the game reads by name.
+    /// The ids of what is no technique and no weapon, which the game reads by name.
     pub const SUPPLIES: [&'static str; 5] = [
         "dust_unit",
         "max_health",
@@ -953,6 +956,24 @@ pub struct HangedHullTuning {
 #[derive(Debug, Deserialize)]
 pub struct HubConfig {
     pub echoes: HubEchoesConfig,
+    pub rift: RiftConfig,
+    pub weapon_switch: WeaponSwitchConfig,
+}
+
+/// The glow of the rift the runs start through.
+#[derive(Debug, Deserialize)]
+pub struct RiftConfig {
+    pub color: HexColor,
+    pub radius_h: f32,
+}
+
+/// The dust drawn into the hero as they turn to another weapon: `flecks` of
+/// it from as far as `reach_h`, over `gather_s`.
+#[derive(Debug, Deserialize)]
+pub struct WeaponSwitchConfig {
+    pub flecks: u16,
+    pub reach_h: f32,
+    pub gather_s: f32,
 }
 
 /// The faint copies of the hero the Hub keeps, one per run that died.

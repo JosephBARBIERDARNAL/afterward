@@ -11,7 +11,6 @@ impl HeadlessGame {
 fn a_run_is_added_up_room_by_room_and_summed_up_where_it_ends() {
     let mut game = HeadlessGame::new();
     game.start_run();
-    game.give_up_every_bonus();
     assert_eq!(
         game.stats().run().map(|run| run.rooms_cleared),
         Some(0),
@@ -105,11 +104,7 @@ fn a_run_left_is_given_up_and_the_next_one_starts_over() {
     game.take_bonus();
     game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 3.0);
-    assert_eq!(
-        game.session().owned_bonuses.len(),
-        2,
-        "the opening bonus and room 1's"
-    );
+    assert_eq!(game.session().owned_bonuses.len(), 1, "room 1's bonus");
 
     // Given up, the run makes way for a new one in the Hub, which starts
     // over with nothing of its own yet.

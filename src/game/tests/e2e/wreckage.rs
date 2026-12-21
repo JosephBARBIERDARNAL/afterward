@@ -45,7 +45,6 @@ bonus: { x_h: 30, y_h: 1 }
         .len();
     let last_s = game.data().enemies.wreckage.last_s;
     game.start_run();
-    game.give_up_every_bonus();
     let wrecks = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
         world

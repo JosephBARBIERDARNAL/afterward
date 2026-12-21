@@ -42,13 +42,14 @@ pub struct RoomConfig {
     /// Sprites standing at a spot: crates, lamps, lasers. Scenery only.
     #[serde(default)]
     pub props: Vec<PropConfig>,
-    /// The Hub's merchant and training targets.
+    /// The Hub's merchant, rift and training targets.
     #[serde(default)]
     pub devices: Vec<DeviceConfig>,
     pub enemy_spawns: Vec<EnemySpawnConfig>,
-    /// Where the room's bonus item lies once every enemy is down; in the
-    /// Hub, where the next run's bonus choice is offered.
-    pub bonus: SpawnPosition,
+    /// Where the room's bonus item lies once every enemy is down. Every room
+    /// but the Hub, which offers none, has a spot for it.
+    #[serde(default)]
+    pub bonus: Option<SpawnPosition>,
     /// Where an echo of the hero may stand (its feet), one for each run that
     /// died, each on a spot drawn at random. Only the Hub places any.
     #[serde(default)]
@@ -64,7 +65,7 @@ impl RoomConfig {
     /// can open, where the build window toggles every bonus and the waves
     /// start over once they are down.
     pub(crate) const TEST_ROOM_ID: u16 = 999;
-    /// The Hub: where death leads back to and the next run's bonus is chosen.
+    /// The Hub: where death leads back to and the next run is started from.
     pub(crate) const HUB_ID: u16 = 0;
 
     /// The room chapter `chapter_id`'s boss is fought in: its boss room,

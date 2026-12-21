@@ -64,8 +64,8 @@ pub(super) fn room_clear_check(
             );
         }
     }
-    // A room authored without enemies (the opening room 0) has nothing to
-    // clear: its bonus item is simply there from the start.
+    // A room authored without enemies has nothing to clear: its bonus item is
+    // simply there from the start.
     if !session.has_enemies(&data) {
         return;
     }
@@ -80,11 +80,12 @@ pub(super) fn room_clear_check(
         })
         .max_by(|(_, _, a), (_, _, b)| a.timer.remaining().cmp(&b.timer.remaining()));
     let from = last.map_or_else(|| player_at.unwrap_or_default(), |(_, middle, _)| middle);
-    let to_h = if session.has_offers(&data) {
-        let item = &data.gameplay.room_flow.bonus_pickup;
-        Vec2::new(room.bonus.x_h, room.bonus.y_h + item.height_h / 2.0)
-    } else {
-        player_at.unwrap_or(from) / H_WORLD_UNITS
+    let to_h = match room.bonus.filter(|_| session.has_offers(&data)) {
+        Some(spot) => {
+            let item = &data.gameplay.room_flow.bonus_pickup;
+            Vec2::new(spot.x_h, spot.y_h + item.height_h / 2.0)
+        }
+        None => player_at.unwrap_or(from) / H_WORLD_UNITS,
     };
     let won = &data.gameplay.moments.room_won;
     commands.spawn((
@@ -158,12 +159,7 @@ pub(super) fn handle_bonus_input(
         session.bonus_chosen_hold_remaining_s =
             (session.bonus_chosen_hold_remaining_s - time.delta_secs().min(0.05)).max(0.0);
         if session.bonus_chosen_hold_remaining_s <= 0.0 {
-            next_screen.set(if session.starting_bonus {
-                session.starting_bonus = false;
-                GameScreen::RoomIntro
-            } else {
-                GameScreen::Playing
-            });
+            next_screen.set(GameScreen::Playing);
         }
         return;
     }
@@ -238,8 +234,7 @@ pub(super) fn handle_bonus_input(
     session.take(&data, chosen_pick);
     sounds.push(SoundCue::BonusSelected);
 
-    // The opening bonus comes before the first room, which is still to play.
-    session.way_open = !session.starting_bonus;
+    session.way_open = true;
     session.bonus_chosen_hold_remaining_s = data.gameplay.room_flow.bonus_chosen_hold_s;
     if session.bonus_chosen_hold_remaining_s <= 0.0 {
         next_screen.set(GameScreen::Playing);

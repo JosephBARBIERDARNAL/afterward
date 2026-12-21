@@ -21,8 +21,8 @@ impl BonusPickup {
 /// its item is simply there from the start. A run is longer than the bonuses
 /// are many: once the pool cannot still offer a choice of two, the room lays
 /// nothing and its way on simply opens (`drift`). Either waits for the win to be played
-/// out (`room_won`), as its motes land there. The Hub lays none: its way on
-/// offers the bonus that starts the next run.
+/// out (`room_won`), as its motes land there. The Hub has no spot for one: it
+/// is left through its rift (`hub.rs`).
 pub(super) fn spawn_bonus_pickup(
     mut commands: Commands,
     resources: BonusPickupResources,
@@ -44,13 +44,13 @@ pub(super) fn spawn_bonus_pickup(
     {
         return;
     }
+    let Some(spot) = data.rooms.get(&session.room_id).and_then(|room| room.bonus) else {
+        return;
+    };
     if !session.has_offers(&data) {
         session.way_open = true;
         return;
     }
-    let Some(room) = data.rooms.get(&session.room_id) else {
-        return;
-    };
     let item = &data.gameplay.room_flow.bonus_pickup;
     let Some(sheet) = sheets.0.get(BonusPickup::SHEET) else {
         return;
@@ -77,8 +77,8 @@ pub(super) fn spawn_bonus_pickup(
             looping: true,
         },
         Transform::from_xyz(
-            room.bonus.x_h * H_WORLD_UNITS,
-            (room.bonus.y_h + item.height_h / 2.0) * H_WORLD_UNITS,
+            spot.x_h * H_WORLD_UNITS,
+            (spot.y_h + item.height_h / 2.0) * H_WORLD_UNITS,
             2.5,
         ),
         BonusPickup,
@@ -136,9 +136,6 @@ pub(super) fn update_bonus_pickup(
         }
         in_reach.0 = None;
         commands.entity(entity).remove::<Interactable>();
-        if session.room_id == RoomConfig::HUB_ID {
-            session.way_open = true;
-        }
         session.offered_bonuses =
             flow::draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new());
         session.previous_offers = session

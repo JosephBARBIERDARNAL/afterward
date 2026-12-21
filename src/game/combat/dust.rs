@@ -55,6 +55,24 @@ fn look(data: &GameData, seed: &mut u32, bright: f32, life_s: f32) -> FleckLook 
     }
 }
 
+/// Draws the dust into the hero, their middle at `middle`, as they turn to
+/// another weapon in the Hub.
+pub(in crate::game) fn draw_the_dust_in(commands: &mut Commands, data: &GameData, middle: Vec2) {
+    let config = &data.gameplay.room_flow.hub.weapon_switch;
+    let mut seed = 0;
+    for _ in 0..config.flecks {
+        let way = Vec2::from_angle(scatter(&mut seed) * std::f32::consts::TAU);
+        let from = middle + way * (0.4 + 0.6 * scatter(&mut seed)) * config.reach_h * H_WORLD_UNITS;
+        let to = middle + Vec2::Y * (scatter(&mut seed) - 0.5) * 0.7 * H_WORLD_UNITS;
+        fleck(
+            commands,
+            from.extend(FLECK_Z),
+            look(data, &mut seed, 0.4, config.gather_s),
+            FleckMotion::Gather { from, to },
+        );
+    }
+}
+
 /// Throws `count` flecks out of `at` every way, squashed toward the level
 /// by `flat` (1 a circle, 0 a line), the fastest at `speed` (world units a
 /// second): a drag of `drag` a second carries one about `speed / drag`.

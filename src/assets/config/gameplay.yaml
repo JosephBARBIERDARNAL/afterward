@@ -372,8 +372,7 @@ room_flow:
       spin_turns_per_push: 0.12
       spin_drag: 0.9
       rattle_h_s: 3
-  # The Hub, room 0: the merchant, the records, and the next run's opening
-  # bonus choice.
+  # The Hub, room 0.
   hub:
     # A faint copy of the hero for each run that died, as many as the Hub
     # has `echo_spots` (placed in the editor), each on one of them drawn at
@@ -384,6 +383,11 @@ room_flow:
       opacity: 0.45
       breathe_s: 4
       linger_s: [7, 16]
+    # The rift a run starts through: its glow.
+    rift: { color: "#8B5CF6", radius_h: 2.6 }
+    # Turning to another weapon, the hero forms again out of `flecks` of
+    # their dust, drawn in from as far as `reach_h` over `gather_s`.
+    weapon_switch: { flecks: 60, reach_h: 1.3, gather_s: 0.35 }
   # A room is left through the gate in its right wall (`exit:` of a room file,
   # `passage.rs`), which opens over `gate_s` once its bonus is taken (or none
   # is left to offer). Past it, a gangway `length_h` long (a whole number of
@@ -403,9 +407,9 @@ room_flow:
   # Into a new chapter, out of the Hub, and in the chapters without gates, the
   # hero is carried on as smoke, in the dark (`drift.rs`, `crossing.rs`). Once the
   # way on is open (the room's bonus taken, or none left to offer) and the
-  # room's vigor has shown, the player is let be for `wait_s`, then comes
-  # apart where they stand over `dissolve_s` (the `dissolve` clip), shedding
-  # `motes_per_s` specks of `colors` that live `trail_s`, while the dark
+  # room's vigor has shown, the player is let be for `wait_s` (the Hub's rift,
+  # once confirmed, takes them at once), then comes apart where they stand
+  # over `dissolve_s` (the `dissolve` clip), shedding `motes_per_s` specks of `colors` that live `trail_s`, while the dark
   # closes in on them, to a pool `hug_h` round them, then shut. In the dark
   # the next room is stood up, and the smoke drifts over it for `dark_s` to
   # its spawn, bowing `arc_h` above the straight line, its head a pool of
@@ -526,7 +530,8 @@ run_end:
 # stand. A ware is bought a level at a time, each level at its own price in
 # `prices`, until the list runs out; how many levels are left is never
 # shown. A technique (or its upgrade, sold once its technique is owned) is
-# named by its bonus's id. Anything else is named by what the game reads it
+# named by its bonus's id, and a weapon by its own (`config/weapons.yaml`):
+# every weapon a saved game does not start with is sold here. Anything else is named by what the game reads it
 # as, and each level pays every run that follows `per_level` more of it:
 # `max_health` (health), `dust_unit` (a unit of dust: a dust orb),
 # `critical_hits` (hits may land as critical at all), `reroll` (rerolls of
@@ -544,6 +549,9 @@ shop:
         - { id: ricochet, prices: [8] }
         - { id: relentless, prices: [8] }
         - { id: triple_jump, prices: [9] }
+    - name: WEAPONS
+      wares:
+        - { id: axe, prices: [4] }
     - name: UPGRADES
       wares:
         - id: max_health
@@ -1339,6 +1347,8 @@ controls:
   pounce: [KeyI]
   # Lets go every whole unit of dust held at once.
   release: [KeyK]
+  # In the Hub: turns to the next weapon unlocked.
+  switch_weapon: [KeyO]
   interact: [KeyE, Enter]
   pause: [Escape]
   toggle_fullscreen: [KeyF]
@@ -1376,6 +1386,7 @@ controls:
       pounce: [LeftTrigger2]
       # Circle on a DualSense; Pounce moves to L2 to make room for it.
       release: [East]
+      switch_weapon: [DPadUp]
       interact: [RightTrigger]
       pause: [Start]
       reroll_bonus: [LeftTrigger]

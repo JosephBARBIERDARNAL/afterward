@@ -8,7 +8,6 @@ fn bonus_shortcuts_do_nothing_and_confirm_still_selects() {
     game.take_bonus();
     let offers = game.session().offered_bonuses.clone();
     let rerolls = game.session().rerolls;
-    // What the opening bonus left behind.
     let chosen = game.session().chosen_offers.clone();
     let owned = game.session().owned_bonuses.clone();
     for key in [
@@ -64,7 +63,8 @@ fn standing_by_the_item_shows_the_key_that_takes_it() {
         .rooms
         .get(&game.session().room_id)
         .expect("the room is in the data")
-        .bonus;
+        .bonus
+        .expect("a bonus spot");
     let world = game.app.world_mut();
     for mut transform in world
         .query_filtered::<&mut Transform, With<PlayerBody>>()
@@ -492,7 +492,8 @@ fn a_boss_room_drops_a_shard_every_time_and_offers_regular_bonuses() {
         .rooms
         .get(&game.session().room_id)
         .expect("the room is in the data")
-        .bonus;
+        .bonus
+        .expect("a bonus spot");
     let boss_at = Vec2::new(bonus.x_h, bonus.y_h + 1.0) * H_WORLD_UNITS;
     game.defeat_enemies();
     game.run_seconds(1.5);
@@ -536,9 +537,6 @@ fn a_boss_room_drops_a_shard_every_time_and_offers_regular_bonuses() {
 fn a_chapter_finished_leaves_max_health_alone_and_pays_its_shard() {
     let mut game = HeadlessGame::new();
     game.start_run();
-    // What the bonuses taken give (Vigor's health) is given back before
-    // health is read.
-    game.give_up_every_bonus();
     let starting = game.data().gameplay.player.max_health;
     assert_eq!(game.session().max_health, starting, "the Hub adds nothing");
     // Room 1 stands where the chapter's boss room does.

@@ -117,7 +117,7 @@ bonus: { x_h: 28, y_h: 1 }
         room_id: 1,
         chapter_id: 4,
     };
-    game.choose_opening_bonus();
+    game.enter_the_rift();
     game.wait_for_screen(GameScreen::RoomIntro, 8.0);
 
     let mut sand = 0;
@@ -229,7 +229,6 @@ bonus: { x_h: 30, y_h: 1 }
         erode.shard_lie_s + erode.shard_fade_s
     };
     game.start_run();
-    game.give_up_every_bonus();
 
     // A headless game loads no art, so the knapper's sheets are drawn here:
     // dark bronze, with columns of glowing glass.

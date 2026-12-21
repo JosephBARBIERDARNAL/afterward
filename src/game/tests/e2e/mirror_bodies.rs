@@ -36,7 +36,6 @@ bonus: {{ x_h: 27, y_h: 1 }}
         chapter_id: 9,
     });
     game.start_run();
-    game.give_up_every_bonus();
     game.app.world_mut().resource_mut::<RunSession>().health = 1000.0;
     game
 }

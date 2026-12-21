@@ -6,9 +6,8 @@
 //! three taken, in one the player gives up), and Continue picks a game up
 //! again. A slot holds what a run
 //! leaves behind: the shards and dust orbs its bosses dropped, what they
-//! bought with them at the Hub's merchant, and how the runs ended, which the
-//! Hub is laid out from
-//! (`hub.rs`). A run in progress is never
+//! bought with them at the Hub's merchant, the weapon last picked, and how the
+//! runs ended, which the Hub is laid out from (`hub.rs`). A run in progress is never
 //! saved: a run is played in one sitting.
 //!
 //! It is written whole each time a run ends and each time something is
@@ -18,6 +17,7 @@
 //! overwritten, and the game starts over.
 
 use super::*;
+use crate::data::WeaponId;
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -68,13 +68,18 @@ pub(crate) struct Slot {
     pub(crate) bought: BTreeSet<String>,
     /// The merchant's supplies bought, by id, and how many levels of each.
     pub(crate) supplies: BTreeMap<String, u8>,
+    /// The weapons bought from the merchant, on top of those every game has
+    /// (`unlocked` of `config/weapons.yaml`).
+    pub(crate) weapons: BTreeSet<WeaponId>,
+    /// The weapon last picked in the Hub, which every run from there holds;
+    /// none picked yet, the first.
+    pub(crate) weapon: Option<WeaponId>,
     /// Runs that ended in death: the Hub stands an echo of the hero for each.
     pub(crate) deaths: u32,
     /// How the last run that died ended, which the merchant may speak of.
     pub(crate) last_death: Option<Death>,
     /// No run of this game has led back to the Hub yet: a run skips it and
-    /// begins with a bonus choice before its first room. Set as New starts a
-    /// game.
+    /// opens in its first room. Set as New starts a game.
     pub(crate) hub_unmet: bool,
     /// The conversations heard, by id (`config/dialogue.yaml`): each is said
     /// once.
@@ -99,6 +104,8 @@ impl Slot {
         rooms_cleared: BTreeMap::new(),
         bought: BTreeSet::new(),
         supplies: BTreeMap::new(),
+        weapons: BTreeSet::new(),
+        weapon: None,
         deaths: 0,
         last_death: None,
         hub_unmet: false,
@@ -118,7 +125,26 @@ impl Slot {
 
     /// Whether anything was bought from the merchant.
     pub(crate) fn bought_any(&self) -> bool {
-        !self.bought.is_empty() || !self.supplies.is_empty()
+        !self.bought.is_empty() || !self.supplies.is_empty() || !self.weapons.is_empty()
+    }
+
+    /// The weapons this game may hold: those every game has, and those
+    /// bought, in the order the Hub turns through them.
+    pub(crate) fn unlocked_weapons<'a>(
+        &'a self,
+        data: &'a GameData,
+    ) -> impl DoubleEndedIterator<Item = &'a WeaponId> + Clone {
+        data.weapons
+            .weapons
+            .keys()
+            .filter(|id| data.weapons.unlocked.contains(*id) || self.weapons.contains(*id))
+    }
+
+    /// The weapon last picked, as long as it is still one this game may hold.
+    pub(crate) fn picked_weapon(&self, data: &GameData) -> Option<WeaponId> {
+        self.unlocked_weapons(data)
+            .find(|id| self.weapon.as_ref() == Some(*id))
+            .cloned()
     }
 
     /// How many levels of the supply `id` have been bought.
@@ -363,6 +389,8 @@ mod tests {
         slot.shards = 2;
         slot.chapters_cleared.insert(1);
         slot.bought.insert(String::from("grab"));
+        slot.weapons.insert("axe".parse().expect("a weapon"));
+        slot.weapon = Some("axe".parse().expect("a weapon"));
         slot.deaths = 3;
         slot.last_death = Some(Death {
             room: 7,
@@ -379,6 +407,12 @@ mod tests {
         assert!(loaded.slot().last_played_s.is_some(), "stamped as written");
         assert_eq!(loaded.slot().shards, 2);
         assert!(loaded.slot().bought.contains("grab"));
+        assert_eq!(
+            loaded.slot().weapon.as_ref().map(ToString::to_string),
+            Some(String::from("axe")),
+            "the weapon last picked"
+        );
+        assert_eq!(loaded.slot().weapons.len(), 1, "and the one bought");
         assert_eq!(loaded.slot().deaths, 3);
         assert_eq!(
             loaded.slot().last_death.as_ref().map(|death| death.room),

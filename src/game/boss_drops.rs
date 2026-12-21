@@ -79,7 +79,8 @@ pub(super) fn drop_what_the_boss_held(
         .or_else(|| {
             data.rooms
                 .get(&session.room_id)
-                .map(|room| Vec2::new(room.bonus.x_h, room.bonus.y_h + 1.0) * H_WORLD_UNITS)
+                .and_then(|room| room.bonus)
+                .map(|spot| Vec2::new(spot.x_h, spot.y_h + 1.0) * H_WORLD_UNITS)
         })
         .unwrap_or_default();
     let Some(sheet) = sheets.0.get(SHARD_SHEET) else {

@@ -19,6 +19,13 @@ kinds:
     fps: 12
     # The motes its shoulders dissolve into fall onto the dais.
     sink_px: 26
+  # The tear in the Hub a run is started through, its idle looped (drawn by
+  # `art.assets.export_crossings()`).
+  rift:
+    sheet: devices/rift.png
+    frames: 24
+    frame_px: [112, 176]
+    fps: 12
   # Targets to try blows on, never foes: each is a body the hero strikes
   # as they would an enemy (`training.rs`), drawn by its own clips in
   # `enemies/` (`art.assets.export_training()`). The sheet here is only the

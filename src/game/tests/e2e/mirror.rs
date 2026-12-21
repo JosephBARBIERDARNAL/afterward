@@ -39,7 +39,6 @@ enemy_spawns:
         chapter_id,
     });
     game.start_run();
-    game.give_up_every_bonus();
     let world = game.app.world_mut();
     let (mut transform, mut body) = world
         .query::<(&mut Transform, &mut PlayerBody)>()
@@ -302,7 +301,6 @@ bonus: {{ x_h: 12, y_h: 1 }}
         chapter_id: 9,
     });
     game.start_run();
-    game.give_up_every_bonus();
     game.app.world_mut().resource_mut::<RunSession>().health = 400.0;
     game
 }
@@ -482,7 +480,6 @@ bonus: { x_h: 20, y_h: 1 }
         chapter_id: 9,
     });
     game.start_run();
-    game.give_up_every_bonus();
     game.app.world_mut().resource_mut::<RunSession>().health = 2000.0;
     game
 }
@@ -643,7 +640,7 @@ fn a_run_opened_on_the_sovereign_goes_on_after_it() {
     });
     game.begin_run();
     if game.session().room_id == RoomConfig::HUB_ID {
-        game.choose_opening_bonus();
+        game.enter_the_rift();
         game.drift_on();
         game.wait_for_screen(GameScreen::Playing, 10.0);
     }

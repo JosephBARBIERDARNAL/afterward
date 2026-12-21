@@ -1,4 +1,4 @@
-//! What the Interact key acts on. The bonus item and the merchant
+//! What the Interact key acts on. The bonus item, the merchant and the rift
 //! carry `Interactable`; `mark_what_is_in_reach` names the
 //! nearest one the player stands within reach of, the systems owning those
 //! things act on it when Interact is pressed, and `show_the_interact_prompt`
@@ -26,8 +26,8 @@ pub(super) struct InReach(pub(super) Option<Entity>);
 #[derive(Component)]
 pub(super) struct InteractPrompt;
 
-/// The prompt's key badge, clickable when the merchant or a boss's shard is
-/// in reach.
+/// The prompt's key badge, clickable when a device (the merchant, the rift)
+/// or a boss's shard is in reach.
 #[derive(Component)]
 pub(super) struct InteractButton;
 
@@ -59,6 +59,24 @@ pub(super) fn mark_what_is_in_reach(
     // Written only when it changes, so nothing watching it wakes for nothing.
     if in_reach.0 != nearest {
         in_reach.0 = nearest;
+    }
+}
+
+/// Interact asked for: its key pressed, or the prompt's badge clicked.
+#[derive(SystemParam)]
+pub(super) struct InteractPress<'w, 's> {
+    keys: Res<'w, ButtonInput<KeyCode>>,
+    controls: Res<'w, ControlBindings>,
+    clicks: MessageReader<'w, 's, PointerClick>,
+    buttons: Query<'w, 's, (), With<InteractButton>>,
+}
+
+impl InteractPress<'_, '_> {
+    pub(super) fn asked(&mut self) -> bool {
+        let clicked = self.clicks.read().any(|click| {
+            click.button == PointerButton::Primary && self.buttons.contains(click.entity)
+        });
+        clicked || self.controls.just_pressed(GameAction::Interact, &self.keys)
     }
 }
 
@@ -114,7 +132,7 @@ pub(super) fn show_the_interact_prompt(
     (screen, controls, in_reach): (Res<State<GameScreen>>, Res<ControlBindings>, Res<InReach>),
     things: Query<(
         &Interactable,
-        Option<&devices::Device>,
+        Has<devices::Device>,
         Has<boss_drops::BossDrop>,
     )>,
     mut prompts: Query<&mut Visibility, With<InteractPrompt>>,
@@ -134,18 +152,11 @@ pub(super) fn show_the_interact_prompt(
         });
     }
     for mut pickable in &mut buttons {
-        pickable.set_if_neq(
-            if thing.is_some_and(|(_, device, shard)| {
-                shard
-                    || device.is_some_and(|device| {
-                        device.config.kind == crate::data::DeviceKind::Merchant
-                    })
-            }) {
-                Pickable::default()
-            } else {
-                Pickable::IGNORE
-            },
-        );
+        pickable.set_if_neq(if thing.is_some_and(|(_, device, shard)| shard || device) {
+            Pickable::default()
+        } else {
+            Pickable::IGNORE
+        });
     }
     let Some((thing, _, _)) = thing else {
         return;

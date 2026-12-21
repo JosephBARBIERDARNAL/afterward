@@ -26,7 +26,6 @@ fn triple_jump_gives_two_leaps_in_mid_air_where_double_jump_gives_one() {
             .expect("room 1 should exist") =
             yaml_serde::from_str(HALL).expect("the hall should parse");
         game.start_run();
-        game.give_up_every_bonus();
         game.app
             .world_mut()
             .resource_mut::<RunSession>()

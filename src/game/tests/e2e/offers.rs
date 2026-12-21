@@ -33,10 +33,11 @@ fn offered(weapon: Option<&str>, owned: &[&str], rerolls: u8) -> HeadlessGame {
         *data.rooms.get_mut(&1).expect("room 1 should exist") =
             yaml_serde::from_str(HALL).expect("the hall should parse");
     }
-    game.app.world_mut().resource_mut::<RunSession>().weapon =
-        weapon.map(|weapon| weapon.parse().expect("a weapon's name"));
+    game.app
+        .world_mut()
+        .resource_mut::<RunSession>()
+        .weapon_asked = weapon.map(|weapon| weapon.parse().expect("a weapon's name"));
     game.start_run();
-    game.give_up_every_bonus();
     game.app
         .world_mut()
         .resource_scope(|world, mut session: Mut<RunSession>| {
@@ -225,7 +226,6 @@ fn fleet_runs_the_hero_faster() {
             .expect("room 1 should exist") =
             yaml_serde::from_str(&HALL.replace("x: 4.9", "x: 22")).expect("the hall should parse");
         game.start_run();
-        game.give_up_every_bonus();
         game.app
             .world_mut()
             .resource_scope(|world, mut session: Mut<RunSession>| {

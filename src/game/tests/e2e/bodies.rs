@@ -26,7 +26,6 @@ bonus: { x_h: 20, y_h: 1 }
     )
     .expect("the test room should parse");
     game.start_run();
-    game.give_up_every_bonus();
     // Bodies alone are tried here: a wound would cut the dash short.
     game.app
         .world_mut()

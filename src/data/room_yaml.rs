@@ -65,8 +65,8 @@ impl Display for RoomConfig {
         if !self.devices.is_empty() {
             writeln!(
                 formatter,
-                "# Devices: the merchant and training targets, each standing on a\n\
-                 # spot (the middle of its bottom edge)."
+                "# Devices: the merchant, the rift runs start through and training\n\
+                 # targets, each standing on a spot (the middle of its bottom edge)."
             )?;
             write!(formatter, "{}", YamlList("devices", &self.devices))?;
         }
@@ -75,13 +75,15 @@ impl Display for RoomConfig {
             "{}",
             YamlList("enemy_spawns", &self.enemy_spawns)
         )?;
-        writeln!(
-            formatter,
-            "# The bonus item, laid once every enemy is down."
-        )?;
-        writeln!(formatter, "bonus:")?;
-        writeln!(formatter, "  x_h: {}", self.bonus.x_h)?;
-        writeln!(formatter, "  y_h: {}", self.bonus.y_h)?;
+        if let Some(bonus) = self.bonus {
+            writeln!(
+                formatter,
+                "# The bonus item, laid once every enemy is down."
+            )?;
+            writeln!(formatter, "bonus:")?;
+            writeln!(formatter, "  x_h: {}", bonus.x_h)?;
+            writeln!(formatter, "  y_h: {}", bonus.y_h)?;
+        }
         if !self.echo_spots.is_empty() {
             writeln!(
                 formatter,

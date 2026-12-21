@@ -40,7 +40,6 @@ bonus: { x_h: 30, y_h: 1 }
     }
     let eats_over = game.data().gameplay.moments.enemy_exit.dissolve.eats_over;
     game.start_run();
-    game.give_up_every_bonus();
     game.run_seconds(2.5);
 
     game.tap(KeyCode::KeyJ);

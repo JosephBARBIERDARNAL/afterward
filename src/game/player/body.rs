@@ -220,4 +220,6 @@ pub(crate) enum PlayerAction {
     WallJump,
     /// Attack held: the dust held let go at once (`combat/dust.rs`).
     Release,
+    /// Forming again out of their own dust, another weapon in it (`hub.rs`).
+    Materialize,
 }

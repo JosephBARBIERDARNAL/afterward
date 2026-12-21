@@ -1,5 +1,7 @@
 # The weapons the hero materializes out of their own dust: a run holds one,
-# chosen before it starts, and a run with none chosen holds `first`. Every
+# picked in the Hub, and a run with none picked holds `first`. A saved game
+# has the `unlocked` ones from the start; the Hub's merchant sells every other
+# (`shop` of `config/gameplay.yaml`), by its `name` and `description`. Every
 # weapon fills the same moves its own way:
 # - `attack`: each press of Attack on the ground throws the next blow of
 #   `steps`; once a blow ends there is `combo_window_s` to ask for the next,
@@ -38,12 +40,15 @@
 # rising) or `thrust`; a slam's is drawn to both sides. A blow landing on
 # armor strips `armor_break` layers off it (1 if left out).
 first: hands
+unlocked: [hands, sword]
 weapons:
   # Power: one slow swing, low and in front, that a dash cannot cut short,
   # and none that reaches above the hero's head, so quick and flying bodies
   # are its trouble. Its Heavy, a cleave, strips three armor layers and
   # spends all the dust held for a bigger blow.
   axe:
+    name: Axe
+    description: One slow, heavy swing. Its Heavy breaks 3 layers of armor and spends all your Dust for a bigger blow.
     attack:
       combo_window_s: 0.3
       steps:
@@ -87,6 +92,8 @@ weapons:
   # Tempo: a fast combo of three that a dash cuts short, and that fills the
   # dust fast. Its Heavy is a rush of blows.
   hands:
+    name: Hands
+    description: A fast combo of three blows that a Dash can cut short. It fills your Dust fast.
     attack:
       combo_window_s: 0.55
       steps:
@@ -183,6 +190,8 @@ weapons:
   # attack and counters. The blade grows with the dust held. Weak at crowds:
   # only the nearest body takes a blow whole. Its Heavy is a lunging thrust.
   sword:
+    name: Sword
+    description: Two wide blows. One timed on the end of an attack's wind-up parries it, and the blade grows with your Dust.
     attack:
       combo_window_s: 0.6
       steps:

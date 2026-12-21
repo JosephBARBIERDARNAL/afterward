@@ -1,5 +1,5 @@
 //! Devices: the working pieces of a room (`devices:` of a room file) — the
-//! Hub's merchant and its training targets. A device is placed like a
+//! Hub's merchant, the rift its runs start through and its training targets. A device is placed like a
 //! prop, by the middle of its bottom edge, and carries the values that tune
 //! it; what it looks like is the same for every device of a kind, in
 //! `devices/devices.yaml`.
@@ -37,6 +37,8 @@ pub struct DeviceConfig {
 pub enum DeviceKind {
     /// The Hub's merchant, who sells what a run keeps (`shop.rs`).
     Merchant,
+    /// The tear in the Hub a run is started through (`hub.rs`).
+    Rift,
     /// A target to try blows on, bolted to the floor on a spring
     /// (`training.rs`).
     SparringPost,
@@ -49,12 +51,18 @@ pub enum DeviceKind {
 #[serde(rename_all = "snake_case")]
 pub enum DeviceTag {
     Merchant,
+    Rift,
     SparringPost,
     HangedHull,
 }
 
 impl DeviceTag {
-    pub(crate) const ALL: [Self; 3] = [Self::Merchant, Self::SparringPost, Self::HangedHull];
+    pub(crate) const ALL: [Self; 4] = [
+        Self::Merchant,
+        Self::Rift,
+        Self::SparringPost,
+        Self::HangedHull,
+    ];
 }
 
 /// The name a room file gives the kind.
@@ -62,6 +70,7 @@ impl Display for DeviceTag {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::Merchant => "merchant",
+            Self::Rift => "rift",
             Self::SparringPost => "sparring_post",
             Self::HangedHull => "hanged_hull",
         })
@@ -73,6 +82,7 @@ impl From<DeviceTag> for DeviceKind {
     fn from(tag: DeviceTag) -> Self {
         match tag {
             DeviceTag::Merchant => Self::Merchant,
+            DeviceTag::Rift => Self::Rift,
             DeviceTag::SparringPost => Self::SparringPost,
             DeviceTag::HangedHull => Self::HangedHull(HangedHullConfig::default()),
         }
@@ -153,6 +163,7 @@ impl DeviceKind {
     pub(crate) fn tag(&self) -> DeviceTag {
         match self {
             Self::Merchant => DeviceTag::Merchant,
+            Self::Rift => DeviceTag::Rift,
             Self::SparringPost => DeviceTag::SparringPost,
             Self::HangedHull(_) => DeviceTag::HangedHull,
         }
@@ -162,9 +173,9 @@ impl DeviceKind {
     /// inspector list them.
     pub(crate) fn params(&mut self) -> Vec<Param<'_>> {
         match self {
-            // The merchant is placed and nothing more: what they sell is the
-            // saved game's business.
-            Self::Merchant | Self::SparringPost => Vec::new(),
+            // The merchant and the rift are placed and nothing more: what they
+            // sell, and what a run takes, is the saved game's business.
+            Self::Merchant | Self::Rift | Self::SparringPost => Vec::new(),
             Self::HangedHull(hull) => {
                 vec![param!("chain_h", "Chain", &mut hull.chain_h, 0.25, 0.5)]
             }
@@ -177,7 +188,7 @@ impl DeviceKind {
         match self {
             // The hull and its chain up to where it is fixed.
             Self::HangedHull(hull) => frame + Vec2::new(0.0, hull.chain_h),
-            Self::Merchant | Self::SparringPost => frame,
+            Self::Merchant | Self::Rift | Self::SparringPost => frame,
         }
     }
 }

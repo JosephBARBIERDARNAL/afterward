@@ -70,7 +70,7 @@ bonus: { x_h: 28, y_h: 1 }
         room_id: 1,
         chapter_id: 4,
     };
-    game.choose_opening_bonus();
+    game.enter_the_rift();
     game.wait_for_screen(GameScreen::RoomIntro, 8.0);
 
     let body = |game: &mut HeadlessGame| {
@@ -164,7 +164,6 @@ bonus: { x_h: 30, y_h: 1 }
         (shatter.crack_s, shatter.last_s)
     };
     game.start_run();
-    game.give_up_every_bonus();
     game.run_seconds(2.5);
 
     game.tap(KeyCode::KeyJ);
@@ -300,7 +299,6 @@ bonus: { x_h: 30, y_h: 1 }
         .expect("the test room should parse");
     }
     game.start_run();
-    game.give_up_every_bonus();
     game.run_seconds(2.5);
     let open = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();

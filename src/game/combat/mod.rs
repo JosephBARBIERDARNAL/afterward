@@ -76,7 +76,8 @@ pub(in crate::game) use drain::{Draining, read_body};
 #[cfg(test)]
 pub(super) use dust::Wisp;
 pub(super) use dust::{
-    DustMoment, Shedding, answer_the_dust, release_the_dust, shed_the_dust, take_back_the_wisps,
+    DustMoment, Shedding, answer_the_dust, draw_the_dust_in, release_the_dust, shed_the_dust,
+    take_back_the_wisps,
 };
 pub(in crate::game) use echo::{EchoedBlow, land_the_echoes};
 pub(super) use enemy_ai::{update_enemy_ai, update_enemy_platform_physics};

@@ -24,14 +24,16 @@ impl Plugin for DevicesPlugin {
         app.add_systems(
             Update,
             // The merchant goes on idling, and watching the hero, behind
-            // their own shelves.
+            // their own shelves, and the rift turning as the hero is drawn in.
             (loop_idles, face_the_player, show_frames)
                 .chain()
                 .after(player::update_player)
                 .run_if(
                     in_state(GameScreen::Playing)
                         .or_else(in_state(GameScreen::Shop))
-                        .or_else(in_state(GameScreen::Dialogue)),
+                        .or_else(in_state(GameScreen::Dialogue))
+                        .or_else(in_state(GameScreen::ConfirmRun))
+                        .or_else(in_state(GameScreen::Transitioning)),
                 ),
         );
     }
@@ -104,6 +106,20 @@ pub(super) fn spawn_devices(
                     verb: "trade",
                 });
             }
+            DeviceKind::Rift => {
+                let light = &data.gameplay.room_flow.hub.rift;
+                device.insert((
+                    Interactable {
+                        reach_h: Vec2::new(1.1, 1.6),
+                        verb: "enter",
+                    },
+                    Glowing {
+                        color: light.color.into(),
+                        radius_h: light.radius_h,
+                        brightness: 1.0,
+                    },
+                ));
+            }
             DeviceKind::SparringPost | DeviceKind::HangedHull(_) => {}
         }
         let image = colorways.texture(asset_server, &kind_art.sheet, colorway);
@@ -129,13 +145,10 @@ fn frame_rect(frame: usize, [width, height]: [u32; 2]) -> Rect {
     Rect::new(x, 0.0, x + width as f32, height as f32)
 }
 
-/// Loops the frames of a device that only idles: the merchant.
+/// Loops each device's idle.
 fn loop_idles(time: Res<Time>, mut devices: Query<&mut Device>) {
     let dt = time.delta_secs().min(0.05);
     for mut device in &mut devices {
-        if device.config.kind != DeviceKind::Merchant {
-            continue;
-        }
         let loop_s = device.frames.max(1) as f32 / device.fps.max(f32::EPSILON);
         device.elapsed_s = (device.elapsed_s + dt).rem_euclid(loop_s);
         device.frame = usize::try_from((device.elapsed_s * device.fps) as i64).unwrap_or(0)

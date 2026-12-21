@@ -174,7 +174,7 @@ impl std::str::FromStr for StartingBonuses {
 }
 
 /// The weapon every run holds: `--weapon axe`, to try one without choosing
-/// it in the Hub.
+/// it in the Hub: a pick made there takes over from it.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct StartWeapon(pub Option<crate::data::WeaponId>);
 
@@ -225,7 +225,8 @@ impl Plugin for GamePlugin {
                 starting_bonuses,
                 ..default()
             },
-            weapon,
+            weapon: weapon.clone(),
+            weapon_asked: weapon,
             ..default()
         })
         .init_resource::<Crossing>()
@@ -288,7 +289,7 @@ impl Plugin for GamePlugin {
                 boss_bar::spawn_boss_bars,
                 bonus_screen::spawn_bonus_screen,
                 glossary::spawn_glossary,
-                run_timer::spawn_run_timer,
+                (run_timer::spawn_run_timer, hub::spawn_the_weapon_hint),
                 build_window::spawn_build_window,
                 shop::spawn_the_shop,
                 dialogue::spawn_the_chat_box,
@@ -423,13 +424,6 @@ impl Plugin for GamePlugin {
         )
         .add_systems(
             OnTransition {
-                exited: GameScreen::MainMenu,
-                entered: GameScreen::Bonus,
-            },
-            stats::begin_a_run,
-        )
-        .add_systems(
-            OnTransition {
                 exited: GameScreen::ConfirmLeave,
                 entered: GameScreen::RoomIntro,
             },
@@ -459,7 +453,16 @@ impl Plugin for GamePlugin {
             (stats::begin_a_run, death::shut_on_the_hero),
         )
         .add_systems(Update, stats::keep_the_stats.after(flow::room_clear_check))
-        .add_systems(Update, (hub::wake_the_hub, hub::stir_the_echoes).chain())
+        .add_systems(
+            Update,
+            (
+                (hub::wake_the_hub, hub::stir_the_echoes).chain(),
+                hub::switch_weapon
+                    .before(player::update_player)
+                    .run_if(in_state(GameScreen::Playing)),
+                hub::show_the_weapon,
+            ),
+        )
         .add_systems(OnEnter(GameScreen::Build), build_window::open_build_window)
         .add_systems(OnEnter(GameScreen::Shop), shop::open_the_list)
         .add_systems(OnEnter(GameScreen::Bonus), bonus_screen::name_the_build_key)
@@ -480,7 +483,11 @@ impl Plugin for GamePlugin {
                 )
                     .chain()
                     .run_if(in_state(GameScreen::Shop)),
-                (shop::open_the_shop_at_the_merchant,).run_if(in_state(GameScreen::Playing)),
+                (
+                    shop::open_the_shop_at_the_merchant,
+                    hub::step_up_to_the_rift,
+                )
+                    .run_if(in_state(GameScreen::Playing)),
                 dialogue::go_on_talking.run_if(in_state(GameScreen::Dialogue)),
                 dialogue::show_the_chat_box,
                 shop::update_the_shop,
@@ -834,10 +841,11 @@ impl Plugin for GamePlugin {
                         .or_else(in_state(GameScreen::Crossing))
                         .or_else(in_state(GameScreen::Passage))
                         .or_else(in_state(GameScreen::Bonus))
-                        // The Hub goes on moving behind the merchant's shelves
-                        // and the talk.
+                        // The Hub goes on moving behind the merchant's shelves,
+                        // the talk and the rift's question.
                         .or_else(in_state(GameScreen::Shop))
-                        .or_else(in_state(GameScreen::Dialogue)),
+                        .or_else(in_state(GameScreen::Dialogue))
+                        .or_else(in_state(GameScreen::ConfirmRun)),
                 ),
         )
         .add_systems(
@@ -873,6 +881,9 @@ enum GameScreen {
     Shop,
     /// Talk in the Hub, in a box over it (`dialogue.rs`).
     Dialogue,
+    /// Asks, over the Hub, whether to start a run, saying what it takes:
+    /// Interact on the rift opens it (`hub.rs`).
+    ConfirmRun,
     Transitioning,
     RoomLoading,
     /// In the dark between two rooms, the smoke carrying the hero across.

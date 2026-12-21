@@ -347,7 +347,7 @@ fn play_chapter_one(seed: u64) {
                             .expect("the room is in the data");
                         // The bonus item: once it is taken, the room carries
                         // the player on by itself.
-                        let target = room.bonus;
+                        let target = room.bonus.expect("a bonus spot");
                         let feet_h = player_transform.translation.y / H_WORLD_UNITS - 0.5;
                         // Asked every frame: it only does anything in reach.
                         keys.press(KeyCode::Enter);
@@ -527,14 +527,11 @@ fn play_chapter_one(seed: u64) {
                 None
             } else if room_cleared {
                 // What a boss dropped first, which the bonus waits for.
-                Some(
-                    boss_drops
-                        .iter(app.world())
-                        .next()
-                        .map_or(Vec2::new(room.bonus.x_h, room.bonus.y_h), |drop| {
-                            drop.translation.truncate() / H_WORLD_UNITS - Vec2::Y * 0.25
-                        }),
-                )
+                boss_drops
+                    .iter(app.world())
+                    .next()
+                    .map(|drop| drop.translation.truncate() / H_WORLD_UNITS - Vec2::Y * 0.25)
+                    .or(room.bonus.map(|spot| Vec2::new(spot.x_h, spot.y_h)))
             } else {
                 let any_grounded = targets
                     .iter(app.world())
@@ -703,8 +700,8 @@ fn play_chapter_one(seed: u64) {
         "every room should open on its entrance animation"
     );
     assert_eq!(bonus_rooms, chapter_one);
-    // One from each room, and the opening bonus before the first.
-    assert_eq!(cards_taken, chapter_rooms_played + 1);
+    // One from each room.
+    assert_eq!(cards_taken, chapter_rooms_played);
     assert_eq!(owned_bonuses.len(), session.owned_bonuses.len());
     assert_eq!(
         cleared_rosters,

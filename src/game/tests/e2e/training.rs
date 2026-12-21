@@ -25,7 +25,6 @@ fn in_the_hall(spawn_x_h: f32) -> HeadlessGame {
     }
     *data.rooms.get_mut(&1).expect("room 1 should exist") = room;
     game.start_run();
-    game.give_up_every_bonus();
     game
 }
 
@@ -149,7 +148,6 @@ platforms:
 devices:
   - { kind: sparring_post, position_h: { x: 4.9, y: 1 } }
 enemy_spawns: []
-bonus: { x_h: 20, y_h: 1 }
 ";
 
 #[test]

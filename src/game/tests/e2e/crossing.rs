@@ -12,8 +12,8 @@ use bevy::ecs::query::QueryFilter;
 use std::collections::BTreeSet;
 
 /// A room is left as smoke, in the dark, rather than through a door or with
-/// the camera sliding across: once its way on is open (here, the Hub's bonus
-/// chosen), the room carries the hero on by itself. They come apart where they stand as the dark closes in
+/// the camera sliding across: once its way on is open (here, a run confirmed
+/// at the Hub's rift), the room carries the hero on by itself. They come apart where they stand as the dark closes in
 /// on them; the next room is stood up in the dark while the smoke drifts over
 /// it to the spawn; and the light opens back out from the hero as they form.
 /// The camera never travels.
@@ -21,12 +21,10 @@ use std::collections::BTreeSet;
 fn the_hero_crosses_the_dark_as_smoke_and_the_light_opens_out_from_them() {
     let mut game = HeadlessGame::new();
     game.begin_run();
-    game.choose_opening_bonus();
-    assert!(game.session().way_open);
     assert_eq!(game.iris_radius(), None, "the room stands in its own light");
 
-    // Nothing is pressed: the room carries the player on by itself.
-    game.wait_for_screen(GameScreen::Transitioning, 5.0);
+    // Once confirmed, nothing is pressed: the hero is carried on.
+    game.enter_the_rift();
     assert_eq!(game.session().room_id, 0, "from the room they stand in");
     let stood_at = game.player_at();
     game.run_seconds(0.1);
@@ -167,7 +165,7 @@ impl HeadlessGame {
             .map(|transform| transform.translation.truncate())
     }
 
-    fn player_at(&mut self) -> Vec2 {
+    pub(super) fn player_at(&mut self) -> Vec2 {
         let world = self.app.world_mut();
         world
             .query_filtered::<&Transform, With<PlayerBody>>()

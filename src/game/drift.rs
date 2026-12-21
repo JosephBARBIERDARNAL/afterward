@@ -1,10 +1,11 @@
 //! The hero carried from one room into the next as smoke, in place of a door
 //! (`room_flow.drift` of `config/gameplay.yaml`). Once the way on is open —
 //! the room's bonus taken, or none left to offer — they are let be for
-//! `wait_s`; then they come apart where
-//! they stand (`GameScreen::Transitioning`) while the dark closes in on them,
-//! the smoke drifts over the dark to the next room's spawn (`crossing`), and
-//! the hero forms out of it there (`room_intro`), the last of it gathering
+//! `wait_s`, and out of the Hub they leave the moment a run is confirmed at
+//! its rift (`hub.rs`); then they come apart where they stand
+//! (`GameScreen::Transitioning`) while the dark closes in on them, the smoke
+//! drifts over the dark to the next room's spawn (`crossing`), and the hero
+//! forms out of it there (`room_intro`), the last of it gathering
 //! into the body as the light opens out from them.
 
 use super::*;
@@ -144,6 +145,16 @@ pub(super) fn set_off(
         return;
     }
     drift.waited_s = 0.0;
+    leave_as_smoke(config, &mut timer, &mut sounds, &mut next_screen);
+}
+
+/// Has the hero come apart where they stand, on their way to the next room.
+pub(super) fn leave_as_smoke(
+    config: &DriftConfig,
+    timer: &mut PhaseTimer,
+    sounds: &mut SoundQueue,
+    next_screen: &mut NextState<GameScreen>,
+) {
     timer.0 = Timer::from_seconds(config.dissolve_s, TimerMode::Once);
     sounds.push(SoundCue::Drift);
     next_screen.set(GameScreen::Transitioning);

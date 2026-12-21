@@ -147,6 +147,7 @@ impl Plugin for VisualWalkthroughPlugin {
             Update,
             drive_visual_walkthrough
                 .before(flow::handle_bonus_input)
+                .before(menus::navigate_menus)
                 .before(interact::mark_what_is_in_reach)
                 .before(flow::update_room_transition)
                 .before(crossing::update_the_crossing)
@@ -395,15 +396,10 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         && !scene.way_open
         && !scene.winning
         && !walkthrough.capture_completed
-        && let (Some(room), Ok(mut player)) = (data.rooms.get(&scene.room_id), players.single_mut())
+        && let (Some(spot), Ok(mut player)) = (way_on(&data, scene.room_id), players.single_mut())
     {
-        let offset_h = if scene.room_id == RoomConfig::HUB_ID {
-            data.gameplay.room_flow.bonus_pickup.reach_h / 2.0
-        } else {
-            0.5
-        };
-        player.translation.x = (room.bonus.x_h - offset_h) * H_WORLD_UNITS;
-        player.translation.y = room.bonus.y_h * H_WORLD_UNITS + H_WORLD_UNITS / 2.0;
+        player.translation.x = (spot.x_h - 0.5) * H_WORLD_UNITS;
+        player.translation.y = (spot.y_h + 0.5) * H_WORLD_UNITS;
     }
 
     if scene.screen == GameScreen::RoomIntro {
@@ -424,10 +420,13 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         // In the thick of the drag, the camera closed on the last body.
         GameScreen::Playing if scene.winning => 0.2,
         GameScreen::Playing if scene.way_open => 0.35,
+        // The camera has the Hub to cross, to the rift.
+        GameScreen::Playing if scene.room_id == RoomConfig::HUB_ID => 2.0,
         GameScreen::Playing if scene.room_cleared => 0.35,
         GameScreen::Playing => 0.75,
         GameScreen::Paused
         | GameScreen::ConfirmLeave
+        | GameScreen::ConfirmRun
         | GameScreen::Settings
         | GameScreen::Controls
         | GameScreen::Saves => 0.35,
@@ -468,6 +467,9 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::Playing if scene.way_open => {
                 format!("room_{:03}_moving-on", scene.room_id)
             }
+            GameScreen::Playing if scene.room_id == RoomConfig::HUB_ID => {
+                String::from("room_000_rift")
+            }
             GameScreen::Playing if scene.room_cleared => {
                 format!("room_{:03}_bonus-item", scene.room_id)
             }
@@ -478,6 +480,7 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
             GameScreen::Playing => format!("room_{:03}_combat", scene.room_id),
             GameScreen::Paused => String::from("paused-overlay"),
             GameScreen::ConfirmLeave => String::from("confirm-leave"),
+            GameScreen::ConfirmRun => String::from("confirm-run"),
             GameScreen::Settings => String::from("settings"),
             GameScreen::Controls => String::from("controls"),
             GameScreen::Saves => String::from("saves"),
@@ -615,14 +618,14 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::Playing if scene.way_open => {}
         // The win plays itself out; the item stands once it is over.
         GameScreen::Playing if scene.winning => {}
-        // The cleared room's bonus item waits to be taken; in the Hub, it
-        // starts the next run.
+        // The cleared room's bonus item waits to be taken, or the Hub's rift
+        // to be entered.
         GameScreen::Playing if scene.room_cleared => {
-            if let (Some(room), Ok(mut player)) =
-                (data.rooms.get(&scene.room_id), players.single_mut())
+            if let (Some(spot), Ok(mut player)) =
+                (way_on(&data, scene.room_id), players.single_mut())
             {
-                player.translation.x = room.bonus.x_h * H_WORLD_UNITS;
-                player.translation.y = room.bonus.y_h * H_WORLD_UNITS + H_WORLD_UNITS / 2.0;
+                player.translation.x = spot.x_h * H_WORLD_UNITS;
+                player.translation.y = (spot.y_h + 0.5) * H_WORLD_UNITS;
             }
             keys.release_all();
             keys.clear();
@@ -631,6 +634,12 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
         GameScreen::Playing if !walkthrough.pause_shown => {
             walkthrough.pause_shown = true;
             next_screen.set(GameScreen::Paused);
+        }
+        // Its first button starts the run.
+        GameScreen::ConfirmRun => {
+            keys.release_all();
+            keys.clear();
+            keys.press(KeyCode::Enter);
         }
         GameScreen::Paused => next_screen.set(GameScreen::ConfirmLeave),
         GameScreen::ConfirmLeave => {
@@ -789,4 +798,16 @@ fn take_the_beat(
             }
         },
     );
+}
+
+/// Where the hero stands to move on from a cleared room: its bonus item, or
+/// the Hub's rift.
+fn way_on(data: &GameData, room_id: u16) -> Option<crate::data::SpawnPosition> {
+    let room = data.rooms.get(&room_id)?;
+    room.bonus.or_else(|| {
+        room.devices
+            .iter()
+            .find(|device| device.kind == crate::data::DeviceKind::Rift)
+            .map(|device| device.position_h)
+    })
 }

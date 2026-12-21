@@ -12,8 +12,8 @@ use crate::{
 const MERCHANT_AT: SpawnPosition = SpawnPosition { x_h: 8.0, y_h: 2.0 };
 
 impl HeadlessGame {
-    /// Stands one merchant in the Hub, and no other device, before the room
-    /// is laid out.
+    /// Stands one merchant in the Hub, and no other device but its rift,
+    /// before the room is laid out.
     fn stand_the_merchant_in_the_hub(&mut self) {
         if let Some(hub) = self
             .app
@@ -22,27 +22,18 @@ impl HeadlessGame {
             .rooms
             .get_mut(&RoomConfig::HUB_ID)
         {
-            hub.devices = vec![DeviceConfig {
+            hub.devices.retain(|device| device.kind == DeviceKind::Rift);
+            hub.devices.push(DeviceConfig {
                 position_h: MERCHANT_AT,
                 kind: DeviceKind::Merchant,
                 placement: Placement::default(),
-            }];
+            });
         }
     }
 
     /// Puts the hero in front of the merchant.
     fn step_up_to_the_merchant(&mut self) {
-        let at = MERCHANT_AT;
-        let world = self.app.world_mut();
-        for (mut transform, mut body) in world
-            .query::<(&mut Transform, &mut PlayerBody)>()
-            .iter_mut(world)
-        {
-            transform.translation.x = at.x_h * H_WORLD_UNITS;
-            transform.translation.y = (at.y_h + 0.5) * H_WORLD_UNITS;
-            body.velocity = Vec2::ZERO;
-            body.grounded = true;
-        }
+        self.stand_at(MERCHANT_AT.x_h, MERCHANT_AT.y_h);
         self.run_seconds(0.1);
     }
 
@@ -271,7 +262,7 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
     assert_eq!(game.screen(), GameScreen::Playing);
 
     // So does every run that follows.
-    game.choose_opening_bonus();
+    game.enter_the_rift();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     game.tap(KeyCode::Escape);
@@ -282,6 +273,44 @@ fn the_merchant_sells_a_technique_that_every_later_run_holds() {
         game.session().has_bonus(&bought),
         "the technique bought is held by the runs that follow"
     );
+}
+
+#[test]
+fn a_weapon_bought_joins_the_ones_the_hub_turns_through_at_once() {
+    let mut game = HeadlessGame::new();
+    game.stand_the_merchant_in_the_hub();
+    game.begin_run();
+    let price = {
+        let ware = game.data().gameplay.shop.ware("axe").expect("on sale");
+        *ware.prices.first().expect("a price")
+    };
+    game.app
+        .world_mut()
+        .resource_mut::<PlayerSave>()
+        .slot_mut()
+        .shards = price;
+    game.step_up_to_the_merchant();
+    game.tap(KeyCode::KeyE);
+    game.run_seconds(0.1);
+    let wares = &game.shop_focus().wares;
+    assert!(
+        !wares.iter().any(|id| id == "hands" || id == "sword"),
+        "what every game starts with is not sold: {wares:?}"
+    );
+    game.walk_the_focus_to("axe");
+    game.hold_interact(0.8);
+    game.run_seconds(0.1);
+    assert_eq!(game.save().slot().shards, 0, "its price paid");
+    assert!(game.shop_words().contains(&String::from("OWNED")));
+    game.tap(KeyCode::Escape);
+    game.run_seconds(0.1);
+
+    let mut turned = Vec::new();
+    for _ in 0..3 {
+        game.tap(KeyCode::KeyO);
+        turned.push(game.session().held_weapon(game.data()).to_string());
+    }
+    assert_eq!(turned, ["sword", "axe", "hands"]);
 }
 
 #[test]
@@ -380,7 +409,7 @@ fn the_merchant_sells_dust_orbs_rerolls_afterlives_and_health_for_the_runs_that_
     // The next run holds them all.
     game.tap(KeyCode::Escape);
     game.run_seconds(0.1);
-    game.choose_opening_bonus();
+    game.enter_the_rift();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     game.tap(KeyCode::Escape);

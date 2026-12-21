@@ -2,15 +2,19 @@
 //! (`config/weapons.yaml`): one a run, each filling the same moves its own
 //! way.
 
-use std::{collections::BTreeMap, fmt, str::FromStr};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+    str::FromStr,
+};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{MeleeStrike, PlayerAnimationClips, RectH};
 
 /// What a weapon is known by in the data: lowercase words joined by `_`.
-#[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd)]
-#[serde(try_from = "String")]
+#[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct WeaponId(String);
 
 impl FromStr for WeaponId {
@@ -36,6 +40,12 @@ impl TryFrom<String> for WeaponId {
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         value.parse()
+    }
+}
+
+impl From<WeaponId> for String {
+    fn from(id: WeaponId) -> Self {
+        id.0
     }
 }
 
@@ -94,16 +104,21 @@ impl FromStr for MoveSlot {
     }
 }
 
-/// Every weapon, and the one a run holds when none was chosen for it.
+/// Every weapon, the one a run holds when none was picked for it, and those
+/// every saved game has from the start: the merchant sells the others.
 #[derive(Debug, Deserialize)]
 pub struct WeaponsConfig {
     pub first: WeaponId,
+    pub unlocked: BTreeSet<WeaponId>,
     pub weapons: BTreeMap<WeaponId, WeaponConfig>,
 }
 
 /// One weapon: how it fills each move, and what it does with the dust.
 #[derive(Debug, Deserialize)]
 pub struct WeaponConfig {
+    pub name: String,
+    /// What it is good at, as the merchant tells it.
+    pub description: String,
     /// Attack on the ground.
     pub attack: ComboConfig,
     /// Attack in mid-air.

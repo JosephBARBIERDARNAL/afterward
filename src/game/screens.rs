@@ -41,7 +41,8 @@ pub(super) fn update_screen_text(
         | GameScreen::Bonus
         | GameScreen::Build
         | GameScreen::Shop
-        | GameScreen::Dialogue => String::new(),
+        | GameScreen::Dialogue
+        | GameScreen::ConfirmRun => String::new(),
         #[cfg(debug_assertions)]
         GameScreen::Editor => String::new(),
     };
@@ -71,6 +72,7 @@ pub(super) struct ScreenInputResources<'w> {
     sounds: ResMut<'w, SoundQueue>,
     /// Begin on the main menu has the hero leap off its roof first.
     leap: (ResMut<'w, title::Title>, Res<'w, Time>),
+    timer: ResMut<'w, PhaseTimer>,
 }
 
 /// Carries out what the player asked for: a button they pressed, with the
@@ -100,6 +102,7 @@ pub(super) fn handle_screen_input(
         mut focus,
         mut sounds,
         leap: (mut title, time),
+        mut timer,
     } = resources;
     let screen = *screen.get();
     let pausing = controls.just_pressed(GameAction::Pause, &keys);
@@ -157,6 +160,7 @@ pub(super) fn handle_screen_input(
         | GameScreen::Controls
         | GameScreen::ConfirmLeave
         | GameScreen::Saves
+        | GameScreen::ConfirmRun
             if leaving =>
         {
             Some(MenuAction::Back)
@@ -284,6 +288,13 @@ pub(super) fn handle_screen_input(
                 ));
                 sounds.push(SoundCue::UiConfirm);
             }
+            // Through the rift: the run leaves the Hub as smoke.
+            MenuAction::StartRun => drift::leave_as_smoke(
+                &data.gameplay.room_flow.drift,
+                &mut timer,
+                &mut sounds,
+                &mut next_screen,
+            ),
             MenuAction::Continue => {
                 next_screen.set(GameScreen::Playing);
                 sounds.push(SoundCue::UiConfirm);
@@ -370,6 +381,7 @@ pub(super) fn handle_screen_input(
                     GameScreen::Settings => settings_return.0,
                     GameScreen::Controls => GameScreen::Settings,
                     GameScreen::ConfirmLeave => GameScreen::Paused,
+                    GameScreen::ConfirmRun => GameScreen::Playing,
                     _ => GameScreen::MainMenu,
                 });
                 sounds.push(SoundCue::UiCancel);
@@ -408,11 +420,11 @@ pub(super) fn return_to_the_hub(
 
 /// Resets the run to `start_room` and returns the screen that opens it: the
 /// room entrance, like arriving there from another room. A run of a game
-/// that has never led back to the Hub opens past it, in its first room. Everything the run held
-/// is dropped — only the editor's playtest and the weapon chosen carry over — so nothing of the run given up, a Last
-/// Stand spent or a trickle of healing included, follows the player in. What
-/// `slot` holds does come in: the techniques and supplies bought at the
-/// merchant.
+/// that has never led back to the Hub opens past it, in its first room.
+/// Everything the run held is dropped — only the editor's playtest and a
+/// weapon asked for outside the Hub carry over — so nothing of the run given
+/// up follows the player in. What `slot` holds does come in: the weapon last
+/// picked, and the techniques and supplies bought at the merchant.
 pub(super) fn reset_run(
     session: &mut RunSession,
     data: &GameData,
@@ -420,11 +432,13 @@ pub(super) fn reset_run(
     random: &mut RandomState,
     slot: &save::Slot,
 ) -> GameScreen {
+    let weapon_asked = session.weapon_asked.take();
     *session = RunSession {
         room_id: start_room.room_id,
         chapter_id: start_room.chapter_id,
         playtest: session.playtest,
-        weapon: session.weapon.take(),
+        weapon: weapon_asked.clone().or_else(|| slot.picked_weapon(data)),
+        weapon_asked,
         max_health: data.gameplay.player.max_health + slot.supplied(data, "max_health"),
         rerolls: slot.supplied_count(data, "reroll"),
         afterlives: slot.supplied_count(data, "afterlife"),
@@ -439,26 +453,14 @@ pub(super) fn reset_run(
         ..default()
     };
     session.draw_room_order(data, random);
-    // A new game starts with the same bonus choice the Hub offers on later
-    // runs, before it opens in its first room.
-    let mut opening_bonus = false;
     if start_room.room_id == RoomConfig::HUB_ID
         && slot.hub_unmet
         && let Some(first) = session.next_room()
     {
         session.enter(first);
-        session.starting_bonus = true;
-        opening_bonus = true;
     }
     // What was bought at the Hub is held before anything the run earns.
     session.grant_bought_bonuses(data, &slot.bought);
     session.grant_starting_bonuses(data, random);
-    if opening_bonus {
-        session.offered_bonuses =
-            crate::game::flow::draw_bonus_offers(data, session, random, &session.previous_offers);
-        session.selected_choice = crate::game::bonus_screen::BonusChoice::Offer(0);
-        GameScreen::Bonus
-    } else {
-        GameScreen::RoomIntro
-    }
+    GameScreen::RoomIntro
 }

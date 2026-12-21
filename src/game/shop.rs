@@ -4,7 +4,8 @@
 //!
 //! What is bought is the saved game's, not the run's: a technique bought
 //! here is held by every run that follows
-//! (`RunSession::grant_bought_bonuses`), and a supply's levels pay every run
+//! (`RunSession::grant_bought_bonuses`), a weapon joins those the Hub turns
+//! through (`hub::switch_weapon`), and a supply's levels pay every run
 //! that follows (`screens::reset_run`). Everything is paid for in shards,
 //! which every boss drops (`boss_drops.rs`).
 //!
@@ -23,7 +24,7 @@
 
 use super::*;
 use crate::{
-    data::DeviceKind,
+    data::{DeviceKind, WeaponConfig, WeaponId},
     game::{
         bonus_text::Description,
         devices::Device,
@@ -143,7 +144,7 @@ fn wares_on_sale(data: &GameData, save: &PlayerSave) -> Vec<String> {
 /// What a ware costs and whether it may be bought.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum WareState {
-    /// A technique already held, or a ware of one level bought.
+    /// A technique or a weapon already held, or a ware of one level bought.
     Bought,
     /// A ware of several levels bought to its last.
     SoldOut,
@@ -151,7 +152,12 @@ enum WareState {
     OnSale { price: u32, affordable: bool },
 }
 
-/// A ware as the list shows it: a technique, or a supply at its next level.
+/// The weapon the ware `id` is, if it is one.
+fn weapon<'a>(data: &'a GameData, id: &str) -> Option<(&'a WeaponId, &'a WeaponConfig)> {
+    data.weapons.weapons.get_key_value(&id.parse().ok()?)
+}
+
+/// A ware as the list shows it: a technique, a weapon, or a supply at its next level.
 struct Ware {
     name: String,
     description: String,
@@ -181,6 +187,18 @@ impl Ware {
                 except: Some(bonus.id.clone()),
                 state: match config.prices.first() {
                     _ if slot.bought.contains(&bonus.id) => WareState::Bought,
+                    Some(&price) => on_sale(price),
+                    None => WareState::SoldOut,
+                },
+            });
+        }
+        if let Some((weapon_id, weapon)) = weapon(data, id) {
+            return Some(Self {
+                name: weapon.name.clone(),
+                description: weapon.description.clone(),
+                except: None,
+                state: match config.prices.first() {
+                    _ if slot.weapons.contains(weapon_id) => WareState::Bought,
                     Some(&price) => on_sale(price),
                     None => WareState::SoldOut,
                 },
@@ -335,24 +353,13 @@ pub(super) fn spawn_the_shop(
 /// list once the hero has brought something back; until then the merchant only
 /// says there is nothing to trade.
 pub(super) fn open_the_shop_at_the_merchant(
-    (keys, controls, in_reach): (
-        Res<ButtonInput<KeyCode>>,
-        Res<ControlBindings>,
-        Res<InReach>,
-    ),
+    (mut interact, in_reach): (interact::InteractPress, Res<InReach>),
     (data, save): (Res<GameData>, Res<PlayerSave>),
-    (devices, mut clicks, prompt_buttons): (
-        Query<&Device>,
-        MessageReader<PointerClick>,
-        Query<(), With<interact::InteractButton>>,
-    ),
+    devices: Query<&Device>,
     (mut talk, mut focus, mut sounds): (ResMut<Talk>, ResMut<ShopFocus>, ResMut<SoundQueue>),
     mut next_screen: ResMut<NextState<GameScreen>>,
 ) {
-    let clicked_trade = clicks.read().any(|click| {
-        click.button == PointerButton::Primary && prompt_buttons.contains(click.entity)
-    });
-    if !clicked_trade && !controls.just_pressed(GameAction::Interact, &keys) {
+    if !interact.asked() {
         return;
     }
     let Some(entity) = in_reach.0 else {
@@ -730,6 +737,8 @@ pub(super) fn shop_at_the_merchant(resources: ShopResources, pointer: ShopPointe
     slot.shards = slot.shards.saturating_sub(price);
     if data.bonuses.bonus(&id).is_some() {
         slot.bought.insert(id.clone());
+    } else if let Some((weapon, _)) = weapon(&data, &id) {
+        slot.weapons.insert(weapon.clone());
     } else {
         *slot.supplies.entry(id.clone()).or_default() += 1;
     }

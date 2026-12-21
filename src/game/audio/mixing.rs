@@ -203,8 +203,8 @@ pub fn update_audio_volume(
     let target = AudioMix::target(
         *inputs.screen.get(),
         *inputs.settings_return,
-        // The Hub has no fight to have won: its music, the menu's before the
-        // the run's opening bonus plays at its own volume.
+        // The Hub has no fight to have won: its music, the menu's, plays at its
+        // own volume.
         inputs.session.room_cleared && inputs.session.room_id != RoomConfig::HUB_ID,
         &inputs.data.gameplay.audio,
     );
@@ -272,6 +272,7 @@ pub(super) fn gameplay_effects_muted(screen: GameScreen) -> bool {
             | GameScreen::ConfirmLeave
             | GameScreen::Build
             | GameScreen::Shop
+            | GameScreen::ConfirmRun
             | GameScreen::Settings
             | GameScreen::Controls
             | GameScreen::MainMenu

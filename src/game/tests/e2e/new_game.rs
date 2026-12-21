@@ -1,9 +1,9 @@
 use super::*;
 
-/// A new game chooses its first bonus before entering room 1, then returns to
-/// the Hub after its first death.
+/// A new game opens in room 1 with nothing yet, then returns to the Hub after
+/// its first death.
 #[test]
-fn a_new_game_opens_with_a_bonus_and_its_first_death_leads_to_the_hub() {
+fn a_new_game_opens_in_room_1_and_its_first_death_leads_to_the_hub() {
     let mut game = HeadlessGame::new();
     let inline: RoomConfig = yaml_serde::from_str(
         "
@@ -31,18 +31,22 @@ bonus: { x_h: 20, y_h: 1 }
             }
         }
     }
-    // New, nothing saved: choose the opening bonus before room 1.
+    // New, nothing saved: straight into room 1.
     game.tap(KeyCode::Enter);
-    game.wait_for_screen(GameScreen::Bonus, 10.0);
-    game.tap(KeyCode::KeyE);
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_id, 1, "the run opens past the Hub");
     assert_eq!(game.session().room_place(), 1);
-    assert_eq!(game.session().owned_bonuses.len(), 1);
+    assert!(game.session().owned_bonuses.is_empty(), "with no bonus");
     assert!(!game.session().way_open, "room 1 is still to be played");
     assert!(game.save().slot().hub_unmet);
 
-    // The first death leads to the Hub, where the next run's bonus waits.
+    assert_eq!(
+        game.session().held_weapon(game.data()).to_string(),
+        "hands",
+        "with Hands"
+    );
+
+    // The first death leads to the Hub, which offers no bonus.
     game.hit_player(1000.0);
     let death_s = game.data().gameplay.moments.death.ends_at_s();
     game.wait_for_screen(GameScreen::RoomIntro, death_s + 0.5);
@@ -50,7 +54,7 @@ bonus: { x_h: 20, y_h: 1 }
     assert_eq!(game.session().room_id, RoomConfig::HUB_ID);
     game.run_seconds(0.1);
     let world = game.app.world_mut();
-    assert_eq!(world.query::<&BonusPickup>().iter(world).count(), 1);
+    assert_eq!(world.query::<&BonusPickup>().iter(world).count(), 0);
     assert_eq!(
         world.query::<&hub::Echo>().iter(world).count(),
         1,
@@ -60,7 +64,7 @@ bonus: { x_h: 20, y_h: 1 }
     assert!(!game.save().slot().hub_unmet, "every run opens there now");
 
     // The echoes stay in the Hub.
-    game.choose_opening_bonus();
+    game.enter_the_rift();
     game.drift_on();
     game.wait_for_screen(GameScreen::Playing, 10.0);
     assert_eq!(game.session().room_place(), 1);

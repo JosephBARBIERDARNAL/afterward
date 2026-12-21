@@ -1,11 +1,23 @@
-//! The Hub, room 0: where every run begins and death leads back to. It holds
-//! no enemies, so what keeps it alive is laid here as it opens
+//! The Hub, room 0: where death leads back to and every later run is started
+//! from. It holds no enemies, so what keeps it alive is laid here as it opens
 //! (`room_flow.hub`): faint echoes of the hero, one for each run that died,
 //! each on one of the room's `echo_spots` drawn at random, standing about
 //! and now and then coming apart to form again elsewhere.
+//!
+//! One key turns to the next weapon unlocked, anywhere in it, the hero
+//! forming again out of their dust; its name and the key stand at the bottom
+//! left. A run starts through the rift and no other way: Interact on it says
+//! what the run takes (`GameScreen::ConfirmRun`), and confirming sends the
+//! hero off as smoke.
 
 use super::*;
-use crate::data::SpawnPosition;
+use crate::{
+    data::{DeviceKind, SpawnPosition},
+    game::{
+        devices::Device,
+        ui_style::{BODY_PX, HEADING_PX, TEXT, key_badge, label, text_shadow},
+    },
+};
 use bevy::sprite::Anchor;
 
 /// A faint copy of the hero, standing for a run that died.
@@ -223,4 +235,150 @@ fn echo_at(spot: SpawnPosition) -> Vec3 {
         (spot.y_h + 0.5) * H_WORLD_UNITS,
         ECHO_Z,
     )
+}
+
+/// The hero, and where they stand.
+type Hero = (&'static mut PlayerBody, &'static Transform);
+
+/// Turns to the next weapon the saved game has unlocked, wherever the hero
+/// stands in the Hub, and remembers it. Whatever they were throwing is cut
+/// short, but a slam, which has yet to reach the floor.
+pub(super) fn switch_weapon(
+    mut commands: Commands,
+    (keys, controls): (Res<ButtonInput<KeyCode>>, Res<ControlBindings>),
+    (data, preferences): (Res<GameData>, Res<PreferencesDir>),
+    (mut save, mut session): (ResMut<PlayerSave>, ResMut<RunSession>),
+    mut sounds: ResMut<SoundQueue>,
+    mut heroes: Query<Hero, With<HubHero>>,
+) {
+    if !controls.just_pressed(GameAction::SwitchWeapon, &keys) {
+        return;
+    }
+    let Ok((mut player, transform)) = heroes.single_mut() else {
+        return;
+    };
+    if player.slamming || player.held_still || player.dying_s.is_some() {
+        return;
+    }
+    let held = session.held_weapon(&data);
+    let next = save
+        .slot()
+        .unlocked_weapons(&data)
+        .cycle()
+        .skip_while(|id| *id != held)
+        .nth(1)
+        .filter(|id| *id != held)
+        .cloned();
+    let Some(next) = next else {
+        return;
+    };
+    session.weapon = Some(next.clone());
+    session.weapon_asked = None;
+    save.slot_mut().weapon = Some(next);
+    save.write(&preferences);
+    player.strike = None;
+    player.combo_step = 0;
+    player.combo_window_s = 0.0;
+    player.attack_buffer_s = 0.0;
+    player.attack_held_s = None;
+    player.heavy_buffer_s = 0.0;
+    player.start_action(
+        PlayerAction::Materialize,
+        data.player_animations.clips.materialize.duration_s(),
+    );
+    combat::draw_the_dust_in(&mut commands, &data, transform.translation.truncate());
+    sounds.push(SoundCue::DustGained);
+}
+
+/// Interact on the rift asks whether to set off, over the Hub.
+pub(super) fn step_up_to_the_rift(
+    (mut interact, in_reach): (interact::InteractPress, Res<InReach>),
+    devices: Query<&Device>,
+    mut sounds: ResMut<SoundQueue>,
+    mut next_screen: ResMut<NextState<GameScreen>>,
+) {
+    if interact.asked()
+        && in_reach
+            .0
+            .and_then(|entity| devices.get(entity).ok())
+            .is_some_and(|device| device.config.kind == DeviceKind::Rift)
+    {
+        next_screen.set(GameScreen::ConfirmRun);
+        sounds.push(SoundCue::UiOpen);
+    }
+}
+
+/// The weapon held and the key that turns to the next, at the bottom left.
+#[derive(Component)]
+pub(super) struct WeaponHint;
+
+/// The words of it.
+#[derive(Component, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WeaponWords {
+    Key,
+    Name,
+}
+
+/// The side of the hint's key badge, and how far over the screen's bottom it
+/// stands: clear of the row of what the run holds.
+const HINT_KEY_PX: f32 = 32.0;
+const HINT_BOTTOM_PX: f32 = 66.0;
+
+pub(super) fn spawn_the_weapon_hint(mut commands: Commands) {
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(24),
+                bottom: px(HINT_BOTTOM_PX),
+                column_gap: px(12),
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            Visibility::Hidden,
+            WeaponHint,
+            Pickable::IGNORE,
+        ))
+        .with_children(|hint| {
+            hint.spawn(key_badge(HINT_KEY_PX))
+                .with_child((label("", BODY_PX, TEXT), WeaponWords::Key));
+            hint.spawn((
+                label("", HEADING_PX, TEXT),
+                text_shadow(),
+                FontRole::Display,
+                WeaponWords::Name,
+            ));
+        });
+}
+
+/// Names the weapon held, in the Hub alone and only while there is another
+/// to turn to.
+pub(super) fn show_the_weapon(
+    (screen, session): (Res<State<GameScreen>>, Res<RunSession>),
+    (data, save, controls): (Res<GameData>, Res<PlayerSave>, Res<ControlBindings>),
+    mut hints: Query<&mut Visibility, With<WeaponHint>>,
+    mut words: Query<(&WeaponWords, &mut Text)>,
+) {
+    let shown = session.room_id == RoomConfig::HUB_ID
+        && screen.get().shows_the_hud()
+        && save.slot().unlocked_weapons(&data).nth(1).is_some();
+    for mut visibility in &mut hints {
+        visibility.set_if_neq(if shown {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        });
+    }
+    if !shown {
+        return;
+    }
+    for (word, mut text) in &mut words {
+        let reading = match word {
+            WeaponWords::Key => controls.primary_label(GameAction::SwitchWeapon),
+            WeaponWords::Name => data.weapon(session.weapon.as_ref()).name.to_uppercase(),
+        };
+        if text.0 != reading {
+            text.0 = reading;
+        }
+    }
 }

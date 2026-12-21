@@ -1,5 +1,6 @@
-//! The run summed up on the screen it ends on, as a table. `menus.rs` lays
-//! a [`StatsTable`] out above a menu's buttons.
+//! The run summed up on the screen it ends on, and what one about to start
+//! takes, as a table. `menus.rs` lays a [`StatsTable`] out above a menu's
+//! buttons.
 
 use super::{
     record::{Damage, Duration, Named, RunSummary},
@@ -47,7 +48,7 @@ impl Panel {
     }
 }
 
-/// What the end of a run shows of its numbers.
+/// What is laid out of a run above a menu's buttons.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StatsTable(Vec<Panel>);
 
@@ -76,6 +77,30 @@ impl StatsTable {
             lines.push(("Killed by", Named(cause).to_string(), None));
         }
         Self(vec![Panel::list("", lines)])
+    }
+
+    /// What the run waiting in the Hub takes with it.
+    pub(crate) fn of_loadout(data: &GameData, session: &RunSession) -> Self {
+        let techniques = session
+            .owned(data)
+            .filter(|(bonus, _)| bonus.family == BonusFamily::Technique)
+            .map(|(bonus, _)| bonus.name.clone())
+            .collect::<Vec<_>>();
+        let techniques = if techniques.is_empty() {
+            String::from("None")
+        } else {
+            techniques.join(", ")
+        };
+        let weapon = data.weapon(session.weapon.as_ref()).name.clone();
+        Self(vec![Panel::list(
+            "",
+            vec![
+                ("Weapon", weapon, None),
+                ("Techniques", techniques, None),
+                ("Rerolls", session.rerolls.to_string(), None),
+                ("Afterlives", session.afterlives.to_string(), None),
+            ],
+        )])
     }
 
     /// Lays the table out as one row of the menu, the whole width of it.

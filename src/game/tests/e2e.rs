@@ -5,7 +5,7 @@
 //! Scenarios press keys as a player would. Three steps take a shortcut so
 //! room layout edits never break them: `defeat_enemies` finishes a room's
 //! enemies, `take_bonus` steps onto the bonus item it leaves behind and takes
-//! it, and `choose_opening_bonus` selects the Hub's next-run bonus.
+//! it, and `enter_the_rift` steps up to the Hub's rift and starts the run.
 //! The player is then carried on to the next room by itself (`drift_on`).
 
 use super::super::*;
@@ -82,13 +82,13 @@ mod mirror;
 mod mirror_bodies;
 mod new_game;
 mod offers;
-mod opening_room;
 mod outline;
 mod paper;
 mod paper_bodies;
 
 mod pause;
 mod quarry;
+mod rift;
 mod rolls;
 mod run;
 mod run_timer;
@@ -466,8 +466,8 @@ impl HeadlessGame {
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 
-    /// From the main menu, starts a run and plays it to room 1: a run opens
-    /// in the Hub, where the hero chooses its opening bonus.
+    /// From the main menu, starts a run through the Hub's rift and plays it
+    /// to room 1.
     /// Room 1 is put first among the rooms the run drew, so a scenario's
     /// inline room 1 is the one played, even when it is not marked playable.
     /// It takes the first drawn room's place, so the boss room keeps its own.
@@ -497,48 +497,54 @@ impl HeadlessGame {
                 None => session.room_order.push(room_1),
             },
         }
-        self.choose_opening_bonus();
+        self.enter_the_rift();
         self.drift_on();
         self.wait_for_screen(GameScreen::Playing, 10.0);
     }
 
-    /// Steps onto the Hub's opening bonus, selects one, and waits for the way
-    /// to open. The spot comes from the current Hub layout.
-    fn choose_opening_bonus(&mut self) {
-        let spot = self
-            .data()
-            .rooms
-            .get(&RoomConfig::HUB_ID)
-            .expect("the Hub is in the data")
-            .bonus;
+    /// Puts the hero down at `x_h`, their feet at `y_h`, standing still.
+    fn stand_at(&mut self, x_h: f32, y_h: f32) {
         let world = self.app.world_mut();
         for (mut transform, mut body) in world
             .query::<(&mut Transform, &mut PlayerBody)>()
             .iter_mut(world)
         {
-            transform.translation.x = spot.x_h * H_WORLD_UNITS;
-            transform.translation.y = (spot.y_h + 0.5) * H_WORLD_UNITS;
+            transform.translation.x = x_h * H_WORLD_UNITS;
+            transform.translation.y = (y_h + 0.5) * H_WORLD_UNITS;
             body.velocity = Vec2::ZERO;
             body.grounded = true;
         }
-        // A frame for the bonus to be the thing in reach: whatever was in
+    }
+
+    /// Where the Hub's current layout stands its rift.
+    fn rift_at(&self) -> crate::data::SpawnPosition {
+        self.data()
+            .rooms
+            .get(&RoomConfig::HUB_ID)
+            .expect("the Hub is in the data")
+            .devices
+            .iter()
+            .find(|device| device.kind == crate::data::DeviceKind::Rift)
+            .expect("the Hub has its rift")
+            .position_h
+    }
+
+    /// Steps up to the Hub's rift, enters it with Interact and confirms: the
+    /// run is on its way.
+    fn enter_the_rift(&mut self) {
+        let rift = self.rift_at();
+        self.stand_at(rift.x_h, rift.y_h);
+        // A frame for the rift to be the thing in reach: whatever was in
         // reach before (the merchant, say) is still named until it is read
         // again.
         self.app.update();
         self.tap(KeyCode::KeyE);
-        self.wait_for_screen(GameScreen::Bonus, 2.0);
+        self.wait_for_screen(GameScreen::ConfirmRun, 1.0);
         self.tap(KeyCode::KeyE);
-        let mut waited_s = 0.0;
-        while !self.session().way_open {
-            assert!(waited_s < 3.0, "expected the opening bonus to take effect");
-            self.app.update();
-            waited_s += FRAME_S;
-        }
+        self.wait_for_screen(GameScreen::Transitioning, 1.0);
     }
 
-    /// Gives back every bonus the run holds. The one `start_run` takes in the
-    /// opening room is whatever the random draw offered first, so a scenario
-    /// timing plain behaviour drops it rather than depend on the draw.
+    /// Gives back every bonus the run holds.
     fn give_up_every_bonus(&mut self) {
         self.app
             .world_mut()
@@ -653,9 +659,10 @@ impl HeadlessGame {
             .rooms
             .get(&self.session().room_id)
             .expect("the room is in the data");
+        let spot = room.bonus.expect("the room has a bonus spot");
         let position = Vec3::new(
-            room.bonus.x_h * H_WORLD_UNITS,
-            (room.bonus.y_h + 0.5) * H_WORLD_UNITS,
+            spot.x_h * H_WORLD_UNITS,
+            (spot.y_h + 0.5) * H_WORLD_UNITS,
             4.0,
         );
         let world = self.app.world_mut();

@@ -510,6 +510,7 @@ impl Backdrop {
         match screen {
             GameScreen::Paused
             | GameScreen::ConfirmLeave
+            | GameScreen::ConfirmRun
             | GameScreen::Settings
             | GameScreen::Controls
             | GameScreen::Saves

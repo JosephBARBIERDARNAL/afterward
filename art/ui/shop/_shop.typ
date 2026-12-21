@@ -22,7 +22,8 @@
     "l": rgb("#ff6b78"),
     "w": rgb("#ffd0d4"),
   ),
-  // The dust orb: the hero's dark-purple dust, a pale core showing through.
+  // The dust orb and the weapons made of it: the hero's dark-purple dust, a
+  // pale core showing through.
   dust: (
     "#": rgb("#0d0618"),
     "d": rgb("#2c1450"),

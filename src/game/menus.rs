@@ -106,8 +106,8 @@ pub(super) struct MenuView {
     rows: Vec<MenuRow>,
     /// Long lists (the controls) are laid out in two columns of compact rows.
     two_columns: bool,
-    /// Numbers laid out above the buttons: the stats, and a run summed up on
-    /// the screen it ends on.
+    /// What is laid out above the buttons: a run summed up on the screen it
+    /// ends on, or what one about to start takes.
     table: Option<StatsTable>,
     /// A run summed up, on the screen it ends on: laid out wide, its
     /// subtitle standing as its heading.
@@ -252,6 +252,7 @@ impl MenuRow {
 #[derive(SystemParam)]
 pub(super) struct MenuState<'w> {
     screen: Res<'w, State<GameScreen>>,
+    data: Res<'w, GameData>,
     session: Res<'w, RunSession>,
     controls: Res<'w, ControlBindings>,
     pending_leave: Res<'w, PendingLeave>,
@@ -319,6 +320,10 @@ impl MenuState<'_> {
                     },
                 )),
             ),
+            GameScreen::ConfirmRun => MenuView {
+                table: Some(StatsTable::of_loadout(&self.data, &self.session)),
+                ..plain("", None)
+            },
             GameScreen::Settings => plain("SETTINGS", None),
             GameScreen::Saves => {
                 match (
@@ -425,6 +430,7 @@ impl MenuState<'_> {
             MenuAction::ConfirmDelete => row("Delete"),
             MenuAction::ReturnToHub => row("Continue"),
             MenuAction::Continue => row("Continue"),
+            MenuAction::StartRun => row("Start the run"),
             MenuAction::Restart => row("Restart"),
             MenuAction::OpenSettings => row("Settings"),
             MenuAction::OpenEditor => row("Debug editor"),
@@ -464,6 +470,7 @@ impl MenuState<'_> {
             MenuAction::RestoreDefaultBindings => row("Restore defaults"),
             MenuAction::Back => match self.screen.get() {
                 GameScreen::ConfirmLeave => row("Keep playing"),
+                GameScreen::ConfirmRun => row("Stay"),
                 GameScreen::Saves
                     if self.choice.overwriting.is_some() || self.choice.deleting.is_some() =>
                 {
@@ -479,7 +486,10 @@ impl MenuState<'_> {
 /// slides in from the right, one shallower from the left.
 fn menu_depth(screen: GameScreen) -> Option<u8> {
     match screen {
-        GameScreen::MainMenu | GameScreen::Paused | GameScreen::Complete => Some(0),
+        GameScreen::MainMenu
+        | GameScreen::Paused
+        | GameScreen::Complete
+        | GameScreen::ConfirmRun => Some(0),
         GameScreen::Saves | GameScreen::Settings | GameScreen::ConfirmLeave => Some(1),
         GameScreen::Controls => Some(2),
         _ => None,
@@ -750,14 +760,16 @@ impl MenuView {
     /// beat after another.
     fn spawn(&self, parent: &mut ChildSpawnerCommands, frames: &PanelFrames, slide: f32) {
         let compact = self.two_columns;
-        let wide = compact || self.table.is_some() || self.run_summary || self.save_cards;
+        let wide = compact || self.run_summary || self.save_cards;
         // The main menu's buttons stand larger, alone in their corner.
         let scale = if self.corner { CORNER_SCALE } else { 1.0 };
         let (width, max_width) = match (self.corner, wide) {
             (true, _) => (40, 588),
             (false, true) if self.run_summary || self.save_cards => (90, 1200),
             (false, true) => (90, 1120),
-            // A list that sets something leaves room for what it sets.
+            // A list that sets something leaves room for what it sets, and a
+            // table for its words.
+            (false, false) if self.table.is_some() => (78, 780),
             (false, false)
                 if self
                     .rows

@@ -370,6 +370,7 @@ pub(super) fn toggle_test_room_bonuses(
         .and_then(|index| data.weapons.weapons.keys().nth(index))
     {
         session.weapon = Some(weapon.clone());
+        session.weapon_asked = Some(weapon.clone());
         sounds.push(SoundCue::UiConfirm);
         return;
     }

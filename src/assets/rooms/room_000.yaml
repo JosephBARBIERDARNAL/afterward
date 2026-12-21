@@ -99,8 +99,8 @@ props:
     position_h: { x: 44, y: 11.75 }
   - prop: sci_fi_green_slab
     position_h: { x: 14, y: 11.25 }
-# Devices: the merchant and training targets, each standing on a
-# spot (the middle of its bottom edge).
+# Devices: the merchant, the rift runs start through and training
+# targets, each standing on a spot (the middle of its bottom edge).
 devices:
   - kind: merchant
     position_h: { x: 23.5, y: 6.75 }
@@ -109,11 +109,9 @@ devices:
   - kind: hanged_hull
     position_h: { x: 32.5, y: 4 }
     chain_h: 3
+  - kind: rift
+    position_h: { x: 43.5, y: 3.5 }
 enemy_spawns: []
-# The bonus item, laid once every enemy is down.
-bonus:
-  x_h: 44.75
-  y_h: 3.5
 # Where an echo of the hero may stand (its feet), one for each run
 # that died, each on a spot drawn at random.
 echo_spots:
