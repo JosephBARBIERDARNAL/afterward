@@ -4,6 +4,7 @@
 
 use super::{
     blows::{Blow, BlowSource, LandingResources, MeleeEnemiesQuery, land_the_blow},
+    dust,
     statuses::Infliction,
     *,
 };
@@ -63,7 +64,8 @@ fn throw(player: &mut PlayerBody, data: &GameData, thrown: Thrown, blow: &BlowSt
 ///
 /// Attack held long enough charges the Heavy, thrown as it is let go: the
 /// press itself still throws its Attack. The Heavy's blows follow one
-/// another until the last, unless something cuts them short.
+/// another until the last, unless something cuts them short; a weapon that
+/// pours the dust into it spends all that is held as the last connects.
 ///
 /// Attack in mid-air with Down held drives the hero at the floor.
 /// `player/mod.rs` owns that drop and reports the landing, and the floor
@@ -161,6 +163,7 @@ pub(in crate::game) fn throw_weapon_moves(
                 target: None,
                 inflicts,
                 boost: 1.0,
+                armor_break: 1,
             },
             &mut enemies,
         );
@@ -233,6 +236,16 @@ pub(in crate::game) fn throw_weapon_moves(
             },
         };
         let inflicts = Infliction::of_blow(&session, &data, source);
+        // A Heavy that pours the dust into its last blow spends all that is
+        // held as it connects, landing harder for every unit of it.
+        let poured = match (source, &weapon.heavy.spends_dust) {
+            (BlowSource::Heavy { last: true, .. }, Some(spend)) if session.dust > 0.0 => {
+                let held = session.dust;
+                dust::spend(&mut commands, &mut session, held, area.center());
+                held / data.gameplay.dust.unit * spend.damage_per_unit
+            }
+            _ => 0.0,
+        };
         land_the_blow(
             LandingResources {
                 commands: &mut commands,
@@ -247,11 +260,12 @@ pub(in crate::game) fn throw_weapon_moves(
                 area,
                 from_x: feet.x,
                 source,
-                damage: blow.damage,
+                damage: blow.damage + poured,
                 flinch_s: blow.flinch_s,
                 target: None,
                 inflicts,
-                boost: 1.0,
+                boost: (blow.damage + poured) / blow.damage,
+                armor_break: blow.armor_break,
             },
             &mut enemies,
         );
@@ -288,9 +302,10 @@ pub(in crate::game) fn throw_weapon_moves(
     if !player.grounded && controls.pressed(GameAction::MoveDown, &keys) {
         player.slamming = true;
         player.velocity = Vec2::new(0.0, -weapon.slam.drop_speed_h_s * H_WORLD_UNITS);
+        let strike = weapon.slam.strike;
         player.start_action(
-            PlayerAction::Slam,
-            data.player_animations.clips.ground_slam.duration_s(),
+            PlayerAction::Slam { strike },
+            strike.clip(&data.player_animations.clips).duration_s(),
         );
         sounds.push(SoundCue::MeleeSwing);
         return;

@@ -50,6 +50,13 @@ clips:
   strike_1: { sheet: player/sheets/strike_1.png, frames: 14, fps: 48 }
   strike_2: { sheet: player/sheets/strike_2.png, frames: 16, fps: 48 }
   kick: { sheet: player/sheets/kick.png, frames: 13, fps: 48 }
+  # The Axe's: an overhead chop, the cleave (its Heavy, the axe made bigger
+  # by the dust poured in), the chop in mid-air and its slam, each with the
+  # axe made of dust for the blow and falling back into the body after it.
+  axe_chop: { sheet: player/sheets/axe_chop.png, frames: 27, fps: 48 }
+  axe_cleave: { sheet: player/sheets/axe_cleave.png, frames: 24, fps: 48 }
+  axe_air: { sheet: player/sheets/axe_air.png, frames: 20, fps: 48 }
+  axe_slam: { sheet: player/sheets/axe_slam.png, frames: 24, fps: 48 }
   # Grab: the hook swung back and thrown on its chain, then yanked back with
   # the enemy it bit, or (`grab_whiff`, no one in sight) reeled in empty. The
   # hook leaves the hand on frame 4, `techniques.grab.throw_s` in. Pounce
@@ -57,7 +64,8 @@ clips:
   grab: { sheet: player/sheets/grab.png, frames: 22, fps: 50 }
   grab_whiff: { sheet: player/sheets/grab_whiff.png, frames: 18, fps: 50 }
   pounce: { sheet: player/sheets/pounce.png, frames: 24, fps: 36 }
-  # Attack with Down held in mid-air: the drop, then the floor it breaks.
+  # Hands' slam, Attack with Down held in mid-air: the drop, then the floor
+  # it breaks.
   ground_slam: { sheet: player/sheets/ground_slam.png, frames: 24, fps: 48 }
   # The dash, on the ground or in mid-air: thrown forward low, afterimages
   # behind, played through at whatever pace fits `player.dash.duration_s`.

@@ -72,8 +72,9 @@ impl PlayerSprite<'_> {
         }
         if let Some(action) = player.action {
             let key = match action {
-                PlayerAction::Strike { strike, .. } => strike.clip_key(),
-                PlayerAction::Slam => "player_ground_slam",
+                PlayerAction::Strike { strike, .. } | PlayerAction::Slam { strike } => {
+                    strike.clip_key()
+                }
                 PlayerAction::Dash { .. } => "player_dash",
                 PlayerAction::Empowered => "player_empowered",
                 PlayerAction::Healing => "player_healing",

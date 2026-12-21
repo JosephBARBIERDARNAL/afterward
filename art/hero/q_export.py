@@ -9,8 +9,8 @@ the `frames` and `fps` each clip's line must give. A clip is a source clip of
 blow, a landing, the wall push, the grab and the slam last exactly as long as
 their clip), and a blow lands on its `contact_s` of `config/gameplay.yaml`.
 
-Only what belongs to the body is baked in: its threads, the smears of its
-fists and feet, the glow of its knuckles, the dash's afterimages,
+Only what belongs to the body is baked in: its threads, the axe of dust it
+makes, the smears of its fists, feet and blade, the glow of its knuckles, the dash's afterimages,
 the light leaving its chest, its burning and embers. The game plays its own
 dust, hit sparks and hit flash.
 """
@@ -79,6 +79,12 @@ SPECS = {
     "strike_1": Sheet("punch_1", 14, 48, (0, 15), contact=(0.12, 5)),
     "strike_2": Sheet("punch_2", 16, 48, (0, 19), contact=(0.14, 7)),
     "kick": Sheet("punch_3", 13, 48, (0, 23), contact=(0.11, 7)),
+    # The Axe's blows (`config/weapons.yaml`): the chop 0.56 s, the cleave
+    # (its Heavy) 0.5, the chop in mid-air 0.42, and its slam 0.5.
+    "axe_chop": Sheet("axe_chop", 27, 48, (0, 26), contact=(0.3, 14)),
+    "axe_cleave": Sheet("axe_cleave", 24, 48, (0, 23), contact=(0.16, 8)),
+    "axe_air": Sheet("axe_air", 20, 48, (0, 19), contact=(0.2, 9)),
+    "axe_slam": Sheet("axe_slam", 24, 48, (0, 23)),
     "grab": Sheet("grab", 22, 50, (0, 21)),
     "grab_whiff": Sheet("grab_whiff", 18, 50, (0, 17)),
     "pounce": Sheet("jump", 24, 36, (3, 38)),
@@ -132,6 +138,7 @@ def body_only(name, fx: Fx, shown: Shown):
         motes=fx.motes if name in BODY_MOTES else [],
         rings=[],
         puffs=fx.puffs,
+        axes=fx.axes,
     )
     kept = Shown(ghosts=shown.ghosts, dissolve=shown.dissolve)
     return keep, kept

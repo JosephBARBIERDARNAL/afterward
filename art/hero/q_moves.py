@@ -9,7 +9,8 @@ afterimages). `q_preview.py` renders them.
 
 The clips: `idle`, `punch_1` (a jab), `punch_2` (a cross), `punch_3` (a side
 kick, the combo's third hit), `dash`, `hit` (taking a blow), `jump` and
-`run`.
+`run`, and the Axe's blows (`axe_chop`, `axe_cleave`, `axe_air`,
+`axe_slam`), made of dust for the blow.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from typing import Any
 from .l_rig import IDLE, lean_idle
 from .q_rig import (
     FORE,
+    HAFT,
     SHIN,
     THIGH,
     UPPER,
@@ -1400,6 +1402,418 @@ SLAM_FRAMES = 24
 SLAM_HIT = 12
 
 
+# --- the axe: a weapon of dust, made for the blow and let go after it --------
+# The Axe of `config/weapons.yaml`: both hands on the haft, the near one low
+# by the pommel and the far one a hand above it. Each key gives the body,
+# where the lower hand grips and which way the haft points from it (0
+# forward, a quarter turn up); the dust pours out of the arm into the axe
+# (`form` 0 to 1) as the wind-up starts and falls back into the body once
+# the blow is spent, the head first.
+
+
+@dataclass
+class AxeClip:
+    """An axe blow: its keys [(frame, body, ease, grip, angle)], how far the
+    axe is made [(frame, form)], the frame it lands on, the axe's size, the
+    burst where it lands, and the floor it breaks (a spread of dust there,
+    none in mid-air)."""
+
+    keys: list
+    form: list
+    hit: int
+    frames: int
+    size: float = 1.0
+    burst: float = 1.6
+    floor: float = 0.0
+
+
+def held(frame, ease, grip, angle, **body):
+    """A key of the axe held at `grip`, pointing `angle`: the near hand on
+    the grip, the far one a hand up the haft."""
+    up = (grip[0] + 5 * math.cos(angle), grip[1] - 5 * math.sin(angle))
+    return (frame, pose(n_fist=grip, f_fist=up, **body), ease, grip, angle)
+
+
+def value_at(keys, i):
+    """A number keyed [(frame, value, ease to it)] at frame `i`."""
+    if i <= keys[0][0]:
+        return keys[0][1]
+    for (f0, v0, _), (f1, v1, e) in zip(keys, keys[1:]):
+        if f0 <= i <= f1:
+            return v0 + (v1 - v0) * ease(e, (i - f0) / (f1 - f0))
+    return keys[-1][1]
+
+
+# In mid-air, feet tucked under, the hands drawn in.
+AIR = dict(
+    pelvis=(66, 98),
+    chest=(70, 79),
+    head=(78, 68),
+    n_ankle=(60, 114),
+    f_ankle=(76, 112),
+    n_foot="toe",
+    f_foot="toe",
+)
+
+# The chop: the axe hauled up over the head and back, held there a beat, and
+# brought down in front, a step into it, the head biting low.
+AXE_CHOP = AxeClip(
+    keys=[
+        held(0, "linear", (68, 100), 2.0),
+        held(
+            6,
+            "inout",
+            (62, 66),
+            2.35,
+            pelvis=(64, 101),
+            chest=(64, 81),
+            head=(68, 70),
+            n_elbow=(-1, -0.4),
+            f_elbow=(0.2, -1),
+            wind_rot=0.3,
+        ),
+        held(
+            10,
+            "inout",
+            (60, 65),
+            2.6,
+            pelvis=(63.5, 101),
+            chest=(63, 81),
+            head=(66, 70),
+            n_elbow=(-1, -0.4),
+            f_elbow=(0.2, -1),
+            wind_rot=0.4,
+        ),
+        held(
+            12,
+            "in",
+            (78, 70),
+            1.0,
+            pelvis=(66, 102),
+            chest=(71, 82),
+            head=(77, 72),
+            n_ankle=(57, 124),
+            f_ankle=(78, 124),
+            n_elbow=(-0.4, -1),
+            f_elbow=(0.4, -1),
+            wind_rot=-0.4,
+            wind_len=1.4,
+        ),
+        held(
+            14,
+            "snap",
+            (88, 100),
+            -0.5,
+            pelvis=(68, 104),
+            chest=(76, 87),
+            head=(83, 78),
+            n_ankle=(55, 124),
+            f_ankle=(83, 124),
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=1.0,
+            f_hot=1.0,
+            wind_rot=-0.9,
+            wind_len=1.6,
+        ),
+        held(
+            19,
+            "out",
+            (87, 102),
+            -0.6,
+            pelvis=(67.5, 104),
+            chest=(75, 87),
+            head=(82, 78),
+            n_ankle=(55, 124),
+            f_ankle=(83, 124),
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=0.4,
+            f_hot=0.4,
+            wind_len=1.2,
+        ),
+        held(26, "inout", (70, 100), -0.9),
+    ],
+    form=[(0, 0.0, "linear"), (6, 1.0, "out"), (20, 1.0, "linear"), (26, 0.0, "in")],
+    hit=14,
+    frames=27,
+    floor=12.0,
+)
+
+# The cleave, the Heavy: every bit of dust held poured into a bigger axe,
+# raised up on the toes and driven into the floor in a deep lunge.
+AXE_CLEAVE = AxeClip(
+    keys=[
+        held(0, "linear", (68, 98), 2.0),
+        held(
+            4,
+            "out",
+            (61, 61),
+            2.3,
+            pelvis=(64, 97),
+            chest=(63, 77),
+            head=(66, 66),
+            n_ankle=(58, 123),
+            f_ankle=(73, 122),
+            n_foot="toe",
+            f_foot="toe",
+            n_elbow=(-1, -0.4),
+            f_elbow=(0.2, -1),
+            wind_rot=0.5,
+            wind_len=1.3,
+        ),
+        held(
+            6,
+            "in",
+            (80, 68),
+            0.9,
+            pelvis=(65, 102),
+            chest=(72, 84),
+            head=(79, 74),
+            n_ankle=(54, 124),
+            f_ankle=(82, 124),
+            n_elbow=(-0.4, -1),
+            f_elbow=(0.4, -1),
+            wind_rot=-0.6,
+            wind_len=1.7,
+        ),
+        held(
+            8,
+            "snap",
+            (90, 104),
+            -0.12,
+            pelvis=(65, 109),
+            chest=(78, 96),
+            head=(86, 88),
+            n_ankle=(48, 124),
+            f_ankle=(86, 124),
+            n_knee=(0, 1),
+            n_foot="toe",
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=1.0,
+            f_hot=1.0,
+            wind_rot=-1.0,
+            wind_len=2.0,
+        ),
+        held(
+            15,
+            "out",
+            (89, 105),
+            -0.18,
+            pelvis=(65, 108),
+            chest=(77, 95),
+            head=(85, 87),
+            n_ankle=(48, 124),
+            f_ankle=(86, 124),
+            n_knee=(0, 1),
+            n_foot="toe",
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=0.5,
+            f_hot=0.5,
+            wind_len=1.3,
+        ),
+        held(23, "inout", (70, 100), -0.9),
+    ],
+    form=[(0, 0.0, "linear"), (4, 1.0, "out"), (16, 1.0, "linear"), (23, 0.0, "in")],
+    hit=8,
+    frames=24,
+    size=1.3,
+    burst=2.4,
+    floor=22.0,
+)
+
+# The chop in mid-air: over the head and down in front of the tucked legs;
+# it bites below the hero, never above.
+AXE_AIR = AxeClip(
+    keys=[
+        held(0, "linear", (70, 96), 2.0, **AIR),
+        held(
+            5,
+            "inout",
+            (63, 62),
+            2.4,
+            **{**AIR, "chest": (67, 79), "head": (72, 68)},
+            n_elbow=(-1, -0.4),
+            f_elbow=(0.2, -1),
+            wind_rot=0.3,
+        ),
+        held(
+            9,
+            "snap",
+            (86, 98),
+            -0.75,
+            **{**AIR, "chest": (75, 83), "head": (83, 74)},
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=1.0,
+            f_hot=1.0,
+            wind_rot=-1.0,
+            wind_len=1.6,
+        ),
+        held(
+            13,
+            "out",
+            (85, 100),
+            -0.85,
+            **{**AIR, "chest": (74, 83), "head": (82, 74)},
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=0.4,
+            f_hot=0.4,
+        ),
+        held(19, "inout", (72, 98), -1.0, **AIR),
+    ],
+    form=[(0, 0.0, "linear"), (5, 1.0, "out"), (14, 1.0, "linear"), (19, 0.0, "in")],
+    hit=9,
+    frames=20,
+)
+
+# The slam: the axe held high over the head through the drop, and driven
+# head first into the floor as the hero lands on it.
+AXE_SLAM = AxeClip(
+    keys=[
+        held(
+            0,
+            "linear",
+            (66, 62),
+            1.9,
+            **AIR,
+            n_elbow=(-1, -0.4),
+            f_elbow=(0.2, -1),
+            wind_rot=-0.6,
+            wind_len=1.2,
+        ),
+        held(
+            4,
+            "out",
+            (64, 60),
+            2.1,
+            **AIR,
+            n_elbow=(-1, -0.4),
+            f_elbow=(0.2, -1),
+            wind_rot=-0.9,
+            wind_len=1.4,
+        ),
+        held(
+            9,
+            "in",
+            (84, 92),
+            -1.0,
+            **{**AIR, "chest": (73, 82), "head": (81, 73)},
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=1.0,
+            f_hot=1.0,
+            wind_rot=-1.25,
+            wind_len=1.9,
+        ),
+        held(
+            12,
+            "linear",
+            (85, 110),
+            -0.45,
+            pelvis=(63, 112),
+            chest=(74, 99),
+            head=(83, 91),
+            n_ankle=(52, 122),
+            n_knee=(0, 1),
+            n_foot="toe",
+            f_ankle=(78, 122),
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=1.0,
+            f_hot=1.0,
+            wind_rot=0.3,
+            wind_len=1.6,
+        ),
+        held(
+            18,
+            "out",
+            (84, 110),
+            -0.5,
+            pelvis=(63, 111),
+            chest=(73, 98),
+            head=(82, 90),
+            n_ankle=(52, 122),
+            n_knee=(0, 1),
+            n_foot="toe",
+            f_ankle=(78, 122),
+            n_elbow=(-1, 0.2),
+            f_elbow=(0.2, 1),
+            n_hot=0.5,
+            f_hot=0.5,
+        ),
+        held(23, "inout", (70, 100), -0.9),
+    ],
+    form=[(0, 0.4, "linear"), (3, 1.0, "out"), (18, 1.0, "linear"), (23, 0.0, "in")],
+    hit=12,
+    frames=24,
+    size=1.1,
+    burst=1.8,
+    floor=18.0,
+)
+
+AXE_CLIPS = {
+    "axe_chop": AXE_CHOP,
+    "axe_cleave": AXE_CLEAVE,
+    "axe_air": AXE_AIR,
+    "axe_slam": AXE_SLAM,
+}
+
+
+def axe_at(clip: AxeClip, i):
+    """Where the axe is on frame `i`: (grip, angle), the grip being where
+    the near hand actually reaches."""
+    p = keyed([(f, b, e) for f, b, e, _, _ in clip.keys], i)
+    angle = value_at([(f, a, e) for f, _, e, _, a in clip.keys], i)
+    return fists(p)[0], angle
+
+
+def axe_head(clip: AxeClip, i):
+    """The middle of the axe's cutting edge on frame `i`."""
+    grip, angle = axe_at(clip, i)
+    u, v = (HAFT - 3) * clip.size, 8 * clip.size
+    return (
+        grip[0] + u * math.cos(angle) + v * math.sin(angle),
+        grip[1] - u * math.sin(angle) + v * math.cos(angle),
+    )
+
+
+def axe_frame(clip: AxeClip, i):
+    """(pose, fx) of an axe blow on frame `i`."""
+    p = keyed([(f, b, e) for f, b, e, _, _ in clip.keys], i)
+    grip, angle = axe_at(clip, i)
+    form = value_at(clip.form, i)
+    hit = clip.hit
+    heat = max(0.0, 1.0 - abs(i - hit) / 4) if i >= hit - 3 else 0.0
+    fx = Fx()
+    fx.axes.append((grip, angle, form, clip.size, heat, 0.0))
+    if hit - 2 <= i <= hit + 3:
+        path = [axe_head(clip, i - k * 0.25) for k in range(7)]
+        fx.streaks.append(
+            (path, 1.0 if i <= hit + 1 else 1.0 - (i - hit - 1) * 0.3, 16.0)
+        )
+    if hit <= i < hit + 6:
+        fx.bursts.append((axe_head(clip, hit), (i - hit) / 6, clip.burst, 0.9))
+    if clip.floor and hit <= i < hit + 8:
+        x = axe_head(clip, hit)[0]
+        fx.dust.append(((x, 126), (i - hit) / 8, clip.floor, 5))
+    # the dust falling back into the body: specks off the head as it goes
+    if form < 1 and i > hit:
+        head = axe_head(clip, i)
+        for k in range(4):
+            age = 1 - form
+            fx.motes.append(
+                (
+                    (head[0] - k * 3 * age - 2, head[1] - k * 2 + age * 6),
+                    0.6 * form,
+                )
+            )
+    return p, fx
+
+
 # --- healing: the light drawn back into the body ----------------------------
 # The body draws itself up, fists opening low; light motes rise off the floor
 # and into it, the threads calm and shorten, the cracks burn; it settles.
@@ -2082,6 +2496,7 @@ LENGTH = {
     **{name: climb.frames for name, climb in LEDGE_CLIMBS.items()},
     "sit": SIT_FRAMES,
     "stand_up": STAND_UP_FRAMES,
+    **{name: clip.frames for name, clip in AXE_CLIPS.items()},
 }
 
 
@@ -2205,6 +2620,9 @@ def clip_frame(name, i):
     if name == "release":
         p = keyed(RELEASE, i)
         return p, t, release_fx(i, p), Shown()
+    if name in AXE_CLIPS:
+        p, fx = axe_frame(AXE_CLIPS[name], i)
+        return p, t, fx, Shown()
     if name in LEDGE_CLIMBS:
         return ledge_pose(LEDGE_CLIMBS[name], i), t, Fx(), Shown()
     if name == "sit":
@@ -2244,4 +2662,5 @@ CLIPS = [
     "ledge_pull",
     "sit",
     "stand_up",
+    *AXE_CLIPS,
 ]

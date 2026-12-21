@@ -32,6 +32,7 @@ from .q_rig import (
     Pose,
     ShedFrame,
     Torso,
+    axe,
     burst,
     cool,
     dust,
@@ -349,6 +350,8 @@ def draw(
                     [(hx, hy), (hx + 1, hy), (hx, hy - 1)] if hot > 0.6 else [(hx, hy)]
                 )
                 f.pixels(pts, cool(0.6 - 0.6 * hot), group="knuckle", outline=False)
+        for a in fx.axes:
+            axe(f, *a)
         for s in fx.streaks:
             streak(f, *s)
 

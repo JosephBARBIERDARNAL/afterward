@@ -898,6 +898,7 @@ pub(in crate::game) fn release_the_dust(
             target: None,
             inflicts: Infliction::default(),
             boost: 1.0,
+            armor_break: 1,
         },
         &mut enemies,
     );

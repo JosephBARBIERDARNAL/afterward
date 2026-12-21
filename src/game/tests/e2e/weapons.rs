@@ -294,3 +294,111 @@ fn a_bonus_put_on_a_move_rides_only_that_moves_blows() {
     game.run_seconds(0.3);
     assert!(burning(&mut game), "the Heavy carries the fire");
 }
+
+/// The game in `HALL` with the Axe in hand.
+fn axe_in_the_hall() -> HeadlessGame {
+    let mut game = in_the_hall();
+    game.app.world_mut().resource_mut::<RunSession>().weapon =
+        Some("axe".parse().expect("a weapon's name"));
+    game
+}
+
+/// Attack held past the Heavy's charge, then let go, and `seconds` played.
+fn charge_and_let_go(game: &mut HeadlessGame, seconds: f32) {
+    let charge_s = game
+        .data()
+        .weapon(game.session().weapon.as_ref())
+        .heavy
+        .charge_s;
+    game.key(KeyCode::KeyJ, ButtonState::Pressed);
+    game.run_seconds(charge_s + 0.2);
+    game.key(KeyCode::KeyJ, ButtonState::Released);
+    game.run_seconds(seconds);
+}
+
+#[test]
+fn the_axes_cleave_spends_all_the_dust_held_for_a_bigger_blow() {
+    let mut game = axe_in_the_hall();
+    let (chop, cleave, per_unit, per_hit) = {
+        let axe = game.data().weapon(game.session().weapon.as_ref());
+        (
+            axe.attack.steps.first().expect("a chop").damage,
+            axe.heavy.blows.last().expect("a cleave").damage,
+            axe.heavy
+                .spends_dust
+                .as_ref()
+                .expect("the Axe pours the dust into its cleave")
+                .damage_per_unit,
+            axe.dust.per_hit,
+        )
+    };
+    let unit = game.data().gameplay.dust.unit;
+
+    // With no dust but what the press's chop fills, the cleave pours in
+    // only that.
+    assert_eq!(game.session().dust, 0.0);
+    let before = health(&mut game);
+    charge_and_let_go(&mut game, 1.2);
+    let dealt = before - health(&mut game);
+    let poured = per_hit / unit * per_unit;
+    assert!(
+        (dealt - chop - cleave - poured).abs() < 0.01,
+        "the chop, and the cleave {poured} harder: dealt {dealt}"
+    );
+
+    // Brimming, the cleave pours every bit of it in.
+    game.run_seconds(1.0);
+    let full = {
+        let session = game.session();
+        session.dust_capacity(game.data())
+    };
+    game.app.world_mut().resource_mut::<RunSession>().dust = full;
+    let before = health(&mut game);
+    charge_and_let_go(&mut game, 1.2);
+    let dealt = before - health(&mut game);
+    let poured = full / unit * per_unit;
+    assert!(
+        (dealt - chop - cleave - poured).abs() < 0.01,
+        "the cleave lands {poured} harder: dealt {dealt}"
+    );
+    assert!(
+        (game.session().dust - per_hit).abs() < 0.01,
+        "all of it is spent, and the cleave's own hit fills the dust again: {}",
+        game.session().dust
+    );
+}
+
+#[test]
+fn the_axes_cleave_strips_three_armor_layers_where_its_chop_strips_one() {
+    let mut game = axe_in_the_hall();
+    let armor = |game: &mut HeadlessGame| {
+        let world = game.app.world_mut();
+        world
+            .query::<&EnemyBody>()
+            .iter(world)
+            .next()
+            .expect("the enemy stands")
+            .armor
+    };
+    {
+        let world = game.app.world_mut();
+        for mut enemy in world.query::<&mut EnemyBody>().iter_mut(world) {
+            enemy.armor = 5;
+        }
+    }
+    let before = health(&mut game);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(1.0);
+    assert_eq!(armor(&mut game), 4, "the chop strips one layer");
+    charge_and_let_go(&mut game, 1.2);
+    assert_eq!(
+        armor(&mut game),
+        0,
+        "the press's chop strips one, the cleave the last three"
+    );
+    assert_eq!(health(&mut game), before, "the armor took every blow");
+    game.run_seconds(1.0);
+    game.tap(KeyCode::KeyJ);
+    game.run_seconds(1.0);
+    assert!(health(&mut game) < before, "bare, the chop bites");
+}

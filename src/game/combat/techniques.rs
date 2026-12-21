@@ -162,6 +162,7 @@ pub(in crate::game) fn use_the_techniques(
                 target: Some(entity),
                 inflicts,
                 boost: 1.0,
+                armor_break: 1,
             },
             &mut enemies,
         );
@@ -201,6 +202,7 @@ pub(in crate::game) fn use_the_techniques(
                     target: leap.target,
                     inflicts,
                     boost: 1.0,
+                    armor_break: 1,
                 },
                 &mut enemies,
             );
@@ -496,6 +498,7 @@ pub(in crate::game) fn power_the_dash(
                     target: Some(entity),
                     inflicts,
                     boost: 1.0,
+                    armor_break: 1,
                 },
                 &mut enemies,
             );

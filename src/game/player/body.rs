@@ -202,8 +202,11 @@ pub(crate) enum PlayerAction {
         strike: MeleeStrike,
         speed: f32,
     },
-    /// Driving at the floor, and the floor breaking.
-    Slam,
+    /// Driving at the floor, and the floor breaking, playing `strike`'s
+    /// clip.
+    Slam {
+        strike: MeleeStrike,
+    },
     /// The dash, played at `speed` times the roll clip's rate.
     Dash {
         speed: f32,
