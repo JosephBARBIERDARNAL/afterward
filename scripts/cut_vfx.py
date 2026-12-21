@@ -101,13 +101,9 @@ CLIPS = {
         range(10),
     ),
     "robot_plasma": (PVFX, pvfx("scifi/plasma-bolt-flight"), 72, 28, 8, range(8)),
-    "robot_dash": (PVFX, pvfx("lightning/lightning-dash"), 126, 60, 8, range(11)),
     "robot_arc": (PVFX, pvfx("lightning/arc-discharge"), 100, 66, 8, range(14)),
     # A fuse's blast as a body goes up (`combat/death_blast.rs`).
     "mech_explosion": (PVFX, pvfx("scifi/mech-explosion"), 120, 128, 8, range(19)),
-    # The horned brute's hammer wave: lava erupting along the floor it runs
-    # over, from the eruption on (the lava burst without its glowing crack).
-    "lava_wave": (PVFX, pvfx("fire/lava-burst"), 64, 72, 8, range(3, 23)),
     # An enemy's plain shot (`combat/projectiles.rs`), flying right, its head
     # on the frame's 58th column.
     "fireball": (PVFX, pvfx("projectiles/fireball-flight"), 72, 32, 8, range(6)),
@@ -119,10 +115,9 @@ CLIPS = {
     "dust_jump": (AW, aw("07_Smoke_Dust/Dust_Jump"), 44, 24, 17, range(17)),
     "dust_dash": (AW, aw("07_Smoke_Dust/Dust_Dash"), 52, 20, 18, range(18)),
     # The horned brute, the boss of room 10: the floor jolting under each of
-    # its steps, its hammer swung over and smashed down, and in its second
-    # phase the crack it splits the floor with, running ahead of it.
+    # its steps, and in its second phase the crack it splits the floor with,
+    # running ahead of it.
     "ground_slam": (PVFX, pvfx("impacts/ground-slam"), 128, 64, 8, range(17)),
-    "hammer_smash": (PVFX, pvfx("melee/hammer-smash"), 84, 56, 8, range(14)),
     "fissure": (PVFX, pvfx("nature/fissure"), 112, 40, 8, range(20)),
     # Its turn into the second phase: the air sucked into it and blown out,
     # the crater its roar leaves, and the red veins it wears from then on.
@@ -142,8 +137,6 @@ CLIPS = {
         16,
         range(16),
     ),
-    # A grinning spirit, called down and standing a while: the summon.
-    "dark_spirit": (DARK, "Dark VFX 4/Dark VFX 4 (48x56).png", 48, 56, 31, range(31)),
     # A skull wisp forming, flying, and bursting: the mage's far shot.
     "dark_wisp_start": (
         DARK,
@@ -170,18 +163,10 @@ CLIPS = {
         range(7),
     ),
     # A slash tearing a rift that closes again: the ghost's and the
-    # Belfry's blinks, upright; slantwise, it waits for a use.
+    # Belfry's blinks.
     "dark_rift": (
         DARK,
         "Dark VFX 6/Dark VFX 6 Vertical (48x64).png",
-        48,
-        64,
-        16,
-        range(16),
-    ),
-    "dark_rift_diagonal": (
-        DARK,
-        "Dark VFX 6/Dark VFX 6 Diagonal (48x64).png",
         48,
         64,
         16,
@@ -208,10 +193,6 @@ CLIPS = {
     "dark_streak": (DARK, "Dark VFX 8/Dark VFX 8 (72x32).png", 72, 32, 16, range(16)),
     # Thorns rising out of the floor: the abomination's wave.
     "dark_thorns": (DARK, "Dark VFX 9/Dark VFX 9 (48x56).png", 48, 56, 16, range(16)),
-    # An eye opening, staring and bursting: a rust monster going off.
-    "dark_eye": (DARK, "Dark VFX 10/Dark VFX10 (48x48).png", 48, 48, 26, range(26)),
-    # A ring warning on the floor, then a pillar erupting: the mage's patch.
-    "dark_pillar": (DARK, "Dark VFX 11/Dark VFX 11 (32x48).png", 32, 48, 14, range(14)),
     # A crescent drawn, then slashed: the ghost's claws.
     "dark_crescent": (
         DARK,
@@ -233,9 +214,7 @@ ROWS = {
     "dust_dash": (3, 14),
     # Those that stand on the floor end on the row of their pivot.
     "mech_explosion": (0, 120),
-    "lava_wave": (0, 63),
     "ground_slam": (0, 47),
-    "hammer_smash": (0, 47),
     "fissure": (0, 30),
     "crater_impact": (0, 44),
     "berserk": (0, 62),
@@ -256,7 +235,6 @@ YELLOW_CORE = {
     "robot_bolt",
     "robot_bolt_hit",
     "robot_plasma",
-    "robot_dash",
     "robot_arc",
 }
 
