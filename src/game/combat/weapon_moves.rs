@@ -107,7 +107,8 @@ pub(in crate::game) fn draw_the_blade(
 /// Attack held long enough charges the Heavy, thrown as it is let go: the
 /// press itself still throws its Attack. The Heavy's blows follow one
 /// another until the last, unless something cuts them short; a weapon that
-/// pours the dust into it spends all that is held as the last connects.
+/// pours the dust into it spends all that is held as the last connects, but
+/// for what its infusion costs.
 ///
 /// Every blow reaches further the more dust the hero holds, by the weapon's
 /// `dust.reach_per_unit_h`, and a weapon with a blade draws it over the blow
@@ -304,12 +305,15 @@ pub(in crate::game) fn throw_weapon_moves(
             draw_the_blade(&mut commands, &sheets, sweep, area, player.facing);
         }
         // A Heavy that pours the dust into its last blow spends all that is
-        // held as it connects, landing harder for every unit of it.
+        // held as it connects, landing harder for every unit of it, but for
+        // what the kind it is infused with needs.
         let poured = match (source, &weapon.heavy.spends_dust) {
             (BlowSource::Heavy { last: true, .. }, Some(spend)) if session.dust > 0.0 => {
-                let held = session.dust;
-                dust::spend(&mut commands, &mut session, held, area.center());
-                held / data.gameplay.dust.unit
+                let pouring = session.dust - Carried::set_aside(&session, &data, MoveSlot::Heavy);
+                if pouring > 0.0 {
+                    dust::spend(&mut commands, &mut session, pouring, area.center());
+                }
+                pouring / data.gameplay.dust.unit
                     * spend.damage_per_unit
                     * session.weapon_multiplier(&data, "pour_multiplier")
             }

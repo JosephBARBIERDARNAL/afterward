@@ -10,7 +10,8 @@
 # - `air_attack`: the same in mid-air, a combo of its own.
 # - `heavy`: Attack held `charge_s` (the press still throws its Attack) and
 #   let go throws `blows` one after the other. With `spends_dust`, the last
-#   blow spends all the dust held as it connects, landing `damage_per_unit`
+#   blow spends all the dust held as it connects (but for what the kind the
+#   Heavy is infused with costs, kept for it), landing `damage_per_unit`
 #   harder for each unit of it (`dust.unit` of `config/gameplay.yaml`).
 # - `slam`: Attack with Down held in mid-air drives the hero straight at the
 #   floor at `drop_speed_h_s`, playing `strike`'s clip; the landing breaks

@@ -116,6 +116,19 @@ impl Carried {
             .flatten()
     }
 
+    /// The dust the kind `slot` holds needs to do all it can, as far as what
+    /// is held goes: none if that pays for nothing.
+    pub(super) fn set_aside(session: &RunSession, data: &GameData, slot: MoveSlot) -> f32 {
+        if Self::afforded(session, data, slot).is_none() {
+            return 0.0;
+        }
+        match Self::on(session, data, slot) {
+            Some(Self::Fast(jumps)) => (jumps.cost * f32::from(jumps.jumps)).min(session.dust),
+            Some(Self::Heavy(shove)) => shove.cost.min(session.dust),
+            Some(Self::Eating(_)) | None => 0.0,
+        }
+    }
+
     /// What a blow from `source` carries as it first reaches a body at
     /// `at`. Heavy pays its dust there, all of it at once: without enough,
     /// the blow carries nothing.

@@ -418,6 +418,64 @@ fn a_move_whose_dust_cannot_be_paid_for_is_thrown_bare() {
     assert!(!plays(&mut game, "dust_heavy_thrust"));
 }
 
+/// The Axe's cleave pours in the dust held, but not what its own infusion
+/// needs.
+#[test]
+fn the_axes_cleave_pays_for_its_infusion_before_it_pours_the_rest() {
+    for kind in ["heavy_heavy", "fast_heavy"] {
+        let mut game = in_the_hall(&[(kind, BonusRarity::Common)], 80.0);
+        game.app.world_mut().resource_mut::<RunSession>().weapon =
+            Some("axe".parse().expect("a weapon's name"));
+        let [first, second, _] = <[_; 3]>::try_from(row(&mut game)).expect("three enemies");
+        for entity in [first, second] {
+            set_body(&mut game, entity, |enemy| {
+                enemy.max_health = 1000.0;
+                enemy.health = 1000.0;
+            });
+        }
+        game.key(KeyCode::KeyJ, ButtonState::Pressed);
+        game.run_seconds(0.9);
+        let before = body(&mut game, first).health;
+        let held = game.session().dust;
+        game.key(KeyCode::KeyJ, ButtonState::Released);
+        game.run_seconds(0.3);
+
+        let data = game.data();
+        let axe = data.weapon(game.session().weapon.as_ref());
+        let cleave = axe.heavy.blows.last().expect("a cleave").damage;
+        let per_unit = axe
+            .heavy
+            .spends_dust
+            .as_ref()
+            .expect("the Axe pours the dust into its cleave")
+            .damage_per_unit;
+        let kinds = &data.bonuses.infusions.kinds;
+        let cost = if kind == "heavy_heavy" {
+            kinds.heavy.effect(BonusRarity::Common, "cost")
+        } else {
+            kinds.fast.effect(BonusRarity::Common, "jump_cost")
+        };
+        let poured = (held - cost) / data.gameplay.dust.unit * per_unit;
+        let (per_hit, dealt) = (axe.dust.per_hit, before - body(&mut game, first).health);
+        assert!(
+            (dealt - cleave - poured).abs() < 0.01,
+            "{kind}: the rest is poured in: dealt {dealt}, not {}",
+            cleave + poured
+        );
+        assert!(
+            (game.session().dust - per_hit).abs() < 0.01,
+            "{kind}: all of it is spent but the hit's own: {}",
+            game.session().dust
+        );
+        if kind == "heavy_heavy" {
+            assert!(stars(&mut game) > 0, "it staggers");
+        } else {
+            let next = body(&mut game, second);
+            assert!(next.health < next.max_health, "it jumps on");
+        }
+    }
+}
+
 #[test]
 fn a_dash_trails_its_dust_and_a_charging_heavy_gathers_its_own() {
     let mut game = in_the_hall(
