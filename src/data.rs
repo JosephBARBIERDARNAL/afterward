@@ -1098,16 +1098,42 @@ impl GameData {
         if bonus_ids.len() != self.bonuses.bonuses.len() {
             return Err(InvalidGameData::from("bonus IDs must be unique"));
         }
+        let technique = |id: &str| {
+            self.bonuses
+                .bonus(id)
+                .is_some_and(|bonus| bonus.family == BonusFamily::Technique)
+        };
         if self.bonuses.bonuses.iter().any(|bonus| {
             bonus
                 .requires
                 .iter()
-                .chain(&bonus.synergies)
-                .any(|named| !bonus_ids.contains(&named.as_str()))
+                .any(|named| !technique(named.as_str()))
+        }) || MoveSlot::ALL.iter().any(|slot| {
+            self.bonuses.infusions.slots[*slot]
+                .needs_one_of
+                .iter()
+                .any(|named| !technique(named.as_str()))
         }) {
             return Err(InvalidGameData::from(
-                "a bonus requires or works with an unknown bonus",
+                "a technique requires, or a move needs, a bonus that is no technique",
             ));
+        }
+        if let Some(weapon) = self
+            .bonuses
+            .bonuses
+            .iter()
+            .find_map(|bonus| match &bonus.family {
+                BonusFamily::WeaponUpgrade(weapon)
+                    if !self.weapons.weapons.contains_key(weapon) =>
+                {
+                    Some(weapon)
+                }
+                _ => None,
+            })
+        {
+            return Err(InvalidGameData::from(format!(
+                "the weapon upgrades of {weapon} name no weapon of config/weapons.yaml"
+            )));
         }
         for bonus in &self.bonuses.bonuses {
             if bonus.rarities.is_empty() {
@@ -1175,11 +1201,6 @@ impl GameData {
                 "the demo of {name} needs a positive loop and scales, \
                  and every layer coming on within the loop for a positive time",
             )));
-        }
-        if self.bonuses.synergy.weight_multiplier == 0 {
-            return Err(InvalidGameData::from(
-                "the synergy weight multiplier must be above zero",
-            ));
         }
         if BonusRarity::ALL
             .iter()
@@ -1978,7 +1999,7 @@ impl GameData {
             let technique = self
                 .bonuses
                 .bonus(&ware.id)
-                .is_some_and(|bonus| bonus.path == BonusPath::Technique);
+                .is_some_and(|bonus| bonus.family == BonusFamily::Technique);
             let supply = WareConfig::SUPPLIES.contains(&ware.id.as_str());
             let named = ware.name.is_some() && ware.description.is_some();
             if ware.prices.is_empty()
@@ -1999,7 +2020,7 @@ impl GameData {
             .bonuses
             .bonuses
             .iter()
-            .filter(|bonus| bonus.path == BonusPath::Technique)
+            .filter(|bonus| bonus.family == BonusFamily::Technique)
             .map(|bonus| bonus.id.as_str())
             .chain(WareConfig::SUPPLIES)
             .find(|id| !seen.contains(id));

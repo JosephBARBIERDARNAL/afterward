@@ -401,7 +401,7 @@ fn the_item_offers_no_technique_and_the_box_chosen_flares() {
     let offers = game.session().offered_bonuses.clone();
     for offer in &offers {
         let bonus = game.data().bonuses.bonus(&offer.id).expect("in the pool");
-        assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
+        assert_ne!(bonus.family, BonusFamily::Technique, "{}", bonus.id);
     }
 
     game.choose_bonus(1);
@@ -439,9 +439,9 @@ fn a_legendary_offer_stays_still() {
         .world_mut()
         .resource_mut::<RunSession>()
         .offered_bonuses = vec![
-        BonusPick::new("hungry", BonusRarity::Common),
+        BonusPick::new("vigor", BonusRarity::Common),
         BonusPick::new("deep_lungs", BonusRarity::Legendary),
-        BonusPick::new("tight_seal", BonusRarity::Rare),
+        BonusPick::new("fleet", BonusRarity::Rare),
     ];
     let haloed = |game: &mut HeadlessGame| {
         let world = game.app.world_mut();
@@ -528,7 +528,7 @@ fn a_boss_room_drops_a_shard_every_time_and_offers_regular_bonuses() {
     assert_eq!(offered.len(), 3, "three offers, as in any room");
     for offer in &offered {
         let bonus = game.data().bonuses.bonus(&offer.id).expect("in the pool");
-        assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
+        assert_ne!(bonus.family, BonusFamily::Technique, "{}", bonus.id);
     }
 }
 
@@ -536,6 +536,9 @@ fn a_boss_room_drops_a_shard_every_time_and_offers_regular_bonuses() {
 fn a_chapter_finished_leaves_max_health_alone_and_pays_its_shard() {
     let mut game = HeadlessGame::new();
     game.start_run();
+    // What the bonuses taken give (Vigor's health) is given back before
+    // health is read.
+    game.give_up_every_bonus();
     let starting = game.data().gameplay.player.max_health;
     assert_eq!(game.session().max_health, starting, "the Hub adds nothing");
     // Room 1 stands where the chapter's boss room does.
@@ -548,6 +551,7 @@ fn a_chapter_finished_leaves_max_health_alone_and_pays_its_shard() {
     game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(1.0);
+    game.give_up_every_bonus();
     assert_eq!(
         game.session().max_health,
         starting,
@@ -567,6 +571,7 @@ fn a_room_inside_a_chapter_leaves_max_health_alone() {
     game.wait_for_screen(GameScreen::Playing, 2.0);
     game.run_seconds(1.0);
     assert!(game.session().way_open);
+    game.give_up_every_bonus();
     assert_eq!(game.session().max_health, starting);
 }
 

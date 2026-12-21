@@ -418,21 +418,14 @@ fn play_chapter_one(seed: u64) {
                     keys.release_all();
                     keys.clear();
                     if *screen.get() == GameScreen::Bonus {
-                        let preferred_bonus = [
-                            "hardened",
-                            "breath",
-                            "hungry",
-                            "deep_lungs",
-                            "second_wind",
-                            "fast_attack",
-                        ]
-                        .into_iter()
-                        .find(|preferred| {
-                            session
-                                .offered_bonuses
-                                .iter()
-                                .any(|offered| offered.id == *preferred)
-                        });
+                        let preferred_bonus = ["vigor", "deep_lungs", "second_wind", "fast_attack"]
+                            .into_iter()
+                            .find(|preferred| {
+                                session
+                                    .offered_bonuses
+                                    .iter()
+                                    .any(|offered| offered.id == *preferred)
+                            });
                         let index = preferred_bonus
                             .and_then(|preferred| {
                                 session
@@ -474,6 +467,10 @@ fn play_chapter_one(seed: u64) {
     );
 
     let mut bonus_rooms = BTreeSet::new();
+    // The cards taken, each changing the build: an infusion on a move that
+    // holds one raises or replaces it, so the build may not grow.
+    let mut cards_taken = 0;
+    let mut build = Vec::new();
     let mut cleared_rosters = BTreeMap::new();
     let mut intro_rooms = BTreeSet::new();
     let mut enemy_bodies = app.world_mut().query::<&EnemyBody>();
@@ -613,6 +610,11 @@ fn play_chapter_one(seed: u64) {
         if screen == GameScreen::Bonus {
             bonus_rooms.insert(room_id);
         }
+        let owned = &app.world().resource::<RunSession>().owned_bonuses;
+        if *owned != build {
+            build.clone_from(owned);
+            cards_taken += 1;
+        }
         if screen == GameScreen::RoomIntro {
             intro_rooms.insert(room_id);
         }
@@ -660,7 +662,11 @@ fn play_chapter_one(seed: u64) {
         })
         .collect::<Vec<_>>();
     let session = app.world().resource::<RunSession>();
-    let owned_bonuses = session.owned_bonuses.iter().collect::<BTreeSet<_>>();
+    let owned_bonuses = session
+        .owned_bonuses
+        .iter()
+        .map(|owned| &owned.id)
+        .collect::<BTreeSet<_>>();
     // The rooms the run drew for Chapter 1. A new game's run opens past the
     // Hub.
     let chapter_one = session
@@ -698,7 +704,7 @@ fn play_chapter_one(seed: u64) {
     );
     assert_eq!(bonus_rooms, chapter_one);
     // One from each room, and the opening bonus before the first.
-    assert_eq!(session.owned_bonuses.len(), chapter_rooms_played + 1);
+    assert_eq!(cards_taken, chapter_rooms_played + 1);
     assert_eq!(owned_bonuses.len(), session.owned_bonuses.len());
     assert_eq!(
         cleared_rosters,

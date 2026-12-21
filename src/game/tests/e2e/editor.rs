@@ -522,7 +522,7 @@ fn a_playtest_is_played_the_way_its_settings_ask() {
         game.session().owned_bonuses.len(),
         bonuses
             .iter()
-            .filter(|bonus| bonus.infusion.is_none())
+            .filter(|bonus| bonus.infusion().is_none())
             .count()
             + MoveSlot::ALL.len()
     );

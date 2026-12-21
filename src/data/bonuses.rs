@@ -1,5 +1,3 @@
-//! The bonus pool from `config/bonuses.yaml`.
-
 use std::{
     collections::BTreeMap,
     fmt::{self, Display, Formatter},
@@ -8,35 +6,92 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::{HexColor, MoveSlot};
+use super::{HexColor, MoveSlot, WeaponId};
 
-/// Every bonus a run may be offered, and what they are drawn and written
-/// with. The infusions, a kind of dust on a move, are not written one by one
-/// in the data: each kind's numbers are written once, and a bonus is made of
-/// them for every move (`BonusesFile`).
+/// Every bonus a run may be offered or bought, and what they are drawn and
+/// written with. The infusions, a kind of dust on a move, are not written
+/// one by one in the data: each kind's numbers are written once, and a bonus
+/// is made of them for every move (`BonusesFile`).
 #[derive(Debug, Deserialize)]
 #[serde(try_from = "BonusesFile")]
 pub struct BonusesConfig {
     pub rarities: BonusRarities,
-    pub paths: BonusPaths,
-    pub synergy: BonusSynergyConfig,
+    pub families: FamilyColors,
     pub glossary: Vec<GlossaryTerm>,
     pub commands: Vec<CommandWord>,
     pub infusions: InfusionsConfig,
     pub bonuses: Vec<BonusConfig>,
 }
 
-/// `config/bonuses.yaml` as it is written, before an infusion is made for
-/// every kind of dust on every move.
+/// `config/bonuses.yaml` as it is written: an infusion for every kind of
+/// dust on every move still to be made, and every other bonus under its
+/// family.
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct BonusesFile {
     rarities: BonusRarities,
-    paths: BonusPaths,
-    synergy: BonusSynergyConfig,
+    families: FamilyColors,
     glossary: Vec<GlossaryTerm>,
     commands: Vec<CommandWord>,
     infusions: InfusionsConfig,
-    bonuses: Vec<BonusConfig>,
+    kind_upgrades: Vec<BonusEntry>,
+    combos: Vec<BonusEntry>,
+    weapon_upgrades: BTreeMap<WeaponId, Vec<BonusEntry>>,
+    traits: Vec<BonusEntry>,
+    techniques: Vec<BonusEntry>,
+}
+
+/// A bonus as its family's list writes it: what every family shares, and
+/// the kinds a kind's upgrade or a combo is about.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BonusEntry {
+    id: String,
+    name: String,
+    #[serde(default)]
+    verb: Option<BonusVerb>,
+    description: BonusText,
+    #[serde(default)]
+    effects: BTreeMap<String, BonusEffect>,
+    rarities: BTreeMap<BonusRarity, BTreeMap<String, BonusEffect>>,
+    #[serde(default)]
+    requires: Vec<String>,
+    #[serde(default)]
+    demo: Option<GlossaryDemo>,
+    /// A kind's upgrade: the kind it makes better.
+    #[serde(default)]
+    kind: Option<DustKind>,
+    /// A combo: the two kinds meeting in it.
+    #[serde(default)]
+    kinds: Vec<DustKind>,
+}
+
+impl BonusEntry {
+    /// The bonus it is, of `family`, refused if it writes what only another
+    /// family's bonuses do.
+    fn of(self, family: BonusFamily) -> Result<BonusConfig, String> {
+        let kind = self.kind.is_some() == matches!(family, BonusFamily::KindUpgrade(_));
+        let kinds = self.kinds.is_empty() != matches!(family, BonusFamily::Combo(..));
+        let requires = self.requires.is_empty() || family == BonusFamily::Technique;
+        if !(kind && kinds && requires) {
+            return Err(format!(
+                "the bonus {} writes `kind` only as a kind's upgrade, `kinds` only as a combo \
+                 and `requires` only as a technique",
+                self.id
+            ));
+        }
+        Ok(BonusConfig {
+            id: self.id,
+            name: self.name,
+            family,
+            verb: self.verb,
+            description: self.description,
+            effects: self.effects,
+            rarities: self.rarities,
+            requires: self.requires,
+            demo: self.demo,
+        })
+    }
 }
 
 impl TryFrom<BonusesFile> for BonusesConfig {
@@ -65,7 +120,7 @@ impl TryFrom<BonusesFile> for BonusesConfig {
                 bonuses.push(BonusConfig {
                     id: format!("{}_{}", kind.key(), slot.key()),
                     name: format!("{}: {}", config.name, words.name),
-                    path: kind.path(),
+                    family: BonusFamily::Infusion(kind, slot),
                     verb: Some(config.verb),
                     description: BonusText::try_from(
                         config.description.replace("{hit}", &words.hit),
@@ -76,24 +131,72 @@ impl TryFrom<BonusesFile> for BonusesConfig {
                         .zip(config.levels.iter().cloned())
                         .collect(),
                     requires: Vec::new(),
-                    requires_kinds: Vec::new(),
-                    synergies: Vec::new(),
                     demo: None,
-                    infusion: Some((kind, slot)),
                 });
             }
         }
-        bonuses.extend(file.bonuses);
+        for entry in file.kind_upgrades {
+            let kind = entry
+                .kind
+                .ok_or_else(|| format!("the kind's upgrade {} names no `kind`", entry.id))?;
+            bonuses.push(entry.of(BonusFamily::KindUpgrade(kind))?);
+        }
+        for entry in file.combos {
+            let [first, second] = <[DustKind; 2]>::try_from(entry.kinds.as_slice())
+                .ok()
+                .filter(|[first, second]| first != second)
+                .ok_or_else(|| format!("the combo {} needs two different `kinds`", entry.id))?;
+            bonuses.push(entry.of(BonusFamily::Combo(first, second))?);
+        }
+        for (weapon, entries) in file.weapon_upgrades {
+            for entry in entries {
+                bonuses.push(entry.of(BonusFamily::WeaponUpgrade(weapon.clone()))?);
+            }
+        }
+        for entry in file.traits {
+            bonuses.push(entry.of(BonusFamily::Trait)?);
+        }
+        for entry in file.techniques {
+            bonuses.push(entry.of(BonusFamily::Technique)?);
+        }
         Ok(Self {
             rarities: file.rarities,
-            paths: file.paths,
-            synergy: file.synergy,
+            families: file.families,
             glossary: file.glossary,
             commands: file.commands,
             infusions: file.infusions,
             bonuses,
         })
     }
+}
+
+/// The five families a room's offers are drawn from, and the techniques
+/// the Hub's merchant sells.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum BonusFamily {
+    /// A kind of dust on a move: its rarities are the kind's levels.
+    Infusion(DustKind, MoveSlot),
+    /// Makes a kind better on every move it is on, once the run holds it.
+    KindUpgrade(DustKind),
+    /// What two kinds do together on one enemy, once the run holds both.
+    Combo(DustKind, DustKind),
+    /// Deepens a weapon's signature move, for a run holding it.
+    WeaponUpgrade(WeaponId),
+    /// The hero's own: health, dust held, critical hits, getting about.
+    Trait,
+    /// Bought from the merchant, never offered.
+    Technique,
+}
+
+/// The colour each family's cards are drawn in, where it is not a kind's
+/// own.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FamilyColors {
+    pub combo: HexColor,
+    pub weapon: HexColor,
+    pub traits: HexColor,
+    pub technique: HexColor,
 }
 
 /// The three kinds of dust a move can be infused with, each using the dust
@@ -128,15 +231,6 @@ impl DustKind {
             Self::Fast => &["jumps", "jump_damage", "reach_h", "jump_cost"],
             Self::Heavy => &["cost", "knockback_h_s", "stagger_s", "armor_break"],
             Self::Eating => &["erode_dps", "erode_s", "dust_per_s"],
-        }
-    }
-
-    /// The path of its bonuses, whose colour it is drawn in.
-    pub(crate) fn path(self) -> BonusPath {
-        match self {
-            Self::Fast => BonusPath::Fast,
-            Self::Heavy => BonusPath::Heavy,
-            Self::Eating => BonusPath::Eating,
         }
     }
 }
@@ -180,6 +274,10 @@ pub struct SlotWords {
     /// What lands with the dust, written where a kind's description says
     /// `{hit}`.
     pub hit: String,
+    /// The techniques of which the run must hold one before the move is
+    /// offered a kind: none, for a move every run has.
+    #[serde(default)]
+    pub needs_one_of: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -206,6 +304,9 @@ impl Index<DustKind> for DustKinds {
 #[derive(Debug, Deserialize)]
 pub struct KindConfig {
     pub name: String,
+    /// What its infusions, its upgrades, its damage numbers and its effects
+    /// are drawn in.
+    pub color: HexColor,
     pub verb: BonusVerb,
     pub description: String,
     pub levels: Vec<BTreeMap<String, BonusEffect>>,
@@ -330,6 +431,20 @@ impl BonusesConfig {
         self.bonuses.iter().find(|bonus| bonus.id == id)
     }
 
+    /// The colour `bonus` is drawn in: its kind's, for an infusion or a
+    /// kind's upgrade, else its family's.
+    pub(crate) fn color(&self, bonus: &BonusConfig) -> HexColor {
+        match bonus.family {
+            BonusFamily::Infusion(kind, _) | BonusFamily::KindUpgrade(kind) => {
+                self.infusions.kinds[kind].color
+            }
+            BonusFamily::Combo(..) => self.families.combo,
+            BonusFamily::WeaponUpgrade(_) => self.families.weapon,
+            BonusFamily::Trait => self.families.traits,
+            BonusFamily::Technique => self.families.technique,
+        }
+    }
+
     /// Every place `text` names another bonus than `except`, in order and
     /// never overlapping: what a description writes in bold.
     pub(crate) fn mentions<'a>(
@@ -419,73 +534,14 @@ impl BonusesConfig {
     }
 }
 
-/// The paths a bonus belongs to: a kind of dust (its infusions and its
-/// upgrades), the combos of two kinds, the player's own body, and the
-/// techniques the merchant sells.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BonusPath {
-    Fast,
-    Heavy,
-    Eating,
-    Combo,
-    Body,
-    Technique,
-}
-
-impl BonusPath {
-    /// The kind of dust it is the path of, if any.
-    pub(crate) fn kind(self) -> Option<DustKind> {
-        DustKind::ALL.into_iter().find(|kind| kind.path() == self)
-    }
-}
-
-/// What each path is called and the colour it is shown in, and how a
-/// room's item picks its path.
-#[derive(Debug, Deserialize)]
-pub struct BonusPaths {
-    pub fast: BonusPathConfig,
-    pub heavy: BonusPathConfig,
-    pub eating: BonusPathConfig,
-    pub combo: BonusPathConfig,
-    pub body: BonusPathConfig,
-    pub technique: BonusPathConfig,
-    /// How many times heavier a bonus of a kind the run already holds
-    /// weighs in the draw.
-    pub owned_weight: u32,
-}
-
-impl Index<BonusPath> for BonusPaths {
-    type Output = BonusPathConfig;
-
-    fn index(&self, path: BonusPath) -> &Self::Output {
-        match path {
-            BonusPath::Fast => &self.fast,
-            BonusPath::Heavy => &self.heavy,
-            BonusPath::Eating => &self.eating,
-            BonusPath::Combo => &self.combo,
-            BonusPath::Body => &self.body,
-            BonusPath::Technique => &self.technique,
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-pub struct BonusPathConfig {
-    pub color: HexColor,
-}
-
 /// What a bonus does with the hero's dust: how it fills, what holding it
-/// does, what spending it does, what comes of more than can be held, or what
-/// a wound costs. The bonus screen tags a bonus with it.
+/// does, or what spending it does. The bonus screen tags a bonus with it.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BonusVerb {
     Gain,
     Hold,
     Spend,
-    Overflow,
-    Lose,
 }
 
 impl Display for BonusVerb {
@@ -494,19 +550,8 @@ impl Display for BonusVerb {
             Self::Gain => "gain",
             Self::Hold => "hold",
             Self::Spend => "spend",
-            Self::Overflow => "overflow",
-            Self::Lose => "lose",
         })
     }
-}
-
-/// How an offered bonus that works with the build is told apart: the colour
-/// of the line naming what it works with, and how many times heavier it
-/// weighs in the draw.
-#[derive(Debug, Deserialize)]
-pub struct BonusSynergyConfig {
-    pub color: HexColor,
-    pub weight_multiplier: u32,
 }
 
 /// What each rarity is worth: the colour the bonus screen paints a bonus of
@@ -591,47 +636,39 @@ impl Display for BonusRarity {
     }
 }
 
-#[derive(Debug, Deserialize)]
+/// A bonus of the pool, as the game reads it.
+#[derive(Debug)]
 pub struct BonusConfig {
     pub id: String,
     pub name: String,
-    pub path: BonusPath,
-    /// What it does with the dust; a technique does nothing with it.
-    #[serde(default)]
+    pub family: BonusFamily,
+    /// What it does with the dust, if anything.
     pub verb: Option<BonusVerb>,
     /// What the bonus does, its numbers written in from the version taken
     /// (see `BonusText`).
     pub description: BonusText,
     /// The effects every version of the bonus shares.
-    #[serde(default)]
     pub effects: BTreeMap<String, BonusEffect>,
     /// Each rarity the bonus can be drawn at, and the effects that version
     /// has on top of (or in place of) the shared ones.
     pub rarities: BTreeMap<BonusRarity, BTreeMap<String, BonusEffect>>,
-    /// The bonuses a run must own before this one is offered: it is what
-    /// two of them do together.
-    #[serde(default)]
+    /// The techniques the merchant must have sold before this one: what an
+    /// upgrade builds on.
     pub requires: Vec<String>,
-    /// The kinds of dust the run must hold on its moves before this one is
-    /// offered: a kind's upgrade, or a combo of two kinds.
-    #[serde(default)]
-    pub requires_kinds: Vec<DustKind>,
-    /// The bonuses this one works with, without needing them: owning one of
-    /// them (or being offered one of them while owning this) weighs it
-    /// heavier in the draw, and the bonus screen names the ones owned.
-    #[serde(default)]
-    pub synergies: Vec<String>,
     /// The little scene played at the bottom right while the bonus is
     /// under the focus, or named by the one that is, showing what it does.
-    #[serde(default)]
     pub demo: Option<GlossaryDemo>,
-    /// The kind of dust it puts on a move, and the move, for an infusion:
-    /// its rarities are the kind's levels.
-    #[serde(skip)]
-    pub infusion: Option<(DustKind, MoveSlot)>,
 }
 
 impl BonusConfig {
+    /// The kind of dust it puts on a move, and the move, for an infusion.
+    pub(crate) fn infusion(&self) -> Option<(DustKind, MoveSlot)> {
+        match self.family {
+            BonusFamily::Infusion(kind, slot) => Some((kind, slot)),
+            _ => None,
+        }
+    }
+
     /// An effect of the version at `rarity`: its own, else the shared one.
     pub(crate) fn effect(&self, rarity: BonusRarity, key: &str) -> Option<f32> {
         self.rarities
@@ -644,7 +681,7 @@ impl BonusConfig {
     /// The line over the bonus's name: its rarity (an infusion's level),
     /// and what it does with the dust.
     pub(crate) fn heading(&self, rarity: BonusRarity) -> String {
-        match (self.infusion, self.verb) {
+        match (self.infusion(), self.verb) {
             (Some(_), Some(verb)) => format!("level {} - {verb}", rarity.level()),
             (None, Some(verb)) => format!("{rarity} - {verb}"),
             (_, None) => rarity.to_string(),
@@ -873,8 +910,7 @@ mod tests {
             for slot in MoveSlot::ALL {
                 let id = format!("{}_{}", kind.key(), slot.key());
                 let bonus = data.bonuses.bonus(&id).expect("every infusion is made");
-                assert_eq!(bonus.infusion, Some((kind, slot)));
-                assert_eq!(bonus.path, kind.path());
+                assert_eq!(bonus.family, BonusFamily::Infusion(kind, slot));
                 assert_eq!(bonus.rarities.len(), 5, "{id} comes at every level");
             }
         }
@@ -900,22 +936,52 @@ mod tests {
     }
 
     #[test]
+    fn every_bonus_is_read_into_the_family_its_list_names() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let family = |id: &str| data.bonuses.bonus(id).expect("in the pool").family.clone();
+        assert_eq!(
+            family("gnawing"),
+            BonusFamily::KindUpgrade(DustKind::Eating)
+        );
+        assert_eq!(
+            family("battering"),
+            BonusFamily::Combo(DustKind::Fast, DustKind::Heavy)
+        );
+        assert_eq!(
+            family("riposte"),
+            BonusFamily::WeaponUpgrade("sword".parse().expect("a weapon"))
+        );
+        assert_eq!(family("fleet"), BonusFamily::Trait);
+        assert_eq!(family("ricochet"), BonusFamily::Technique);
+        for weapon in data.weapons.weapons.keys() {
+            assert!(
+                data.bonuses
+                    .bonuses
+                    .iter()
+                    .any(|bonus| bonus.family == BonusFamily::WeaponUpgrade(weapon.clone())),
+                "every weapon has upgrades: {weapon}"
+            );
+        }
+    }
+
+    #[test]
     fn each_version_writes_its_own_numbers_into_the_description() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
-        let hungry = data.bonuses.bonus("hungry").expect("in the pool");
+        let vigor = data.bonuses.bonus("vigor").expect("in the pool");
         assert_eq!(
-            hungry.describe(BonusRarity::Common),
-            "Your blows give 25% more Dust."
+            vigor.describe(BonusRarity::Common),
+            "Gain 5 max health for the rest of the run."
         );
         assert_eq!(
-            hungry.describe(BonusRarity::Legendary),
-            "Your blows give 65% more Dust."
+            vigor.describe(BonusRarity::Legendary),
+            "Gain 20 max health for the rest of the run."
         );
-        let tight_seal = data.bonuses.bonus("tight_seal").expect("in the pool");
+        let heft = data.bonuses.bonus("heft").expect("in the pool");
         assert_eq!(
-            tight_seal.describe(BonusRarity::Common),
-            "A wound knocks 20% less Dust out of you, and its wisps hang 1.5 times as long."
+            heft.describe(BonusRarity::Rare),
+            "Axe: your cleave charges 25% sooner."
         );
         let second_wind = data.bonuses.bonus("second_wind").expect("in the pool");
         assert_eq!(

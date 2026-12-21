@@ -235,26 +235,6 @@ fn a_technique_spends_its_dust_and_is_refused_without_it() {
 }
 
 #[test]
-fn breath_heals_the_hero_as_a_release_goes() {
-    let mut game = in_the_hall();
-    game.app
-        .world_mut()
-        .resource_mut::<RunSession>()
-        .owned_bonuses = vec![BonusPick::new("breath", BonusRarity::Epic)];
-    let mut session = game.app.world_mut().resource_mut::<RunSession>();
-    session.health = 20.0;
-    session.dust = 100.0;
-    game.tap(KeyCode::KeyK);
-    game.run_seconds(0.5);
-    game.run_seconds(0.1);
-    assert!(
-        game.session().health > 20.0,
-        "the release healed: {}",
-        game.session().health
-    );
-}
-
-#[test]
 fn a_boss_drops_a_shard_the_bonus_waits_for() {
     use crate::game::{bonus_pickup::BonusPickup, boss_drops::BossDrop};
     let mut game = HeadlessGame::with_copied_data();

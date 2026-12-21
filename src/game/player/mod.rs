@@ -232,11 +232,12 @@ pub(super) fn update_player(
         if direction != 0.0 {
             player.facing = direction.signum();
         }
+        // Fleet: faster on the ground and in mid-air.
         let max_speed_h_s = if player.grounded {
             tuning.max_speed_h_s
         } else {
             tuning.air_max_speed_h_s
-        };
+        } * session.bonus_multiplier(&data, "fleet", "speed_multiplier");
         let rate_h_s2 = if direction == 0.0 {
             tuning.deceleration_h_s2
         } else {

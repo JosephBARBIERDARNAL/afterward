@@ -224,7 +224,7 @@ player:
 
 # How the kinds of dust a move is infused with are seen and timed
 # (`combat/infusions.rs`). Their numbers are each level's, in `infusions` of
-# `config/bonuses.yaml`, and their colours their paths'.
+# `config/bonuses.yaml`, and their colours there too.
 dust_kinds:
   # A jump of Fast Dust is a streak of flecks from body to body; the body it
   # reaches flinches `flinch_s`.
@@ -646,8 +646,8 @@ effects:
     healed_color: "#6BE38A"
     # A damage number is written in the colour of the kind of damage it is:
     # the hero's own blows steel white, however a bonus made them heavier,
-    # the dust at work (a jump of Fast Dust, erosion) its kind's path's own
-    # colour (`paths` of `config/bonuses.yaml`), written `dust_px` tall.
+    # the dust at work (a jump of Fast Dust, erosion) its kind's own colour
+    # (`infusions.kinds` of `config/bonuses.yaml`), written `dust_px` tall.
     # A critical is told by its size alone, so it never reads as the dust's:
     # written `critical_px` tall in that same colour, slammed down from
     # `critical_slam` times its size.
@@ -1088,8 +1088,8 @@ enemy_markers:
 #   the rarity line; another bonus a description names is left in `default`,
 #   so it reads in bold);
 # - italic: asides (the controls screen's hints);
-# - bold_italic: what a bonus adds to a moment (the synergy line, the damage
-#   number of a blow a bonus made heavier, a bonus's call-out in the room);
+# - bold_italic: what a bonus adds to a moment (the damage number of a blow
+#   a bonus made heavier, a bonus's call-out in the room);
 # - display: titles, bonus names and in-world labels.
 fonts:
   default: fonts/Space_Mono/SpaceMono-Bold.ttf
