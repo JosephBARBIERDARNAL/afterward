@@ -549,7 +549,7 @@ pub(super) fn mark_the_ware(
     if *screen.get() != GameScreen::Shop {
         return;
     }
-    let gold = Color::from(data.bonuses.paths.technique.color);
+    let gold = Color::from(data.bonuses.families.technique);
     let mut shown = bevy::platform::collections::HashMap::<usize, f32>::default();
     for (ware, mut blend) in &mut wares {
         blend.ease(ware.0 == focus.index, time.delta_secs());
@@ -915,7 +915,7 @@ pub(super) fn update_the_shop(
     if !visible {
         return;
     }
-    let gold = Color::from(data.bonuses.paths.technique.color);
+    let gold = Color::from(data.bonuses.families.technique);
     let ware = |index: usize| {
         focus
             .wares

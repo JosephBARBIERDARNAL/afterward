@@ -10,7 +10,7 @@ use super::{
     infusions::{self, Carried, DustJump, kind_color},
     *,
 };
-use crate::data::EnemyDeath;
+use crate::data::{EnemyDeath, ParryConfig};
 
 pub(crate) type MeleeEnemiesQuery<'w, 's> = Query<
     'w,
@@ -236,14 +236,23 @@ pub(crate) fn land_the_blow(
     };
     let crit_multiplier = critical.damage_multiplier;
     let mut crit_landed = false;
-    // What the bodies killed pay into the dust, Combustion's included.
+    // What the bodies killed pay into the dust.
     let mut kill_dust = 0.0;
     // Every body it lands on, and the way it went: they give along it.
     let mut landed = Vec::new();
-    // A weapon's own blow parries what it catches winding up, and lands whole
-    // only on the nearest body it reaches when the weapon is weak at crowds.
+    // A weapon's own blow parries what it catches winding up, sooner and
+    // harder with the weapon's upgrades, and lands whole only on the nearest
+    // body it reaches when the weapon is weak at crowds.
     let weapon = data.weapon(session.weapon.as_ref());
-    let parry = weapon.parry.filter(|_| blow.source.weapons());
+    let parry = weapon
+        .parry
+        .filter(|_| blow.source.weapons())
+        .map(|parry| ParryConfig {
+            window_s: parry.window_s * session.weapon_multiplier(data, "parry_window_multiplier"),
+            damage_multiplier: parry.damage_multiplier
+                * session.weapon_multiplier(data, "parry_damage_multiplier"),
+            ..parry
+        });
     let nearest = (blow.source.weapons() && weapon.crowd_share < 1.0)
         .then(|| {
             enemies
@@ -704,12 +713,14 @@ pub(crate) fn land_the_blow(
         });
     }
     // A blow of the player's own that lands fills the dust, once however
-    // many it reaches: Hungry fills it more, and Precision's critical hits
-    // more still.
+    // many it reaches: an Attack more with Siphon, and Precision's critical
+    // hits more.
     let mut paid = kill_dust;
     if connected && blow.source.feeds_dust() {
-        let mut hit = data.weapon(session.weapon.as_ref()).dust.per_hit
-            * session.bonus_multiplier(data, "hungry", "hit_dust_multiplier");
+        let mut hit = data.weapon(session.weapon.as_ref()).dust.per_hit;
+        if matches!(blow.source, BlowSource::Attack { .. }) {
+            hit *= session.weapon_multiplier(data, "attack_dust_multiplier");
+        }
         if crit_landed {
             hit *= session.bonus_multiplier(data, "precision", "crit_dust_multiplier");
         }

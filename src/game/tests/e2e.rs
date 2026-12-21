@@ -81,6 +81,7 @@ mod menus;
 mod mirror;
 mod mirror_bodies;
 mod new_game;
+mod offers;
 mod opening_room;
 mod outline;
 mod paper;

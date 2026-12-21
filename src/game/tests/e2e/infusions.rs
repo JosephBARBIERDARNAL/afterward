@@ -99,7 +99,7 @@ fn set_body(game: &mut HeadlessGame, entity: Entity, change: impl FnOnce(&mut En
 
 /// How many flecks of `kind`'s colour are flying.
 fn flecks_of(game: &mut HeadlessGame, kind: DustKind) -> usize {
-    let color = Color::from(game.data().bonuses.paths[kind.path()].color).to_srgba();
+    let color = Color::from(game.data().bonuses.infusions.kinds[kind].color).to_srgba();
     let world = game.app.world_mut();
     world
         .query_filtered::<&Sprite, With<Fleck>>()
@@ -420,8 +420,8 @@ fn taking_the_kind_a_move_holds_raises_its_level_on_the_bonus_screen() {
         &[("fast_attack", BonusRarity::Common)],
         &[
             ("fast_attack", BonusRarity::Common),
-            ("hungry", BonusRarity::Common),
-            ("tight_seal", BonusRarity::Common),
+            ("vigor", BonusRarity::Common),
+            ("fleet", BonusRarity::Common),
         ],
     );
     assert!(
@@ -445,8 +445,8 @@ fn taking_another_kind_replaces_a_moves_dust_from_the_cards_level() {
         &[("fast_attack", BonusRarity::Epic)],
         &[
             ("heavy_attack", BonusRarity::Uncommon),
-            ("hungry", BonusRarity::Common),
-            ("tight_seal", BonusRarity::Common),
+            ("vigor", BonusRarity::Common),
+            ("fleet", BonusRarity::Common),
         ],
     );
     let texts = offer_texts(&mut game);

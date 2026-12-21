@@ -6,10 +6,10 @@ use bevy::text::FontSize;
 ///
 /// A number's colour says what kind of damage it is and nothing else: the
 /// hero's own blows steel white, however a bonus made them heavier, and
-/// the dust at work its kind's own (`paths` of `config/bonuses.yaml`). A
-/// critical keeps the colour of whatever dealt it and is told apart by its
-/// size alone: written at `critical_px` and slammed down from
-/// `critical_slam` times that.
+/// the dust at work its kind's own (`infusions.kinds` of
+/// `config/bonuses.yaml`). A critical keeps the colour of whatever dealt it
+/// and is told apart by its size alone: written at `critical_px` and slammed
+/// down from `critical_slam` times that.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::game) enum Number {
     /// The damage a blow dealt, `boost` times what it would have dealt

@@ -616,3 +616,61 @@ fn the_axes_cleave_strips_three_armor_layers_where_its_chop_strips_one() {
     game.run_seconds(1.0);
     assert!(health(&mut game) < before, "bare, the chop bites");
 }
+
+/// The game in `HALL` with `weapon` in hand and `upgrade` taken at its
+/// legendary version.
+fn upgraded(weapon: Option<&str>, upgrade: Option<&str>) -> HeadlessGame {
+    let mut game = in_a_hall(HALL, weapon);
+    if let Some(id) = upgrade {
+        game.app
+            .world_mut()
+            .resource_scope(|world, mut session: Mut<RunSession>| {
+                let data = world.resource::<GameData>();
+                session.take(data, BonusPick::new(id, BonusRarity::Legendary));
+            });
+    }
+    game
+}
+
+#[test]
+fn flurry_lands_every_blow_of_the_hands_attack_harder() {
+    let dealt = |upgrade| {
+        let mut game = upgraded(None, upgrade);
+        let before = health(&mut game);
+        game.tap(KeyCode::KeyJ);
+        game.run_seconds(0.3);
+        before - health(&mut game)
+    };
+    let (plain, flurried) = (dealt(None), dealt(Some("flurry")));
+    let game = HeadlessGame::new();
+    let multiplier = game
+        .data()
+        .bonuses
+        .bonus("flurry")
+        .and_then(|bonus| bonus.effect(BonusRarity::Legendary, "attack_damage_multiplier"))
+        .expect("Flurry multiplies the Attack's damage");
+    assert!(plain > 0.0, "the blow lands");
+    assert!(
+        (flurried - plain * multiplier).abs() < 0.01,
+        "{plain} plain, {flurried} with Flurry"
+    );
+}
+
+#[test]
+fn heft_charges_the_axes_cleave_sooner() {
+    let thrown = |upgrade| {
+        let mut game = upgraded(Some("axe"), upgrade);
+        let charge_s = game
+            .data()
+            .weapon(game.session().weapon.as_ref())
+            .heavy
+            .charge_s;
+        game.key(KeyCode::KeyJ, ButtonState::Pressed);
+        let mut thrown = blows_thrown(&mut game, charge_s * 0.8);
+        game.key(KeyCode::KeyJ, ButtonState::Released);
+        gather_blows(&mut game, 1.5, &mut thrown);
+        thrown.contains(&Thrown::Heavy(0))
+    };
+    assert!(!thrown(None), "held short of the charge, no cleave");
+    assert!(thrown(Some("heft")), "with Heft, the same hold cleaves");
+}

@@ -7,7 +7,7 @@ use bevy::{
 };
 
 use crate::data::{
-    BonusConfig, BonusPath, BonusRarity, DustKind, EnemyAttackConfig, EnemyDetectionConfig,
+    BonusConfig, BonusFamily, BonusRarity, DustKind, EnemyAttackConfig, EnemyDetectionConfig,
     EnemyMaterial, EnemyTypeId, GameData, MoveSlot, PLAYER_COLLISION_WIDTH_H, RoomConfig,
 };
 

@@ -143,7 +143,7 @@ pub(in crate::game) fn throw_weapon_moves(
     player.heavy_buffer_s = (player.heavy_buffer_s - dt).max(0.0);
     // The Heavy charges from the press for as long as Attack is held, and is
     // asked for as it is let go, charged.
-    let charge_s = weapon.heavy.charge_s;
+    let charge_s = weapon.heavy.charge_s * session.weapon_multiplier(&data, "charge_multiplier");
     if controls.just_pressed(GameAction::Attack, &keys) {
         player.attack_held_s = Some(0.0);
     } else if let Some(held_s) = player.attack_held_s {
@@ -297,9 +297,17 @@ pub(in crate::game) fn throw_weapon_moves(
             (BlowSource::Heavy { last: true, .. }, Some(spend)) if session.dust > 0.0 => {
                 let held = session.dust;
                 dust::spend(&mut commands, &mut session, held, area.center());
-                held / data.gameplay.dust.unit * spend.damage_per_unit
+                held / data.gameplay.dust.unit
+                    * spend.damage_per_unit
+                    * session.weapon_multiplier(&data, "pour_multiplier")
             }
             _ => 0.0,
+        };
+        // Flurry: the Attack combo lands harder.
+        let damage = if matches!(source, BlowSource::Attack { .. }) {
+            blow.damage * session.weapon_multiplier(&data, "attack_damage_multiplier")
+        } else {
+            blow.damage
         };
         land_the_blow(
             LandingResources {
@@ -315,10 +323,10 @@ pub(in crate::game) fn throw_weapon_moves(
                 area,
                 from_x: feet.x,
                 source,
-                damage: blow.damage + poured,
+                damage: damage + poured,
                 flinch_s: blow.flinch_s,
                 target: None,
-                boost: (blow.damage + poured) / blow.damage,
+                boost: (damage + poured) / blow.damage,
                 armor_break: blow.armor_break,
             },
             &mut enemies,

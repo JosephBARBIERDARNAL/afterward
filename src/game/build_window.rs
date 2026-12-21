@@ -610,7 +610,7 @@ pub(super) fn update_build_window(
                 } else {
                     state_of(bonus, &at_work).0
                 },
-                Color::from(data.bonuses.synergy.color),
+                Color::from(data.bonuses.color(bonus)),
             ),
         };
         if span.0 != content {

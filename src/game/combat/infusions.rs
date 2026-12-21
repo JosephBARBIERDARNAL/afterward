@@ -164,9 +164,9 @@ pub(crate) struct DustJump {
     pub(crate) jumps: Jumps,
 }
 
-/// The colour a kind is drawn in: its path's.
+/// The colour a kind is drawn in.
 pub(crate) fn kind_color(data: &GameData, kind: DustKind) -> Color {
-    Color::from(data.bonuses.paths[kind.path()].color)
+    Color::from(data.bonuses.infusions.kinds[kind].color)
 }
 
 /// A burst of `count` flecks of `color` out of `at`, the fastest at

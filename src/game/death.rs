@@ -11,7 +11,7 @@
 
 use super::*;
 use crate::{
-    data::BonusPath,
+    data::BonusFamily,
     game::{
         combat::{EnemyHealthBar, EnemyHealthBarBackground, EnemyShieldIcon},
         crossing::{Iris, IrisHole},
@@ -94,7 +94,7 @@ pub(super) fn stage_the_death(
     }
 
     // The build burns off the body, each ember of the colour of a bonus the
-    // run held, so the more of a path, the more of its colour.
+    // run held, so the more of a kind or a family, the more of its colour.
     let embers = &scene.embers;
     let let_go = |at_s: f32| {
         let done = ((at_s - embers.from_s) / embers.over_s).clamp(0.0, 1.0);
@@ -102,11 +102,10 @@ pub(super) fn stage_the_death(
     };
     let (sent, due) = (let_go(before), let_go(now));
     if due > sent {
-        let paths = &data.bonuses.paths;
         let mut colors: Vec<Color> = session
             .owned(&data)
-            .filter(|(bonus, _)| bonus.path != BonusPath::Technique)
-            .map(|(bonus, _)| paths[bonus.path].color.into())
+            .filter(|(bonus, _)| bonus.family != BonusFamily::Technique)
+            .map(|(bonus, _)| data.bonuses.color(bonus).into())
             .collect();
         if colors.is_empty() {
             colors.push(Color::WHITE);

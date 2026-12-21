@@ -149,17 +149,14 @@ pub(super) fn knock_out(
     at: Vec2,
 ) {
     let dust = &data.gameplay.dust;
-    let lost = session.dust
-        * dust.lost_share
-        * session.bonus_multiplier(data, "tight_seal", "lost_multiplier");
+    let lost = session.dust * dust.lost_share;
     if lost < 0.5 {
         return;
     }
     session.dust -= lost;
     let wisps = dust.wisps.most.max(1);
     let count = (lost / 4.0).ceil().clamp(1.0, f32::from(wisps));
-    let life_s =
-        dust.wisps.life_s * session.bonus_multiplier(data, "tight_seal", "wisp_life_multiplier");
+    let life_s = dust.wisps.life_s;
     let count_whole = u8::try_from(count as i64).unwrap_or(1);
     for k in 0..count_whole {
         // Thrown out to both sides and a little up, so they hang where a
@@ -585,9 +582,6 @@ pub(in crate::game) fn release_the_dust(
     // How far up the units it went, 0 for one, 1 for three: what the
     // wave's look grows with.
     let past = (f32::from(units) - 1.0) / 2.0;
-    // What Breath asks for, read before the wave lands on the run it pays
-    // into.
-    let heal_per_unit = session.bonus_effect(&data, "breath", "heal_per_unit");
 
     player.strike = None;
     player.attack_buffer_s = 0.0;
@@ -695,20 +689,6 @@ pub(in crate::game) fn release_the_dust(
     sounds.push(SoundCue::DustReleaseBoom);
     if brimming {
         sounds.push(SoundCue::DustReleaseFull);
-    }
-
-    if session.has_bonus("breath") {
-        let healed = heal_per_unit * f32::from(units);
-        let before = session.health;
-        session.health = (session.health + healed).min(session.max_health);
-        if session.health > before {
-            spawn_damage_number(
-                &mut commands,
-                &data.gameplay.effects.tells,
-                transform.translation,
-                Number::Healed(session.health - before),
-            );
-        }
     }
 
     land_the_blow(

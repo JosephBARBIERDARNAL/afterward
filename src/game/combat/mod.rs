@@ -233,14 +233,6 @@ fn apply_player_damage(
             .exposed
             .take()
             .map_or(1.0, |mark| mark.damage_multiplier);
-    // Hardened: a hero holding enough dust takes less of a blow.
-    let damage = if session.dust
-        >= session.bonus_effect(data, "hardened", "threshold") * session.dust_capacity(data)
-    {
-        damage * session.bonus_multiplier(data, "hardened", "damage_taken_multiplier")
-    } else {
-        damage
-    };
     if !session.playtest.infinite_health {
         session.health = (session.health - damage).max(0.0);
     }

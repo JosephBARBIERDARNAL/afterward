@@ -448,6 +448,23 @@ impl RunSession {
         }
     }
 
+    /// The weapon the run holds: the one chosen, else the first.
+    pub(crate) fn held_weapon<'a>(&'a self, data: &'a GameData) -> &'a WeaponId {
+        self.weapon.as_ref().unwrap_or(&data.weapons.first)
+    }
+
+    /// What the run's upgrades of the weapon it holds multiply `effect` by,
+    /// each by the one before: 1 with none giving it.
+    pub(crate) fn weapon_multiplier(&self, data: &GameData, effect: &str) -> f32 {
+        let held = self.held_weapon(data);
+        self.owned(data)
+            .filter(
+                |(bonus, _)| matches!(&bonus.family, BonusFamily::WeaponUpgrade(of) if of == held),
+            )
+            .filter_map(|(bonus, rarity)| bonus.effect(rarity, effect))
+            .product()
+    }
+
     /// The most dust the hero holds: a unit of `dust.unit` for each unit
     /// held.
     pub(crate) fn dust_capacity(&self, data: &GameData) -> f32 {
@@ -475,7 +492,7 @@ impl RunSession {
     ) -> Option<(DustKind, BonusRarity)> {
         self.owned(data).find_map(|(bonus, level)| {
             bonus
-                .infusion
+                .infusion()
                 .filter(|(_, on)| *on == slot)
                 .map(|(kind, _)| (kind, level))
         })
@@ -484,7 +501,7 @@ impl RunSession {
     /// Whether any move of the run holds `kind`.
     pub(crate) fn holds_kind(&self, data: &GameData, kind: DustKind) -> bool {
         self.owned(data)
-            .any(|(bonus, _)| bonus.infusion.is_some_and(|(held, _)| held == kind))
+            .any(|(bonus, _)| bonus.infusion().is_some_and(|(held, _)| held == kind))
     }
 
     /// What taking the infusion `bonus` from a card of `rarity` would leave
@@ -497,7 +514,7 @@ impl RunSession {
         data: &'a GameData,
         (bonus, rarity): (&BonusConfig, BonusRarity),
     ) -> Option<(Option<BonusRarity>, BonusRarity, Option<&'a BonusConfig>)> {
-        let (kind, slot) = bonus.infusion?;
+        let (kind, slot) = bonus.infusion()?;
         Some(match self.infusion(data, slot) {
             Some((held, level)) if held == kind => (Some(level), level.raised().max(rarity), None),
             Some((held, _)) => (
@@ -506,7 +523,7 @@ impl RunSession {
                 data.bonuses
                     .bonuses
                     .iter()
-                    .find(|other| other.infusion == Some((held, slot))),
+                    .find(|other| other.infusion() == Some((held, slot))),
             ),
             None => (None, rarity, None),
         })
@@ -547,10 +564,12 @@ impl RunSession {
         }
     }
 
-    /// Whether a bonus may still be offered: not one already owned (an
-    /// infusion until its last level), not one that builds on bonuses the
-    /// run has yet to take, not one about critical hits before they are
-    /// bought, and not one on a kind of dust before the run holds it.
+    /// Whether a bonus may be offered in a room: not a technique, which is
+    /// the merchant's to sell; not one already owned (an infusion until its
+    /// last level); an infusion on a move the run has; a kind's upgrade once
+    /// the run holds its kind, a combo once it holds both its kinds, a
+    /// weapon's upgrade only for the weapon held; and not one about critical
+    /// hits before they are bought, nor a unit of dust with no room for it.
     pub(crate) fn may_be_offered(&self, data: &GameData, bonus: &BonusConfig) -> bool {
         let gives = |key: &str| {
             bonus.effects.contains_key(key)
@@ -560,18 +579,23 @@ impl RunSession {
                     .any(|effects| effects.contains_key(key))
         };
         let owned = self.owned_bonuses.iter().find(|owned| owned.id == bonus.id);
-        let open = match bonus.infusion {
-            Some(_) => owned.is_none_or(|owned| owned.rarity != BonusRarity::Legendary),
-            None => owned.is_none(),
+        let fits = match &bonus.family {
+            BonusFamily::Infusion(_, slot) => {
+                let needs = &data.bonuses.infusions.slots[*slot].needs_one_of;
+                owned.is_none_or(|owned| owned.rarity != BonusRarity::Legendary)
+                    && (needs.is_empty() || needs.iter().any(|id| self.has_bonus(id)))
+            }
+            BonusFamily::KindUpgrade(kind) => self.holds_kind(data, *kind),
+            BonusFamily::Combo(first, second) => {
+                self.holds_kind(data, *first) && self.holds_kind(data, *second)
+            }
+            BonusFamily::WeaponUpgrade(weapon) => weapon == self.held_weapon(data),
+            BonusFamily::Trait => true,
+            BonusFamily::Technique => false,
         };
-        // One that adds a unit of dust waits while there is room for one.
-        open && !(gives("extra_units") && self.dust_units >= data.gameplay.dust.units.most)
+        fits && (bonus.infusion().is_some() || owned.is_none())
+            && !(gives("extra_units") && self.dust_units >= data.gameplay.dust.units.most)
             && (self.critical_hits || !gives("crit_chance"))
-            && bonus.requires.iter().all(|id| self.has_bonus(id))
-            && bonus
-                .requires_kinds
-                .iter()
-                .all(|kind| self.holds_kind(data, *kind))
     }
 
     /// Whether what a boss drops has yet to fall here, or still lies on the
@@ -591,12 +615,6 @@ impl RunSession {
                 .is_none_or(|next| next.chapter_id != self.chapter_id)
     }
 
-    /// Whether a bonus is of a room's offer: any but a technique, which is
-    /// the Hub merchant's to sell and is held from one run to the next.
-    pub(crate) fn offered_here(bonus: &BonusConfig) -> bool {
-        bonus.path != BonusPath::Technique
-    }
-
     /// Whether the pool can still offer a choice: two bonuses. A run is
     /// longer than the bonuses are many: once it cannot, a cleared room lays
     /// no bonus and its door simply opens.
@@ -604,7 +622,6 @@ impl RunSession {
         data.bonuses
             .bonuses
             .iter()
-            .filter(|bonus| Self::offered_here(bonus))
             .filter(|bonus| self.may_be_offered(data, bonus))
             .count()
             >= 2
@@ -622,8 +639,8 @@ impl RunSession {
             self.owned_bonuses.retain(|owned| {
                 data.bonuses
                     .bonus(&owned.id)
-                    .and_then(|other| other.infusion)
-                    .is_none_or(|(_, slot)| Some(slot) != bonus.infusion.map(|(_, on)| on))
+                    .and_then(BonusConfig::infusion)
+                    .is_none_or(|(_, slot)| Some(slot) != bonus.infusion().map(|(_, on)| on))
             });
             self.owned_bonuses.push(BonusPick::new(&pick.id, level));
             return;
@@ -634,9 +651,9 @@ impl RunSession {
             .dust_units
             .saturating_add(u8::try_from(effect("extra_units") as i64).unwrap_or(0))
             .min(data.gameplay.dust.units.most);
-        self.rerolls = self.rerolls.saturating_add(
-            u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
-        );
+        // Vigor: more health to the end of the run, filled as it is taken.
+        self.max_health += effect("max_health");
+        self.health += effect("max_health");
     }
 
     /// Gives an owned bonus back, taking back what it gave once when it was
@@ -655,9 +672,8 @@ impl RunSession {
             .saturating_sub(u8::try_from(effect("extra_units") as i64).unwrap_or(0))
             .max(1);
         self.dust = self.dust.min(self.dust_capacity(data));
-        self.rerolls = self.rerolls.saturating_sub(
-            u8::try_from(effect("extra_rerolls").clamp(0.0, 255.0) as i32).unwrap_or(0),
-        );
+        self.max_health -= effect("max_health");
+        self.health = self.health.min(self.max_health);
     }
 
     /// Whether the room being played has anyone to fight. One that does not
@@ -676,22 +692,6 @@ impl RunSession {
     /// they are what it is crossed against.
     pub(crate) fn fight_won(&self, data: &GameData) -> bool {
         self.room_cleared && self.has_enemies(data)
-    }
-
-    /// Whether a bonus works with the build already owned: one on the kinds
-    /// of dust held (a kind's upgrade, a combo), an infusion raising the
-    /// level of its move, an upgrade with what it builds on, or one of the
-    /// owned bonuses it lists (or that list it) as `synergies`. Such a bonus
-    /// weighs heavier in the draw; the bonus screen leaves the player to
-    /// find out why.
-    pub(crate) fn works_with_the_build(&self, data: &GameData, bonus: &BonusConfig) -> bool {
-        !bonus.requires_kinds.is_empty()
-            || self.has_bonus(&bonus.id)
-            || self.owned(data).any(|(owned, _)| {
-                bonus.requires.contains(&owned.id)
-                    || bonus.synergies.contains(&owned.id)
-                    || owned.synergies.contains(&bonus.id)
-            })
     }
 
     /// Pays out what a playtest (or `--bonuses`) asked the run to open with,
@@ -904,8 +904,62 @@ mod tests {
             session.may_be_offered(&data, bonus("crumble")),
             "a combo waits until both its kinds are held"
         );
-        assert!(session.works_with_the_build(&data, bonus("crumble")));
         assert!(!session.may_be_offered(&data, bonus("contagion")));
+    }
+
+    #[test]
+    fn a_weapon_upgrade_is_for_the_weapon_held_and_a_technique_move_for_a_technique() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let bonus = |id: &str| data.bonuses.bonus(id).expect("the bonus is in the pool");
+        let mut session = RunSession::default();
+        assert!(
+            session.may_be_offered(&data, bonus("flurry")),
+            "Hands first"
+        );
+        assert!(!session.may_be_offered(&data, bonus("riposte")));
+        assert!(!session.may_be_offered(&data, bonus("sunder")));
+        assert!(
+            !session.may_be_offered(&data, bonus("grab")),
+            "never a technique"
+        );
+        assert!(!session.may_be_offered(&data, bonus("fast_technique")));
+        assert!(session.may_be_offered(&data, bonus("fast_dash")));
+
+        session.weapon = Some("sword".parse().expect("a weapon"));
+        assert!(!session.may_be_offered(&data, bonus("flurry")));
+        assert!(session.may_be_offered(&data, bonus("riposte")));
+        session.take(&data, BonusPick::new("riposte", BonusRarity::Rare));
+        session.take(&data, BonusPick::new("flurry", BonusRarity::Legendary));
+        assert!(
+            (session.weapon_multiplier(&data, "parry_window_multiplier") - 1.4).abs() < 1e-5,
+            "the sword's upgrade is at work"
+        );
+        assert_eq!(
+            session.weapon_multiplier(&data, "attack_damage_multiplier"),
+            1.0,
+            "another weapon's is not"
+        );
+
+        session.take(&data, BonusPick::new("grab", BonusRarity::Epic));
+        assert!(
+            session.may_be_offered(&data, bonus("fast_technique")),
+            "a technique that strikes opens its move"
+        );
+    }
+
+    #[test]
+    fn vigor_raises_max_health_and_fills_it() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let mut session = RunSession {
+            health: 30.0,
+            ..RunSession::default()
+        };
+        session.take(&data, BonusPick::new("vigor", BonusRarity::Rare));
+        assert_eq!((session.health, session.max_health), (42.0, 62.0));
+        session.give_up(&data, "vigor");
+        assert_eq!((session.health, session.max_health), (42.0, 50.0));
     }
 
     #[test]

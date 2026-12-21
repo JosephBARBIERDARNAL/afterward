@@ -10,32 +10,24 @@ rarities:
   epic: { color: "#9A5FD0", weight: 7 }
   legendary: { color: "#E8843F", weight: 1 }
 
-# Every bonus belongs to one path: a kind of dust (its infusions and its
-# upgrades), the combos of two kinds, the body, or the techniques. A room's
-# item offers three bonuses with every path mixed but the techniques, which
-# the Hub's merchant sells, and one of the three is always an infusion. A
-# bonus of a kind the run already holds weighs `owned_weight` times heavier in
-# the draw, so a build can take shape. The colours are what a kind's own
-# damage numbers and effects are drawn in.
-paths:
-  fast: { color: "#7FE3FF" }
-  heavy: { color: "#FFB347" }
-  eating: { color: "#A6E05A" }
-  combo: { color: "#F2F2F2" }
-  body: { color: "#E4E4EE" }
-  technique: { color: "#F2C14E" }
-  owned_weight: 2
-
-# A bonus that works with the build already owned weighs `weight_multiplier`
-# times heavier in the draw; the bonus screen leaves the player to find out
-# why. `color` is what the build window writes a bonus's state in. What
-# counts:
-# - `requires`: the bonuses it builds on (a technique's upgrade);
-# - `requires_kinds`: the kinds of dust the run must hold on its moves (a
-#   kind's upgrade, a combo of two kinds);
-# - `synergies`: bonuses it works well with without needing them, either way
-#   round (listing one on either side is enough).
-synergy: { color: "#F2C14E", weight_multiplier: 3 }
+# A room's item offers three cards, drawn from five families: infusions (a
+# kind of dust on a move, `infusions` below), kind upgrades, combos, weapon
+# upgrades and traits. One of the three is always about a move: an infusion,
+# a new one or one raising the level a move holds. A kind upgrade is offered
+# once the run holds its kind on a move, a combo once it holds both its
+# kinds, and a weapon upgrade only to a run holding its weapon. Techniques are
+# the Hub merchant's to sell, never offered. A bonus owned is not offered
+# again, but an infusion until its last level. A boss room, and a room cleared
+# untouched, weigh every version above common heavier
+# (`room_flow.untouched` of `config/gameplay.yaml`).
+#
+# The colours the cards of a family are drawn in where it is not a kind's
+# own: a kind's infusions and upgrades wear the kind's (`infusions.kinds`).
+families:
+  combo: "#F2F2F2"
+  weapon: "#D9B98C"
+  traits: "#E4E4EE"
+  technique: "#F2C14E"
 
 # The words bonus descriptions lean on, each explained in a box at the bottom
 # right of the bonus screen and the build window while a bonus using it is
@@ -288,9 +280,6 @@ glossary:
   - term: Dust
     words: [dust]
     definition: What you are made of, held in units. Your blows and kills fill it, a wound knocks some out, and Release and your techniques spend it.
-  - term: Release
-    words: [release]
-    definition: Lets every whole unit of your Dust go at once around you. The more units go, the harder and further it hits.
   - term: Brimming
     words: [brimming]
     definition: Every unit of your Dust full.
@@ -309,6 +298,12 @@ glossary:
   - term: Erode
     words: [erode, erodes, eroding, erosion]
     definition: Damage every moment while Eating Dust clings. It waits for armor to go.
+  - term: Parry
+    words: [parry, parries, parried]
+    definition: A Sword blow landing as an enemy's wind-up ends calls its attack off and counters harder.
+  - term: Cleave
+    words: [cleave]
+    definition: The Axe's Heavy, one charged blow that strips armor and spends all your Dust to land harder.
   - term: Combo
     words: [combo]
     definition: What two kinds of dust do together on one enemy, offered once you hold both.
@@ -359,7 +354,6 @@ glossary:
 # names under `controls` of `config/gameplay.yaml`, one icon each.
 commands:
   - { words: [Attack], actions: [attack] }
-  - { words: [Release], actions: [attack] }
   - { words: [Slam], actions: [move_down, attack] }
   - { words: [Dash Strike], actions: [dash] }
   - { words: [Dash, dash, dashes, dashing, Dashing], actions: [dash] }
@@ -374,10 +368,13 @@ commands:
 # a Dash passes through, or the blows of the techniques. A move holds one
 # kind; every move starts each run empty. Taking the kind a move holds again
 # raises its level by one, or to the card's own if that is higher; another
-# kind replaces it, from its card's level. A card's rarity is the level it
-# gives: common 1, legendary 5. Each kind writes the numbers of its five
-# levels in `levels`, read by name, and its `description` writes them in as
-# any bonus's does, `{hit}` standing for the move's `hit`:
+# kind replaces it, from its card's level, nothing of the old carried over. A
+# card's rarity is the level it gives: common 1, legendary 5. A move that
+# `needs_one_of` some techniques is offered only to a run holding one of
+# them. A kind's `color` is what its infusions, its upgrades, its damage
+# numbers and its effects are drawn in. Each kind writes the numbers of its
+# five levels in `levels`, read by name, and its `description` writes them in
+# as any bonus's does, `{hit}` standing for the move's `hit`:
 # - Fast, spending a little often: a hit jumps on from the enemy to the
 #   nearest one in sight within `reach_h` not hit yet, `jumps` times, each
 #   jump dealing `jump_damage` and costing `jump_cost` Dust; the chain stops
@@ -395,10 +392,14 @@ infusions:
     heavy: { name: Heavy, hit: Each Heavy blow }
     dash: { name: Dash, hit: Each enemy you Dash through }
     slam: { name: Slam, hit: The Slam's landing }
-    technique: { name: Techniques, hit: Each blow of your techniques }
+    technique:
+      name: Techniques
+      hit: Each blow of your techniques
+      needs_one_of: [grab, pounce, dash_strike]
   kinds:
     fast:
       name: Fast Dust
+      color: "#7FE3FF"
       verb: spend
       description: "{hit} jumps on to the enemies nearby, one after another, for {jump_damage} damage each. Jumps: {jumps}, each spending {jump_cost} Dust."
       levels:
@@ -409,6 +410,7 @@ infusions:
         - { jumps: 3, jump_damage: 10, reach_h: 4, jump_cost: 1.5 }
     heavy:
       name: Heavy Dust
+      color: "#FFB347"
       verb: spend
       description: "{hit} spends {cost} Dust at once to throw the enemy back, stagger it for {stagger_s} seconds and break its armor. More layers broken: {armor_break}."
       levels:
@@ -419,6 +421,7 @@ infusions:
         - { cost: 18, knockback_h_s: 8, stagger_s: 1.5, armor_break: 2 }
     eating:
       name: Eating Dust
+      color: "#A6E05A"
       verb: gain
       description: "{hit} leaves dust clinging to the enemy, eroding {erode_dps} health a second for {erode_s} seconds and giving you {dust_per_s} Dust a second as it eats."
       levels:
@@ -430,32 +433,33 @@ infusions:
 
 # Every bonus here is read by the game: one that nothing reads is taken out
 # rather than left to thin the draw. The infusions are made of `infusions`
-# above, one for each kind on each move; these are the rest. `verb` says
-# what a bonus does with the hero's dust (`dust` of `config/gameplay.yaml`,
-# `combat/dust.rs`), and is tagged on the bonus screen: `gain` (how it
-# fills), `hold` (what holding it does), `spend` (what spending it does),
-# `overflow` (what comes of more than can be held) or `lose` (what a wound
-# costs). The game reads a bonus by its id and does what it says.
+# above, one for each kind on each move; these are the rest, by family.
+# `verb` says what a bonus does with the hero's dust (`dust` of
+# `config/gameplay.yaml`, `combat/dust.rs`), and is tagged on the bonus
+# screen: `gain` (how it fills), `hold` (what holding it does) or `spend`
+# (what spending it does); one that does nothing with it has none. The game
+# reads a bonus by its id, a weapon upgrade by its effects' names, and does
+# what it says.
 #
 # `rarities` lists the versions a bonus is drawn at, each with the effects it
 # has on top of (or in place of) the shared `effects`. A rarer version does
 # more of the same, and from rare on often something more: an effect only it
 # has, which its description writes in a clause (`[effect: words]`, written
-# only for a version that has `effect`). A capstone is legendary only, a
-# combo epic, a technique epic and its upgrade legendary.
+# only for a version that has `effect`). A combo is epic, a technique epic and
+# its upgrade legendary.
 #
 # `description` writes the version's numbers in: `{effect}` as it is,
 # `{effect:%}` as a share (0.04 is 4%), `{effect:+%}` as what a multiplier
 # adds (1.2 is 20%), `{effect:-%}` as what it takes away (0.9 is 10%). Another
 # bonus named in a description is written in bold.
-bonuses:
-  # A kind's upgrades: what makes it better on every move it is on, offered
-  # once the run holds it.
+
+# What makes a kind better on every move it is on, offered once the run holds
+# that `kind`.
+kind_upgrades:
   - id: quicksilver
     name: Quicksilver
-    path: fast
+    kind: fast
     verb: spend
-    requires_kinds: [fast]
     description: Fast Dust reaches {reach_multiplier:+%} further and costs {cost_multiplier:-%} less Dust a jump, on every move it is on.
     rarities:
       uncommon: { reach_multiplier: 1.15, cost_multiplier: 0.8 }
@@ -464,18 +468,16 @@ bonuses:
       legendary: { reach_multiplier: 1.4, cost_multiplier: 0.5 }
   - id: forking
     name: Forking
-    path: fast
+    kind: fast
     verb: spend
-    requires_kinds: [fast]
     description: "Fast Dust jumps further down the line, on every move it is on. More jumps: {extra_jumps}."
     rarities:
       rare: { extra_jumps: 1 }
       legendary: { extra_jumps: 2 }
   - id: bedrock
     name: Bedrock
-    path: heavy
+    kind: heavy
     verb: spend
-    requires_kinds: [heavy]
     description: Heavy Dust throws enemies back {knockback_multiplier:+%} harder and staggers them {stagger_multiplier:+%} longer, on every move it is on.
     rarities:
       uncommon: { knockback_multiplier: 1.2, stagger_multiplier: 1.2 }
@@ -484,9 +486,8 @@ bonuses:
       legendary: { knockback_multiplier: 1.6, stagger_multiplier: 1.6 }
   - id: dense
     name: Dense
-    path: heavy
+    kind: heavy
     verb: spend
-    requires_kinds: [heavy]
     description: Heavy Dust costs {cost_multiplier:-%} less Dust, on every move it is on.
     rarities:
       uncommon: { cost_multiplier: 0.85 }
@@ -495,9 +496,8 @@ bonuses:
       legendary: { cost_multiplier: 0.5 }
   - id: gnawing
     name: Gnawing
-    path: eating
+    kind: eating
     verb: gain
-    requires_kinds: [eating]
     description: Eating Dust erodes {erode_multiplier:+%} faster and clings {duration_multiplier:+%} longer, on every move it is on.
     rarities:
       uncommon: { erode_multiplier: 1.2, duration_multiplier: 1.15 }
@@ -506,9 +506,8 @@ bonuses:
       legendary: { erode_multiplier: 1.6, duration_multiplier: 1.4 }
   - id: gorging
     name: Gorging
-    path: eating
+    kind: eating
     verb: gain
-    requires_kinds: [eating]
     description: Eating Dust gives you {feed_multiplier:+%} more Dust as it eats, on every move it is on.
     rarities:
       uncommon: { feed_multiplier: 1.3 }
@@ -516,90 +515,122 @@ bonuses:
       epic: { feed_multiplier: 1.75 }
       legendary: { feed_multiplier: 2 }
 
-  # Combos: what two kinds do together on one enemy, offered once the run
-  # holds both.
+# What two `kinds` do together on one enemy, offered once the run holds both.
+combos:
   - id: contagion
     name: Contagion
-    path: combo
+    kinds: [fast, eating]
     verb: spend
-    requires_kinds: [fast, eating]
     description: "Combo: a Fast Dust jump leaving an eroding enemy carries {spread_share:%} of its erosion on to the enemy it reaches."
     effects: { spread_share: 0.75 }
     rarities: { epic: {} }
   - id: crumble
     name: Crumble
-    path: combo
+    kinds: [heavy, eating]
     verb: spend
-    requires_kinds: [heavy, eating]
     description: "Combo: Heavy Dust landing on an eroding enemy makes it fall apart: all the erosion it had left lands at once, {crumble_multiplier:+%} more."
     effects: { crumble_multiplier: 1.5 }
     rarities: { epic: {} }
   - id: battering
     name: Battering
-    path: combo
+    kinds: [fast, heavy]
     verb: spend
-    requires_kinds: [fast, heavy]
     description: "Combo: every Fast Dust jump throws the enemy it reaches back and staggers it for {stagger_s} seconds, spending no more Dust."
     effects: { stagger_s: 0.4, knockback_h_s: 3.5 }
     rarities: { epic: {} }
 
-  # Body: the vessel, which holds the dust. No damage of its own.
+# What deepens a weapon's signature move, under the weapon's name in
+# `config/weapons.yaml`, offered only to a run holding it. The game reads
+# them by their effects, whichever bonus of the run's weapon gives them,
+# each multiplying the one before:
+# - `attack_damage_multiplier`, `attack_dust_multiplier`: what each blow of
+#   the Attack combo deals, and fills the dust with;
+# - `parry_window_multiplier`, `parry_damage_multiplier`: how long before a
+#   wind-up ends the parry catches it, and what its counter deals;
+# - `charge_multiplier`: how long the Heavy takes to charge;
+# - `pour_multiplier`: what each unit of dust a Heavy spends adds to it.
+weapon_upgrades:
+  # Hands: tempo, the fast combo of three.
+  hands:
+    - id: flurry
+      name: Flurry
+      description: "Hands: every blow of your Attack combo deals {attack_damage_multiplier:+%} more damage."
+      rarities:
+        common: { attack_damage_multiplier: 1.1 }
+        uncommon: { attack_damage_multiplier: 1.15 }
+        rare: { attack_damage_multiplier: 1.2 }
+        epic: { attack_damage_multiplier: 1.3 }
+        legendary: { attack_damage_multiplier: 1.4 }
+    - id: siphon
+      name: Siphon
+      verb: gain
+      description: "Hands: every blow of your Attack combo fills {attack_dust_multiplier:+%} more Dust."
+      rarities:
+        common: { attack_dust_multiplier: 1.25 }
+        uncommon: { attack_dust_multiplier: 1.35 }
+        rare: { attack_dust_multiplier: 1.5 }
+        epic: { attack_dust_multiplier: 1.7 }
+        legendary: { attack_dust_multiplier: 2 }
+  # Sword: precision, the parry.
+  sword:
+    - id: riposte
+      name: Riposte
+      description: "Sword: your parry catches an attack's wind-up {parry_window_multiplier:+%} sooner."
+      rarities:
+        common: { parry_window_multiplier: 1.2 }
+        uncommon: { parry_window_multiplier: 1.3 }
+        rare: { parry_window_multiplier: 1.4 }
+        epic: { parry_window_multiplier: 1.6 }
+        legendary: { parry_window_multiplier: 1.8 }
+    - id: clean_cut
+      name: Clean Cut
+      description: "Sword: the counter of your parry deals {parry_damage_multiplier:+%} more damage."
+      rarities:
+        uncommon: { parry_damage_multiplier: 1.2 }
+        rare: { parry_damage_multiplier: 1.3 }
+        epic: { parry_damage_multiplier: 1.45 }
+        legendary: { parry_damage_multiplier: 1.6 }
+  # Axe: power, the cleave that pours the dust held into it.
+  axe:
+    - id: sunder
+      name: Sunder
+      verb: spend
+      description: "Axe: your cleave lands {pour_multiplier:+%} harder for every unit of Dust it spends."
+      rarities:
+        common: { pour_multiplier: 1.15 }
+        uncommon: { pour_multiplier: 1.25 }
+        rare: { pour_multiplier: 1.35 }
+        epic: { pour_multiplier: 1.5 }
+        legendary: { pour_multiplier: 1.7 }
+    - id: heft
+      name: Heft
+      description: "Axe: your cleave charges {charge_multiplier:-%} sooner."
+      rarities:
+        uncommon: { charge_multiplier: 0.85 }
+        rare: { charge_multiplier: 0.75 }
+        epic: { charge_multiplier: 0.65 }
+        legendary: { charge_multiplier: 0.55 }
+
+# The hero's own: health, how much dust they hold, critical hits and getting
+# about. No damage of their own.
+traits:
+  - id: vigor
+    name: Vigor
+    description: Gain {max_health} max health for the rest of the run.
+    rarities:
+      common: { max_health: 5 }
+      uncommon: { max_health: 8 }
+      rare: { max_health: 12 }
+      epic: { max_health: 16 }
+      legendary: { max_health: 20 }
   - id: deep_lungs
     name: Deep Lungs
-    path: body
     verb: hold
-    synergies: [breath]
     description: Hold {extra_units} more unit of Dust for the rest of the run.
     effects: { extra_units: 1 }
     rarities: { rare: {}, epic: {} }
-  - id: hardened
-    name: Hardened
-    path: body
-    verb: hold
-    synergies: [deep_lungs, tight_seal]
-    description: While you hold at least {threshold:%} of your Dust, take {damage_taken_multiplier:-%} less damage.
-    effects: { threshold: 0.3 }
-    rarities:
-      common: { damage_taken_multiplier: 0.88 }
-      uncommon: { damage_taken_multiplier: 0.85 }
-      rare: { damage_taken_multiplier: 0.82 }
-      epic: { damage_taken_multiplier: 0.78 }
-      legendary: { damage_taken_multiplier: 0.72, threshold: 0.2 }
-  - id: hungry
-    name: Hungry
-    path: body
-    verb: gain
-    description: Your blows give {hit_dust_multiplier:+%} more Dust.
-    rarities:
-      common: { hit_dust_multiplier: 1.25 }
-      uncommon: { hit_dust_multiplier: 1.3 }
-      rare: { hit_dust_multiplier: 1.4 }
-      epic: { hit_dust_multiplier: 1.5 }
-      legendary: { hit_dust_multiplier: 1.65 }
-  - id: tight_seal
-    name: Tight Seal
-    path: body
-    verb: lose
-    description: A wound knocks {lost_multiplier:-%} less Dust out of you, and its wisps hang {wisp_life_multiplier} times as long.
-    rarities:
-      common: { lost_multiplier: 0.8, wisp_life_multiplier: 1.5 }
-      uncommon: { lost_multiplier: 0.75, wisp_life_multiplier: 1.5 }
-      rare: { lost_multiplier: 0.7, wisp_life_multiplier: 1.75 }
-      epic: { lost_multiplier: 0.6, wisp_life_multiplier: 2 }
-      legendary: { lost_multiplier: 0.5, wisp_life_multiplier: 2.5 }
-  - id: breath
-    name: Breath
-    path: body
-    verb: spend
-    description: Release heals you {heal_per_unit} health for every unit it lets go.
-    rarities:
-      uncommon: { heal_per_unit: 4 }
-      rare: { heal_per_unit: 5 }
-      epic: { heal_per_unit: 6 }
-      legendary: { heal_per_unit: 8 }
   - id: precision
     name: Precision
-    path: body
     verb: gain
     description: Your hits have {crit_chance:%} more chance of being critical, and a critical hit gives {crit_dust_multiplier} times the Dust.
     rarities:
@@ -608,9 +639,17 @@ bonuses:
       rare: { crit_chance: 0.05, crit_dust_multiplier: 2.5 }
       epic: { crit_chance: 0.065, crit_dust_multiplier: 3 }
       legendary: { crit_chance: 0.08, crit_dust_multiplier: 3 }
+  - id: fleet
+    name: Fleet
+    description: Run {speed_multiplier:+%} faster, on the ground and in mid-air.
+    rarities:
+      common: { speed_multiplier: 1.06 }
+      uncommon: { speed_multiplier: 1.09 }
+      rare: { speed_multiplier: 1.12 }
+      epic: { speed_multiplier: 1.16 }
+      legendary: { speed_multiplier: 1.2 }
   - id: second_wind
     name: Second Wind
-    path: body
     verb: gain
     description: "Dashing through an attack gives {dodge_dust_multiplier:+%} more Dust.[dash_back: It gives your dash back at once.]"
     rarities:
@@ -620,55 +659,48 @@ bonuses:
       epic: { dodge_dust_multiplier: 1.6, dash_back: 1 }
       legendary: { dodge_dust_multiplier: 1.8, dash_back: 1 }
 
-  # Techniques, bought from the Hub's merchant with the shards a chapter's
-  # first clear pays, and the upgrade of each, which waits until the game has
-  # been played far enough. What is bought is held by every run that
-  # follows.
+# Techniques, bought from the Hub's merchant with the shards a chapter's
+# first clear pays, and the upgrade of each, which `requires` it and waits
+# until the game has been played far enough. What is bought is held by every
+# run that follows.
+techniques:
   - id: grab
     name: Grab
-    path: technique
     description: Grab hauls the nearest enemy in sight to you and leaves it stunned. Spends Dust.
     rarities: { epic: {} }
   - id: pounce
     name: Pounce
-    path: technique
     description: Pounce leaps onto the nearest enemy in sight and lands a blow on it. Spends Dust.
     rarities: { epic: {} }
   - id: dash_strike
     name: Dash Strike
-    path: technique
     description: Every enemy you dash through is hit.
     rarities: { epic: {} }
   - id: double_jump
     name: Double Jump
-    path: technique
     description: Jump once more in mid-air.
     effects: { extra_midair_jumps: 1, extra_jump_impulse_factor: 1 }
     rarities: { epic: {} }
   - id: double_grab
     name: Grab+
-    path: technique
     requires: [grab]
     description: "Upgrade: Grab hauls in the {grabbed} nearest enemies at once, and is ready again {grab_cooldown_multiplier:-%} sooner."
     effects: { grabbed: 2, grab_cooldown_multiplier: 0.8 }
     rarities: { legendary: {} }
   - id: ricochet
     name: Pounce+
-    path: technique
     requires: [pounce]
     description: "Upgrade: Pounce leaps on from the enemy it lands beside to the next nearest one, {bounces} more times."
     effects: { bounces: 1 }
     rarities: { legendary: {} }
   - id: triple_jump
     name: Double Jump+
-    path: technique
     requires: [double_jump]
     description: "Upgrade: jump twice more in mid-air rather than once."
     effects: { extra_midair_jumps: 2, extra_jump_impulse_factor: 1 }
     rarities: { legendary: {} }
   - id: relentless
     name: Dash Strike+
-    path: technique
     requires: [dash_strike]
     description: "Upgrade: Dash Strike deals {dash_strike_damage_multiplier:+%} more damage, and a kill with it gives your dash back at once."
     effects: { dash_strike_damage_multiplier: 1.3 }

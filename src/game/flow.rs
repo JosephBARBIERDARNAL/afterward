@@ -251,8 +251,8 @@ pub(super) fn reroll_available(session: &RunSession, data: &GameData) -> bool {
     session.rerolls > 0 && eligible_bonuses(data, session, &session.previous_offers).count() >= 2
 }
 
-/// The bonuses the player may still be offered in the room: not already
-/// owned, of the room's offer, and not in `excluded`.
+/// The bonuses the player may still be offered in the room
+/// (`RunSession::may_be_offered`), but those in `excluded`.
 fn eligible_bonuses<'a>(
     data: &'a GameData,
     session: &'a RunSession,
@@ -261,7 +261,6 @@ fn eligible_bonuses<'a>(
     data.bonuses
         .bonuses
         .iter()
-        .filter(|bonus| RunSession::offered_here(bonus))
         .filter(|bonus| session.may_be_offered(data, bonus))
         .filter(|bonus| !excluded.contains(&bonus.id))
 }
@@ -308,14 +307,13 @@ pub(super) fn update_room_transition_fade_out(
     });
 }
 
-/// Draws the bonus screen's offers: three different bonuses, every path
-/// mixed (but techniques, which the merchant sells), each at one of its
-/// rarities: one of them an infusion, the others anything else, as long as
-/// there is enough of each left to take.
+/// Draws the bonus screen's offers: three different bonuses, each at one
+/// of its rarities, one of them always about a move (an infusion, new or
+/// raising the level its move holds) and the others of any other family,
+/// as long as there is enough of each left to take.
 /// Every version of every eligible bonus is a ticket weighing its rarity's
-/// weight, so commons come up often and legendaries rarely; a room cleared
-/// untouched weighs every version above common heavier still, and a bonus
-/// that works with the build owned weighs heavier whatever its rarity.
+/// weight, so commons come up often and legendaries rarely; a boss room, and
+/// a room cleared untouched, weigh every version above common heavier still.
 pub(super) fn draw_bonus_offers(
     data: &GameData,
     session: &RunSession,
@@ -325,23 +323,6 @@ pub(super) fn draw_bonus_offers(
     let untouched = data.gameplay.room_flow.untouched.rarer_weight_multiplier;
     let mut tickets = eligible_bonuses(data, session, excluded)
         .flat_map(|bonus| {
-            // What works with the build weighs heavier, and so does a kind
-            // the run already holds, so a build can take shape.
-            let synergy = if session.works_with_the_build(data, bonus) {
-                data.bonuses.synergy.weight_multiplier
-            } else {
-                1
-            } * if bonus
-                .path
-                .kind()
-                .is_some_and(|kind| session.holds_kind(data, kind))
-            {
-                data.bonuses.paths.owned_weight
-            } else {
-                1
-            };
-            // A boss's room, and a room cleared untouched, lean on the
-            // rarer versions.
             let rarer = session.flawless || session.in_a_boss_room();
             bonus.rarities.keys().map(move |rarity| {
                 let lean = if rarer && *rarity != BonusRarity::Common {
@@ -349,12 +330,12 @@ pub(super) fn draw_bonus_offers(
                 } else {
                     1
                 };
-                let weight = data.bonuses.rarities[*rarity].weight * lean * synergy;
+                let weight = data.bonuses.rarities[*rarity].weight * lean;
                 (
                     (
                         BonusPick::new(&bonus.id, *rarity),
                         bonus.id.as_str(),
-                        bonus.infusion.is_some(),
+                        bonus.infusion().is_some(),
                     ),
                     weight,
                 )
@@ -407,69 +388,110 @@ mod tests {
     use super::*;
     use std::path::Path;
 
+    /// The family a bonus is of, without what it is about.
+    fn family_of(data: &GameData, id: &str) -> &'static str {
+        match data.bonuses.bonus(id).expect("in the pool").family {
+            BonusFamily::Infusion(..) => "infusion",
+            BonusFamily::KindUpgrade(_) => "kind upgrade",
+            BonusFamily::Combo(..) => "combo",
+            BonusFamily::WeaponUpgrade(_) => "weapon upgrade",
+            BonusFamily::Trait => "trait",
+            BonusFamily::Technique => "technique",
+        }
+    }
+
     #[test]
-    fn a_room_offers_one_infusion_mixes_every_path_and_never_a_technique() {
+    fn a_room_offers_one_infusion_and_every_family_the_run_holds_the_way_to() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
             .expect("the game data should be valid");
         let mut session = RunSession {
             room_id: 3,
+            critical_hits: true,
             ..default()
         };
         session.take(&data, BonusPick::new("fast_attack", BonusRarity::Common));
         session.take(&data, BonusPick::new("eating_slam", BonusRarity::Rare));
         let mut random = RandomState(7);
-        let mut paths = BTreeSet::new();
+        let mut families = BTreeSet::new();
         let mut seen = BTreeSet::new();
         for _ in 0..300 {
             let offers = draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new());
             assert_eq!(
                 offers
                     .iter()
-                    .filter(|offer| data
-                        .bonuses
-                        .bonus(&offer.id)
-                        .is_some_and(|bonus| bonus.infusion.is_some()))
+                    .filter(|offer| family_of(&data, &offer.id) == "infusion")
                     .count(),
                 1,
                 "one offer is an infusion, the others the rest: {offers:?}"
             );
             for offer in offers {
-                let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
-                assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
-                paths.insert(bonus.path);
+                families.insert(family_of(&data, &offer.id));
                 seen.insert(offer.id);
             }
         }
-        for path in [
-            BonusPath::Fast,
-            BonusPath::Heavy,
-            BonusPath::Eating,
-            BonusPath::Combo,
-            BonusPath::Body,
+        assert_eq!(
+            families,
+            BTreeSet::from([
+                "infusion",
+                "kind upgrade",
+                "combo",
+                "weapon upgrade",
+                "trait"
+            ]),
+            "every family but the techniques comes up"
+        );
+        for (id, offered, why) in [
+            (
+                "contagion",
+                true,
+                "a combo whose kinds are both held comes up",
+            ),
+            ("crumble", false, "a combo waits for both its kinds"),
+            ("gnawing", true, "a kind's upgrade comes up once it is held"),
+            ("bedrock", false, "a kind's upgrade waits for the kind"),
+            ("flurry", true, "the upgrades of the weapon held come up"),
+            ("riposte", false, "another weapon's never do"),
+            (
+                "fast_technique",
+                false,
+                "a technique's move waits for a technique",
+            ),
         ] {
-            assert!(paths.contains(&path), "{path:?} comes up");
+            assert_eq!(seen.contains(id), offered, "{id}: {why}");
         }
-        assert!(
-            seen.contains("contagion"),
-            "a combo whose kinds are both held comes up"
-        );
-        assert!(
-            !seen.contains("crumble"),
-            "a combo waits for both its kinds"
-        );
-        assert!(
-            !seen.contains("bedrock"),
-            "a kind's upgrade waits for the kind"
-        );
-        // Chapter 1's boss room, at the chapter's last place: a boss's room
-        // offers bonuses like any other, techniques being the merchant's.
+    }
+
+    #[test]
+    fn a_boss_room_and_an_untouched_clear_lean_on_the_rarer_offers() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets"))
+            .expect("the game data should be valid");
+        let mut random = RandomState(99);
+        let mut rarer_share = |session: &RunSession| {
+            let mut rarer = 0;
+            for _ in 0..400 {
+                rarer += draw_bonus_offers(&data, session, &mut random, &BTreeSet::new())
+                    .iter()
+                    .filter(|offer| offer.rarity >= BonusRarity::Rare)
+                    .count();
+            }
+            rarer
+        };
+        let mut session = RunSession {
+            room_id: 3,
+            ..default()
+        };
+        let plain = rarer_share(&session);
+        session.flawless = true;
+        let untouched = rarer_share(&session);
+        session.flawless = false;
         session.room_id = RoomConfig::boss_room_id(1);
-        session.draw_room_order(&data, &mut random);
+        session.draw_room_order(&data, &mut RandomState(5));
         assert!(session.in_a_boss_room());
-        for offer in draw_bonus_offers(&data, &session, &mut random, &BTreeSet::new()) {
-            let bonus = data.bonuses.bonus(&offer.id).expect("in the pool");
-            assert_ne!(bonus.path, BonusPath::Technique, "{}", bonus.id);
-        }
+        let boss = rarer_share(&session);
+        assert!(
+            untouched > plain * 11 / 10 && boss > plain * 11 / 10,
+            "rares and above: {plain} plain, {untouched} untouched, {boss} in a boss room"
+        );
     }
 
     #[test]
