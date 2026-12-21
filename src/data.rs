@@ -147,6 +147,24 @@ impl GameData {
             .expect("validated data holds the first weapon")
     }
 
+    /// The family of a bonus in words, as its card names it: what kind or
+    /// weapon it is about, where its name does not say so.
+    pub(crate) fn family_words(&self, family: &BonusFamily) -> String {
+        let kind = |kind: DustKind| &self.bonuses.infusions.kinds[kind].name;
+        match family {
+            BonusFamily::Infusion(..) => String::from("Infusion"),
+            BonusFamily::KindUpgrade(of) => format!("{} upgrade", kind(*of)),
+            BonusFamily::Combo(first, second) => {
+                format!("{} + {} combo", kind(*first), kind(*second))
+            }
+            BonusFamily::WeaponUpgrade(weapon) => {
+                format!("{} upgrade", self.weapon(Some(weapon)).name)
+            }
+            BonusFamily::Trait => String::from("Trait"),
+            BonusFamily::Technique => String::from("Technique"),
+        }
+    }
+
     /// How room `room_id` is drawn when played in chapter `chapter_id`: by
     /// its own look (the Hub's), else by the chapter's.
     pub(crate) fn look_of(&self, room_id: u16, chapter_id: u8) -> &Look {

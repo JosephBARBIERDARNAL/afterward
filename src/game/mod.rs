@@ -46,6 +46,7 @@ mod impact;
 mod interact;
 mod interface;
 mod lighting;
+mod marks;
 mod menus;
 mod mirror;
 mod motes;
@@ -475,7 +476,11 @@ impl Plugin for GamePlugin {
                 )
                     .chain()
                     .run_if(in_state(GameScreen::Build)),
-                build_window::update_build_window,
+                (
+                    build_window::update_build_window,
+                    build_window::mark_the_build.run_if(in_state(GameScreen::Build)),
+                )
+                    .chain(),
                 (
                     shop::shop_at_the_merchant,
                     shop::lay_out_the_list_again,
@@ -494,7 +499,11 @@ impl Plugin for GamePlugin {
                 shop::mark_the_ware,
                 glossary::update_glossary,
                 glossary_demo::play_demos,
-                bonus_text::write_descriptions.after(bonus_screen::update_bonus_screen),
+                (
+                    bonus_text::write_descriptions.after(bonus_screen::update_bonus_screen),
+                    marks::draw_the_marks.after(bonus_screen::mark_the_offers),
+                    marks::draw_the_level_ticks.after(bonus_screen::mark_the_offers),
+                ),
             )
                 .chain(),
         )
@@ -554,12 +563,15 @@ impl Plugin for GamePlugin {
                     .chain(),
                 interface::update_room_transition_overlay,
                 interface::update_menu_modal,
-                bonus_screen::update_bonus_screen,
-                bonus_screen::light_the_offers,
+                (
+                    bonus_screen::update_bonus_screen,
+                    bonus_screen::mark_the_offers.run_if(in_state(GameScreen::Bonus)),
+                    bonus_screen::light_the_offers,
+                ),
                 // The skyline is laid behind the view as it now stands.
                 camera::update_background_parallax.after(passage::walk_the_passage),
                 interface::update_hud,
-                interface::update_run_supplies,
+                (interface::update_run_supplies, interface::show_the_moves),
                 run_timer::update_run_timer,
                 interface::update_chapter_pips,
                 interface::update_health_bar,

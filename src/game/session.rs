@@ -30,6 +30,17 @@ pub(crate) struct BonusPick {
     pub(crate) rarity: BonusRarity,
 }
 
+/// What taking an infusion would do to its move.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct Infusing {
+    /// The level the move holds the same kind at now, if it does.
+    pub(crate) from: Option<BonusRarity>,
+    /// The level it would be left at.
+    pub(crate) to: BonusRarity,
+    /// The other kind it holds now, lost with its level.
+    pub(crate) replaced: Option<(DustKind, BonusRarity)>,
+}
+
 impl BonusPick {
     pub(crate) fn new(id: &str, rarity: BonusRarity) -> Self {
         Self {
@@ -507,63 +518,42 @@ impl RunSession {
     }
 
     /// What taking the infusion `bonus` from a card of `rarity` would leave
-    /// its move with: the level it holds now if it holds the same kind, the
-    /// level it would be at, and the infusion of another kind it would
-    /// replace. Taking the kind a move holds raises it a level, or to the
-    /// card's if that is higher; another kind starts from the card's.
-    pub(crate) fn infusing<'a>(
+    /// its move with. Taking the kind a move holds raises it a level, or to
+    /// the card's if that is higher; another kind starts from the card's.
+    pub(crate) fn infusing(
         &self,
-        data: &'a GameData,
+        data: &GameData,
         (bonus, rarity): (&BonusConfig, BonusRarity),
-    ) -> Option<(Option<BonusRarity>, BonusRarity, Option<&'a BonusConfig>)> {
+    ) -> Option<Infusing> {
         let (kind, slot) = bonus.infusion()?;
-        Some(match self.infusion(data, slot) {
-            Some((held, level)) if held == kind => (Some(level), level.raised().max(rarity), None),
-            Some((held, _)) => (
-                None,
-                rarity,
-                data.bonuses
-                    .bonuses
-                    .iter()
-                    .find(|other| other.infusion() == Some((held, slot))),
-            ),
-            None => (None, rarity, None),
+        let held = self.infusion(data, slot);
+        let from = held.filter(|(held, _)| *held == kind).map(|(_, at)| at);
+        Some(Infusing {
+            from,
+            to: from.map_or(rarity, |from| from.raised().max(rarity)),
+            replaced: held.filter(|(held, _)| *held != kind),
         })
     }
 
-    /// The line over an offer's name: its rarity, and what it does with the
-    /// dust or, for an infusion, the level it leaves its move at.
-    pub(crate) fn offer_heading(
+    /// The offer standing in place `index` of the bonus screen, while the
+    /// offers are not being drawn again.
+    pub(crate) fn offer<'a>(
         &self,
-        data: &GameData,
-        (bonus, rarity): (&BonusConfig, BonusRarity),
-    ) -> String {
-        match self.infusing(data, (bonus, rarity)) {
-            Some((Some(from), to, _)) => {
-                format!("{rarity} - level {} to {}", from.level(), to.level()).to_uppercase()
-            }
-            Some((None, to, _)) => format!("{rarity} - level {}", to.level()).to_uppercase(),
-            None => bonus.heading(rarity),
-        }
+        data: &'a GameData,
+        index: usize,
+    ) -> Option<(&'a BonusConfig, BonusRarity)> {
+        let offer = self
+            .offered_bonuses
+            .get(index)
+            .filter(|_| self.bonus_reroll_animation_remaining_s <= 0.0)?;
+        Some((data.bonuses.bonus(&offer.id)?, offer.rarity))
     }
 
-    /// What an offer does, as taking it would leave the run: an infusion
-    /// written at the level it would be, and the one it would replace.
-    pub(crate) fn offer_description(
-        &self,
-        data: &GameData,
-        (bonus, rarity): (&BonusConfig, BonusRarity),
-    ) -> String {
-        match self.infusing(data, (bonus, rarity)) {
-            Some((_, level, replaced)) => {
-                let text = bonus.describe(level);
-                match replaced {
-                    Some(other) => format!("{text} Replaces {}.", other.name),
-                    None => text,
-                }
-            }
-            None => bonus.describe(rarity),
-        }
+    /// Whether the run has `slot` to put a kind of dust on: every move but
+    /// the techniques', which waits for one that strikes.
+    pub(crate) fn has_move(&self, data: &GameData, slot: MoveSlot) -> bool {
+        let needs = &data.bonuses.infusions.slots[slot].needs_one_of;
+        needs.is_empty() || needs.iter().any(|id| self.has_bonus(id))
     }
 
     /// Whether a bonus may be offered in a room: not a technique, which is
@@ -583,9 +573,8 @@ impl RunSession {
         let owned = self.owned_bonuses.iter().find(|owned| owned.id == bonus.id);
         let fits = match &bonus.family {
             BonusFamily::Infusion(_, slot) => {
-                let needs = &data.bonuses.infusions.slots[*slot].needs_one_of;
                 owned.is_none_or(|owned| owned.rarity != BonusRarity::Legendary)
-                    && (needs.is_empty() || needs.iter().any(|id| self.has_bonus(id)))
+                    && self.has_move(data, *slot)
             }
             BonusFamily::KindUpgrade(kind) => self.holds_kind(data, *kind),
             BonusFamily::Combo(first, second) => {
@@ -637,14 +626,15 @@ impl RunSession {
             self.owned_bonuses.push(pick);
             return;
         };
-        if let Some((_, level, _)) = self.infusing(data, (bonus, pick.rarity)) {
+        if let Some(infusing) = self.infusing(data, (bonus, pick.rarity)) {
             self.owned_bonuses.retain(|owned| {
                 data.bonuses
                     .bonus(&owned.id)
                     .and_then(BonusConfig::infusion)
                     .is_none_or(|(_, slot)| Some(slot) != bonus.infusion().map(|(_, on)| on))
             });
-            self.owned_bonuses.push(BonusPick::new(&pick.id, level));
+            self.owned_bonuses
+                .push(BonusPick::new(&pick.id, infusing.to));
             return;
         }
         self.owned_bonuses.push(pick.clone());
@@ -855,8 +845,12 @@ mod tests {
             "a card's rarity is the level it starts at"
         );
         assert_eq!(
-            session.offer_heading(&data, (bonus("fast_attack"), BonusRarity::Common)),
-            "COMMON - LEVEL 2 TO 3"
+            session.infusing(&data, (bonus("fast_attack"), BonusRarity::Common)),
+            Some(Infusing {
+                from: Some(BonusRarity::Uncommon),
+                to: BonusRarity::Rare,
+                replaced: None,
+            })
         );
         session.take(&data, BonusPick::new("fast_attack", BonusRarity::Common));
         assert_eq!(
@@ -877,13 +871,14 @@ mod tests {
         assert!(session.may_be_offered(&data, bonus("quicksilver")));
         assert!(!session.may_be_offered(&data, bonus("bedrock")));
 
-        let replacing = (bonus("heavy_attack"), BonusRarity::Uncommon);
-        assert!(
-            session
-                .offer_description(&data, replacing)
-                .ends_with("Replaces Fast Dust: Attack."),
-            "{}",
-            session.offer_description(&data, replacing)
+        assert_eq!(
+            session.infusing(&data, (bonus("heavy_attack"), BonusRarity::Uncommon)),
+            Some(Infusing {
+                from: None,
+                to: BonusRarity::Uncommon,
+                replaced: Some((DustKind::Fast, BonusRarity::Legendary)),
+            }),
+            "nothing of the kind replaced carries over"
         );
         session.take(&data, BonusPick::new("heavy_attack", BonusRarity::Uncommon));
         assert_eq!(

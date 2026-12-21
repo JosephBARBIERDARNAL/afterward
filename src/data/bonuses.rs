@@ -445,6 +445,13 @@ impl BonusesConfig {
         }
     }
 
+    /// The kind of dust the glossary's `term` explains, if it is one's.
+    pub(crate) fn kind_of(&self, term: &GlossaryTerm) -> Option<DustKind> {
+        DustKind::ALL
+            .into_iter()
+            .find(|kind| self.infusions.kinds[*kind].name == term.term)
+    }
+
     /// Every place `text` names another bonus than `except`, in order and
     /// never overlapping: what a description writes in bold.
     pub(crate) fn mentions<'a>(
@@ -503,27 +510,52 @@ impl BonusesConfig {
         found
     }
 
-    /// What a description (`text`, written for the bonus `except`) leans
-    /// on, in the order it comes up there: the glossary terms it uses, then
-    /// the other bonuses it names.
-    pub(crate) fn explain(&self, text: &str, except: &str) -> Vec<Explanation<'_>> {
-        let mut found = self
+    /// What the bonus `bonus`, at `rarity`, leans on, in the order it comes up
+    /// in its description: the glossary terms it uses, a word belonging to
+    /// the longest of them alone (Heavy Dust is neither Heavy nor Dust), then
+    /// the other bonuses it names. An infusion is first explained by its own
+    /// name: its kind of dust, and its move.
+    pub(crate) fn explain(&self, bonus: &BonusConfig, rarity: BonusRarity) -> Vec<Explanation<'_>> {
+        let description = bonus.describe(rarity);
+        let text = if bonus.infusion().is_some() {
+            format!("{}. {description}", bonus.name)
+        } else {
+            description
+        };
+        let mut terms = self
             .glossary
             .iter()
-            .filter_map(|term| {
+            .enumerate()
+            .flat_map(|(index, term)| {
                 term.words
                     .iter()
-                    .filter_map(|word| WholeWord(word).all_in(text).into_iter().next())
-                    .map(|at| at.start)
-                    .min()
-                    .map(|at| (at, Explanation::Term(term)))
+                    .flat_map(|word| WholeWord(word).all_in(&text))
+                    .map(move |at| (at, index, Explanation::Term(term)))
             })
             .collect::<Vec<_>>();
+        terms.sort_by_key(|(at, ..)| (at.start, usize::MAX - at.end));
+        let mut end = 0;
+        let mut used = Vec::new();
+        terms.retain(|(at, index, _)| {
+            let clear = at.start >= end;
+            if clear {
+                end = at.end;
+            }
+            let first = clear && !used.contains(index);
+            if first {
+                used.push(*index);
+            }
+            first
+        });
+        let mut found = terms
+            .into_iter()
+            .map(|(at, _, term)| (at.start, term))
+            .collect::<Vec<_>>();
         let mut named = Vec::new();
-        for (at, bonus) in self.mentions(text, except) {
-            if !named.contains(&bonus.id) {
-                named.push(bonus.id.clone());
-                found.push((at.start, Explanation::Bonus(bonus)));
+        for (at, other) in self.mentions(&text, &bonus.id) {
+            if !named.contains(&other.id) {
+                named.push(other.id.clone());
+                found.push((at.start, Explanation::Bonus(other)));
             }
         }
         found.sort_by_key(|(at, _)| *at);
@@ -535,7 +567,8 @@ impl BonusesConfig {
 }
 
 /// What a bonus does with the hero's dust: how it fills, what holding it
-/// does, or what spending it does. The bonus screen tags a bonus with it.
+/// does, or what spending it does. The bonus screen and the build
+/// window tag a bonus with it.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BonusVerb {
@@ -676,17 +709,6 @@ impl BonusConfig {
             .and_then(|own| own.get(key))
             .or_else(|| self.effects.get(key))
             .map(|effect| effect.0)
-    }
-
-    /// The line over the bonus's name: its rarity (an infusion's level),
-    /// and what it does with the dust.
-    pub(crate) fn heading(&self, rarity: BonusRarity) -> String {
-        match (self.infusion(), self.verb) {
-            (Some(_), Some(verb)) => format!("level {} - {verb}", rarity.level()),
-            (None, Some(verb)) => format!("{rarity} - {verb}"),
-            (_, None) => rarity.to_string(),
-        }
-        .to_uppercase()
     }
 
     /// The description of the version at `rarity`, its numbers written in,
@@ -879,9 +901,9 @@ mod tests {
             .expect("the game data should be valid");
         let titles = |id: &str| {
             let bonus = data.bonuses.bonus(id).expect("the bonus is in the pool");
-            let text = bonus.describe(*bonus.rarities.keys().next().expect("a version"));
+            let rarity = *bonus.rarities.keys().next().expect("a version");
             data.bonuses
-                .explain(&text, id)
+                .explain(bonus, rarity)
                 .into_iter()
                 .map(|explanation| match explanation {
                     Explanation::Term(term) => term.term.clone(),
@@ -889,7 +911,16 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        assert_eq!(titles("eating_attack"), ["Attack", "Dust", "Erode"]);
+        assert_eq!(
+            titles("eating_attack"),
+            ["Eating Dust", "Attack", "Dust", "Erode"],
+            "an infusion is explained by its kind and its move first"
+        );
+        assert_eq!(
+            titles("heavy_heavy").get(..2),
+            Some(&["Heavy Dust".to_owned(), "Heavy".to_owned()][..]),
+            "the kind is not mistaken for the move"
+        );
         assert_eq!(
             titles("double_grab"),
             ["Grab"],
@@ -897,7 +928,7 @@ mod tests {
         );
         assert_eq!(
             titles("crumble"),
-            ["Combo", "Heavy Dust", "Dust", "Erode"],
+            ["Combo", "Heavy Dust", "Erode"],
             "a word of a term explains it, where it stands"
         );
     }
@@ -932,7 +963,6 @@ mod tests {
             ),
             "a rarity is a level"
         );
-        assert_eq!(fast.heading(BonusRarity::Rare), "LEVEL 3 - SPEND");
     }
 
     #[test]

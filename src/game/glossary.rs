@@ -1,7 +1,8 @@
 //! The boxes at the bottom right of the screen that explain the bonus under
 //! the focus, on the bonus screen and in the build window: one box for each
-//! word of `glossary:` (`config/bonuses.yaml`) its description leans on, and
-//! one for each other bonus it names. `BonusesConfig::explain` decides what
+//! word of `glossary:` (`config/bonuses.yaml`) its description leans on, its
+//! kind of dust and its move first for an infusion, and one for each other
+//! bonus it names. `BonusesConfig::explain` decides what
 //! they say, and a term's or a bonus's `demo` plays above its words
 //! (`glossary_demo.rs`); a bonus under the focus that has one plays it in a
 //! box of its own, first.
@@ -52,14 +53,7 @@ pub(super) fn update_glossary(
 ) {
     // The offer the focus stands on, while one is on show.
     let explained = match (*screen.get(), session.selected_choice) {
-        (GameScreen::Bonus, bonus_screen::BonusChoice::Offer(index))
-            if session.bonus_reroll_animation_remaining_s <= 0.0 =>
-        {
-            session
-                .offered_bonuses
-                .get(index)
-                .and_then(|offer| Some((data.bonuses.bonus(&offer.id)?, offer.rarity)))
-        }
+        (GameScreen::Bonus, bonus_screen::BonusChoice::Offer(index)) => session.offer(&data, index),
         // The owned bonus the build window's focus stands on.
         (GameScreen::Build, _) => build.focused(&data),
         // The ware the merchant's focus stands on, at its only rarity.
@@ -81,7 +75,6 @@ pub(super) fn update_glossary(
     let Some((bonus, rarity)) = explained else {
         return;
     };
-    let text = bonus.describe(rarity);
     // A bonus with a demo of its own plays it first, under its name alone:
     // what it does is written on the screen it is explained for.
     let own_demo = bonus.demo.as_ref().map(|demo| {
@@ -94,36 +87,40 @@ pub(super) fn update_glossary(
         )
     });
     commands.entity(column).with_children(|column| {
-        let explained =
-            data.bonuses.explain(&text, &bonus.id).into_iter().map(
-                |explanation| match explanation {
-                    // A word in white, a bonus in the colour of its version told
-                    // of: the one the run owns, else the most common one it
-                    // comes at.
-                    Explanation::Term(term) => (
-                        &term.term,
-                        term.definition.clone(),
-                        None,
-                        Color::WHITE,
-                        term.demo.as_ref(),
-                    ),
-                    Explanation::Bonus(named) => {
-                        let rarity = session
-                            .owned(&data)
-                            .find(|(owned, _)| owned.id == named.id)
-                            .map(|(_, rarity)| rarity)
-                            .or_else(|| named.rarities.keys().next().copied())
-                            .unwrap_or(BonusRarity::Common);
-                        (
-                            &named.name,
-                            named.describe(rarity),
-                            Some(named.id.clone()),
-                            Color::from(data.bonuses.rarities[rarity].color),
-                            named.demo.as_ref(),
-                        )
-                    }
-                },
-            );
+        let explained = data
+            .bonuses
+            .explain(bonus, rarity)
+            .into_iter()
+            .map(|explanation| match explanation {
+                // A word in white, or in its kind of dust's colour, a
+                // bonus in the colour of its version told
+                // of: the one the run owns, else the most common one it
+                // comes at.
+                Explanation::Term(term) => (
+                    &term.term,
+                    term.definition.clone(),
+                    None,
+                    data.bonuses.kind_of(term).map_or(Color::WHITE, |kind| {
+                        data.bonuses.infusions.kinds[kind].color.into()
+                    }),
+                    term.demo.as_ref(),
+                ),
+                Explanation::Bonus(named) => {
+                    let rarity = session
+                        .owned(&data)
+                        .find(|(owned, _)| owned.id == named.id)
+                        .map(|(_, rarity)| rarity)
+                        .or_else(|| named.rarities.keys().next().copied())
+                        .unwrap_or(BonusRarity::Common);
+                    (
+                        &named.name,
+                        named.describe(rarity),
+                        Some(named.id.clone()),
+                        Color::from(data.bonuses.rarities[rarity].color),
+                        named.demo.as_ref(),
+                    )
+                }
+            });
         for (name, definition, except, color, demo) in
             own_demo.into_iter().chain(explained).take(BOXES)
         {

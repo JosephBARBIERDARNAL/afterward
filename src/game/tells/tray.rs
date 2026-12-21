@@ -1,5 +1,5 @@
-//! The row of what the run's bonuses hold in force, under the health bar:
-//! one line per bonus at work, named in its rarity's colour, with what it
+//! The row of what the run's bonuses hold in force, under the moves'
+//! marks: one line per bonus at work, named in its rarity's colour, with what it
 //! is worth now and, for one that runs out, a bar emptying: a technique
 //! waiting to be used again.
 
@@ -31,7 +31,7 @@ pub(crate) fn spawn_the_tray(mut commands: Commands) {
             Node {
                 position_type: PositionType::Absolute,
                 left: px(26),
-                top: px(78),
+                top: px(114),
                 flex_direction: FlexDirection::Column,
                 row_gap: px(3),
                 ..default()

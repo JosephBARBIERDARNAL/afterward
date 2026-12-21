@@ -1,13 +1,15 @@
-//! The build window: every bonus the run owns, and what each is doing, over
-//! the paused room (`GameScreen::Build`, opened and closed with
+//! The build window: the run's weapon and every bonus the run owns, over the
+//! paused room (`GameScreen::Build`, opened and closed with
 //! `GameAction::ShowBuild`). The room stays in sight behind it, dimmed but not
-//! blurred. Each bonus is a chip named in the colour of the rarity it was
-//! taken at, and edged in it while it is at work; the one under the focus
-//! (pointed at, or walked to with the arrows) is described in full below the
-//! chips, and its words are explained at the bottom right like an offer's
-//! (`glossary.rs`). It opens from the bonus screen too, so a choice is made
-//! knowing what the build already does, and closing it then goes back to the
-//! offers.
+//! blurred. Under the weapon stand the five moves, each over the kind of dust
+//! it holds and its level, then the other bonuses family by family
+//! (`Section`). Each bonus is a chip, an infusion named in its kind's colour
+//! and any other in the colour of the rarity it was taken at, edged in it
+//! while it is at work; the one under the focus (pointed at, or walked to with
+//! the arrows) is described in full below the chips, and its words are
+//! explained at the bottom right like an offer's (`glossary.rs`). It opens
+//! from the bonus screen too, so a choice is made knowing what the build
+//! already does, and closing it then goes back to the offers.
 //!
 //! In the test room it lists every bonus instead, the ones owned lit, and
 //! turns them on and off (`toggle_test_room_bonuses`), so a bonus can be
@@ -16,16 +18,17 @@
 use super::*;
 use crate::game::{
     bonus_text::Description,
+    marks::{LevelTicks, Marks},
     tells::{Line, lines},
     ui_style::{
         BODY_PX, BORDER, CAPTION_PX, DIMMED_EDGE_ALPHA, HEADING_PX, PANEL, PANEL_HIGHLIGHT,
-        PanelFrames, TEXT, TEXT_MUTED, focus_ring, overlay_root, panel_node, title,
+        PanelFrames, TEXT, TEXT_BODY, TEXT_MUTED, focus_ring, label, overlay_root, panel_node,
     },
 };
 use bevy::text::FontSize;
 
-/// The owned bonuses in the order the window lays them out (the order they
-/// were taken in), and which of them the focus is on. Whoever opens the
+/// The owned bonuses in the order the window lays them out (move by move,
+/// then `Section` by section, each in the order they were taken in), and which of them the focus is on. Whoever opens the
 /// window sets `index` (the bonus it opens on) and `over_the_offers`.
 #[derive(Resource, Default)]
 pub(super) struct BuildFocus {
@@ -59,6 +62,58 @@ impl BuildFocus {
 #[derive(Component)]
 pub(super) struct BuildRoot;
 
+/// Where a bonus stands in the window: on its move, or among those of its
+/// family.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+enum Section {
+    Move(MoveSlot),
+    KindUpgrades,
+    Combos,
+    WeaponUpgrades,
+    Traits,
+    Techniques,
+}
+
+impl Section {
+    /// Those under the moves, each a row of chips after its name.
+    const ROWS: [(Self, &'static str); 5] = [
+        (Self::KindUpgrades, "DUST"),
+        (Self::Combos, "COMBOS"),
+        (Self::WeaponUpgrades, "WEAPON"),
+        (Self::Traits, "TRAITS"),
+        (Self::Techniques, "TECHNIQUES"),
+    ];
+
+    fn of(bonus: &BonusConfig) -> Self {
+        match bonus.family {
+            BonusFamily::Infusion(_, slot) => Self::Move(slot),
+            BonusFamily::KindUpgrade(_) => Self::KindUpgrades,
+            BonusFamily::Combo(..) => Self::Combos,
+            BonusFamily::WeaponUpgrade(_) => Self::WeaponUpgrades,
+            BonusFamily::Trait => Self::Traits,
+            BonusFamily::Technique => Self::Techniques,
+        }
+    }
+}
+
+/// The run's weapon at the head of the window: its mark, its name and what
+/// it is good at.
+#[derive(Component)]
+pub(super) struct WeaponMark;
+#[derive(Component, Clone, Copy)]
+pub(super) enum WeaponText {
+    Name,
+    Description,
+}
+
+/// The mark over a move, in the colour of the dust it holds.
+#[derive(Component)]
+pub(super) struct MoveMark(MoveSlot);
+
+/// The level of the infusion on a chip, by its place in `BuildFocus::order`.
+#[derive(Component)]
+pub(super) struct ChipLevel(usize);
+
 /// Where the chips are laid, afresh each time the window opens.
 #[derive(Component)]
 pub(super) struct BuildGrid;
@@ -76,7 +131,10 @@ pub(super) struct ChipName(usize);
 
 #[derive(Component, Clone, Copy)]
 pub(super) enum DetailSpan {
-    Heading,
+    /// Its rarity, or an infusion's level.
+    Rank,
+    Family,
+    Verb,
     Name,
     State,
 }
@@ -93,6 +151,14 @@ pub(super) struct DetailDescription;
 const DESCRIPTION_FONT_PX: f32 = BODY_PX;
 
 const CHIP_FONT_PX: f32 = BODY_PX;
+const CHIP_TICK_PX: Vec2 = Vec2::new(8.0, 5.0);
+/// How tall a move's chip stands, empty or not.
+const MOVE_CHIP_PX: f32 = 44.0;
+const WEAPON_MARK_SCALE: f32 = 4.0;
+const MOVE_MARK_SCALE: f32 = 2.0;
+const CHIP_MARK_SCALE: f32 = 1.0;
+/// How wide the names of the rows of chips stand.
+const ROW_NAME_PX: f32 = 104.0;
 
 pub(super) fn spawn_build_window(mut commands: Commands, frames: Res<PanelFrames>) {
     commands
@@ -109,7 +175,40 @@ pub(super) fn spawn_build_window(mut commands: Commands, frames: Res<PanelFrames
             }))
             .with_children(|panel| {
                 panel.spawn(frames.frame(false));
-                panel.spawn(title("BONUSES"));
+                panel
+                    .spawn((
+                        Node {
+                            align_items: AlignItems::Center,
+                            column_gap: px(16),
+                            ..default()
+                        },
+                        Pickable::IGNORE,
+                    ))
+                    .with_children(|weapon| {
+                        weapon.spawn((Marks::default(), WeaponMark, Pickable::IGNORE));
+                        weapon
+                            .spawn((
+                                Node {
+                                    flex_direction: FlexDirection::Column,
+                                    flex_shrink: 1.0,
+                                    min_width: px(0),
+                                    ..default()
+                                },
+                                Pickable::IGNORE,
+                            ))
+                            .with_children(|words| {
+                                words.spawn((
+                                    label("", HEADING_PX + 4.0, TEXT),
+                                    FontRole::Display,
+                                    WeaponText::Name,
+                                ));
+                                words.spawn((
+                                    label("", CAPTION_PX, TEXT_BODY),
+                                    FontRole::Regular,
+                                    WeaponText::Description,
+                                ));
+                            });
+                    });
                 panel.spawn((
                     Text::default(),
                     TextFont {
@@ -126,10 +225,8 @@ pub(super) fn spawn_build_window(mut commands: Commands, frames: Res<PanelFrames
                 ));
                 panel.spawn((
                     Node {
-                        flex_direction: FlexDirection::Row,
-                        flex_wrap: FlexWrap::Wrap,
-                        column_gap: px(8),
-                        row_gap: px(8),
+                        flex_direction: FlexDirection::Column,
+                        row_gap: px(10),
                         ..default()
                     },
                     BuildGrid,
@@ -172,7 +269,9 @@ pub(super) fn spawn_build_window(mut commands: Commands, frames: Res<PanelFrames
                             )
                         };
                         detail.spawn(text(BODY_PX)).with_children(|heading| {
-                            heading.spawn(span(DetailSpan::Heading, CAPTION_PX, FontRole::Regular));
+                            for kind in [DetailSpan::Rank, DetailSpan::Family, DetailSpan::Verb] {
+                                heading.spawn(span(kind, CAPTION_PX, FontRole::Regular));
+                            }
                             heading.spawn(span(
                                 DetailSpan::Name,
                                 HEADING_PX + 4.0,
@@ -206,7 +305,7 @@ pub(super) fn open_build_window(
     mut focus: ResMut<BuildFocus>,
     grids: Query<Entity, With<BuildGrid>>,
 ) {
-    focus.order = if session.in_the_test_room() {
+    let mut order: Vec<BonusPick> = if session.in_the_test_room() {
         // Every bonus, at the rarity it is owned at, else at its lowest.
         data.bonuses
             .bonuses
@@ -229,49 +328,158 @@ pub(super) fn open_build_window(
             .map(|(bonus, rarity)| BonusPick::new(&bonus.id, rarity))
             .collect()
     };
+    order.sort_by_key(|pick| data.bonuses.bonus(&pick.id).map(Section::of));
+    focus.order = order;
     focus.index = focus.index.min(focus.order.len().saturating_sub(1));
     let Ok(grid) = grids.single() else {
         return;
     };
+    let chips_of = |section: Section| {
+        focus
+            .order
+            .iter()
+            .enumerate()
+            .filter_map(|(index, pick)| Some((index, data.bonuses.bonus(&pick.id)?)))
+            .filter(|(_, bonus)| Section::of(bonus) == section)
+            .collect::<Vec<_>>()
+    };
     commands.entity(grid).despawn_children();
     commands.entity(grid).with_children(|grid| {
-        if focus.order.is_empty() {
-            grid.spawn((
-                Text::new("No bonus yet: clear a room to earn one."),
-                TextFont {
-                    font_size: FontSize::Px(16.0),
-                    ..default()
-                },
-                TextColor(TEXT_MUTED),
-            ));
-        }
-        for (index, pick) in focus.order.iter().enumerate() {
-            let Some(bonus) = data.bonuses.bonus(&pick.id) else {
+        grid.spawn(Node {
+            column_gap: px(8),
+            ..default()
+        })
+        .with_children(|moves| {
+            for slot in MoveSlot::ALL {
+                let name = data.bonuses.infusions.slots[slot].name.to_uppercase();
+                moves
+                    .spawn(Node {
+                        flex_direction: FlexDirection::Column,
+                        flex_grow: 1.0,
+                        flex_basis: px(0),
+                        row_gap: px(6),
+                        ..default()
+                    })
+                    .with_children(|column| {
+                        column
+                            .spawn(Node {
+                                align_items: AlignItems::Center,
+                                column_gap: px(6),
+                                ..default()
+                            })
+                            .with_children(|head| {
+                                head.spawn((Marks::default(), MoveMark(slot), Pickable::IGNORE));
+                                head.spawn(label(name, CAPTION_PX, TEXT_MUTED));
+                            });
+                        let held = chips_of(Section::Move(slot));
+                        if held.is_empty() {
+                            column
+                                .spawn((
+                                    Node {
+                                        min_height: px(MOVE_CHIP_PX),
+                                        ..chip_node()
+                                    },
+                                    BorderColor::all(BORDER.with_alpha(DIMMED_EDGE_ALPHA)),
+                                    Pickable::IGNORE,
+                                ))
+                                .with_child(label("EMPTY", CAPTION_PX, TEXT_MUTED));
+                        }
+                        for (index, bonus) in held {
+                            spawn_chip(column, &data, index, bonus);
+                        }
+                    });
+            }
+        });
+        for (section, name) in Section::ROWS {
+            let chips = chips_of(section);
+            if chips.is_empty() {
                 continue;
-            };
-            grid.spawn((
-                Node {
-                    padding: UiRect::axes(px(10), px(6)),
-                    border: UiRect::all(px(2)),
+            }
+            grid.spawn(Node {
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|row| {
+                row.spawn(Node {
+                    width: px(ROW_NAME_PX),
+                    flex_shrink: 0.0,
                     ..default()
-                },
-                BackgroundColor(PANEL),
-                BorderColor::all(BORDER),
-                BuildChip(index),
-            ))
-            .with_child((
-                Text::new(bonus.name.to_uppercase()),
-                TextFont {
-                    font_size: FontSize::Px(CHIP_FONT_PX),
+                })
+                .with_child(label(name, CAPTION_PX, TEXT_MUTED));
+                row.spawn(Node {
+                    flex_wrap: FlexWrap::Wrap,
+                    column_gap: px(8),
+                    row_gap: px(8),
                     ..default()
-                },
-                TextColor(TEXT_MUTED),
-                FontRole::Display,
-                ChipName(index),
-                Pickable::IGNORE,
-            ));
+                })
+                .with_children(|row| {
+                    for (index, bonus) in chips {
+                        spawn_chip(row, &data, index, bonus);
+                    }
+                });
+            });
         }
     });
+}
+
+fn chip_node() -> Node {
+    Node {
+        padding: UiRect::axes(px(10), px(5)),
+        border: UiRect::all(px(2)),
+        align_items: AlignItems::Center,
+        column_gap: px(7),
+        ..default()
+    }
+}
+
+/// The chip of the bonus standing in place `index` of the window: an
+/// infusion's names its kind over its level, the move being named above it;
+/// any other stands beside its mark.
+fn spawn_chip(
+    parent: &mut ChildSpawnerCommands,
+    data: &GameData,
+    index: usize,
+    bonus: &BonusConfig,
+) {
+    let infused = bonus.infusion();
+    let name = infused.map_or(&bonus.name, |(kind, _)| {
+        &data.bonuses.infusions.kinds[kind].name
+    });
+    let node = if infused.is_some() {
+        Node {
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Start,
+            justify_content: JustifyContent::Center,
+            row_gap: px(3),
+            min_height: px(MOVE_CHIP_PX),
+            ..chip_node()
+        }
+    } else {
+        chip_node()
+    };
+    parent
+        .spawn((
+            node,
+            BackgroundColor(PANEL),
+            BorderColor::all(BORDER),
+            BuildChip(index),
+        ))
+        .with_children(|chip| {
+            if infused.is_none() {
+                chip.spawn((
+                    Marks::of_bonus(data, bonus, CHIP_MARK_SCALE),
+                    Pickable::IGNORE,
+                ));
+            }
+            chip.spawn((
+                label(name.to_uppercase(), CHIP_FONT_PX, TEXT_MUTED),
+                FontRole::Display,
+                ChipName(index),
+            ));
+            if infused.is_some() {
+                chip.spawn((LevelTicks::default(), ChipLevel(index), Pickable::IGNORE));
+            }
+        });
 }
 
 /// Walks the focus with the arrows, or puts it where the pointer is. In the
@@ -545,8 +753,6 @@ pub(super) fn update_build_window(
     let at_work = players
         .single()
         .map_or_else(|_| Vec::new(), |player| lines(&session, &data, player));
-    let rarity_color = |rarity: BonusRarity| Color::from(data.bonuses.rarities[rarity].color);
-
     for (chip, mut border, mut background, mut outline) in &mut chips {
         let Some((bonus, rarity)) = focus
             .order
@@ -559,10 +765,10 @@ pub(super) fn update_build_window(
         // In the test room, a bonus owned is one at work.
         let working = state_of(bonus, &at_work).1
             || (session.in_the_test_room() && session.has_bonus(&bonus.id));
-        // A bonus at work is edged in its rarity's colour, the rest are
+        // A bonus at work is edged in its own colour, the rest are
         // muted; either comes up to full strength under the focus.
         let edge = if working {
-            rarity_color(rarity)
+            color_of(&data, (bonus, rarity))
         } else {
             TEXT_MUTED
         };
@@ -577,25 +783,39 @@ pub(super) fn update_build_window(
 
     // A bonus the test room lists but the run does not own is muted.
     for (name, mut color) in &mut names {
-        let Some(pick) = focus.order.get(name.0) else {
-            continue;
-        };
-        color.0 = if session.has_bonus(&pick.id) {
-            rarity_color(pick.rarity)
-        } else {
-            TEXT_MUTED
-        };
+        let owned = focus
+            .order
+            .get(name.0)
+            .filter(|pick| session.has_bonus(&pick.id))
+            .and_then(|pick| Some((data.bonuses.bonus(&pick.id)?, pick.rarity)));
+        color.0 = owned.map_or(TEXT_MUTED, |owned| color_of(&data, owned));
     }
 
     let focused = focus.focused(&data);
     for (kind, mut span, mut color) in &mut spans {
         let (content, tint) = match (focused, kind) {
             (None, _) => (String::new(), TEXT),
-            (Some((bonus, rarity)), DetailSpan::Heading) => {
-                (format!("{}\n", bonus.heading(rarity)), rarity_color(rarity))
-            }
+            (Some((bonus, rarity)), DetailSpan::Rank) => (
+                if bonus.infusion().is_some() {
+                    format!("LEVEL {}", rarity.level())
+                } else {
+                    rarity.to_string().to_uppercase()
+                },
+                data.bonuses.rarities[rarity].color.into(),
+            ),
+            (Some((bonus, _)), DetailSpan::Family) => (
+                format!(" - {}", data.family_words(&bonus.family)).to_uppercase(),
+                data.bonuses.color(bonus).into(),
+            ),
+            (Some((bonus, _)), DetailSpan::Verb) => (
+                bonus.verb.map_or_else(
+                    || String::from("\n"),
+                    |verb| format!(" - {verb}\n").to_uppercase(),
+                ),
+                TEXT_MUTED,
+            ),
             (Some((bonus, rarity)), DetailSpan::Name) => {
-                (bonus.name.to_uppercase(), rarity_color(rarity))
+                (bonus.name.to_uppercase(), color_of(&data, (bonus, rarity)))
             }
             (Some((bonus, _)), DetailSpan::State) => (
                 if session.in_the_test_room() {
@@ -619,14 +839,84 @@ pub(super) fn update_build_window(
         }
         color.0 = tint;
     }
-    let (text, except) = focused.map_or_else(Default::default, |(bonus, rarity)| {
-        (bonus.describe(rarity), Some(bonus.id.clone()))
-    });
+    let (text, except) = focused.map_or_else(
+        || {
+            (
+                String::from("No bonus yet: clear a room to earn one."),
+                None,
+            )
+        },
+        |(bonus, rarity)| (bonus.describe(rarity), Some(bonus.id.clone())),
+    );
     for mut description in &mut descriptions {
         description.set_if_neq(Description {
             text: text.clone(),
             except: except.clone(),
             font_px: DESCRIPTION_FONT_PX,
+        });
+    }
+}
+
+/// The colour a bonus is named in: an infusion's its kind's, its level being
+/// counted beside it, and any other's that of the rarity it was taken at.
+fn color_of(data: &GameData, (bonus, rarity): (&BonusConfig, BonusRarity)) -> Color {
+    if bonus.infusion().is_some() {
+        data.bonuses.color(bonus).into()
+    } else {
+        data.bonuses.rarities[rarity].color.into()
+    }
+}
+
+/// Heads the window with the weapon held, lights each move in the colour of
+/// the dust it holds, and counts the infusions' levels: every frame, since
+/// the test room changes all three.
+pub(super) fn mark_the_build(
+    (data, session, focus): (Res<GameData>, Res<RunSession>, Res<BuildFocus>),
+    mut weapon_marks: Query<&mut Marks, (With<WeaponMark>, Without<MoveMark>)>,
+    mut weapon_texts: Query<(&WeaponText, &mut Text)>,
+    mut move_marks: Query<(&MoveMark, &mut Marks)>,
+    mut levels: Query<(&ChipLevel, &mut LevelTicks)>,
+) {
+    let held = session.held_weapon(&data);
+    let weapon = data.weapon(Some(held));
+    for mut marks in &mut weapon_marks {
+        marks.set_if_neq(Marks::of_weapon(&data, held, WEAPON_MARK_SCALE));
+    }
+    for (part, mut text) in &mut weapon_texts {
+        let reading = match part {
+            WeaponText::Name => weapon.name.to_uppercase(),
+            WeaponText::Description => weapon.description.clone(),
+        };
+        if text.0 != reading {
+            text.0 = reading;
+        }
+    }
+    for (MoveMark(slot), mut marks) in &mut move_marks {
+        let color = session
+            .infusion(&data, *slot)
+            .map_or(TEXT_MUTED, |(kind, _)| {
+                data.bonuses.infusions.kinds[kind].color.into()
+            });
+        marks.set_if_neq(Marks::of_move(*slot, color, MOVE_MARK_SCALE));
+    }
+    for (ChipLevel(index), mut ticks) in &mut levels {
+        let Some((pick, bonus)) = focus
+            .order
+            .get(*index)
+            .and_then(|pick| Some((pick, data.bonuses.bonus(&pick.id)?)))
+        else {
+            continue;
+        };
+        let color = if session.has_bonus(&pick.id) {
+            data.bonuses.color(bonus).into()
+        } else {
+            TEXT_MUTED
+        };
+        ticks.set_if_neq(LevelTicks {
+            held: pick.rarity.level(),
+            gained: 0,
+            color,
+            tick_px: CHIP_TICK_PX,
         });
     }
 }

@@ -539,6 +539,13 @@ fn drive_visual_walkthrough(resources: VisualWalkthroughResources) {
     } else {
         timer.0.unpause();
     }
+    // A wave comes in body by body: those still on their way as it was
+    // cleared go as they arrive.
+    if walkthrough.action_started && scene.screen == GameScreen::Playing && !scene.room_cleared {
+        for entity in &enemies {
+            commands.entity(entity).despawn();
+        }
+    }
     if !walkthrough.capture_completed || walkthrough.action_started {
         return;
     }

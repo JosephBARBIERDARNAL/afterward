@@ -552,8 +552,8 @@ fn the_test_room_toggles_any_bonus_and_starts_its_waves_over() {
     assert!(game.session().owned_bonuses.is_empty());
 
     // Tab lists every bonus. Enter turns the first on at its lowest rarity,
-    // Up raises it, Right and Enter turn the second on too, and Backspace
-    // turns them all off.
+    // Up raises it, Right walks on to one on another move, which Enter turns
+    // on too, and Backspace turns them all off.
     game.tap(KeyCode::Tab);
     assert_eq!(game.screen(), GameScreen::Build);
     let (first, second) = {
@@ -580,7 +580,17 @@ fn the_test_room_toggles_any_bonus_and_starts_its_waves_over() {
             .rarity,
         *first.1.get(1 % first.1.len()).expect("the next rarity")
     );
-    game.tap(KeyCode::ArrowRight);
+    let steps = game
+        .app
+        .world()
+        .resource::<BuildFocus>()
+        .order
+        .iter()
+        .position(|pick| pick.id == second)
+        .expect("every bonus is listed");
+    for _ in 0..steps {
+        game.tap(KeyCode::ArrowRight);
+    }
     game.tap(KeyCode::Enter);
     assert!(game.session().has_bonus(&second));
     assert_eq!(game.session().owned_bonuses.len(), 2);

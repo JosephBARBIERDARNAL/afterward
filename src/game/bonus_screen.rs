@@ -2,6 +2,7 @@ use super::*;
 use crate::game::{
     bonus_text::Description,
     build_window::BuildFocus,
+    marks::{LevelTicks, Marks},
     ui_motion::FocusBlend,
     ui_style::{
         ACCENT, BODY_PX, CAPTION_PX, DIMMED_FRAME, HEADING_PX, PanelFrames, TEXT, TEXT_MUTED,
@@ -53,9 +54,36 @@ pub(super) struct BonusSpan {
 
 #[derive(Clone, Copy)]
 enum BonusSpanKind {
+    /// Over the name: how rare it is, its family, and what it does with the
+    /// dust.
     Rarity,
+    Family,
+    Verb,
+    /// The kind of dust an infusion's name opens on, in its colour, then the
+    /// rest of the name, or the whole of another bonus's.
+    Kind,
     Name,
+    /// The level an infusion leaves its move at, and the one it replaces, in
+    /// that one's colour.
+    Level,
+    Replaced,
 }
+
+/// The marks an offer stands beside, by its place.
+#[derive(Component)]
+pub(super) struct OfferMarks(usize);
+
+/// How many times their own pixels they are drawn.
+const OFFER_MARK_SCALE: f32 = 4.0;
+
+/// The line under an infusion's name telling its level, and the ticks
+/// counting it, by the offer's place.
+#[derive(Component)]
+pub(super) struct OfferLevel(usize);
+#[derive(Component)]
+pub(super) struct OfferTicks(usize);
+
+const LEVEL_TICK_PX: Vec2 = Vec2::new(14.0, 8.0);
 
 /// The spacing around an offer, by its place.
 #[derive(Component)]
@@ -146,6 +174,11 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands, frames: Res<PanelFrames
                                     ))
                                     .with_children(|parent| {
                                         parent.spawn((frames.frame(true), OfferFrame(index)));
+                                        parent.spawn((
+                                            Marks::default(),
+                                            OfferMarks(index),
+                                            Pickable::IGNORE,
+                                        ));
                                         parent
                                             .spawn((
                                                 Node {
@@ -159,32 +192,66 @@ pub(super) fn spawn_bonus_screen(mut commands: Commands, frames: Res<PanelFrames
                                             ))
                                             .with_children(|parent| {
                                                 // The name stands out in the display
-                                                // face, and the words under it are
-                                                // read in the regular one (another
-                                                // bonus they name in bold).
-                                                // The rarity as a tag in the
-                                                // default bold, over the name.
+                                                // face under what the card is, and
+                                                // the words under it are read in the
+                                                // regular one (another bonus they
+                                                // name in bold).
                                                 parent.spawn(offer_text(18.0)).with_children(
                                                     |parent| {
-                                                        parent.spawn(offer_span(
-                                                            BonusSpan {
-                                                                index,
-                                                                kind: BonusSpanKind::Rarity,
-                                                            },
-                                                            CAPTION_PX,
-                                                        ));
-                                                        parent.spawn((
-                                                            offer_span(
-                                                                BonusSpan {
-                                                                    index,
-                                                                    kind: BonusSpanKind::Name,
-                                                                },
-                                                                HEADING_PX + 4.0,
-                                                            ),
-                                                            FontRole::Display,
-                                                        ));
+                                                        for kind in [
+                                                            BonusSpanKind::Rarity,
+                                                            BonusSpanKind::Family,
+                                                            BonusSpanKind::Verb,
+                                                        ] {
+                                                            parent.spawn(offer_span(
+                                                                BonusSpan { index, kind },
+                                                                CAPTION_PX,
+                                                            ));
+                                                        }
+                                                        for kind in [
+                                                            BonusSpanKind::Kind,
+                                                            BonusSpanKind::Name,
+                                                        ] {
+                                                            parent.spawn((
+                                                                offer_span(
+                                                                    BonusSpan { index, kind },
+                                                                    HEADING_PX + 4.0,
+                                                                ),
+                                                                FontRole::Display,
+                                                            ));
+                                                        }
                                                     },
                                                 );
+                                                parent
+                                                    .spawn((
+                                                        Node {
+                                                            align_items: AlignItems::Center,
+                                                            column_gap: px(10),
+                                                            ..default()
+                                                        },
+                                                        OfferLevel(index),
+                                                        Pickable::IGNORE,
+                                                    ))
+                                                    .with_children(|parent| {
+                                                        parent.spawn((
+                                                            LevelTicks::default(),
+                                                            OfferTicks(index),
+                                                            Pickable::IGNORE,
+                                                        ));
+                                                        parent
+                                                            .spawn(offer_text(CAPTION_PX))
+                                                            .with_children(|parent| {
+                                                                for kind in [
+                                                                    BonusSpanKind::Level,
+                                                                    BonusSpanKind::Replaced,
+                                                                ] {
+                                                                    parent.spawn(offer_span(
+                                                                        BonusSpan { index, kind },
+                                                                        CAPTION_PX,
+                                                                    ));
+                                                                }
+                                                            });
+                                                    });
                                                 parent.spawn((
                                                     Pickable::IGNORE,
                                                     Description {
@@ -346,9 +413,6 @@ type OfferBox = (
     &'static mut UiTransform,
 );
 
-/// The descriptions, apart from the offer boxes.
-type DescriptionsOnly = (Without<BonusChoice>, Without<OfferHalo>);
-
 pub(super) fn update_bonus_screen(
     resources: BonusScreenResources,
     mut halos: Query<(&OfferHalo, &mut Node), Without<BonusChoice>>,
@@ -356,7 +420,7 @@ pub(super) fn update_bonus_screen(
     mut boxes: Query<OfferBox>,
     mut labels: Query<(&mut Text, &mut TextColor), With<RerollLabel>>,
     mut spans: Query<(&BonusSpan, &mut TextSpan, &mut TextColor), Without<RerollLabel>>,
-    mut descriptions: Query<(&OfferDescription, &mut Description, &mut Node), DescriptionsOnly>,
+    mut descriptions: Query<(&OfferDescription, &mut Description)>,
 ) {
     let BonusScreenResources {
         screen,
@@ -377,13 +441,7 @@ pub(super) fn update_bonus_screen(
 
     let rerolling = session.bonus_reroll_animation_remaining_s > 0.0;
     let can_reroll = !rerolling && flow::reroll_available(&session, &data);
-    let offer = |index: usize| {
-        session
-            .offered_bonuses
-            .get(index)
-            .filter(|_| !rerolling)
-            .and_then(|offer| Some((data.bonuses.bonus(&offer.id)?, offer.rarity)))
-    };
+    let offer = |index: usize| session.offer(&data, index);
     // A bonus is painted by the rarity it was drawn at, and by nothing else.
     let rarity_color = |index: usize| {
         offer(index).map_or(TEXT_MUTED, |(_, rarity)| {
@@ -453,29 +511,138 @@ pub(super) fn update_bonus_screen(
         color.0 = label_color;
     }
     for (span, mut text, mut color) in &mut spans {
-        let (content, span_color) = match (offer(span.index), span.kind) {
-            (None, BonusSpanKind::Name) if rerolling => ("...".to_owned(), TEXT_MUTED),
-            (None, _) => (String::new(), TEXT),
-            (Some((bonus, rarity)), BonusSpanKind::Rarity) => (
-                format!("{}\n", session.offer_heading(&data, (bonus, rarity))),
-                rarity_color(span.index),
-            ),
-            (Some((bonus, _)), BonusSpanKind::Name) => (bonus.name.to_uppercase(), TEXT),
+        let (content, span_color) = match offer(span.index) {
+            Some(offer) => offer_words(&session, &data, offer, span.kind),
+            None if rerolling && matches!(span.kind, BonusSpanKind::Name) => {
+                ("...".to_owned(), TEXT_MUTED)
+            }
+            None => (String::new(), TEXT),
         };
-        text.0 = content;
-        color.0 = span_color;
+        if text.0 != content {
+            text.0 = content;
+        }
+        color.set_if_neq(TextColor(span_color));
     }
-    for (place, mut description, _) in &mut descriptions {
+    for (place, mut description) in &mut descriptions {
         let (text, except) = offer(place.0).map_or_else(Default::default, |(bonus, rarity)| {
-            (
-                session.offer_description(&data, (bonus, rarity)),
-                Some(bonus.id.clone()),
-            )
+            // An infusion is told as it would be once taken.
+            let level = session
+                .infusing(&data, (bonus, rarity))
+                .map_or(rarity, |infusing| infusing.to);
+            (bonus.describe(level), Some(bonus.id.clone()))
         });
         description.set_if_neq(Description {
             text,
             except,
             font_px: DESCRIPTION_FONT_PX,
+        });
+    }
+}
+
+/// What a span of the offer `bonus`, drawn at `rarity`, says, and its colour.
+fn offer_words(
+    session: &RunSession,
+    data: &GameData,
+    (bonus, rarity): (&BonusConfig, BonusRarity),
+    span: BonusSpanKind,
+) -> (String, Color) {
+    let kind_name = |kind: DustKind| data.bonuses.infusions.kinds[kind].name.to_uppercase();
+    let kind_color = |kind: DustKind| Color::from(data.bonuses.infusions.kinds[kind].color);
+    let infused = bonus.infusion().map(|(kind, _)| kind);
+    let infusing = session.infusing(data, (bonus, rarity));
+    match span {
+        BonusSpanKind::Rarity => (
+            rarity.to_string().to_uppercase(),
+            data.bonuses.rarities[rarity].color.into(),
+        ),
+        BonusSpanKind::Family => (
+            format!(" - {}", data.family_words(&bonus.family)).to_uppercase(),
+            data.bonuses.color(bonus).into(),
+        ),
+        BonusSpanKind::Verb => (
+            bonus.verb.map_or_else(
+                || String::from("\n"),
+                |verb| format!(" - {verb}\n").to_uppercase(),
+            ),
+            TEXT_MUTED,
+        ),
+        BonusSpanKind::Kind => infused.map_or_else(
+            || (String::new(), TEXT),
+            |kind| (kind_name(kind), kind_color(kind)),
+        ),
+        BonusSpanKind::Name => {
+            let name = bonus.name.to_uppercase();
+            let rest = infused
+                .and_then(|kind| name.strip_prefix(&kind_name(kind)))
+                .map(str::to_owned);
+            (rest.unwrap_or(name), TEXT)
+        }
+        BonusSpanKind::Level => (
+            infusing.map_or_else(String::new, |infusing| {
+                let to = infusing.to.level();
+                match infusing.from {
+                    Some(from) => format!("LEVEL {} TO {to}", from.level()),
+                    None if infusing.replaced.is_some() => format!("LEVEL {to}, REPLACES "),
+                    None => format!("LEVEL {to}"),
+                }
+            }),
+            TEXT,
+        ),
+        BonusSpanKind::Replaced => infusing.and_then(|infusing| infusing.replaced).map_or_else(
+            || (String::new(), TEXT),
+            |(kind, level)| {
+                (
+                    format!("{} LEVEL {}", kind_name(kind), level.level()),
+                    kind_color(kind),
+                )
+            },
+        ),
+    }
+}
+
+/// Stands each offer beside its marks, and counts the level an infusion
+/// would leave its move at.
+pub(super) fn mark_the_offers(
+    session: Res<RunSession>,
+    data: Res<GameData>,
+    mut marks: Query<(&OfferMarks, &mut Marks)>,
+    mut levels: Query<(&OfferLevel, &mut Node)>,
+    mut ticks: Query<(&OfferTicks, &mut LevelTicks)>,
+) {
+    for (place, mut marks) in &mut marks {
+        marks.set_if_neq(
+            session
+                .offer(&data, place.0)
+                .map_or_else(Marks::default, |(bonus, _)| {
+                    Marks::of_bonus(&data, bonus, OFFER_MARK_SCALE)
+                }),
+        );
+    }
+    let infusing = |index: usize| {
+        let offer = session.offer(&data, index)?;
+        Some((offer.0, session.infusing(&data, offer)?))
+    };
+    for (place, mut node) in &mut levels {
+        let display = if infusing(place.0).is_some() {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
+    }
+    for (place, mut ticks) in &mut ticks {
+        let Some((bonus, infusing)) = infusing(place.0) else {
+            continue;
+        };
+        let to = infusing.to.level();
+        let held = infusing.from.map_or(to, BonusRarity::level);
+        ticks.set_if_neq(LevelTicks {
+            held,
+            gained: to - held,
+            color: data.bonuses.color(bonus).into(),
+            tick_px: LEVEL_TICK_PX,
         });
     }
 }
@@ -511,11 +678,9 @@ pub(super) fn light_the_offers(
     };
     for (frame, mut image) in &mut offer_frames {
         let rarity = session
-            .offered_bonuses
-            .get(frame.0)
-            .filter(|_| !rerolling)
-            .map_or(TEXT_MUTED, |offer| {
-                Color::from(data.bonuses.rarities[offer.rarity].color)
+            .offer(&data, frame.0)
+            .map_or(TEXT_MUTED, |(_, rarity)| {
+                Color::from(data.bonuses.rarities[rarity].color)
             });
         let tint = if lit(frame.0) {
             rarity

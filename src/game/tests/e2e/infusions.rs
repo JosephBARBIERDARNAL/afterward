@@ -7,6 +7,8 @@ use crate::game::{
     bonus_screen::BonusSpan,
     bonus_text::Description,
     combat::{DamageNumber, Eroding, Erosion, Fleck},
+    interface::HeldLevel,
+    marks::LevelTicks,
 };
 use bevy::text::FontSize;
 
@@ -373,13 +375,21 @@ fn a_dash_through_an_enemy_puts_the_dashs_dust_on_it() {
     );
 }
 
-/// What the bonus screen writes over and under its offers.
+/// What the bonus screen writes over and under its offers, each text's spans
+/// read in their order.
 fn offer_texts(game: &mut HeadlessGame) -> String {
     let world = game.app.world_mut();
+    let mut spans = world.query_filtered::<&TextSpan, With<BonusSpan>>();
     let spans = world
-        .query_filtered::<&TextSpan, With<BonusSpan>>()
+        .query_filtered::<&Children, With<Text>>()
         .iter(world)
-        .map(|span| span.0.clone())
+        .map(|children| {
+            spans
+                .iter_many(world, children)
+                .flatten()
+                .map(|span| span.0.as_str())
+                .collect::<String>()
+        })
         .collect::<Vec<_>>();
     let descriptions = world
         .query::<&Description>()
@@ -424,7 +434,7 @@ fn taking_the_kind_a_move_holds_raises_its_level_on_the_bonus_screen() {
         ],
     );
     assert!(
-        offer_texts(&mut game).contains("COMMON - LEVEL 1 TO 2"),
+        offer_texts(&mut game).contains("LEVEL 1 TO 2"),
         "{}",
         offer_texts(&mut game)
     );
@@ -435,6 +445,41 @@ fn taking_the_kind_a_move_holds_raises_its_level_on_the_bonus_screen() {
         session.infusion(game.data(), MoveSlot::Attack),
         Some((DustKind::Fast, BonusRarity::Uncommon)),
         "level 2"
+    );
+}
+
+/// The HUD counts the level of each move holding a kind, and the build
+/// window lists the moves first, in their order, then the other families.
+#[test]
+fn the_hud_and_the_build_window_show_what_each_move_holds() {
+    let mut game = in_the_hall(
+        &[
+            ("vigor", BonusRarity::Common),
+            ("eating_slam", BonusRarity::Common),
+            ("quicksilver", BonusRarity::Rare),
+            ("fast_attack", BonusRarity::Rare),
+        ],
+        0.0,
+    );
+    game.run_seconds(0.1);
+    let world = game.app.world_mut();
+    let shown = world
+        .query::<(&HeldLevel, &LevelTicks, &Visibility)>()
+        .iter(world)
+        .filter(|(.., visibility)| **visibility != Visibility::Hidden)
+        .map(|(on, ticks, _)| (on.0, ticks.held))
+        .collect::<BTreeMap<_, _>>();
+    assert_eq!(
+        shown,
+        BTreeMap::from([(MoveSlot::Attack, 3), (MoveSlot::Slam, 1)])
+    );
+
+    game.tap(KeyCode::Tab);
+    assert_eq!(game.screen(), GameScreen::Build);
+    let order = &game.app.world().resource::<BuildFocus>().order;
+    assert_eq!(
+        order.iter().map(|pick| &*pick.id).collect::<Vec<_>>(),
+        ["fast_attack", "eating_slam", "quicksilver", "vigor"]
     );
 }
 
@@ -449,8 +494,13 @@ fn taking_another_kind_replaces_a_moves_dust_from_the_cards_level() {
         ],
     );
     let texts = offer_texts(&mut game);
-    assert!(texts.contains("UNCOMMON - LEVEL 2"), "{texts}");
-    assert!(texts.contains("Replaces Fast Dust: Attack."), "{texts}");
+    for words in [
+        "UNCOMMON - INFUSION - SPEND",
+        "HEAVY DUST: ATTACK",
+        "LEVEL 2, REPLACES FAST DUST LEVEL 4",
+    ] {
+        assert!(texts.contains(words), "{words} in {texts}");
+    }
     game.choose_bonus(0);
     game.wait_for_screen(GameScreen::Playing, 2.0);
     let session = game.session();

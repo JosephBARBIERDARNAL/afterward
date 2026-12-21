@@ -261,7 +261,7 @@ mod tests {
         }
         let named = data
             .bonuses
-            .commands_in("Attack jumps, and the 3rd hit of Attack erodes.");
+            .commands_in("Attack jumps, and the last hit of Attack erodes.");
         assert_eq!(named.len(), 1, "each move where it is first named");
         let strike = data
             .bonuses

@@ -1,5 +1,6 @@
 use super::*;
 use crate::game::{
+    marks::{LevelTicks, Marks},
     save::PlayerSave,
     ui_motion::UiOpacity,
     ui_style::{ACCENT, BORDER, CAPTION_PX, DANGER, HEADING_PX, TEXT, TEXT_MUTED, load_pixel_art},
@@ -224,6 +225,49 @@ pub(super) fn spawn_interface(
             }
         });
 
+    // The weapon the run holds and what each move holds, under the dust.
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(26),
+                top: px(76),
+                column_gap: px(10),
+                ..default()
+            },
+            Visibility::Hidden,
+            HeldMoves,
+            Pickable::IGNORE,
+        ))
+        .with_children(|row| {
+            row.spawn((
+                Marks::default(),
+                HeldMark::Weapon,
+                // Set apart from the moves.
+                Node {
+                    margin: UiRect::right(px(8)),
+                    ..default()
+                },
+                Pickable::IGNORE,
+            ));
+            for slot in MoveSlot::ALL {
+                row.spawn((
+                    Node {
+                        flex_direction: FlexDirection::Column,
+                        align_items: AlignItems::Center,
+                        row_gap: px(3),
+                        ..default()
+                    },
+                    HeldMove(slot),
+                    Pickable::IGNORE,
+                ))
+                .with_children(|column| {
+                    column.spawn((Marks::default(), HeldMark::Move(slot), Pickable::IGNORE));
+                    column.spawn((LevelTicks::default(), HeldLevel(slot), Pickable::IGNORE));
+                });
+            }
+        });
+
     // The test room says how to look over the bonuses it hands out; a
     // room of the run says nothing here (the pips below count it).
     commands.spawn((
@@ -358,6 +402,96 @@ pub(super) fn spawn_interface(
                 Pickable::IGNORE,
             ));
         });
+}
+
+/// The row under the dust bar: the run's weapon, then each move with the
+/// kind of dust it holds and its level.
+#[derive(Component)]
+pub(crate) struct HeldMoves;
+
+/// One move of the row, shown once the run has it.
+#[derive(Component)]
+pub(super) struct HeldMove(MoveSlot);
+
+/// What a mark of the row stands for.
+#[derive(Component, Clone, Copy)]
+pub(super) enum HeldMark {
+    Weapon,
+    Move(MoveSlot),
+}
+
+/// The ticks under a move, shown once it holds a kind.
+#[derive(Component)]
+pub(crate) struct HeldLevel(pub(crate) MoveSlot);
+
+const HELD_MARK_SCALE: f32 = 2.0;
+const HELD_TICK_PX: Vec2 = Vec2::new(3.0, 4.0);
+/// The tint of a move holding nothing.
+const EMPTY_MOVE: Color = Color::srgba(0.541, 0.518, 0.659, 0.8);
+
+/// Lights each move in the colour of the dust it holds. The Hub, where no
+/// move holds any and the weapon is named already, shows none of it.
+pub(super) fn show_the_moves(
+    (screen, session, data): (Res<State<GameScreen>>, Res<RunSession>, Res<GameData>),
+    mut rows: Query<&mut Visibility, With<HeldMoves>>,
+    mut moves: Query<(&HeldMove, &mut Node)>,
+    mut marks: Query<(&HeldMark, &mut Marks)>,
+    mut levels: Query<(&HeldLevel, &mut LevelTicks, &mut Visibility), Without<HeldMoves>>,
+) {
+    let shown = screen.get().shows_the_hud() && session.room_id != RoomConfig::HUB_ID;
+    for mut visibility in &mut rows {
+        visibility.set_if_neq(if shown {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        });
+    }
+    if !shown {
+        return;
+    }
+    let held = |slot: MoveSlot| {
+        session
+            .infusion(&data, slot)
+            .map(|(kind, level)| (Color::from(data.bonuses.infusions.kinds[kind].color), level))
+    };
+    for (HeldMove(slot), mut node) in &mut moves {
+        let display = if session.has_move(&data, *slot) {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
+    }
+    for (mark, mut marks) in &mut marks {
+        marks.set_if_neq(match mark {
+            HeldMark::Weapon => {
+                Marks::of_weapon(&data, session.held_weapon(&data), HELD_MARK_SCALE)
+            }
+            HeldMark::Move(slot) => Marks::of_move(
+                *slot,
+                held(*slot).map_or(EMPTY_MOVE, |(color, _)| color),
+                HELD_MARK_SCALE,
+            ),
+        });
+    }
+    for (HeldLevel(slot), mut ticks, mut visibility) in &mut levels {
+        let held = held(*slot);
+        visibility.set_if_neq(if held.is_some() {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+        if let Some((color, level)) = held {
+            ticks.set_if_neq(LevelTicks {
+                held: level.level(),
+                gained: 0,
+                color,
+                tick_px: HELD_TICK_PX,
+            });
+        }
+    }
 }
 
 /// The row at the bottom left showing what the run holds of what the

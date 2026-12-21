@@ -249,7 +249,7 @@ fn the_focused_offer_is_explained_at_the_bottom_right() {
             .bonus(&offer.id)
             .expect("every offer is a bonus of the pool");
         data.bonuses
-            .explain(&bonus.describe(offer.rarity), &bonus.id)
+            .explain(bonus, offer.rarity)
             .into_iter()
             .take(4)
             .map(|explanation| match explanation {

@@ -60,9 +60,9 @@ CLIPS = {
         18,
         range(18),
     ),
-    # The Foreman's charge (`enemies/enemy_types.yaml`). The three above are
-    # the Shock power's and read warm, which is the one thing the Foreman
-    # must not: everything it gives off is cut from PVFX's lightning and
+    # The Foreman's charge (`enemies/enemy_types.yaml`). Some of
+    # the bursts above read warm, which is the one thing the Foreman must
+    # not: everything it gives off is cut from PVFX's lightning and
     # sci-fi families instead, which are cold and sharper at this size.
     # The turn: the chamber drawing it all in, then letting go of it at once
     # as a ring thrown out and breaking up.
