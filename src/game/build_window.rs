@@ -81,6 +81,11 @@ pub(super) enum DetailSpan {
     State,
 }
 
+/// What the test room's window sets besides the bonuses: the weapon and
+/// infinite health, with their keys. Out of the test room it is not laid out.
+#[derive(Component)]
+pub(super) struct TestRoomLine;
+
 /// The description of the bonus under the focus.
 #[derive(Component)]
 pub(super) struct DetailDescription;
@@ -105,6 +110,20 @@ pub(super) fn spawn_build_window(mut commands: Commands, frames: Res<PanelFrames
             .with_children(|panel| {
                 panel.spawn(frames.frame(false));
                 panel.spawn(title("BONUSES"));
+                panel.spawn((
+                    Text::default(),
+                    TextFont {
+                        font_size: FontSize::Px(CAPTION_PX),
+                        ..default()
+                    },
+                    TextColor(TEXT_MUTED),
+                    Node {
+                        display: Display::None,
+                        ..default()
+                    },
+                    TestRoomLine,
+                    Pickable::IGNORE,
+                ));
                 panel.spawn((
                     Node {
                         flex_direction: FlexDirection::Row,
@@ -305,10 +324,25 @@ pub(super) struct ChipInput<'w, 's> {
     chips: Query<'w, 's, &'static BuildChip>,
 }
 
+/// The keys that pick the test room's weapon, in the order of
+/// `config/weapons.yaml`'s weapons.
+pub(super) const TEST_ROOM_WEAPON_KEYS: [KeyCode; 9] = [
+    KeyCode::Digit1,
+    KeyCode::Digit2,
+    KeyCode::Digit3,
+    KeyCode::Digit4,
+    KeyCode::Digit5,
+    KeyCode::Digit6,
+    KeyCode::Digit7,
+    KeyCode::Digit8,
+    KeyCode::Digit9,
+];
+
 /// The test room's build window turns bonuses on and off: a click on a
 /// chip, or Confirm or Interact on the focused one, toggles it; Up and Down
 /// change the rarity it is (or will be) owned at; Backspace gives every bonus
-/// back.
+/// back. A number key picks the weapon, and H turns infinite health on and
+/// off (the editor's playtest setting), filling the health bar.
 pub(super) fn toggle_test_room_bonuses(
     input: ChipInput,
     data: Res<GameData>,
@@ -328,6 +362,21 @@ pub(super) fn toggle_test_room_bonuses(
         .filter_map(|click| chips.get(click.entity).ok())
         .last();
     if !session.in_the_test_room() {
+        return;
+    }
+    if let Some(weapon) = TEST_ROOM_WEAPON_KEYS
+        .iter()
+        .position(|key| keys.just_pressed(*key))
+        .and_then(|index| data.weapons.weapons.keys().nth(index))
+    {
+        session.weapon = Some(weapon.clone());
+        sounds.push(SoundCue::UiConfirm);
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyH) {
+        session.playtest.infinite_health = !session.playtest.infinite_health;
+        session.health = session.max_health;
+        sounds.push(SoundCue::UiMove);
         return;
     }
     if keys.just_pressed(KeyCode::Backspace) {
@@ -433,6 +482,7 @@ pub(super) fn update_build_window(
     )>,
     mut spans: Query<(&DetailSpan, &mut TextSpan, &mut TextColor)>,
     mut descriptions: Query<&mut Description, With<DetailDescription>>,
+    mut test_room_lines: Query<(&mut Text, &mut Node), With<TestRoomLine>>,
 ) {
     let BuildWindowResources {
         screen,
@@ -452,6 +502,44 @@ pub(super) fn update_build_window(
     }
     if !visible {
         return;
+    }
+    for (mut text, mut node) in &mut test_room_lines {
+        let display = if session.in_the_test_room() {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
+        if display == Display::None {
+            continue;
+        }
+        let held = session.weapon.as_ref().unwrap_or(&data.weapons.first);
+        let weapons = data
+            .weapons
+            .weapons
+            .keys()
+            .enumerate()
+            .map(|(index, id)| {
+                let name = id.to_string().replace('_', " ").to_uppercase();
+                if id == held {
+                    format!("{}: [{name}]", index + 1)
+                } else {
+                    format!("{}: {name}", index + 1)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("   ");
+        let health = if session.playtest.infinite_health {
+            "ON"
+        } else {
+            "OFF"
+        };
+        let line = format!("WEAPON   {weapons}        H: INFINITE HEALTH {health}");
+        if text.0 != line {
+            text.0 = line;
+        }
     }
     let at_work = players
         .single()

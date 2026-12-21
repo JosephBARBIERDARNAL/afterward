@@ -579,6 +579,21 @@ fn the_test_room_toggles_any_bonus_and_starts_its_waves_over() {
     assert_eq!(game.session().owned_bonuses.len(), 2);
     game.tap(KeyCode::Backspace);
     assert!(game.session().owned_bonuses.is_empty());
+
+    // A number picks the weapon, in the order of the weapons' file, and H
+    // turns infinite health on and off.
+    let last = game.data().weapons.weapons.len();
+    let last_weapon = game.data().weapons.weapons.keys().last().cloned();
+    game.tap(
+        *crate::game::build_window::TEST_ROOM_WEAPON_KEYS
+            .get(last - 1)
+            .expect("no more than nine weapons"),
+    );
+    assert_eq!(game.session().weapon, last_weapon);
+    game.tap(KeyCode::KeyH);
+    assert!(game.session().playtest.infinite_health);
+    game.tap(KeyCode::KeyH);
+    assert!(!game.session().playtest.infinite_health);
     game.tap(KeyCode::Tab);
     assert_eq!(game.screen(), GameScreen::Playing);
 

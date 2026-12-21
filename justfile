@@ -9,6 +9,12 @@ default:
 run room="1" bonuses="0" chapter="1" weapon="":
     cargo run -- --room {{room}} --bonuses {{bonuses}} --chapter {{chapter}} {{ if weapon == "" { "" } else { "--weapon " + weapon } }}
 
+# Try combat in the test room, its waves coming back for ever, with a chapter's
+# enemies: `just sandbox 3`. Tab lists every bonus and technique to turn on and
+# off, a number key picks the weapon, H turns infinite health on and off.
+sandbox chapter="1":
+    cargo run -- --room 999 --chapter {{chapter}}
+
 # Run the game starting directly at a chapter's boss: `just boss 2`.
 boss chapter="1":
     cargo run -- --room {{ shell("echo $((900 + $1))", chapter) }}
