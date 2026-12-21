@@ -142,12 +142,24 @@ pub struct ComboConfig {
 pub struct HeavyConfig {
     pub charge_s: f32,
     pub blows: Vec<BlowStep>,
+    /// The last blow spends all the dust held as it connects, landing
+    /// `damage_per_unit` harder for each unit of it.
+    #[serde(default)]
+    pub spends_dust: Option<DustSpend>,
+}
+
+/// A blow that pours all the dust held into itself.
+#[derive(Debug, Deserialize)]
+pub struct DustSpend {
+    pub damage_per_unit: f32,
 }
 
 /// Slam: Attack with Down held in mid-air drives the hero at the floor, and
 /// the landing hurts everything to both sides of them.
 #[derive(Debug, Deserialize)]
 pub struct SlamConfig {
+    /// Which clip it plays: the drop, then the floor breaking.
+    pub strike: MeleeStrike,
     pub damage: f32,
     /// Measured from the feet and mirrored around them, like a blow landing
     /// on both sides.
@@ -201,10 +213,17 @@ pub struct BlowStep {
     /// The blade drawn over it as it connects, if the weapon has one.
     #[serde(default)]
     pub blade: Option<BladeSweep>,
+    /// How many armor layers it strips off a body wearing some.
+    #[serde(default = "one_layer")]
+    pub armor_break: u8,
 }
 
 fn one() -> f32 {
     1.0
+}
+
+fn one_layer() -> u8 {
+    1
 }
 
 impl BlowStep {
@@ -219,7 +238,8 @@ impl BlowStep {
     }
 
     /// Whether it can be thrown as written: positive damage, speed and
-    /// flinch, a hitbox of a positive size, and a contact inside its clip.
+    /// flinch, a hitbox of a positive size, a contact inside its clip, and
+    /// at least one armor layer stripped.
     pub(crate) fn is_valid(&self, clips: &PlayerAnimationClips) -> bool {
         let hitbox = &self.hitbox_h;
         [self.damage, self.speed, self.flinch_s]
@@ -227,6 +247,7 @@ impl BlowStep {
             .all(|value| value.is_finite() && *value > 0.0)
             && (0.0..=self.strike.clip(clips).duration_s()).contains(&self.contact_s)
             && self.lunge_h_s.is_finite()
+            && self.armor_break > 0
             && hitbox.width > 0.0
             && hitbox.height > 0.0
             && hitbox.x.is_finite()

@@ -196,6 +196,9 @@ class Fx:
     blades: list = field(
         default_factory=list
     )  # [(hilt, tip, heat)] a weapon of dust held out of the fist
+    axes: list = field(
+        default_factory=list
+    )  # [(grip, angle, form, size, heat, seed)] the axe of dust in hand
 
 
 # -- materials ---------------------------------------------------------------
@@ -426,6 +429,81 @@ def dust(f, at, age, spread, seed):
         y = at[1] - 2 - age * 7 - k * 2
         if age < 0.8 and (int(age * 20) + k) % 3:
             f.pixels([(x, y)], cool(0.4 + age * 0.6), group="dust")
+
+
+# -- the axe: the dust leaving the arm as a weapon ----------------------------
+
+# The dust's violets, darkest first (`dust.colors` of the game), and its
+# bright edge (`dust.bright`), white-hot on a blow.
+AXE_DUST = [rgb(c) for c in ("#3d2c6e", "#4d3a86", "#5e4a9c", "#7060b4")]
+AXE_EDGE = rgb("#a894f0")
+AXE_HOT = rgb("#f4eeff")
+HAFT = 22.0  # px from the lower hand to the head, at size 1
+
+
+def axe_shape(grip, angle, size):
+    """The axe's pixels: (haft and head, the head's cutting edge, how far
+    along the axe each pixel is, 0 at the pommel and 1 at the head). `angle`
+    points the haft from the lower hand to the head (0 forward, a quarter
+    turn up); the edge faces the way the head swings down, a quarter turn
+    clockwise from the haft."""
+    xx, yy = space.geometry.xx + 0.5, space.geometry.yy + 0.5
+    ux, uy = math.cos(angle), -math.sin(angle)  # along the haft, y down
+    ex, ey = -uy, ux  # toward the edge
+    dx, dy = xx - grip[0], yy - grip[1]
+    u = (dx * ux + dy * uy) / size
+    v = (dx * ex + dy * ey) / size
+    haft = (u > -3) & (u < HAFT + 2) & (np.abs(v) < 0.9)
+    # the head: a cheek round the haft that flares out into a broad blade,
+    # its edge curved, a horn above and a beard hanging below, and a short
+    # poll behind
+    w = u - HAFT
+    rim = 11.0 - ((w + 2.5) / 6.5) ** 2 * 1.8
+    k = np.clip((v - 3.0) / 8.0, 0, 1)
+    low, high = -4.0 - 5.5 * k**1.4, 2.0 + 2.5 * k
+    blade = (v > -0.5) & (v < rim) & (w > low) & (w < high)
+    poll = (w > -3.5) & (w < 1.5) & (v <= -0.5) & (v > -3.5)
+    shape = haft | blade | poll
+    edge = blade & (v > rim - 1.6)
+    along = np.clip((u + 3) / (HAFT + 6), 0, 1)
+    return shape, edge, along
+
+
+def axe(f, grip, angle, form, size=1.0, heat=0.0, seed=0.0):
+    """The axe of dust in the hands, `form` of the way made: it pours out of
+    the hand toward the head as it forms, and falls back the same way, the
+    head first, loose specks at the front of the dust."""
+    if form <= 0:
+        return
+    shape, edge, along = axe_shape(grip, angle, size)
+    yy, xx = space.geometry.yy, space.geometry.xx
+    h = np.sin(xx * 12.9898 + yy * 78.233 + seed * 3.1) * 43758.5453
+    noise = h - np.floor(h)
+    front = along * 0.75 + noise * 0.25
+    made = shape & (front < form * 1.02)
+    loose = shape & ~made & (front < form * 1.02 + 0.12) & (noise > 0.55)
+    # lit from the upper left: the side facing the light paler
+    ux, uy = math.cos(angle), -math.sin(angle)
+    nx, ny = -uy, ux
+    lit = 0.5 + 0.5 * (-0.55 * nx - 0.6 * ny)
+    band = np.clip((noise * 0.6 + lit * 0.9 + along * 0.4).astype(float), 0, 1.6)
+    shade = np.clip((band / 1.6 * len(AXE_DUST)).astype(int), 0, len(AXE_DUST) - 1)
+    col = np.zeros((space.height, space.width, 3))
+    for k, c in enumerate(AXE_DUST):
+        col[shade == k] = c
+    hot = AXE_EDGE * (1 - heat) + AXE_HOT * heat
+    glow = made & edge
+    body = made & ~glow
+    if body.any():
+        f.paint(body, col, group="axe", lines=False)
+    if glow.any():
+        gcol = np.zeros((space.height, space.width, 3))
+        gcol[glow] = hot
+        f.paint(glow, gcol, group="axe_edge", emissive=True, lines=False)
+    if loose.any():
+        lcol = np.zeros((space.height, space.width, 3))
+        lcol[loose] = AXE_DUST[2]
+        f.paint(loose, lcol, group="axe_dust", lines=False, outline=False)
 
 
 # How far the head is drawn back from where the poses put it, in the

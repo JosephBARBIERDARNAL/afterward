@@ -37,6 +37,10 @@ impl PlayerAnimations {
             ("player_sword_sweep", &clips.sword_sweep),
             ("player_sword_rise", &clips.sword_rise),
             ("player_sword_thrust", &clips.sword_thrust),
+            ("player_axe_chop", &clips.axe_chop),
+            ("player_axe_cleave", &clips.axe_cleave),
+            ("player_axe_air", &clips.axe_air),
+            ("player_axe_slam", &clips.axe_slam),
             ("player_grab", &clips.grab),
             ("player_grab_whiff", &clips.grab_whiff),
             ("player_pounce", &clips.pounce),
@@ -78,6 +82,10 @@ pub struct PlayerAnimationClips {
     pub sword_sweep: AnimationClip,
     pub sword_rise: AnimationClip,
     pub sword_thrust: AnimationClip,
+    pub axe_chop: AnimationClip,
+    pub axe_cleave: AnimationClip,
+    pub axe_air: AnimationClip,
+    pub axe_slam: AnimationClip,
     pub grab: AnimationClip,
     pub grab_whiff: AnimationClip,
     pub pounce: AnimationClip,
@@ -125,7 +133,7 @@ impl LedgeClimbKind {
 }
 
 /// Which blow the player lands, and so which clip it plays: a blow of the
-/// weapon's, or a technique's.
+/// weapon's (its slam's too), or a technique's.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 pub enum MeleeStrike {
     #[serde(rename = "strike_1")]
@@ -141,6 +149,19 @@ pub enum MeleeStrike {
     SwordRise,
     #[serde(rename = "sword_thrust")]
     SwordThrust,
+    /// The Axe's: an overhead chop, the charged cleave, the chop in
+    /// mid-air, and its slam.
+    #[serde(rename = "axe_chop")]
+    AxeChop,
+    #[serde(rename = "axe_cleave")]
+    AxeCleave,
+    #[serde(rename = "axe_air")]
+    AxeAir,
+    #[serde(rename = "axe_slam")]
+    AxeSlam,
+    /// Hands' slam: both fists driven into the floor.
+    #[serde(rename = "ground_slam")]
+    GroundSlam,
     #[serde(rename = "grab")]
     Grab,
     /// A Grab thrown with no one in sight: the hook reeled in empty.
@@ -160,6 +181,11 @@ impl MeleeStrike {
             Self::SwordSweep => "player_sword_sweep",
             Self::SwordRise => "player_sword_rise",
             Self::SwordThrust => "player_sword_thrust",
+            Self::AxeChop => "player_axe_chop",
+            Self::AxeCleave => "player_axe_cleave",
+            Self::AxeAir => "player_axe_air",
+            Self::AxeSlam => "player_axe_slam",
+            Self::GroundSlam => "player_ground_slam",
             Self::Grab => "player_grab",
             Self::GrabWhiff => "player_grab_whiff",
             Self::Pounce => "player_pounce",
@@ -174,6 +200,11 @@ impl MeleeStrike {
             Self::SwordSweep => &clips.sword_sweep,
             Self::SwordRise => &clips.sword_rise,
             Self::SwordThrust => &clips.sword_thrust,
+            Self::AxeChop => &clips.axe_chop,
+            Self::AxeCleave => &clips.axe_cleave,
+            Self::AxeAir => &clips.axe_air,
+            Self::AxeSlam => &clips.axe_slam,
+            Self::GroundSlam => &clips.ground_slam,
             Self::Grab => &clips.grab,
             Self::GrabWhiff => &clips.grab_whiff,
             Self::Pounce => &clips.pounce,

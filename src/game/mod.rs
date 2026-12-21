@@ -173,7 +173,7 @@ impl std::str::FromStr for StartingBonuses {
     }
 }
 
-/// The weapon every run holds: `--weapon sword`, to try one without choosing
+/// The weapon every run holds: `--weapon axe`, to try one without choosing
 /// it in the Hub.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct StartWeapon(pub Option<crate::data::WeaponId>);

@@ -159,6 +159,7 @@ pub(super) fn strike(
             target: Some(target),
             inflicts,
             boost: 1.0,
+            armor_break: 1,
         },
         enemies,
     );

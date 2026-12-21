@@ -105,6 +105,7 @@ pub(in crate::game) fn land_the_echoes(
                     target: None,
                     inflicts: blow.inflicts,
                     boost: 1.0,
+                    armor_break: 1,
                 },
                 &mut enemies,
             );

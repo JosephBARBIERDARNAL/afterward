@@ -1897,8 +1897,9 @@ impl GameData {
     /// afterlife brings the hero back with some of their health.
     /// Every weapon fills every move: a combo of at least one blow with a
     /// positive window, on the ground and in mid-air, a Heavy of at least one
-    /// blow with a positive charge, a slam with positive numbers, blows that
-    /// can be thrown as written, and a crowd share and a parry that mean
+    /// blow with a positive charge (pouring the dust into its last blow for
+    /// no less than 0 a unit), a slam with positive numbers, blows that can
+    /// be thrown as written, and a crowd share and a parry that mean
     /// something.
     fn validate_the_weapons(&self) -> Result<(), InvalidGameData> {
         let weapons = &self.weapons;
@@ -1916,6 +1917,9 @@ impl GameData {
                 .all(|combo| !combo.steps.is_empty() && combo.combo_window_s > 0.0)
                 && !weapon.heavy.blows.is_empty()
                 && weapon.heavy.charge_s > 0.0
+                && weapon.heavy.spends_dust.as_ref().is_none_or(|spend| {
+                    spend.damage_per_unit.is_finite() && spend.damage_per_unit >= 0.0
+                })
                 && [slam.damage, slam.drop_speed_h_s, slam.flinch_s]
                     .iter()
                     .all(|value| value.is_finite() && *value > 0.0)
@@ -1938,10 +1942,10 @@ impl GameData {
             if !fills_every_move {
                 return Err(InvalidGameData::from(format!(
                     "weapon {id} needs a combo of at least one blow and a positive window on the \
-                     ground and in mid-air, a Heavy of at least one blow and a positive charge, \
-                     a slam of positive damage, drop speed, flinch and hitbox, dust and reach \
-                     of no less than 0, a crowd share between 0 and 1, and a parry of positive \
-                     window, multiplier, flinch and flare"
+                     ground and in mid-air, a Heavy of at least one blow and a positive charge \
+                     spending no less than 0 a unit of dust, a slam of positive damage, drop \
+                     speed, flinch and hitbox, dust and reach of no less than 0, a crowd share \
+                     between 0 and 1, and a parry of positive window, multiplier, flinch and flare"
                 )));
             }
             let blows = weapon
@@ -1954,7 +1958,8 @@ impl GameData {
                 if !blow.is_valid(clips) {
                     return Err(InvalidGameData::from(format!(
                         "weapon {id}: blow {:?} needs positive damage, speed and flinch, a \
-                         hitbox with a positive size, and a contact time within its clip",
+                         hitbox with a positive size, a contact time within its clip, and an \
+                         armor break of at least one layer",
                         blow.strike
                     )));
                 }

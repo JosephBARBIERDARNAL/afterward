@@ -159,6 +159,8 @@ pub(crate) struct Blow {
     /// How many times heavier the bonuses that threw it already made
     /// `damage`, so its damage number is drawn as boosted as it is.
     pub(crate) boost: f32,
+    /// How many armor layers it strips off a body wearing some.
+    pub(crate) armor_break: u8,
 }
 
 /// How fast a shoved body slows down, in H a second each second.
@@ -451,7 +453,7 @@ pub(crate) fn land_the_blow(
                 SoundCue::Damage(DamageSound::of(enemy.material, true)),
                 enemy_transform.translation.x,
             );
-            enemy.armor -= 1;
+            enemy.armor = enemy.armor.saturating_sub(blow.armor_break);
             continue;
         }
         // A power's own damage is what it is; the player's blows land harder

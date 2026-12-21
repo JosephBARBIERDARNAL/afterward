@@ -10,8 +10,9 @@ blow, a landing, the wall push, the grab and the slam last exactly as long as
 their clip), and a blow lands on its `contact_s` of `config/weapons.yaml`.
 
 Only what belongs to the body is baked in: its threads, the smears of its
-fists and feet, the short blade of dust the Sword's blows hold out of the
-fist, the glow of its knuckles, the dash's afterimages,
+fists, feet and blade, the short blade of dust the Sword's blows hold out of
+the fist, the axe of dust the Axe's make, the glow of its knuckles, the
+dash's afterimages,
 the light leaving its chest, its burning and embers. The game plays its own
 dust, hit sparks and hit flash.
 """
@@ -84,6 +85,12 @@ SPECS = {
     "sword_sweep": Sheet("sword_sweep", 16, 48, (0, 16), contact=(0.14, 6)),
     "sword_rise": Sheet("sword_rise", 17, 48, (0, 17), contact=(0.15, 7)),
     "sword_thrust": Sheet("sword_thrust", 22, 48, (0, 22), contact=(0.21, 9)),
+    # The Axe's blows (`config/weapons.yaml`): the chop 0.56 s, the cleave
+    # (its Heavy) 0.5, the chop in mid-air 0.42, and its slam 0.5.
+    "axe_chop": Sheet("axe_chop", 27, 48, (0, 26), contact=(0.3, 14)),
+    "axe_cleave": Sheet("axe_cleave", 24, 48, (0, 23), contact=(0.16, 8)),
+    "axe_air": Sheet("axe_air", 20, 48, (0, 19), contact=(0.2, 9)),
+    "axe_slam": Sheet("axe_slam", 24, 48, (0, 23)),
     "grab": Sheet("grab", 22, 50, (0, 21)),
     "grab_whiff": Sheet("grab_whiff", 18, 50, (0, 17)),
     "pounce": Sheet("jump", 24, 36, (3, 38)),
@@ -138,6 +145,7 @@ def body_only(name, fx: Fx, shown: Shown):
         motes=fx.motes if name in BODY_MOTES else [],
         rings=[],
         puffs=fx.puffs,
+        axes=fx.axes,
     )
     kept = Shown(ghosts=shown.ghosts, dissolve=shown.dissolve)
     return keep, kept
