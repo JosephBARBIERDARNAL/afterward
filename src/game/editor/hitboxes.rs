@@ -356,7 +356,8 @@ mod tests {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
-        let copy = std::env::temp_dir().join(format!("afterward-hitboxes-{nanos}"));
+        let copy =
+            std::env::temp_dir().join(format!("afterward-hitboxes-{}-{nanos}", std::process::id()));
         for file in [
             "config/gameplay.yaml",
             "enemies/enemy_types.yaml",

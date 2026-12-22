@@ -45,21 +45,21 @@ fmt:
 check:
     cargo fmt --all -- --check
     cargo clippy --locked --all-targets -- -D warnings
-    cargo test --locked
+    cargo nextest run --locked
     cargo build --locked --bin afterward
 
 # Run the end-to-end scenarios: the real game, headless, played through key events.
 e2e:
-    cargo test --locked e2e::
+    cargo nextest run --locked -E 'test(/::e2e::/)'
 
-# Play all of Chapter 1 with the scripted test pilot. Ignored by `cargo test`
+# Play all of Chapter 1 with the scripted test pilot. Ignored by the tests
 # while rooms are being designed, since it depends on their layouts.
 playthrough:
-    cargo test --locked chapter_one_run -- --ignored
+    cargo nextest run --locked --run-ignored only chapter_one_run
 
 # Run the tests, optionally filtered by name: `just test enemy_jumping`.
 test filter="":
-    cargo test --locked {{filter}}
+    cargo nextest run --locked {{filter}}
 
 # Format the Typst sources in art/ with typstyle (CI checks it).
 art-fmt:
