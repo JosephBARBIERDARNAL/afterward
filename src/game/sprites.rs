@@ -89,6 +89,10 @@ impl EnemyTypeId {
             "catto" => "catto_idle",
             "mad_ghost" => "mad_ghost_idle",
             "mage" => "mage_idle",
+            "dark_abomination" => "dark_abomination_idle",
+            "dark_catto" => "dark_catto_idle",
+            "dark_mad_ghost" => "dark_mad_ghost_idle",
+            "dark_mage" => "dark_mage_idle",
             "foreman" => "foreman_idle",
             "crimson_duelist" => "crimson_duelist_idle",
             "chain_reaper" => "chain_reaper_idle",
@@ -115,6 +119,10 @@ impl EnemyTypeId {
             "heliograph" => "heliograph_idle",
             "lancer" => "lancer_idle",
             "glass_serpent" => "glass_serpent_idle",
+            "amethyst_burrower" => "amethyst_burrower_idle",
+            "amethyst_scarab" => "amethyst_scarab_idle",
+            "amethyst_heliograph" => "amethyst_heliograph_idle",
+            "amethyst_lancer" => "amethyst_lancer_idle",
             // Chapter 6, paper.
             "inkclaw" => "inkclaw_idle",
             "inkwing" => "inkwing_idle",
@@ -154,5 +162,26 @@ impl EnemyTypeId {
             "hanged_hull" => "hanged_hull_idle",
             _ => "blade_unit_idle",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    /// One left out of the list would come in as a scrap of the blade unit,
+    /// standing at its height.
+    #[test]
+    fn every_enemy_stands_idle_in_its_own_sheet() {
+        let asset_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
+        let data = GameData::load(&asset_root).expect("the game data should be valid");
+        let borrowed = data
+            .enemies
+            .types
+            .keys()
+            .filter(|type_id| type_id.idle_sheet() != format!("{type_id}_idle"))
+            .collect::<Vec<_>>();
+        assert!(borrowed.is_empty(), "in another's sheet: {borrowed:?}");
     }
 }

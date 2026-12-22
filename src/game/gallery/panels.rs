@@ -155,12 +155,7 @@ fn words(id: &str) -> String {
 impl Drawn<'_> {
     /// The enemy's face: the square of its first idle frame its marker shows.
     fn face(&self, enemy: &EnemyTypeId) -> Option<ImageNode> {
-        // Its own idle: a type may be drawn before `idle_sheet` knows it.
-        let sheet = self
-            .sheets
-            .0
-            .get(&format!("{enemy}_idle"))
-            .or_else(|| self.sheets.0.get(enemy.idle_sheet()))?;
+        let sheet = self.sheets.0.get(enemy.idle_sheet())?;
         let cell = self.layouts.get(&sheet.layout)?.textures.first()?.as_rect();
         let head = self.data.enemies.types.get(enemy)?.head_px;
         let rect = head.map_or(cell, |head| {
