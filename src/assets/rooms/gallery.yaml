@@ -1,0 +1,29 @@
+# The stage `just gallery` shows an enemy on: one view wide, its walls standing
+# under the gallery's panels. The gallery reads it itself, in place of the test
+# room; no run and no editor opens it.
+room_id: 999
+size:
+  width_h: 20
+  height_h: 11.25
+player_spawn:
+  x_h: 8
+  y_h: 2
+platforms:
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 0, width: 20, height: 1.5 }
+  - material: sci_fi_green_edge
+    rect_h: { x: 3.5, y: 1.5, width: 13.5, height: 0.5 }
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 0, y: 1.5, width: 3, height: 9.75 }
+  - material: sci_fi_trim_wall_right
+    rect_h: { x: 3, y: 1.5, width: 0.5, height: 9.75 }
+  - material: sci_fi_trim_wall_left
+    rect_h: { x: 17, y: 1.5, width: 0.5, height: 9.75 }
+  - material: sci_fi_dark_rivets
+    rect_h: { x: 17.5, y: 1.5, width: 2.5, height: 9.75 }
+  - material: sci_fi_green_edge
+    label: the underside an ambusher hangs from
+    rect_h: { x: 13.5, y: 5.75, width: 3.5, height: 0.5 }
+  - material: sci_fi_trim_ceiling
+    rect_h: { x: 13.5, y: 5.25, width: 3.5, height: 0.5 }
+enemy_spawns: []

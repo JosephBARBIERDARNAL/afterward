@@ -19,6 +19,21 @@ sandbox chapter="1":
 boss chapter="1":
     cargo run -- --room {{ shell("echo $((900 + $1))", chapter) }}
 
+# Look closely at one enemy or boss at a time: its attacks, entrance, death,
+# phases and clips, frame by frame, with their sounds. `just gallery foreman`
+# opens on an enemy, `just gallery foreman/ram@0.42` on a moment of what it
+# does, `just gallery blade_unit+2/attack` on one wearing armor. Its copy
+# button gives that address back, with what a prompt needs about it.
+gallery address="blade_unit":
+    cargo run -- --gallery {{address}}
+
+# Take pictures of the same into target/gallery, with no window, and print how
+# it goes second by second: `just gallery-shot foreman/ram` (what tells it),
+# `just gallery-shot foreman/ram@0.42` (that moment). `--hitboxes` outlines
+# what hits and what is hit, `--panels` leaves the gallery's panels in.
+gallery-shot address *args:
+    @RUST_LOG=error cargo run --quiet -- --gallery {{address}} --shot {{args}}
+
 # Capture screenshots of part of a run into target/visual-walkthrough:
 # `just walkthrough menus`, `just walkthrough 3`, `just walkthrough 3-5`,
 # `just walkthrough dust` (the hero's dust staged beat by beat in room 1),

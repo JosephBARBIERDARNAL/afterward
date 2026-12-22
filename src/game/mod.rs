@@ -37,6 +37,8 @@ mod enemy_markers;
 mod entrances;
 mod flow;
 mod fonts;
+#[cfg(debug_assertions)]
+mod gallery;
 mod glossary;
 mod glossary_demo;
 #[cfg(debug_assertions)]
@@ -79,6 +81,8 @@ mod visual_walkthrough;
 mod wash;
 mod world;
 
+#[cfg(debug_assertions)]
+pub use gallery::{Address, GalleryPlugin};
 pub use interface::FitWindowPlugin;
 pub use room_shot::{HeroSpot, Moments, RoomShotPlugin};
 pub use visual_walkthrough::{VisualWalkthroughPlugin, WalkthroughScope};

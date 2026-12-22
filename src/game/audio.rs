@@ -265,6 +265,15 @@ pub(super) struct SoundBank {
     boss_charge: Option<(Handle<AudioSource>, f32)>,
 }
 
+impl SoundBank {
+    /// The first recording `cue` plays, by its file, if it has any.
+    #[cfg(debug_assertions)]
+    pub(super) fn recording(&self, cue: SoundCue) -> Option<String> {
+        let (source, _) = self.cues.get(&cue)?.first()?;
+        Some(source.path()?.to_string())
+    }
+}
+
 /// A looping background layer: the file it plays and how loud it plays it.
 type Layer = (Handle<MusicStream>, f32);
 

@@ -59,6 +59,8 @@ use attack_art::ShotBurst;
 pub(super) use attack_art::raise_the_wave_trails;
 pub(super) use beams::{Beam, sweep_the_beams};
 pub(in crate::game) use blows::BlowSource;
+#[cfg(debug_assertions)]
+pub(super) use blows::{Blow, LandingResources, MeleeEnemiesQuery, land_the_blow};
 pub(super) use cleanup::clear_room_combat_effects;
 use climbing::Climb;
 pub(super) use components::{CombatProjectile, DamageNumber, HitEffect, ImpactEffect};

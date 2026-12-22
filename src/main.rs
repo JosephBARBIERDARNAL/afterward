@@ -105,6 +105,21 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
                 .parse::<data::WeaponId>()
         })
         .transpose()?;
+    // `--gallery` shows one enemy or boss at a time, what it is given opening
+    // on it; `--shot` beside it takes pictures instead.
+    #[cfg(debug_assertions)]
+    let gallery = arguments
+        .iter()
+        .position(|argument| argument == "--gallery")
+        .map(|index| {
+            arguments
+                .get(index + 1)
+                .filter(|address| !address.starts_with("--"))
+                .map_or(Ok(game::Address::default()), |address| address.parse())
+        })
+        .transpose()?;
+    #[cfg(not(debug_assertions))]
+    let gallery: Option<()> = None;
     // A walkthrough of rooms opens on the first of them.
     let start_room = match visual_walkthrough {
         Some(game::WalkthroughScope::Rooms { first, .. }) => game::StartRoom::new(first),
@@ -161,6 +176,10 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         )
         .into());
     }
+    #[cfg(debug_assertions)]
+    if let Some(address) = &gallery {
+        game::GalleryPlugin::check(address, &game_data)?;
+    }
     let asset_plugin = AssetPlugin {
         file_path: asset_root.to_string_lossy().into_owned(),
         ..default()
@@ -196,16 +215,27 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
             // The sounds still load, so nothing complains; nothing plays them.
             .init_asset::<AudioSource>()
             .init_asset_loader::<AudioLoader>()
-            .add_plugins(game::GamePlugin)
-            .add_plugins(game::RoomShotPlugin {
+            .add_plugins(game::GamePlugin);
+        #[cfg(debug_assertions)]
+        if let Some(address) = gallery.clone() {
+            app.add_plugins(game::GalleryPlugin {
+                address,
+                shots: true,
+                panels: arguments.iter().any(|argument| argument == "--panels"),
+                hitboxes: arguments.iter().any(|argument| argument == "--hitboxes"),
+            });
+        }
+        if gallery.is_none() {
+            app.add_plugins(game::RoomShotPlugin {
                 grid: arguments.iter().any(|argument| argument == "--grid"),
                 moments,
                 hero,
                 bloom,
             });
+        }
         return match app.run() {
             AppExit::Success => Ok(()),
-            AppExit::Error(_) => Err("the room shot failed".into()),
+            AppExit::Error(_) => Err("no picture could be taken".into()),
         };
     }
 
@@ -243,6 +273,16 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     }
     if let Some(scope) = visual_walkthrough {
         app.add_plugins(game::VisualWalkthroughPlugin { scope });
+    }
+
+    #[cfg(debug_assertions)]
+    if let Some(address) = gallery {
+        app.add_plugins(game::GalleryPlugin {
+            address,
+            shots: false,
+            panels: true,
+            hitboxes: arguments.iter().any(|argument| argument == "--hitboxes"),
+        });
     }
 
     app.run();

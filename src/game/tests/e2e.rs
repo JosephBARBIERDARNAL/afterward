@@ -66,6 +66,8 @@ mod dust;
 #[cfg(debug_assertions)]
 mod editor;
 mod enemy_markers;
+#[cfg(debug_assertions)]
+mod gallery;
 mod gamepad;
 mod gates;
 mod haunted;
@@ -187,6 +189,15 @@ impl HeadlessGame {
     }
 
     fn with_data_root(data_root: PathBuf, data_copy: Option<PathBuf>) -> Self {
+        Self::with_plugins(data_root, data_copy, |_app| {})
+    }
+
+    /// The same, `add` putting its own over the game's before it starts.
+    fn with_plugins(
+        data_root: PathBuf,
+        data_copy: Option<PathBuf>,
+        add: impl FnOnce(&mut App),
+    ) -> Self {
         let art_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/assets");
         let mut data = GameData::load(&data_root).expect("Chapter 1 data should load");
         // Enemies walk in bare unless a scenario asks for armor: the roll
@@ -234,6 +245,7 @@ impl HeadlessGame {
         .insert_resource(PreferencesDir(None))
         .insert_resource(RandomState(0x6166_7465_7277_6172))
         .add_plugins(GamePlugin);
+        add(&mut app);
         // Scenarios open on the main menu's buttons; the press that wakes the
         // opening screen has a scenario of its own.
         app.world_mut().resource_mut::<Title>().stage = TitleStage::Awake;
