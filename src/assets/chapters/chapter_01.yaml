@@ -69,5 +69,3 @@ mood:
     beacons: 2
     beacon_color: "#FF3040"
     beacon_period_s: 2.4
-    flyers: 2
-    flyer_speed_h_s: 1.2

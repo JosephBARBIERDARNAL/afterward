@@ -8,19 +8,19 @@
 //! the settings and controls the main menu opens.
 //!
 //! The game opens on the scene alone with a slowly blinking prompt to press
-//! a button; then the menu's buttons ease in.
+//! Confirm (Enter, or its pad button); then the menu's buttons ease in.
 //! Begin has him slip off the roof: the menu fades, he drops out of sight,
 //! the screen goes dark, and the run opens with him falling into its first
 //! room.
 
 use super::*;
 use crate::game::{
+    controls::{ControlBindings, GameAction},
     fonts::FontRole,
     menus::{MenuButton, MenuRoot, RowLabel},
     ui_style::{TEXT_BODY, load_pixel_art},
 };
 use bevy::{
-    input::gamepad::Gamepad,
     render::render_resource::{AsBindGroup, BlendState, RenderPipelineDescriptor},
     shader::ShaderRef,
     text::FontSize,
@@ -290,7 +290,7 @@ pub(super) fn spawn_the_title(
         TitleDark,
     ));
     commands.spawn((
-        Text::new("PRESS A BUTTON"),
+        Text::new("PRESS ENTER"),
         TextFont {
             font_size: FontSize::Px(30.0),
             ..default()
@@ -315,13 +315,12 @@ pub(super) fn spawn_the_title(
     ));
 }
 
-/// Any key, mouse button or pad button wakes the waiting screen.
+/// Confirm (Enter, or its pad button) wakes the waiting screen.
 pub(super) fn wake_the_title(
     screen: Res<State<GameScreen>>,
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
-    mouse: Option<Res<ButtonInput<MouseButton>>>,
-    gamepads: Query<&Gamepad>,
+    bindings: Res<ControlBindings>,
     mut title: ResMut<Title>,
 ) {
     if *screen.get() != GameScreen::MainMenu {
@@ -329,12 +328,7 @@ pub(super) fn wake_the_title(
     }
     match title.stage {
         TitleStage::Waiting => {
-            let pressed = keys.get_just_pressed().next().is_some()
-                || mouse.is_some_and(|mouse| mouse.get_just_pressed().next().is_some())
-                || gamepads
-                    .iter()
-                    .any(|pad| pad.get_just_pressed().next().is_some());
-            if pressed {
+            if bindings.just_pressed(GameAction::Confirm, &keys) {
                 title.wake(&time);
             }
         }
@@ -571,17 +565,23 @@ pub(super) fn darken_after_the_leap(
     }
 }
 
-/// Blinks the prompt, slowly, while the opening screen waits.
+/// Blinks the prompt, slowly, while the opening screen waits, naming Confirm's
+/// key or, once a pad was touched, its button.
 pub(super) fn blink_the_prompt(
     screen: Res<State<GameScreen>>,
     time: Res<Time>,
     title: Res<Title>,
-    mut prompts: Query<(&mut Visibility, &mut TextColor), With<TitlePrompt>>,
+    bindings: Res<ControlBindings>,
+    mut prompts: Query<(&mut Visibility, &mut TextColor, &mut Text), With<TitlePrompt>>,
 ) {
+    let label = format!("PRESS {}", bindings.primary_label(GameAction::Confirm));
     let waiting = *screen.get() == GameScreen::MainMenu && title.stage == TitleStage::Waiting;
     let phase = time.elapsed_secs() * std::f32::consts::TAU / PROMPT_BLINK_S;
     let alpha = 0.25 + 0.75 * (0.5 + 0.5 * phase.cos());
-    for (mut prompt, mut color) in &mut prompts {
+    for (mut prompt, mut color, mut text) in &mut prompts {
+        if text.0 != label {
+            text.0.clone_from(&label);
+        }
         prompt.set_if_neq(if waiting {
             Visibility::Visible
         } else {

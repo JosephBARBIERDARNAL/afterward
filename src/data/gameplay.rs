@@ -1301,6 +1301,8 @@ pub struct EnemyMarkersConfig {
 #[derive(Debug, Deserialize)]
 pub struct WindowConfig {
     pub start_mode: WindowStartMode,
+    /// How much of the screen's width and height a `fitted` window may take.
+    pub screen_share: ScreenShare,
     pub resizable_windowed: bool,
     /// The most pixels tall the room is drawn in: a taller view draws it this
     /// tall and stretches it to fit (`interface::update_letterbox`), the
@@ -1339,10 +1341,32 @@ impl UiScaleConfig {
     }
 }
 
+/// A share of the screen, above 0 and no more than all of it.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(try_from = "f32")]
+pub struct ScreenShare(pub f32);
+
+impl TryFrom<f32> for ScreenShare {
+    type Error = String;
+
+    fn try_from(share: f32) -> Result<Self, Self::Error> {
+        if share > 0.0 && share <= 1.0 {
+            Ok(Self(share))
+        } else {
+            Err(format!(
+                "a screen share must be above 0 and at most 1, not {share}"
+            ))
+        }
+    }
+}
+
 /// How the game window opens.
 #[derive(Debug, Clone, Copy, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum WindowStartMode {
+    /// A regular 16:9 window, as large as fits `screen_share` of the screen,
+    /// in its middle.
+    Fitted,
     /// A regular window filling the screen, keeping the menu bar or taskbar.
     Maximized,
     /// Covers the whole screen without a window frame.

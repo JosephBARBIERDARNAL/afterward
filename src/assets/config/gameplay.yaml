@@ -1,9 +1,8 @@
 viewport:
   aspect_ratio: { width: 16, height: 9 }
   # The player is 1 H tall, so a taller view shows them (and the enemies)
-  # smaller. 7.5 H draws the 24 px art at a whole 6 screen pixels to its
-  # pixel at 1080p (13.3 H wide).
-  height_h: 7.5
+  # smaller. 11.25 H keeps the viewport a whole 20 H wide.
+  height_h: 11.25
   # The backdrops are drawn as a view this tall would show them, so they
   # keep their size on screen however near the view stands: their tiles,
   # parallax, drift and sway are scaled by `height_h / backdrop_height_h`.
@@ -14,13 +13,13 @@ viewport:
 # screen center, so ordinary jumps do not shake the view.
 camera:
   # The player walks freely inside a band in the middle of the view, this
-  # share of its width (0.3: from 35% to 65% of the screen), and the camera
+  # share of its width (0.2: from 40% to 60% of the screen), and the camera
   # stands still while they do. Once they step out of it, the camera chases a
   # spot `look_ahead_h` ahead of their travel, so more of the room shows
   # the way they go, until it is there; it closes this share of the way a
   # second (an exponential ease), so it trails a little behind and is felt
   # moving, and swings across smoothly when they turn and walk back.
-  dead_zone_width: 0.3
+  dead_zone_width: 0.2
   # No further than the band's edge, or the camera never comes to rest.
   look_ahead_h: 2.0
   # Ignore brief turns until the player travels this far back, then ease
@@ -1120,8 +1119,11 @@ fonts:
   display: fonts/Eirian-Regular.ttf
 
 window:
-  # maximized (a window filling the screen), borderless_fullscreen, or windowed.
-  start_mode: maximized
+  # fitted (a 16:9 window taking `screen_share` of the screen, in its
+  # middle), maximized (a window filling the screen), borderless_fullscreen,
+  # or windowed.
+  start_mode: fitted
+  screen_share: 0.85
   resizable_windowed: true
   # The most pixels tall the room is drawn in. A taller view (a large or
   # high-density screen) draws it this tall and stretches it to fit, which

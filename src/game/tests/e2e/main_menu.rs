@@ -69,8 +69,15 @@ fn a_press_brings_up_the_menu_without_forcing_a_conversation() {
     assert_eq!(buttons(&mut game), 0, "no buttons before a press");
     assert_eq!(backdrops(&mut game).0, Visibility::Visible);
 
-    // Any key wakes the screen and begins the menu transition.
+    // Another key leaves the screen waiting; Enter wakes it and begins the
+    // menu transition.
     game.tap(KeyCode::KeyS);
+    assert_eq!(
+        game.app.world().resource::<Title>().stage,
+        TitleStage::Waiting,
+        "only Confirm wakes the screen"
+    );
+    game.tap(KeyCode::Enter);
     assert_eq!(game.screen(), GameScreen::MainMenu);
     let title = |game: &HeadlessGame| game.app.world().resource::<Title>().stage;
     assert_eq!(title(&game), TitleStage::Waking);

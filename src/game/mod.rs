@@ -79,6 +79,7 @@ mod visual_walkthrough;
 mod wash;
 mod world;
 
+pub use interface::FitWindowPlugin;
 pub use room_shot::{HeroSpot, Moments, RoomShotPlugin};
 pub use visual_walkthrough::{VisualWalkthroughPlugin, WalkthroughScope};
 

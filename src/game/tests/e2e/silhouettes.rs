@@ -7,7 +7,7 @@ fn hall(props: &str) -> RoomConfig {
     yaml_serde::from_str(&format!(
         "
 room_id: 1
-size: {{ width_h: 60, height_h: 7.5 }}
+size: {{ width_h: 60, height_h: 11.25 }}
 player_spawn: {{ x_h: 30, y_h: 1 }}
 platforms:
   - {{ material: sci_fi_riveted_wall, rect_h: {{ x: 0, y: 0, width: 60, height: 1 }} }}
@@ -58,7 +58,7 @@ fn a_room_shows_only_the_silhouettes_it_places_sliding_past_faster_than_it() {
     assert!(none.is_empty(), "a room placing no silhouettes shows none");
 
     let mut game = play_in(hall(
-        "[{ prop: silhouette_hanging_lamp, position_h: { x: 34, y: 6 } }]",
+        "[{ prop: silhouette_hanging_lamp, position_h: { x: 34, y: 10 } }]",
     ));
     let (placed, camera) = silhouettes_and_camera(&mut game);
     assert_eq!(placed.len(), 1, "only the placed silhouette is shown");
@@ -83,7 +83,7 @@ fn a_room_shows_only_the_silhouettes_it_places_sliding_past_faster_than_it() {
         .translation
         .y;
     assert!(
-        (lamp_y - 7.75 * H_WORLD_UNITS).abs() < 0.01,
+        (lamp_y - 11.75 * H_WORLD_UNITS).abs() < 0.01,
         "the lamp hangs where it is placed, not slid off the view: {lamp_y}"
     );
 

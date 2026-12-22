@@ -115,8 +115,7 @@ pub struct LightPresets {
 /// places pass in front of it as `foreground` says, `parallax` times as fast,
 /// tinted `color`, at `opacity`. `sky` is what lives behind the city:
 /// searchlights sweeping it, `beacons` blinking on the tips of each skyline
-/// layer's tallest spires, and lights crossing it far off (`sky/plane.png`),
-/// their fin blinking in `beacon_color`.
+/// layer's tallest spires, blinking in `beacon_color`.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MoodConfig {
     pub ambient: HexColor,
@@ -236,8 +235,6 @@ pub struct SkyConfig {
     pub beacons: usize,
     pub beacon_color: HexColor,
     pub beacon_period_s: f32,
-    pub flyers: usize,
-    pub flyer_speed_h_s: f32,
 }
 
 /// One value of a mood the debug editor steps or types.

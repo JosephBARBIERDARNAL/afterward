@@ -30,14 +30,9 @@ pub(in crate::game) const SILHOUETTE_Z: f32 = 8.0;
 const BEACON_Z: f32 = 0.01;
 /// How far the sky's pieces move with the camera: little, as the far layers.
 const SEARCHLIGHT_PARALLAX: f32 = 0.08;
-const FLYER_PARALLAX: f32 = 0.15;
 /// A searchlight's beam, in H, and how far it sweeps either way.
 const SEARCHLIGHT_SIZE_H: Vec2 = Vec2::new(2.4, 16.0);
 const SEARCHLIGHT_SWING_DEG: f32 = 28.0;
-/// The plane's image, in its pixels, and where its fin's tip stands from its
-/// middle (`art/sky/plane.typ`).
-const PLANE_PX: Vec2 = Vec2::new(20.0, 7.0);
-const PLANE_FIN_PX: Vec2 = Vec2::new(-7.5, 3.0);
 /// How long a beacon stays lit in each blink, as a share of its period.
 const BEACON_ON: f32 = 0.18;
 /// A spire is a column of the skyline standing this many pixels clear of
@@ -214,16 +209,6 @@ pub(super) struct Searchlight {
     phase: f32,
 }
 
-/// A light crossing the sky far off.
-#[derive(Component)]
-#[require(OfTheAir)]
-pub(super) struct Flyer {
-    home_x: f32,
-    height: f32,
-    speed: f32,
-    span: f32,
-}
-
 /// A beacon blinking on a spire of the skyline.
 #[derive(Component)]
 #[require(OfTheAir)]
@@ -302,7 +287,6 @@ pub(super) fn fill_the_room(
     mut commands: Commands,
     data: Res<GameData>,
     shown: Res<ShownRoom>,
-    asset_server: Res<AssetServer>,
     (beam, shapes): (Res<SearchlightBeam>, Res<SpeckShapes>),
     mut shaders: ShaderAssets,
     laid: Query<&Ambience>,
@@ -360,7 +344,7 @@ pub(super) fn fill_the_room(
         &mut commands,
         mood,
         (size_h, depth),
-        (&beam, &asset_server),
+        &beam,
         &mut shaders,
         &data,
         &mut scatter,
@@ -517,7 +501,7 @@ fn lay_the_sky(
     commands: &mut Commands,
     mood: &MoodConfig,
     (size_h, depth): (Vec2, f32),
-    (beam, asset_server): (&SearchlightBeam, &AssetServer),
+    beam: &SearchlightBeam,
     shaders: &mut ShaderAssets,
     data: &GameData,
     scatter: &mut Scatter,
@@ -547,43 +531,6 @@ fn lay_the_sky(
                 RoomEntity,
             ));
         }
-    }
-    // A plane is drawn two of its pixels to a world unit, far smaller than
-    // the room's art: it is far off. The red light on its fin blinks.
-    let tail_light = LinearRgba::from(Color::from(sky.beacon_color)) * 3.0;
-    for _ in 0..sky.flyers {
-        let span = (size_h.x + 30.0) * H_WORLD_UNITS;
-        let heading = if scatter.0.roll() < 0.5 { -1.0 } else { 1.0 };
-        commands
-            .spawn((
-                Sprite {
-                    image: ui_style::load_pixel_art(asset_server, "sky/plane.png"),
-                    custom_size: Some(PLANE_PX / 2.0),
-                    flip_x: heading < 0.0,
-                    ..default()
-                },
-                Transform::from_xyz(0.0, 0.0, depth + 0.1),
-                Flyer {
-                    home_x: scatter.between([0.0, span]),
-                    height: scatter.between([0.62, 0.85]),
-                    speed: sky.flyer_speed_h_s
-                        * H_WORLD_UNITS
-                        * scatter.between([0.6, 1.3])
-                        * heading,
-                    span,
-                },
-                RoomEntity,
-            ))
-            .with_child((
-                Sprite::from_color(Color::from(tail_light), Vec2::ONE),
-                Transform::from_translation(
-                    (PLANE_FIN_PX * Vec2::new(heading, 1.0) / 2.0).extend(0.01),
-                ),
-                Beacon {
-                    period_s: sky.beacon_period_s * 0.6,
-                    phase: scatter.between([0.0, 3.0]),
-                },
-            ));
     }
 }
 
@@ -648,20 +595,18 @@ pub(super) fn drift_the_particles(
 
 /// A shape of the foreground: what it is and where it stands.
 type MovedSilhouette = (&'static Silhouette, &'static mut Transform);
-/// Neither a shape of the foreground nor a light crossing the sky.
-type NotPassing = (Without<Flyer>, Without<Silhouette>);
 
 /// What the sky's moving pieces need.
 #[derive(SystemParam)]
 pub(super) struct SkyPieces<'w, 's> {
-    silhouettes: Query<'w, 's, MovedSilhouette, (Without<Searchlight>, Without<Flyer>)>,
-    searchlights: Query<'w, 's, (&'static Searchlight, &'static mut Transform), Without<Flyer>>,
-    flyers: Query<'w, 's, (&'static Flyer, &'static mut Transform), Without<Silhouette>>,
-    beacons: Query<'w, 's, (&'static Beacon, &'static mut Sprite), NotPassing>,
+    silhouettes: Query<'w, 's, MovedSilhouette, Without<Searchlight>>,
+    searchlights:
+        Query<'w, 's, (&'static Searchlight, &'static mut Transform), Without<Silhouette>>,
+    beacons: Query<'w, 's, (&'static Beacon, &'static mut Sprite)>,
 }
 
 /// Moves the foreground's shapes and the sky's pieces with the camera, each
-/// at its own parallax, and blinks the beacons and the flyers.
+/// at its own parallax, and blinks the beacons.
 pub(super) fn move_the_sky(
     time: Res<Time>,
     camera: Query<(&GlobalTransform, &Projection), With<RoomCamera>>,
@@ -702,12 +647,6 @@ pub(super) fn move_the_sky(
         transform.translation.x = center.x;
         transform.translation.y = center.y;
         transform.rotation = rotation;
-    }
-    for (flyer, mut transform) in &mut pieces.flyers {
-        let along =
-            (flyer.home_x + now * flyer.speed).rem_euclid(flyer.span) - 15.0 * H_WORLD_UNITS;
-        transform.translation.x = along + middle.x * (1.0 - FLYER_PARALLAX);
-        transform.translation.y = middle.y - view.y / 2.0 + view.y * flyer.height;
     }
     for (beacon, mut sprite) in &mut pieces.beacons {
         let lit = ((now + beacon.phase) / beacon.period_s).fract() < BEACON_ON;

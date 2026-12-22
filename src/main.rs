@@ -237,6 +237,10 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     }
     app.add_plugins(game::GamePlugin);
 
+    // A walkthrough opens its own window size.
+    if start_mode == WindowStartMode::Fitted && visual_walkthrough.is_none() {
+        app.add_plugins(game::FitWindowPlugin);
+    }
     if let Some(scope) = visual_walkthrough {
         app.add_plugins(game::VisualWalkthroughPlugin { scope });
     }

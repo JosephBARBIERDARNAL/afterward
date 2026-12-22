@@ -8,7 +8,7 @@ use crate::game::{
 use bevy::{
     camera::{RenderTarget, Viewport},
     text::FontSize,
-    window::PrimaryWindow,
+    window::{Monitor, PrimaryMonitor, PrimaryWindow, WindowPosition},
 };
 
 /// The health bar's frame, nine-sliced around the fill: its outer
@@ -719,6 +719,45 @@ pub(super) fn update_menu_modal(
             (0.0, 1.0)
         };
     }
+}
+
+/// Opens a `fitted` window (`window.start_mode`) as the largest 16:9 that fits
+/// `window.screen_share` of the screen, in its middle.
+pub struct FitWindowPlugin;
+
+impl Plugin for FitWindowPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Update, fit_the_window);
+    }
+}
+
+/// Sizes the window once, as soon as the screen it opens on is known.
+fn fit_the_window(
+    mut fitted: Local<bool>,
+    monitors: Query<&Monitor, With<PrimaryMonitor>>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
+    data: Res<GameData>,
+) {
+    if *fitted {
+        return;
+    }
+    let (Ok(monitor), Ok(mut window)) = (monitors.single(), windows.single_mut()) else {
+        return;
+    };
+    let screen = UVec2::new(monitor.physical_width, monitor.physical_height).as_vec2()
+        / monitor.scale_factor as f32
+        * data.gameplay.window.screen_share.0;
+    let aspect = f32::from(data.gameplay.viewport.aspect_ratio.width)
+        / f32::from(data.gameplay.viewport.aspect_ratio.height);
+    let size = if screen.x / screen.y > aspect {
+        Vec2::new(screen.y * aspect, screen.y)
+    } else {
+        Vec2::new(screen.x, screen.x / aspect)
+    }
+    .round();
+    window.resolution.set(size.x, size.y);
+    window.position = WindowPosition::Centered(MonitorSelection::Primary);
+    *fitted = true;
 }
 
 /// The cameras drawing the room into its picture: the lit one and the one
