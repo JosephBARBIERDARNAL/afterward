@@ -7,6 +7,7 @@ use crate::data::{CROSSING_ART, ColorwayId, PropId};
 use bevy::{
     asset::RenderAssetUsages,
     image::{CompressedImageFormats, ImageSampler, ImageSamplerDescriptor, ImageType},
+    platform::collections::HashMap as FastHashMap,
     render::render_resource::TextureFormat,
 };
 use std::collections::HashMap;
@@ -121,21 +122,29 @@ pub(super) fn paint_colorways(
                 continue;
             }
             let mut image = source.clone();
-            // The art is drawn in few colors, so each is worked out once.
-            let mut recolored = HashMap::<[u8; 4], [u8; 4]>::new();
+            // The art is drawn in few colors, so each is worked out once, and
+            // runs of one color reuse the pixel before.
+            let mut recolored = FastHashMap::<[u8; 4], [u8; 4]>::new();
+            let mut last: Option<([u8; 4], [u8; 4])> = None;
             if let Some(pixels) = image.data.as_mut() {
                 for pixel in pixels.as_chunks_mut::<4>().0 {
-                    let [red, green, blue, alpha] = *pixel;
+                    let from = *pixel;
+                    let [red, green, blue, alpha] = from;
                     if alpha == 0 {
                         continue;
                     }
-                    let to = *recolored
-                        .entry([red, green, blue, alpha])
-                        .or_insert_with(|| {
-                            colorway
-                                .recolor(Srgba::rgba_u8(red, green, blue, alpha))
-                                .to_u8_array()
-                        });
+                    let to = match last {
+                        Some((before, to)) if before == from => to,
+                        _ => {
+                            let to = *recolored.entry(from).or_insert_with(|| {
+                                colorway
+                                    .recolor(Srgba::rgba_u8(red, green, blue, alpha))
+                                    .to_u8_array()
+                            });
+                            last = Some((from, to));
+                            to
+                        }
+                    };
                     *pixel = to;
                 }
             }
