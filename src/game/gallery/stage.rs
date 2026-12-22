@@ -24,17 +24,17 @@ pub(in crate::game) struct Shown;
 const SEED: u64 = 0x6166_7465_7277_6172;
 /// The frame a blow, or the health a phase turns at, comes on: long enough in
 /// to see the enemy stand first.
-const CUE: usize = 15;
+pub(super) const CUE: usize = 15;
 /// How long the take goes on once the act is over.
-const TAIL: usize = 24;
+pub(super) const TAIL: usize = 24;
 /// The same for a death: what is left of the body has somewhere to fall.
 const DEATH_TAIL: usize = 75;
 /// An act that never comes is given up on after this long.
-const LONGEST: usize = 12 * 60;
+pub(super) const LONGEST: usize = 12 * 60;
 /// Frames run between two takes at least: a message lasts two.
 const LET_RUN_OUT: usize = 2;
 /// Longer than any take: an attack that never comes round again.
-const NEVER_S: f32 = 1e6;
+pub(super) const NEVER_S: f32 = 1e6;
 /// How far from the hero an enemy that attacks no one stands.
 const APART_H: f32 = 3.5;
 /// The span of the stage two bodies are stood in.
@@ -49,16 +49,17 @@ pub(super) fn open_the_gallery(world: &mut World) {
     let opened = world.resource_scope(|world, mut gallery: Mut<Gallery>| {
         let data = world.resource::<GameData>();
         let sheets = world.resource::<SpriteSheets>();
+        let bank = world.resource::<audio::SoundBank>();
         let asked = gallery.asked.take().unwrap_or_default();
-        let enemy = gallery.enemy.clone();
-        gallery.cast(enemy, data, sheets);
+        let subject = gallery.subject.clone();
+        gallery.cast(subject, data, sheets, bank);
         gallery.armor = asked.armor;
         if let Some(name) = &asked.act {
             let Some(named) = gallery.acts.iter().find(|named| named.name == *name) else {
                 let names = gallery.acts.iter().map(|named| named.name.as_str());
                 return Err(format!(
                     "{} has no {name:?}; it has: {}",
-                    gallery.enemy,
+                    gallery.subject,
                     names.collect::<Vec<_>>().join(", ")
                 ));
             };
@@ -116,6 +117,8 @@ pub(super) fn hush_the_music(
 /// Puts everything back as the take starts: the room, the hero, the enemy.
 pub(super) fn set_the_stage(world: &mut World) {
     world.resource_mut::<Gallery>().muted = true;
+    // Dressed before the frames let run, the dust given is not heard filling.
+    let dressed = world.run_system_cached(hero::dress).is_ok();
     // What the last frames left under way (a blow holding the moment, a
     // message on its way) is let run out first: it would carry over.
     for frame in 0..30 {
@@ -135,13 +138,16 @@ pub(super) fn set_the_stage(world: &mut World) {
         world.resource_mut::<Gallery>().track.at = at;
     }
     let ready = [
+        dressed,
         world.run_system_cached(rooms::cleanup_room).is_ok(),
+        world.run_system_cached(stop_the_recording).is_ok(),
         world
             .run_system_cached(camera::let_go_of_the_camera)
             .is_ok(),
         world.run_system_cached(lay_the_stage).is_ok(),
         world.run_system_cached(rooms::spawn_room).is_ok(),
         world.run_system_cached(cast_the_act).is_ok(),
+        world.run_system_cached(cast_without_an_enemy).is_ok(),
     ];
     if ready.contains(&false) {
         error!("the gallery's stage could not be set");
@@ -154,17 +160,42 @@ pub(super) fn set_the_stage(world: &mut World) {
     gallery.track.rewind();
 }
 
+fn stop_the_recording(mut commands: Commands, played: Query<Entity, With<sounds::Played>>) {
+    for played in &played {
+        commands.entity(played).despawn();
+    }
+}
+
 /// The chapter an enemy is met in, its room put in place of the test room:
-/// the stage, or a boss's own arena.
+/// the stage, or a boss's own arena. A scenery is seen in its own rooms.
 fn lay_the_stage(
     mut data: ResMut<GameData>,
     mut session: ResMut<RunSession>,
     mut random: ResMut<RandomState>,
-    gallery: Res<Gallery>,
+    bank: Res<audio::SoundBank>,
+    mut gallery: ResMut<Gallery>,
     mut stage: Local<Option<RoomConfig>>,
 ) {
-    let chapter = chapter_of(&data, &gallery.enemy);
-    let (chapter_id, boss) = (chapter.chapter_id, chapter.boss == gallery.enemy);
+    sounds::take_up(&mut gallery, &data, &bank);
+    session.playtest.no_enemies = true;
+    session.playtest.infinite_health = true;
+    session.health = session.max_health;
+    session.dust = 0.0;
+    session.walked_in = false;
+    session.room_cleared = false;
+    session.way_open = false;
+    random.0 = SEED;
+    hero::equip(&gallery, &data, &mut session);
+    if let (Subject::Scenery(place), Act::View(view)) = (&gallery.subject, &gallery.act) {
+        // The Hub stands in no chapter: it takes the first one's mood.
+        session.chapter_id = (*place).max(1);
+        scenery::lay(&mut data, &mut session, *place, view);
+        return;
+    }
+    let (chapter_id, boss) = gallery.subject.enemy().map_or((1, false), |enemy| {
+        let chapter = chapter_of(&data, enemy);
+        (chapter.chapter_id, chapter.boss == *enemy)
+    });
     let arena = data
         .rooms
         .get(&RoomConfig::boss_room_id(chapter_id))
@@ -189,13 +220,134 @@ fn lay_the_stage(
 
     session.room_id = RoomConfig::TEST_ROOM_ID;
     session.chapter_id = chapter_id;
-    session.playtest.no_enemies = true;
-    session.playtest.infinite_health = true;
-    session.health = session.max_health;
-    session.dust = 0.0;
-    session.walked_in = false;
-    session.room_cleared = false;
-    random.0 = SEED;
+}
+
+/// Where a body is stood: its feet, and the way it looks.
+struct Mark {
+    at_h: Vec2,
+    facing: Facing,
+}
+
+/// Stands `enemy` on its mark.
+fn stand(
+    commands: &mut Commands,
+    (data, sheets): (&GameData, &SpriteSheets),
+    enemy: &EnemyTypeId,
+    armor: u8,
+    arriving: bool,
+    mark: Mark,
+) -> Option<Entity> {
+    let chapter = chapter_of(data, enemy);
+    rooms::spawn_enemy(
+        commands,
+        &EnemySpawnConfig {
+            enemy: SpawnedEnemy::TypeId(enemy.clone()),
+            position_h: SpawnPosition {
+                x_h: mark.at_h.x,
+                y_h: mark.at_h.y,
+            },
+            facing: mark.facing,
+            wave: 0,
+        },
+        Rolled {
+            type_id: enemy,
+            stronger: chapter
+                .enemy_slots
+                .iter()
+                .any(|slot| slot.stronger == *enemy),
+            chapter_id: chapter.chapter_id,
+            armor,
+            dark: chapter.blackout.as_ref(),
+        },
+        data,
+        sheets,
+        entrances::Arrival {
+            arriving,
+            delay_s: 0.0,
+            style: chapter.enemy_entrance,
+        },
+        None,
+    )
+}
+
+/// Takes away the entrance of a body that stands there already.
+fn skip_the_entrance(entity: &mut EntityWorldMut) {
+    if let Some(entrance) = entity.get::<entrances::EnemyEntrance>() {
+        let scale = entrance.base_scale;
+        entity.remove::<entrances::EnemyEntrance>();
+        if let Some(mut transform) = entity.get_mut::<Transform>() {
+            transform.scale = scale;
+        }
+    }
+}
+
+/// Stands the hero where their act starts, and a body to strike before them
+/// if the act lands on one. Scenery and sounds are shown without them.
+fn cast_without_an_enemy(
+    mut commands: Commands,
+    (data, sheets): (Res<GameData>, Res<SpriteSheets>),
+    mut gallery: ResMut<Gallery>,
+    mut heroes: Query<(Entity, &mut Transform, &mut PlayerBody)>,
+) {
+    let Some(room) = data.rooms.get(&RoomConfig::TEST_ROOM_ID) else {
+        return;
+    };
+    let floor_h = room.spawn().y_h;
+    match gallery.subject {
+        Subject::Enemy(_) => {}
+        Subject::Hero(_) => {
+            let (feet_h, facing) = match gallery.act {
+                Act::Move(shown) => shown.starts(floor_h),
+                _ => (Vec2::new(10.0, floor_h), 1.0),
+            };
+            gallery.middle_h = Vec2::new(feet_h.x + facing, floor_h + 1.0);
+            for (_, mut transform, mut hero) in &mut heroes {
+                let at = (feet_h + Vec2::Y * 0.5) * H_WORLD_UNITS;
+                transform.translation.x = at.x;
+                transform.translation.y = at.y;
+                hero.facing = facing;
+                hero.grounded = feet_h.y <= floor_h;
+            }
+            let apart_h = match gallery.act {
+                Act::Move(shown) => shown.target_h(),
+                Act::Fight(_) => Some(3.0),
+                _ => None,
+            };
+            if let Some(apart_h) = apart_h
+                && let Some(dummy) = stand(
+                    &mut commands,
+                    (&data, &sheets),
+                    data.chapter(1).enemy_on(crate::data::EnemySlot::Regular(0)),
+                    0,
+                    false,
+                    Mark {
+                        at_h: Vec2::new(feet_h.x + apart_h, floor_h),
+                        facing: Facing::Left,
+                    },
+                )
+            {
+                commands
+                    .entity(dummy)
+                    .queue(move |mut entity: EntityWorldMut| {
+                        if let Some(mut body) = entity.get_mut::<EnemyBody>() {
+                            hero::ready_the_dummy(&mut body);
+                        }
+                        skip_the_entrance(&mut entity);
+                    });
+            }
+        }
+        Subject::Scenery(_) | Subject::Sounds => {
+            for (hero, ..) in &heroes {
+                commands.entity(hero).despawn();
+            }
+            gallery.middle_h = Vec2::new(10.25, floor_h + 2.0);
+            if let Some(wave) = &gallery.wave {
+                // Between the panels, the right one being the wider.
+                let between_h = gallery.middle_h - Vec2::X * 0.45;
+                sounds::draw_the_wave(&mut commands, wave, between_h);
+            }
+        }
+    }
 }
 
 /// Stands the enemy and the hero where the act wants them, and readies it.
@@ -206,13 +358,15 @@ fn cast_the_act(
     mut gallery: ResMut<Gallery>,
     mut heroes: Query<(&mut Transform, &mut PlayerBody)>,
 ) {
-    let Some(profile) = data.enemies.types.get(&gallery.enemy) else {
+    let Some(type_id) = gallery.subject.enemy().cloned() else {
+        return;
+    };
+    let Some(profile) = data.enemies.types.get(&type_id) else {
         return;
     };
     let Some(room) = data.rooms.get(&RoomConfig::TEST_ROOM_ID) else {
         return;
     };
-    let chapter = chapter_of(&data, &gallery.enemy);
     let written = acts::attacks(profile);
     let apart_h = match &gallery.act {
         Act::Attack(index) => written.get(*index).map_or(APART_H, |attack| {
@@ -225,7 +379,7 @@ fn cast_the_act(
         }),
         Act::Hurt | Act::Die => 0.9,
         Act::Fight(_) => 6.0,
-        Act::Appear | Act::Turn(_) | Act::Clip(_) => APART_H,
+        _ => APART_H,
     };
     let boss = profile.category() == "boss";
     let (left_h, right_h) = if boss {
@@ -253,39 +407,20 @@ fn cast_the_act(
         hero.facing = (enemy_h - hero_h).signum();
         hero.grounded = true;
     }
-    let spawned = rooms::spawn_enemy(
+    let spawned = stand(
         &mut commands,
-        &EnemySpawnConfig {
-            enemy: SpawnedEnemy::TypeId(gallery.enemy.clone()),
-            position_h: SpawnPosition {
-                x_h: enemy_h,
-                y_h: floor_h,
-            },
+        (&data, &sheets),
+        &type_id,
+        gallery.armor,
+        gallery.act == Act::Appear,
+        Mark {
+            at_h: Vec2::new(enemy_h, floor_h),
             facing: if hero_h <= enemy_h {
                 Facing::Left
             } else {
                 Facing::Right
             },
-            wave: 0,
         },
-        Rolled {
-            type_id: &gallery.enemy,
-            stronger: chapter
-                .enemy_slots
-                .iter()
-                .any(|slot| slot.stronger == gallery.enemy),
-            chapter_id: chapter.chapter_id,
-            armor: gallery.armor,
-            dark: chapter.blackout.as_ref(),
-        },
-        &data,
-        &sheets,
-        entrances::Arrival {
-            arriving: gallery.act == Act::Appear,
-            delay_s: 0.0,
-            style: chapter.enemy_entrance,
-        },
-        None,
     );
     let Some(enemy) = spawned else {
         return;
@@ -298,15 +433,8 @@ fn cast_the_act(
             if let Some(mut body) = entity.get_mut::<EnemyBody>() {
                 ready(&mut body, &act);
             }
-            // One that is not arriving stands there already.
-            if act != Act::Appear
-                && let Some(entrance) = entity.get::<entrances::EnemyEntrance>()
-            {
-                let scale = entrance.base_scale;
-                entity.remove::<entrances::EnemyEntrance>();
-                if let Some(mut transform) = entity.get_mut::<Transform>() {
-                    transform.scale = scale;
-                }
+            if act != Act::Appear {
+                skip_the_entrance(&mut entity);
             }
         });
 }
@@ -336,7 +464,7 @@ fn ready(body: &mut EnemyBody, act: &Act) {
             body.intangible = false;
             body.shell = None;
         }
-        Act::Appear | Act::Hurt | Act::Die | Act::Turn(_) => body.attack_cooldown = NEVER_S,
+        _ => body.attack_cooldown = NEVER_S,
     }
 }
 
@@ -354,12 +482,21 @@ fn start_in(body: &mut EnemyBody, phase: usize) {
 /// Follows the frame just played: writes it down, cues what the act needs,
 /// and tells when it is over.
 pub(super) fn direct(world: &mut World) {
-    let done = [
-        world.run_system_cached(track::note).is_ok(),
-        world.run_system_cached(cue_the_act).is_ok(),
-        world.run_system_cached(strike_the_blow).is_ok(),
-    ];
-    if done.contains(&false) {
+    let mut noted = true;
+    if matches!(world.resource::<Gallery>().subject, Subject::Hero(_)) {
+        noted = world.run_system_cached(hero::hold_the_clip).is_ok();
+    }
+    noted &= world.run_system_cached(track::note).is_ok();
+    let cued = match world.resource::<Gallery>().subject {
+        Subject::Enemy(_) => {
+            world.run_system_cached(cue_the_act).is_ok()
+                && world.run_system_cached(strike_the_blow).is_ok()
+        }
+        Subject::Hero(_) => world.run_system_cached(hero::cue_the_hero).is_ok(),
+        Subject::Scenery(_) => world.run_system_cached(scenery::cue_the_view).is_ok(),
+        Subject::Sounds => world.run_system_cached(sounds::play_the_recording).is_ok(),
+    };
+    if !(noted && cued) {
         error!("the gallery's take could not be directed");
     }
 }
@@ -447,6 +584,8 @@ fn cue_the_act(
             }
             return;
         }
+        // Not an enemy's.
+        (Act::Move(_) | Act::View(_) | Act::Sound(..), Some(_)) => finished = true,
     }
     if finished {
         over.get_or_insert(at);
@@ -541,6 +680,9 @@ fn strike_the_blow(
 /// share of the view.
 const KEPT_IN: Vec2 = Vec2::new(0.24, 0.3);
 
+/// What a scenery gone over is seen at, by turns.
+const WIDE_ZOOMS: [f32; 3] = [1.0, 2.0, 3.0];
+
 /// How much of a zoom a boss is seen at, being larger.
 const BOSS_ZOOM: f32 = 0.7;
 
@@ -550,11 +692,16 @@ const UNDER_THE_BAR: f32 = 0.12;
 /// The enemy on show, apart from the camera.
 type OnStage = (With<Shown>, Without<RoomCamera>);
 
+/// The hero, apart from the camera and from any enemy.
+type HeroOnStage = (With<PlayerBody>, Without<EnemyBody>, Without<RoomCamera>);
+
 /// Stands the camera where the two bodies start, and moves it only as far as
-/// the enemy would leave the view: what moves on screen is what moved.
+/// the subject would leave the view: what moves on screen is what moved. Over
+/// a scenery it goes by itself.
 pub(super) fn frame_the_act(
     (gallery, data, focus): (Res<Gallery>, Res<GameData>, Res<CameraFocus>),
     enemies: Query<(&EnemyBody, &Transform), OnStage>,
+    heroes: Query<&Transform, HeroOnStage>,
     mut cameras: Query<(&mut Transform, &mut Projection, &RoomCamera, &impact::Shake)>,
 ) {
     let Ok((mut transform, mut projection, room, shake)) = cameras.single_mut() else {
@@ -563,10 +710,20 @@ pub(super) fn frame_the_act(
     let boss = data
         .enemies
         .types
-        .get(&gallery.enemy)
+        .get(gallery.subject.enemy().map_or("", |enemy| &**enemy))
         .is_some_and(|profile| profile.category() == "boss");
     let share = if boss { BOSS_ZOOM } else { 1.0 };
-    let zoom = ZOOMS
+    let view = match (&gallery.subject, &gallery.act) {
+        (Subject::Scenery(place), Act::View(view)) => Some((*place, view)),
+        _ => None,
+    };
+    // What is gone over is seen as the game sees it, to begin with.
+    let zooms = if view.is_some_and(|(_, view)| scenery::goes_over(view)) {
+        WIDE_ZOOMS
+    } else {
+        ZOOMS
+    };
+    let zoom = zooms
         .get(gallery.zoom)
         .map_or(1.0, |zoom| (zoom * share).max(1.0) * focus.zoom);
     let view_h = Vec2::new(
@@ -574,12 +731,29 @@ pub(super) fn frame_the_act(
         data.gameplay.viewport.height_h,
     ) / zoom;
     let mut center_h = gallery.middle_h;
-    if let Some((enemy, at)) = enemies.iter().next() {
-        let enemy_h = enemy.hurtbox(at).center() / H_WORLD_UNITS;
+    let followed_h = match gallery.subject {
+        Subject::Enemy(_) => enemies
+            .iter()
+            .next()
+            .map(|(enemy, at)| enemy.hurtbox(at).center() / H_WORLD_UNITS),
+        Subject::Hero(_) => heroes
+            .iter()
+            .next()
+            .map(|at| at.translation.truncate() / H_WORLD_UNITS),
+        Subject::Scenery(_) | Subject::Sounds => None,
+    };
+    if let Some(followed_h) = followed_h {
         let slack_h = view_h * (Vec2::splat(0.5) - KEPT_IN);
-        center_h = center_h.clamp(enemy_h - slack_h, enemy_h + slack_h);
+        center_h = center_h.clamp(followed_h - slack_h, followed_h + slack_h);
     }
-    let mut stood_h = room.clamp_center_h_at(center_h, &data.gameplay, zoom);
+    if let Some((place, view)) = view {
+        center_h = scenery::center_h(&data, place, view, gallery.track.at);
+    }
+    let mut stood_h = match view {
+        // Past the room's wall, the way out goes on.
+        Some((_, View::Gate)) => center_h,
+        _ => room.clamp_center_h_at(center_h, &data.gameplay, zoom),
+    };
     // The bar covers the foot of the view, so the view may go on under the
     // room by as much: the feet stay clear of it.
     let barred = !gallery.bare && gallery.shots.as_ref().is_none_or(|shots| shots.panels);

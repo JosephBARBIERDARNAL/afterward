@@ -1,10 +1,10 @@
-//! What happens over a take, frame by frame: what the enemy is at, the frame
+//! What happens over a take, frame by frame: what its subject is at, the frame
 //! of the clip it shows, when it strikes, and every sound.
 
 use super::*;
 use combat::{Arriving, Burrowed, Stance};
 
-/// What an enemy is at.
+/// What the subject of a take is at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::game) enum Beat {
     Idle,
@@ -17,6 +17,10 @@ pub(in crate::game) enum Beat {
     Hurt,
     Turn,
     Down,
+    /// The hero's dash, or their leap.
+    Dash,
+    /// A recording being heard.
+    Sound,
 }
 
 impl Beat {
@@ -51,6 +55,8 @@ impl Beat {
             Self::Hurt => "hurt",
             Self::Turn => "turn",
             Self::Down => "down",
+            Self::Dash => "dash",
+            Self::Sound => "sound",
         }
     }
 
@@ -66,6 +72,8 @@ impl Beat {
             Self::Hurt => Color::srgb(0.85, 0.47, 0.68),
             Self::Turn => Color::srgb(0.93, 0.86, 0.6),
             Self::Down => Color::srgb(0.28, 0.24, 0.3),
+            Self::Dash => Color::srgb(0.3, 0.78, 0.68),
+            Self::Sound => Color::srgb(0.55, 0.78, 0.42),
         }
     }
 }
@@ -74,7 +82,8 @@ impl Beat {
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::game) struct Moment {
     pub(in crate::game) beat: Beat,
-    /// The clip shown, the frame of it, and how many it has.
+    /// The clip shown, the frame of it, and how many it has: none for what is
+    /// no clip.
     pub(in crate::game) sheet: String,
     pub(in crate::game) frame: usize,
     pub(in crate::game) frames: usize,
@@ -110,6 +119,7 @@ pub(in crate::game) struct Track {
     /// As of the frame before: the enemy was winding up, and how long nothing
     /// could hurt the hero yet.
     was_winding: bool,
+    was_slamming: bool,
     was_safe_s: f32,
 }
 
@@ -118,6 +128,7 @@ impl Track {
     pub(super) fn rewind(&mut self) {
         self.at = 0;
         self.was_winding = false;
+        self.was_slamming = false;
         self.was_safe_s = 0.0;
     }
 
@@ -172,23 +183,61 @@ pub(super) fn hear_the_cues(
     }
 }
 
-/// Reads the frame just played off the enemy on show.
+/// Reads the frame just played off the subject on show.
 pub(super) fn note(
     mut gallery: ResMut<Gallery>,
     enemies: Query<(&EnemyBody, &AnimatedSprite, Has<Arriving>), With<stage::Shown>>,
-    players: Query<&PlayerBody>,
+    players: Query<(&PlayerBody, &AnimatedSprite)>,
 ) {
+    let still = match (&gallery.subject, &gallery.act) {
+        (Subject::Scenery(_), Act::View(view)) if scenery::goes_over(view) => Some(Beat::Move),
+        (Subject::Scenery(_), _) => Some(Beat::Idle),
+        (Subject::Sounds, _) => {
+            let wave = gallery.wave.as_ref();
+            let sounding = wave.is_some_and(|wave| wave.sounding(gallery.track.at));
+            Some(if sounding { Beat::Sound } else { Beat::Idle })
+        }
+        _ => None,
+    };
+    let hero = players
+        .iter()
+        .next()
+        .filter(|_| matches!(gallery.subject, Subject::Hero(_)));
     let track = &mut gallery.track;
     let frame = track.at;
+    if let Some(beat) = still {
+        track.at += 1;
+        if frame == track.moments.len() {
+            track.moments.push(Moment {
+                beat,
+                sheet: String::new(),
+                frame: 0,
+                frames: 0,
+            });
+        }
+        return;
+    }
     let shown = enemies.iter().next();
-    let winding = shown.is_some_and(|(enemy, ..)| enemy.windup_remaining > 0.0);
+    let winding = match hero {
+        Some((player, _)) => player
+            .strike
+            .is_some_and(|strike| strike.contact_in_s > 0.0),
+        None => shown.is_some_and(|(enemy, ..)| enemy.windup_remaining > 0.0),
+    };
+    let slamming = hero.is_some_and(|(player, _)| player.slamming);
     let struck = track.was_winding
         && !winding
-        && shown.is_some_and(|(enemy, ..)| enemy.health > 0.0 && enemy.hurt_timer == 0.0);
+        && match hero {
+            // Cut short, a blow lands nowhere.
+            Some((player, _)) => player.strike.is_some(),
+            None => shown.is_some_and(|(enemy, ..)| enemy.health > 0.0 && enemy.hurt_timer == 0.0),
+        }
+        || track.was_slamming && !slamming && hero.is_some_and(|(player, _)| player.grounded);
     track.was_winding = winding;
+    track.was_slamming = slamming;
     let safe_s = players
         .iter()
-        .map(|player| player.invulnerability_timer)
+        .map(|(player, _)| player.invulnerability_timer)
         .fold(0.0, f32::max);
     let hurt = safe_s > track.was_safe_s;
     track.was_safe_s = safe_s;
@@ -201,6 +250,15 @@ pub(super) fn note(
     }
     if hurt {
         track.wounds.push(frame);
+    }
+    if let Some((player, animation)) = hero {
+        track.moments.push(Moment {
+            beat: hero::beat(player),
+            sheet: animation.sheet.clone(),
+            frame: animation.frame,
+            frames: animation.frames,
+        });
+        return;
     }
     let moment = match (shown, track.moments.last()) {
         (Some((enemy, animation, arriving)), _) => Moment {

@@ -1,9 +1,10 @@
-//! The panels round the stage: the roster (a row a chapter, a face an enemy),
-//! what the enemy on show can do, and the bar the take is played from. They
+//! The panels round the stage: the roster (the hero's weapons and the sounds,
+//! then a row a chapter, its number for its scenery and a face an enemy), what
+//! the subject on show can do, and the bar the take is played from. They
 //! say as little as they can: whatever is pointed at says the rest.
 
 use super::*;
-use crate::game::ui_style::{ACCENT, PANEL, TEXT, TEXT_DIM, TEXT_MUTED, label};
+use crate::game::ui_style::{ACCENT, PANEL, TEXT, TEXT_DIM, TEXT_MUTED, label, load_pixel_art};
 use bevy::{
     ui::{RelativeCursorPosition, UiTargetCamera},
     window::PrimaryWindow,
@@ -13,8 +14,11 @@ use orders::Press;
 
 const EDGE_PX: f32 = 14.0;
 const FACE_PX: f32 = 50.0;
+const NUMBER_PX: f32 = 22.0;
 const BAR_PX: f32 = 104.0;
 const SIDE_PX: f32 = 216.0;
+/// The same for the hero's clips and the sounds, which are many.
+const WIDE_SIDE_PX: f32 = 470.0;
 const NAME_PX: f32 = 22.0;
 const ACT_PX: f32 = 17.0;
 const SMALL_PX: f32 = 14.0;
@@ -78,15 +82,17 @@ pub(super) struct Drawn<'a> {
     pub(super) sheets: &'a SpriteSheets,
     pub(super) layouts: &'a Assets<TextureAtlasLayout>,
     pub(super) icons: &'a Icons,
+    pub(super) asset_server: &'a AssetServer,
 }
 
 pub(super) fn lay_out(
     mut commands: Commands,
     mut gallery: ResMut<Gallery>,
-    (data, sheets, layouts): (
+    (data, sheets, layouts, asset_server): (
         Res<GameData>,
         Res<SpriteSheets>,
         Res<Assets<TextureAtlasLayout>>,
+        Res<AssetServer>,
     ),
     icons: Local<Icons>,
     screen: Query<Entity, With<ScreenCamera>>,
@@ -125,6 +131,7 @@ pub(super) fn lay_out(
         sheets: &sheets,
         layouts: &layouts,
         icons: &icons,
+        asset_server: &asset_server,
     };
     commands.entity(root).with_children(|root| {
         drawn.roster(root);
@@ -145,6 +152,15 @@ pub(super) fn lay_out(
             children![label("", SMALL_PX, TEXT)],
         ));
     });
+}
+
+/// Whether an act is one of many of its kind, named small under the others.
+fn small(named: &ActName) -> bool {
+    match &named.act {
+        Act::Clip(_) | Act::Sound(..) | Act::View(View::Prop(_)) => true,
+        Act::View(View::Room(_)) => named.name.starts_with("room_"),
+        _ => false,
+    }
 }
 
 /// `blade_unit` as `blade unit`.
@@ -170,8 +186,10 @@ impl Drawn<'_> {
     }
 
     fn roster(&self, root: &mut ChildSpawnerCommands) {
-        let shown = &self.gallery.enemy;
-        let stronger = orders::is_stronger(self.data, shown);
+        let shown = &self.gallery.subject;
+        let stronger = shown
+            .enemy()
+            .is_some_and(|enemy| orders::is_stronger(self.data, enemy));
         root.spawn((panel(Node {
             left: px(EDGE_PX),
             top: px(EDGE_PX),
@@ -180,6 +198,26 @@ impl Drawn<'_> {
             ..default()
         }),))
             .with_children(|roster| {
+                roster
+                    .spawn((
+                        Node {
+                            column_gap: px(4),
+                            align_items: AlignItems::Center,
+                            ..default()
+                        },
+                        Pickable::IGNORE,
+                    ))
+                    .with_children(|row| {
+                        self.scenery(row, HUB);
+                        for weapon in self.data.weapons.weapons.keys() {
+                            let path = format!("ui/marks/weapons/{weapon}.png");
+                            let mark = ImageNode::new(load_pixel_art(self.asset_server, path));
+                            let hero = Subject::hero(self.data, weapon);
+                            self.tile(row, hero, &format!("hero {weapon}"), Some(mark));
+                        }
+                        let note = self.icons.image(Icon::Sound, TEXT);
+                        self.tile(row, Subject::Sounds, SOUNDS, Some(note));
+                    });
                 for cast in casts(self.data) {
                     roster
                         .spawn((
@@ -191,11 +229,7 @@ impl Drawn<'_> {
                             Pickable::IGNORE,
                         ))
                         .with_children(|row| {
-                            row.spawn(label(cast.chapter_id.to_string(), SMALL_PX, TEXT_MUTED))
-                                .insert(Node {
-                                    width: px(16),
-                                    ..default()
-                                });
+                            self.scenery(row, cast.chapter_id);
                             let faces = cast
                                 .slots
                                 .into_iter()
@@ -208,7 +242,7 @@ impl Drawn<'_> {
                                 })
                                 .chain([cast.boss]);
                             for enemy in faces {
-                                self.tile(row, enemy, shown);
+                                self.enemy(row, enemy);
                             }
                         });
                 }
@@ -216,23 +250,30 @@ impl Drawn<'_> {
                     .spawn((
                         Node {
                             column_gap: px(4),
-                            margin: UiRect::new(px(20), px(0), px(6), px(0)),
+                            margin: UiRect::new(px(NUMBER_PX + 4.0), px(0), px(6), px(0)),
                             ..default()
                         },
                         Pickable::IGNORE,
                     ))
                     .with_children(|row| {
-                        self.icon(
-                            row,
-                            Icon::Stronger,
-                            Order::Stronger,
-                            "stronger  E",
-                            stronger,
-                        );
+                        let hint = match shown {
+                            Subject::Enemy(_) => {
+                                self.icon(
+                                    row,
+                                    Icon::Stronger,
+                                    Order::Stronger,
+                                    "stronger  E",
+                                    stronger,
+                                );
+                                "armor  A"
+                            }
+                            Subject::Hero(_) => "dust held  A",
+                            Subject::Scenery(_) | Subject::Sounds => return,
+                        };
                         let armor = self.gallery.armor;
                         row.spawn(press(
                             Order::Armor,
-                            "armor  A",
+                            hint,
                             armor > 0,
                             Color::NONE,
                             Node {
@@ -244,7 +285,20 @@ impl Drawn<'_> {
                             },
                         ))
                         .with_children(|button| {
-                            button.spawn(self.icons.draw(Icon::Shield, TEXT));
+                            if shown.enemy().is_some() {
+                                button.spawn(self.icons.draw(Icon::Shield, TEXT));
+                            } else {
+                                let path = "ui/marks/dust.png";
+                                button.spawn((
+                                    Node {
+                                        width: px(24),
+                                        height: px(24),
+                                        ..default()
+                                    },
+                                    ImageNode::new(load_pixel_art(self.asset_server, path)),
+                                    Pickable::IGNORE,
+                                ));
+                            }
                             if armor > 0 {
                                 button.spawn(label(armor.to_string(), ACT_PX, TEXT));
                             }
@@ -253,11 +307,53 @@ impl Drawn<'_> {
             });
     }
 
+    /// The number of a place, which shows its scenery.
+    fn scenery(&self, row: &mut ChildSpawnerCommands, place: u8) {
+        let subject = Subject::Scenery(place);
+        let chosen = self.gallery.subject == subject;
+        let hint = format!("{} scenery", words(&subject.to_string()));
+        row.spawn(press(
+            Order::Pick(subject),
+            hint,
+            chosen,
+            Color::NONE,
+            Node {
+                width: px(NUMBER_PX),
+                height: px(FACE_PX),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+        ))
+        .with_child(label(
+            place.to_string(),
+            SMALL_PX,
+            if chosen { TEXT } else { TEXT_MUTED },
+        ));
+    }
+
+    fn enemy(&self, row: &mut ChildSpawnerCommands, enemy: Option<EnemyTypeId>) {
+        // A slot another chapter has shown already.
+        let Some(enemy) = enemy else {
+            row.spawn((
+                Node {
+                    width: px(FACE_PX),
+                    height: px(FACE_PX),
+                    ..default()
+                },
+                Pickable::IGNORE,
+            ));
+            return;
+        };
+        let (hint, face) = (words(&enemy), self.face(&enemy));
+        self.tile(row, Subject::Enemy(enemy), &hint, face);
+    }
+
     fn tile(
         &self,
         row: &mut ChildSpawnerCommands,
-        enemy: Option<EnemyTypeId>,
-        shown: &EnemyTypeId,
+        subject: Subject,
+        hint: &str,
+        face: Option<ImageNode>,
     ) {
         let shape = Node {
             width: px(FACE_PX),
@@ -265,38 +361,26 @@ impl Drawn<'_> {
             justify_content: JustifyContent::Center,
             ..default()
         };
-        // A slot another chapter has shown already.
-        let Some(enemy) = enemy else {
-            row.spawn((shape, Pickable::IGNORE));
-            return;
-        };
-        let chosen = enemy == *shown;
-        let face = self.face(&enemy);
-        row.spawn(press(
-            Order::Pick(enemy.clone()),
-            words(&enemy),
-            chosen,
-            FACE,
-            shape,
-        ))
-        .insert(Outline::new(
-            px(2),
-            px(0),
-            if chosen { ACCENT } else { Color::NONE },
-        ))
-        .with_children(|tile| {
-            if let Some(face) = face {
-                tile.spawn((
-                    Node {
-                        width: px(FACE_PX - 8.0),
-                        height: px(FACE_PX - 8.0),
-                        ..default()
-                    },
-                    face,
-                    Pickable::IGNORE,
-                ));
-            }
-        });
+        let chosen = subject == self.gallery.subject;
+        row.spawn(press(Order::Pick(subject), hint, chosen, FACE, shape))
+            .insert(Outline::new(
+                px(2),
+                px(0),
+                if chosen { ACCENT } else { Color::NONE },
+            ))
+            .with_children(|tile| {
+                if let Some(face) = face {
+                    tile.spawn((
+                        Node {
+                            width: px(FACE_PX - 8.0),
+                            height: px(FACE_PX - 8.0),
+                            ..default()
+                        },
+                        face,
+                        Pickable::IGNORE,
+                    ));
+                }
+            });
     }
 
     fn icon(
@@ -328,27 +412,34 @@ impl Drawn<'_> {
         root.spawn((panel(Node {
             right: px(EDGE_PX),
             top: px(EDGE_PX),
-            width: px(SIDE_PX),
+            width: px(match self.gallery.subject {
+                Subject::Hero(_) | Subject::Sounds => WIDE_SIDE_PX,
+                _ => SIDE_PX,
+            }),
             flex_direction: FlexDirection::Column,
             row_gap: px(2),
             ..default()
         }),))
             .with_children(|side| {
-                side.spawn(label(words(&self.gallery.enemy), NAME_PX, TEXT))
-                    .insert(Node {
-                        margin: UiRect::new(px(8), px(0), px(2), px(8)),
-                        ..default()
-                    });
-                let mut group = 0;
+                side.spawn(label(
+                    words(&self.gallery.subject.to_string()).replace('.', " "),
+                    NAME_PX,
+                    TEXT,
+                ))
+                .insert(Node {
+                    margin: UiRect::new(px(8), px(0), px(2), px(8)),
+                    ..default()
+                });
+                let mut group = None;
                 for named in &self.gallery.acts {
                     let of = match named.act {
-                        Act::Attack(_) => 0,
+                        Act::Attack(_) | Act::Move(_) => 0,
                         Act::Appear | Act::Hurt | Act::Turn(_) | Act::Die => 1,
                         Act::Fight(_) => 2,
-                        Act::Clip(_) => continue,
+                        _ if small(named) => continue,
+                        _ => 0,
                     };
-                    if of != group {
-                        group = of;
+                    if group.replace(of).is_some_and(|before| before != of) {
                         side.spawn(Node {
                             height: px(8),
                             ..default()
@@ -368,7 +459,7 @@ impl Drawn<'_> {
                 ))
                 .with_children(|clips| {
                     for named in &self.gallery.acts {
-                        if !matches!(named.act, Act::Clip(_)) {
+                        if !small(named) {
                             continue;
                         }
                         let chosen = named.act == self.gallery.act;
@@ -418,7 +509,7 @@ impl Drawn<'_> {
             .data
             .enemies
             .types
-            .get(&self.gallery.enemy)
+            .get(self.gallery.subject.enemy().map_or("", |enemy| &**enemy))
             .and_then(|profile| acts::attacks(profile).get(index).copied());
         let Some(attack) = attack.filter(|_| chosen) else {
             return;

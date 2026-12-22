@@ -261,6 +261,12 @@ impl From<&GamepadControlsConfig> for PadBindings {
 }
 
 impl ControlBindings {
+    /// The first key of `action`, for the gallery to press.
+    #[cfg(debug_assertions)]
+    pub(crate) fn key(&self, action: GameAction) -> Option<KeyCode> {
+        self.bindings.get(&action)?.first().copied()
+    }
+
     /// Whether the action is held, on the keyboard or a gamepad.
     pub fn pressed(&self, action: GameAction, keys: &ButtonInput<KeyCode>) -> bool {
         self.pad_held.pressed(action)

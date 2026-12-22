@@ -1,11 +1,12 @@
 use super::*;
 use crate::game::gallery::{
-    Address, Gallery, GalleryPlugin,
+    Address, Gallery, GalleryPlugin, Subject,
     acts::Act,
     casts,
+    hero::Move,
     orders::Order,
     stage::Shown,
-    track::{Beat, Moment},
+    track::{Beat, Moment, Track},
 };
 
 /// The gallery opened on `address`, its first take measured.
@@ -141,7 +142,7 @@ fn keys_pause_step_and_leave_the_hero_alone() {
     game.tap(KeyCode::ArrowDown);
     assert_eq!(on_show(&game).act, Act::Appear, "the act after the attack");
     game.tap(KeyCode::KeyE);
-    assert_eq!(on_show(&game).enemy, "dark_blade_unit");
+    assert_eq!(on_show(&game).subject.to_string(), "dark_blade_unit");
     assert_eq!(
         on_show(&game).act,
         Act::Appear,
@@ -207,7 +208,7 @@ fn every_act_of(chapter_id: u8, stronger: bool) {
         .chain(cast.boss.filter(|_| !stronger));
     let mut wrong = Vec::new();
     for enemy in enemies {
-        order(&mut game, Order::Pick(enemy.clone()));
+        order(&mut game, Order::Pick(Subject::Enemy(enemy.clone())));
         for named in on_show(&game).acts.clone() {
             if matches!(named.act, Act::Fight(_) | Act::Clip(_)) {
                 continue;
@@ -223,7 +224,7 @@ fn every_act_of(chapter_id: u8, stronger: bool) {
                 Act::Hurt => length > 15,
                 Act::Die => has(Beat::Down),
                 Act::Turn(_) => has(Beat::Turn) || has(Beat::Recover),
-                Act::Fight(_) | Act::Clip(_) => true,
+                _ => true,
             };
             if !played || length >= 12 * 60 {
                 wrong.push(format!("{enemy}/{}: {length} frames", named.name));
@@ -261,6 +262,145 @@ chapters! {
     every_act_of_chapter_8_plays_stronger: 8, true,
     every_act_of_chapter_9_plays: 9, false,
     every_act_of_chapter_9_plays_stronger: 9, true,
+}
+
+/// Every act `subject` has, but those in the player's hands, each measured and
+/// handed to `wrong` with its take.
+fn every_act(address: &str, wrong: impl Fn(&Act, &Track) -> bool) {
+    let mut game = gallery(address);
+    let mut failed = Vec::new();
+    for named in on_show(&game).acts.clone() {
+        if matches!(named.act, Act::Fight(_)) {
+            continue;
+        }
+        order(&mut game, Order::Show(named.act.clone()));
+        measure(&mut game);
+        let track = &on_show(&game).track;
+        if wrong(&named.act, track) {
+            let beats = track.moments.iter().map(|moment| moment.beat);
+            let mut beats = beats.collect::<Vec<_>>();
+            beats.dedup();
+            failed.push(format!("{}: {:?} {beats:?}", named.name, track.length));
+        }
+    }
+    assert!(failed.is_empty(), "not what was asked for: {failed:#?}");
+}
+
+/// Each move the hero is asked for is the one they make.
+fn every_move_with(address: &str, blows: [usize; 3]) {
+    every_act(address, |act, track| {
+        let has = |beat| track.moments.iter().any(|moment| moment.beat == beat);
+        let plays = |clip: &str| track.moments.iter().any(|moment| moment.sheet == clip);
+        let [combo, air_combo, heavy] = blows;
+        let done = match act {
+            Act::Move(Move::Combo) => track.strikes.len() == combo,
+            Act::Move(Move::AirCombo) => has(Beat::Air) && track.strikes.len() == air_combo,
+            // Its press throws an Attack first.
+            Act::Move(Move::Heavy) => track.strikes.len() == heavy + 1,
+            Act::Move(Move::Slam) => track.strikes.len() == 1 && has(Beat::Strike),
+            Act::Move(Move::Dash | Move::Pounce) => has(Beat::Dash),
+            Act::Move(Move::AirDash) => has(Beat::Dash) && has(Beat::Air),
+            Act::Move(Move::Run) => plays("player_jog"),
+            Act::Move(Move::Jump | Move::DoubleJump) => has(Beat::Air),
+            Act::Move(Move::WallJump) => plays("player_wall_slide") && plays("player_wall_jump"),
+            Act::Move(Move::Ledge) => track
+                .moments
+                .iter()
+                .any(|moment| moment.sheet.starts_with("player_ledge_")),
+            Act::Move(Move::Release) => plays("player_release"),
+            Act::Move(Move::Grab) => plays("player_grab"),
+            Act::Hurt => has(Beat::Hurt) && !track.wounds.is_empty(),
+            Act::Die => has(Beat::Down) && plays("player_death_dissolve"),
+            Act::Clip(clip) => plays(&format!("player_{clip}")),
+            _ => false,
+        };
+        !done || track.length.is_none_or(|length| length >= 12 * 60)
+    });
+}
+
+#[test]
+fn every_move_of_the_hero_plays() {
+    every_move_with("hero", [3, 3, 5]);
+}
+
+#[test]
+fn every_move_with_the_sword_plays() {
+    every_move_with("hero.sword+2", [2, 2, 1]);
+}
+
+#[test]
+fn every_move_with_the_axe_plays() {
+    every_move_with("hero.axe+3", [1, 1, 1]);
+}
+
+/// The hero is dressed for their own acts, and bare again for an enemy's.
+#[test]
+fn an_enemy_after_the_hero_finds_them_as_they_were() {
+    let mut game = gallery("hero.sword+2/attack");
+    assert!(game.session().has_bonus("grab"));
+    assert!(game.session().dust > 0.0);
+    let enemy = "blade_unit".parse().expect("an enemy");
+    order(&mut game, Order::Pick(Subject::Enemy(enemy)));
+    measure(&mut game);
+    let session = game.session();
+    assert!(session.weapon.is_none() && session.owned_bonuses.is_empty());
+    assert_eq!(session.dust, 0.0);
+}
+
+/// Every view of a place opens and ends, and only the gate's opens it.
+fn every_view_of(place: &str) {
+    let mut game = gallery(&format!("{place}/backdrop"));
+    for named in on_show(&game).acts.clone() {
+        // Those the pool shares are gone through in the first chapter.
+        if place != "chapter_1" && named.name.starts_with("room_") {
+            continue;
+        }
+        order(&mut game, Order::Show(named.act.clone()));
+        measure(&mut game);
+        assert_eq!(game.screen(), GameScreen::Playing, "{}", named.name);
+        let sounds = &on_show(&game).track.sounds;
+        let opened = sounds.iter().any(|heard| heard.cue == "DoorOpen");
+        assert_eq!(opened, named.name == "gate", "{}", named.name);
+    }
+}
+
+macro_rules! places {
+    ($($name:ident: $place:literal),* $(,)?) => {
+        $(#[test]
+        fn $name() {
+            every_view_of($place);
+        })*
+    };
+}
+
+places! {
+    every_view_of_the_hub_is_shown: "hub",
+    every_view_of_chapter_1_is_shown: "chapter_1",
+    every_view_of_chapter_2_is_shown: "chapter_2",
+    every_view_of_chapter_3_is_shown: "chapter_3",
+    every_view_of_chapter_4_is_shown: "chapter_4",
+    every_view_of_chapter_5_is_shown: "chapter_5",
+    every_view_of_chapter_6_is_shown: "chapter_6",
+    every_view_of_chapter_7_is_shown: "chapter_7",
+    every_view_of_chapter_8_is_shown: "chapter_8",
+    every_view_of_chapter_9_is_shown: "chapter_9",
+}
+
+#[test]
+fn every_recording_is_heard_for_as_long_as_it_lasts() {
+    every_act("sounds", |_, track| {
+        let sounding = track
+            .moments
+            .iter()
+            .filter(|moment| moment.beat == Beat::Sound)
+            .count();
+        let named = track
+            .sounds
+            .iter()
+            .filter(|heard| heard.recording.is_some())
+            .count();
+        sounding == 0 || named != 1
+    });
 }
 
 /// With a window, though none is drawn: the pointer is wherever it is put.

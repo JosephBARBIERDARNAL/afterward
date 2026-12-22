@@ -2,7 +2,6 @@
 //! prompt, and the pictures of a take `just gallery-shot` writes.
 
 use super::*;
-use crate::data::RoomConfig;
 use bevy::{
     app::AppExit,
     camera::RenderTarget,
@@ -59,7 +58,7 @@ fn subject(gallery: &Gallery) -> String {
         0 => String::new(),
         armor => format!("+{armor}"),
     };
-    format!("{}{armor}/{}", gallery.enemy, gallery.act_name())
+    format!("{}{armor}/{}", gallery.subject, gallery.act_name())
 }
 
 pub(super) fn address(gallery: &Gallery) -> String {
@@ -68,6 +67,35 @@ pub(super) fn address(gallery: &Gallery) -> String {
 
 pub(super) fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
+}
+
+/// Where in `file`, under the asset root, the last of `heads` is written: each
+/// is the start of a line, looked for past the one before.
+pub(super) fn place_in(data: &GameData, file: &str, heads: &[&str]) -> String {
+    let line = fs::read_to_string(data.asset_root.join(file))
+        .ok()
+        .and_then(|yaml| line_past(&yaml, heads));
+    line.map_or_else(
+        || format!("src/assets/{file}"),
+        |line| format!("src/assets/{file}:{line}"),
+    )
+}
+
+fn line_past(yaml: &str, heads: &[&str]) -> Option<usize> {
+    let mut lines = yaml.lines().enumerate();
+    let mut found = None;
+    for head in heads {
+        // One with no margin of its own is found anywhere on its line.
+        let is_it = |line: &str| {
+            if head.starts_with("asset:") {
+                line.contains(head)
+            } else {
+                line.starts_with(head)
+            }
+        };
+        found = Some(lines.find(|(_, line)| is_it(line))?.0 + 1);
+    }
+    found
 }
 
 /// Where in the types' file `enemy` is written, or its attack `index`.
@@ -97,11 +125,46 @@ fn line_of(yaml: &str, enemy: &str, act: &Act, attack_key: Option<(&str, &str)>)
 
 /// Where in the data the act on show is written.
 fn written_at(gallery: &Gallery, data: &GameData) -> String {
+    let enemy = match &gallery.subject {
+        Subject::Enemy(enemy) => enemy,
+        Subject::Hero(weapon) => {
+            let weapon = format!("  {}:", weapon.as_ref().unwrap_or(&data.weapons.first));
+            let place = match &gallery.act {
+                Act::Move(shown) => {
+                    let (file, heads) = shown.written_at();
+                    let of_the_weapon = [&*weapon];
+                    let first: &[&str] = if file == hero::WEAPONS {
+                        &of_the_weapon
+                    } else {
+                        &[]
+                    };
+                    place_in(data, file, &[first, &heads].concat())
+                }
+                Act::Clip(clip) => {
+                    place_in(data, "player/animations.yaml", &[&format!("  {clip}:")])
+                }
+                Act::Die => place_in(data, "config/gameplay.yaml", &["moments:", "  death:"]),
+                Act::Hurt => place_in(data, "config/gameplay.yaml", &["player:", "  hurt:"]),
+                _ => place_in(data, hero::WEAPONS, &[&weapon]),
+            };
+            return format!("data: {place}");
+        }
+        Subject::Scenery(place) => {
+            return match &gallery.act {
+                Act::View(view) => scenery::describe(data, *place, view, gallery.track.at),
+                _ => String::new(),
+            };
+        }
+        Subject::Sounds => {
+            let wave = gallery.wave.as_ref();
+            return wave.map_or_else(String::new, |wave| wave.describe(data));
+        }
+    };
     let attack = match gallery.act {
         Act::Attack(index) => data
             .enemies
             .types
-            .get(&gallery.enemy)
+            .get(enemy)
             .and_then(|profile| acts::attacks(profile).get(index).copied()),
         _ => None,
     };
@@ -116,7 +179,7 @@ fn written_at(gallery: &Gallery, data: &GameData) -> String {
     let yaml = fs::read_to_string(data.asset_root.join("enemies/enemy_types.yaml"));
     let place = yaml
         .ok()
-        .and_then(|yaml| line_of(&yaml, &gallery.enemy, &gallery.act, key))
+        .and_then(|yaml| line_of(&yaml, enemy, &gallery.act, key))
         .map_or_else(String::new, |line| format!(":{line}"));
     format!("data: {TYPES}{place}")
 }
@@ -143,12 +206,14 @@ fn describe(gallery: &Gallery, data: &GameData) -> String {
                 (stretch.to - stretch.from) as f32 * FRAME_S
             )
         });
-        line(format!(
-            "{beat}frame {} of {} in {}",
-            now.frame + 1,
-            now.frames,
-            now.sheet
-        ));
+        if now.frames > 0 {
+            line(format!(
+                "{beat}frame {} of {} in {}",
+                now.frame + 1,
+                now.frames,
+                now.sheet
+            ));
+        }
     }
     line(written_at(gallery, data));
     line(format!("see it: just gallery {}", address(gallery)));
@@ -308,7 +373,14 @@ pub(super) fn aim_at_a_picture(
 
 /// The frames that tell a take: the start and the middle of all it is at,
 /// and every strike.
-fn telling(track: &Track) -> Vec<usize> {
+fn telling(gallery: &Gallery, data: &GameData) -> Vec<usize> {
+    let track = &gallery.track;
+    match &gallery.act {
+        Act::View(view) => return scenery::telling(data, view, track.length()),
+        // Its wave is drawn whole on any of them.
+        Act::Sound(..) => return vec![track.length()],
+        _ => {}
+    }
     let mut frames = track
         .stretches()
         .into_iter()
@@ -334,7 +406,11 @@ pub(super) fn take_the_pictures(
     mut gallery: ResMut<Gallery>,
     data: Res<GameData>,
     target: Option<Res<Target>>,
-    (images, sprites): (Res<Assets<Image>>, Query<&Sprite>),
+    (images, sprites, backdrops): (
+        Res<Assets<Image>>,
+        Query<&Sprite>,
+        Res<Assets<CityLightsMaterial>>,
+    ),
     mut exit: MessageWriter<AppExit>,
 ) {
     let (Some(target), Some(mut shots)) = (target, gallery.shots.take()) else {
@@ -353,7 +429,7 @@ pub(super) fn take_the_pictures(
         let frames = shots.frames.get_or_insert_with(|| {
             // Opened at one moment, only that one is wanted.
             if gallery.playing {
-                telling(&gallery.track)
+                telling(&gallery, &data)
             } else {
                 vec![gallery.track.at]
             }
@@ -384,13 +460,13 @@ pub(super) fn take_the_pictures(
         shots.drawn += 1;
         let loaded = sprites
             .iter()
-            .all(|sprite| images.contains(sprite.image.id()));
+            .all(|sprite| images.contains(sprite.image.id()))
+            && backdrops
+                .iter()
+                .all(|(_, backdrop)| images.contains(backdrop.layer.id()));
         if !loaded {
             if shots.drawn > GIVE_UP {
-                error!(
-                    "the images of room {} never loaded",
-                    RoomConfig::TEST_ROOM_ID
-                );
+                error!("the images of {} never loaded", gallery.subject);
                 exit.write(AppExit::error());
             }
             break 'taking;
@@ -411,6 +487,14 @@ pub(super) fn take_the_pictures(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_place_is_found_key_by_key() {
+        let yaml = "axe:\n  slam:\nsword:\n  slam:\n    asset: a.wav,\n";
+        assert_eq!(line_past(yaml, &["sword:", "  slam:"]), Some(4));
+        assert_eq!(line_past(yaml, &["axe:", "asset: a.wav,"]), Some(5));
+        assert_eq!(line_past(yaml, &["sword:", "  dash:"]), None);
+    }
 
     #[test]
     fn an_attack_is_found_in_its_own_enemy() {

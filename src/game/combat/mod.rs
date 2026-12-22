@@ -182,6 +182,31 @@ pub(super) enum Hurt {
     Taken,
 }
 
+/// Hurts the hero for `damage` with no one behind it, for the gallery.
+#[cfg(debug_assertions)]
+pub(super) fn wound_the_hero(
+    (commands, data, session, sounds): (&mut Commands, &GameData, &mut RunSession, &mut SoundQueue),
+    (player, transform): (&mut PlayerBody, &Transform),
+    damage: f32,
+) -> Hurt {
+    let along = Vec2::X * -player.facing;
+    apply_player_damage(
+        PlayerDamageResources {
+            commands,
+            data,
+            session,
+            sounds,
+        },
+        PlayerDamageTarget {
+            player,
+            transform,
+            along,
+        },
+        damage,
+        Cause::default(),
+    )
+}
+
 /// Hurts the player for `damage`; `cause` is what the stats say hurt
 /// them.
 fn apply_player_damage(

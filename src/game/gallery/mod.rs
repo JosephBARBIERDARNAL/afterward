@@ -15,21 +15,26 @@
 //! (`reference.rs`).
 
 use super::*;
-use crate::data::{ChapterConfig, SlotEnemies};
+use crate::data::{ChapterConfig, SlotEnemies, WeaponId};
 use std::str::FromStr;
 
 pub(super) mod acts;
 mod clock;
+pub(super) mod hero;
 mod icons;
 pub(super) mod orders;
 pub(super) mod panels;
 mod reference;
+pub(super) mod scenery;
+mod sounds;
 pub(super) mod stage;
 pub(super) mod timeline;
 pub(super) mod track;
 
 use acts::{Act, ActName};
+use hero::Move;
 use orders::Order;
+use scenery::View;
 use track::Track;
 
 /// How long one frame of a take lasts.
@@ -38,13 +43,122 @@ const FRAME_S: f32 = 1.0 / 60.0;
 const SPEEDS: [(f32, &str); 4] = [(1.0, "1x"), (0.5, ".5x"), (0.25, ".25x"), (0.1, ".1x")];
 /// How much nearer than the game's own view the stage is seen, by turns.
 const ZOOMS: [f32; 3] = [2.0, 1.0, 3.0];
-/// The most armor the toggle puts on.
+/// The most armor the toggle puts on, and the most dust the hero is given.
 const MOST_ARMOR: u8 = 3;
+/// The place `Subject::Scenery` has the Hub at.
+const HUB: u8 = 0;
+
+/// Whom or what the gallery shows.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Subject {
+    Enemy(EnemyTypeId),
+    /// The hero with a weapon in hand: none is the first there is.
+    Hero(Option<WeaponId>),
+    /// A chapter's scenery, or the Hub's.
+    Scenery(u8),
+    Sounds,
+}
+
+const HERO: &str = "hero";
+const CHAPTER: &str = "chapter_";
+const HUB_NAME: &str = "hub";
+const SOUNDS: &str = "sounds";
+
+impl FromStr for Subject {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        if let Some(chapter) = value.strip_prefix(CHAPTER) {
+            return chapter
+                .parse()
+                .ok()
+                .filter(|chapter| *chapter != HUB)
+                .map(Self::Scenery)
+                .ok_or_else(|| format!("{value:?} names no chapter"));
+        }
+        if let Some(weapon) = value
+            .strip_prefix(HERO)
+            .and_then(|rest| rest.strip_prefix('.'))
+        {
+            return Ok(Self::Hero(Some(weapon.parse()?)));
+        }
+        match value {
+            HERO => Ok(Self::Hero(None)),
+            HUB_NAME => Ok(Self::Scenery(HUB)),
+            SOUNDS => Ok(Self::Sounds),
+            _ => Ok(Self::Enemy(
+                value
+                    .parse()
+                    .map_err(|_error| format!("{value:?} names no enemy"))?,
+            )),
+        }
+    }
+}
+
+impl std::fmt::Display for Subject {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Enemy(type_id) => write!(formatter, "{type_id}"),
+            Self::Hero(None) => formatter.write_str(HERO),
+            Self::Hero(Some(weapon)) => write!(formatter, "{HERO}.{weapon}"),
+            Self::Scenery(HUB) => formatter.write_str(HUB_NAME),
+            Self::Scenery(chapter) => write!(formatter, "{CHAPTER}{chapter}"),
+            Self::Sounds => formatter.write_str(SOUNDS),
+        }
+    }
+}
+
+impl Subject {
+    /// The hero holding `weapon`, the first there is left unsaid.
+    fn hero(data: &GameData, weapon: &WeaponId) -> Self {
+        Self::Hero(Some(weapon.clone()).filter(|weapon| *weapon != data.weapons.first))
+    }
+
+    pub(super) fn enemy(&self) -> Option<&EnemyTypeId> {
+        match self {
+            Self::Enemy(type_id) => Some(type_id),
+            _ => None,
+        }
+    }
+
+    /// Whether the data knows of it.
+    fn check(&self, data: &GameData) -> Result<(), String> {
+        let missing = |available: Vec<String>| {
+            Err(format!(
+                "{self} is not made; there are: {}",
+                available.join(", ")
+            ))
+        };
+        match self {
+            Self::Enemy(enemy) if !data.enemies.types.contains_key(enemy) => {
+                let enemies = data.enemies.by_category().into_iter();
+                let others = [HERO, HUB_NAME, "chapter_1", SOUNDS];
+                missing(
+                    others
+                        .map(String::from)
+                        .into_iter()
+                        .chain(enemies.map(ToString::to_string))
+                        .collect(),
+                )
+            }
+            Self::Hero(Some(weapon)) if !data.weapons.weapons.contains_key(weapon) => {
+                let weapons = data.weapons.weapons.keys();
+                missing(weapons.map(|weapon| format!("{HERO}.{weapon}")).collect())
+            }
+            Self::Scenery(chapter) if *chapter != HUB && !data.chapters.contains_key(chapter) => {
+                let chapters = data.chapters.keys();
+                missing(chapters.map(|id| format!("{CHAPTER}{id}")).collect())
+            }
+            _ => Ok(()),
+        }
+    }
+}
 
 /// What the gallery opens on. A part left out is the first there is.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Address {
-    enemy: Option<EnemyTypeId>,
+    subject: Option<Subject>,
+    /// An enemy's armor, or the units of dust the hero holds.
     armor: u8,
     act: Option<String>,
     at_s: Option<f32>,
@@ -56,8 +170,9 @@ impl FromStr for Address {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         let wrong = || {
             format!(
-                "--gallery expects an address such as foreman, foreman/ram or \
-                 blade_unit+1/attack@0.35, got {value:?}"
+                "--gallery expects an address such as foreman, foreman/ram, \
+                 blade_unit+1/attack@0.35, hero.sword/heavy, chapter_3/backdrop \
+                 or sounds/jump, got {value:?}"
             )
         };
         let (rest, at_s) = match value.split_once('@') {
@@ -78,10 +193,15 @@ impl FromStr for Address {
             Some((type_id, armor)) => (type_id, armor.parse().map_err(|_error| wrong())?),
             None => (who, 0),
         };
+        let subject = type_id.parse::<Subject>().map_err(|_error| wrong())?;
+        let most = match subject {
+            Subject::Enemy(_) | Subject::Hero(_) => MOST_ARMOR,
+            Subject::Scenery(_) | Subject::Sounds => 0,
+        };
         Ok(Self {
-            enemy: Some(type_id.parse().map_err(|_error| wrong())?),
+            subject: Some(subject),
             armor: Some(armor)
-                .filter(|armor| *armor <= MOST_ARMOR)
+                .filter(|armor| *armor <= most)
                 .ok_or_else(wrong)?,
             act,
             at_s,
@@ -135,10 +255,15 @@ pub(super) struct Gallery {
     asked: Option<Address>,
     /// Take pictures of it and quit, rather than show it in a window.
     shots: Option<reference::Shots>,
-    pub(super) enemy: EnemyTypeId,
+    pub(super) subject: Subject,
+    /// The enemy's armor, or the units of dust the hero holds.
     armor: u8,
     pub(super) act: Act,
-    /// The acts of the enemy on show.
+    /// The keys the take holds for the hero.
+    hands: hero::Hands,
+    /// The recording on show, once it is read.
+    wave: Option<sounds::Wave>,
+    /// The acts of the subject on show.
     pub(super) acts: Vec<ActName>,
     pub(super) playing: bool,
     /// Which of `SPEEDS` it plays at.
@@ -171,13 +296,15 @@ pub(super) struct Gallery {
 }
 
 impl Gallery {
-    fn new(asked: Address, enemy: EnemyTypeId, shots: Option<reference::Shots>) -> Self {
+    fn new(asked: Address, subject: Subject, shots: Option<reference::Shots>) -> Self {
         Self {
             asked: Some(asked),
             shots,
-            enemy,
+            subject,
             armor: 0,
             act: Act::Appear,
+            hands: hero::Hands::default(),
+            wave: None,
             acts: Vec::new(),
             playing: true,
             speed: 0,
@@ -202,7 +329,7 @@ impl Gallery {
         matches!(self.act, Act::Fight(_))
     }
 
-    /// Shows `act` of the enemy on show from its start.
+    /// Shows `act` of the subject on show from its start.
     fn show(&mut self, act: Act) {
         self.act = act;
         self.track = Track::default();
@@ -212,10 +339,20 @@ impl Gallery {
         self.stale = true;
     }
 
-    /// Shows another enemy, in its first act.
-    fn cast(&mut self, enemy: EnemyTypeId, data: &GameData, sheets: &SpriteSheets) {
-        self.acts = acts::acts_of(data, sheets, &enemy);
-        self.enemy = enemy;
+    /// Shows another subject, in its first act.
+    fn cast(
+        &mut self,
+        subject: Subject,
+        data: &GameData,
+        sheets: &SpriteSheets,
+        bank: &audio::SoundBank,
+    ) {
+        self.acts = acts::acts_of(data, sheets, bank, &subject);
+        // What one wears as armor, another would hold as dust.
+        if std::mem::discriminant(&self.subject) != std::mem::discriminant(&subject) {
+            self.armor = 0;
+        }
+        self.subject = subject;
         let first = acts::first(&self.acts);
         self.show(first);
     }
@@ -254,33 +391,29 @@ pub struct GalleryPlugin {
 impl GalleryPlugin {
     /// Whether the data knows whoever `address` names.
     pub fn check(address: &Address, data: &GameData) -> Result<(), String> {
-        match &address.enemy {
-            Some(enemy) if !data.enemies.types.contains_key(enemy) => Err(format!(
-                "enemy {enemy} is not made; available enemies: {}",
-                data.enemies
-                    .by_category()
-                    .into_iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )),
-            _ => Ok(()),
-        }
+        address
+            .subject
+            .as_ref()
+            .map_or(Ok(()), |subject| subject.check(data))
     }
 }
 
 impl Plugin for GalleryPlugin {
     fn build(&self, app: &mut App) {
         let data = app.world().resource::<GameData>();
-        let enemy = self.address.enemy.clone().unwrap_or_else(|| {
-            data.chapter(1)
-                .enemy_on(crate::data::EnemySlot::Regular(0))
-                .clone()
-        });
+        let subject = match &self.address.subject {
+            Some(Subject::Hero(Some(weapon))) => Subject::hero(data, weapon),
+            Some(subject) => subject.clone(),
+            None => Subject::Enemy(
+                data.chapter(1)
+                    .enemy_on(crate::data::EnemySlot::Regular(0))
+                    .clone(),
+            ),
+        };
         let shots = self.shots.then(|| reference::Shots::new(self.panels));
         app.insert_resource(Gallery {
             hitboxes: self.hitboxes,
-            ..Gallery::new(self.address.clone(), enemy, shots)
+            ..Gallery::new(self.address.clone(), subject, shots)
         });
         clock::run_the_game_by_the_take(app);
         app.add_systems(
@@ -289,12 +422,15 @@ impl Plugin for GalleryPlugin {
         )
         .add_systems(
             PreUpdate,
-            orders::take_the_keys.after(bevy::input::InputSystems),
+            (orders::take_the_keys, hero::press_the_keys)
+                .chain()
+                .after(bevy::input::InputSystems),
         )
         .add_systems(
             PostUpdate,
             (
                 stage::hush_the_music,
+                sounds::hold_the_recording,
                 track::hear_the_cues.before(audio::play_sound_queue),
                 (stage::frame_the_act, camera::update_background_parallax)
                     .chain()
@@ -336,14 +472,30 @@ mod tests {
     fn an_address_names_who_what_and_when() {
         let address = |text: &str| text.parse::<Address>();
         let full = address("blade_unit+2/attack@0.35").expect("a full address");
-        assert_eq!(full.enemy.as_deref(), Some("blade_unit"));
+        let subject = |address: &Address| address.subject.as_ref().map(ToString::to_string);
+        assert_eq!(subject(&full).as_deref(), Some("blade_unit"));
         assert_eq!(
             (full.armor, full.act.as_deref(), full.at_s),
             (2, Some("attack"), Some(0.35))
         );
         let bare = address("foreman").expect("an enemy alone");
         assert_eq!((bare.armor, bare.act, bare.at_s), (0, None, None));
-        for wrong in ["", "Foreman", "foreman@soon", "foreman@-1", "foreman+9"] {
+        for name in ["hero", "hero.sword", "chapter_3", "hub", "sounds"] {
+            let named = address(name).expect("a subject");
+            assert!(!matches!(named.subject, Some(Subject::Enemy(_))), "{name}");
+            assert_eq!(subject(&named).as_deref(), Some(name));
+        }
+        for wrong in [
+            "",
+            "Foreman",
+            "foreman@soon",
+            "foreman@-1",
+            "foreman+9",
+            "chapter_0",
+            "chapter_x",
+            "hero.",
+            "sounds+1",
+        ] {
             assert!(address(wrong).is_err(), "{wrong:?} is no address");
         }
     }

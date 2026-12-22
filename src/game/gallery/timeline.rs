@@ -1,4 +1,4 @@
-//! The take laid out along a line: a colour for each thing the enemy is at, a
+//! The take laid out along a line: a colour for each thing its subject is at, a
 //! bright cut where it strikes, a red one where the hero is hurt, and a mark
 //! under it for each sound, hollow for a cue nothing was recorded for.
 
@@ -22,7 +22,7 @@ pub(in crate::game) struct Line;
 #[derive(Component)]
 pub(super) struct Playhead;
 
-/// What the enemy is at, and when.
+/// What the subject is at, and when.
 #[derive(Component)]
 pub(super) struct Reading;
 

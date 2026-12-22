@@ -8,8 +8,8 @@ use bevy::{
 
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::game) enum Order {
-    /// Show this enemy.
-    Pick(EnemyTypeId),
+    /// Show this enemy, or whatever else.
+    Pick(Subject),
     /// Show the one after (1) or before (-1) it in the roster.
     Next(isize),
     Show(Act),
@@ -17,7 +17,7 @@ pub(in crate::game) enum Order {
     NextAct(isize),
     /// Turn between a type and its stronger one.
     Stronger,
-    /// One more layer of armor, then none.
+    /// One more layer of armor, or unit of dust, then none.
     Armor,
     Hitboxes,
     /// Nearer, the game's own view, then nearer still.
@@ -155,18 +155,18 @@ fn along<T: PartialEq>(all: &[T], from: &T, step: isize) -> Option<usize> {
 pub(super) fn carry_out(
     mut gallery: ResMut<Gallery>,
     data: Res<GameData>,
-    sheets: Res<SpriteSheets>,
+    (sheets, bank): (Res<SpriteSheets>, Res<audio::SoundBank>),
     mut exit: MessageWriter<bevy::app::AppExit>,
 ) {
     for order in std::mem::take(&mut gallery.orders) {
         gallery.stale = true;
         match order {
-            Order::Pick(enemy) => gallery.cast(enemy, &data, &sheets),
+            Order::Pick(subject) => gallery.cast(subject, &data, &sheets, &bank),
             Order::Next(step) => {
-                let roster = roster(&data, is_stronger(&data, &gallery.enemy));
-                let next = along(&roster, &gallery.enemy, step).unwrap_or(0);
-                if let Some(enemy) = roster.get(next) {
-                    gallery.cast(enemy.clone(), &data, &sheets);
+                let roster = roster(&data, &gallery.subject);
+                let next = along(&roster, &gallery.subject, step).unwrap_or(0);
+                if let Some(subject) = roster.get(next) {
+                    gallery.cast(subject.clone(), &data, &sheets, &bank);
                 }
             }
             Order::Show(act) => {
@@ -188,10 +188,11 @@ pub(super) fn carry_out(
                 }
             }
             Order::Stronger => {
-                if let Some(other) = counterpart(&data, &gallery.enemy) {
+                let enemy = gallery.subject.enemy();
+                if let Some(other) = enemy.and_then(|enemy| counterpart(&data, enemy)) {
                     // The same act, if the other has it.
                     let name = gallery.act_name().to_owned();
-                    gallery.cast(other, &data, &sheets);
+                    gallery.cast(Subject::Enemy(other), &data, &sheets, &bank);
                     let same = gallery.acts.iter().find(|named| named.name == name);
                     if let Some(act) = same.map(|named| named.act.clone()) {
                         gallery.show(act);
@@ -199,6 +200,9 @@ pub(super) fn carry_out(
                 }
             }
             Order::Armor => {
+                if !matches!(gallery.subject, Subject::Enemy(_) | Subject::Hero(_)) {
+                    continue;
+                }
                 gallery.armor = (gallery.armor + 1) % (MOST_ARMOR + 1);
                 let act = gallery.act.clone();
                 gallery.show(act);
@@ -249,16 +253,33 @@ pub(super) fn counterpart(data: &GameData, enemy: &EnemyTypeId) -> Option<EnemyT
         })
 }
 
-/// Every enemy, row by row, each slot's stronger one in its place if asked.
-fn roster(data: &GameData, stronger: bool) -> Vec<EnemyTypeId> {
-    casts(data)
-        .into_iter()
-        .flat_map(|cast| {
-            cast.slots
-                .into_iter()
-                .flatten()
-                .map(move |slot| if stronger { slot.stronger } else { slot.base })
-                .chain(cast.boss)
-        })
+/// What follows what as the roster is gone along from `subject`: a scenery
+/// leads to the next chapter's, and anything else goes through the hero's
+/// weapons, the sounds, then every enemy row by row, each slot's stronger one
+/// in its place if one is on show.
+fn roster(data: &GameData, subject: &Subject) -> Vec<Subject> {
+    if matches!(subject, Subject::Scenery(_)) {
+        return [HUB]
+            .iter()
+            .chain(data.chapters.keys())
+            .map(|place| Subject::Scenery(*place))
+            .collect();
+    }
+    let stronger = subject
+        .enemy()
+        .is_some_and(|enemy| is_stronger(data, enemy));
+    let enemies = casts(data).into_iter().flat_map(|cast| {
+        cast.slots
+            .into_iter()
+            .flatten()
+            .map(move |slot| if stronger { slot.stronger } else { slot.base })
+            .chain(cast.boss)
+    });
+    data.weapons
+        .weapons
+        .keys()
+        .map(|weapon| Subject::hero(data, weapon))
+        .chain([Subject::Sounds])
+        .chain(enemies.map(Subject::Enemy))
         .collect()
 }

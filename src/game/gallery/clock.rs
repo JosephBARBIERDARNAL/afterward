@@ -36,6 +36,8 @@ const HITCH_S: f32 = 0.1;
 struct Frames {
     take: Vec<InternedScheduleLabel>,
     panels: Vec<InternedScheduleLabel>,
+    /// A frame of the take was played since the last picture.
+    played: bool,
 }
 
 /// The renderer's own clock, which the game would follow, one tick a picture:
@@ -60,9 +62,13 @@ pub(super) fn run_the_game_by_the_take(app: &mut App) {
             panels.push(*label);
         }
     }
-    app.insert_resource(Frames { take, panels })
-        .init_schedule(Panels)
-        .add_systems(Picture, run_a_picture);
+    app.insert_resource(Frames {
+        take,
+        panels,
+        played: false,
+    })
+    .init_schedule(Panels)
+    .add_systems(Picture, run_a_picture);
     app.main_mut().update_schedule = Some(Picture.intern());
 }
 
@@ -132,12 +138,24 @@ fn run_a_picture(world: &mut World, mut last: Local<Option<Instant>>, mut owed: 
 /// Plays the take one frame on.
 pub(super) fn play_a_frame(world: &mut World, muted: bool) {
     world.resource_mut::<Gallery>().muted = muted;
+    if world.run_system_cached(hero::ready_the_hands).is_err() {
+        error!("the hero could not be directed");
+    }
     run_a_frame(world, true);
     stage::direct(world);
 }
 
 /// Runs `Main` once: a frame of the game, or the panels' with no time gone by.
 pub(super) fn run_a_frame(world: &mut World, take: bool) {
+    // What changed is told to the renderer frame by frame, and it only hears
+    // of the last before a picture: with several, everything is told again, or
+    // what changed in one before would go on being drawn with art let go of.
+    let mut frames = world.resource_mut::<Frames>();
+    if std::mem::replace(&mut frames.played, take) && take {
+        for mut mesh in world.query::<&mut Mesh2d>().iter_mut(world) {
+            mesh.set_changed();
+        }
+    }
     let labels = {
         let frames = world.resource::<Frames>();
         if take {

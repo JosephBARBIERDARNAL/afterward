@@ -17,11 +17,12 @@ pub(super) enum Icon {
     Copy,
     Done,
     Zoom,
+    Sound,
 }
 
 const SIDE: usize = 11;
 
-const ICONS: [[&str; SIDE]; 8] = [
+const ICONS: [[&str; SIDE]; 9] = [
     [
         "...........",
         "..##.......",
@@ -126,6 +127,19 @@ const ICONS: [[&str; SIDE]; 8] = [
         ".......###.",
         "........##.",
     ],
+    [
+        "....#######",
+        "....#######",
+        "....#.....#",
+        "....#.....#",
+        "....#.....#",
+        "....#.....#",
+        "....#..####",
+        ".####.#####",
+        "#####.#####",
+        "#####..###.",
+        ".###.......",
+    ],
 ];
 
 #[derive(Resource)]
@@ -163,6 +177,14 @@ impl FromWorld for Icons {
 }
 
 impl Icons {
+    pub(super) fn image(&self, icon: Icon, color: Color) -> ImageNode {
+        ImageNode {
+            image: self.0.get(icon as usize).cloned().unwrap_or_default(),
+            color,
+            ..default()
+        }
+    }
+
     /// `icon` in `color`, two pixels a dot.
     pub(super) fn draw(&self, icon: Icon, color: Color) -> impl Bundle {
         (
@@ -171,11 +193,7 @@ impl Icons {
                 height: px(2 * SIDE as u32),
                 ..default()
             },
-            ImageNode {
-                image: self.0.get(icon as usize).cloned().unwrap_or_default(),
-                color,
-                ..default()
-            },
+            self.image(icon, color),
             Pickable::IGNORE,
         )
     }

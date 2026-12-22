@@ -19,8 +19,11 @@ sandbox chapter="1":
 boss chapter="1":
     cargo run -- --room {{ shell("echo $((900 + $1))", chapter) }}
 
-# Look closely at one enemy or boss at a time: its attacks, entrance, death,
-# phases and clips, frame by frame, with their sounds. `just gallery foreman`
+# Look closely at one thing at a time, frame by frame, with its sounds: an
+# enemy or a boss (its attacks, entrance, death, phases and clips), the hero
+# (`hero/dash`, `hero.sword+2/heavy` holding two units of dust), the scenery
+# (`chapter_3/backdrop`, `chapter_3/gate`, `hub/room`) or a recording
+# (`sounds/jump`). `just gallery foreman`
 # opens on an enemy, `just gallery foreman/ram@0.42` on a moment of what it
 # does, `just gallery blade_unit+2/attack` on one wearing armor. Its copy
 # button gives that address back, with what a prompt needs about it.

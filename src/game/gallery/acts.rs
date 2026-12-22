@@ -1,4 +1,4 @@
-//! What an enemy can be shown doing, and what each of those is called.
+//! What a subject can be shown doing, and what each of those is called.
 
 use super::*;
 use crate::data::{EnemyAttackConfig, EnemyTypeConfig};
@@ -16,6 +16,12 @@ pub(in crate::game) enum Act {
     Turn(usize),
     /// A bare clip, with no one behind it.
     Clip(String),
+    /// A move of the hero's.
+    Move(Move),
+    /// A look at a chapter's scenery.
+    View(View),
+    /// A recording of a cue, by its place among those it picks from.
+    Sound(SoundCue, usize),
 }
 
 /// An act and its name in an address.
@@ -27,12 +33,15 @@ pub(in crate::game) struct ActName {
 
 /// What a clip's name starts with, which tells it from an attack.
 const CLIP: &str = "clip.";
+/// The same for a prop's.
+const PROP: &str = "prop.";
 
 impl ActName {
     /// The name as a button shows it.
     pub(super) fn label(&self) -> String {
         self.name
             .strip_prefix(CLIP)
+            .or_else(|| self.name.strip_prefix(PROP))
             .unwrap_or(&self.name)
             .replace('_', " ")
     }
@@ -47,13 +56,36 @@ pub(super) fn attacks(profile: &EnemyTypeConfig) -> Vec<&EnemyAttackConfig> {
     }
 }
 
-/// Everything `type_id` can be shown doing: its attacks, what befalls it, its
-/// fights, then its clips.
+/// Everything `subject` can be shown doing.
 pub(super) fn acts_of(
     data: &GameData,
     sheets: &SpriteSheets,
-    type_id: &EnemyTypeId,
+    bank: &audio::SoundBank,
+    subject: &Subject,
 ) -> Vec<ActName> {
+    match subject {
+        Subject::Enemy(type_id) => of_an_enemy(data, sheets, type_id),
+        Subject::Hero(_) => Move::ALL
+            .into_iter()
+            .map(|(shown, name)| (Act::Move(shown), name.to_owned()))
+            .chain([
+                (Act::Hurt, "hurt".into()),
+                (Act::Die, "die".into()),
+                (Act::Fight(0), "play".into()),
+            ])
+            .chain(
+                hero::clips(sheets).map(|clip| (Act::Clip(clip.into()), format!("{CLIP}{clip}"))),
+            )
+            .map(|(act, name)| ActName { act, name })
+            .collect(),
+        Subject::Scenery(place) => scenery::views(data, *place),
+        Subject::Sounds => sounds::recordings(bank),
+    }
+}
+
+/// Everything `type_id` can be shown doing: its attacks, what befalls it, its
+/// fights, then its clips.
+fn of_an_enemy(data: &GameData, sheets: &SpriteSheets, type_id: &EnemyTypeId) -> Vec<ActName> {
     let Some(profile) = data.enemies.types.get(type_id) else {
         return Vec::new();
     };
@@ -110,7 +142,7 @@ pub(super) fn acts_of(
     acts
 }
 
-/// What an enemy is first shown doing: its first attack, or whatever it has.
+/// What a subject is first shown doing: its first attack, or whatever it has.
 pub(super) fn first(acts: &[ActName]) -> Act {
     acts.first().map_or(Act::Appear, |named| named.act.clone())
 }

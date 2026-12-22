@@ -272,6 +272,42 @@ impl SoundBank {
         let (source, _) = self.cues.get(&cue)?.first()?;
         Some(source.path()?.to_string())
     }
+
+    /// Every recording: its cue, its place among those the cue picks from,
+    /// its file and its gain.
+    #[cfg(debug_assertions)]
+    pub(super) fn recordings(&self) -> impl Iterator<Item = (SoundCue, usize, String, f32)> {
+        self.cues.iter().flat_map(|(cue, recordings)| {
+            recordings
+                .iter()
+                .enumerate()
+                .filter_map(|(take, (source, gain))| {
+                    Some((*cue, take, source.path()?.to_string(), *gain))
+                })
+        })
+    }
+
+    /// Plays recording `take` of `cue` as it was recorded, neither placed nor
+    /// varied, at its own gain.
+    #[cfg(debug_assertions)]
+    pub(super) fn audition(
+        &self,
+        cue: SoundCue,
+        take: usize,
+        settings: &PlayerSettings,
+    ) -> Option<impl Bundle + use<>> {
+        let (source, gain) = self.cues.get(&cue)?.get(take)?;
+        Some((
+            AudioPlayer::new(source.clone()),
+            PlaybackSettings::DESPAWN.with_volume(Volume::Linear(
+                settings.sfx_volume_percent as f32 / 100.0 * gain,
+            )),
+            ManagedAudio {
+                class: AudioClass::InterfaceEffect,
+                gain: *gain,
+            },
+        ))
+    }
 }
 
 /// A looping background layer: the file it plays and how loud it plays it.
