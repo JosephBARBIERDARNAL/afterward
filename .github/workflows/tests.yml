@@ -49,6 +49,9 @@ jobs:
         run: |
           cargo nextest run --workspace --no-default-features --locked --profile ci -E 'not test(/::e2e::/)'
 
+      - name: Build the game
+        run: cargo build --no-default-features --locked --bin afterward
+
       - name: Run E2E tests
         run: |
           cargo nextest run --workspace --no-default-features --locked --profile ci -E 'test(/::e2e::/)'

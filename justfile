@@ -41,12 +41,19 @@ shot *args:
 fmt:
     cargo fmt --all
 
-# Run every CI check: formatting, lint, tests, and the native build.
+# Run every check before committing: formatting, lint and all the tests. The
+# native build is left to CI: Clippy already checks the binary.
 check:
     cargo fmt --all -- --check
     cargo clippy --locked --all-targets -- -D warnings
     cargo nextest run --locked
-    cargo build --locked --bin afterward
+
+# Check while iterating: formatting and lint, then only the tests matching a
+# filter, if one is given: `just quick enemy_jumping`.
+quick filter="":
+    cargo fmt --all -- --check
+    cargo clippy --locked --all-targets -- -D warnings
+    {{ if filter == "" { "" } else { "cargo nextest run --locked " + filter } }}
 
 # Run the end-to-end scenarios: the real game, headless, played through key events.
 e2e:

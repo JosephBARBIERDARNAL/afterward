@@ -34,7 +34,7 @@ Afterward is an offline, single-player 2D action roguelite platformer made with 
 ## Run and verify
 
 - Run commands from the repository root. See the [justfile](justfile) for recipes. Use `just run <room>` to start at a specific room, and `just run <room> 0 <chapter>` to play it in another chapter.
-- Run `just check` after code changes. It checks formatting, Clippy, tests, and the native build. Local builds link Bevy dynamically through the default `dev` feature. CI and release builds use `--no-default-features`. Hook configuration lives in [prek.toml](prek.toml).
+- While iterating, run `just quick` (formatting and Clippy) and the tests the change touches (`just quick <filter>`, `just test <name>`, `just e2e`). Run `just check`, formatting, Clippy and every test, once before committing. Tests run on nextest, each in its own process. Run long commands in the background and do other work meanwhile. Local builds link Bevy dynamically through the default `dev` feature. CI and release builds use `--no-default-features`. Hook configuration lives in [prek.toml](prek.toml).
 - Add a headless end-to-end scenario for each player-facing flow or input bug. Use input events and inline rooms so scenarios survive layout edits. Reserve `defeat_enemies` and `take_bonus` for steps whose input depends on room layout. Use copied data when a test saves YAML. Run `just e2e` for the scenarios or `just playthrough` for the layout-dependent Chapter 1 run.
 - Use `just walkthrough menus` or `just walkthrough 3-5` to inspect a sequence of screens. Check the screenshots after the changed screen too.
 
