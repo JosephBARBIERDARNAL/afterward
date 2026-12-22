@@ -200,6 +200,12 @@ impl HeadlessGame {
                     file_path: art_root.to_string_lossy().into_owned(),
                     ..default()
                 })
+                // nextest runs one scenario per core, each in its own
+                // process: a pool of worker threads in each would only
+                // fight the others for the cores.
+                .set(TaskPoolPlugin {
+                    task_pool_options: TaskPoolOptions::with_num_threads(1),
+                })
                 .set(WindowPlugin {
                     primary_window: None,
                     exit_condition: ExitCondition::DontExit,
